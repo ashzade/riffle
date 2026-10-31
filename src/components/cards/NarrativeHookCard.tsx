@@ -45,11 +45,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
-      {/* Top spacing */}
-      <div className="shrink-0 h-2" aria-hidden="true" />
-
       {/* Main Body Grid */}
-      <div className="relative flex-1 flex flex-col justify-center my-auto max-w-xl mx-auto w-full z-10 py-2">
+      <div className="relative flex-1 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4">
         {/* Category Focus Tag (Clean, unboxed) */}
         <div className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400 mb-2">
           {card.focusTag}

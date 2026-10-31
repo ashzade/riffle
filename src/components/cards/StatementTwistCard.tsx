@@ -45,7 +45,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   };
 
   return (
-    <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-6 md:p-12 select-none overflow-hidden border-b border-neutral-200">
+    <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
       {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay */}
       {bgImageUrl && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
@@ -65,24 +65,23 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/75 via-[#FBFBFB]/55 to-[#FBFBFB]/80" />
         </div>
       )}
-      {/* Top Bar (Direct Back-to-Overview Button) */}
-      <header className="flex items-center justify-end z-20 shrink-0">
-        <button
-          onClick={onBackToOverview}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white hover:bg-neutral-50 text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer"
-          title="Return to Topic Overview"
-          aria-label="Return to Topic Overview"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Overview</span>
-        </button>
-      </header>
 
-      {/* Middle/Lower Half: Massive Statement Typography (Card 4 Style) */}
-      <div className="relative max-w-2xl mx-auto w-full my-auto z-10 py-6">
-        {/* Subtle Category Kicker (Clean, without fact count) */}
-        <div className="text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400 mb-4">
-          {card.focusTag}
+      {/* Main Content: Header with inlined Overview button & Statement Typography */}
+      <div className="relative flex-1 flex flex-col justify-start max-w-2xl mx-auto w-full z-10 pt-2 pb-6 md:pt-4">
+        {/* Category Focus Tag and Inlined Overview Button */}
+        <div className="flex items-center justify-between gap-4 mb-6 z-20">
+          <div className="text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400">
+            {card.focusTag}
+          </div>
+          <button
+            onClick={onBackToOverview}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer shrink-0 shadow-xs"
+            title="Return to Topic Overview"
+            aria-label="Return to Topic Overview"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Overview</span>
+          </button>
         </div>
 
         {/* Huge Statement Type (Light, Airy, High Impact) */}
