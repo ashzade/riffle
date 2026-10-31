@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowDown, ArrowRight, Share2, Bookmark, Image as ImageIcon } from 'lucide-react';
+import { ArrowDown, ArrowRight, Share2, Image as ImageIcon } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 
@@ -45,32 +45,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
-      {/* Top Bar (Minimalist Hamburger & Bookmark Save) */}
-      <header className="flex items-center justify-between z-20 shrink-0 pt-1">
-        <button
-          onClick={onOpenMenu}
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-neutral-100 transition-colors text-neutral-900 cursor-pointer"
-          aria-label="Open Directory & Topics"
-        >
-          <div className="w-5 flex flex-col gap-1.5">
-            <span className="block h-[1.5px] w-full bg-neutral-900 rounded-full"></span>
-            <span className="block h-[1.5px] w-3/4 bg-neutral-900 rounded-full"></span>
-          </div>
-        </button>
-
-        <button
-          onClick={() => onSaveToggle(card.id)}
-          className={`w-9 h-9 flex items-center justify-center rounded-full border transition-colors cursor-pointer ${
-            isSaved
-              ? 'border-neutral-900 bg-neutral-900 text-white'
-              : 'border-neutral-200 text-neutral-600 hover:border-neutral-900'
-          }`}
-          title="Save to bookmarks"
-          aria-label="Save card"
-        >
-          <Bookmark className="w-4 h-4" />
-        </button>
-      </header>
+      {/* Top spacing */}
+      <div className="shrink-0 h-2" aria-hidden="true" />
 
       {/* Main Body Grid */}
       <div className="relative flex-1 flex flex-col justify-center my-auto max-w-xl mx-auto w-full z-10 py-2">

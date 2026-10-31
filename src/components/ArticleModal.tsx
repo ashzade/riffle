@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, ExternalLink, Bookmark, GitBranch, ShieldCheck, Clock, BookOpen } from 'lucide-react';
+import { X, ExternalLink, GitBranch, ShieldCheck, Clock, BookOpen } from 'lucide-react';
 import { FeedCard } from '../types';
 import { getProxiedImageUrl } from '../utils/imageProxy';
 
@@ -7,8 +7,8 @@ interface ArticleModalProps {
   card: FeedCard | null;
   isOpen: boolean;
   onClose: () => void;
-  isSaved: boolean;
-  onSaveToggle: (cardId: string) => void;
+  isSaved?: boolean;
+  onSaveToggle?: (cardId: string) => void;
   onBranchOff: (slug: string) => void;
 }
 
@@ -16,8 +16,6 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
   card,
   isOpen,
   onClose,
-  isSaved,
-  onSaveToggle,
   onBranchOff,
 }) => {
   if (!isOpen || !card) return null;
@@ -38,15 +36,6 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => onSaveToggle(card.id)}
-              className={`p-2 rounded-full border transition-colors cursor-pointer ${
-                isSaved ? 'bg-neutral-900 text-white border-neutral-900' : 'border-neutral-200 text-neutral-600 hover:border-neutral-900'
-              }`}
-              title="Save to bookmarks"
-            >
-              <Bookmark className="w-4 h-4" />
-            </button>
             <button
               onClick={onClose}
               className="p-2 rounded-full hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"

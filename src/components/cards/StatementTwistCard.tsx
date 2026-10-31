@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, Bookmark, ExternalLink } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 
@@ -39,37 +39,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     setCurrentBgSrc(getProxiedImageUrl(bgImageUrl));
   }, [card.id, bgImageUrl]);
 
-  // Split text around boldEmphasisPhrase if present, otherwise format naturally
+  // Render statement text with uniform clean typography (no bolding)
   const renderStatementText = () => {
-    if (!card.boldEmphasisPhrase) {
-      return <span>{card.extractText}</span>;
-    }
-
-    const idx = card.extractText.indexOf(card.boldEmphasisPhrase);
-    if (idx === -1) {
-      return (
-        <span>
-          {card.extractText}{' '}
-          <strong className="font-bold text-neutral-950 font-display">
-            {card.boldEmphasisPhrase}
-          </strong>
-        </span>
-      );
-    }
-
-    const before = card.extractText.substring(0, idx);
-    const bold = card.boldEmphasisPhrase;
-    const after = card.extractText.substring(idx + bold.length);
-
-    return (
-      <span>
-        {before}
-        <strong className="font-bold text-neutral-950 font-display">
-          {bold}
-        </strong>
-        {after}
-      </span>
-    );
+    return <span>{card.extractText}</span>;
   };
 
   return (
@@ -93,44 +65,17 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/75 via-[#FBFBFB]/55 to-[#FBFBFB]/80" />
         </div>
       )}
-      {/* Top Bar (Direct Back-to-Overview and Bookmark Save) */}
-      <header className="flex items-center justify-between z-20 shrink-0">
+      {/* Top Bar (Direct Back-to-Overview Button) */}
+      <header className="flex items-center justify-end z-20 shrink-0">
         <button
-          onClick={onOpenMenu}
-          className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-neutral-100 transition-colors text-neutral-900 cursor-pointer"
-          aria-label="Open Directory & Topics"
+          onClick={onBackToOverview}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white hover:bg-neutral-50 text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer"
+          title="Return to Topic Overview"
+          aria-label="Return to Topic Overview"
         >
-          <div className="w-5 flex flex-col gap-1.5">
-            <span className="block h-[1.5px] w-full bg-neutral-900 rounded-full"></span>
-            <span className="block h-[1.5px] w-3/4 bg-neutral-900 rounded-full"></span>
-          </div>
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Overview</span>
         </button>
-
-        <div className="flex items-center gap-2">
-          {/* Direct method to go straight back to the topic overview */}
-          <button
-            onClick={onBackToOverview}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white hover:bg-neutral-50 text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer"
-            title="Return to Topic Overview"
-            aria-label="Return to Topic Overview"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Overview</span>
-          </button>
-
-          <button
-            onClick={() => onSaveToggle(card.id)}
-            className={`w-9 h-9 flex items-center justify-center rounded-full border transition-colors cursor-pointer ${
-              isSaved
-                ? 'border-neutral-900 bg-neutral-900 text-white'
-                : 'border-neutral-200 text-neutral-600 hover:border-neutral-900'
-            }`}
-            title="Save to bookmarks"
-            aria-label="Save card"
-          >
-            <Bookmark className="w-4 h-4" />
-          </button>
-        </div>
       </header>
 
       {/* Middle/Lower Half: Massive Statement Typography (Card 4 Style) */}
@@ -203,15 +148,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           >
             <span>Wikipedia</span>
             <ExternalLink className="w-3 h-3" />
-          </button>
-          <span aria-hidden="true">·</span>
-          <button
-            onClick={() => onSaveToggle(card.id)}
-            className={`cursor-pointer transition-colors ${
-              isSaved ? 'text-neutral-900 font-medium' : 'text-neutral-400 hover:text-neutral-900'
-            }`}
-          >
-            {isSaved ? 'Saved' : 'Save'}
           </button>
         </div>
       </footer>
