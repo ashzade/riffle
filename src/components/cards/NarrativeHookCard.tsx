@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowDown, ArrowRight, Share2, Bookmark, Image as ImageIcon } from 'lucide-react';
 import { FeedCard } from '../../types';
+import { getProxiedImageUrl } from '../../utils/imageProxy';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -25,11 +26,22 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 }) => {
   const [imageError, setImageError] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
+  const [currentSrc, setCurrentSrc] = useState(() => getProxiedImageUrl(card.mediaUrl));
 
-  React.useEffect(() => {
+  useEffect(() => {
     setImageError(false);
     setImageLoaded(false);
+    setCurrentSrc(getProxiedImageUrl(card.mediaUrl));
   }, [card.id, card.mediaUrl]);
+
+  const handleImageError = () => {
+    // If proxied URL failed, attempt raw URL directly before failing
+    if (card.mediaUrl && currentSrc !== card.mediaUrl) {
+      setCurrentSrc(card.mediaUrl);
+    } else {
+      setImageError(true);
+    }
+  };
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
@@ -88,14 +100,13 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             )}
             {!imageError ? (
               <img
-                key={card.mediaUrl}
-                src={card.mediaUrl}
+                key={currentSrc}
+                src={currentSrc}
                 alt={card.title}
                 loading="eager"
                 decoding="async"
-                referrerPolicy="no-referrer"
                 onLoad={() => setImageLoaded(true)}
-                onError={() => setImageError(true)}
+                onError={handleImageError}
                 className={`w-full h-full object-cover transition-all duration-700 hover:scale-105 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}

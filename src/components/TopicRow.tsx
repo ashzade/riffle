@@ -136,6 +136,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   card={card}
                   isSaved={isSaved}
                   factIndex={idx}
+                  topicMediaUrl={topic.leadImage}
                   onBackToOverview={() => scrollToCard(0)}
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}

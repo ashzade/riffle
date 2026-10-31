@@ -1,6 +1,7 @@
 import React from 'react';
 import { X, ExternalLink, Bookmark, GitBranch, ShieldCheck, Clock, BookOpen } from 'lucide-react';
 import { FeedCard } from '../types';
+import { getProxiedImageUrl } from '../utils/imageProxy';
 
 interface ArticleModalProps {
   card: FeedCard | null;
@@ -79,10 +80,15 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
           {card.mediaUrl && (
             <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50">
               <img
-                src={card.mediaUrl}
+                src={getProxiedImageUrl(card.mediaUrl)}
                 alt={card.title}
-                referrerPolicy="no-referrer"
                 className="w-full max-h-72 object-cover"
+                onError={(e) => {
+                  const target = e.currentTarget;
+                  if (card.mediaUrl && target.src !== card.mediaUrl) {
+                    target.src = card.mediaUrl;
+                  }
+                }}
               />
               <div className="p-3 text-xs text-neutral-500 font-mono border-t border-neutral-100 flex items-center justify-between">
                 <span>{card.mediaAttribution || 'Public Domain / Wikimedia Commons'}</span>
