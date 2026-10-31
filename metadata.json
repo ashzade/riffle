@@ -1,0 +1,6 @@
+{
+  "name": "SmartScroll",
+  "description": "Infinite educational feed redirecting doomscrolling into frictionless, high-retention learning across history and science.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
