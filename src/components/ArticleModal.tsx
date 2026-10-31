@@ -71,7 +71,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
               <span>·</span>
               <span>{card.articleWordCount} Words</span>
               <span>·</span>
-              <span>{card.historicalRevisions} Fact Revisions</span>
+              <span>{card.historicalRevisions} Archival Revisions</span>
             </div>
           </div>
 

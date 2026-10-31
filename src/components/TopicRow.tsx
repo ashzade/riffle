@@ -127,7 +127,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onOpenDeepDive={onOpenDeepDive}
                   onScrollNextTopic={onScrollNextTopic}
                   onSwipeNextFact={() => scrollToCard(1)}
-                  factCount={totalFacts}
                   onOpenWiki={handleOpenWiki}
                   onOpenMenu={onOpenMenu}
                   onOpenSearch={onOpenSearch}
@@ -137,7 +136,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   card={card}
                   isSaved={isSaved}
                   factIndex={idx}
-                  totalFacts={totalFacts}
+                  onBackToOverview={() => scrollToCard(0)}
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
                   onPrevFact={() => scrollToCard(idx - 1)}
@@ -152,19 +151,22 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         })}
       </div>
 
-      {/* Horizontal Spatial Page Indicator (Dots / Progress at bottom center) */}
+      {/* Horizontal Spatial Page Indicator (Interactive Dots at bottom center) */}
       {cards.length > 1 && (
         <div
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
-          aria-hidden="true"
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
+          role="tablist"
+          aria-label="Topic cards navigation"
         >
           {cards.map((_, i) => (
-            <span
+            <button
               key={i}
-              className={`block rounded-full transition-all duration-300 ${
+              onClick={() => scrollToCard(i)}
+              aria-label={i === 0 ? "Return to Topic Overview" : "Go to Fact"}
+              className={`block rounded-full transition-all duration-300 cursor-pointer ${
                 i === activeFactIndex
                   ? 'w-4 h-1.5 bg-neutral-900'
-                  : 'w-1.5 h-1.5 bg-neutral-300'
+                  : 'w-1.5 h-1.5 bg-neutral-300 hover:bg-neutral-500'
               }`}
             />
           ))}

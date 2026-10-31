@@ -9,7 +9,6 @@ interface NarrativeHookCardProps {
   onOpenDeepDive: (card: FeedCard) => void;
   onScrollNextTopic: () => void;
   onSwipeNextFact?: () => void;
-  factCount?: number;
   onOpenWiki?: (card: FeedCard) => void;
   onOpenMenu: () => void;
   onOpenSearch?: () => void;
@@ -22,14 +21,19 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   onOpenDeepDive,
   onScrollNextTopic,
   onSwipeNextFact,
-  factCount = 3,
   onOpenMenu,
 }) => {
   const [imageError, setImageError] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
+
+  React.useEffect(() => {
+    setImageError(false);
+    setImageLoaded(false);
+  }, [card.id, card.mediaUrl]);
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
-      {/* Top Bar (Minimalist Hamburger & Topic + Directional Cue) */}
+      {/* Top Bar (Minimalist Hamburger & Bookmark Save) */}
       <header className="flex items-center justify-between z-20 shrink-0 pt-1">
         <button
           onClick={onOpenMenu}
@@ -42,26 +46,18 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           </div>
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-mono tracking-widest text-neutral-500 uppercase">
-            <span>Topic Overview</span>
-            <span aria-hidden="true">·</span>
-            <span className="text-neutral-400">{factCount} Facts</span>
-          </div>
-
-          <button
-            onClick={() => onSaveToggle(card.id)}
-            className={`w-9 h-9 flex items-center justify-center rounded-full border transition-colors cursor-pointer ${
-              isSaved
-                ? 'border-neutral-900 bg-neutral-900 text-white'
-                : 'border-neutral-200 text-neutral-600 hover:border-neutral-900'
-            }`}
-            title="Save to bookmarks"
-            aria-label="Save card"
-          >
-            <Bookmark className="w-4 h-4" />
-          </button>
-        </div>
+        <button
+          onClick={() => onSaveToggle(card.id)}
+          className={`w-9 h-9 flex items-center justify-center rounded-full border transition-colors cursor-pointer ${
+            isSaved
+              ? 'border-neutral-900 bg-neutral-900 text-white'
+              : 'border-neutral-200 text-neutral-600 hover:border-neutral-900'
+          }`}
+          title="Save to bookmarks"
+          aria-label="Save card"
+        >
+          <Bookmark className="w-4 h-4" />
+        </button>
       </header>
 
       {/* Main Body Grid */}
@@ -85,13 +81,24 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             onClick={() => onOpenDeepDive(card)}
             className="relative w-full rounded-2xl overflow-hidden border border-neutral-200/80 bg-neutral-100 shadow-xs mb-4 aspect-[16/10] max-h-[36dvh] cursor-pointer"
           >
+            {!imageLoaded && !imageError && (
+              <div className="absolute inset-0 bg-neutral-200/60 animate-pulse flex items-center justify-center">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">Loading Archive...</span>
+              </div>
+            )}
             {!imageError ? (
               <img
+                key={card.mediaUrl}
                 src={card.mediaUrl}
                 alt={card.title}
+                loading="eager"
+                decoding="async"
                 referrerPolicy="no-referrer"
+                onLoad={() => setImageLoaded(true)}
                 onError={() => setImageError(true)}
-                className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
+                className={`w-full h-full object-cover transition-all duration-700 hover:scale-105 ${
+                  imageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-6 text-center">
@@ -113,24 +120,18 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {card.extractText}
         </p>
 
-        {/* Telemetry Metrics Line + Horizontal Fact Cue */}
-        <div className="flex items-center justify-between flex-wrap gap-2 text-xs text-neutral-400 font-mono pt-1">
-          <div className="flex items-center gap-2">
-            <span className="tabular-nums">{(card.globalDailyReaders / 1000).toFixed(1)}k Readers</span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{card.citationsCount} Citations</span>
-          </div>
-
-          {onSwipeNextFact && (
+        {/* Horizontal Fact Exploration Cue */}
+        {onSwipeNextFact && (
+          <div className="flex justify-end pt-2">
             <button
               onClick={onSwipeNextFact}
-              className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 cursor-pointer text-xs font-mono"
             >
               <span>Swipe for Facts</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Row (Vertical navigation hint to next topic & share) */}

@@ -6,7 +6,7 @@ interface StatementTwistCardProps {
   card: FeedCard;
   isSaved: boolean;
   factIndex?: number;
-  totalFacts?: number;
+  onBackToOverview: () => void;
   onSaveToggle: (cardId: string) => void;
   onScrollNextTopic: () => void;
   onPrevFact?: () => void;
@@ -20,7 +20,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   card,
   isSaved,
   factIndex = 1,
-  totalFacts = 3,
+  onBackToOverview,
   onSaveToggle,
   onScrollNextTopic,
   onPrevFact,
@@ -64,7 +64,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-6 md:p-12 select-none overflow-hidden border-b border-neutral-200">
-      {/* Top Bar (Clean minimal header with fact step counter) */}
+      {/* Top Bar (Direct Back-to-Overview and Bookmark Save) */}
       <header className="flex items-center justify-between z-20 shrink-0">
         <button
           onClick={onOpenMenu}
@@ -77,12 +77,17 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           </div>
         </button>
 
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-mono tracking-widest text-neutral-500 uppercase">
-            <span className="hidden sm:inline">{card.topicDisplayName}</span>
-            <span className="hidden sm:inline" aria-hidden="true">·</span>
-            <span className="text-neutral-900 font-medium">Fact {factIndex} of {totalFacts}</span>
-          </div>
+        <div className="flex items-center gap-2">
+          {/* Direct method to go straight back to the topic overview */}
+          <button
+            onClick={onBackToOverview}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white hover:bg-neutral-50 text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer"
+            title="Return to Topic Overview"
+            aria-label="Return to Topic Overview"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Overview</span>
+          </button>
 
           <button
             onClick={() => onSaveToggle(card.id)}
@@ -101,9 +106,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
       {/* Middle/Lower Half: Massive Statement Typography (Card 4 Style) */}
       <div className="relative max-w-2xl mx-auto w-full my-auto z-10 py-6">
-        {/* Subtle Category Kicker */}
+        {/* Subtle Category Kicker (Clean, without fact count) */}
         <div className="text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400 mb-4">
-          {card.focusTag} · HISTORICAL FACT #{factIndex}
+          {card.focusTag}
         </div>
 
         {/* Huge Statement Type (Light, Airy, High Impact) */}
@@ -115,20 +120,30 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
 
         {/* Horizontal Navigation Links */}
-        <div className="flex items-center gap-4 text-xs font-mono text-neutral-500">
-          {onPrevFact && (
-            <button
-              onClick={onPrevFact}
-              className="inline-flex items-center gap-1.5 hover:text-neutral-950 transition-colors cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>{factIndex === 1 ? 'Overview' : 'Previous Fact'}</span>
-            </button>
+        <div className="flex items-center gap-3.5 text-xs font-mono text-neutral-500 flex-wrap">
+          <button
+            onClick={onBackToOverview}
+            className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Topic Overview</span>
+          </button>
+
+          {onPrevFact && factIndex > 1 && (
+            <>
+              <span className="text-neutral-300" aria-hidden="true">·</span>
+              <button
+                onClick={onPrevFact}
+                className="inline-flex items-center gap-1 hover:text-neutral-950 transition-colors cursor-pointer"
+              >
+                <span>Previous Fact</span>
+              </button>
+            </>
           )}
 
-          {onNextFact && factIndex < totalFacts && (
+          {onNextFact && (
             <>
-              <span className="text-neutral-300">·</span>
+              <span className="text-neutral-300" aria-hidden="true">·</span>
               <button
                 onClick={onNextFact}
                 className="inline-flex items-center gap-1.5 text-neutral-950 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer"
