@@ -1,134 +1,98 @@
-# SmartScroll: 2D Spatial Topic & Fact Exploration Plan
+# SmartScroll: Dynamic Feed Freshness, Notable Biographies & Multi-Archive Sourcing Plan
 
-This plan restructures SmartScroll into an intuitive **2-Axis Cartesian Navigation Matrix**:
-- **Vertical Axis (Y-Axis / Scroll Up & Down)**: Introduces distinct historical and scientific **Topics** (Topic 1, Topic 2, Topic 3...).
-- **Horizontal Axis (X-Axis / Swipe Left & Right)**: Deep-dives into the current topic, beginning with the **Topic Hook** (Image + Narrative Blurb) followed by an endless carousel of **High-Impact Fact Cards** (Fact 1, Fact 2, Fact 3...).
-- **Progressive Loading in Both Dimensions**: Scrolling down continuously fetches new topics; swiping right continuously generates/loads further verified facts on the active topic.
+This plan expands SmartScroll's curation engine to ensure a dynamic, fresh experience on every visit. It replaces static ordering with a **Shuffled Discovery Algorithm**, integrates **notable historical biographies**, lifts overly prescriptive domain constraints, and sources imagery across **all major public domain institutions** (Smithsonian, Met Museum, NASA, and Wikimedia Commons).
 
 ---
 
 ## User Review & Critical Decisions
 
 > [!IMPORTANT]
-> **Key Architecture Decisions**:
-> - **2-Axis Gesture Model**: 
->   - Vertical gestures (`Wheel`, `Touch Y`, `ArrowUp`/`ArrowDown`) control the topic dimension.
->   - Horizontal gestures (`Touch X`, `ArrowLeft`/`ArrowRight`, or horizontal wheel) control the fact dimension.
-> - **Spatial UI Affordance**: Clear, minimalist spatial indicators to make the interaction model self-evident on landing:
->   - Bottom right/center horizontal step dots or fact counter (`Topic Overview` · `Fact 1` · `Fact 2 ▷`).
->   - Subtle horizontal edge peek or arrow hint (`Swipe for Facts →`) and vertical snap indicator (`Next Topic ▽`).
-> - **Light, Airy NASA Typography Maintained**: Clean sans typography, generous whitespace, zero pill containers for metadata, and zero decorative orbs/spheres.
+> **Confirmed Strategic & Curation Adjustments**:
+> - **Shuffled Discovery Algorithm**: Every visit and reload presents a newly randomized stream that intelligently interweaves high-attention trending topics with unexpected historical revelations and deep-cut anomalies, avoiding repetitive static lists.
+> - **Notable Historical Biographies Permitted**: Strict bans on biographical entries are relaxed to embrace monumental historical figures (e.g. Archimedes, Hypatia of Alexandria, Ada Lovelace, Leonardo da Vinci, Mansa Musa, Ibn Battuta, Marie Curie, Eratosthenes). Living people and modern entertainment celebrity stubs remain excluded.
+> - **Open Domain Boundaries**: Removed rigid category constraints; any notable historical, scientific, geographic, philosophical, or architectural breakthrough is eligible.
+> - **Multi-Institutional Public Domain Media Pipeline**: Expands beyond Wikimedia to integrate public domain and open-access collections from the Smithsonian (CC0), Metropolitan Museum of Art (CC0), NASA Image Library (Public Domain), Library of Congress, and Wikimedia Commons.
+> - **On-Demand Live Topic Fetching**: Periodic background queries against Wikipedia's featured and daily curated feeds (`/api/rest_v1/feed/featured/` & `/api/rest_v1/page/random/summary`) continuously introduce fresh topics into the vertical scroll stream.
 
 ---
 
 ## 1. Overview & Core Concept
 
-### What It Does
-Instead of a single 1D vertical feed where formats mix unpredictably, each topic forms a clean horizontal carousel. A user lands on a topic's primary narrative card with its authentic public domain photo and concise hook. Swiping horizontally flips through striking statement fact cards specific to that subject. Scrolling down advances to an entirely fresh topic domain.
+### Freshness & Discovery
+Instead of seeing the same opening topics on every session, users experience an organic, constantly shifting feed. The discovery algorithm seeds each session with a randomized shuffle across diverse historical epochs and scientific disciplines.
 
-### User Value
-- **Cognitive Clarity**: Users always know where they are: *down for new subject*, *right for deeper facts*.
-- **Personalized Depth**: Casual readers can flick vertically to browse topics; curious readers can dive horizontally through 5+ bizarre facts about a specific anomaly.
-
----
-
-## 2. User Experience & Spatial Design
-
-### The 2D Cartesian Matrix
-
-```
-┌──────────────────┐      ┌──────────────────┐      ┌──────────────────┐
-│ TOPIC 1 HOOK     │ ───► │ TOPIC 1: FACT 1  │ ───► │ TOPIC 1: FACT 2  │ ───► [...]
-│ [Image + Blurb]  │ ◄─── │ [Statement Card] │ ◄─── │ [Statement Card] │
-└────────┬─────────┘      └──────────────────┘      └──────────────────┘
-         │ (Scroll Down)
-         ▼
-┌──────────────────┐      ┌──────────────────┐      ┌──────────────────┐
-│ TOPIC 2 HOOK     │ ───► │ TOPIC 2: FACT 1  │ ───► │ TOPIC 2: FACT 2  │ ───► [...]
-│ [Image + Blurb]  │ ◄─── │ [Statement Card] │ ◄─── │ [Statement Card] │
-└────────┬─────────┘      └──────────────────┘      └──────────────────┘
-         │ (Scroll Down)
-         ▼
-       [...]
-```
-
-### Visual Cues & Spatial Affordances
-1. **Top Bar Indicator**:
-   - Left: Menu trigger (`[≡]`)
-   - Center/Right: Category tag and clean step indicator (e.g., `Antikythera Mechanism · Overview` or `Antikythera Mechanism · Fact 2 of 4`)
-   - Bookmark button on right.
-2. **Horizontal Fact Carousel Navigation**:
-   - Subtle left/right chevron buttons on desktop hover or tap.
-   - Clean horizontal progress indicator at the bottom (e.g., segmented hairline or unboxed step text `Swipe for facts →`).
-3. **Vertical Topic Navigation**:
-   - Clean bottom button: `Next Topic ▽` ensuring users know another full topic awaits below.
-4. **Card Formats per Topic**:
-   - **Card 0 (Topic Hook)**: The narrative card with framed authentic historical/scientific media, tight architectural display title, and context narrative.
-   - **Cards 1+ (Fact Stream)**: High-impact statement cards with bolded statistical/anecdotal highlights, large airy typography, and Wikipedia reference links.
+### Curatorial Inclusivity: Notable Historical Figures
+History is shaped by remarkable thinkers, polymaths, and explorers. Rather than excluding biographies entirely, the engine screens for historical significance and temporal depth:
+- **Eligible**: Historical figures whose achievements altered science, astronomy, navigation, mathematics, or statecraft.
+- **Ineligible**: Living people, modern pop culture figures, and contemporary celebrities.
 
 ---
 
-## 3. Key Technical Decisions & Data Flow
+## 2. Dynamic Discovery Architecture & Image Sourcing
 
-### 1. Bidirectional Infinite Prefetching
-- **Vertical Stream**: A master list of `TopicDirectoryItem` objects. When the user scrolls within 2 topics of the bottom, the engine prefetches the next batch of 5 topics (from the seed database and live Wikipedia search API).
-- **Horizontal Stream**: Each topic maintains an expanding array of fact cards. When the user approaches the last loaded fact card on the active topic, the engine queries the MediaWiki section API (extracting `== Anecdotes ==`, `== Misconceptions ==`, `== Historiography ==`) to append new fact cards on the fly.
+### Multi-Archive Public Domain Media Pipeline
+SmartScroll expands image resolution and attribution across multiple institutional public domain APIs:
+1. **Wikimedia Commons**: Global historical archives, manuscript folios, and archaeological artifacts.
+2. **Smithsonian Open Access (CC0)**: Natural history specimens, early flight engineering, and anthropological relics.
+3. **The Metropolitan Museum of Art Open Access (CC0)**: Ancient classical antiquities, Renaissance maps, and medieval arms.
+4. **NASA Image & Video Library (Public Domain)**: Deep space imagery, planetary topography, and lunar exploration.
+5. **Library of Congress**: Historical cartography, early photographs, and patent drawings.
 
-### 2. Scroll Physics & Gesture Isolation
-- Native CSS Scroll Snap:
-  - Vertical container: `h-[100dvh] overflow-y-scroll snap-y snap-mandatory`
-  - Each topic row: `w-full h-[100dvh] overflow-x-scroll snap-x snap-mandatory flex`
-  - Each card: `min-w-full w-full h-[100dvh] snap-center shrink-0`
-- Touch gesture isolation prevents diagonal scrolling misfires: vertical swipes snap between topics, horizontal swipes snap between cards within that topic.
-
-### 3. Keyboard Navigation
-- `ArrowDown` / `J`: Advance to next topic.
-- `ArrowUp` / `K`: Return to previous topic.
-- `ArrowRight` / `L`: Advance to next fact within current topic.
-- `ArrowLeft` / `H`: Return to previous fact / overview.
-
----
-
-## 4. Technical Architecture Diagram
+### Dynamic Shuffled Discovery Algorithm
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        SmartScroll Matrix (App.tsx)                    │
+│                        SESSION INITIALIZATION                          │
 ├────────────────────────────────────────────────────────────────────────┤
 │                                                                        │
-│  ┌──────────────────────────────────────────────────────────────────┐  │
-│  │     Vertical Topic Snap Container (snap-y snap-mandatory)        │  │
-│  │                                                                  │  │
-│  │   ┌──────────────────────────────────────────────────────────┐   │  │
-│  │   │ Topic Row 0 (snap-start h-[100dvh])                      │   │  │
-│  │   │  Horizontal Fact Snap Container (snap-x snap-mandatory)  │   │  │
-│  │   │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐    │   │  │
-│  │   │  │ Card 0: Hook │  │ Card 1: Fact │  │ Card 2: Fact │... │   │  │
-│  │   │  └──────────────┘  └──────────────┘  └──────────────┘    │   │  │
-│  │   ├──────────────────────────────────────────────────────────┤   │  │
-│  │   │ Topic Row 1 (snap-start h-[100dvh])                      │   │  │
-│  │   │  Horizontal Fact Snap Container (snap-x snap-mandatory)  │   │  │
-│  │   │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐    │   │  │
-│  │   │  │ Card 0: Hook │  │ Card 1: Fact │  │ Card 2: Fact │... │   │  │
-│  │   │  └──────────────┘  └──────────────┘  └──────────────┘    │   │  │
-│  │   └──────────────────────────────────────────────────────────┘   │  │
-│  │                                                                  │  │
-│  │   • Vertical Infinite Prefetcher (appends new topics)            │  │
-│  │   • Horizontal Progressive Loader (extracts deeper facts)        │  │
-│  └──────────────────────────────────────────────────────────────────┘  │
-│                                                                        │
+│   ┌───────────────────────────┐      ┌─────────────────────────────┐   │
+│   │ Curated Core Seed Library │      │ Live Wikipedia Featured/    │   │
+│   │ (Antiquity, Biographies,  │      │ On-This-Day Historical Feed │   │
+│   │ Science, Expeditions)     │      │ (Daily Rolling Freshness)   │   │
+│   └─────────────┬─────────────┘      └──────────────┬──────────────┘   │
+│                 │                                   │                  │
+│                 ▼                                   ▼                  │
+│   ┌────────────────────────────────────────────────────────────────┐   │
+│   │               Shuffled Discovery Blender Engine                │   │
+│   │   • Randomizes epoch distribution (Ancient, Medieval, Modern)  │   │
+│   │   • Balances Biographies (30%) with Inventions/Anomalies (70%) │   │
+│   │   • Guarantees fresh starting topic on every page visit        │   │
+│   └───────────────────────────────┬────────────────────────────────┘   │
+│                                   │                                    │
+└───────────────────────────────────┼────────────────────────────────────┘
+                                    │ Interleaved Topic Rows
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                    2-AXIS STREAM (Topics ↓ / Facts →)                  │
+│   • Vertical Scroll: Infinite stream of freshly blended topics         │
+│   • Horizontal Swipe: 3-5 verified facts per topic with public media   │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 5. Implementation Steps
+## 3. Key Product Decisions & Trade-Offs
 
-1. **Data Model Refinement**: Update `TopicDirectoryItem` so each topic has 3–5 dedicated fact cards in `src/data/seedTopics.ts` spanning specific historical twists, misconceptions, and fluid dynamics/astronomical measurements.
-2. **`TopicRow` Horizontal Carousel Component**: Create `src/components/TopicRow.tsx` handling horizontal snap scrolling, fact progress pills/dots, swipe navigation hints, and dynamic fact expansion.
-3. **`FeedContainer` 2D Navigation Engine**: Upgrade `src/components/FeedContainer.tsx` to orchestrate vertical topic snapping with active row index tracking and keyboard shortcuts (`↑`/`↓` for topics, `←`/`→` for facts).
-4. **Visual Spatial Cues**: Add clear, minimalist direction hints:
-   - On Card 0: an explicit `Explore Facts →` pill and preview dots.
-   - On Fact Cards: `Fact X of Y` indicator and `Next Topic ▽` shortcut.
-5. **Bidirectional Prefetching**: Connect live Wikipedia fetching to progressively stream both new topic rows (vertically) and additional section extracts (horizontally).
-6. **Testing & Verification**: Run `compile_applet` and test responsiveness across touch, mouse wheel, and keyboard.
+### 1. Randomized Shuffle vs. Daily Fixed Edition
+- **Chosen Approach**: Session-based randomized shuffle combining a pool of 30+ curated seed topics with live random/featured queries.
+- **Why**: Ensures that returning users never experience a stale opening sequence, while retaining high quality without loading delays.
+- **Alternative Considered**: Daily fixed order (feels static if the user visits multiple times a day).
+
+### 2. Notable Biographies Qualification Criteria
+- **Chosen Approach**: Filter strictly against `Category:Living_people` and entertainment terms (`actor`, `singer`, `celebrity`, `pop_culture`), while accepting historical scientists, mathematicians, explorers, and ancient leaders with page views $\ge 10,000$/month and word count $\ge 1,500$.
+- **Why**: Allows fascinating figures like Hypatia, Ada Lovelace, or Ibn Battuta while upholding high standards of intellectual discovery.
+
+---
+
+## 4. Technical Implementation Outline
+
+1. **Notable Historical Figures Seed Additions**:
+   - Add historical figures to `src/data/seedTopics.ts` (e.g., *Hypatia of Alexandria*, *Ada Lovelace*, *Leonardo da Vinci's Mechanical Inventions*, *Ibn Battuta's 73,000-Mile Journey*, *Eratosthenes*).
+2. **Dynamic Shuffle Engine**:
+   - Implement `shuffleTopics(topics: TopicDirectoryItem[])` in `src/services/telemetryService.ts` or a new `curationEngine.ts` utilizing a Fisher-Yates shuffle with category interleaving so no two identical categories appear back-to-back.
+3. **Public Domain Multi-Archive Imagery Integration**:
+   - Update `wikipediaService.ts` and `seedTopics.ts` to reference diverse public domain sources (Smithsonian CC0, Met Open Access, NASA, Wikimedia).
+4. **Live Random & On-This-Day Topic Fetcher**:
+   - Implement `fetchFreshRandomTopics()` querying Wikipedia's daily featured feed and random summary endpoints to continuously inject newly discovered historical events into the vertical stream.
+5. **App Lifecycle Connection**:
+   - Update `src/App.tsx` to initialize topics with the shuffled blender and progressively append fresh live topics as the user scrolls.

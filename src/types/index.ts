@@ -39,7 +39,7 @@ export interface TopicDirectoryItem {
   id: string;
   slug: string;
   displayName: string;
-  category: 'Archaeology & Antiquity' | 'Cosmic & Astrophysics' | 'Earth & Ocean Extremes' | 'Forgotten Logistics & Paradoxes' | 'Scientific Breakthroughs';
+  category: string;
   searchQueries: string[];
   articleWordCount: number;
   internalLinksDegree: number;

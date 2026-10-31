@@ -1,7 +1,8 @@
-import React, { useState, useCallback, useMemo } from 'react';
+import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { searchWikipediaTopics, fetchAdditionalFacts } from './services/wikipediaService';
+import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics } from './services/wikipediaService';
+import { shuffleDiscoveryFeed } from './services/curationEngine';
 import { getOrCreateUserSession, saveUserSession } from './services/telemetryService';
 import { FeedContainer } from './components/FeedContainer';
 import { SearchDrawer } from './components/SearchDrawer';
@@ -9,11 +10,15 @@ import { ArticleModal } from './components/ArticleModal';
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
-  const [topics, setTopics] = useState<TopicDirectoryItem[]>(SEED_TOPICS);
-  const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(SEED_TOPICS[0]);
+
+  // Initialize with a freshly shuffled discovery feed on every session reload
+  const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
+  const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
   const [isSearching, setIsSearching] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedDeepDiveCard, setSelectedDeepDiveCard] = useState<FeedCard | null>(null);
+
+  const isFetchingMoreRef = useRef(false);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -43,11 +48,17 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: appends more topics as user scrolls down
-  const handleLoadMoreTopics = useCallback(() => {
-    setTopics((prev) => {
-      // Loop or add newly fetched topics with unique instance IDs
-      const additional: TopicDirectoryItem[] = SEED_TOPICS.map((t) => ({
+  // Vertical progressive loader: dynamically injects live random historical topics & shuffled pool
+  const handleLoadMoreTopics = useCallback(async () => {
+    if (isFetchingMoreRef.current) return;
+    isFetchingMoreRef.current = true;
+
+    try {
+      // 1. Fetch live fresh random topics from Wikipedia
+      const randomTopics = await fetchRandomHistoricalTopics(2);
+
+      // 2. Also prepare shuffled cycle from seed catalog with unique IDs
+      const shuffledSeeds = shuffleDiscoveryFeed(SEED_TOPICS).map((t) => ({
         ...t,
         id: `${t.id}_loop_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         cards: t.cards.map((c) => ({
@@ -55,8 +66,23 @@ export default function App() {
           id: `${c.id}_loop_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
         })),
       }));
-      return [...prev, ...additional];
-    });
+
+      // Combine fresh live discoveries and shuffled pool
+      const newBatch = [...randomTopics, ...shuffledSeeds.slice(0, 3)];
+
+      setTopics((prev) => [...prev, ...newBatch]);
+    } catch (err) {
+      console.warn('Error loading more topics:', err);
+      // Fallback: append shuffled seeds
+      const shuffled = shuffleDiscoveryFeed(SEED_TOPICS).map((t) => ({
+        ...t,
+        id: `${t.id}_fallback_${Date.now()}`,
+        cards: t.cards.map((c) => ({ ...c, id: `${c.id}_fallback_${Date.now()}` })),
+      }));
+      setTopics((prev) => [...prev, ...shuffled]);
+    } finally {
+      isFetchingMoreRef.current = false;
+    }
   }, []);
 
   // Horizontal progressive loader: fetches extra facts for a topic when swiping right

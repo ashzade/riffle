@@ -31,13 +31,13 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
 
   if (!isOpen) return null;
 
-  const categories = [
-    'All',
-    'Archaeology & Antiquity',
-    'Cosmic & Astrophysics',
-    'Earth & Ocean Extremes',
-    'Forgotten Logistics & Paradoxes',
-  ];
+  const categories = React.useMemo(() => {
+    const set = new Set<string>();
+    topics.forEach((t) => {
+      if (t.category) set.add(t.category);
+    });
+    return ['All', ...Array.from(set)];
+  }, [topics]);
 
   const filteredTopics = topics.filter((t) => {
     const matchesCat = selectedCategory === 'All' || t.category === selectedCategory;
