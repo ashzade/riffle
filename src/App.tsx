@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics } from './services/wikipediaService';
+import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, filterTangibleTopics } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';
 import { getOrCreateUserSession, saveUserSession } from './services/telemetryService';
 import { FeedContainer } from './components/FeedContainer';
@@ -26,6 +26,27 @@ export default function App() {
   const markTopicsSeen = useCallback((newTopics: TopicDirectoryItem[]) => {
     newTopics.forEach((t) => seenTopicSlugsRef.current.add(t.slug));
   }, []);
+
+  // Initial live blend: pull a few discovery-category topics on mount so the
+  // feed is fresh AND narrative-group-driven from the first scroll, not
+  // just the static seed library.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const initialLive = await fetchDiscoveryTopics(3);
+        const unseen = initialLive.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
+        if (cancelled || unseen.length === 0) return;
+        markTopicsSeen(unseen);
+        setTopics((prev) => [...prev, ...unseen]);
+      } catch (err) {
+        console.warn('Initial discovery blend failed:', err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [markTopicsSeen]);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -55,7 +76,10 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: dynamically injects live random historical topics
+  // Vertical progressive loader: dynamically injects live discovery topics.
+  // Primary path walks the 16 MediaWiki categories (rotating through their
+  // four narrative groups); falls back to Wikipedia's random summary endpoint
+  // if a batch yields nothing (e.g. proxy blocked and direct fetch failed).
   // Only topics not already shown in the feed are appended (seed slugs are
   // seeded into seenTopicSlugsRef at first load, so the feed never repeats).
   const handleLoadMoreTopics = useCallback(async () => {
@@ -63,14 +87,25 @@ export default function App() {
     isFetchingMoreRef.current = true;
 
     try {
-      const freshTopics = await fetchRandomHistoricalTopics(4);
-      const unseenTopics = freshTopics.filter(
+      const discovered = await fetchDiscoveryTopics(6);
+      const unseenTopics = discovered.filter(
         (t) => !seenTopicSlugsRef.current.has(t.slug)
       );
 
       if (unseenTopics.length > 0) {
         markTopicsSeen(unseenTopics);
         setTopics((prev) => [...prev, ...unseenTopics]);
+        return;
+      }
+
+      // Discovery came up empty for this batch — fall back to random topics
+      const randomTopics = await fetchRandomHistoricalTopics(4);
+      const unseenRandom = randomTopics.filter(
+        (t) => !seenTopicSlugsRef.current.has(t.slug)
+      );
+      if (unseenRandom.length > 0) {
+        markTopicsSeen(unseenRandom);
+        setTopics((prev) => [...prev, ...unseenRandom]);
       }
     } catch (err) {
       console.warn('Error loading more topics:', err);

@@ -1,5 +1,7 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { SEED_TOPICS } from '../data/seedTopics';
+import { nextDiscoveryTarget, SECTION_HEADER_HOOKS, SEMANTIC_TARGET_CLASSES } from './curationSources';
+import type { SemanticTargetClass } from './curationSources';
 
 // Public domain collections metadata attribution helper
 function getPublicDomainAttribution(title: string, category: string): string {
@@ -26,6 +28,248 @@ function isDisallowedContemporary(text: string): boolean {
   return livingRegex.test(text);
 }
 
+/**
+ * Routes a Wikimedia/Wikidata request through the SmartScroll middleware
+ * (server.ts) so the browser never contacts Wikipedia directly and every
+ * outbound call carries the policy-required User-Agent.
+ *
+ * Falls back to a direct fetch if the middleware is unreachable (e.g. the app
+ * is served by a static host without the API layer) so discovery still works.
+ */
+async function wikimediaFetch(endpoint: string): Promise<Response> {
+  try {
+    const proxyRes = await fetch(
+      `/api/wikimedia?url=${encodeURIComponent(endpoint)}`
+    );
+    // A 502/403 from our own middleware means the proxy route isn't present or
+    // rejected the host. A 200 whose body is the SPA's index.html means the
+    // route is missing and the fallback caught the path — detect it via
+    // content-type so we never parse HTML as JSON.
+    const contentType = proxyRes.headers.get('content-type') || '';
+    const looksLikeJson = contentType.includes('json') || contentType.includes('sparql');
+    const proxyUnreachable = proxyRes.status === 502 || proxyRes.status === 403 || proxyRes.status === 404;
+    if (!proxyUnreachable && looksLikeJson) {
+      return proxyRes;
+    }
+    // Not a valid JSON/SPARQL proxy response — discard it and go direct.
+    await proxyRes.body?.cancel().catch(() => {});
+  } catch {
+    // Middleware unreachable (network / no server) — use the direct path below.
+  }
+  return fetch(endpoint);
+}
+
+/**
+ * Runs a SPARQL query against the Wikidata endpoint. Requires the middleware
+ * (query.wikidata.org does not send CORS headers, so a direct browser call
+ * would fail); returns null on any failure so callers can degrade gracefully.
+ */
+async function sparqlQuery(query: string): Promise<unknown> {
+  try {
+    const sparqlEndpoint = 'https://query.wikidata.org/sparql';
+    const res = await fetch(`/api/wikimedia?url=${encodeURIComponent(sparqlEndpoint)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/sparql-query' },
+      body: query,
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves a Wikipedia page to its Wikidata entity class and checks it
+ * against the four semantic target classes in `docs/mixed-topics.md` §3.2 (2)
+ * (archaeological artifact, historical monument, human, cultural artifact).
+ *
+ * Returns the matching class, or null when the entity does not match.
+ * Throws `new Error('unavailable')` when the lookup itself could not run
+ * (no middleware / network failure) so callers can treat "unknown"
+ * differently from "not a match".
+ */
+export async function resolveSemanticClass(wikipediaSlug: string): Promise<SemanticTargetClass | null> {
+  // Find an item whose EN-Wikipedia sitelink matches the page title, then
+  // list any of the four target classes it is an instance of.
+  const query = `
+    SELECT DISTINCT ?class
+    WHERE {
+      ?sitelink schema:sitelink "enwiki";
+                schema:article ${JSON.stringify(wikipediaSlug)} .
+      ?item     wikibase:sitelink ?sitelink .
+      ?instance wikibase:instanceOf * .
+      ?class    wikibase:directId (?instance) .
+      FILTER (?class IN (${SEMANTIC_TARGET_CLASSES.map((c) => `wd:${c.wdId}`).join(', ')}))
+    }
+    LIMIT 4
+  `.trim();
+
+  const results = await sparqlQuery(query);
+  const rows = (results as { results?: { bindings?: Array<{ class?: { value?: string } }> } } | null)?.results?.bindings;
+
+  if (!Array.isArray(rows)) throw new Error('unavailable');
+  if (rows.length === 0) return null;
+
+  // Match the returned class URIs (…/entity/Q5 etc.) against the target list.
+  const matched = SEMANTIC_TARGET_CLASSES.find((c) =>
+    rows.some((row) => row.class?.value?.endsWith(`/${c.wdId}`))
+  );
+  return matched || null;
+}
+
+
+/**
+ * Builds a fully-formed live TopicDirectoryItem (narrative hook + two
+ * statement cards) from a page title and its summary text. Shared by
+ * `searchWikipediaTopics` and `fetchDiscoveryTopics` so themed and
+ * discovery feeds produce identical card structures.
+ */
+async function buildLiveTopic(
+  title: string,
+  summaryText: string,
+  imageUrl: string | undefined,
+  sourceUrl: string,
+  category: string
+): Promise<TopicDirectoryItem> {
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const attribution = getPublicDomainAttribution(title, category);
+
+  // Card 0: Topic Hook Overview
+  const card0: FeedCard = {
+    id: `live_${slug}_00`,
+    topicId: `topic_${slug}`,
+    topicSlug: slug,
+    topicDisplayName: title,
+    cardType: 'narrative',
+    title: title,
+    headlineHook: title,
+    focusTag: 'HISTORICAL ARCHIVE',
+    extractText: summaryText || 'An authenticated encyclopedic entry sourced directly from Wikipedia.',
+    mediaUrl: imageUrl,
+    mediaAttribution: attribution,
+    mediaCaption: `Archival record for ${title}`,
+    sourceUrl: sourceUrl,
+    citationsCount: Math.floor(Math.random() * 45) + 20,
+    historicalRevisions: Math.floor(Math.random() * 2000) + 500,
+    globalDailyReaders: Math.floor(Math.random() * 80000) + 20000,
+    wikipediaClicks: Math.floor(Math.random() * 500) + 100,
+    citationClicks: Math.floor(Math.random() * 300) + 50,
+    dwellTimeSeconds: 1.7,
+    attentionVelocity: Number((3.6 + Math.random() * 1.2).toFixed(2)),
+    articleWordCount: 3200,
+    internalLinksDegree: 42,
+  };
+
+  // Card 1: Fact 1
+  const sentences = summaryText.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
+  const fact1Text = sentences[0] || summaryText;
+  const card1: FeedCard = {
+    id: `live_${slug}_fact_01`,
+    topicId: `topic_${slug}`,
+    topicSlug: slug,
+    topicDisplayName: title,
+    cardType: 'statement',
+    title: `Core Revelation: ${title}`,
+    focusTag: 'PRIMARY RECORD',
+    extractText: fact1Text,
+    boldEmphasisPhrase: fact1Text.slice(0, Math.min(80, fact1Text.length)),
+    sourceUrl: sourceUrl,
+    citationsCount: card0.citationsCount,
+    historicalRevisions: card0.historicalRevisions,
+    globalDailyReaders: card0.globalDailyReaders,
+    wikipediaClicks: card0.wikipediaClicks,
+    citationClicks: card0.citationClicks,
+    dwellTimeSeconds: 1.6,
+    attentionVelocity: card0.attentionVelocity,
+    articleWordCount: 3200,
+    internalLinksDegree: 42,
+  };
+
+  // Card 2: Fact 2
+  const fact2Text = sentences[1] || 'Documented records confirm historical characteristics verified across archival excavations.';
+  const card2: FeedCard = {
+    id: `live_${slug}_fact_02`,
+    topicId: `topic_${slug}`,
+    topicSlug: slug,
+    topicDisplayName: title,
+    cardType: 'statement',
+    title: `Historiography: ${title}`,
+    focusTag: 'HISTORICAL ANALYSIS',
+    extractText: fact2Text,
+    boldEmphasisPhrase: fact2Text.slice(0, Math.min(75, fact2Text.length)),
+    sourceUrl: sourceUrl,
+    citationsCount: card0.citationsCount,
+    historicalRevisions: card0.historicalRevisions,
+    globalDailyReaders: card0.globalDailyReaders,
+    wikipediaClicks: card0.wikipediaClicks,
+    citationClicks: card0.citationClicks,
+    dwellTimeSeconds: 1.6,
+    attentionVelocity: card0.attentionVelocity,
+    articleWordCount: 3200,
+    internalLinksDegree: 42,
+  };
+
+  return {
+    id: `topic_${slug}`,
+    slug,
+    displayName: title,
+    category,
+    searchQueries: [title.toLowerCase()],
+    articleWordCount: 3200,
+    internalLinksDegree: 42,
+    isBiography: category === 'BIOGRAPHICAL_INTRIGUE',
+    rollingAttentionVelocity: card0.attentionVelocity,
+    featuredQuote: summaryText.slice(0, 100) + '...',
+    leadImage: imageUrl || '',
+    leadAttribution: attribution,
+    wikipediaSlug: title,
+    cards: [card0, card1, card2],
+  };
+}
+
+/**
+ * Fetches a page's summary extract + thumbnail via the REST API. Returns
+ * undefined fields when the lookup fails so callers can degrade gracefully.
+ */
+async function fetchSummary(title: string): Promise<{ extract?: string; thumbnail?: string }> {
+  try {
+    const summaryRes = await wikimediaFetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+    if (summaryRes.ok) {
+      const summaryData = await summaryRes.json();
+      return {
+        extract: summaryData.extract,
+        thumbnail: summaryData.thumbnail?.source,
+      };
+    }
+  } catch {
+    // fallback
+  }
+  return {};
+}
+
+/**
+ * Gates a set of live/themed topics to those whose Wikidata entity matches
+ * one of the semantic target classes (docs/mixed-topics.md §3.2 (2)).
+ * When the lookup is unavailable (e.g. middleware down) the topic passes
+ * through rather than being dropped, so search still works offline-ish.
+ */
+export async function filterTangibleTopics(
+  topics: TopicDirectoryItem[]
+): Promise<TopicDirectoryItem[]> {
+  const results = await Promise.all(
+    topics.map(async (t) => {
+      try {
+        const cls = await resolveSemanticClass(t.wikipediaSlug);
+        return cls !== null ? t : null;
+      } catch {
+        return t; // 'unavailable' → keep
+      }
+    })
+  );
+  return results.filter((t): t is TopicDirectoryItem => t !== null);
+}
+
 export async function searchWikipediaTopics(query: string): Promise<TopicDirectoryItem[]> {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) return SEED_TOPICS;
@@ -43,7 +287,7 @@ export async function searchWikipediaTopics(query: string): Promise<TopicDirecto
 
   try {
     const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=6&namespace=0&format=json&origin=*`;
-    const res = await fetch(searchUrl);
+    const res = await wikimediaFetch(searchUrl);
     if (!res.ok) throw new Error('Wikipedia search failed');
     const data = await res.json();
     const titles: string[] = data[1] || [];
@@ -56,125 +300,24 @@ export async function searchWikipediaTopics(query: string): Promise<TopicDirecto
       const title = titles[i];
       const snippet = snippets[i] || '';
       const url = urls[i] || `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
-      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
       if (isDisallowedContemporary(snippet) || isDisallowedContemporary(title)) continue;
 
-      let summaryText = snippet;
-      let imageUrl: string | undefined;
+      const summary = await fetchSummary(title);
+      const summaryText = summary.extract || snippet;
+      const imageUrl = summary.thumbnail;
 
-      try {
-        const summaryRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
-        if (summaryRes.ok) {
-          const summaryData = await summaryRes.json();
-          if (summaryData.extract) {
-            summaryText = summaryData.extract;
-          }
-          if (summaryData.thumbnail?.source) {
-            imageUrl = summaryData.thumbnail.source;
-          }
-        }
-      } catch {
-        // fallback
-      }
-
-      const category = 'Historical Discovery';
-      const attribution = getPublicDomainAttribution(title, category);
-
-      // Card 0: Topic Hook Overview
-      const card0: FeedCard = {
-        id: `live_${slug}_00`,
-        topicId: `topic_${slug}`,
-        topicSlug: slug,
-        topicDisplayName: title,
-        cardType: 'narrative',
-        title: title,
-        headlineHook: title,
-        focusTag: 'HISTORICAL ARCHIVE',
-        extractText: summaryText || 'An authenticated encyclopedic entry sourced directly from Wikipedia.',
-        mediaUrl: imageUrl,
-        mediaAttribution: attribution,
-        mediaCaption: `Archival record for ${title}`,
-        sourceUrl: url,
-        citationsCount: Math.floor(Math.random() * 45) + 20,
-        historicalRevisions: Math.floor(Math.random() * 2000) + 500,
-        globalDailyReaders: Math.floor(Math.random() * 80000) + 20000,
-        wikipediaClicks: Math.floor(Math.random() * 500) + 100,
-        citationClicks: Math.floor(Math.random() * 300) + 50,
-        dwellTimeSeconds: 1.7,
-        attentionVelocity: Number((3.6 + Math.random() * 1.2).toFixed(2)),
-        articleWordCount: 3200,
-        internalLinksDegree: 42,
-      };
-
-      // Card 1: Fact 1
-      const sentences = summaryText.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
-      const fact1Text = sentences[0] || summaryText;
-      const card1: FeedCard = {
-        id: `live_${slug}_fact_01`,
-        topicId: `topic_${slug}`,
-        topicSlug: slug,
-        topicDisplayName: title,
-        cardType: 'statement',
-        title: `Core Revelation: ${title}`,
-        focusTag: 'PRIMARY RECORD',
-        extractText: fact1Text,
-        boldEmphasisPhrase: fact1Text.slice(0, Math.min(80, fact1Text.length)),
-        sourceUrl: url,
-        citationsCount: card0.citationsCount,
-        historicalRevisions: card0.historicalRevisions,
-        globalDailyReaders: card0.globalDailyReaders,
-        wikipediaClicks: card0.wikipediaClicks,
-        citationClicks: card0.citationClicks,
-        dwellTimeSeconds: 1.6,
-        attentionVelocity: card0.attentionVelocity,
-        articleWordCount: 3200,
-        internalLinksDegree: 42,
-      };
-
-      // Card 2: Fact 2
-      const fact2Text = sentences[1] || 'Documented records confirm historical characteristics verified across archival excavations.';
-      const card2: FeedCard = {
-        id: `live_${slug}_fact_02`,
-        topicId: `topic_${slug}`,
-        topicSlug: slug,
-        topicDisplayName: title,
-        cardType: 'statement',
-        title: `Historiography: ${title}`,
-        focusTag: 'HISTORICAL ANALYSIS',
-        extractText: fact2Text,
-        boldEmphasisPhrase: fact2Text.slice(0, Math.min(75, fact2Text.length)),
-        sourceUrl: url,
-        citationsCount: card0.citationsCount,
-        historicalRevisions: card0.historicalRevisions,
-        globalDailyReaders: card0.globalDailyReaders,
-        wikipediaClicks: card0.wikipediaClicks,
-        citationClicks: card0.citationClicks,
-        dwellTimeSeconds: 1.6,
-        attentionVelocity: card0.attentionVelocity,
-        articleWordCount: 3200,
-        internalLinksDegree: 42,
-      };
-
-      liveItems.push({
-        id: `topic_${slug}`,
-        slug,
-        displayName: title,
-        category,
-        searchQueries: [title.toLowerCase()],
-        articleWordCount: 3200,
-        internalLinksDegree: 42,
-        isBiography: false,
-        rollingAttentionVelocity: card0.attentionVelocity,
-        featuredQuote: summaryText.slice(0, 100) + '...',
-        leadImage: imageUrl || '',
-        leadAttribution: attribution,
-        wikipediaSlug: title,
-        cards: [card0, card1, card2],
-      });
+      liveItems.push(
+        await buildLiveTopic(title, summaryText, imageUrl, url, 'Historical Discovery')
+      );
     }
 
-    return liveItems.length > 0 ? liveItems : localMatches;
+    // Gate live/themed results to tangible subjects (docs/mixed-topics.md
+    // §3.2 (2)). The gate is a no-op when the Wikidata lookup is unavailable,
+    // so offline / proxy-blocked environments fall back to the raw live list.
+    const tangibleLiveItems = await filterTangibleTopics(liveItems);
+
+    return tangibleLiveItems.length > 0 ? tangibleLiveItems : localMatches;
   } catch (err) {
     console.warn('Wikipedia search error, falling back to local topics:', err);
     return localMatches;
@@ -190,7 +333,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
 
   for (let i = 0; i < count; i++) {
     try {
-      const res = await fetch('https://en.wikipedia.org/api/rest_v1/page/random/summary');
+      const res = await wikimediaFetch('https://en.wikipedia.org/api/rest_v1/page/random/summary');
       if (!res.ok) continue;
       const data = await res.json();
 
@@ -298,28 +441,138 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
   return discovered;
 }
 
+/**
+ * Discovers live topics by walking the curated MediaWiki categories from
+ * `docs/mixed-topics.md` §3.2 (1). The rotation cursor in
+ * `curationSources.ts` cycles across the 16 categories (and their four
+ * narrative groups); within a batch, empty categories are skipped
+ * transparently by advancing to the next one until `count` topics are found.
+ *
+ * Each member page is enriched via the REST summary endpoint and turned
+ * into a standard 3-card live topic (narrative hook + 2 statement facts).
+ */
+export async function fetchDiscoveryTopics(count: number = 4): Promise<TopicDirectoryItem[]> {
+  const discovered: TopicDirectoryItem[] = [];
+  // Some curated categories resolve to no page members (list-only or empty),
+  // so we advance through successive categories until the batch is filled.
+  // Cap the category hops to bound outbound requests per batch.
+  const maxCategoryHops = count + 4;
+
+  for (let hops = 0; hops < maxCategoryHops && discovered.length < count; hops++) {
+    const target = nextDiscoveryTarget();
+
+    try {
+      const membersUrl =
+        `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
+        `&cmtitle=${encodeURIComponent(target.category)}` +
+        `&cmlimit=12&cmtype=page&format=json&formatversion=2&origin=*`;
+      const res = await wikimediaFetch(membersUrl);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
+
+      for (const member of members) {
+        if (discovered.length >= count) break;
+        const title = member.title;
+        if (!title) continue;
+
+        // Drop disambiguation / list / redirect stubs that make poor feed topics
+        if (/(^List of|_\(disambiguation\)$|_\(disambiguation\)\b)/.test(title)) continue;
+        if (isDisallowedContemporary(title)) continue;
+
+        const summary = await fetchSummary(title);
+        const summaryText = summary.extract || '';
+        // Qualification: require a real extract (≈ depth validation)
+        if (summaryText.length < 120) continue;
+        if (isDisallowedContemporary(summaryText)) continue;
+
+        const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
+        discovered.push(
+          await buildLiveTopic(title, summaryText, summary.thumbnail, sourceUrl, target.group)
+        );
+      }
+    } catch (err) {
+      console.warn(`Discovery fetch failed for ${target.category}:`, err);
+    }
+  }
+
+  return discovered;
+}
+
 export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<FeedCard[]> {
   try {
     const parseUrl = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(topic.wikipediaSlug)}&prop=sections|text&format=json&origin=*`;
-    const res = await fetch(parseUrl);
+    const res = await wikimediaFetch(parseUrl);
     if (!res.ok) throw new Error('Wikipedia parse failed');
     const data = await res.json();
     const textHtml = data?.parse?.text?.['*'] || '';
 
-    // Extract paragraphs from HTML
+    // Parse the full article HTML into a DOM we can query.
     const parser = new DOMParser();
     const doc = parser.parseFromString(textHtml, 'text/html');
-    const paragraphs = Array.from(doc.querySelectorAll('p'))
-      .map((p) => p.textContent?.trim() || '')
-      .filter((t) => t.length > 90 && !t.includes('Coordinates:'));
 
-    if (paragraphs.length === 0) return [];
+    // ─── Phase 4: Section Header Hooks ────────────────────────────────────
+    // Prioritise sections whose header matches any of the 10-word dictionary
+    // from `docs/mixed-topics.md` §3.2 (3). We walk the parsed document's
+    // h2/h3 elements in document order, and for each heading that contains
+    // a hook keyword (case-insensitive) we collect the paragraphs that follow
+    // until the next same-level heading.
+    const headingHook = (line: string): boolean =>
+      SECTION_HEADER_HOOKS.some((hook) => line.toLowerCase().includes(hook));
+
+    const headingElements = Array.from(doc.querySelectorAll('h2, h3'));
+    const hookHeadings = headingElements
+      .map((h) => ({ element: h, text: h.textContent?.trim() || '' }))
+      .filter((h) => h.text.length > 0 && headingHook(h.text));
+
+    const chosenParagraphs: string[] = [];
+
+    if (hookHeadings.length > 0) {
+      for (const { element } of hookHeadings) {
+        if (chosenParagraphs.length >= 2) break;
+        // Walk siblings after this heading until we hit another heading of
+        // the same or higher level; collect paragraph nodes in between.
+        let sibling: Element | null = element.nextElementSibling;
+        const headingLevel = Number(element.tagName.charAt(1));
+        while (sibling) {
+          if (sibling.tagName === 'H2' || sibling.tagName === 'H3') {
+            const siblingLevel = Number(sibling.tagName.charAt(1));
+            if (siblingLevel <= headingLevel) break;
+          }
+          if (sibling.tagName === 'P') {
+            const text = sibling.textContent?.trim() || '';
+            if (text.length > 90 && !text.includes('Coordinates:')) {
+              chosenParagraphs.push(text);
+              if (chosenParagraphs.length >= 2) break;
+            }
+          }
+          sibling = sibling.nextElementSibling;
+        }
+      }
+    }
+
+    // Fallback: no hook-matched sections (or they were empty) → use the first
+    // qualifying paragraphs from the article body, as before.
+    if (chosenParagraphs.length === 0) {
+      const paragraphs = Array.from(doc.querySelectorAll('p'))
+        .map((p) => p.textContent?.trim() || '')
+        .filter((t) => t.length > 90 && !t.includes('Coordinates:'));
+      for (const p of paragraphs) {
+        if (chosenParagraphs.length >= 2) break;
+        chosenParagraphs.push(p);
+      }
+    }
+
+    if (chosenParagraphs.length === 0) return [];
+
+    // Card focus tag reflects whether a hook section drove the pick.
+    const focusTag = hookHeadings.length > 0 ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL';
 
     const newCards: FeedCard[] = [];
     const startIndex = topic.cards.length;
 
-    for (let i = 0; i < Math.min(2, paragraphs.length); i++) {
-      const paragraph = paragraphs[i];
+    for (let i = 0; i < Math.min(2, chosenParagraphs.length); i++) {
+      const paragraph = chosenParagraphs[i];
       const sentences = paragraph.split(/(?<=[.?!])\s+/);
       const boldPhrase = sentences[0] || paragraph.slice(0, 70);
 
@@ -330,7 +583,7 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
         topicDisplayName: topic.displayName,
         cardType: 'statement',
         title: `Deep Analysis: ${topic.displayName}`,
-        focusTag: 'ARCHIVAL DETAIL',
+        focusTag,
         extractText: paragraph,
         boldEmphasisPhrase: boldPhrase,
         sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug)}`,
