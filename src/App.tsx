@@ -20,6 +20,13 @@ export default function App() {
 
   const isFetchingMoreRef = useRef(false);
 
+  // Slugs already present in the feed, so "load more" never repeats topics
+  const seenTopicSlugsRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.slug)));
+
+  const markTopicsSeen = useCallback((newTopics: TopicDirectoryItem[]) => {
+    newTopics.forEach((t) => seenTopicSlugsRef.current.add(t.slug));
+  }, []);
+
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
 
@@ -48,42 +55,29 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: dynamically injects live random historical topics & shuffled pool
+  // Vertical progressive loader: dynamically injects live random historical topics
+  // Only topics not already shown in the feed are appended (seed slugs are
+  // seeded into seenTopicSlugsRef at first load, so the feed never repeats).
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
     isFetchingMoreRef.current = true;
 
     try {
-      // 1. Fetch live fresh random topics from Wikipedia
-      const randomTopics = await fetchRandomHistoricalTopics(2);
+      const freshTopics = await fetchRandomHistoricalTopics(4);
+      const unseenTopics = freshTopics.filter(
+        (t) => !seenTopicSlugsRef.current.has(t.slug)
+      );
 
-      // 2. Also prepare shuffled cycle from seed catalog with unique IDs
-      const shuffledSeeds = shuffleDiscoveryFeed(SEED_TOPICS).map((t) => ({
-        ...t,
-        id: `${t.id}_loop_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        cards: t.cards.map((c) => ({
-          ...c,
-          id: `${c.id}_loop_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        })),
-      }));
-
-      // Combine fresh live discoveries and shuffled pool
-      const newBatch = [...randomTopics, ...shuffledSeeds.slice(0, 3)];
-
-      setTopics((prev) => [...prev, ...newBatch]);
+      if (unseenTopics.length > 0) {
+        markTopicsSeen(unseenTopics);
+        setTopics((prev) => [...prev, ...unseenTopics]);
+      }
     } catch (err) {
       console.warn('Error loading more topics:', err);
-      // Fallback: append shuffled seeds
-      const shuffled = shuffleDiscoveryFeed(SEED_TOPICS).map((t) => ({
-        ...t,
-        id: `${t.id}_fallback_${Date.now()}`,
-        cards: t.cards.map((c) => ({ ...c, id: `${c.id}_fallback_${Date.now()}` })),
-      }));
-      setTopics((prev) => [...prev, ...shuffled]);
     } finally {
       isFetchingMoreRef.current = false;
     }
-  }, []);
+  }, [markTopicsSeen]);
 
   // Horizontal progressive loader: fetches extra facts for a topic when swiping right
   const handleLoadMoreFactsForTopic = useCallback(async (topicId: string) => {
@@ -123,13 +117,14 @@ export default function App() {
     const results = await searchWikipediaTopics(query);
     setIsSearching(false);
     if (results.length > 0) {
+      markTopicsSeen(results);
       setTopics((prev) => {
         const existingSlugs = new Set(prev.map((p) => p.slug));
         const newOnes = results.filter((r) => !existingSlugs.has(r.slug));
         return [...newOnes, ...prev];
       });
     }
-  }, []);
+  }, [markTopicsSeen]);
 
   // Branch off from deep dive modal
   const handleBranchOff = useCallback(async (slug: string) => {
@@ -138,9 +133,10 @@ export default function App() {
     setIsSearching(false);
     if (results.length > 0) {
       const newTopic = results[0];
+      markTopicsSeen([newTopic]);
       setTopics((prev) => [newTopic, ...prev.filter((p) => p.slug !== newTopic.slug)]);
     }
-  }, []);
+  }, [markTopicsSeen]);
 
   return (
     <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
