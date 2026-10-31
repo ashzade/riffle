@@ -74,7 +74,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-6 md:p-12 select-none overflow-hidden border-b border-neutral-200">
-      {/* Background Archival Imagery with Low Transparency & Color Overlay for Text Legibility */}
+      {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay */}
       {bgImageUrl && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
           <img
@@ -82,15 +82,15 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             src={currentBgSrc}
             alt=""
             aria-hidden="true"
-            className="w-full h-full object-cover object-center opacity-15 sm:opacity-20 scale-105 filter blur-[0.5px] transition-transform duration-1000 ease-out"
+            className="w-full h-full object-cover object-center opacity-40 sm:opacity-45 scale-100 transition-transform duration-1000 ease-out"
             onError={() => {
               if (bgImageUrl && currentBgSrc !== bgImageUrl) {
                 setCurrentBgSrc(bgImageUrl);
               }
             }}
           />
-          {/* Subtle Warm Paper Color Overlay ensuring 100% typography contrast & readability */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/92 via-[#FBFBFB]/82 to-[#FBFBFB]/95 backdrop-blur-[1px]" />
+          {/* Balanced Warm Paper Color Wash Overlay ensuring clear image visibility and sharp text legibility */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/75 via-[#FBFBFB]/55 to-[#FBFBFB]/80" />
         </div>
       )}
       {/* Top Bar (Direct Back-to-Overview and Bookmark Save) */}
