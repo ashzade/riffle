@@ -1,9 +1,10 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, filterTangibleTopics } from './services/wikipediaService';
+import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';
 import { getOrCreateUserSession, saveUserSession } from './services/telemetryService';
+import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
 import { SearchDrawer } from './components/SearchDrawer';
 import { ArticleModal } from './components/ArticleModal';
@@ -11,7 +12,7 @@ import { ArticleModal } from './components/ArticleModal';
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
 
-  // Initialize with a freshly shuffled discovery feed on every session reload
+  // Initialize with a freshly shuffled discovery feed baseline
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
   const [isSearching, setIsSearching] = useState(false);
@@ -20,33 +21,44 @@ export default function App() {
 
   const isFetchingMoreRef = useRef(false);
 
-  // Slugs already present in the feed, so "load more" never repeats topics
+  // Card IDs tracked locally for recommendation engine deduplication (seenIds in docs/feed.md §3.4)
+  const seenCardIdsRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.cards[0]?.id || t.id)));
   const seenTopicSlugsRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.slug)));
 
   const markTopicsSeen = useCallback((newTopics: TopicDirectoryItem[]) => {
-    newTopics.forEach((t) => seenTopicSlugsRef.current.add(t.slug));
+    newTopics.forEach((t) => {
+      seenTopicSlugsRef.current.add(t.slug);
+      if (t.cards[0]?.id) {
+        seenCardIdsRef.current.add(t.cards[0].id);
+      }
+    });
   }, []);
 
-  // Initial live blend: pull a few discovery-category topics on mount so the
-  // feed is fresh AND narrative-group-driven from the first scroll, not
-  // just the static seed library.
+  // Initial load from the persistent recommendation feed engine (/api/feed)
+  // Populates Slots 1-5 (The Hook Zone) & Slot 6+ (Discovery Zone multiplexing)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const initialLive = await fetchDiscoveryTopics(3);
-        const unseen = initialLive.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
-        if (cancelled || unseen.length === 0) return;
-        markTopicsSeen(unseen);
-        setTopics((prev) => [...prev, ...unseen]);
+        const { topics: feedTopics } = await fetchRecommendationFeed([], 10);
+        if (cancelled || feedTopics.length === 0) return;
+
+        // Populate seen set with newly received recommendation card IDs
+        feedTopics.forEach((t) => {
+          seenTopicSlugsRef.current.add(t.slug);
+          if (t.cards[0]?.id) seenCardIdsRef.current.add(t.cards[0].id);
+        });
+
+        setTopics(feedTopics);
+        setActiveTopic(feedTopics[0]);
       } catch (err) {
-        console.warn('Initial discovery blend failed:', err);
+        console.warn('Recommendation feed initial fetch failed, using seed baseline:', err);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [markTopicsSeen]);
+  }, []);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -76,39 +88,42 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: dynamically injects live discovery topics.
-  // Primary path walks the 16 MediaWiki categories (rotating through their
-  // four narrative groups); falls back to Wikipedia's random summary endpoint
-  // if a batch yields nothing (e.g. proxy blocked and direct fetch failed).
-  // Only topics not already shown in the feed are appended (seed slugs are
-  // seeded into seenTopicSlugsRef at first load, so the feed never repeats).
+  // Vertical progressive loader: calls backend /api/feed passing seenIds to receive
+  // deduplicated recommendation items matching the 5-slot matrix & category multiplexing
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
     isFetchingMoreRef.current = true;
 
     try {
-      const discovered = await fetchDiscoveryTopics(6);
-      const unseenTopics = discovered.filter(
-        (t) => !seenTopicSlugsRef.current.has(t.slug)
-      );
+      const seenIdsList = Array.from(seenCardIdsRef.current);
+      const { topics: newFeedTopics } = await fetchRecommendationFeed(seenIdsList, 8);
 
-      if (unseenTopics.length > 0) {
-        markTopicsSeen(unseenTopics);
-        setTopics((prev) => [...prev, ...unseenTopics]);
+      const unseen = newFeedTopics.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
+
+      if (unseen.length > 0) {
+        markTopicsSeen(unseen);
+        setTopics((prev) => [...prev, ...unseen]);
         return;
       }
 
-      // Discovery came up empty for this batch — fall back to random topics
+      // Fallback: if server pool has no unseen topics, query live discovery categories
+      const discovered = await fetchDiscoveryTopics(6);
+      const unseenDiscovered = discovered.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
+      if (unseenDiscovered.length > 0) {
+        markTopicsSeen(unseenDiscovered);
+        setTopics((prev) => [...prev, ...unseenDiscovered]);
+        return;
+      }
+
+      // Secondary fallback to random historical topics
       const randomTopics = await fetchRandomHistoricalTopics(4);
-      const unseenRandom = randomTopics.filter(
-        (t) => !seenTopicSlugsRef.current.has(t.slug)
-      );
+      const unseenRandom = randomTopics.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
       if (unseenRandom.length > 0) {
         markTopicsSeen(unseenRandom);
         setTopics((prev) => [...prev, ...unseenRandom]);
       }
     } catch (err) {
-      console.warn('Error loading more topics:', err);
+      console.warn('Error loading more recommended topics:', err);
     } finally {
       isFetchingMoreRef.current = false;
     }

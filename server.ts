@@ -2,6 +2,9 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
+import { initContentPool, refreshContentPool, getPoolStats } from './server/contentPool.js';
+import { generateFeed } from './server/feedEngine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,6 +13,10 @@ async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT) || 3000;
   const isProduction = process.env.NODE_ENV === 'production';
+
+  // Initialize recommendation engine subsystems
+  await initMetricsStore();
+  await initContentPool();
 
   // Parse raw / string bodies so the SPARQL middleware can forward the query text
   app.use(express.json());
@@ -135,6 +142,66 @@ async function startServer() {
       console.error('Wikimedia middleware fetch error:', err?.message || err);
       res.status(502).send('Error proxying Wikimedia request');
     }
+  });
+
+  // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md)
+  // Accepts: { curationType?: 'automatic' | 'user_theme', seenIds?: string[], limit?: number }
+  // Returns: SmartScrollCard[] with assigned slotIndexes and narrative category balancing
+  app.post('/api/feed', (req, res) => {
+    try {
+      const feedResult = generateFeed({
+        curationType: req.body?.curationType || 'automatic',
+        seenIds: Array.isArray(req.body?.seenIds) ? req.body.seenIds : [],
+        limit: Number(req.body?.limit) || 10,
+      });
+
+      res.setHeader('Content-Type', 'application/json');
+      res.json(feedResult);
+    } catch (err: any) {
+      console.error('Feed generation error:', err);
+      res.status(500).json({ error: 'Failed to generate recommendation feed', message: err?.message });
+    }
+  });
+
+  // API Route: Engagement metrics telemetry collector (docs/feed.md §3.1)
+  // Accepts: { cardId: string, event: 'impression' | 'swipe' }
+  // Updates running integers for total_impressions and total_swipes and calculates rank scores
+  app.post('/api/metrics/event', (req, res) => {
+    const { cardId, event } = req.body || {};
+    if (!cardId || (event !== 'impression' && event !== 'swipe')) {
+      res.status(400).json({ error: 'Invalid payload: cardId and valid event ("impression" | "swipe") required' });
+      return;
+    }
+
+    try {
+      const record = recordMetricEvent(cardId, event);
+      res.json({
+        success: true,
+        cardId,
+        event,
+        record,
+      });
+    } catch (err: any) {
+      console.error('Metrics recording error:', err);
+      res.status(500).json({ error: 'Failed to record metric event' });
+    }
+  });
+
+  // API Route: Feed & Pool Diagnostics Health
+  app.get('/api/feed/health', (_req, res) => {
+    const poolStats = getPoolStats();
+    const metricsStats = getMetricsStats();
+    res.json({
+      status: 'healthy',
+      pool: poolStats,
+      metrics: metricsStats,
+    });
+  });
+
+  // API Route: Trigger background content harvest refresh
+  app.post('/api/feed/refresh', async (_req, res) => {
+    refreshContentPool().catch((err) => console.error('Harvest error:', err));
+    res.json({ status: 'refresh_triggered', message: 'Harvest running in background' });
   });
 
   if (!isProduction) {

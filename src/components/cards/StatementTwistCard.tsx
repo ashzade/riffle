@@ -44,6 +44,17 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     return <span>{card.extractText}</span>;
   };
 
+  // Dynamic responsive text size calculation to prevent viewport clipping
+  const textLength = card.extractText?.length || 0;
+  const textSizeClass =
+    textLength < 90
+      ? 'text-2xl sm:text-3xl md:text-4xl lg:text-[36px] leading-[1.24]'
+      : textLength < 170
+      ? 'text-xl sm:text-2xl md:text-3xl lg:text-[30px] leading-[1.28]'
+      : textLength < 260
+      ? 'text-lg sm:text-xl md:text-2xl lg:text-[24px] leading-[1.32]'
+      : 'text-base sm:text-lg md:text-xl lg:text-[20px] leading-[1.38]';
+
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
       {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay */}
@@ -67,9 +78,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
       )}
 
       {/* Main Content: Header with inlined Overview button & Statement Typography */}
-      <div className="relative flex-1 flex flex-col justify-start max-w-2xl mx-auto w-full z-10 pt-2 pb-6 md:pt-4">
+      <div className="relative flex-1 flex flex-col justify-start max-w-2xl mx-auto w-full z-10 pt-2 pb-4 md:pt-4 overflow-hidden">
         {/* Category Focus Tag and Inlined Overview Button */}
-        <div className="flex items-center justify-between gap-4 mb-6 z-20">
+        <div className="flex items-center justify-between gap-4 mb-4 z-20 shrink-0">
           <div className="text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400">
             {card.focusTag}
           </div>
@@ -84,12 +95,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           </button>
         </div>
 
-        {/* Huge Statement Type (Light, Airy, High Impact) */}
-        <div
-          onClick={() => onOpenDeepDive(card)}
-          className="text-2xl sm:text-3xl md:text-4xl lg:text-[42px] font-light text-neutral-900 font-display leading-[1.28] tracking-tight cursor-pointer hover:opacity-95 transition-opacity mb-8"
-        >
-          {renderStatementText()}
+        {/* Dynamic Statement Type (Scaled to fit viewport perfectly without overflow) */}
+        <div className="flex-1 flex flex-col justify-center overflow-y-auto no-scrollbar max-h-[58dvh] my-auto">
+          <div
+            onClick={() => onOpenDeepDive(card)}
+            className={`${textSizeClass} font-light text-neutral-900 font-display tracking-tight cursor-pointer hover:opacity-95 transition-opacity py-2`}
+          >
+            {renderStatementText()}
+          </div>
         </div>
 
         {/* Horizontal Navigation Links */}
@@ -99,7 +112,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Previous Fact</span>
+            <span>Topic Overview</span>
           </button>
 
           {onPrevFact && factIndex > 1 && (

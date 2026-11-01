@@ -1,0 +1,213 @@
+import { FeedCard, TopicDirectoryItem } from '../types';
+
+export interface SmartScrollHookSection {
+  title: string;
+  rawText: string;
+}
+
+export interface SmartScrollFact {
+  id: string;
+  title: string;
+  text: string;
+  focusTag?: string;
+}
+
+export interface SmartScrollCardMetadata {
+  curationType: 'automatic' | 'user_theme';
+  slotIndex: number;
+  narrativeGroup?: string;
+  parentCategory?: string;
+}
+
+export interface SmartScrollCard {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  imageUrl?: string;
+  hookSection: SmartScrollHookSection;
+  metadata: SmartScrollCardMetadata;
+  facts: SmartScrollFact[];
+  leadAttribution?: string;
+  focusTag?: string;
+  citationsCount?: number;
+  globalDailyReaders?: number;
+}
+
+export interface FeedResponse {
+  cards: SmartScrollCard[];
+  stats: {
+    totalPoolSize: number;
+    trendingCount: number;
+    controlCount: number;
+    returnedCount: number;
+  };
+}
+
+/**
+ * Transforms a SmartScrollCard from the recommendation engine into a TopicDirectoryItem
+ * with narrative hook card at index 0 and statement twist cards at index 1..N
+ */
+export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem {
+  const slug = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const narrativeCategory = card.metadata.parentCategory || card.metadata.narrativeGroup?.replace('_', ' ') || 'Historical Archive';
+
+  // Overview / narrative hook card (Slot Card 0)
+  const hookCard: FeedCard = {
+    id: card.id,
+    topicId: `topic_${card.id}`,
+    topicSlug: slug,
+    topicDisplayName: card.title,
+    cardType: 'narrative',
+    title: card.title,
+    headlineHook: card.hookSection.title || card.title,
+    focusTag: card.focusTag || (card.metadata.narrativeGroup ? card.metadata.narrativeGroup.replace('_', ' ') : 'NARRATIVE HOOK'),
+    extractText: card.hookSection.rawText,
+    mediaUrl: card.imageUrl,
+    mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+    mediaCaption: `Archival record for ${card.title}`,
+    sourceUrl: card.sourceUrl,
+    citationsCount: card.citationsCount || 48,
+    historicalRevisions: 1420,
+    globalDailyReaders: card.globalDailyReaders || 65000,
+    wikipediaClicks: 450,
+    citationClicks: 210,
+    dwellTimeSeconds: 1.8,
+    attentionVelocity: 4.2,
+    articleWordCount: 3400,
+    internalLinksDegree: 42,
+  };
+
+  // Facts cards for horizontal swiping (Cards 1..N)
+  const factCards: FeedCard[] = (card.facts || []).map((fact, idx) => ({
+    id: fact.id || `${card.id}_fact_${idx + 1}`,
+    topicId: `topic_${card.id}`,
+    topicSlug: slug,
+    topicDisplayName: card.title,
+    cardType: 'statement',
+    title: fact.title || `${card.title} — Detail ${idx + 1}`,
+    focusTag: fact.focusTag || 'PRIMARY RECORD',
+    extractText: fact.text,
+    boldEmphasisPhrase: fact.text.slice(0, 80),
+    sourceUrl: card.sourceUrl,
+    mediaUrl: card.imageUrl,
+    mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+    citationsCount: hookCard.citationsCount,
+    historicalRevisions: hookCard.historicalRevisions,
+    globalDailyReaders: hookCard.globalDailyReaders,
+    wikipediaClicks: hookCard.wikipediaClicks,
+    citationClicks: hookCard.citationClicks,
+    dwellTimeSeconds: 1.6,
+    attentionVelocity: hookCard.attentionVelocity,
+    articleWordCount: 3400,
+    internalLinksDegree: 42,
+  }));
+
+  // Fallback if no facts were extracted: build facts from sentences
+  if (factCards.length === 0) {
+    const sentences = card.hookSection.rawText.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
+    if (sentences.length > 1) {
+      factCards.push({
+        id: `${card.id}_fact_auto_1`,
+        topicId: `topic_${card.id}`,
+        topicSlug: slug,
+        topicDisplayName: card.title,
+        cardType: 'statement',
+        title: `Core Observation: ${card.title}`,
+        focusTag: 'VERIFIED FINDING',
+        extractText: sentences[1],
+        sourceUrl: card.sourceUrl,
+        mediaUrl: card.imageUrl,
+        citationsCount: hookCard.citationsCount,
+        historicalRevisions: hookCard.historicalRevisions,
+        globalDailyReaders: hookCard.globalDailyReaders,
+        wikipediaClicks: hookCard.wikipediaClicks,
+        citationClicks: hookCard.citationClicks,
+        dwellTimeSeconds: 1.6,
+        attentionVelocity: hookCard.attentionVelocity,
+        articleWordCount: 3400,
+        internalLinksDegree: 42,
+      });
+    }
+  }
+
+  return {
+    id: `topic_${card.id}`,
+    slug,
+    displayName: card.title,
+    category: narrativeCategory,
+    searchQueries: [card.title.toLowerCase()],
+    articleWordCount: 3400,
+    internalLinksDegree: 42,
+    isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
+    rollingAttentionVelocity: 4.2,
+    featuredQuote: card.hookSection.rawText.slice(0, 120) + '...',
+    leadImage: card.imageUrl || '',
+    leadAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+    wikipediaSlug: card.title,
+    cards: [hookCard, ...factCards],
+  };
+}
+
+/**
+ * Calls POST /api/feed to get recommended cards
+ */
+export async function fetchRecommendationFeed(
+  seenIds: string[],
+  limit = 10,
+  curationType: 'automatic' | 'user_theme' = 'automatic'
+): Promise<{ topics: TopicDirectoryItem[]; rawCards: SmartScrollCard[] }> {
+  try {
+    const res = await fetch('/api/feed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        curationType,
+        seenIds,
+        limit,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Feed fetch error: ${res.status}`);
+    }
+
+    const data: FeedResponse = await res.json();
+    const rawCards = data.cards || [];
+    const topics = rawCards.map(transformCardToTopic);
+
+    return { topics, rawCards };
+  } catch (err) {
+    console.error('Failed to fetch recommendation feed from server:', err);
+    return { topics: [], rawCards: [] };
+  }
+}
+
+// In-memory set to deduplicate rapid duplicate telemetry events
+const reportedEvents = new Set<string>();
+
+/**
+ * Reports impression or swipe to POST /api/metrics/event
+ */
+export async function sendMetricEvent(cardId: string, event: 'impression' | 'swipe'): Promise<void> {
+  if (!cardId) return;
+
+  const eventKey = `${cardId}_${event}_${Math.floor(Date.now() / 3000)}`;
+  if (reportedEvents.has(eventKey)) return;
+  reportedEvents.add(eventKey);
+
+  // Clean old event keys periodically
+  if (reportedEvents.size > 200) {
+    reportedEvents.clear();
+  }
+
+  try {
+    await fetch('/api/metrics/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cardId, event }),
+    });
+  } catch (err) {
+    // Non-blocking telemetry
+    console.warn(`Metric event dispatch failed for ${cardId} (${event}):`, err);
+  }
+}

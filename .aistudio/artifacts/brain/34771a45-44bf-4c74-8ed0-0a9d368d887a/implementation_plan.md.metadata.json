@@ -1,6 +1,6 @@
 {
-  "summary":  "Implementation plan for SmartScroll feed freshness, dynamic discovery shuffling, expanded notable historical biographies, and multi-institutional public domain media sourcing across Smithsonian, Met Museum, NASA, and Wikimedia Commons.",
-  "updatedAt":  "2026-10-31T13:19:12.391571129Z",
+  "summary":  "Implementation plan for the SmartScroll Dynamic Recommendation Feed Engine as specified in docs/feed.md. \n\nKey deliverables:\n1. Server-side persistent Metrics & Card Pool Engine with JSON/file-backed store for tracking impressions, swipes, and calculating time-decayed engagement ranking.\n2. Content ingestion and background Wikipedia caching pipeline using the 4 narrative groups from docs/mixed-topics.md.\n3. 5-slot tiered recommendation matrix + Category multiplexing for Slot 6+, with seenIds deduplication and fallback gating.\n4. Express API endpoints (/api/feed and /api/metrics/event) integrated into server.ts.\n5. Frontend feed service and feed UI integration maintaining smooth vertical snap scrolling, horizontal swipe for facts, and dynamic impression/swipe telemetry.",
+  "updatedAt":  "2026-11-01T13:19:48.156541359Z",
   "requestFeedback":  true,
   "userFacing":  true
 }

@@ -3,6 +3,7 @@ import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { telemetryQueue } from '../services/telemetryService';
+import { sendMetricEvent } from '../services/feedService';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -19,6 +20,7 @@ interface TopicRowProps {
 
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
+  isActiveTopic,
   savedCardIds,
   onSaveToggle,
   onOpenDeepDive,
@@ -31,6 +33,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const cardStartTimestampRef = useRef<number>(Date.now());
   const activeFactIndexRef = useRef(0);
+  const hasSwipedRef = useRef(false);
 
   const cards = topic.cards;
   const factCards = cards.filter((c) => c.cardType === 'statement');
@@ -39,6 +42,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   useEffect(() => {
     activeFactIndexRef.current = activeFactIndex;
   }, [activeFactIndex]);
+
+  // Track vertical card impression in the recommendation metrics store
+  useEffect(() => {
+    if (isActiveTopic && cards[0]) {
+      sendMetricEvent(cards[0].id, 'impression');
+    }
+  }, [isActiveTopic, cards]);
 
   // Handle Dwell Time when switching horizontal facts
   const recordDwell = useCallback(() => {
@@ -82,6 +92,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             telemetryQueue.recordImpression(activeCard.id);
           }
 
+          // If user swiped into fact cards (index > 0), record swipe event in recommendation engine
+          if (newIndex > 0 && !hasSwipedRef.current && cards[0]) {
+            hasSwipedRef.current = true;
+            sendMetricEvent(cards[0].id, 'swipe');
+          }
+
           // If within 1 card of the right edge, request more facts
           if (newIndex >= cards.length - 1 && onLoadMoreFacts) {
             onLoadMoreFacts(topic.id);
@@ -100,6 +116,14 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const handleOpenWiki = (card: FeedCard) => {
     telemetryQueue.recordWikiClick(card.id);
     window.open(card.sourceUrl, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleSwipeToNextFact = () => {
+    if (!hasSwipedRef.current && cards[0]) {
+      hasSwipedRef.current = true;
+      sendMetricEvent(cards[0].id, 'swipe');
+    }
+    scrollToCard(1);
   };
 
   return (
@@ -126,7 +150,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onSaveToggle={onSaveToggle}
                   onOpenDeepDive={onOpenDeepDive}
                   onScrollNextTopic={onScrollNextTopic}
-                  onSwipeNextFact={() => scrollToCard(1)}
+                  onSwipeNextFact={handleSwipeToNextFact}
                   onOpenWiki={handleOpenWiki}
                   onOpenMenu={onOpenMenu}
                   onOpenSearch={onOpenSearch}
