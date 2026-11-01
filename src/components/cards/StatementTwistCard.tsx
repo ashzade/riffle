@@ -99,7 +99,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Topic Overview</span>
+            <span>Previous Fact</span>
           </button>
 
           {onPrevFact && factIndex > 1 && (
