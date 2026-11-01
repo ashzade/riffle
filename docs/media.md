@@ -120,78 +120,8 @@ The client passes `seenIds` in fetch requests. The backend drops matches from pa
 
 ---
 
-## 6. Data Contracts & Interfaces
 
-### 6.1 Expanded Unified Feed Card (`SmartScrollCard`)
-
-```typescript
-export interface SmartScrollCard {
-  /** SHA-256 hash of (Wikipedia Page Title + Section Index) */
-  id: string;
-  
-  /** Clean plain-text article title */
-  title: string;
-  
-  /** Source URL pointing back to Wikipedia article */
-  sourceUrl: string;
-
-  /** Media asset payload and licensing metadata */
-  media: {
-    /** Asset delivery engine provider */
-    provider: "wikimedia" | "nasa" | "smithsonian" | "youtube" | "none";
-    
-    /** Content media class */
-    type: "video" | "image" | "text_only";
-    
-    /** 
-     * Direct file URL (.mp4, .webm, .jpg) OR YouTube Video ID when provider === "youtube"
-     */
-    url?: string;
-    
-    /** Optional poster image URL for video preload frames */
-    thumbnailUrl?: string;
-    
-    /** Standardized license indicator */
-    license: "Public Domain" | "CC0" | "CC-BY-4.0" | "CC-BY-3.0" | "CC-BY-SA-4.0" | "N/A";
-    
-    /** Required attribution string for CC assets */
-    attribution?: string;
-  };
-
-  /** The specific hooked section parsed from Wikipedia */
-  hookSection: {
-    /** Name of matched section header (e.g., "Misconceptions", "Discovery") */
-    title: string;
-    
-    /** Cleaned HTML string containing section body */
-    rawText: string;
-  };
-
-  /** Analytics and dynamic slotting metadata */
-  metadata: {
-    curationType: "automatic" | "user_theme";
-    slotIndex: number;
-    mediaCategoryRatio: "video" | "image" | "text_only";
-  };
-}
-```
-
-### 6.2 Input Payload Interface (Client Feed Fetch)
-
-```json
-{
-  "curationType": "automatic",
-  "seenIds": [
-    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "f2ca1bb6c7e907d06dafe4687e579fce76b37e4e93b7605022da52e6ccc26fd2"
-  ],
-  "limit": 20
-}
-```
-
----
-
-## 7. Data Sanitization & Content Integrity Pipeline
+## 6. Data Sanitization & Content Integrity Pipeline
 
 All ingested Wikipedia text passes through a 3-step regex cleaning pipeline:
 
