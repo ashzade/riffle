@@ -24,6 +24,55 @@ async function startServer() {
 
   // Identifiable User-Agent required by Wikimedia API policy for all outbound requests
   const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+  const fetchWarningTimestamps = new Map<string, number>();
+
+  function formatFetchError(err: unknown): string {
+    if (err instanceof Error) {
+      const causeCode = (err as Error & { cause?: { code?: string } }).cause?.code;
+      return causeCode ? `${err.message} (${causeCode})` : err.message;
+    }
+    return String(err);
+  }
+
+  function warnOnce(key: string, message: string, windowMs = 30000): void {
+    const now = Date.now();
+    const lastLoggedAt = fetchWarningTimestamps.get(key) || 0;
+    if (now - lastLoggedAt < windowMs) return;
+    fetchWarningTimestamps.set(key, now);
+    console.warn(message);
+  }
+
+  async function fetchWithRetry(input: string, init: RequestInit = {}, retries = 1, timeoutMs = 8000): Promise<Response> {
+    let lastError: unknown;
+
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+      try {
+        const response = await fetch(input, {
+          ...init,
+          signal: controller.signal,
+        });
+
+        if (response.status >= 500 && attempt < retries) {
+          await response.body?.cancel().catch(() => {});
+          continue;
+        }
+
+        return response;
+      } catch (err) {
+        lastError = err;
+        if (attempt >= retries) {
+          throw err;
+        }
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    throw lastError instanceof Error ? lastError : new Error('Unknown fetch failure');
+  }
 
   // Allow-listed Wikimedia/Wikidata hosts the curation middleware may reach
   const WIKIMEDIA_ALLOWED_HOSTS = new Set([
@@ -45,9 +94,13 @@ async function startServer() {
       return;
     }
 
+    let decodedUrl = '';
+    let upstreamHost = 'unknown';
+
     try {
-      const decodedUrl = decodeURIComponent(rawUrl);
+      decodedUrl = decodeURIComponent(rawUrl);
       const parsedUrl = new URL(decodedUrl);
+      upstreamHost = parsedUrl.hostname;
 
       // Only allow standard http / https protocols
       if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
@@ -56,7 +109,7 @@ async function startServer() {
       }
 
       // Fetch with Wikipedia & public-domain archive friendly headers
-      const upstreamRes = await fetch(decodedUrl, {
+      const upstreamRes = await fetchWithRetry(decodedUrl, {
         headers: {
           'User-Agent': WIKIMEDIA_USER_AGENT,
           'Referer': 'https://en.wikipedia.org/',
@@ -77,7 +130,10 @@ async function startServer() {
       const arrayBuffer = await upstreamRes.arrayBuffer();
       res.send(Buffer.from(arrayBuffer));
     } catch (err: any) {
-      console.error('Image proxy fetch error:', err?.message || err);
+      warnOnce(
+        `image-proxy:${upstreamHost}`,
+        `Image proxy fetch warning for ${upstreamHost}: ${formatFetchError(err)}`
+      );
       res.status(502).send('Error proxying image');
     }
   });
@@ -211,7 +267,7 @@ async function startServer() {
     }
 
     try {
-      const upstreamRes = await fetch(target.toString(), options);
+      const upstreamRes = await fetchWithRetry(target.toString(), options);
       const text = await upstreamRes.text();
 
       res.status(upstreamRes.status);
@@ -221,7 +277,10 @@ async function startServer() {
       res.setHeader('Content-Type', contentType);
       res.send(text);
     } catch (err: any) {
-      console.error('Wikimedia middleware fetch error:', err?.message || err);
+      warnOnce(
+        `wikimedia:${target.hostname}`,
+        `Wikimedia middleware fetch warning for ${target.hostname}: ${formatFetchError(err)}`
+      );
       res.status(502).send('Error proxying Wikimedia request');
     }
   });

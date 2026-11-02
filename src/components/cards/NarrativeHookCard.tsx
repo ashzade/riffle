@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Share2, Quote, FileText } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
@@ -33,6 +33,116 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const displayHeadline = sanitizeHeadlineHook(card.headlineHook, card.title);
   const displayExtract = stripCitations(card.extractText);
 
+  const textDominantBodyContainerRef = useRef<HTMLDivElement | null>(null);
+  const textDominantBodyRef = useRef<HTMLParagraphElement | null>(null);
+  const visualBodyContainerRef = useRef<HTMLDivElement | null>(null);
+  const visualBodyRef = useRef<HTMLParagraphElement | null>(null);
+
+  const defaultTextDominantBodyStyle = useMemo<React.CSSProperties>(() => {
+    const textLength = displayExtract.length;
+
+    if (textLength < 120) {
+      return { fontSize: 'clamp(1.5rem, 3vw, 2.25rem)', lineHeight: 1.32 };
+    }
+
+    if (textLength < 240) {
+      return { fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)', lineHeight: 1.38 };
+    }
+
+    return { fontSize: 'clamp(1rem, 2vw, 1.375rem)', lineHeight: 1.45 };
+  }, [displayExtract]);
+
+  const defaultVisualBodyStyle = useMemo<React.CSSProperties>(() => {
+    const textLength = displayExtract.length;
+
+    if (textLength < 120) {
+      return { fontSize: 'clamp(1.125rem, 2.2vw, 1.5rem)', lineHeight: 1.42 };
+    }
+
+    if (textLength < 240) {
+      return { fontSize: 'clamp(1rem, 2vw, 1.25rem)', lineHeight: 1.46 };
+    }
+
+    return { fontSize: 'clamp(0.95rem, 1.7vw, 1.125rem)', lineHeight: 1.5 };
+  }, [displayExtract]);
+
+  const [textDominantBodyStyle, setTextDominantBodyStyle] = useState<React.CSSProperties>(defaultTextDominantBodyStyle);
+  const [visualBodyStyle, setVisualBodyStyle] = useState<React.CSSProperties>(defaultVisualBodyStyle);
+
+  useEffect(() => {
+    setTextDominantBodyStyle(defaultTextDominantBodyStyle);
+  }, [defaultTextDominantBodyStyle]);
+
+  useEffect(() => {
+    setVisualBodyStyle(defaultVisualBodyStyle);
+  }, [defaultVisualBodyStyle]);
+
+  useLayoutEffect(() => {
+    const container = isTextDominant ? textDominantBodyContainerRef.current : visualBodyContainerRef.current;
+    const textNode = isTextDominant ? textDominantBodyRef.current : visualBodyRef.current;
+
+    if (!container || !textNode || !displayExtract) return;
+
+    let frame = 0;
+
+    const fitBodyText = () => {
+      const { clientHeight, clientWidth } = container;
+      if (!clientHeight || !clientWidth) return;
+
+      const minSize = isTextDominant ? 16 : 14;
+      const maxSize = isTextDominant
+        ? Math.min(clientHeight * 0.28, clientWidth * 0.06, 36)
+        : Math.min(clientHeight * 0.24, clientWidth * 0.05, 24);
+
+      let low = minSize;
+      let high = Math.max(minSize, maxSize);
+      let bestSize = minSize;
+      let bestLineHeight = isTextDominant ? 1.45 : 1.5;
+
+      while (high - low > 0.5) {
+        const mid = (low + high) / 2;
+        const candidateLineHeight = mid >= 26 ? 1.34 : mid >= 20 ? 1.4 : 1.48;
+
+        textNode.style.fontSize = `${mid}px`;
+        textNode.style.lineHeight = `${candidateLineHeight}`;
+
+        if (textNode.scrollHeight <= clientHeight) {
+          bestSize = mid;
+          bestLineHeight = candidateLineHeight;
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+
+      const nextStyle = {
+        fontSize: `${Math.round(bestSize)}px`,
+        lineHeight: bestLineHeight,
+      };
+
+      if (isTextDominant) {
+        setTextDominantBodyStyle(nextStyle);
+      } else {
+        setVisualBodyStyle(nextStyle);
+      }
+    };
+
+    const scheduleFit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fitBodyText);
+    };
+
+    scheduleFit();
+
+    const resizeObserver = new ResizeObserver(scheduleFit);
+    resizeObserver.observe(container);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+    };
+  }, [displayExtract, isTextDominant]);
+
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
       {/* TEXT-DOMINANT PACING CARD: Translucent atmospheric background image wash */}
@@ -60,8 +170,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
         {isTextDominant ? (
-          <div className="flex-1 flex flex-col justify-center my-auto py-4">
-            <Quote className="w-10 h-10 text-neutral-300 mb-2 stroke-1" />
+          <div className="flex-1 flex flex-col justify-center my-auto py-4 min-h-0">
+            <Quote className="w-10 h-10 text-neutral-300 mb-2 stroke-1 shrink-0" />
             <h1
               onClick={() => onOpenDeepDive(card)}
               className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.12] mb-6 cursor-pointer hover:opacity-90 transition-opacity"
@@ -69,8 +179,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               {displayHeadline}
             </h1>
 
-            <div className="relative pl-4 border-l-2 border-neutral-900/30 my-2">
-              <p className="text-base sm:text-lg md:text-xl font-serif italic text-neutral-800 leading-relaxed line-clamp-5">
+            <div ref={textDominantBodyContainerRef} className="relative flex flex-1 items-center min-h-[12dvh] overflow-hidden pl-4 border-l-2 border-neutral-900/30 my-2">
+              <p
+                ref={textDominantBodyRef}
+                className="font-serif italic text-neutral-800"
+                style={textDominantBodyStyle}
+              >
                 "{displayExtract}"
               </p>
             </div>
@@ -91,7 +205,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             </h1>
 
             {/* Smart Mixed Media Viewer (Video, YouTube CC, or Image) */}
-            <div className="mb-4">
+            <div className="mb-4 shrink-0">
               <SmartScrollMediaViewer
                 card={card}
                 isActive={isActive}
@@ -100,9 +214,15 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             </div>
 
             {/* Context Narrative Snippet */}
-            <p className="text-sm md:text-base leading-relaxed text-neutral-700 font-normal mb-3 line-clamp-3 md:line-clamp-4">
-              {displayExtract}
-            </p>
+            <div ref={visualBodyContainerRef} className="flex-1 min-h-[10dvh] overflow-hidden mb-3">
+              <p
+                ref={visualBodyRef}
+                className="text-neutral-700 font-normal"
+                style={visualBodyStyle}
+              >
+                {displayExtract}
+              </p>
+            </div>
           </>
         )}
 
