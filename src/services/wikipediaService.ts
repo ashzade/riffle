@@ -163,54 +163,61 @@ async function buildLiveTopic(
     internalLinksDegree: 42,
   };
 
-  // Card 1: Fact 1
+  // Generate statement fact cards for all qualifying sentences in the article summary
   const sentences = cleanedSummary.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
-  const fact1Text = stripCitations(sentences[0] || cleanedSummary);
-  const card1: FeedCard = {
-    id: `live_${slug}_fact_01`,
-    topicId: `topic_${slug}`,
-    topicSlug: slug,
-    topicDisplayName: title,
-    cardType: 'statement',
-    title: `Core Revelation: ${title}`,
-    focusTag: 'PRIMARY RECORD',
-    extractText: fact1Text,
-    boldEmphasisPhrase: fact1Text.slice(0, Math.min(80, fact1Text.length)),
-    sourceUrl: sourceUrl,
-    citationsCount: card0.citationsCount,
-    historicalRevisions: card0.historicalRevisions,
-    globalDailyReaders: card0.globalDailyReaders,
-    wikipediaClicks: card0.wikipediaClicks,
-    citationClicks: card0.citationClicks,
-    dwellTimeSeconds: 1.6,
-    attentionVelocity: card0.attentionVelocity,
-    articleWordCount: 3200,
-    internalLinksDegree: 42,
-  };
+  const factCards: FeedCard[] = [];
 
-  // Card 2: Fact 2
-  const fact2Text = stripCitations(sentences[1] || 'Documented records confirm historical characteristics verified across archival excavations.');
-  const card2: FeedCard = {
-    id: `live_${slug}_fact_02`,
-    topicId: `topic_${slug}`,
-    topicSlug: slug,
-    topicDisplayName: title,
-    cardType: 'statement',
-    title: `Historiography: ${title}`,
-    focusTag: 'HISTORICAL ANALYSIS',
-    extractText: fact2Text,
-    boldEmphasisPhrase: fact2Text.slice(0, Math.min(75, fact2Text.length)),
-    sourceUrl: sourceUrl,
-    citationsCount: card0.citationsCount,
-    historicalRevisions: card0.historicalRevisions,
-    globalDailyReaders: card0.globalDailyReaders,
-    wikipediaClicks: card0.wikipediaClicks,
-    citationClicks: card0.citationClicks,
-    dwellTimeSeconds: 1.6,
-    attentionVelocity: card0.attentionVelocity,
-    articleWordCount: 3200,
-    internalLinksDegree: 42,
-  };
+  for (let idx = 0; idx < sentences.length; idx++) {
+    const text = stripCitations(sentences[idx]);
+    if (text.length >= 25) {
+      factCards.push({
+        id: `live_${slug}_fact_${idx + 1}`,
+        topicId: `topic_${slug}`,
+        topicSlug: slug,
+        topicDisplayName: title,
+        cardType: 'statement',
+        title: `${title} — Finding ${idx + 1}`,
+        focusTag: idx === 0 ? 'PRIMARY RECORD' : 'ARCHIVAL DETAIL',
+        extractText: text,
+        boldEmphasisPhrase: text.slice(0, Math.min(80, text.length)),
+        sourceUrl: sourceUrl,
+        citationsCount: card0.citationsCount,
+        historicalRevisions: card0.historicalRevisions,
+        globalDailyReaders: card0.globalDailyReaders,
+        wikipediaClicks: card0.wikipediaClicks,
+        citationClicks: card0.citationClicks,
+        dwellTimeSeconds: 1.6,
+        attentionVelocity: card0.attentionVelocity,
+        articleWordCount: 3200,
+        internalLinksDegree: 42,
+      });
+    }
+  }
+
+  // Fallback if no individual sentences split cleanly
+  if (factCards.length === 0) {
+    factCards.push({
+      id: `live_${slug}_fact_01`,
+      topicId: `topic_${slug}`,
+      topicSlug: slug,
+      topicDisplayName: title,
+      cardType: 'statement',
+      title: `${title} — Primary Record`,
+      focusTag: 'PRIMARY RECORD',
+      extractText: cleanedSummary,
+      boldEmphasisPhrase: cleanedSummary.slice(0, Math.min(80, cleanedSummary.length)),
+      sourceUrl: sourceUrl,
+      citationsCount: card0.citationsCount,
+      historicalRevisions: card0.historicalRevisions,
+      globalDailyReaders: card0.globalDailyReaders,
+      wikipediaClicks: card0.wikipediaClicks,
+      citationClicks: card0.citationClicks,
+      dwellTimeSeconds: 1.6,
+      attentionVelocity: card0.attentionVelocity,
+      articleWordCount: 3200,
+      internalLinksDegree: 42,
+    });
+  }
 
   return {
     id: `topic_${slug}`,
@@ -226,7 +233,7 @@ async function buildLiveTopic(
     leadImage: imageUrl || '',
     leadAttribution: attribution,
     wikipediaSlug: title,
-    cards: [card0, card1, card2],
+    cards: [card0, ...factCards],
   };
 }
 
@@ -372,52 +379,58 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
       };
 
       const sentences = data.extract.split(/(?<=[.?!])\s+/).filter((s: string) => s.length > 25);
-      const fact1 = sentences[0] || data.extract;
-      const fact2 = sentences[1] || 'Historiographical analysis confirms primary source documentation verified across peer-reviewed archives.';
+      const factCards: FeedCard[] = [];
 
-      const card1: FeedCard = {
-        id: `random_${slug}_fact_01_${Date.now()}`,
-        topicId: `topic_random_${slug}`,
-        topicSlug: slug,
-        topicDisplayName: data.title,
-        cardType: 'statement',
-        title: `Key Discovery: ${data.title}`,
-        focusTag: 'VERIFIED FINDING',
-        extractText: fact1,
-        boldEmphasisPhrase: fact1.slice(0, Math.min(85, fact1.length)),
-        sourceUrl: card0.sourceUrl,
-        citationsCount: card0.citationsCount,
-        historicalRevisions: card0.historicalRevisions,
-        globalDailyReaders: card0.globalDailyReaders,
-        wikipediaClicks: 380,
-        citationClicks: 210,
-        dwellTimeSeconds: 1.65,
-        attentionVelocity: card0.attentionVelocity,
-        articleWordCount: 3800,
-        internalLinksDegree: 48,
-      };
+      for (let sIdx = 0; sIdx < sentences.length; sIdx++) {
+        const text = stripCitations(sentences[sIdx]);
+        if (text.length >= 25) {
+          factCards.push({
+            id: `random_${slug}_fact_${sIdx + 1}_${Date.now()}`,
+            topicId: `topic_random_${slug}`,
+            topicSlug: slug,
+            topicDisplayName: data.title,
+            cardType: 'statement',
+            title: sIdx === 0 ? `Key Discovery: ${data.title}` : `${data.title} — Finding ${sIdx + 1}`,
+            focusTag: sIdx === 0 ? 'VERIFIED FINDING' : 'ARCHIVAL DETAIL',
+            extractText: text,
+            boldEmphasisPhrase: text.slice(0, Math.min(85, text.length)),
+            sourceUrl: card0.sourceUrl,
+            citationsCount: card0.citationsCount,
+            historicalRevisions: card0.historicalRevisions,
+            globalDailyReaders: card0.globalDailyReaders,
+            wikipediaClicks: 380,
+            citationClicks: 210,
+            dwellTimeSeconds: 1.65,
+            attentionVelocity: card0.attentionVelocity,
+            articleWordCount: 3800,
+            internalLinksDegree: 48,
+          });
+        }
+      }
 
-      const card2: FeedCard = {
-        id: `random_${slug}_fact_02_${Date.now()}`,
-        topicId: `topic_random_${slug}`,
-        topicSlug: slug,
-        topicDisplayName: data.title,
-        cardType: 'statement',
-        title: `Archival Impact: ${data.title}`,
-        focusTag: 'HISTORICAL CONTEXT',
-        extractText: fact2,
-        boldEmphasisPhrase: fact2.slice(0, Math.min(80, fact2.length)),
-        sourceUrl: card0.sourceUrl,
-        citationsCount: card0.citationsCount,
-        historicalRevisions: card0.historicalRevisions,
-        globalDailyReaders: card0.globalDailyReaders,
-        wikipediaClicks: 320,
-        citationClicks: 190,
-        dwellTimeSeconds: 1.6,
-        attentionVelocity: card0.attentionVelocity,
-        articleWordCount: 3800,
-        internalLinksDegree: 48,
-      };
+      if (factCards.length === 0) {
+        factCards.push({
+          id: `random_${slug}_fact_01_${Date.now()}`,
+          topicId: `topic_random_${slug}`,
+          topicSlug: slug,
+          topicDisplayName: data.title,
+          cardType: 'statement',
+          title: `Key Discovery: ${data.title}`,
+          focusTag: 'VERIFIED FINDING',
+          extractText: stripCitations(data.extract),
+          boldEmphasisPhrase: stripCitations(data.extract).slice(0, 85),
+          sourceUrl: card0.sourceUrl,
+          citationsCount: card0.citationsCount,
+          historicalRevisions: card0.historicalRevisions,
+          globalDailyReaders: card0.globalDailyReaders,
+          wikipediaClicks: 380,
+          citationClicks: 210,
+          dwellTimeSeconds: 1.65,
+          attentionVelocity: card0.attentionVelocity,
+          articleWordCount: 3800,
+          internalLinksDegree: 48,
+        });
+      }
 
       discovered.push({
         id: `topic_random_${slug}`,
@@ -433,7 +446,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         leadImage: card0.mediaUrl || '',
         leadAttribution: attribution,
         wikipediaSlug: data.title,
-        cards: [card0, card1, card2],
+        cards: [card0, ...factCards],
       });
     } catch {
       // Continue next random trial
@@ -531,11 +544,13 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       .map((h) => ({ element: h, text: h.textContent?.trim() || '' }))
       .filter((h) => h.text.length > 0 && headingHook(h.text));
 
-    const chosenParagraphs: string[] = [];
+    const chosenParagraphs: Array<{ text: string; tag: string }> = [];
+    const MAX_FACTS_PER_FETCH = 12; // Generous batch of verified facts fitting PRD criteria
 
+    // 1. First Priority: Paragraphs under narrative hook headings (misconception, discovery, controversy, legend, etc.)
     if (hookHeadings.length > 0) {
       for (const { element } of hookHeadings) {
-        if (chosenParagraphs.length >= 2) break;
+        if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
         let sibling: Element | null = element.nextElementSibling;
         const headingLevel = Number(element.tagName.charAt(1));
         while (sibling) {
@@ -545,10 +560,16 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
           }
           if (sibling.tagName === 'P') {
             const cleaned = stripCitations(sibling.textContent || '');
-            if (cleaned.length > 80 && !cleaned.includes('Coordinates:') && !isDuplicate(cleaned)) {
-              chosenParagraphs.push(cleaned);
+            if (
+              cleaned.length >= 65 &&
+              cleaned.length <= 650 &&
+              !cleaned.includes('Coordinates:') &&
+              !/is a stub|missing information|see also|cite error/i.test(cleaned) &&
+              !isDuplicate(cleaned)
+            ) {
+              chosenParagraphs.push({ text: cleaned, tag: 'NARRATIVE HOOK' });
               existingTextSnippets.add(cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
-              if (chosenParagraphs.length >= 2) break;
+              if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
             }
           }
           sibling = sibling.nextElementSibling;
@@ -556,28 +577,39 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       }
     }
 
-    // Fallback: search remaining qualifying paragraphs in document order that haven't been shown yet
-    if (chosenParagraphs.length === 0) {
-      const allParagraphs = Array.from(doc.querySelectorAll('p'))
-        .map((p) => stripCitations(p.textContent || ''))
-        .filter((t) => t.length > 80 && !t.includes('Coordinates:') && !isDuplicate(t));
-
+    // 2. Second Priority: Substantive paragraphs across all body sections of the article
+    if (chosenParagraphs.length < MAX_FACTS_PER_FETCH) {
+      const allParagraphs = Array.from(doc.querySelectorAll('p'));
       for (const p of allParagraphs) {
-        if (chosenParagraphs.length >= 2) break;
-        chosenParagraphs.push(p);
-        existingTextSnippets.add(p.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
+        if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
+        const parentSection = p.closest('section, div');
+        const sectionId = (parentSection?.getAttribute('id') || '').toLowerCase();
+        if (/references|external_links|notes|sources|bibliography|see_also/i.test(sectionId)) {
+          continue;
+        }
+
+        const cleaned = stripCitations(p.textContent || '');
+        if (
+          cleaned.length >= 65 &&
+          cleaned.length <= 650 &&
+          !cleaned.includes('Coordinates:') &&
+          !/is a stub|missing information|see also|cite error/i.test(cleaned) &&
+          !isDuplicate(cleaned)
+        ) {
+          chosenParagraphs.push({ text: cleaned, tag: 'ARCHIVAL DETAIL' });
+          existingTextSnippets.add(cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
+        }
       }
     }
 
     if (chosenParagraphs.length === 0) return [];
 
-    // Card focus tag reflects whether a hook section drove the pick.
-    const focusTag = hookHeadings.length > 0 ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL';
     const newCards: FeedCard[] = [];
     const startIndex = topic.cards.length;
 
     for (let i = 0; i < chosenParagraphs.length; i++) {
-      const paragraph = chosenParagraphs[i];
+      const item = chosenParagraphs[i];
+      const paragraph = item.text;
       const sentences = paragraph.split(/(?<=[.?!])\s+/);
       const boldPhrase = sentences[0] || paragraph.slice(0, 70);
 
@@ -587,8 +619,8 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
         topicSlug: topic.slug,
         topicDisplayName: topic.displayName,
         cardType: 'statement',
-        title: `Deep Analysis: ${topic.displayName}`,
-        focusTag,
+        title: `${topic.displayName} — Insight ${startIndex + i}`,
+        focusTag: item.tag,
         extractText: paragraph,
         boldEmphasisPhrase: boldPhrase,
         sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug)}`,

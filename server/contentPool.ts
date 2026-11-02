@@ -408,23 +408,38 @@ async function fetchWikipediaCard(
 
     // Facts for horizontal swiping
     const facts: SmartScrollFact[] = [];
-    for (let f = 1; f < Math.min(sentences.length, 4); f++) {
-      facts.push({
-        id: generateCardId(pageTitle, chosenSectionIndex + f),
-        title: `${chosenSectionTitle}: Detail ${f}`,
-        text: sentences[f],
-        focusTag: matchedHook ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL',
-      });
+    const seenFactSnippets = new Set<string>();
+
+    for (let f = 1; f < Math.min(sentences.length, 12); f++) {
+      const sentenceText = sanitizeText(sentences[f]);
+      const snippet = sentenceText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
+      if (sentenceText.length >= 35 && !seenFactSnippets.has(snippet)) {
+        seenFactSnippets.add(snippet);
+        facts.push({
+          id: generateCardId(pageTitle, chosenSectionIndex + f),
+          title: `${summaryData.title || pageTitle} — Insight ${facts.length + 1}`,
+          text: sentenceText,
+          focusTag: matchedHook ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL',
+        });
+      }
     }
 
-    // If fewer than 2 sentences in section, build facts from summary
-    if (facts.length === 0 && rawSummaryText.length > 50) {
-      facts.push({
-        id: generateCardId(pageTitle, 99),
-        title: 'Documented Observation',
-        text: sanitizeText(rawSummaryText),
-        focusTag: 'HISTORICAL RECORD',
-      });
+    // If fewer than 6 facts, supplement with additional distinct sentences from summary
+    if (facts.length < 6 && rawSummaryText.length > 50) {
+      const summarySentences = rawSummaryText.split(/(?<=[.?!])\s+/).filter((s: string) => s.length > 30);
+      for (let sIdx = 0; sIdx < summarySentences.length; sIdx++) {
+        const sText = sanitizeText(summarySentences[sIdx]);
+        const snippet = sText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
+        if (sText.length >= 35 && !seenFactSnippets.has(snippet)) {
+          seenFactSnippets.add(snippet);
+          facts.push({
+            id: generateCardId(pageTitle, 100 + sIdx),
+            title: `${summaryData.title || pageTitle} — Record ${facts.length + 1}`,
+            text: sText,
+            focusTag: 'HISTORICAL RECORD',
+          });
+        }
+      }
     }
 
     const cardId = generateCardId(pageTitle, chosenSectionIndex);

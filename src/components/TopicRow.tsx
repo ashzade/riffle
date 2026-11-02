@@ -98,8 +98,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             sendMetricEvent(cards[0].id, 'swipe');
           }
 
-          // If within 1 card of the right edge, request more facts
-          if (newIndex >= cards.length - 1 && onLoadMoreFacts) {
+          // If within 2 cards of the right edge, proactively request more facts
+          if (newIndex >= Math.max(0, cards.length - 2) && onLoadMoreFacts) {
             onLoadMoreFacts(topic.id);
           }
         }
@@ -113,6 +113,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     };
   }, [cards, onLoadMoreFacts, recordDwell, topic.id]);
 
+  // Proactively fetch additional facts when topic becomes active if it has fewer than 5 facts
+  useEffect(() => {
+    if (isActiveTopic && onLoadMoreFacts && cards.length < 5) {
+      onLoadMoreFacts(topic.id);
+    }
+  }, [isActiveTopic, onLoadMoreFacts, topic.id, cards.length]);
+
   const handleOpenWiki = (card: FeedCard) => {
     telemetryQueue.recordWikiClick(card.id);
     window.open(card.sourceUrl, '_blank', 'noopener,noreferrer');
@@ -123,7 +130,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       hasSwipedRef.current = true;
       sendMetricEvent(cards[0].id, 'swipe');
     }
-    scrollToCard(1);
+    const targetIdx = 1;
+    scrollToCard(targetIdx);
+    if (cards.length <= 3 && onLoadMoreFacts) {
+      onLoadMoreFacts(topic.id);
+    }
   };
 
   return (
@@ -166,7 +177,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
                   onPrevFact={() => scrollToCard(idx - 1)}
-                  onNextFact={() => scrollToCard(idx + 1)}
+                  onNextFact={() => {
+                    const nextIdx = idx + 1;
+                    scrollToCard(nextIdx);
+                    if (nextIdx >= cards.length - 2 && onLoadMoreFacts) {
+                      onLoadMoreFacts(topic.id);
+                    }
+                  }}
                   onOpenWiki={handleOpenWiki}
                   onOpenMenu={onOpenMenu}
                   onOpenDeepDive={onOpenDeepDive}

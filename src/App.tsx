@@ -139,10 +139,7 @@ export default function App() {
     }
 
     const targetTopic = topics.find((t) => t.id === topicId);
-    if (!targetTopic || targetTopic.cards.length >= 8) {
-      completedFactTopicIdsRef.current.add(topicId);
-      return;
-    }
+    if (!targetTopic) return;
 
     loadingFactTopicIdsRef.current.add(topicId);
 
