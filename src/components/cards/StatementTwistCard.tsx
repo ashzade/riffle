@@ -116,24 +116,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
         {/* Horizontal Navigation Links */}
         <div className="flex items-center gap-3.5 text-xs font-mono text-neutral-500 flex-wrap">
-          <button
-            onClick={onBackToOverview}
-            className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Topic Overview</span>
-          </button>
-
           {onPrevFact && factIndex > 1 && (
-            <>
-              <span className="text-neutral-300" aria-hidden="true">·</span>
-              <button
-                onClick={onPrevFact}
-                className="inline-flex items-center gap-1 hover:text-neutral-950 transition-colors cursor-pointer"
-              >
-                <span>Previous Fact</span>
-              </button>
-            </>
+            <button
+              onClick={onPrevFact}
+              className="inline-flex items-center gap-1 hover:text-neutral-950 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Previous Fact</span>
+            </button>
           )}
 
           {onNextFact && (
