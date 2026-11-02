@@ -51,6 +51,25 @@ export interface FeedResponse {
   };
 }
 
+function normalizeContentFingerprint(text: string): string {
+  return stripCitations(text).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function overlapsOverview(factText: string, overviewText: string): boolean {
+  const normalizedFact = normalizeContentFingerprint(factText);
+  const normalizedOverview = normalizeContentFingerprint(overviewText);
+
+  if (!normalizedFact || !normalizedOverview) return false;
+  if (normalizedFact === normalizedOverview) return true;
+
+  const minComparableLength = 40;
+  if (normalizedFact.length < minComparableLength || normalizedOverview.length < minComparableLength) {
+    return normalizedFact === normalizedOverview;
+  }
+
+  return normalizedOverview.includes(normalizedFact) || normalizedFact.includes(normalizedOverview);
+}
+
 /**
  * Transforms a SmartScrollCard from the recommendation engine into a TopicDirectoryItem
  * with narrative hook card at index 0 and statement twist cards at index 1..N
@@ -97,48 +116,23 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
   };
 
   // Facts cards for horizontal swiping (Cards 1..N) with citations stripped
-  const factCards: FeedCard[] = (card.facts || []).map((fact, idx) => {
-    const cleanFactText = stripCitations(fact.text);
-    return {
-      id: fact.id || `${card.id}_fact_${idx + 1}`,
-      topicId: `topic_${card.id}`,
-      topicSlug: slug,
-      topicDisplayName: card.title,
-      cardType: 'statement',
-      title: fact.title || `${card.title} — Detail ${idx + 1}`,
-      focusTag: fact.focusTag || 'PRIMARY RECORD',
-      extractText: cleanFactText,
-      boldEmphasisPhrase: cleanFactText.slice(0, 80),
-      sourceUrl: card.sourceUrl,
-      mediaUrl: card.imageUrl,
-      mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
-      citationsCount: hookCard.citationsCount,
-      historicalRevisions: hookCard.historicalRevisions,
-      globalDailyReaders: hookCard.globalDailyReaders,
-      wikipediaClicks: hookCard.wikipediaClicks,
-      citationClicks: hookCard.citationClicks,
-      dwellTimeSeconds: 1.6,
-      attentionVelocity: hookCard.attentionVelocity,
-      articleWordCount: 3400,
-      internalLinksDegree: 42,
-    };
-  });
-
-  // Fallback if no facts were extracted: build facts from sentences
-  if (factCards.length === 0) {
-    const sentences = card.hookSection.rawText.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
-    if (sentences.length > 1) {
-      factCards.push({
-        id: `${card.id}_fact_auto_1`,
+  const seenFactFingerprints = new Set<string>();
+  const factCards: FeedCard[] = (card.facts || [])
+    .map((fact, idx) => {
+      const cleanFactText = stripCitations(fact.text);
+      return {
+        id: fact.id || `${card.id}_fact_${idx + 1}`,
         topicId: `topic_${card.id}`,
         topicSlug: slug,
         topicDisplayName: card.title,
-        cardType: 'statement',
-        title: `Core Observation: ${card.title}`,
-        focusTag: 'VERIFIED FINDING',
-        extractText: sentences[1],
+        cardType: 'statement' as const,
+        title: fact.title || `${card.title} — Detail ${idx + 1}`,
+        focusTag: fact.focusTag || 'PRIMARY RECORD',
+        extractText: cleanFactText,
+        boldEmphasisPhrase: cleanFactText.slice(0, 80),
         sourceUrl: card.sourceUrl,
         mediaUrl: card.imageUrl,
+        mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
         citationsCount: hookCard.citationsCount,
         historicalRevisions: hookCard.historicalRevisions,
         globalDailyReaders: hookCard.globalDailyReaders,
@@ -148,9 +142,19 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
         attentionVelocity: hookCard.attentionVelocity,
         articleWordCount: 3400,
         internalLinksDegree: 42,
-      });
-    }
-  }
+      };
+    })
+    .filter((factCard) => {
+      if (overlapsOverview(factCard.extractText, cleanExtract)) return false;
+
+      const fingerprint = normalizeContentFingerprint(factCard.extractText).slice(0, 80);
+      if (!fingerprint || seenFactFingerprints.has(fingerprint)) return false;
+
+      seenFactFingerprints.add(fingerprint);
+      return true;
+    });
+
+  // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
   return {
     id: `topic_${card.id}`,

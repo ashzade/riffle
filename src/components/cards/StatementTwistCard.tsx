@@ -213,7 +213,11 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
           <button
             onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1 hover:text-neutral-950 transition-colors cursor-pointer shrink-0"
+            className={`inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
+              onNextFact
+                ? 'hover:text-neutral-950 text-neutral-500'
+                : 'text-neutral-950 font-medium hover:underline underline-offset-4'
+            }`}
             title="Jump down to next topic"
           >
             <span>Next Topic</span>

@@ -177,13 +177,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
                   onPrevFact={() => scrollToCard(idx - 1)}
-                  onNextFact={() => {
+                  onNextFact={idx < cards.length - 1 ? () => {
                     const nextIdx = idx + 1;
                     scrollToCard(nextIdx);
                     if (nextIdx >= cards.length - 2 && onLoadMoreFacts) {
                       onLoadMoreFacts(topic.id);
                     }
-                  }}
+                  } : undefined}
                   onOpenWiki={handleOpenWiki}
                   onOpenMenu={onOpenMenu}
                   onOpenDeepDive={onOpenDeepDive}

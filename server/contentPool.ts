@@ -144,6 +144,25 @@ export function sanitizeText(raw: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+function normalizeContentFingerprint(text: string): string {
+  return sanitizeText(text).toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function hasOverviewOverlap(candidate: string, overview: string): boolean {
+  const normalizedCandidate = normalizeContentFingerprint(candidate);
+  const normalizedOverview = normalizeContentFingerprint(overview);
+
+  if (!normalizedCandidate || !normalizedOverview) return false;
+  if (normalizedCandidate === normalizedOverview) return true;
+
+  const minComparableLength = 40;
+  if (normalizedCandidate.length < minComparableLength || normalizedOverview.length < minComparableLength) {
+    return normalizedCandidate === normalizedOverview;
+  }
+
+  return normalizedOverview.includes(normalizedCandidate) || normalizedCandidate.includes(normalizedOverview);
+}
+
 /**
  * Extracts public domain / archive attribution
  */
@@ -409,11 +428,16 @@ async function fetchWikipediaCard(
     // Facts for horizontal swiping
     const facts: SmartScrollFact[] = [];
     const seenFactSnippets = new Set<string>();
+    const overviewText = hookSnippet;
 
-    for (let f = 1; f < Math.min(sentences.length, 12); f++) {
+    for (let f = 2; f < Math.min(sentences.length, 12); f++) {
       const sentenceText = sanitizeText(sentences[f]);
       const snippet = sentenceText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
-      if (sentenceText.length >= 35 && !seenFactSnippets.has(snippet)) {
+      if (
+        sentenceText.length >= 35 &&
+        !seenFactSnippets.has(snippet) &&
+        !hasOverviewOverlap(sentenceText, overviewText)
+      ) {
         seenFactSnippets.add(snippet);
         facts.push({
           id: generateCardId(pageTitle, chosenSectionIndex + f),
@@ -430,7 +454,11 @@ async function fetchWikipediaCard(
       for (let sIdx = 0; sIdx < summarySentences.length; sIdx++) {
         const sText = sanitizeText(summarySentences[sIdx]);
         const snippet = sText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
-        if (sText.length >= 35 && !seenFactSnippets.has(snippet)) {
+        if (
+          sText.length >= 35 &&
+          !seenFactSnippets.has(snippet) &&
+          !hasOverviewOverlap(sText, overviewText)
+        ) {
           seenFactSnippets.add(snippet);
           facts.push({
             id: generateCardId(pageTitle, 100 + sIdx),
@@ -512,6 +540,9 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
   const videoUrl = isKola ? undefined : c.videoUrl;
   const videoThumbnailUrl = isKola ? undefined : c.videoThumbnailUrl;
 
+  const hookText = sanitizeText(c.hookSection.rawText);
+  const seenFactFingerprints = new Set<string>();
+
   return {
     ...c,
     mediaType,
@@ -521,7 +552,7 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
     videoThumbnailUrl,
     hookSection: {
       title: hookTitle,
-      rawText: sanitizeText(c.hookSection.rawText),
+      rawText: hookText,
     },
     facts: (c.facts || [])
       .map((f) => ({
@@ -529,7 +560,16 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
         title: sanitizeText(f.title),
         text: sanitizeText(f.text),
       }))
-      .filter((f) => f.text.length > 25 && !/cite error|is a stub|missing information/i.test(f.text)),
+      .filter((f) => f.text.length > 25 && !/cite error|is a stub|missing information/i.test(f.text))
+      .filter((f) => {
+        if (hasOverviewOverlap(f.text, hookText)) return false;
+
+        const fingerprint = normalizeContentFingerprint(f.text).slice(0, 80);
+        if (!fingerprint || seenFactFingerprints.has(fingerprint)) return false;
+
+        seenFactFingerprints.add(fingerprint);
+        return true;
+      }),
   };
 }
 
