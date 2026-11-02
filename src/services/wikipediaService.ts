@@ -1,4 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
+import { stripCitations } from '../utils/textCleaner';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS, SEMANTIC_TARGET_CLASSES } from './curationSources';
 import type { SemanticTargetClass } from './curationSources';
@@ -134,6 +135,7 @@ async function buildLiveTopic(
 ): Promise<TopicDirectoryItem> {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const attribution = getPublicDomainAttribution(title, category);
+  const cleanedSummary = stripCitations(summaryText) || 'An authenticated encyclopedic entry sourced directly from Wikipedia.';
 
   // Card 0: Topic Hook Overview
   const card0: FeedCard = {
@@ -145,7 +147,7 @@ async function buildLiveTopic(
     title: title,
     headlineHook: title,
     focusTag: 'HISTORICAL ARCHIVE',
-    extractText: summaryText || 'An authenticated encyclopedic entry sourced directly from Wikipedia.',
+    extractText: cleanedSummary,
     mediaUrl: imageUrl,
     mediaAttribution: attribution,
     mediaCaption: `Archival record for ${title}`,
@@ -162,8 +164,8 @@ async function buildLiveTopic(
   };
 
   // Card 1: Fact 1
-  const sentences = summaryText.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
-  const fact1Text = sentences[0] || summaryText;
+  const sentences = cleanedSummary.split(/(?<=[.?!])\s+/).filter((s) => s.length > 25);
+  const fact1Text = stripCitations(sentences[0] || cleanedSummary);
   const card1: FeedCard = {
     id: `live_${slug}_fact_01`,
     topicId: `topic_${slug}`,
@@ -187,7 +189,7 @@ async function buildLiveTopic(
   };
 
   // Card 2: Fact 2
-  const fact2Text = sentences[1] || 'Documented records confirm historical characteristics verified across archival excavations.';
+  const fact2Text = stripCitations(sentences[1] || 'Documented records confirm historical characteristics verified across archival excavations.');
   const card2: FeedCard = {
     id: `live_${slug}_fact_02`,
     topicId: `topic_${slug}`,
@@ -511,12 +513,16 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
     const parser = new DOMParser();
     const doc = parser.parseFromString(textHtml, 'text/html');
 
-    // ─── Phase 4: Section Header Hooks ────────────────────────────────────
-    // Prioritise sections whose header matches any of the 10-word dictionary
-    // from `docs/mixed-topics.md` §3.2 (3). We walk the parsed document's
-    // h2/h3 elements in document order, and for each heading that contains
-    // a hook keyword (case-insensitive) we collect the paragraphs that follow
-    // until the next same-level heading.
+    // Collect normalized snippets of ALL already presented cards in this topic to strictly prevent duplicates
+    const existingTextSnippets = new Set(
+      topic.cards.map((c) => c.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
+    );
+
+    const isDuplicate = (text: string) => {
+      const normalized = text.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+      return existingTextSnippets.has(normalized);
+    };
+
     const headingHook = (line: string): boolean =>
       SECTION_HEADER_HOOKS.some((hook) => line.toLowerCase().includes(hook));
 
@@ -530,8 +536,6 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
     if (hookHeadings.length > 0) {
       for (const { element } of hookHeadings) {
         if (chosenParagraphs.length >= 2) break;
-        // Walk siblings after this heading until we hit another heading of
-        // the same or higher level; collect paragraph nodes in between.
         let sibling: Element | null = element.nextElementSibling;
         const headingLevel = Number(element.tagName.charAt(1));
         while (sibling) {
@@ -540,9 +544,10 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
             if (siblingLevel <= headingLevel) break;
           }
           if (sibling.tagName === 'P') {
-            const text = sibling.textContent?.trim() || '';
-            if (text.length > 90 && !text.includes('Coordinates:')) {
-              chosenParagraphs.push(text);
+            const cleaned = stripCitations(sibling.textContent || '');
+            if (cleaned.length > 80 && !cleaned.includes('Coordinates:') && !isDuplicate(cleaned)) {
+              chosenParagraphs.push(cleaned);
+              existingTextSnippets.add(cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
               if (chosenParagraphs.length >= 2) break;
             }
           }
@@ -551,15 +556,16 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       }
     }
 
-    // Fallback: no hook-matched sections (or they were empty) → use the first
-    // qualifying paragraphs from the article body, as before.
+    // Fallback: search remaining qualifying paragraphs in document order that haven't been shown yet
     if (chosenParagraphs.length === 0) {
-      const paragraphs = Array.from(doc.querySelectorAll('p'))
-        .map((p) => p.textContent?.trim() || '')
-        .filter((t) => t.length > 90 && !t.includes('Coordinates:'));
-      for (const p of paragraphs) {
+      const allParagraphs = Array.from(doc.querySelectorAll('p'))
+        .map((p) => stripCitations(p.textContent || ''))
+        .filter((t) => t.length > 80 && !t.includes('Coordinates:') && !isDuplicate(t));
+
+      for (const p of allParagraphs) {
         if (chosenParagraphs.length >= 2) break;
         chosenParagraphs.push(p);
+        existingTextSnippets.add(p.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
       }
     }
 
@@ -567,17 +573,16 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
 
     // Card focus tag reflects whether a hook section drove the pick.
     const focusTag = hookHeadings.length > 0 ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL';
-
     const newCards: FeedCard[] = [];
     const startIndex = topic.cards.length;
 
-    for (let i = 0; i < Math.min(2, chosenParagraphs.length); i++) {
+    for (let i = 0; i < chosenParagraphs.length; i++) {
       const paragraph = chosenParagraphs[i];
       const sentences = paragraph.split(/(?<=[.?!])\s+/);
       const boldPhrase = sentences[0] || paragraph.slice(0, 70);
 
       newCards.push({
-        id: `${topic.id}_fact_${startIndex + i}`,
+        id: `${topic.id}_fact_more_${Date.now()}_${startIndex + i}`,
         topicId: topic.id,
         topicSlug: topic.slug,
         topicDisplayName: topic.displayName,

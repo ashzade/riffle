@@ -1,0 +1,89 @@
+/**
+ * Utility for sanitizing encyclopedia and archive text, stripping Wikipedia citation numbers
+ * (e.g., [1], [3, 4], [note 1]) and editorial cleanup tags (e.g., [better source needed], [citation needed]).
+ */
+
+export function stripCitations(raw: string): string {
+  if (!raw) return '';
+  return raw
+    // Decode common entity brackets if encoded
+    .replace(/&#91;/gi, '[')
+    .replace(/&#93;/gi, ']')
+    // Strip numeric citations like [1], [3], [1, 2], [1-3], [12, 14, 15]
+    .replace(/\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]/g, '')
+    // Strip single letter footnotes like [a], [b], [c]
+    .replace(/\[\s*[a-z]\s*\]/gi, '')
+    // Strip Wikipedia editorial tags like [better source needed], [citation needed], [clarification needed], etc.
+    .replace(/\[\s*(?:better source needed|citation needed|page needed|clarification needed|verification needed|original research\?|dead link|when\?|who\?|by whom\?|note\s*\d+|nb\s*\d+|dubious|disputed|self-published source|further explanation needed)[^\]]*\]/gi, '')
+    // Strip any bracket containing "needed", "citation", "source", "reference", or "clarification"
+    .replace(/\[\s*[^\]]*(?:needed|citation|source|reference|clarification|when\?|who\?)[^\]]*\]/gi, '')
+    // Strip edit links like [edit]
+    .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, '')
+    // Clean up spaces before punctuation caused by removed brackets (e.g. "Earth [3] ." -> "Earth.")
+    .replace(/\s+([,.;:?!])/g, '$1')
+    // Collapse multi-spaces
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+const GENERIC_SECTION_TITLES = new Set([
+  'career',
+  'characteristics',
+  'history',
+  'early history',
+  'overview',
+  'description',
+  'background',
+  'biography',
+  'early life',
+  'personal life',
+  'works',
+  'reception',
+  'legacy',
+  'etymology',
+  'origin',
+  'origins',
+  'summary',
+  'details',
+  'general',
+  'life',
+  'formation',
+  'discovery',
+  'findings',
+  'features',
+  'classification',
+  'taxonomy',
+  'behavior',
+  'structure',
+  'distribution',
+  'development',
+  'folklore, legends, and mythology',
+  'folklore',
+  'mythology',
+  'legends',
+  'anomalies',
+  'historical mysteries',
+]);
+
+/**
+ * Returns a high-impact, authentic headline hook.
+ * Replaces generic single-word section titles (e.g., "Career", "Characteristics", "History")
+ * with the actual topic title.
+ */
+export function sanitizeHeadlineHook(hookTitle: string | undefined, topicTitle: string): string {
+  if (!hookTitle) return topicTitle;
+  const clean = stripCitations(hookTitle).trim();
+  const lower = clean.toLowerCase();
+
+  // If hook is generic or too brief, return the canonical topic title
+  if (GENERIC_SECTION_TITLES.has(lower) || lower.length < 5) {
+    return topicTitle;
+  }
+
+  // If hook begins with a generic section word, prefix with topic title
+  if (/^(history|career|overview|description|background|characteristics|early life|biography)/i.test(lower)) {
+    return `${topicTitle}: ${clean}`;
+  }
+
+  return clean;
+}

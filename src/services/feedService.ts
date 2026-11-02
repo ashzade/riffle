@@ -1,4 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
+import { stripCitations, sanitizeHeadlineHook } from '../utils/textCleaner';
 
 export interface SmartScrollHookSection {
   title: string;
@@ -24,6 +25,13 @@ export interface SmartScrollCard {
   title: string;
   sourceUrl: string;
   imageUrl?: string;
+  mediaType?: 'video' | 'image' | 'text_dominant';
+  mediaTier?: 1 | 2 | 3 | 4;
+  mediaSource?: string;
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
+  youtubeVideoId?: string;
+  aspectRatio?: string;
   hookSection: SmartScrollHookSection;
   metadata: SmartScrollCardMetadata;
   facts: SmartScrollFact[];
@@ -51,6 +59,10 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
   const slug = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const narrativeCategory = card.metadata.parentCategory || card.metadata.narrativeGroup?.replace('_', ' ') || 'Historical Archive';
 
+  // Sanitize headline hook to prevent naked generic section words ("Career", "Characteristics", etc.)
+  const headlineHook = sanitizeHeadlineHook(card.hookSection.title, card.title);
+  const cleanExtract = stripCitations(card.hookSection.rawText);
+
   // Overview / narrative hook card (Slot Card 0)
   const hookCard: FeedCard = {
     id: card.id,
@@ -59,10 +71,17 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     topicDisplayName: card.title,
     cardType: 'narrative',
     title: card.title,
-    headlineHook: card.hookSection.title || card.title,
+    headlineHook,
     focusTag: card.focusTag || (card.metadata.narrativeGroup ? card.metadata.narrativeGroup.replace('_', ' ') : 'NARRATIVE HOOK'),
-    extractText: card.hookSection.rawText,
-    mediaUrl: card.imageUrl,
+    extractText: cleanExtract,
+    mediaUrl: card.imageUrl || card.videoThumbnailUrl,
+    mediaType: card.mediaType || (card.videoUrl || card.youtubeVideoId ? 'video' : 'image'),
+    mediaTier: card.mediaTier,
+    mediaSource: card.mediaSource,
+    videoUrl: card.videoUrl,
+    videoThumbnailUrl: card.videoThumbnailUrl,
+    youtubeVideoId: card.youtubeVideoId,
+    aspectRatio: card.aspectRatio,
     mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
     mediaCaption: `Archival record for ${card.title}`,
     sourceUrl: card.sourceUrl,
@@ -77,30 +96,33 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     internalLinksDegree: 42,
   };
 
-  // Facts cards for horizontal swiping (Cards 1..N)
-  const factCards: FeedCard[] = (card.facts || []).map((fact, idx) => ({
-    id: fact.id || `${card.id}_fact_${idx + 1}`,
-    topicId: `topic_${card.id}`,
-    topicSlug: slug,
-    topicDisplayName: card.title,
-    cardType: 'statement',
-    title: fact.title || `${card.title} — Detail ${idx + 1}`,
-    focusTag: fact.focusTag || 'PRIMARY RECORD',
-    extractText: fact.text,
-    boldEmphasisPhrase: fact.text.slice(0, 80),
-    sourceUrl: card.sourceUrl,
-    mediaUrl: card.imageUrl,
-    mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
-    citationsCount: hookCard.citationsCount,
-    historicalRevisions: hookCard.historicalRevisions,
-    globalDailyReaders: hookCard.globalDailyReaders,
-    wikipediaClicks: hookCard.wikipediaClicks,
-    citationClicks: hookCard.citationClicks,
-    dwellTimeSeconds: 1.6,
-    attentionVelocity: hookCard.attentionVelocity,
-    articleWordCount: 3400,
-    internalLinksDegree: 42,
-  }));
+  // Facts cards for horizontal swiping (Cards 1..N) with citations stripped
+  const factCards: FeedCard[] = (card.facts || []).map((fact, idx) => {
+    const cleanFactText = stripCitations(fact.text);
+    return {
+      id: fact.id || `${card.id}_fact_${idx + 1}`,
+      topicId: `topic_${card.id}`,
+      topicSlug: slug,
+      topicDisplayName: card.title,
+      cardType: 'statement',
+      title: fact.title || `${card.title} — Detail ${idx + 1}`,
+      focusTag: fact.focusTag || 'PRIMARY RECORD',
+      extractText: cleanFactText,
+      boldEmphasisPhrase: cleanFactText.slice(0, 80),
+      sourceUrl: card.sourceUrl,
+      mediaUrl: card.imageUrl,
+      mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+      citationsCount: hookCard.citationsCount,
+      historicalRevisions: hookCard.historicalRevisions,
+      globalDailyReaders: hookCard.globalDailyReaders,
+      wikipediaClicks: hookCard.wikipediaClicks,
+      citationClicks: hookCard.citationClicks,
+      dwellTimeSeconds: 1.6,
+      attentionVelocity: hookCard.attentionVelocity,
+      articleWordCount: 3400,
+      internalLinksDegree: 42,
+    };
+  });
 
   // Fallback if no facts were extracted: build facts from sentences
   if (factCards.length === 0) {
@@ -141,8 +163,11 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
     featuredQuote: card.hookSection.rawText.slice(0, 120) + '...',
-    leadImage: card.imageUrl || '',
+    leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+    videoUrl: card.videoUrl,
+    mediaType: card.mediaType,
+    youtubeVideoId: card.youtubeVideoId,
     wikipediaSlug: card.title,
     cards: [hookCard, ...factCards],
   };

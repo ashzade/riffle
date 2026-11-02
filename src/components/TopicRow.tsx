@@ -147,6 +147,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                 <NarrativeHookCard
                   card={card}
                   isSaved={isSaved}
+                  isActive={isActiveTopic && activeFactIndex === 0}
                   onSaveToggle={onSaveToggle}
                   onOpenDeepDive={onOpenDeepDive}
                   onScrollNextTopic={onScrollNextTopic}

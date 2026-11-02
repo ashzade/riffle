@@ -17,11 +17,21 @@ export interface SmartScrollCardMetadata {
   parentCategory?: string;
 }
 
+export type SmartScrollMediaType = 'video' | 'image' | 'text_dominant';
+export type SmartScrollMediaTier = 1 | 2 | 3 | 4;
+
 export interface SmartScrollCard {
   id: string;            // SHA-256 hash of (Wikipedia Page Title + Section Index)
   title: string;         // Clean plain-text article title
   sourceUrl: string;     // URL linking back to the source Wikipedia page
   imageUrl?: string;     // Main preview image URL metadata (if available)
+  mediaType: SmartScrollMediaType; // 'video' | 'image' | 'text_dominant'
+  mediaTier?: SmartScrollMediaTier; // Tier 1: Wikimedia, Tier 2: NASA, Tier 3: YouTube CC, Tier 4: Image
+  mediaSource?: string;  // e.g. 'Wikimedia Commons', 'NASA Image & Video Library', 'YouTube (Creative Commons)'
+  videoUrl?: string;     // Direct .mp4 or .webm stream URL for native inline loop (Tiers 1 & 2)
+  videoThumbnailUrl?: string; // Poster / preview frame
+  youtubeVideoId?: string; // Creative Commons YouTube fallback video ID (Tier 3)
+  aspectRatio?: string;  // e.g. '16/9', '16/10'
   hookSection: SmartScrollHookSection;
   metadata: SmartScrollCardMetadata;
   facts: SmartScrollFact[]; // Structured fact extractions for horizontal swipe

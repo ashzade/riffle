@@ -82,6 +82,88 @@ async function startServer() {
     }
   });
 
+  // API Route: Video streaming proxy supporting HTTP Range requests (HTTP 206 Partial Content)
+  // for Wikimedia Commons & NASA video files without CORS or Range header blocks
+  app.get('/api/proxy-video', async (req, res) => {
+    const rawUrl = req.query.url as string;
+    if (!rawUrl) {
+      res.status(400).send('Missing url parameter');
+      return;
+    }
+
+    try {
+      const decodedUrl = decodeURIComponent(rawUrl);
+      const parsedUrl = new URL(decodedUrl);
+
+      // Only allow standard http / https protocols
+      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+        res.status(400).send('Invalid protocol');
+        return;
+      }
+
+      const headers: Record<string, string> = {
+        'User-Agent': WIKIMEDIA_USER_AGENT,
+        'Accept': 'video/webm,video/ogg,video/mp4,video/*,*/*;q=0.8',
+      };
+
+      // Forward client Range header if present (required for scrubbing and video buffers)
+      const clientRange = req.headers.range;
+      if (clientRange) {
+        headers['Range'] = clientRange;
+      }
+
+      const upstreamRes = await fetch(decodedUrl, { headers });
+
+      res.status(upstreamRes.status);
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers', 'Range');
+      res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
+      res.setHeader('Accept-Ranges', 'bytes');
+
+      const contentType = upstreamRes.headers.get('content-type') || 'video/mp4';
+      res.setHeader('Content-Type', contentType);
+
+      const contentRange = upstreamRes.headers.get('content-range');
+      if (contentRange) {
+        res.setHeader('Content-Range', contentRange);
+      }
+
+      const contentLength = upstreamRes.headers.get('content-length');
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
+      }
+
+      if (!upstreamRes.body) {
+        res.end();
+        return;
+      }
+
+      const reader = upstreamRes.body.getReader();
+      let isAborted = false;
+
+      req.on('close', () => {
+        isAborted = true;
+        reader.cancel().catch(() => {});
+      });
+
+      while (!isAborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const canWrite = res.write(value);
+        if (!canWrite && !isAborted) {
+          await new Promise((resolve) => res.once('drain', resolve));
+        }
+      }
+      res.end();
+    } catch (err: any) {
+      console.error('Video proxy fetch error:', err?.message || err);
+      if (!res.headersSent) {
+        res.status(502).send('Error proxying video stream');
+      }
+    }
+  });
+
+
   // API Route: Stateless Wikimedia/Wikidata middleware.
   // Forwards a JSON/SPARQL query to an allow-listed Wikimedia endpoint with the
   // policy-required User-Agent, so the browser never speaks to Wikipedia directly.

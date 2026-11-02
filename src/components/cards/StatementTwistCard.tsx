@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { stripCitations } from '../../utils/textCleaner';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -32,20 +33,26 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   onOpenMenu,
   onOpenDeepDive,
 }) => {
-  const bgImageUrl = card.mediaUrl || topicMediaUrl;
-  const [currentBgSrc, setCurrentBgSrc] = useState(() => getProxiedImageUrl(bgImageUrl));
+  const bgImageUrl = (card.mediaUrl || topicMediaUrl || '').trim();
+  const [currentBgSrc, setCurrentBgSrc] = useState<string | null>(() => {
+    const proxied = getProxiedImageUrl(bgImageUrl);
+    return proxied || null;
+  });
 
   useEffect(() => {
-    setCurrentBgSrc(getProxiedImageUrl(bgImageUrl));
+    const proxied = getProxiedImageUrl(bgImageUrl);
+    setCurrentBgSrc(proxied || null);
   }, [card.id, bgImageUrl]);
+
+  const cleanText = stripCitations(card.extractText);
 
   // Render statement text with uniform clean typography (no bolding)
   const renderStatementText = () => {
-    return <span>{card.extractText}</span>;
+    return <span>{cleanText}</span>;
   };
 
   // Dynamic responsive text size calculation to prevent viewport clipping
-  const textLength = card.extractText?.length || 0;
+  const textLength = cleanText.length;
   const textSizeClass =
     textLength < 90
       ? 'text-2xl sm:text-3xl md:text-4xl lg:text-[36px] leading-[1.24]'
@@ -58,7 +65,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
       {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay */}
-      {bgImageUrl && (
+      {currentBgSrc && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
           <img
             key={currentBgSrc}
@@ -69,6 +76,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             onError={() => {
               if (bgImageUrl && currentBgSrc !== bgImageUrl) {
                 setCurrentBgSrc(bgImageUrl);
+              } else {
+                setCurrentBgSrc(null);
               }
             }}
           />

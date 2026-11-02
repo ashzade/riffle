@@ -66,7 +66,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
           </div>
 
           {/* Media Feature */}
-          {card.mediaUrl && (
+          {card.mediaUrl && getProxiedImageUrl(card.mediaUrl) && (
             <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50">
               <img
                 src={getProxiedImageUrl(card.mediaUrl)}

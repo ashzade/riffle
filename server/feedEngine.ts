@@ -123,9 +123,10 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     // 4. Dynamic Slotting Matrix (Slots 1–5):
     const tLen = trendingPool.length;
 
-    // Slot 1 (Top Tier Anchor): Randomly sample 1 card from the top 5% of the Trending Pool
+    // Slot 1 (Top Tier Anchor): Randomly sample 1 card from the top 5% of the Trending Pool (visual hook preferred)
     const top5End = Math.max(0, Math.floor(tLen * 0.05));
-    let slot1Card = sampleFromSlice(trendingPool, 0, top5End);
+    const slot1Visuals = trendingPool.filter((c) => c.mediaType !== 'text_dominant');
+    let slot1Card = sampleFromSlice(slot1Visuals.length > 0 ? slot1Visuals : trendingPool, 0, top5End);
     if (!pickCard(slot1Card)) {
       // Fallback to top card if sample was duplicate
       trendingPool.some((c) => pickCard(c));
@@ -134,7 +135,8 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     // Slot 2 (Mid-High Anchor): Randomly sample 1 card from the 5%–10% bracket of the Trending Pool
     const mid10Start = Math.min(top5End + 1, tLen - 1);
     const mid10End = Math.max(mid10Start, Math.floor(tLen * 0.1));
-    let slot2Card = sampleFromSlice(trendingPool, mid10Start, mid10End);
+    const slot2Visuals = trendingPool.filter((c) => c.mediaType !== 'text_dominant');
+    let slot2Card = sampleFromSlice(slot2Visuals.length > 0 ? slot2Visuals : trendingPool, mid10Start, mid10End);
     if (!pickCard(slot2Card)) {
       trendingPool.find((c) => !selectedIds.has(c.id) && pickCard(c));
     }

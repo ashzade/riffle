@@ -20,6 +20,13 @@ export interface FeedCard {
   extractText: string;
   boldEmphasisPhrase?: string;
   mediaUrl?: string;
+  mediaType?: 'video' | 'image' | 'text_dominant';
+  mediaTier?: 1 | 2 | 3 | 4;
+  mediaSource?: string;
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
+  youtubeVideoId?: string;
+  aspectRatio?: string;
   mediaAttribution?: string;
   mediaCaption?: string;
   sourceUrl: string;
@@ -48,6 +55,9 @@ export interface TopicDirectoryItem {
   featuredQuote: string;
   leadImage: string;
   leadAttribution: string;
+  videoUrl?: string;
+  mediaType?: 'video' | 'image' | 'text_dominant';
+  youtubeVideoId?: string;
   wikipediaSlug: string;
   cards: FeedCard[];
 }

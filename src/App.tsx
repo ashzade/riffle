@@ -130,23 +130,55 @@ export default function App() {
   }, [markTopicsSeen]);
 
   // Horizontal progressive loader: fetches extra facts for a topic when swiping right
-  const handleLoadMoreFactsForTopic = useCallback(async (topicId: string) => {
-    const targetTopic = topics.find((t) => t.id === topicId);
-    if (!targetTopic || targetTopic.cards.length >= 8) return;
+  const loadingFactTopicIdsRef = useRef<Set<string>>(new Set());
+  const completedFactTopicIdsRef = useRef<Set<string>>(new Set());
 
-    const extraFacts = await fetchAdditionalFacts(targetTopic);
-    if (extraFacts.length > 0) {
-      setTopics((prev) =>
-        prev.map((t) => {
-          if (t.id === topicId) {
-            return {
-              ...t,
-              cards: [...t.cards, ...extraFacts],
-            };
-          }
-          return t;
-        })
-      );
+  const handleLoadMoreFactsForTopic = useCallback(async (topicId: string) => {
+    if (loadingFactTopicIdsRef.current.has(topicId) || completedFactTopicIdsRef.current.has(topicId)) {
+      return;
+    }
+
+    const targetTopic = topics.find((t) => t.id === topicId);
+    if (!targetTopic || targetTopic.cards.length >= 8) {
+      completedFactTopicIdsRef.current.add(topicId);
+      return;
+    }
+
+    loadingFactTopicIdsRef.current.add(topicId);
+
+    try {
+      const extraFacts = await fetchAdditionalFacts(targetTopic);
+      if (extraFacts.length > 0) {
+        setTopics((prev) =>
+          prev.map((t) => {
+            if (t.id === topicId) {
+              const existingIds = new Set(t.cards.map((c) => c.id));
+              const existingSnippets = new Set(
+                t.cards.map((c) => c.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
+              );
+              const uniqueExtra = extraFacts.filter((ef) => {
+                const norm = ef.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+                return !existingIds.has(ef.id) && !existingSnippets.has(norm);
+              });
+
+              if (uniqueExtra.length === 0) {
+                completedFactTopicIdsRef.current.add(topicId);
+                return t;
+              }
+
+              return {
+                ...t,
+                cards: [...t.cards, ...uniqueExtra],
+              };
+            }
+            return t;
+          })
+        );
+      } else {
+        completedFactTopicIdsRef.current.add(topicId);
+      }
+    } finally {
+      loadingFactTopicIdsRef.current.delete(topicId);
     }
   }, [topics]);
 

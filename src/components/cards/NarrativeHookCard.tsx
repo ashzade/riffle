@@ -1,11 +1,14 @@
-import React, { useState, useEffect } from 'react';
-import { ArrowDown, ArrowRight, Share2, Image as ImageIcon } from 'lucide-react';
+import React from 'react';
+import { ArrowDown, ArrowRight, Share2, Quote, FileText } from 'lucide-react';
 import { FeedCard } from '../../types';
+import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
   isSaved: boolean;
+  isActive?: boolean;
   onSaveToggle: (cardId: string) => void;
   onOpenDeepDive: (card: FeedCard) => void;
   onScrollNextTopic: () => void;
@@ -18,91 +21,90 @@ interface NarrativeHookCardProps {
 export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   card,
   isSaved,
+  isActive = true,
   onSaveToggle,
   onOpenDeepDive,
   onScrollNextTopic,
   onSwipeNextFact,
   onOpenMenu,
 }) => {
-  const [imageError, setImageError] = useState(false);
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [currentSrc, setCurrentSrc] = useState(() => getProxiedImageUrl(card.mediaUrl));
-
-  useEffect(() => {
-    setImageError(false);
-    setImageLoaded(false);
-    setCurrentSrc(getProxiedImageUrl(card.mediaUrl));
-  }, [card.id, card.mediaUrl]);
-
-  const handleImageError = () => {
-    // If proxied URL failed, attempt raw URL directly before failing
-    if (card.mediaUrl && currentSrc !== card.mediaUrl) {
-      setCurrentSrc(card.mediaUrl);
-    } else {
-      setImageError(true);
-    }
-  };
+  const isTextDominant = card.mediaType === 'text_dominant';
+  const backgroundWashUrl = card.mediaUrl ? (getProxiedImageUrl(card.mediaUrl) || null) : null;
+  const displayHeadline = sanitizeHeadlineHook(card.headlineHook, card.title);
+  const displayExtract = stripCitations(card.extractText);
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
+      {/* TEXT-DOMINANT PACING CARD: Translucent atmospheric background image wash */}
+      {isTextDominant && backgroundWashUrl && (
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.14] overflow-hidden bg-cover bg-center filter blur-2xl scale-110 transition-opacity duration-1000"
+          style={{ backgroundImage: `url(${backgroundWashUrl})` }}
+        />
+      )}
+
       {/* Main Body Grid */}
       <div className="relative flex-1 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4">
-        {/* Category Focus Tag (Clean, unboxed) */}
-        <div className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400 mb-2">
-          {card.focusTag}
+        {/* Category Focus Tag */}
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400">
+            {card.focusTag}
+          </span>
+          {isTextDominant && (
+            <span className="inline-flex items-center gap-1 text-[9px] font-mono tracking-wider uppercase px-2 py-0.5 rounded-full bg-neutral-900/5 text-neutral-600 border border-neutral-200/60">
+              <FileText className="w-2.5 h-2.5" />
+              <span>Manuscript</span>
+            </span>
+          )}
         </div>
 
-        {/* Big Tight Headline (NASA Mars Card 1 style) */}
-        <h1
-          onClick={() => onOpenDeepDive(card)}
-          className="text-3xl md:text-5xl font-medium tracking-tighter text-neutral-950 font-display leading-[1.08] mb-4 text-balance cursor-pointer hover:opacity-90 transition-opacity"
-        >
-          {card.headlineHook || card.title}
-        </h1>
+        {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
+        {isTextDominant ? (
+          <div className="flex-1 flex flex-col justify-center my-auto py-4">
+            <Quote className="w-10 h-10 text-neutral-300 mb-2 stroke-1" />
+            <h1
+              onClick={() => onOpenDeepDive(card)}
+              className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.12] mb-6 cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              {displayHeadline}
+            </h1>
 
-        {/* Framed Immersive Media Container */}
-        {card.mediaUrl && (
-          <div
-            onClick={() => onOpenDeepDive(card)}
-            className="relative w-full rounded-2xl overflow-hidden border border-neutral-200/80 bg-neutral-100 shadow-xs mb-4 aspect-[16/10] max-h-[36dvh] cursor-pointer"
-          >
-            {!imageLoaded && !imageError && (
-              <div className="absolute inset-0 bg-neutral-200/60 animate-pulse flex items-center justify-center">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">Loading Archive...</span>
-              </div>
-            )}
-            {!imageError ? (
-              <img
-                key={currentSrc}
-                src={currentSrc}
-                alt={card.title}
-                loading="eager"
-                decoding="async"
-                onLoad={() => setImageLoaded(true)}
-                onError={handleImageError}
-                className={`w-full h-full object-cover transition-all duration-700 hover:scale-105 ${
-                  imageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-6 text-center">
-                <ImageIcon className="w-8 h-8 mb-2 stroke-1 text-stone-300" />
-                <span className="text-xs font-mono uppercase tracking-wider">{card.title}</span>
-              </div>
-            )}
-            {card.mediaAttribution && (
-              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent p-3 pt-6 text-[10px] text-white/90 font-mono tracking-tight flex items-center justify-between">
-                <span className="truncate max-w-[80%]">{card.mediaAttribution}</span>
-                <span className="shrink-0 text-white/60">CC-BY</span>
-              </div>
-            )}
+            <div className="relative pl-4 border-l-2 border-neutral-900/30 my-2">
+              <p className="text-base sm:text-lg md:text-xl font-serif italic text-neutral-800 leading-relaxed line-clamp-5">
+                "{displayExtract}"
+              </p>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+              <span>{card.mediaAttribution || 'Historical Public Record'}</span>
+              <span>{card.articleWordCount ? `${card.articleWordCount.toLocaleString()} words recorded` : 'Archival Text'}</span>
+            </div>
           </div>
-        )}
+        ) : (
+          /* 2. VISUAL CARDS: Headline + Mixed Media (Video / YouTube CC / High-Res Image) + Snippet */
+          <>
+            <h1
+              onClick={() => onOpenDeepDive(card)}
+              className="text-3xl md:text-5xl font-medium tracking-tighter text-neutral-950 font-display leading-[1.08] mb-4 text-balance cursor-pointer hover:opacity-90 transition-opacity"
+            >
+              {displayHeadline}
+            </h1>
 
-        {/* Context Narrative Snippet */}
-        <p className="text-sm md:text-base leading-relaxed text-neutral-700 font-normal mb-3 line-clamp-3 md:line-clamp-4">
-          {card.extractText}
-        </p>
+            {/* Smart Mixed Media Viewer (Video, YouTube CC, or Image) */}
+            <div className="mb-4">
+              <SmartScrollMediaViewer
+                card={card}
+                isActive={isActive}
+                onOpenDeepDive={onOpenDeepDive}
+              />
+            </div>
+
+            {/* Context Narrative Snippet */}
+            <p className="text-sm md:text-base leading-relaxed text-neutral-700 font-normal mb-3 line-clamp-3 md:line-clamp-4">
+              {displayExtract}
+            </p>
+          </>
+        )}
 
         {/* Horizontal Fact Exploration Cue */}
         {onSwipeNextFact && (
