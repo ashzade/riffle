@@ -163,9 +163,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
       {/* Main Content: Header with inlined Overview button & Statement Typography */}
       <div className="relative flex-1 flex flex-col justify-start max-w-2xl mx-auto w-full z-10 pt-2 pb-4 md:pt-4 overflow-hidden">
         {/* Category Focus Tag and Inlined Overview Button */}
-        <div className="flex items-center justify-between gap-4 mb-4 z-20 shrink-0">
-          <div className="text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400">
-            {card.focusTag}
+        <div className="flex items-center justify-between gap-4 mb-4 z-20 shrink-0 min-w-0">
+          <div
+            className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
+            title={card.topicDisplayName}
+          >
+            {card.topicDisplayName}
           </div>
           <button
             onClick={onBackToOverview}
