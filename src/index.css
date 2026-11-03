@@ -52,3 +52,39 @@
 .animate-soft-bounce {
   animation: softBounce 2s ease-in-out infinite;
 }
+
+/* HTML5 video control-bar range inputs (scrub + volume). The fill is drawn as an inline linear-gradient on the input itself. */
+input.ss-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.25);
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+input.ss-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+}
+input.ss-slider::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+}
+input.ss-slider::-moz-range-track {
+  background: transparent;
+}
+input.ss-slider:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
+}

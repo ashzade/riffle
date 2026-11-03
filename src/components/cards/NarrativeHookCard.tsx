@@ -190,7 +190,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             </div>
 
             <div className="mt-4 flex items-center justify-between text-[11px] font-mono text-neutral-500">
-              <span>{card.mediaAttribution || 'Historical Public Record'}</span>
+              <span>{card.mediaAttribution || card.leadAttribution || 'Historical Public Record'}</span>
               <span>{card.articleWordCount ? `${card.articleWordCount.toLocaleString()} words recorded` : 'Archival Text'}</span>
             </div>
           </div>

@@ -28,6 +28,7 @@ export interface FeedCard {
   youtubeVideoId?: string;
   aspectRatio?: string;
   mediaAttribution?: string;
+  leadAttribution?: string;
   mediaCaption?: string;
   sourceUrl: string;
   rabbitHoleTarget?: RabbitHoleTarget;

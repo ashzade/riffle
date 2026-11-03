@@ -85,16 +85,18 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
         if (!payload) return;
 
+        // Only react to actual player error events. onStateChange payloads carry
+        // state numbers in `data` (2 = paused, 5 = cued) which must NOT be
+        // mistaken for error codes.
         const isErrorEvent = payload.event === 'onError' || payload.info === 'onError';
-        const errorCode = Number(payload.data ?? payload.info);
+        if (!isErrorEvent) return;
 
-        if (isErrorEvent || [100, 101, 150, 2, 5].includes(errorCode)) {
-          console.warn(`[SmartScrollMediaViewer] YouTube player error code ${errorCode} for "${card.youtubeVideoId}". Fallback to thumbnail.`);
-          if (card.youtubeVideoId) {
-            brokenYouTubeEmbeds.add(card.youtubeVideoId);
-          }
-          setVideoFailed(true);
+        const errorCode = Number(payload.data ?? payload.info);
+        console.warn(`[SmartScrollMediaViewer] YouTube player error code ${errorCode} for "${card.youtubeVideoId}". Fallback to thumbnail.`);
+        if (card.youtubeVideoId) {
+          brokenYouTubeEmbeds.add(card.youtubeVideoId);
         }
+        setVideoFailed(true);
       } catch {
         // Ignore non-JSON postMessage events
       }
@@ -355,13 +357,13 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       )}
 
       {/* Bottom Archival Metadata & Attribution Bar */}
-      {(card.mediaAttribution || card.mediaSource) && (
+      {(card.mediaAttribution || card.leadAttribution || card.mediaSource) && (
         <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-6 text-[10px] text-white/90 font-mono tracking-tight flex items-center justify-between z-10">
           <span className="truncate max-w-[78%]">
-            {card.mediaAttribution || card.mediaSource}
+            {card.mediaAttribution || card.leadAttribution || card.mediaSource}
           </span>
           <span className="shrink-0 text-white/60">
-            {card.mediaTier === 1 || card.mediaTier === 3 ? 'CC-BY' : 'Public Domain'}
+            {/public domain|cc0/i.test(card.leadAttribution || '') ? 'Public Domain' : 'CC-BY'}
           </span>
         </div>
       )}

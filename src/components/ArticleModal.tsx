@@ -80,7 +80,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
                 }}
               />
               <div className="p-3 text-xs text-neutral-500 font-mono border-t border-neutral-100 flex items-center justify-between">
-                <span>{card.mediaAttribution || 'Public Domain / Wikimedia Commons'}</span>
+                <span>{card.mediaAttribution || card.leadAttribution || 'Public Domain / Wikimedia Commons'}</span>
                 <span>CC-BY 3.0</span>
               </div>
             </div>
