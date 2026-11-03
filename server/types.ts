@@ -39,6 +39,7 @@ export interface SmartScrollCard {
   focusTag?: string;
   citationsCount?: number;
   globalDailyReaders?: number;
+  addedAt?: string;
 }
 
 export interface CardMetricRecord {

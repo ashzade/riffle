@@ -40,7 +40,8 @@ export const DISCOVERY_GROUPS: NarrativeGroupMeta[] = [
       'Category:Historical mysteries',
       'Category:Anomalies',
       'Category:Lost cities and towns',
-      'Category:Ghost ships',
+      'Category:Unsolved problems in history',
+      'Category:Archaeological mysteries',
     ],
   },
   {

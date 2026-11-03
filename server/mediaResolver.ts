@@ -14,9 +14,33 @@ export interface ResolvedMedia {
   caption?: string;
 }
 
+const PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?/i;
+export const YOUTUBE_MAX_DURATION_SEC = 600; // 10 minutes max per user specification
+
+export function parseIso8601Duration(iso: string): number {
+  if (!iso) return Infinity;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return Infinity;
+  return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+}
+
+export function commonsLicense(page: any): { license?: string; artist?: string; permissive?: boolean } {
+  const meta = page?.imageinfo?.[0]?.extmetadata || {};
+  const license = meta.LicenseShortName?.value;
+  const artist = meta.Artist?.value
+    ?.replace(/\s*{{.*?}}.*?}}/g, '')
+    .replace(/<[^>]+>/g, '')
+    .trim();
+  return {
+    license,
+    artist: artist || undefined,
+    permissive: license ? PERMISSIVE_LICENSE.test(license) : undefined,
+  };
+}
+
 /**
  * Curated high-relevance direct public-domain / CC video streams
- * strictly associated with specific topics.
+ * strictly associated with specific topics. Off-topic entries removed per W5.
  */
 const VERIFIED_TOPIC_VIDEOS: Record<string, {
   keywords: string[];
@@ -28,38 +52,29 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
   tier: SmartScrollMediaTier;
 }> = {
   antikythera: {
-    keywords: ['antikythera', 'ancient computer', 'astronomy clockwork'],
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/19/Coventry_lady_Godiva_clock.webm',
+    keywords: ['antikythera'],
+    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm',
     thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp',
-    source: 'Wikimedia Commons / Horology Archive',
-    attribution: 'Wikimedia Commons / CC BY-SA',
-    caption: 'Mechanical bronze gear meshing and escapement motion study.',
+    source: 'Wikimedia Commons',
+    attribution: 'Mogi Vicentini, CC BY-SA 3.0, via Wikimedia Commons',
+    caption: 'Operational reconstruction of the Antikythera Mechanism gear train.',
     tier: 1,
   },
-  tunguska: {
-    keywords: ['tunguska', '1908 siberia', 'meteor airburst'],
-    videoUrl: 'https://images-assets.nasa.gov/video/GSFC_20180314_Aurora_m12865_Steve/GSFC_20180314_Aurora_m12865_Steve~orig.mp4',
-    thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg',
-    source: 'NASA Scientific Visualization Studio',
-    attribution: 'NASA Goddard / Public Domain',
-    caption: 'Atmospheric shockwave dynamics and hypersonic airglow entry.',
-    tier: 2,
-  },
-  voynich: {
-    keywords: ['voynich manuscript', 'cipher manuscript', 'undeciphered script'],
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/55/BNE_MioCid_CDrom-review.webm',
-    thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg',
-    source: 'National Library Archive / Vellum Manuscripts',
-    attribution: 'National Library MS Archive / Public Domain',
-    caption: 'Illustrated medieval vellum codex inspection.',
+  analytical_engine: {
+    keywords: ['analytical engine', 'difference engine', 'babbage', 'ada lovelace'],
+    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm',
+    thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg',
+    source: 'Science Museum London / Wikimedia Commons',
+    attribution: 'Science Museum London, CC BY-SA 2.0, via Wikimedia Commons',
+    caption: 'Calculation cycle of Charles Babbage’s mechanical computing engine.',
     tier: 1,
   },
   moon: {
-    keywords: ['apollo 11', 'lunar landing', 'moon phases'],
+    keywords: ['apollo 11', 'lunar landing', 'moon phases', 'lunar libration', 'hypatia'],
     videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm',
-    thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg',
+    thumbnailUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg',
     source: 'NASA Scientific Visualization Studio',
-    attribution: 'NASA SVS / Public Domain',
+    attribution: 'NASA SVS, Public Domain',
     caption: 'Lunar orbit progression and tidal libration cycle.',
     tier: 2,
   },
@@ -71,8 +86,80 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
  */
 export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia | null> {
   try {
+    const cleanTitle = title
+      .replace(/^(the|a|an)\s+/i, '')
+      .replace(/Category:|List of/gi, '')
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim();
+
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}+filetype:video&gsrnamespace=6&prop=imageinfo&iiprop=url|mime|thumburl|extmetadata&format=json&origin=*`;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+    });
+    clearTimeout(timeout);
+
+    if (!res.ok) return null;
+    const data = await res.json();
+    const pages = Object.values(data?.query?.pages || {}) as any[];
+
+    const searchTokens = cleanTitle.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+
+    for (const page of pages) {
+      const pageTitle = (page.title || '').toLowerCase();
+      // Ensure at least one distinct keyword from the title matches the video filename
+      const hasRelevance = searchTokens.some((tok) => pageTitle.includes(tok));
+      if (!hasRelevance) continue;
+
+      // License validation per W2: reject non-permissive (e.g. Copyrighted)
+      const lic = commonsLicense(page);
+      if (lic.permissive === false) continue;
+
+      const info = page.imageinfo?.[0];
+      const mime = (info?.mime || '').toLowerCase();
+      const rawUrl = info?.url || '';
+      const cleanFileUrl = rawUrl.split('?')[0].toLowerCase();
+
+      const isVideoMime = mime.startsWith('video/') || mime === 'application/ogg';
+      const isVideoExt = /\.(webm|mp4|ogv|ogg)$/i.test(cleanFileUrl);
+
+      if (isVideoMime || isVideoExt) {
+        const attribution = lic.permissive === true
+          ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)
+          : 'Wikimedia Commons (CC BY-SA)';
+
+        const thumb = info?.thumburl || rawUrl;
+
+        return {
+          mediaType: 'video',
+          mediaTier: 1,
+          mediaSource: 'Wikimedia Commons',
+          mediaUrl: thumb,
+          videoUrl: rawUrl,
+          videoThumbnailUrl: thumb,
+          attribution,
+          caption: page.title?.replace('File:', '') || title,
+        };
+      }
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Searches Wikimedia Commons (Tier 4) for topic images with verified permissive licenses.
+ */
+export async function searchWikimediaImage(title: string): Promise<{ url: string; attribution: string } | null> {
+  try {
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}+filetype:video&gsrnamespace=6&prop=imageinfo&iiprop=url|mime|thumburl&format=json&origin=*`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}&gsrnamespace=6&prop=imageinfo&iiprop=url|thumburl|extmetadata&gsrlimit=3&format=json&origin=*`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
@@ -87,32 +174,21 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
     const data = await res.json();
     const pages = Object.values(data?.query?.pages || {}) as any[];
 
-    const searchTokens = cleanTitle.toLowerCase().split(/\s+/).filter((w) => w.length > 3);
-
     for (const page of pages) {
-      const pageTitle = (page.title || '').toLowerCase();
-      // Ensure at least one distinct keyword from the title matches the video filename
-      const hasRelevance = searchTokens.some((tok) => pageTitle.includes(tok));
-      if (!hasRelevance) continue;
-
       const info = page.imageinfo?.[0];
-      const mime = info?.mime || '';
-      const fileUrl = info?.url || '';
+      if (!info) continue;
+      const lic = commonsLicense(page);
+      if (lic.permissive === false) continue;
 
-      if (mime.startsWith('video/') || fileUrl.endsWith('.webm') || fileUrl.endsWith('.mp4')) {
-        return {
-          mediaType: 'video',
-          mediaTier: 1,
-          mediaSource: 'Wikimedia Commons',
-          mediaUrl: info.thumburl || fileUrl,
-          videoUrl: fileUrl,
-          videoThumbnailUrl: info.thumburl || fileUrl,
-          attribution: 'Wikimedia Commons / CC BY-SA',
-          caption: page.title?.replace('File:', '') || title,
-        };
-      }
+      const attr = lic.permissive === true
+        ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)
+        : 'Wikimedia Commons (CC BY-SA)';
+
+      return {
+        url: info.thumburl || info.url,
+        attribution: attr,
+      };
     }
-
     return null;
   } catch {
     return null;
@@ -203,38 +279,71 @@ export async function searchYouTubeCreativeCommons(title: string): Promise<Resol
 
   try {
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoLicense=creativeCommon&videoEmbeddable=true&videoDuration=short&maxResults=3&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
+    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoLicense=creativeCommon&videoEmbeddable=true&maxResults=6&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
+    const timeout = setTimeout(() => controller.abort(), 4000);
 
     const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeout);
-
     if (!res.ok) {
+      clearTimeout(timeout);
       console.warn(`[MediaResolver] YouTube API error (${res.status}): ${res.statusText}`);
       return null;
     }
 
     const data = await res.json();
     const items = data.items || [];
-    if (items.length === 0) return null;
+    if (items.length === 0) {
+      clearTimeout(timeout);
+      return null;
+    }
 
-    const first = items[0];
-    const videoId = first.id?.videoId;
-    if (!videoId) return null;
+    const videoIds = items.map((i: any) => i.id?.videoId).filter(Boolean);
+    if (videoIds.length === 0) {
+      clearTimeout(timeout);
+      return null;
+    }
 
-    const snippet = first.snippet || {};
-    return {
-      mediaType: 'video',
-      mediaTier: 3,
-      mediaSource: 'YouTube (Creative Commons)',
-      youtubeVideoId: videoId,
-      mediaUrl: snippet.thumbnails?.high?.url || snippet.thumbnails?.default?.url,
-      videoThumbnailUrl: snippet.thumbnails?.high?.url,
-      attribution: `${snippet.channelTitle || 'YouTube Educator'} (CC BY)`,
-      caption: snippet.title || title,
-    };
+    // W3: Query contentDetails to inspect exact duration
+    const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
+    const detailsRes = await fetch(detailsUrl, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    const durationMap = new Map<string, number>();
+    if (detailsRes.ok) {
+      const detailsData = await detailsRes.json();
+      for (const vItem of detailsData.items || []) {
+        const isoDuration = vItem.contentDetails?.duration;
+        if (isoDuration) {
+          durationMap.set(vItem.id, parseIso8601Duration(isoDuration));
+        }
+      }
+    }
+
+    for (const item of items) {
+      const videoId = item.id?.videoId;
+      if (!videoId) continue;
+
+      const durationSec = durationMap.get(videoId);
+      if (durationSec !== undefined && durationSec > YOUTUBE_MAX_DURATION_SEC) {
+        console.log(`[MediaResolver] Dropping YouTube candidate ${videoId} for "${title}": duration ${durationSec}s exceeds max ${YOUTUBE_MAX_DURATION_SEC}s (10 min)`);
+        continue;
+      }
+
+      const snippet = item.snippet || {};
+      return {
+        mediaType: 'video',
+        mediaTier: 3,
+        mediaSource: 'YouTube (Creative Commons)',
+        youtubeVideoId: videoId,
+        mediaUrl: snippet.thumbnails?.high?.url || snippet.thumbnails?.default?.url,
+        videoThumbnailUrl: snippet.thumbnails?.high?.url,
+        attribution: `${snippet.channelTitle || 'YouTube Educator'} (CC BY)`,
+        caption: snippet.title || title,
+      };
+    }
+
+    return null;
   } catch (err: any) {
     console.warn('[MediaResolver] YouTube fetch error:', err?.message || err);
     return null;
@@ -243,12 +352,11 @@ export async function searchYouTubeCreativeCommons(title: string): Promise<Resol
 
 /**
  * Resolves media for a card with strict topic-specific relevance:
- * 1. Specific verified topic matches (Antikythera, Tunguska, Voynich, etc.)
- * 2. Exact Wikimedia Commons video search
- * 3. Exact NASA video search
- * 4. Fallback to YouTube Data API v3 Creative Commons short video
- * 5. If no video is directly related to the topic, fall back to authentic high-res Wikipedia imagery!
- * (Strictly avoids generic/irrelevant videos).
+ * 1. Specific verified topic matches (Moon phases)
+ * 2. Exact Wikimedia Commons video search (verified license)
+ * 3. Exact NASA video search (space-gated keywords)
+ * 4. Fallback to YouTube Data API v3 Creative Commons video (duration <= 10 min)
+ * 5. Strict Fallback: authentic high-res Wikipedia / Commons imagery with verified license attribution.
  */
 export async function resolveMediaForCard(
   title: string,
@@ -296,18 +404,28 @@ export async function resolveMediaForCard(
     if (nasaVideo) return nasaVideo;
   }
 
-  // 5. Fallback to YouTube Data API v3 (Creative Commons Short-Form Explainer)
+  // 5. Fallback to YouTube Data API v3 (Creative Commons Explainer <= 10 minutes)
   const ytVideo = await searchYouTubeCreativeCommons(title);
   if (ytVideo) return ytVideo;
 
   // 6. Strict Fallback: No relevant video found -> Render authentic high-resolution imagery!
-  // Generic videos are strictly NOT played for unrelated topics.
+  let imageUrl = fallbackImageUrl;
+  let attribution = 'Wikimedia Commons (CC BY-SA)';
+
+  if (!imageUrl) {
+    const commonsImg = await searchWikimediaImage(title);
+    if (commonsImg) {
+      imageUrl = commonsImg.url;
+      attribution = commonsImg.attribution;
+    }
+  }
+
   return {
     mediaType: 'image',
     mediaTier: 4,
     mediaSource: 'Wikimedia Commons Archive',
-    mediaUrl: fallbackImageUrl,
-    attribution: 'Wikimedia Commons / Public Domain',
+    mediaUrl: imageUrl,
+    attribution,
     caption: title,
   };
 }

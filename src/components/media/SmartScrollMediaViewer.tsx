@@ -10,6 +10,9 @@ export interface SmartScrollMediaViewerProps {
   className?: string;
 }
 
+// Module-level session blacklist for un-embeddable or deleted YouTube videos
+const brokenYouTubeEmbeds = new Set<string>();
+
 export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   card,
   isActive = true,
@@ -19,7 +22,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(() => {
+    return Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId));
+  });
   const [usingProxy, setUsingProxy] = useState(false);
   const [feedbackIcon, setFeedbackIcon] = useState<'muted' | 'unmuted' | 'play' | 'pause' | null>(null);
   const feedbackTimeoutRef = useRef<any>(null);
@@ -44,20 +49,62 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   // Determine media resolution
   const hasDirectVideo = Boolean(currentVideoSrc && !videoFailed);
-  const hasYouTubeVideo = Boolean(card.youtubeVideoId && !hasDirectVideo && !videoFailed);
+  const hasYouTubeVideo = Boolean(
+    card.youtubeVideoId &&
+    !hasDirectVideo &&
+    !videoFailed &&
+    !brokenYouTubeEmbeds.has(card.youtubeVideoId)
+  );
   const isVideoMode = (hasDirectVideo || hasYouTubeVideo) && card.mediaType !== 'image';
 
   // Reset state when card changes
   useEffect(() => {
     setIsMuted(true);
     setIsPlaying(true);
-    setVideoFailed(false);
+    setVideoFailed(Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId)));
     setUsingProxy(false);
     setImageLoaded(false);
     setImageFailed(false);
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
   }, [card.id, card.videoUrl, card.youtubeVideoId]);
+
+  // W4: Listen to YouTube player cross-origin postMessage events (onError 100, 101, 150)
+  useEffect(() => {
+    if (!card.youtubeVideoId || brokenYouTubeEmbeds.has(card.youtubeVideoId)) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== 'https://www.youtube.com' &&
+        event.origin !== 'https://www.youtube-nocookie.com'
+      ) {
+        return;
+      }
+
+      try {
+        const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (!payload) return;
+
+        const isErrorEvent = payload.event === 'onError' || payload.info === 'onError';
+        const errorCode = Number(payload.data ?? payload.info);
+
+        if (isErrorEvent || [100, 101, 150, 2, 5].includes(errorCode)) {
+          console.warn(`[SmartScrollMediaViewer] YouTube player error code ${errorCode} for "${card.youtubeVideoId}". Fallback to thumbnail.`);
+          if (card.youtubeVideoId) {
+            brokenYouTubeEmbeds.add(card.youtubeVideoId);
+          }
+          setVideoFailed(true);
+        }
+      } catch {
+        // Ignore non-JSON postMessage events
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => {
+      window.removeEventListener('message', handleMessage);
+    };
+  }, [card.youtubeVideoId]);
 
   // Handle active scroll playback
   useEffect(() => {
@@ -224,11 +271,14 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         <div className="relative w-full h-full bg-black">
           <iframe
             title={card.title}
-            src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=0&modestbranding=1&rel=0&playsinline=1`}
+            src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="w-full h-full pointer-events-none border-0"
-            onError={() => setVideoFailed(true)}
+            onError={() => {
+              if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
+              setVideoFailed(true);
+            }}
           />
 
           {/* YouTube Tier 3 Tag */}

@@ -52,18 +52,18 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     const textLength = cleanText.length;
 
     if (textLength < 90) {
-      return { fontSize: 'clamp(2rem, 4vw, 4rem)', lineHeight: 1.14 };
+      return { fontSize: 'clamp(2.5rem, 5.5vw, 4.75rem)', lineHeight: 1.1 };
     }
 
     if (textLength < 170) {
-      return { fontSize: 'clamp(1.75rem, 3.5vw, 3.25rem)', lineHeight: 1.18 };
+      return { fontSize: 'clamp(2rem, 4.2vw, 3.75rem)', lineHeight: 1.14 };
     }
 
     if (textLength < 260) {
-      return { fontSize: 'clamp(1.375rem, 3vw, 2.5rem)', lineHeight: 1.24 };
+      return { fontSize: 'clamp(1.625rem, 3.4vw, 2.75rem)', lineHeight: 1.2 };
     }
 
-    return { fontSize: 'clamp(1.125rem, 2.4vw, 2rem)', lineHeight: 1.3 };
+    return { fontSize: 'clamp(1.25rem, 2.6vw, 2.25rem)', lineHeight: 1.26 };
   }, [cleanText]);
 
   const [fittedTextStyle, setFittedTextStyle] = useState<React.CSSProperties>(defaultTextStyle);
@@ -80,32 +80,30 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     let frame = 0;
 
     const fitText = () => {
-      const { clientHeight, clientWidth } = container;
-      if (!clientHeight || !clientWidth) return;
+      const { clientHeight } = container;
+      if (!clientHeight) return;
 
-      const verticalSafety = 16;
-      const horizontalSafety = 8;
-      const availableHeight = Math.max(clientHeight - verticalSafety, 1);
-      const availableWidth = Math.max(clientWidth - horizontalSafety, 1);
-      const minSize = 16;
-      const maxSize = Math.min(availableHeight * 0.3, availableWidth * 0.12, 104);
+      const verticalSafety = 20;
+      const availableHeight = Math.max(clientHeight - verticalSafety, 100);
+      const minSize = 22;
+      const maxSize = 86;
 
       let low = minSize;
-      let high = Math.max(minSize, maxSize);
+      let high = maxSize;
       let bestSize = minSize;
-      let bestLineHeight = 1.3;
+      let bestLineHeight = 1.24;
 
       while (high - low > 0.5) {
         const mid = (low + high) / 2;
-        const candidateLineHeight = mid >= 52 ? 1.1 : mid >= 36 ? 1.14 : mid >= 28 ? 1.2 : 1.26;
+        const candidateLineHeight = mid >= 52 ? 1.08 : mid >= 38 ? 1.14 : mid >= 28 ? 1.2 : 1.25;
 
         textNode.style.fontSize = `${mid}px`;
         textNode.style.lineHeight = `${candidateLineHeight}`;
 
+        // Natural text wrapping; fit within vertical viewport container space
         const fitsHeight = textNode.scrollHeight <= availableHeight;
-        const fitsWidth = textNode.scrollWidth <= availableWidth;
 
-        if (fitsHeight && fitsWidth) {
+        if (fitsHeight) {
           bestSize = mid;
           bestLineHeight = candidateLineHeight;
           low = mid;
@@ -161,9 +159,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
       )}
 
       {/* Main Content: Header with inlined Overview button & Statement Typography */}
-      <div className="relative flex-1 flex flex-col justify-start max-w-2xl mx-auto w-full z-10 pt-2 pb-4 md:pt-4 overflow-hidden">
+      <div className="relative flex-1 flex flex-col justify-start max-w-4xl mx-auto w-full z-10 pt-2 pb-4 md:pt-4 overflow-hidden">
         {/* Category Focus Tag and Inlined Overview Button */}
-        <div className="flex items-center justify-between gap-4 mb-4 z-20 shrink-0 min-w-0">
+        <div className="flex items-center justify-between gap-4 mb-3 z-20 shrink-0 min-w-0">
           <div
             className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
             title={card.topicDisplayName}
@@ -181,10 +179,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           </button>
         </div>
 
-        {/* Dynamic Statement Type (Scaled to fit viewport perfectly without overflow) */}
+        {/* Dynamic Statement Type (Scaled to comfortably fill the viewport) */}
         <div
           ref={textContainerRef}
-          className="flex-1 min-h-0 flex flex-col justify-center overflow-hidden max-h-[58dvh] my-auto px-1"
+          className="flex-1 min-h-0 flex flex-col justify-center overflow-hidden my-auto px-2 md:px-4 w-full"
         >
           <div
             ref={textRef}

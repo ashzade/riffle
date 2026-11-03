@@ -27,7 +27,8 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
     'Category:Historical mysteries',
     'Category:Anomalies',
     'Category:Lost cities and towns',
-    'Category:Ghost ships',
+    'Category:Unsolved problems in history',
+    'Category:Archaeological mysteries',
   ],
   SCIENTIFIC_PHENOMENON: [
     'Category:Fringe science',
@@ -62,9 +63,35 @@ export const SECTION_HEADER_HOOKS = [
   'origin',
 ];
 
+export const POOL_SIZE_MIN = 80;
+export const POOL_SIZE_MAX = 120;
+
 // In-memory pool of cached cards
 let cardPool: SmartScrollCard[] = [];
 let isRefreshing = false;
+
+/**
+ * Evicts the oldest cards from the pool until the pool size <= targetSize.
+ * Sorts cards by addedAt ascending so oldest ingested articles are evicted first.
+ */
+export function evictOldest(targetSize: number): number {
+  if (cardPool.length <= targetSize) return 0;
+  const evictCount = cardPool.length - targetSize;
+  cardPool.sort((a, b) => {
+    const timeA = a.addedAt ? new Date(a.addedAt).getTime() : 0;
+    const timeB = b.addedAt ? new Date(b.addedAt).getTime() : 0;
+    return timeA - timeB;
+  });
+  const evicted = cardPool.splice(0, evictCount);
+  console.log(`[ContentPool] Evicted ${evicted.length} oldest cards from pool. Remaining: ${cardPool.length}`);
+  return evicted.length;
+}
+
+export function trimPool(): void {
+  if (cardPool.length > POOL_SIZE_MAX) {
+    evictOldest(POOL_SIZE_MAX);
+  }
+}
 
 /**
  * Generates card ID using SHA-256 hash of (Wikipedia Page Title + Section Index)
@@ -190,34 +217,38 @@ const SEED_TOPIC_MEDIA: Record<string, {
   antikythera: {
     mediaType: 'video',
     mediaTier: 1,
-    mediaSource: 'Wikimedia Commons / Horology Archive',
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/19/Coventry_lady_Godiva_clock.webm',
+    mediaSource: 'Wikimedia Commons',
+    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm',
     videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp',
-    attribution: 'Wikimedia Commons / CC BY-SA',
+    attribution: 'Mogi Vicentini, CC BY-SA 3.0, via Wikimedia Commons',
   },
-  tunguska: {
-    mediaType: 'video',
-    mediaTier: 2,
-    mediaSource: 'NASA Scientific Visualization Studio',
-    videoUrl: 'https://images-assets.nasa.gov/video/GSFC_20180314_Aurora_m12865_Steve/GSFC_20180314_Aurora_m12865_Steve~orig.mp4',
-    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg',
-    attribution: 'NASA Goddard / Public Domain',
-  },
-  voynich: {
+  'ada lovelace': {
     mediaType: 'video',
     mediaTier: 1,
-    mediaSource: 'National Library Archive / Vellum Manuscripts',
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/55/BNE_MioCid_CDrom-review.webm',
-    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg',
-    attribution: 'National Library MS Archive / Public Domain',
+    mediaSource: 'Science Museum London / Wikimedia Commons',
+    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm',
+    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg',
+    attribution: 'Science Museum London, CC BY-SA 2.0, via Wikimedia Commons',
   },
   hypatia: {
     mediaType: 'video',
     mediaTier: 2,
     mediaSource: 'NASA Scientific Visualization Studio',
     videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm',
-    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg',
+    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg',
     attribution: 'NASA SVS / Public Domain',
+  },
+  tunguska: {
+    mediaType: 'image',
+    mediaTier: 4,
+    mediaSource: 'Leonid Kulik Expedition Archive',
+    attribution: 'Soviet Academy of Sciences / Public Domain',
+  },
+  voynich: {
+    mediaType: 'image',
+    mediaTier: 4,
+    mediaSource: 'Beinecke Rare Book & Manuscript Library',
+    attribution: 'Beinecke Library, Yale University / Public Domain',
   },
   'ibn battuta': {
     mediaType: 'text_dominant',
@@ -270,11 +301,11 @@ function buildSeedCards(): SmartScrollCard[] {
 
     const lowerName = topic.displayName.toLowerCase();
     let matchedMedia = {
-      mediaType: 'image' as SmartScrollCard['mediaType'],
-      mediaTier: 4 as SmartScrollCard['mediaTier'],
+      mediaType: (card0?.mediaType || (card0?.videoUrl ? 'video' : 'image')) as SmartScrollCard['mediaType'],
+      mediaTier: (card0?.mediaTier || (card0?.videoUrl ? 1 : 4)) as SmartScrollCard['mediaTier'],
       mediaSource: 'Wikimedia Commons Archive',
-      videoUrl: undefined as string | undefined,
-      videoThumbnailUrl: undefined as string | undefined,
+      videoUrl: card0?.videoUrl,
+      videoThumbnailUrl: card0?.videoThumbnailUrl || card0?.mediaUrl || topic.leadImage,
       attribution: card0?.mediaAttribution || topic.leadAttribution || getAttributionForTopic(topic.displayName, narrativeGroup),
     };
 
@@ -317,6 +348,7 @@ function buildSeedCards(): SmartScrollCard[] {
       focusTag: card0?.focusTag || narrativeGroup.replace('_', ' '),
       citationsCount: card0?.citationsCount || 42,
       globalDailyReaders: card0?.globalDailyReaders || 85000,
+      addedAt: '2026-01-01T00:00:00.000Z',
     };
 
     seeds.push(card);
@@ -508,6 +540,7 @@ async function fetchWikipediaCard(
       focusTag: narrativeGroup.replace('_', ' '),
       citationsCount: Math.floor(Math.random() * 45) + 15,
       globalDailyReaders: Math.floor(Math.random() * 60000) + 10000,
+      addedAt: new Date().toISOString(),
     };
   } catch (err) {
     return null;
@@ -625,6 +658,11 @@ export async function refreshContentPool(): Promise<void> {
   console.log('[ContentPool] Starting background Wikipedia category harvest...');
 
   try {
+    // W1: Evict oldest cards down to POOL_SIZE_MIN to ensure headroom for up to 24 new cards
+    if (cardPool.length > POOL_SIZE_MIN) {
+      evictOldest(POOL_SIZE_MIN);
+    }
+
     const existingIds = new Set(cardPool.map((c) => c.id));
     const newCards: SmartScrollCard[] = [];
 
@@ -663,6 +701,7 @@ export async function refreshContentPool(): Promise<void> {
 
     if (newCards.length > 0) {
       cardPool = [...cardPool, ...newCards];
+      trimPool();
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
     }

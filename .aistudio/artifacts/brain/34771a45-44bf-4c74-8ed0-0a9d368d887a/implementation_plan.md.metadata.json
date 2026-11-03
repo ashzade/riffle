@@ -1,6 +1,6 @@
 {
-  "summary":  "Revised implementation plan prioritizing strict topic-specific video relevance (Wikimedia/NASA direct matches), falling back to YouTube Data API v3 (Creative Commons short-form explainers), and defaulting to high-res authentic imagery rather than generic videos.",
-  "updatedAt":  "2026-11-02T12:16:31.190390982Z",
-  "requestFeedback":  true,
-  "userFacing":  true
+  "summary": "Revised implementation plan for the media pipeline and hardcoded topic clean-up:\n- Updated YouTube max video duration from 180s (3 minutes) to 600s (10 minutes) per user request\n- W1: Content pool rotation and 24-hour background scheduled refresh with evict-oldest logic\n- W2: Per-file Wikimedia Commons license verification (extmetadata extraction, permissive license regex filter, accurate author/license attribution)\n- W3: YouTube video duration cap (<= 600 seconds / 10 minutes via videos?part=duration and ISO-8601 parser)\n- W4: Client YouTube player error handling (postMessage onError 100/101/150 capture, session blacklist, graceful image fallback)\n- W5: Verified video editorial cleanup (purge off-topic clips, retain only verified topic matches with real license attribution)\n- Hardcoded Category Clean-Up: Remove 'Category:Ghost ships' and replace with 'Category:Unsolved problems in history' and 'Category:Archaeological mysteries'\n- Documentation Synchronization: Update docs/media.md to close gaps 1-4, 7, and 8",
+  "updatedAt": "2026-11-03T13:22:18.241754945Z",
+  "requestFeedback": true,
+  "userFacing": true
 }

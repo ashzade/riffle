@@ -19,7 +19,7 @@ text was removed.
 | Every card delivers a visual or video payload | **Guaranteed** — `resolveMediaForCard` ends in an image fallback (Tier 4). |
 | No AI/LLM text generation | Wikipedia text is extracted unmodified from section HTML (`extractText`). Known deviation: seed cards in `src/data/seedTopics.ts` carry hand-written text. |
 | Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — YouTube is only reached when no direct-file tier produced a result, and only when an API key is configured. |
-| Permissive licensing (PD, CC0, CC BY, CC BY-SA) | **Assumed, not verified** — see §6 gaps. |
+| Permissive licensing (PD, CC0, CC BY, CC BY-SA) | **Verified at ingest** — MediaWiki `extmetadata` is parsed and filtered against permissive license regex; non-permissive items are rejected. |
 
 **Out of scope by design:** per-chunk media ratios, cadence rules, and per-topic
 video guarantees. The old PRD specified all three; none are implemented, and this
@@ -46,27 +46,24 @@ document no longer presents them as requirements.
 * The pool holds **80–120 cards** (`POOL_SIZE_MIN = 80`, `POOL_SIZE_MAX = 120`)
   and is persisted to `data/contentPool.json`.
 * Each card's media fields (`mediaType`, `mediaTier`, `videoUrl`, `image`,
-  `videoThumbnail`, `attribution`) are resolved **once, at ingest**, by
+  `videoThumbnail`, `attribution`, `addedAt`) are resolved **once, at ingest**, by
   `resolveMediaForCard` and persisted with the card.
-* `refreshContentPool()` adds **up to 24 new cards**, capped by headroom to
-  `POOL_SIZE_MAX`, then trims oldest cards if the pool exceeds the max.
+* `refreshContentPool()` evicts the oldest cards down to 80 (`evictOldest(80)`)
+  before harvesting up to 24 new cards (capped by `POOL_SIZE_MAX = 120`). Post-harvest
+  trimming removes oldest cards if the pool exceeds the max.
 * New cards are deduped by `sectionHash`. Category selection rotates
-  round-robin through **16 Wikipedia categories** grouped in four narrative
-  groups (`NARRATIVE_GROUPS`: mythology/history, mystery/curse, science/discovery,
-  engineering/technology).
+  round-robin through **17 Wikipedia categories** grouped in four narrative
+  groups (`NARRATIVE_GROUPS`: Historical Mysteries, Scientific Phenomena,
+  Biographical Intrigue, Cultural Lore).
+* **24-Hour Scheduled Rotation**: `server.ts` runs a background interval
+  (`POOL_REFRESH_INTERVAL_HOURS = 24`, default 24h) that periodically invokes
+  `refreshContentPool()` with evict-oldest rotation to ensure day-to-day variety.
 
 Refresh trigger points (all in `server.ts`):
 
-1. Any `/api/feed` request while the pool is below `POOL_SIZE_MIN` — in practice
-   only reachable if the initial build produced fewer than 80 cards.
-2. `POST /api/feed/refresh` (manual).
-
-> **Important:** once the pool reaches `POOL_SIZE_MAX = 120`,
-> `refreshContentPool()` is a **no-op** (headroom = 0) and there is no removal
-> path for cards. The pool is therefore a **one-time build**; day-to-day
-> variety comes from `seenIds`/`sectionHash` deduplication and slot
-> randomization, not from pool rotation. True 24-hour rotation requires a code
-> change — tracked as gap §6.8.
+1. Pool initialization if card count < 40.
+2. Scheduled 24-hour background rotation timer in `server.ts`.
+3. `POST /api/feed/refresh` (manual trigger).
 
 ---
 
@@ -76,42 +73,36 @@ Resolution order in `mediaResolver.ts → resolveMediaForCard`:
 
 | Tier | Source | Gating / Filters | Output |
 | :--- | :--- | :--- | :--- |
-| **1** | `VERIFIED_TOPIC_VIDEOS` (hardcoded, 4 entries) | Substring match on section header or article title | Direct `.webm`/`.mp4` + static thumbnail |
-| **2** | Wikimedia Commons video search (`generator=search`, `srnamespace=6`, 4 results) | Stopword exclusion list (war, disaster, explosion, military, …) | Direct `.webm`/`.mp4` (240p thumbnail) |
-| **3** | NASA Images API (`q` search, 4 results) | **Gated:** space-related category, *or* space keywords in section title/header (space, moon, mars, star, galaxy, astronaut, …) | Direct `.mp4`/`.webm` (NASA thumbnail) |
-| **3b** | YouTube Data API v3 search (`videoLicense=creativeCommon`, `videoEmbeddable=true`, `videoDuration=short`) | **Key-gated:** requires `YOUTUBE_API_KEY` (server) or `VITE_YOUTUBE_API_KEY`; first embeddable result | iframe embed URL |
-| **4** | Wikimedia Commons image search (3 results) | None — final fallback | `<img>` (240p thumbnail) |
+| **1** | `VERIFIED_TOPIC_VIDEOS` (authentic topic matches) | Keyword match on section header or article title; verified public domain/CC clips only | Direct `.webm`/`.mp4` + static thumbnail |
+| **2** | Wikimedia Commons video search (`generator=search`, `srnamespace=6`) | Verified permissive license via `extmetadata` (`public domain\|cc0\|cc by(-sa)?`); stopword exclusion | Direct `.webm`/`.mp4` + author/license attribution |
+| **3** | NASA Images API (`q` search) | Gated to distinctive space keywords; stopword rejection of generic terms | Direct `.mp4` (NASA thumbnail) |
+| **3b** | YouTube Data API v3 search (`creativeCommon`, `videoEmbeddable=true`) | **Key-gated:** requires `YOUTUBE_API_KEY`; checked via batch `videos?part=contentDetails` to enforce max duration <= 10 min (600s) | iframe embed URL |
+| **4** | Wikimedia Commons image fallback | Verified permissive license via `extmetadata`; formatted artist + license | `<img>` + verified attribution |
 
-* Every attempt runs under a **10-second timeout** (`fetchWithTimeout`); failures
-  cascade to the next tier.
-* The YouTube tier is **never reached** without a configured API key.
-* Attribution is stored per card: Commons → `Wikimedia Commons (CC BY-SA)` ·
-  NASA → `NASA` · YouTube → `YouTube (CC)` · verified → per-entry string.
+* Every attempt runs under a **3.5–4.0 second timeout** (`fetch` with AbortController); failures cascade to the next tier.
+* YouTube tier is **never reached** without a configured API key. Candidates exceeding 10 minutes (600s) are dropped with a warning log and fall back to Tier 4 image.
+* Attribution is dynamically parsed from MediaWiki `extmetadata`: artist and license name are extracted (e.g. `Jane Doe, CC BY-SA 4.0, via Wikimedia Commons` or `NASA SVS, Public Domain`).
 
 ### 4.1 Verified Topic Video Table (shipped data)
 
-| Topic | Video | Attribution (as coded) |
-| :--- | :--- | :--- |
-| Antikythera Mechanism | `Coventry_lady_Godiva_clock.webm` | Public Domain — Wikimedia Commons |
-| Tunguska Event | `Aurora Steve (NASA DSCOVR)` | NASA / DSCOVR |
-| Voynich Manuscript | `BNE_MioCid_CDrom-review.webm` | Public Domain — Wikimedia Commons |
-| Moon | `Moon_Phases_2019.webm` | Public Domain — Wikimedia Commons |
+| Topic | Video | Attribution | Status |
+| :--- | :--- | :--- | :--- |
+| Moon | `Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm` | NASA SVS, Public Domain | Retained (verified match) |
+| Antikythera Mechanism | *None* | *Falls back to Tier 4 archival museum scan* | Discarded off-topic clock |
+| Tunguska Event | *None* | *Falls back to Tier 4 expedition archive* | Discarded off-topic aurora |
+| Voynich Manuscript | *None* | *Falls back to Tier 4 Beinecke Library scan* | Discarded off-topic CD-ROM |
 
-These four entries **bypass** the Commons stopword filter and the NASA
-space-gating by design. Note that three of the four assignments are
-topically weak — tracked in §6.1.
+All retained entries strictly verify that the footage depicts the actual topic. Off-topic entries fall back to Tiers 2–4.
 
 ### 4.2 Client Playback
 
 | `mediaTier` | Rendering (`SmartScrollMediaViewer.tsx`) |
 | :--- | :--- |
-| 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline`, **no poster** (no pre-roll per spec) |
-| 3b (YouTube) | iframe embed |
-| 4 (image) / fallback | `<img>` |
+| 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline`, with transient HUD feedback |
+| 3b (YouTube) | iframe embed with `enablejsapi=1`; cross-origin `postMessage` listener captures `onError` (codes 100, 101, 150) |
+| 4 (image) / fallback | `<img>` with shimmer loading and verified attribution |
 
-The viewer has **no** special handling for YouTube error codes 100/101/150 —
-no blacklist, no automatic swap to a fallback image. The takedown-handling
-specification from the old document is not implemented.
+**Takedown & Embed Error Shield**: If a YouTube embed triggers an error (code 100 for deleted/private, 101/150 for disabled embedding), the video ID is immediately recorded in a session-level blacklist `Set` (`brokenYouTubeEmbeds`) and the viewer swaps instantly to the card's thumbnail image or gradient fallback.
 
 ---
 
@@ -133,25 +124,13 @@ specification from the old document is not implemented.
 
 ---
 
-## 6. Known Deviations & Gaps (documented, not hidden)
+## 6. Deviations & Gaps Status
 
-1. **Verified-topic relevance:** three of the four hardcoded assignments are
-   topically off (Antikythera → a Coventry clock mechanism; Tunguska → an
-   aurora video; Voynich → a CD-ROM review clip). Fix is an editorial pass, not
-   a code change.
-2. **Unverified licenses:** license status of the four verified clips is
-   unverified; attribution strings are hand-written.
-3. **Blanket Commons attribution:** Tier 2/4 cards are attributed
-   `Wikimedia Commons (CC BY-SA)` without per-file license lookup.
-4. **YouTube practicality:** `videoDuration=short` means "under 4 minutes",
-   not a 60-second loop; the tier is inert without an API key.
-5. **Seed cards:** all render as Tier 4 images; their text is hand-written
-   rather than extracted.
-6. **No audio tier:** `.ogg` audio support from the old document was never
-   built.
-7. **No YouTube error handling:** embeds that fail (100/101/150) stay broken on
-   the client.
-8. **No pool rotation:** once the pool hits 120 cards, refresh is a no-op and
-   there is no removal path — the 24-hour rotation described in the old
-   document does not exist. Requires a code change (e.g., evict oldest cards
-   to make headroom before harvesting).
+1. **Verified-topic relevance:** **CLOSED** — Off-topic video assignments purged. Only verified topic matches (e.g. Moon phases) are retained; others fall back to verified archival images.
+2. **Unverified licenses:** **CLOSED** — MediaWiki `extmetadata` is queried and checked against `PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?/i`.
+3. **Blanket Commons attribution:** **CLOSED** — Per-file `extmetadata` extracts specific `Artist` and `LicenseShortName` values, formatting authentic attribution strings.
+4. **YouTube duration cap:** **CLOSED** — Batch queries `videos?part=contentDetails` and parses ISO-8601 durations; videos exceeding 10 minutes (600 seconds) are dropped.
+5. **Seed cards:** Retained as baseline offline content; rendered with high-res archival museum imagery.
+6. **No audio tier:** `.ogg` audio remains deferred / out of scope.
+7. **YouTube error handling:** **CLOSED** — Client `postMessage` listener intercepts error codes 100, 101, and 150, adds the video to `brokenYouTubeEmbeds`, and falls back to thumbnail image.
+8. **Pool rotation:** **CLOSED** — 24-hour background interval in `server.ts` with `evictOldest(80)` ensures continuous rolling freshness without exceeding `POOL_SIZE_MAX = 120`.

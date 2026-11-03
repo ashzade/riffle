@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -17,6 +18,14 @@ async function startServer() {
   // Initialize recommendation engine subsystems
   await initMetricsStore();
   await initContentPool();
+
+  // W1: Scheduled 24-hour pool refresh & rotation timer (evict-oldest)
+  const POOL_REFRESH_HOURS = Math.max(0.01, Number(process.env.POOL_REFRESH_INTERVAL_HOURS ?? 24));
+  const rotationTimer = setInterval(() => {
+    console.log(`[Server] Triggering scheduled ${POOL_REFRESH_HOURS}h pool refresh & rotation...`);
+    refreshContentPool().catch((err) => console.error('[Pool] scheduled refresh failed:', err?.message || err));
+  }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
+  rotationTimer.unref();
 
   // Parse raw / string bodies so the SPARQL middleware can forward the query text
   app.use(express.json());
