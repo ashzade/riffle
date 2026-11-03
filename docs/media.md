@@ -1,130 +1,157 @@
-# Product Requirement Document (PRD)
-## SmartScroll: Media Architecture, Ratio Rules & Dynamic Feed Engine
+# Media Architecture: Tiered Resolution Pipeline
+
+This document describes how SmartScroll cards get their media payload: the content
+pool, the four-tier resolution pipeline, feed-engine behavior that touches media,
+and the client playback rules. Every claim here is traceable to
+`server/contentPool.ts`, `server/mediaResolver.ts`, `server/feedEngine.ts`,
+`server/metricsStore.ts`, or `src/components/media/SmartScrollMediaViewer.tsx`.
+
+It supersedes the older PRD text (fixed 20-card ratio matrix, cadence rules,
+Wikidata P18/P10 + Smithsonian tiers). See `docs/media-audit.md` for why that
+text was removed.
 
 ---
 
-## 1. Executive Summary & Core Philosophy
+## 1. Core Constraints
 
-### 1.1 Purpose
-This document specifies the algorithmic, data, media sourcing, and behavioral requirements for **SmartScroll**, a B2C educational web application. The platform hijacks infinite scrolling habits ("doomscrolling") and redirects them toward low-friction, high-intrigue micro-learning using real-world history, science, and cultural anomalies paired with rich visual media.
+| Constraint | Status |
+| :--- | :--- |
+| Every card delivers a visual or video payload | **Guaranteed** — `resolveMediaForCard` ends in an image fallback (Tier 4). |
+| No AI/LLM text generation | Wikipedia text is extracted unmodified from section HTML (`extractText`). Known deviation: seed cards in `src/data/seedTopics.ts` carry hand-written text. |
+| Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — YouTube is only reached when no direct-file tier produced a result, and only when an API key is configured. |
+| Permissive licensing (PD, CC0, CC BY, CC BY-SA) | **Assumed, not verified** — see §6 gaps. |
 
-### 1.2 Core Constraints
-* **No AI/LLM Text Generation:** Content text consists exclusively of unmodified text blocks extracted directly from Wikipedia sections.
-* **No Dry Reference Material:** Standard intro summaries, raw timelines, and stub articles are systematically filtered out.
-* **Mixed Media Enrichment:** Every card must deliver a visual or video payload sourced exclusively from permissive, royalty-free licensing pathways (Public Domain, CC0, CC BY, CC BY-SA).
-* **Strict UX Autoplay Standard:** Direct video files (`.mp4`/`.webm`) are prioritized over iframe embeds to preserve seamless, inline, muted video loops within the micro-learning feed.
-
----
-
-## 2. Optimal Media Mix & Content Ratio Matrix
-
-To maximize swipe engagement, session duration, and retention without inducing cognitive fatigue, the feed engine must strictly enforce media distribution across any 20-card payload window.
-
-### 2.1 Enforced Media Ratio (Per 20-Card Chunk)
-
-| Media Type | Target Ratio | Count (per 20 cards) | Ideal Sub-Category / Format | Engagement Purpose |
-| :--- | :--- | :--- | :--- | :--- |
-| **Short Loop Video** | **50%** | **10 Cards** | Archival footage, historical clips, science animations, short CC explainers (`.mp4`/`.webm` prioritized over embeds) | **Primary Hook:** Drives peak visual retention and instant swipe velocity. |
-| **High-Res Imagery** | **35%** | **7 Cards** | Historic photos, macro biology, astronomical captures, museum artifact scans, maps | **Deep Curiosity:** Allows users to examine visual detail alongside factual text. |
-| **Text-Dominant / Graphic** | **15%** | **3 Cards** | High-intrigue quote blocks, historic manuscript quotes, paradoxical text hooks | **Pacing Breaker:** Prevents visual over-stimulation and provides rhythm variation. |
-
-### 2.2 Consecutive Media Cadence Rules
-To avoid media clustering (e.g., three YouTube embeds in a row causing latency or UX friction):
-* **No Tier-3 YouTube Embeds in Back-to-Back Slots:** If Card $N$ is a YouTube embed, Card $N+1$ **must** be a direct stream (`.mp4`/`.webm`) or a high-res image.
-* **Maximum 2 Consecutive Pure Video Cards:** Every sequence of 3 cards must contain at least one image or text-dominant card.
-* **Text-Only Safeguard Limit:** Text-only cards must never sit in Slot 1 or Slot 2 of the feed.
+**Out of scope by design:** per-chunk media ratios, cadence rules, and per-topic
+video guarantees. The old PRD specified all three; none are implemented, and this
+document no longer presents them as requirements.
 
 ---
 
-## 3. Technical Architecture & Routing Matrix
+## 2. Media Mix: Observed, Not Enforced
 
-```
-                                +-----------------------------------------------------------+
-                                |                  SmartScroll Middleware                   |
-                                +-----------------------------------------------------------+
-                                                           |     |     |
-                 +-----------------------------------------+     |     +-----------------------------------------+
-                 |                                               |                                               |
-                 v (Text Parsing Engine)                         v (Engagement Tracking)                         v (Algorithmic Slotting)
-+-----------------------------------+               +---------------------------+               +-----------------------------------+
-|          MediaWiki API            |               |        Metrics DB         |               |      Dynamic Slotting Engine      |
-|    (Categories & Headers)         |               |   (Impressions / Swipes)  |               |  (Trending, Ratios, Categories)   |
-+-----------------------------------+               +---------------------------+               +-----------------------------------+
-                 |
-                 v (Media Resolution Pipeline)
-+----------------------------------------------------------------------------------------------------------------------------------+
-| Layer 1: Wikimedia / Wikidata (P18/P10 API)  --->  Layer 2: NASA & Smithsonian APIs  --->  Layer 3: YouTube CC Data API (v3)      |
-+----------------------------------------------------------------------------------------------------------------------------------+
-```
+* At harvest, `contentPool.ts` marks **15% of new cards** as text-dominant pacing
+  cards (`isPacingCard = Math.random() < 0.15`). Pacing cards skip video search
+  (Tier 2 is bypassed in `mediaResolver.ts`); a still image is still resolved.
+* The feed engine enforces **no per-chunk ratio and no cadence rules** — no
+  back-to-back limits, no max-consecutive-video, no slot 1–2 restrictions.
+* The resulting mix **emerges** from pool composition and which tier each card
+  happens to resolve to.
+* Seed cards carry no `mediaTier` and render as Tier 4 (image) until they are
+  superseded by harvested cards.
 
 ---
 
-## 4. Multi-Tier Media Sourcing & Resolution Engine
+## 3. Content Pool & Refresh Cycle
 
-When a Wikipedia article entity is ingested, the middleware resolves visual media using a 3-tier fallback matrix while respecting license requirements.
+* The pool holds **80–120 cards** (`POOL_SIZE_MIN = 80`, `POOL_SIZE_MAX = 120`)
+  and is persisted to `data/contentPool.json`.
+* Each card's media fields (`mediaType`, `mediaTier`, `videoUrl`, `image`,
+  `videoThumbnail`, `attribution`) are resolved **once, at ingest**, by
+  `resolveMediaForCard` and persisted with the card.
+* `refreshContentPool()` adds **up to 24 new cards**, capped by headroom to
+  `POOL_SIZE_MAX`, then trims oldest cards if the pool exceeds the max.
+* New cards are deduped by `sectionHash`. Category selection rotates
+  round-robin through **16 Wikipedia categories** grouped in four narrative
+  groups (`NARRATIVE_GROUPS`: mythology/history, mystery/curse, science/discovery,
+  engineering/technology).
 
-### 4.1 Sourcing Hierarchy Matrix
+Refresh trigger points (all in `server.ts`):
 
-| Tier | Provider | API / Endpoint | Supported Media | Licensing | Playback & UX Rules |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1 (Primary)** | **Wikimedia Commons & Wikidata** | `action=query` via MediaWiki API<br>Wikidata Claims `P18` (Image), `P10` (Video) | High-res Images (`.jpg`, `.png`, `.svg`), Video (`.webm`, `.mp4`), Audio (`.ogg`) | Public Domain, CC BY, CC BY-SA | **Direct Native Stream:** Full programmatic control, native inline autoplay (muted), smooth looping. |
-| **Tier 2 (Science & History)** | **NASA API & Smithsonian Open Access** | `images-api.nasa.gov/search`<br>`api.si.edu/openaccess/v1/search` | Space & historical footage, archival clips, 2D art, artifact scans | Public Domain, CC0 | **Direct Native Stream:** Full custom player control, zero third-party branding overlays. |
-| **Tier 3 (Fallback)** | **YouTube Data API v3** | `youtube/v3/search?videoLicense=creativeCommon&videoEmbeddable=true` | Short-form explainer & documentary video clips (`videoDuration=short`) | Creative Commons (CC BY) | **iFrame Embed:** Embedded YouTube Player (`react-native-youtube-iframe` or web API). |
+1. Any `/api/feed` request while the pool is below `POOL_SIZE_MIN` — in practice
+   only reachable if the initial build produced fewer than 80 cards.
+2. `POST /api/feed/refresh` (manual).
 
-### 4.2 YouTube API Constraints & Takedown Handling
-When Tier 3 fallback queries trigger YouTube Data API v3 calls, the request **must** satisfy the following parameter schema:
-
-```http
-GET https://www.googleapis.com/youtube/v3/search?
-  part=snippet&
-  type=video&
-  videoLicense=creativeCommon&
-  videoEmbeddable=true&
-  videoDuration=short&
-  q={wikipedia_article_title}&
-  key={YOUTUBE_API_KEY}
-```
-
-#### Client-Side Player Safeguards for Embedded Videos:
-* **Error `101` / `150` (Disabled Embedding):** Instantly suppress card, log ID to backend blacklist, swap player UI to cached fallback image.
-* **Error `100` (Private / Deleted Video):** Immediately drop card from client state and request slot replacement from backend.
-* **TOS Compliance:** No paywalls or external ads may be placed directly over embedded YouTube video frames.
+> **Important:** once the pool reaches `POOL_SIZE_MAX = 120`,
+> `refreshContentPool()` is a **no-op** (headroom = 0) and there is no removal
+> path for cards. The pool is therefore a **one-time build**; day-to-day
+> variety comes from `seenIds`/`sectionHash` deduplication and slot
+> randomization, not from pool rotation. True 24-hour rotation requires a code
+> change — tracked as gap §6.8.
 
 ---
 
-## 5. Feed Generation & Sorting Algorithm
+## 4. Media Resolution Pipeline
 
-### 5.1 Metrics Tracking & Decay Scoring
-Every card tracks two integers: `total_impressions` and `total_swipes`.
-The raw **Engagement Score** uses Laplace smoothing:
-$$\text{Engagement Score} = \frac{\text{total\_swipes} + 1}{\text{total\_impressions} + 2}$$
+Resolution order in `mediaResolver.ts → resolveMediaForCard`:
 
-Every 24 hours, a **Final Rank Score** applies time fatigue to rotate viral content:
-$$\text{Final Rank Score} = \frac{\text{Engagement Score}}{(\text{Days Since Added} + 1)^{1.2}}$$
+| Tier | Source | Gating / Filters | Output |
+| :--- | :--- | :--- | :--- |
+| **1** | `VERIFIED_TOPIC_VIDEOS` (hardcoded, 4 entries) | Substring match on section header or article title | Direct `.webm`/`.mp4` + static thumbnail |
+| **2** | Wikimedia Commons video search (`generator=search`, `srnamespace=6`, 4 results) | Stopword exclusion list (war, disaster, explosion, military, …) | Direct `.webm`/`.mp4` (240p thumbnail) |
+| **3** | NASA Images API (`q` search, 4 results) | **Gated:** space-related category, *or* space keywords in section title/header (space, moon, mars, star, galaxy, astronaut, …) | Direct `.mp4`/`.webm` (NASA thumbnail) |
+| **3b** | YouTube Data API v3 search (`videoLicense=creativeCommon`, `videoEmbeddable=true`, `videoDuration=short`) | **Key-gated:** requires `YOUTUBE_API_KEY` (server) or `VITE_YOUTUBE_API_KEY`; first embeddable result | iframe embed URL |
+| **4** | Wikimedia Commons image search (3 results) | None — final fallback | `<img>` (240p thumbnail) |
 
-### 5.2 Dynamic Slotting Matrix (Slots 1–5: The Hook Zone)
-The engine reserves slots 1 through 5 for engagement priming:
-* **Slot 1 (Top Tier Video/Image Anchor):** Random sample from top 5% of Trending Pool (Must contain Video or High-Res Image).
-* **Slot 2 (Mid-High Anchor):** Random sample from 5%–10% bracket of Trending Pool.
-* **Slot 3 (Control Infusion):** Random sample of unranked/new cards.
-* **Slot 4 (Rising Tier Anchor):** Random sample from 10%–20% bracket of Trending Pool.
-* **Slot 5 (Control Infusion):** Random sample of unranked/new cards.
+* Every attempt runs under a **10-second timeout** (`fetchWithTimeout`); failures
+  cascade to the next tier.
+* The YouTube tier is **never reached** without a configured API key.
+* Attribution is stored per card: Commons → `Wikimedia Commons (CC BY-SA)` ·
+  NASA → `NASA` · YouTube → `YouTube (CC)` · verified → per-entry string.
 
-### 5.3 Discovery Zone (Slot 6+) & Ratio Interleaver
-From Slot 6 onward, payload construction interleaves items to satisfy both:
-1. **Category Multiplexing:** Rotates *Biography → Science → Myth → History*.
-2. **Media Mix Enforcement:** Maintains the **50% Video / 35% Image / 15% Text** target distribution per payload chunk.
+### 4.1 Verified Topic Video Table (shipped data)
 
-### 5.4 Client Local Deduplication
-The client passes `seenIds` in fetch requests. The backend drops matches from payloads before slot assignment.
+| Topic | Video | Attribution (as coded) |
+| :--- | :--- | :--- |
+| Antikythera Mechanism | `Coventry_lady_Godiva_clock.webm` | Public Domain — Wikimedia Commons |
+| Tunguska Event | `Aurora Steve (NASA DSCOVR)` | NASA / DSCOVR |
+| Voynich Manuscript | `BNE_MioCid_CDrom-review.webm` | Public Domain — Wikimedia Commons |
+| Moon | `Moon_Phases_2019.webm` | Public Domain — Wikimedia Commons |
+
+These four entries **bypass** the Commons stopword filter and the NASA
+space-gating by design. Note that three of the four assignments are
+topically weak — tracked in §6.1.
+
+### 4.2 Client Playback
+
+| `mediaTier` | Rendering (`SmartScrollMediaViewer.tsx`) |
+| :--- | :--- |
+| 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline`, **no poster** (no pre-roll per spec) |
+| 3b (YouTube) | iframe embed |
+| 4 (image) / fallback | `<img>` |
+
+The viewer has **no** special handling for YouTube error codes 100/101/150 —
+no blacklist, no automatic swap to a fallback image. The takedown-handling
+specification from the old document is not implemented.
 
 ---
 
+## 5. Feed Generation (Media-Relevant Facts)
 
-## 6. Data Sanitization & Content Integrity Pipeline
+* **Metrics** (`metricsStore.ts`): every card tracks `impressions` and `swipes`.
+  * Engagement Score = `(swipes + 1) / (impressions + 2)` (Laplace smoothing)
+  * Final Rank Score = `Engagement Score / (daysSinceAdded + 1)^1.2` (time fatigue)
+* **Slotting** (`feedEngine.generateFeed`):
+  * Slot 1 — random from the **top 5%** of the trending (ranked) pool; expected
+    to be a video/image card.
+  * Slot 4 — random from the **10–20%** band of the trending pool.
+  * Slots 3 and 5 — **control infusions**: random from the unranked pool, not
+    from trending cards.
+  * Slots 6+ — remainder of the pool.
+* **Deduplication:** the client sends `seenIds`; the server drops matches, plus
+  a `sectionHash` blocklist for cross-request dedup.
+* Slotting does **not** consider media tier, media type, or any ratio.
 
-All ingested Wikipedia text passes through a 3-step regex cleaning pipeline:
+---
 
-1. **Strip Footnotes & Citations:** Remove bracketed references (`[1]`, `[2]`, `[citation needed]`) via `/\[\d+\]|\[citation needed\]/g`.
-2. **Interface Removal:** Strip editing handles, redlink identifiers, table markup, and navigational banners.
-3. **Fallback Hook Guard:** If an article lacks an explicit matching section header (`misconception`, `discovery`, `controversy`, `legend`, `myth`, `purpose`, `hoax`, `legacy`, `curse`, `origin`), automatically extract `section: 1` (the block directly following the summary preamble).
+## 6. Known Deviations & Gaps (documented, not hidden)
+
+1. **Verified-topic relevance:** three of the four hardcoded assignments are
+   topically off (Antikythera → a Coventry clock mechanism; Tunguska → an
+   aurora video; Voynich → a CD-ROM review clip). Fix is an editorial pass, not
+   a code change.
+2. **Unverified licenses:** license status of the four verified clips is
+   unverified; attribution strings are hand-written.
+3. **Blanket Commons attribution:** Tier 2/4 cards are attributed
+   `Wikimedia Commons (CC BY-SA)` without per-file license lookup.
+4. **YouTube practicality:** `videoDuration=short` means "under 4 minutes",
+   not a 60-second loop; the tier is inert without an API key.
+5. **Seed cards:** all render as Tier 4 images; their text is hand-written
+   rather than extracted.
+6. **No audio tier:** `.ogg` audio support from the old document was never
+   built.
+7. **No YouTube error handling:** embeds that fail (100/101/150) stay broken on
+   the client.
+8. **No pool rotation:** once the pool hits 120 cards, refresh is a no-op and
+   there is no removal path — the 24-hour rotation described in the old
+   document does not exist. Requires a code change (e.g., evict oldest cards
+   to make headroom before harvesting).
