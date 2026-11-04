@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Image as ImageIcon } from 'lucide-react';
+import { Film, Image as ImageIcon } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 
@@ -54,6 +54,33 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     !brokenYouTubeEmbeds.has(card.youtubeVideoId)
   );
   const isVideoMode = (hasDirectVideo || hasYouTubeVideo) && card.mediaType !== 'image';
+  const showImageMode = !isVideoMode || videoFailed;
+
+  // Source badge shown above the media, top-right. Links to the original
+  // source (Wikimedia/NASA file, YouTube watch page, or archive image).
+  const badge = React.useMemo(() => {
+    if (!showImageMode && hasDirectVideo) {
+      return {
+        label: card.mediaTier === 1 ? 'Commons Video' : 'NASA Footage',
+        icon: <Film className="w-2.5 h-2.5 text-amber-400" />,
+        href: card.videoUrl || undefined,
+      };
+    }
+    if (!showImageMode && hasYouTubeVideo && card.youtubeVideoId) {
+      return {
+        label: 'YouTube CC Explainer',
+        icon: <Film className="w-2.5 h-2.5 text-red-400" />,
+        href: `https://www.youtube.com/watch?v=${card.youtubeVideoId}`,
+      };
+    }
+    return {
+      label: 'Public Domain Archive',
+      icon: <ImageIcon className="w-2.5 h-2.5 text-sky-400" />,
+      href: card.mediaUrl || undefined,
+    };
+  }, [showImageMode, hasDirectVideo, hasYouTubeVideo, card.mediaTier, card.videoUrl, card.youtubeVideoId, card.mediaUrl]);
+
+  const badgeClasses = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md border border-white/10 text-[9px] font-mono tracking-wider uppercase text-neutral-200';
 
   // Reset state when card changes
   useEffect(() => {
@@ -157,7 +184,32 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   };
 
   return (
-    <div
+    <>
+      {/* Source badge row — above the player, top-right (videos only) */}
+      {!showImageMode && (
+        <div className="flex justify-end mb-1.5">
+          {badge.href ? (
+            <a
+              href={badge.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => e.stopPropagation()}
+              className={`${badgeClasses} hover:bg-black/80 transition-colors`}
+              title="Open source"
+            >
+              {badge.icon}
+              <span>{badge.label}</span>
+            </a>
+          ) : (
+            <span className={badgeClasses}>
+              {badge.icon}
+              <span>{badge.label}</span>
+            </span>
+          )}
+        </div>
+      )}
+
+      <div
       onClick={handleContainerTap}
       className={`relative w-full rounded-2xl overflow-hidden border border-neutral-200/80 bg-neutral-900 shadow-xs aspect-[16/10] max-h-[36dvh] select-none cursor-pointer group ${className}`}
     >
@@ -232,7 +284,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           )}
 
           {/* Image Archival Badge */}
-          <div className="absolute top-2.5 left-2.5 z-20">
+          <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/50 backdrop-blur-md border border-white/10 text-[9px] font-mono tracking-wider uppercase text-neutral-200">
               <ImageIcon className="w-2.5 h-2.5 text-sky-400" />
               <span>Public Domain Archive</span>
@@ -253,6 +305,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           </span>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 };
