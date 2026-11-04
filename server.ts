@@ -8,10 +8,26 @@ dotenv.config({ override: true, quiet: true });
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import crypto from 'crypto';
 import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
 import { initContentPool, refreshContentPool, getPoolStats } from './server/contentPool.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
+import {
+  initTelemetryQueue,
+  enqueueTelemetryEvent,
+  enqueueTelemetryBatch,
+  getDepthConversionRate,
+} from './server/telemetryQueue.js';
+import {
+  mintDeviceToken,
+  verifyDeviceToken,
+  getOrCreateDeviceUser,
+  escalateAccountWithFirebaseToken,
+} from './server/auth.js';
+import { db } from './src/db/index.js';
+import { userBookmarks, topics } from './src/db/schema.js';
+import { eq, desc } from 'drizzle-orm';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -21,9 +37,11 @@ async function startServer() {
   const PORT = Number(process.env.PORT) || 3000;
   const isProduction = process.env.NODE_ENV === 'production';
 
-  // Initialize recommendation engine subsystems
+  // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
   await initMetricsStore();
   await initContentPool();
+  initTelemetryQueue();
+
 
   // W1: Scheduled 24-hour pool refresh & rotation timer (evict-oldest)
   const POOL_REFRESH_HOURS = Math.max(0.01, Number(process.env.POOL_REFRESH_INTERVAL_HOURS ?? 24));
@@ -345,11 +363,167 @@ async function startServer() {
     }
   });
 
-  // API Route: Engagement metrics telemetry collector (docs/feed.md §3.1)
-  // Accepts: { cardId: string, event: 'impression' | 'swipe' }
-  // Updates running integers for total_impressions and total_swipes and calculates rank scores
+  // API Route: Anonymous Device Auto-Authentication Handshake (PRD § 2 & § 3.1)
+  app.post('/api/auth/device-handshake', async (req, res) => {
+    try {
+      const authHeader = req.headers.authorization;
+      const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : undefined;
+      const tokenCandidate = req.body?.deviceToken || bearerToken;
+
+      let deviceId: string | null = null;
+      if (tokenCandidate) {
+        const decoded = verifyDeviceToken(tokenCandidate);
+        if (decoded?.deviceId) {
+          deviceId = decoded.deviceId;
+        }
+      }
+
+      if (!deviceId && req.body?.deviceId && typeof req.body.deviceId === 'string') {
+        deviceId = req.body.deviceId.trim();
+      }
+
+      if (!deviceId) {
+        deviceId = `dev_${crypto.randomUUID()}`;
+      }
+
+      const user = await getOrCreateDeviceUser(deviceId);
+      const token = mintDeviceToken(deviceId);
+
+      res.json({
+        success: true,
+        token,
+        deviceId,
+        user,
+      });
+    } catch (err: any) {
+      console.error('Device handshake error:', err);
+      res.status(500).json({ error: 'Failed to complete device handshake' });
+    }
+  });
+
+  // API Route: Optional Identity Escalation to Google / Firebase (PRD § 2 & § 3.1)
+  app.post('/api/auth/escalate', async (req, res) => {
+    try {
+      const { deviceId, idToken } = req.body || {};
+      if (!deviceId || !idToken) {
+        res.status(400).json({ error: 'Missing deviceId or idToken' });
+        return;
+      }
+      const result = await escalateAccountWithFirebaseToken(deviceId, idToken);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to escalate account' });
+    }
+  });
+
+  // API Route: High-Throughput Ingestion Queue Event (PRD § 3.1 - 60s batched to Cloud SQL)
+  app.post('/api/telemetry/event', (req, res) => {
+    const { deviceId, cardId, topicId, eventType, dwellMs, metadata } = req.body || {};
+    if (!eventType) {
+      res.status(400).json({ error: 'Missing eventType parameter' });
+      return;
+    }
+
+    try {
+      enqueueTelemetryEvent({
+        deviceId: deviceId || 'anonymous_device',
+        cardId,
+        topicId,
+        eventType,
+        dwellMs,
+        metadata,
+      });
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error('Telemetry event enqueue error:', err);
+      res.status(500).json({ error: 'Failed to enqueue event' });
+    }
+  });
+
+  // API Route: High-Throughput Batch Telemetry Ingestion (PRD § 3.1)
+  app.post('/api/telemetry/batch', (req, res) => {
+    const events = Array.isArray(req.body?.events) ? req.body.events : [];
+    if (events.length === 0) {
+      res.json({ success: true, count: 0 });
+      return;
+    }
+
+    try {
+      enqueueTelemetryBatch(events);
+      res.json({ success: true, count: events.length });
+    } catch (err: any) {
+      console.error('Telemetry batch enqueue error:', err);
+      res.status(500).json({ error: 'Failed to enqueue batch' });
+    }
+  });
+
+  // API Route: Depth Conversion Rate (DCR) North Star Metric (PRD § 1.1)
+  app.get('/api/telemetry/dcr', (_req, res) => {
+    res.json(getDepthConversionRate());
+  });
+
+  // API Route: User Bookmarks / Saved Depth Collections
+  app.get('/api/bookmarks', async (req, res) => {
+    const deviceId = (req.query?.deviceId as string) || '';
+    if (!deviceId) {
+      res.json([]);
+      return;
+    }
+
+    try {
+      const records = await db
+        .select({
+          id: userBookmarks.id,
+          deviceId: userBookmarks.deviceId,
+          topicId: userBookmarks.topicId,
+          createdAt: userBookmarks.createdAt,
+          topic: topics,
+        })
+        .from(userBookmarks)
+        .leftJoin(topics, eq(userBookmarks.topicId, topics.id))
+        .where(eq(userBookmarks.deviceId, deviceId))
+        .orderBy(desc(userBookmarks.createdAt));
+
+      res.json(records);
+    } catch (err: any) {
+      console.error('Failed to fetch bookmarks:', err);
+      res.status(500).json({ error: 'Failed to fetch bookmarks' });
+    }
+  });
+
+  app.post('/api/bookmarks', async (req, res) => {
+    const { deviceId, topicId } = req.body || {};
+    if (!deviceId || !topicId) {
+      res.status(400).json({ error: 'Missing deviceId or topicId' });
+      return;
+    }
+
+    try {
+      const inserted = await db
+        .insert(userBookmarks)
+        .values({
+          deviceId,
+          topicId,
+        })
+        .returning();
+
+      // Track conversion event in telemetry
+      enqueueTelemetryEvent({
+        deviceId,
+        topicId,
+        eventType: 'TOPIC_SAVE',
+      });
+
+      res.json({ success: true, bookmark: inserted[0] });
+    } catch (err: any) {
+      console.error('Failed to add bookmark:', err);
+      res.status(500).json({ error: 'Failed to bookmark topic' });
+    }
+  });
+
+  // API Route: Engagement metrics telemetry collector (backward compatibility)
   app.post('/api/metrics/event', (req, res) => {
-    const { cardId, event } = req.body || {};
+    const { cardId, event, deviceId } = req.body || {};
     if (!cardId || (event !== 'impression' && event !== 'swipe')) {
       res.status(400).json({ error: 'Invalid payload: cardId and valid event ("impression" | "swipe") required' });
       return;
@@ -357,6 +531,12 @@ async function startServer() {
 
     try {
       const record = recordMetricEvent(cardId, event);
+      enqueueTelemetryEvent({
+        deviceId: deviceId || 'anonymous_legacy',
+        cardId,
+        eventType: event === 'impression' ? 'IMPRESSION' : 'SWIPE',
+      });
+
       res.json({
         success: true,
         cardId,

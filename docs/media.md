@@ -79,10 +79,11 @@ Resolution order in `mediaResolver.ts → resolveMediaForCard`:
 | **2** | Wikimedia Commons video search (`generator=search`, `srnamespace=6`) | Verified permissive license via `extmetadata` (`public domain\|cc0\|cc by(-sa)?`); stopword exclusion | Direct `.webm`/`.mp4` + author/license attribution |
 | **3** | NASA Images API (`q` search) | Gated to distinctive space keywords; stopword rejection of generic terms | Direct `.mp4` (NASA thumbnail) |
 | **3b** | YouTube Data API v3 search (`creativeCommon`, `videoEmbeddable=true`) | **Key-gated:** requires `YOUTUBE_API_KEY`; checked via batch `videos?part=contentDetails` to enforce max duration <= 10 min (600s) | iframe embed URL |
-| **4** | Wikimedia Commons image fallback | Verified permissive license via `extmetadata`; formatted artist + license | `<img>` + verified attribution |
+| **4a** | Smithsonian Open Access API (`api.si.edu/openaccess/api/v1.0/search`) | **Key-gated:** requires `SMITHSONIAN_API_KEY`; queries CC0 photography and museum collection artifacts | `<img>` + Smithsonian CC0 attribution |
+| **4b** | Wikimedia Commons image fallback | Verified permissive license via `extmetadata`; formatted artist + license | `<img>` + verified attribution |
 
 * Every attempt runs under a **3.5–4.0 second timeout** (`fetch` with AbortController); failures cascade to the next tier.
-* YouTube tier is **never reached** without a configured API key. Candidates exceeding 10 minutes (600s) are dropped with a warning log and fall back to Tier 4 image.
+* YouTube and Smithsonian tiers are **never reached** without configured API keys. Candidates exceeding 10 minutes (600s) are dropped with a warning log and fall back to Tier 4 image.
 * Attribution is dynamically parsed from MediaWiki `extmetadata`: artist and license name are extracted (e.g. `Jane Doe, CC BY-SA 4.0, via Wikimedia Commons` or `NASA SVS, Public Domain`).
 
 ### 4.1 Verified Topic Video Table (shipped data)

@@ -3,7 +3,13 @@ import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
 import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';
-import { getOrCreateUserSession, saveUserSession } from './services/telemetryService';
+import {
+  getOrCreateUserSession,
+  saveUserSession,
+  initDeviceHandshake,
+  getDeviceId,
+  telemetryQueue,
+} from './services/telemetryService';
 import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
 import { SearchDrawer } from './components/SearchDrawer';
@@ -32,6 +38,31 @@ export default function App() {
         seenCardIdsRef.current.add(t.cards[0].id);
       }
     });
+  }, []);
+
+  // Initialize auto-authentication layer (PRD § 2 & § 3.1) and load server-synced bookmarks
+  useEffect(() => {
+    (async () => {
+      try {
+        const { deviceId } = await initDeviceHandshake();
+        if (deviceId) {
+          const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
+          if (res.ok) {
+            const serverBookmarks: Array<{ topicId: string }> = await res.json();
+            if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
+              setUserSession((prev) => {
+                const merged = Array.from(new Set([...prev.savedCards, ...serverBookmarks.map((b) => b.topicId)]));
+                const updated = { ...prev, savedCards: merged };
+                saveUserSession(updated);
+                return updated;
+              });
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Auto-auth handshake initialization notice:', err);
+      }
+    })();
   }, []);
 
   // Initial load from the persistent recommendation feed engine (/api/feed)
@@ -72,21 +103,39 @@ export default function App() {
     return allCards.filter((c) => savedCardIds.has(c.id));
   }, [allCards, savedCardIds]);
 
-  // Save toggle handler
+  // Save toggle handler with Cloud SQL sync & DCR telemetry
   const handleSaveToggle = useCallback((cardId: string) => {
     setUserSession((prev) => {
-      const nextSaved = prev.savedCards.includes(cardId)
-        ? prev.savedCards.filter((id) => id !== cardId)
-        : [...prev.savedCards, cardId];
+      const isSaving = !prev.savedCards.includes(cardId);
+      const nextSaved = isSaving
+        ? [...prev.savedCards, cardId]
+        : prev.savedCards.filter((id) => id !== cardId);
 
       const updated: UserSession = {
         ...prev,
         savedCards: nextSaved,
       };
       saveUserSession(updated);
+
+      if (isSaving) {
+        telemetryQueue.recordTopicSave(cardId);
+        const deviceId = getDeviceId();
+        fetch('/api/bookmarks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId, topicId: cardId }),
+        }).catch((err) => console.warn('Cloud bookmark persist notice:', err));
+      }
+
       return updated;
     });
   }, []);
+
+  const handleOpenDeepDive = useCallback((card: FeedCard) => {
+    telemetryQueue.recordDeepDive(card.id);
+    setSelectedDeepDiveCard(card);
+  }, []);
+
 
   // Vertical progressive loader: calls backend /api/feed passing seenIds to receive
   // deduplicated recommendation items matching the 5-slot matrix & category multiplexing
@@ -225,7 +274,7 @@ export default function App() {
           topics={topics}
           savedCardIds={savedCardIds}
           onSaveToggle={handleSaveToggle}
-          onOpenDeepDive={setSelectedDeepDiveCard}
+          onOpenDeepDive={handleOpenDeepDive}
           onOpenMenu={() => setIsDrawerOpen(true)}
           onOpenSearch={() => setIsDrawerOpen(true)}
           onLoadMoreTopics={handleLoadMoreTopics}
@@ -242,7 +291,7 @@ export default function App() {
         userSession={userSession}
         savedCards={savedCardObjects}
         onSelectTopic={handleSelectTopic}
-        onSelectSavedCard={setSelectedDeepDiveCard}
+        onSelectSavedCard={handleOpenDeepDive}
         onSearchQuery={handleSearchQuery}
         isSearching={isSearching}
       />

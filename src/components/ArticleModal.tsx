@@ -2,6 +2,7 @@ import React from 'react';
 import { X, ExternalLink, GitBranch, ShieldCheck, Clock, BookOpen } from 'lucide-react';
 import { FeedCard } from '../types';
 import { getProxiedImageUrl } from '../utils/imageProxy';
+import { telemetryQueue } from '../services/telemetryService';
 
 interface ArticleModalProps {
   card: FeedCard | null;
@@ -131,6 +132,7 @@ export const ArticleModal: React.FC<ArticleModalProps> = ({
             href={card.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => telemetryQueue.recordCitationClick(card.id, card.title)}
             className="inline-flex items-center gap-1.5 text-xs font-mono text-neutral-600 hover:text-neutral-950 underline underline-offset-4"
           >
             <span>Original Wikipedia Page</span>

@@ -162,15 +162,23 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     }
 
     // 5. The Discovery Zone (Slots 6+):
-    // Category Multiplexing: Alternating parent categories in round-robin order
+    // Category Multiplexing: Cycling through parent categories (PRD § 4.3):
+    // Biographical Intrigue -> Scientific Phenomena -> Cultural Myths -> Historical Anomalies
+    const PRD_MULTIPLEX_ORDER: NarrativeGroup[] = [
+      'BIOGRAPHICAL_INTRIGUE',
+      'SCIENTIFIC_PHENOMENON',
+      'CULTURAL_LORE',
+      'HISTORICAL_MYSTERY',
+    ];
     const remainingPool = eligibleCards.filter((c) => !selectedIds.has(c.id));
     let categoryCursor = 0;
 
     while (selectedCards.length < limit && remainingPool.length > 0) {
-      const targetGroup = NARRATIVE_GROUPS[categoryCursor % NARRATIVE_GROUPS.length];
+      const targetGroup = PRD_MULTIPLEX_ORDER[categoryCursor % PRD_MULTIPLEX_ORDER.length];
       const matchIndex = remainingPool.findIndex(
         (c) => c.metadata.narrativeGroup === targetGroup && !selectedIds.has(c.id)
       );
+
 
       if (matchIndex !== -1) {
         const card = remainingPool[matchIndex];

@@ -593,12 +593,77 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
 }
 
 /**
+ * Searches Smithsonian Open Access Collections (CC0) for authentic museum artifacts and archival photography.
+ */
+export async function searchSmithsonianMedia(title: string): Promise<ResolvedMedia | null> {
+  const apiKey = process.env.SMITHSONIAN_API_KEY || process.env.VITE_SMITHSONIAN_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const cleanTitle = title
+      .replace(/^(the|a|an)\s+/i, '')
+      .replace(/Category:|List of/gi, '')
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim();
+
+    const url = `https://api.si.edu/openaccess/api/v1.0/search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(cleanTitle)}+AND+online_media_type:Images&rows=4`;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!res.ok) {
+      console.warn(`[MediaResolver] Smithsonian API error (${res.status}): ${res.statusText}`);
+      return null;
+    }
+
+    const data = await res.json();
+    const rows = data?.response?.rows || [];
+    if (rows.length === 0) return null;
+
+    const searchTokens = cleanTitle.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+
+    for (const row of rows) {
+      const content = row.content?.descriptiveNonRepeating;
+      const mediaList = content?.online_media?.media || [];
+      const imageItem = mediaList.find((m: any) => m.type === 'Images' || m.content?.includes('ids.si.edu')) || mediaList[0];
+      if (!imageItem?.content) continue;
+
+      const rowTitle = (row.title || content?.title?.content || '').toLowerCase();
+      const hasRelevance = searchTokens.some((tok) => rowTitle.includes(tok));
+      if (!hasRelevance && rows.length > 1) continue;
+
+      const dataSource = content?.data_source || row.unitCode || 'Smithsonian Institution';
+      const attribution = `${dataSource} / Smithsonian Open Access (CC0)`;
+      const itemTitle = row.title || content?.title?.content || title;
+
+      return {
+        mediaType: 'image',
+        mediaTier: 4,
+        mediaSource: 'Smithsonian Open Access (CC0)',
+        mediaUrl: imageItem.content,
+        attribution,
+        caption: itemTitle,
+      };
+    }
+
+    return null;
+  } catch (err: any) {
+    console.warn('[MediaResolver] Smithsonian fetch error:', err?.message || err);
+    return null;
+  }
+}
+
+/**
  * Resolves media for a card with strict topic-specific relevance:
- * 1. Specific verified topic matches (Moon phases)
+ * 1. Specific verified topic matches (Antikythera, Babbage Engine, Moon phases)
  * 2. Exact Wikimedia Commons video search (verified license)
  * 3. Exact NASA video search (space-gated keywords)
  * 4. Fallback to YouTube Data API v3 Creative Commons video (duration <= 10 min)
- * 5. Strict Fallback: authentic high-res Wikipedia / Commons imagery with verified license attribution.
+ * 5. Smithsonian Open Access (CC0) museum photography and archival artifacts
+ * 6. Strict Fallback: authentic high-res Wikipedia / Commons imagery with verified license attribution.
  */
 export async function resolveMediaForCard(
   title: string,
@@ -651,7 +716,11 @@ export async function resolveMediaForCard(
   const ytVideo = await searchYouTubeCreativeCommons(title, topicContext);
   if (ytVideo) return ytVideo;
 
-  // 6. Strict Fallback: No relevant video found -> Render authentic high-resolution imagery!
+  // 6. Search Smithsonian Open Access (CC0) for authentic museum artifacts and photography
+  const smithsonianMedia = await searchSmithsonianMedia(title);
+  if (smithsonianMedia) return smithsonianMedia;
+
+  // 7. Strict Fallback: No relevant video or Smithsonian artifact found -> Render authentic high-resolution Commons imagery!
   let imageUrl = fallbackImageUrl;
   let attribution = 'Wikimedia Commons (CC BY-SA)';
 

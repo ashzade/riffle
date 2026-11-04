@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { X, Search, Bookmark, Sparkles, TrendingUp, Compass, ArrowRight, ShieldCheck } from 'lucide-react';
+import { X, Search, Bookmark, Sparkles, TrendingUp, Compass, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { TopicDirectoryItem, UserSession, FeedCard } from '../types';
+import { auth, googleAuthProvider } from '../lib/firebase';
+import { signInWithPopup } from 'firebase/auth';
+import { getDeviceId } from '../services/telemetryService';
 
 interface SearchDrawerProps {
   isOpen: boolean;
@@ -28,8 +31,34 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
   const [activeTab, setActiveTab] = useState<'topics' | 'saved'>('topics');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [searchVal, setSearchVal] = useState('');
+  const [authUser, setAuthUser] = useState<{ email: string | null } | null>(null);
+  const [isEscalating, setIsEscalating] = useState(false);
 
   if (!isOpen) return null;
+
+  const handleGoogleSignIn = async () => {
+    setIsEscalating(true);
+    try {
+      const cred = await signInWithPopup(auth, googleAuthProvider);
+      const idToken = await cred.user.getIdToken();
+      const deviceId = getDeviceId();
+
+      const res = await fetch('/api/auth/escalate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId, idToken }),
+      });
+
+      if (res.ok) {
+        setAuthUser({ email: cred.user.email });
+      }
+    } catch (err) {
+      console.warn('OAuth escalation notice:', err);
+    } finally {
+      setIsEscalating(false);
+    }
+  };
+
 
   const categories = React.useMemo(() => {
     const set = new Set<string>();
@@ -61,24 +90,44 @@ export const SearchDrawer: React.FC<SearchDrawerProps> = ({
         role="dialog"
       >
         {/* Drawer Header */}
-        <div className="p-6 border-b border-neutral-100 bg-[#FAFAFA] flex items-center justify-between shrink-0">
+        <div className="p-5 border-b border-neutral-100 bg-[#FAFAFA] flex items-center justify-between shrink-0">
           <div>
             <div className="text-xl font-medium font-display tracking-tight text-neutral-950">
               SmartScroll Console
             </div>
-            <div className="text-xs font-mono text-neutral-400 mt-0.5 flex items-center gap-1.5">
+            <div className="text-xs font-mono text-neutral-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>{userSession.pseudonym}</span>
+              <span>{authUser?.email || userSession.pseudonym}</span>
+              <span className="text-neutral-300">·</span>
+              <span className="text-[10px] text-emerald-600 font-medium tracking-wider uppercase">Cloud SQL Sync</span>
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
-            aria-label="Close drawer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            {!authUser && (
+              <button
+                onClick={handleGoogleSignIn}
+                disabled={isEscalating}
+                className="px-2.5 py-1 text-[11px] font-medium bg-neutral-900 text-white hover:bg-neutral-800 rounded-full cursor-pointer transition-colors"
+                title="Sync reading list across devices with Google OAuth"
+              >
+                {isEscalating ? 'Syncing...' : 'Sign in'}
+              </button>
+            )}
+            {authUser && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Synced</span>
+              </span>
+            )}
+            <button
+              onClick={onClose}
+              className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-neutral-200 text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
+              aria-label="Close drawer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Search Bar */}

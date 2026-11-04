@@ -50,6 +50,10 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
   ],
 };
 
+import { db } from '../src/db/index.ts';
+import { topics, cards } from '../src/db/schema.ts';
+import { eq } from 'drizzle-orm';
+
 export const SECTION_HEADER_HOOKS = [
   'misconception',
   'discovery',
@@ -65,6 +69,7 @@ export const SECTION_HEADER_HOOKS = [
 
 export const POOL_SIZE_MIN = 80;
 export const POOL_SIZE_MAX = 120;
+
 
 // In-memory pool of cached cards
 let cardPool: SmartScrollCard[] = [];
@@ -577,6 +582,9 @@ export async function initContentPool(): Promise<void> {
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
     console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid cards.`);
 
+    // Sync cards to PostgreSQL in background
+    syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB sync warning:', err));
+
     // If pool has fewer than 40 cards, trigger a background refresh to ingest more
     if (cardPool.length < 40) {
       setTimeout(() => {
@@ -586,8 +594,53 @@ export async function initContentPool(): Promise<void> {
   } catch (err) {
     console.error('[ContentPool] Initialization failed:', err);
     cardPool = await buildSeedCards();
+    syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB fallback sync warning:', err));
   }
 }
+
+/**
+ * Upserts content pool cards and topics into PostgreSQL
+ */
+export async function syncCardsToDatabase(cardsToSync: SmartScrollCard[]): Promise<void> {
+  try {
+    for (const card of cardsToSync) {
+      const topicId = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || card.id;
+      await db
+        .insert(topics)
+        .values({
+          id: topicId,
+          title: card.title,
+          category: card.metadata?.narrativeGroup || 'HISTORICAL_MYSTERY',
+          extract: card.hookSection.rawText,
+          sectionTitle: card.hookSection.title,
+          wordCount: card.hookSection.rawText.split(/\s+/).length,
+          sectionCount: (card.facts?.length || 0) + 1,
+          mediaUrl: card.imageUrl || card.videoUrl || null,
+          mediaType: card.mediaType || 'image',
+          mediaSource: card.mediaSource || null,
+          metadata: card.metadata,
+        })
+        .onConflictDoNothing();
+
+      await db
+        .insert(cards)
+        .values({
+          id: card.id,
+          topicId: topicId,
+          cardType: 'statement_twist',
+          content: card,
+          totalImpressions: 0,
+          totalSwipes: 0,
+          engagementScore: 0.5,
+          finalRankScore: 0.5,
+        })
+        .onConflictDoNothing();
+    }
+  } catch (err) {
+    console.warn('[ContentPool] Background DB sync notice:', err);
+  }
+}
+
 
 /**
  * Background auto-refresh: walks categories across all 4 narrative groups,

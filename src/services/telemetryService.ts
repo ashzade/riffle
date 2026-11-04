@@ -1,6 +1,78 @@
 import { FeedCard, UserSession } from '../types';
 
 const STORAGE_KEY_USER = 'smartscroll_user_session';
+const STORAGE_KEY_TOKEN = 'smartscroll_device_jwt';
+const STORAGE_KEY_DEVICE_ID = 'smartscroll_device_id';
+
+let cachedToken: string | null = null;
+let cachedDeviceId: string | null = null;
+let isHandshaking = false;
+
+export function getDeviceId(): string {
+  if (cachedDeviceId) return cachedDeviceId;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY_DEVICE_ID);
+    if (stored) {
+      cachedDeviceId = stored;
+      return stored;
+    }
+  } catch {}
+  return 'anonymous_client';
+}
+
+export function getDeviceToken(): string | null {
+  if (cachedToken) return cachedToken;
+  try {
+    cachedToken = localStorage.getItem(STORAGE_KEY_TOKEN);
+    return cachedToken;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Initializes anonymous device JWT handshake with backend (PRD § 2 & § 3.1)
+ */
+export async function initDeviceHandshake(): Promise<{ deviceId: string; token: string }> {
+  if (isHandshaking) {
+    return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
+  }
+
+  isHandshaking = true;
+  try {
+    const existingToken = getDeviceToken();
+    const existingId = getDeviceId();
+
+    const res = await fetch('/api/auth/device-handshake', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(existingToken ? { Authorization: `Bearer ${existingToken}` } : {}),
+      },
+      body: JSON.stringify({
+        deviceToken: existingToken,
+        deviceId: existingId !== 'anonymous_client' ? existingId : undefined,
+      }),
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      if (data.token && data.deviceId) {
+        cachedToken = data.token;
+        cachedDeviceId = data.deviceId;
+        localStorage.setItem(STORAGE_KEY_TOKEN, data.token);
+        localStorage.setItem(STORAGE_KEY_DEVICE_ID, data.deviceId);
+        return { deviceId: data.deviceId, token: data.token };
+      }
+    }
+  } catch (err) {
+    console.warn('[Telemetry] Device handshake offline fallback:', err);
+  } finally {
+    isHandshaking = false;
+  }
+
+  return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
+}
 
 export function getOrCreateUserSession(): UserSession {
   try {
@@ -51,80 +123,111 @@ export function saveUserSession(session: UserSession): void {
   }
 }
 
-// In-Memory Telemetry Queue simulating high-throughput telemetry aggregation
-class TelemetryQueue {
-  private queue: Array<{
-    cardId: string;
-    type: 'impression' | 'dwell' | 'wikipedia_click' | 'citation_click';
-    value?: number;
-    timestamp: number;
-  }> = [];
+export interface ClientQueuedEvent {
+  deviceId: string;
+  cardId?: string;
+  topicId?: string;
+  eventType: 'IMPRESSION' | 'SWIPE' | 'DWELL' | 'DEEP_DIVE_EXPAND' | 'CITATION_CLICK' | 'TOPIC_SAVE';
+  dwellMs?: number;
+  metadata?: Record<string, any>;
+  timestamp?: string;
+}
 
-  private metricsByCard: Map<string, {
-    impressions: number;
-    dwellSecondsTotal: number;
-    wikiClicks: number;
-    citationClicks: number;
-  }> = new Map();
+// Client-Side Telemetry Queue with automatic periodic batching
+class TelemetryClientQueue {
+  private queue: ClientQueuedEvent[] = [];
+  private flushTimer: any = null;
 
-  recordImpression(cardId: string) {
-    this.queue.push({ cardId, type: 'impression', timestamp: Date.now() });
-    const cur = this.getOrInit(cardId);
-    cur.impressions += 1;
+  constructor() {
+    // Periodically flush events to the backend buffer
+    if (typeof window !== 'undefined') {
+      this.flushTimer = setInterval(() => this.flush(), 15000);
+      window.addEventListener('beforeunload', () => this.flush());
+    }
   }
 
-  recordDwellTime(cardId: string, seconds: number) {
-    // Dwell Time Factor capped at 2.0 to prevent idle background tab skew
-    const capped = Math.min(Math.max(seconds, 0.1), 2.0);
-    this.queue.push({ cardId, type: 'dwell', value: capped, timestamp: Date.now() });
-    const cur = this.getOrInit(cardId);
-    cur.dwellSecondsTotal += capped;
+  private enqueue(event: Omit<ClientQueuedEvent, 'deviceId'>) {
+    const deviceId = getDeviceId();
+    this.queue.push({
+      ...event,
+      deviceId,
+      timestamp: new Date().toISOString(),
+    });
+
+    if (this.queue.length >= 20) {
+      this.flush();
+    }
   }
 
-  recordWikiClick(cardId: string) {
-    this.queue.push({ cardId, type: 'wikipedia_click', timestamp: Date.now() });
-    const cur = this.getOrInit(cardId);
-    cur.wikiClicks += 1;
+  recordImpression(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'IMPRESSION' });
   }
 
-  recordCitationClick(cardId: string) {
-    this.queue.push({ cardId, type: 'citation_click', timestamp: Date.now() });
-    const cur = this.getOrInit(cardId);
-    cur.citationClicks += 1;
+  recordSwipe(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'SWIPE' });
+  }
+
+  recordDwellTime(cardId: string, seconds: number, topicId?: string) {
+    const capped = Math.min(Math.max(seconds, 0.1), 30.0);
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'DWELL',
+      dwellMs: Math.round(capped * 1000),
+    });
+  }
+
+  recordDeepDive(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'DEEP_DIVE_EXPAND' });
+  }
+
+  recordCitationClick(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'CITATION_CLICK' });
+  }
+
+  recordWikiClick(cardId: string, topicId?: string) {
+    this.recordCitationClick(cardId, topicId);
+  }
+
+  recordTopicSave(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'TOPIC_SAVE' });
+  }
+
+  async flush(): Promise<void> {
+    if (this.queue.length === 0) return;
+    const batch = this.queue.splice(0, this.queue.length);
+
+    try {
+      const token = getDeviceToken();
+      await fetch('/api/telemetry/batch', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ events: batch }),
+      });
+    } catch {
+      // Re-queue on network error
+      this.queue = [...batch, ...this.queue];
+    }
   }
 
   calculateAttentionVelocity(card: FeedCard): number {
-    const mem = this.metricsByCard.get(card.id);
-    const dwell = mem && mem.impressions > 0 
-      ? Math.min(mem.dwellSecondsTotal / mem.impressions, 2.0)
-      : card.dwellTimeSeconds || 1.8;
-
-    const impressions = Math.max((mem?.impressions || 0) + 10, 10);
-    const wikiClicks = (mem?.wikiClicks || 0) + card.wikipediaClicks;
-    const citationClicks = (mem?.citationClicks || 0) + card.citationClicks;
+    const dwell = card.dwellTimeSeconds || 1.8;
+    const impressions = Math.max(card.globalDailyReaders ? Math.floor(card.globalDailyReaders / 1000) : 10, 10);
+    const wikiClicks = card.wikipediaClicks || 0;
+    const citationClicks = card.citationClicks || 0;
 
     const wikiCtrPercent = (wikiClicks / (impressions * 100)) * 100;
     const citationCtrPercent = (citationClicks / (impressions * 100)) * 100;
 
-    // Attention Velocity Score = (Dwell Time Factor * 1.5) + (Wikipedia CTR * 1.0) + (Citation CTR * 1.5)
     const normalizedWikiCtr = Math.min(wikiCtrPercent / 10, 1.5);
     const normalizedCitationCtr = Math.min(citationCtrPercent / 10, 1.5);
 
-    const score = (dwell * 1.5) + (normalizedWikiCtr * 1.0) + (normalizedCitationCtr * 1.5);
+    const score = dwell * 1.5 + normalizedWikiCtr * 1.0 + normalizedCitationCtr * 1.5;
     return Number(score.toFixed(2));
-  }
-
-  private getOrInit(cardId: string) {
-    if (!this.metricsByCard.has(cardId)) {
-      this.metricsByCard.set(cardId, {
-        impressions: 0,
-        dwellSecondsTotal: 0,
-        wikiClicks: 0,
-        citationClicks: 0,
-      });
-    }
-    return this.metricsByCard.get(cardId)!;
   }
 }
 
-export const telemetryQueue = new TelemetryQueue();
+export const telemetryQueue = new TelemetryClientQueue();

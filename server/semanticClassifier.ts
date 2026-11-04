@@ -28,7 +28,20 @@ function createEmbedder(): Promise<Embedder | null> {
       return async (texts: string[]): Promise<number[][] | null> => {
         try {
           const out = await extract(texts, { pooling: 'mean', normalize: true });
-          return out.map((t: any) => Array.from(t as any, Number) as number[]);
+          if (typeof (out as any).tolist === 'function') {
+            return (out as any).tolist() as number[][];
+          }
+          const data = (out as any).data;
+          const dims = (out as any).dims;
+          if (Array.isArray(dims) && dims.length === 2) {
+            const [rows, cols] = dims;
+            const res: number[][] = [];
+            for (let i = 0; i < rows; i++) {
+              res.push(Array.from(data.slice(i * cols, (i + 1) * cols)));
+            }
+            return res;
+          }
+          return null;
         } catch (e: any) {
           console.warn('[Semantic] embed call failed:', e?.message || e);
           return null;
