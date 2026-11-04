@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Volume2, VolumeX, Play, Pause, Film, Image as ImageIcon, ExternalLink } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Image as ImageIcon } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 
@@ -26,8 +26,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     return Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId));
   });
   const [usingProxy, setUsingProxy] = useState(false);
-  const [feedbackIcon, setFeedbackIcon] = useState<'muted' | 'unmuted' | 'play' | 'pause' | null>(null);
-  const feedbackTimeoutRef = useRef<any>(null);
 
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -130,71 +128,12 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     }
   }, [isActive, isPlaying, hasDirectVideo, currentVideoSrc]);
 
-  // Show temporary center feedback toast
-  const triggerFeedback = useCallback((type: 'muted' | 'unmuted' | 'play' | 'pause') => {
-    setFeedbackIcon(type);
-    clearTimeout(feedbackTimeoutRef.current);
-    feedbackTimeoutRef.current = setTimeout(() => {
-      setFeedbackIcon(null);
-    }, 900);
-  }, []);
-
-  // Handle tap to toggle mute and playback
-  const handleContainerTap = (e: React.MouseEvent) => {
-    // If clicking a sub-control button, ignore
-    if ((e.target as HTMLElement).closest('button')) {
-      return;
-    }
-
-    if (hasDirectVideo && videoRef.current) {
-      const video = videoRef.current;
-      // If currently paused, play
-      if (video.paused) {
-        video.play().then(() => {
-          setIsPlaying(true);
-          triggerFeedback('play');
-        }).catch(() => {});
-        return;
-      }
-
-      // If muted, unmute (first tap priority: sound toggle)
-      if (isMuted) {
-        video.muted = false;
-        setIsMuted(false);
-        triggerFeedback('unmuted');
-      } else {
-        // If already unmuted, toggle pause or mute
-        video.muted = true;
-        setIsMuted(true);
-        triggerFeedback('muted');
-      }
-    } else if (!hasDirectVideo && onOpenDeepDive) {
+  // Handle tap: only images open the deep dive. Video (native controls) and
+  // YouTube (iframe swallows clicks) are handled by their own players.
+  const handleContainerTap = () => {
+    if (!hasDirectVideo && onOpenDeepDive) {
       onOpenDeepDive(card);
     }
-  };
-
-  const handlePlayPauseToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!videoRef.current) return;
-    if (videoRef.current.paused) {
-      videoRef.current.play().then(() => {
-        setIsPlaying(true);
-        triggerFeedback('play');
-      }).catch(() => {});
-    } else {
-      videoRef.current.pause();
-      setIsPlaying(false);
-      triggerFeedback('pause');
-    }
-  };
-
-  const handleMuteToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!videoRef.current) return;
-    const nextMuted = !isMuted;
-    videoRef.current.muted = nextMuted;
-    setIsMuted(nextMuted);
-    triggerFeedback(nextMuted ? 'muted' : 'unmuted');
   };
 
   const handleVideoError = () => {
@@ -232,39 +171,17 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             poster={currentPosterSrc || undefined}
             playsInline
             loop
+            controls
             muted={isMuted}
             autoPlay={isActive}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onVolumeChange={() => {
+              if (videoRef.current) setIsMuted(videoRef.current.muted);
+            }}
             onError={handleVideoError}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain bg-black"
           />
-
-          {/* Quick HUD controls overlay */}
-          <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 opacity-90 group-hover:opacity-100 transition-opacity">
-            <button
-              onClick={handleMuteToggle}
-              className="p-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white border border-white/10 transition-colors shadow-sm"
-              title={isMuted ? 'Unmute (Tap to unmute)' : 'Mute'}
-              aria-label={isMuted ? 'Unmute' : 'Mute'}
-            >
-              {isMuted ? <VolumeX className="w-3.5 h-3.5 text-neutral-300" /> : <Volume2 className="w-3.5 h-3.5 text-amber-400" />}
-            </button>
-            <button
-              onClick={handlePlayPauseToggle}
-              className="p-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white border border-white/10 transition-colors shadow-sm"
-              title={isPlaying ? 'Pause' : 'Play'}
-              aria-label={isPlaying ? 'Pause' : 'Play'}
-            >
-              {isPlaying ? <Pause className="w-3.5 h-3.5 text-neutral-300" /> : <Play className="w-3.5 h-3.5 text-white fill-white" />}
-            </button>
-          </div>
-
-          {/* Video media tier badge */}
-          <div className="absolute top-2.5 left-2.5 z-20">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md border border-white/10 text-[9px] font-mono tracking-wider uppercase text-neutral-200">
-              <Film className="w-2.5 h-2.5 text-amber-400" />
-              <span>{card.mediaTier === 1 ? 'Commons Video' : 'NASA Footage'}</span>
-            </span>
-          </div>
         </div>
       )}
 
@@ -273,35 +190,15 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         <div className="relative w-full h-full bg-black">
           <iframe
             title={card.title}
-            src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=0&modestbranding=1&rel=0&playsinline=1&enablejsapi=1`}
+            src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1&enablejsapi=1`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
-            className="w-full h-full pointer-events-none border-0"
+            className="w-full h-full border-0"
             onError={() => {
               if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
               setVideoFailed(true);
             }}
           />
-
-          {/* YouTube Tier 3 Tag */}
-          <div className="absolute top-2.5 left-2.5 z-20">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[9px] font-mono tracking-wider uppercase text-neutral-200">
-              <Film className="w-2.5 h-2.5 text-red-400" />
-              <span>YouTube CC Explainer</span>
-            </span>
-          </div>
-
-          {/* Floating link to original YouTube video */}
-          <a
-            href={`https://www.youtube.com/watch?v=${card.youtubeVideoId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white border border-white/10 transition-colors shadow-sm"
-            title="Open video on YouTube"
-          >
-            <ExternalLink className="w-3.5 h-3.5 text-neutral-300" />
-          </a>
         </div>
       )}
 
@@ -344,20 +241,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         </div>
       )}
 
-      {/* Center Transient Feedback HUD Icon (Toast on tap) */}
-      {feedbackIcon && (
-        <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
-          <div className="p-3.5 rounded-full bg-black/75 backdrop-blur-md text-white border border-white/20 animate-fade-in shadow-xl">
-            {feedbackIcon === 'unmuted' && <Volume2 className="w-7 h-7 text-amber-400" />}
-            {feedbackIcon === 'muted' && <VolumeX className="w-7 h-7 text-neutral-300" />}
-            {feedbackIcon === 'play' && <Play className="w-7 h-7 text-white fill-white" />}
-            {feedbackIcon === 'pause' && <Pause className="w-7 h-7 text-white fill-white" />}
-          </div>
-        </div>
-      )}
-
-      {/* Bottom Archival Metadata & Attribution Bar */}
-      {(card.mediaAttribution || card.leadAttribution || card.mediaSource) && (
+      {/* Bottom Archival Metadata & Attribution Bar — hidden while a video is
+          active so it doesn't cover the player controls */}
+      {(card.mediaAttribution || card.leadAttribution || card.mediaSource) && !(isVideoMode && !videoFailed) && (
         <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-6 text-[10px] text-white/90 font-mono tracking-tight flex items-center justify-between z-10">
           <span className="truncate max-w-[78%]">
             {card.mediaAttribution || card.leadAttribution || card.mediaSource}
