@@ -121,6 +121,77 @@ export async function resolveSemanticClass(wikipediaSlug: string): Promise<Seman
 
 
 /**
+ * Server-side media resolution response shape (mirrors ResolvedMedia in
+ * server/mediaResolver.ts). The client never holds the YouTube API key; it
+ * asks the server to run the same Creative-Commons / public-domain cascade.
+ */
+interface ResolvedMediaPayload {
+  mediaType: 'video' | 'image' | 'text_dominant';
+  mediaTier: 1 | 2 | 3 | 4;
+  mediaSource: string;
+  mediaUrl?: string;
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
+  youtubeVideoId?: string;
+  attribution?: string;
+  caption?: string;
+}
+
+/**
+ * Asks the server media resolver for the best display media for a topic.
+ * Returns null on any failure (offline / no API layer) so callers keep the
+ * default lead-image behavior.
+ */
+async function resolveTopicMedia(
+  title: string,
+  category: string,
+  fallbackImageUrl?: string
+): Promise<ResolvedMediaPayload | null> {
+  try {
+    const res = await fetch('/api/media/resolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, category, fallbackImageUrl }),
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('json')) return null;
+    return (await res.json()) as ResolvedMediaPayload;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves display media for an already-built live topic and applies the
+ * result to its hook card + top-level fields. Mutates and returns the topic.
+ * Degrades to the existing lead-image when the resolver is unavailable.
+ */
+async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<TopicDirectoryItem> {
+  const card0 = topic.cards[0];
+  if (!card0) return topic;
+
+  const resolved = await resolveTopicMedia(topic.displayName, topic.category, topic.leadImage || card0.mediaUrl);
+  if (!resolved) return topic;
+
+  card0.mediaType = resolved.mediaType;
+  card0.mediaTier = resolved.mediaTier;
+  card0.mediaSource = resolved.mediaSource;
+  card0.videoUrl = resolved.videoUrl;
+  card0.youtubeVideoId = resolved.youtubeVideoId;
+  card0.videoThumbnailUrl = resolved.videoThumbnailUrl || resolved.mediaUrl || card0.mediaUrl;
+  card0.mediaUrl = resolved.mediaUrl || resolved.videoThumbnailUrl || card0.mediaUrl;
+  if (resolved.attribution) card0.mediaAttribution = resolved.attribution;
+  if (resolved.caption) card0.mediaCaption = resolved.caption;
+
+  topic.leadImage = card0.mediaUrl || topic.leadImage;
+  topic.leadAttribution = card0.mediaAttribution || topic.leadAttribution;
+  topic.videoUrl = card0.videoUrl;
+  topic.mediaType = card0.mediaType;
+  topic.youtubeVideoId = card0.youtubeVideoId;
+  return topic;
+}
+
+/**
  * Builds a fully-formed live TopicDirectoryItem (narrative hook + two
  * statement cards) from a page title and its summary text. Shared by
  * `searchWikipediaTopics` and `fetchDiscoveryTopics` so themed and
@@ -326,7 +397,11 @@ export async function searchWikipediaTopics(query: string): Promise<TopicDirecto
     // so offline / proxy-blocked environments fall back to the raw live list.
     const tangibleLiveItems = await filterTangibleTopics(liveItems);
 
-    return tangibleLiveItems.length > 0 ? tangibleLiveItems : localMatches;
+    if (tangibleLiveItems.length > 0) {
+      await Promise.all(tangibleLiveItems.map((t) => resolveTopicMediaInPlace(t)));
+      return tangibleLiveItems;
+    }
+    return localMatches;
   } catch (err) {
     console.warn('Wikipedia search error, falling back to local topics:', err);
     return localMatches;
@@ -453,6 +528,10 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
     }
   }
 
+  // Resolve display media for the whole batch in parallel (each topic may hit
+  // the YouTube resolver) so the scroll isn't blocked by sequential round-trips.
+  await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+
   return discovered;
 }
 
@@ -510,6 +589,9 @@ export async function fetchDiscoveryTopics(count: number = 4): Promise<TopicDire
       console.warn(`Discovery fetch failed for ${target.category}:`, err);
     }
   }
+
+  // Resolve display media for the whole batch in parallel (see above).
+  await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
 
   return discovered;
 }

@@ -11,6 +11,7 @@ import { fileURLToPath } from 'url';
 import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
 import { initContentPool, refreshContentPool, getPoolStats } from './server/contentPool.js';
 import { generateFeed } from './server/feedEngine.js';
+import { resolveMediaForCard } from './server/mediaResolver.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -315,6 +316,31 @@ async function startServer() {
     } catch (err: any) {
       console.error('Feed generation error:', err);
       res.status(500).json({ error: 'Failed to generate recommendation feed', message: err?.message });
+    }
+  });
+
+  // API Route: Resolve display media (Creative-Commons video / public-domain
+  // image) for an arbitrary topic. Used by the client-side discovery fallback
+  // (infinite scroll) so live Wikipedia topics get the same media resolution
+  // as pool cards, without exposing the YouTube API key to the browser.
+  // Accepts: { title, category?, fallbackImageUrl? }
+  app.post('/api/media/resolve', async (req, res) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    if (!title) {
+      res.status(400).json({ error: 'Missing title' });
+      return;
+    }
+    const category = typeof req.body?.category === 'string' ? req.body.category : '';
+    const fallbackImageUrl =
+      typeof req.body?.fallbackImageUrl === 'string' ? req.body.fallbackImageUrl : undefined;
+
+    try {
+      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl);
+      res.setHeader('Content-Type', 'application/json');
+      res.json(media);
+    } catch (err: any) {
+      console.error('Media resolve error:', err?.message || err);
+      res.status(500).json({ error: 'Failed to resolve media' });
     }
   });
 
