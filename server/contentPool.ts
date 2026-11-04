@@ -257,7 +257,8 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
         topic.displayName,
         topic.category,
         isPacingCard,
-        topic.leadImage
+        topic.leadImage,
+        topic.cards[0]?.extractText || topic.featuredQuote
       );
 
       const card: SmartScrollCard = {
@@ -448,7 +449,8 @@ async function fetchWikipediaCard(
       summaryData.title || pageTitle,
       parentCategory,
       isPacingCard,
-      imageUrl
+      imageUrl,
+      rawSummaryText
     );
 
     return {

@@ -333,9 +333,10 @@ async function startServer() {
     const category = typeof req.body?.category === 'string' ? req.body.category : '';
     const fallbackImageUrl =
       typeof req.body?.fallbackImageUrl === 'string' ? req.body.fallbackImageUrl : undefined;
+    const context = typeof req.body?.context === 'string' ? req.body.context : undefined;
 
     try {
-      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl);
+      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context);
       res.setHeader('Content-Type', 'application/json');
       res.json(media);
     } catch (err: any) {

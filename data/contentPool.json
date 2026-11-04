@@ -61,11 +61,12 @@
     "id": "20dc350504b82577b0249f8a26aafd6c6342b143726fad824fd855c13a355862",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Science Museum London / Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg",
     "hookSection": {
       "title": "The 1843 Pioneer of Algorithmic Computation",
       "rawText": "Collaborating with inventor Charles Babbage on the proposed steam-powered mechanical Analytical Engine, mathematician Ada Lovelace recognized that computing machines were not merely calculators, but could manipulate any symbolic system."
@@ -108,7 +109,7 @@
         "focusTag": "GENERAL COMPUTING"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Science Museum London, CC BY-SA 2.0, via Wikimedia Commons",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -233,12 +234,12 @@
     "id": "9b93e1f13e08ffa6ac2ae44cbab26863bb4fbde29ef2a9de71a52334cc24c708",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
-    "youtubeVideoId": "2bANXbFdNjQ",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
+    "youtubeVideoId": "cNhvpHQNBCk",
     "hookSection": {
       "title": "The Trans-Saharan Expedition That Crushed Cairo’s Gold Market",
       "rawText": "In 1324, ruler of the Mali Empire Mansa Musa crossed the Sahara to Mecca with an entourage of 60,000 attendants and 80 camels each laden with 300 pounds of gold dust, introducing West Africa’s staggering wealth to the Mediterranean world."
@@ -281,7 +282,7 @@
         "focusTag": "IMPERIAL LOGISTICS"
       }
     ],
-    "leadAttribution": "Most Affluent (CC BY)",
+    "leadAttribution": "দশমিক - Doshomik (CC)",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -291,12 +292,12 @@
     "id": "806fa82010c0ad654d7395b7b7ab7862a8c6673c171f7659d6d3e39cc3d0a04e",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://i.ytimg.com/vi/tAoRE7IA-q0/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/yBiGTg9S404/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/tAoRE7IA-q0/hqdefault.jpg",
-    "youtubeVideoId": "tAoRE7IA-q0",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/yBiGTg9S404/hqdefault.jpg",
+    "youtubeVideoId": "yBiGTg9S404",
     "hookSection": {
       "title": "The 12-Kilometer Descent Into Earth’s Crust",
       "rawText": "Begun in 1970 on the Arctic Kola Peninsula, Soviet geologists sought to drill directly into the Mohorovičić discontinuity. The central borehole, SG-3, reached 12,262 meters (40,230 ft) in 1989—remaining the deepest artificial point on Earth."
@@ -339,7 +340,7 @@
         "focusTag": "TERMINAL DEPTH"
       }
     ],
-    "leadAttribution": "CurioScope-Ex (CC BY)",
+    "leadAttribution": "Illuminating Bytes (CC)",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
@@ -349,12 +350,12 @@
     "id": "3989d50d6321323a08d05ca106d03301f23182cc85f18e3074fe1e2b226295d5",
     "title": "The 1908 Tunguska Event",
     "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
-    "imageUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/38CtRO2assE/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
-    "youtubeVideoId": "F7PX51IeMbU",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/38CtRO2assE/hqdefault.jpg",
+    "youtubeVideoId": "38CtRO2assE",
     "hookSection": {
       "title": "The 15-Megaton Airburst Over Siberia",
       "rawText": "On June 30, 1908, a blinding fireball detonated at an altitude of 5 to 10 kilometers above the Podkamennaya Tunguska basin. The atmospheric shockwave registered on barometers in London and produced luminous white nights across Western Europe."
@@ -397,7 +398,7 @@
         "focusTag": "GEOCHEMICAL FINGERPRINT"
       }
     ],
-    "leadAttribution": "Atlas Obscura (CC BY)",
+    "leadAttribution": "The Lost History Channel TKTC (CC)",
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,
@@ -455,7 +456,7 @@
         "focusTag": "SURREAL SCHEMATICS"
       }
     ],
-    "leadAttribution": "WHISPERING OWL (CC BY)",
+    "leadAttribution": "WHISPERING OWL (CC)",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -513,7 +514,7 @@
         "focusTag": "CIVIL WAR OF 193"
       }
     ],
-    "leadAttribution": "Locris (CC BY)",
+    "leadAttribution": "Locris (CC)",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,

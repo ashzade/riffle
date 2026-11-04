@@ -145,13 +145,14 @@ interface ResolvedMediaPayload {
 async function resolveTopicMedia(
   title: string,
   category: string,
-  fallbackImageUrl?: string
+  fallbackImageUrl?: string,
+  context?: string
 ): Promise<ResolvedMediaPayload | null> {
   try {
     const res = await fetch('/api/media/resolve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, category, fallbackImageUrl }),
+      body: JSON.stringify({ title, category, fallbackImageUrl, context }),
     });
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || !contentType.includes('json')) return null;
@@ -170,7 +171,7 @@ async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<Topi
   const card0 = topic.cards[0];
   if (!card0) return topic;
 
-  const resolved = await resolveTopicMedia(topic.displayName, topic.category, topic.leadImage || card0.mediaUrl);
+  const resolved = await resolveTopicMedia(topic.displayName, topic.category, topic.leadImage || card0.mediaUrl, card0.extractText);
   if (!resolved) return topic;
 
   card0.mediaType = resolved.mediaType;

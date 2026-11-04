@@ -24,6 +24,164 @@ export function parseIso8601Duration(iso: string): number {
   return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
 }
 
+// ---------------------------------------------------------------------------
+// YouTube (Tier 3) candidate scoring — relevance + quality controls.
+// All thresholds are runtime-tunable via env so the bar can be raised/loosened
+// without a code change. Env is read at call time (not module load) so the
+// dotenv override in server.ts is in effect.
+// ---------------------------------------------------------------------------
+
+const YT_STOPWORDS = new Set([
+  'the', 'a', 'an', 'of', 'in', 'on', 'for', 'and', 'or', 'to', 'by', 'with', 'at', 'from',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'his', 'her', 'its', 'their', 'this',
+  'that', 'these', 'those', 'as', 'but', 'not', 'no', 'how', 'why', 'what', 'when', 'where',
+  'who', 'which', 'video', 'videos', 'explanation', 'explained', 'explainer', 'documentary',
+  'history', 'historical', 'part', 'episode', 'full', 'watch', 'youtube', 'channel', 'official',
+]);
+
+function tokenizeText(text: string): string[] {
+  return (text || '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length > 1 && !YT_STOPWORDS.has(w));
+}
+
+/**
+ * Fraction of the topic's NAME tokens that appear in the video's title +
+ * description. Guards against same-name-different-thing title matches: a video
+ * that merely shares one word of a multi-word topic scores low.
+ */
+function computeNameCoverage(topicName: string, videoTitle: string, videoDescription: string): number {
+  const nameTokens = tokenizeText(topicName);
+  if (nameTokens.length === 0) return 1;
+  const videoTokens = new Set(tokenizeText(`${videoTitle} ${videoDescription}`));
+  const matched = nameTokens.filter((t) => videoTokens.has(t));
+  return matched.length / nameTokens.length;
+}
+
+/**
+ * Fraction of the video's own vocabulary drawn from the topic's article extract.
+ * A video genuinely about the topic is saturated with the topic's words; a
+ * same-name-different-thing video is not. Returns 0 when no extract is given.
+ */
+function computeTopicalPrecision(topicContext: string | undefined, videoTitle: string, videoDescription: string): number {
+  const contextTokens = tokenizeText(topicContext || '');
+  if (contextTokens.length < 3) return 0; // too little context to be meaningful
+  const contextSet = new Set(contextTokens);
+  const videoTokens = tokenizeText(`${videoTitle} ${videoDescription}`);
+  if (videoTokens.length === 0) return 0;
+  const matched = videoTokens.filter((t) => contextSet.has(t));
+  return matched.length / videoTokens.length;
+}
+
+/** 0..1 quality score: popularity (log views) + audience approval (like ratio). */
+function computeQualityScore(views: number, likes: number): number {
+  const viewScore = Math.min(Math.log10(views + 1) / 8, 1); // 100M views -> 1.0
+  const likeRatio = views > 0 ? likes / views : 0;
+  const likeScore = Math.min(likeRatio / 0.05, 1); // 5% like ratio -> 1.0
+  return viewScore * 0.7 + likeScore * 0.3;
+}
+
+interface YouTubeConfig {
+  maxResults: number;
+  minDurationS: number;
+  maxDurationS: number;
+  minRelevance: number;
+  minTopical: number;
+  minJudgeWords: number;
+  minViews: number;
+  relevanceWeight: number;
+  qualityWeight: number;
+  rankWeight: number;
+  blockCommercial: boolean;
+}
+
+function getYouTubeConfig(): YouTubeConfig {
+  const num = (key: string, dflt: number): number => {
+    const raw = process.env[key];
+    const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+    return Number.isFinite(parsed) ? parsed : dflt;
+  };
+  return {
+    maxResults: Math.max(1, Math.min(50, Math.round(num('YOUTUBE_MAX_RESULTS', 20)))),
+    minDurationS: num('YOUTUBE_MIN_DURATION_S', 60),
+    maxDurationS: num('YOUTUBE_MAX_DURATION_S', YOUTUBE_MAX_DURATION_SEC),
+    minRelevance: num('YOUTUBE_MIN_RELEVANCE', 0.5),
+    minTopical: num('YOUTUBE_MIN_TOPICAL', 0.15),
+    minJudgeWords: num('YOUTUBE_MIN_JUDGE_WORDS', 20),
+    minViews: num('YOUTUBE_MIN_VIEWS', 10000),
+    relevanceWeight: num('YOUTUBE_RELEVANCE_WEIGHT', 0.6),
+    qualityWeight: num('YOUTUBE_QUALITY_WEIGHT', 0.3),
+    rankWeight: num('YOUTUBE_RANK_WEIGHT', 0.1),
+    blockCommercial: (process.env.YOUTUBE_BLOCK_COMMERCIAL ?? 'true').toLowerCase() !== 'false',
+  };
+}
+
+/** Video IDs manually blocked from the feed (comma-separated env). */
+function getBlockedYouTubeIds(): Set<string> {
+  const raw = process.env.YOUTUBE_BLOCKED_IDS || '';
+  return new Set(raw.split(',').map((s) => s.trim()).filter(Boolean));
+}
+
+/**
+ * High-precision patterns for promotional / commercial YouTube content (product
+ * ads, drug/supplement promos, "buy now" CTAs, sponsorships, pricing). A
+ * candidate matching any of these is dropped so the feed never serves a
+ * commercial video for an educational topic. Extend via
+ * YOUTUBE_COMMERCIAL_BLOCKLIST (comma-separated phrases).
+ */
+const BUILTIN_COMMERCIAL_PATTERNS: RegExp[] = [
+  // Promo / discount codes
+  /use (my )?code/i,
+  /promo code/i,
+  /discount code/i,
+  /coupon code/i,
+  /\b\d{1,3}\s?% off\b/i,
+  // Direct purchase calls-to-action
+  /\bbuy now\b/i,
+  /\bshop now\b/i,
+  /\bshop the\b/i,
+  /\bshop online\b/i,
+  /\border now\b/i,
+  /\bpre-?order\b/i,
+  /\bavailable for (purchase|pre-?order)\b/i,
+  /\bget yours\b/i,
+  /\bgrab yours\b/i,
+  // Sponsorship / advertising
+  /\bsponsored by\b/i,
+  /this video is sponsored/i,
+  /\bthis (video|episode) is (an? )?ad\b/i,
+  /\badvertis(ement|ing)\b/i,
+  /\bunpaid ad\b/i,
+  /\bpaid (promotion|ad)\b/i,
+  /in partnership with/i,
+  /\bbrand (deal|partnership|collaboration)\b/i,
+  /\baffiliate (link|commission)\b/i,
+  /amazon affiliate/i,
+  // Pricing / urgency
+  /\bonly \$\d/i,
+  /\bnow (at|from) \$\d/i,
+  /\bstarting at \$\d/i,
+  /\bmoney-?back guarantee\b/i,
+  /\bfree (trial|shipping|sample|consultation)\b/i,
+  /\blimited (time )?offer/i,
+  /\bact now\b/i,
+];
+
+function getCommercialPatterns(): RegExp[] {
+  const extra = (process.env.YOUTUBE_COMMERCIAL_BLOCKLIST || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+  return [...BUILTIN_COMMERCIAL_PATTERNS, ...extra];
+}
+
+function isCommercialVideo(videoTitle: string, videoDescription: string, patterns: RegExp[]): boolean {
+  const text = `${videoTitle}\n${videoDescription}`;
+  return patterns.some((re) => re.test(text));
+}
+
 export function commonsLicense(page: any): { license?: string; artist?: string; permissive?: boolean } {
   const meta = page?.imageinfo?.[0]?.extmetadata || {};
   const license = meta.LicenseShortName?.value;
@@ -270,21 +428,31 @@ export async function searchNasaVideo(title: string): Promise<ResolvedMedia | nu
 }
 
 /**
- * Searches YouTube Data API v3 (Tier 3 Fallback) for Creative Commons short explainers.
- * Queries YouTube with the exact article title.
+ * Searches YouTube Data API v3 (Tier 3 Fallback) for Creative Commons short
+ * explainers. Ranks ALL returned candidates on relevance + quality + YouTube's
+ * own ranking and returns the single best — rather than the first under 10 min
+ * — so off-topic title-matches and low-effort uploads are filtered out.
+ *
+ * `topicContext` (the article extract) sharpens relevance: a video actually
+ * about the topic shares the topic's vocabulary, a same-name-different-thing
+ * video does not.
  */
-export async function searchYouTubeCreativeCommons(title: string): Promise<ResolvedMedia | null> {
+export async function searchYouTubeCreativeCommons(title: string, topicContext?: string): Promise<ResolvedMedia | null> {
   const apiKey = process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY;
   if (!apiKey) return null;
 
+  const cfg = getYouTubeConfig();
+  const blocked = getBlockedYouTubeIds();
+  const commercialPatterns = cfg.blockCommercial ? getCommercialPatterns() : [];
+
   try {
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoLicense=creativeCommon&videoEmbeddable=true&maxResults=6&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
+    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoLicense=creativeCommon&videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4000);
+    const timeout = setTimeout(() => controller.abort(), 5000);
 
-    const res = await fetch(url, { signal: controller.signal });
+    const res = await fetch(searchUrl, { signal: controller.signal });
     if (!res.ok) {
       clearTimeout(timeout);
       console.warn(`[MediaResolver] YouTube API error (${res.status}): ${res.statusText}`);
@@ -293,57 +461,131 @@ export async function searchYouTubeCreativeCommons(title: string): Promise<Resol
 
     const data = await res.json();
     const items = data.items || [];
-    if (items.length === 0) {
-      clearTimeout(timeout);
-      return null;
-    }
-
     const videoIds = items.map((i: any) => i.id?.videoId).filter(Boolean);
     if (videoIds.length === 0) {
       clearTimeout(timeout);
       return null;
     }
 
-    // W3: Query contentDetails to inspect exact duration
-    const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
+    // Duration + statistics (views/likes) + snippet for every candidate in one call.
+    const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
     const detailsRes = await fetch(detailsUrl, { signal: controller.signal });
     clearTimeout(timeout);
-
-    const durationMap = new Map<string, number>();
-    if (detailsRes.ok) {
-      const detailsData = await detailsRes.json();
-      for (const vItem of detailsData.items || []) {
-        const isoDuration = vItem.contentDetails?.duration;
-        if (isoDuration) {
-          durationMap.set(vItem.id, parseIso8601Duration(isoDuration));
-        }
-      }
+    if (!detailsRes.ok) {
+      console.warn(`[MediaResolver] YouTube details error (${detailsRes.status})`);
+      return null;
     }
+    const detailsData = await detailsRes.json();
+    const detailsById = new Map<string, any>();
+    for (const v of detailsData.items || []) detailsById.set(v.id, v);
 
-    for (const item of items) {
-      const videoId = item.id?.videoId;
-      if (!videoId) continue;
+    // Search snippets (title/description) keyed by id for relevance scoring.
+    const snippetById = new Map<string, any>();
+    for (const i of items) if (i.id?.videoId) snippetById.set(i.id.videoId, i.snippet || {});
 
-      const durationSec = durationMap.get(videoId);
-      if (durationSec !== undefined && durationSec > YOUTUBE_MAX_DURATION_SEC) {
-        console.log(`[MediaResolver] Dropping YouTube candidate ${videoId} for "${title}": duration ${durationSec}s exceeds max ${YOUTUBE_MAX_DURATION_SEC}s (10 min)`);
+    interface Candidate {
+      id: string;
+      score: number;
+      views: number;
+      detail: any;
+      snippet: any;
+      strictPass: boolean;
+    }
+    const candidates: Candidate[] = [];
+
+    // With the article extract available, a same-name-different-thing video is
+    // the main relevance hazard: its title matches the topic exactly, so name
+    // coverage alone can't reject it. The topical-precision check (does the
+    // video's own vocabulary overlap the article's?) is what vetoes those.
+    const hasContext = tokenizeText(topicContext || '').length >= 3;
+
+    for (let idx = 0; idx < videoIds.length; idx++) {
+      const videoId = videoIds[idx];
+      if (blocked.has(videoId)) continue;
+      const detail = detailsById.get(videoId);
+      if (!detail) continue;
+      const snippet = snippetById.get(videoId) || detail.snippet || {};
+      const videoTitle = snippet.title || detail.snippet?.title || '';
+      const videoDescription = snippet.description || detail.snippet?.description || '';
+
+      // --- Duration gate ---
+      const durationSec = parseIso8601Duration(detail.contentDetails?.duration || '');
+      if (!Number.isFinite(durationSec) || durationSec < cfg.minDurationS || durationSec > cfg.maxDurationS) {
+        console.log(`[MediaResolver] Drop YouTube ${videoId} for "${title}": ${Math.round(durationSec)}s outside ${cfg.minDurationS}-${cfg.maxDurationS}s`);
         continue;
       }
 
-      const snippet = item.snippet || {};
-      return {
-        mediaType: 'video',
-        mediaTier: 3,
-        mediaSource: 'YouTube (Creative Commons)',
-        youtubeVideoId: videoId,
-        mediaUrl: snippet.thumbnails?.high?.url || snippet.thumbnails?.default?.url,
-        videoThumbnailUrl: snippet.thumbnails?.high?.url,
-        attribution: `${snippet.channelTitle || 'YouTube Educator'} (CC BY)`,
-        caption: snippet.title || title,
-      };
+      // --- Commercial gate: never serve product/promo videos (drug ads, detox
+      // products, "buy now" CTAs, sponsorships, pricing). ---
+      if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) {
+        console.log(`[MediaResolver] Drop YouTube ${videoId} for "${title}": commercial/promotional content ("${videoTitle.slice(0, 50)}")`);
+        continue;
+      }
+
+      // --- Relevance gate 1: the topic's name must appear in the video ---
+      const nameCov = computeNameCoverage(cleanTitle, videoTitle, videoDescription);
+      if (nameCov < cfg.minRelevance) {
+        console.log(`[MediaResolver] Drop YouTube ${videoId} for "${title}": name coverage ${nameCov.toFixed(2)} < ${cfg.minRelevance} ("${videoTitle.slice(0, 50)}")`);
+        continue;
+      }
+
+      // --- Relevance gate 2 (only when we can judge content): the video's
+      // description must actually overlap the topic's vocabulary. A perfect
+      // name match is NOT enough — this rejects a different "birthday effect".
+      // Applied only when the video has enough words to judge, so a short but
+      // on-topic clip (e.g. "we found mothman") isn't wrongly vetoed. ---
+      const topPrec = computeTopicalPrecision(topicContext, videoTitle, videoDescription);
+      const canJudge = hasContext && tokenizeText(`${videoTitle} ${videoDescription}`).length >= cfg.minJudgeWords;
+      const strictPass = !canJudge || topPrec >= cfg.minTopical;
+      if (canJudge && !strictPass) {
+        console.log(`[MediaResolver] Flag YouTube ${videoId} for "${title}": topical precision ${topPrec.toFixed(2)} < ${cfg.minTopical} (possible same-name-different-thing: "${videoTitle.slice(0, 50)}")`);
+      }
+
+      // --- Score: relevance + quality + YouTube's own rank (earlier = more relevant) ---
+      const views = Number(detail.statistics?.viewCount) || 0;
+      const likes = Number(detail.statistics?.likeCount) || 0;
+      const quality = computeQualityScore(views, likes);
+      // Only let a low topical precision drag down the score when it's a real
+      // signal (a substantial description that doesn't match the topic).
+      const relevance = strictPass ? nameCov : Math.min(nameCov, topPrec);
+      const rankBonus = 1 - idx / Math.max(videoIds.length, 1);
+      const score = cfg.relevanceWeight * relevance + cfg.qualityWeight * quality + cfg.rankWeight * rankBonus;
+
+      candidates.push({ id: videoId, score, views, detail, snippet, strictPass });
     }
 
-    return null;
+    if (candidates.length === 0) return null;
+
+    // Prefer candidates passing BOTH relevance gates (name + content). If none
+    // do, degrade to name-only passers so a topic keeps a video, not an image.
+    const strict = candidates.filter((c) => c.strictPass);
+    const gated = strict.length > 0 ? strict : candidates;
+    if (hasContext && strict.length === 0) {
+      console.log(`[MediaResolver] No strict-relevance YouTube candidate for "${title}"; degrading to name-match only.`);
+    }
+
+    // Quality floor with graceful degradation (niche topics keep their best video).
+    const aboveFloor = gated.filter((c) => c.views >= cfg.minViews);
+    const pool = aboveFloor.length > 0 ? aboveFloor : gated;
+    const best = pool.reduce((a, b) => (b.score > a.score ? b : a));
+
+    if (aboveFloor.length === 0) {
+      console.log(`[MediaResolver] No YouTube candidate for "${title}" met the ${cfg.minViews}-view floor; using best available (${best.id}, ${best.views} views).`);
+    }
+
+    const { detail, snippet } = best;
+    const thumbnail = snippet.thumbnails?.high?.url || detail.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${best.id}/hqdefault.jpg`;
+
+    return {
+      mediaType: 'video',
+      mediaTier: 3,
+      mediaSource: 'YouTube (Creative Commons)',
+      youtubeVideoId: best.id,
+      mediaUrl: thumbnail,
+      videoThumbnailUrl: thumbnail,
+      attribution: `${snippet.channelTitle || detail.snippet?.channelTitle || 'YouTube Educator'} (CC)`,
+      caption: snippet.title || detail.snippet?.title || title,
+    };
   } catch (err: any) {
     console.warn('[MediaResolver] YouTube fetch error:', err?.message || err);
     return null;
@@ -362,7 +604,8 @@ export async function resolveMediaForCard(
   title: string,
   category: string,
   isTextDominant = false,
-  fallbackImageUrl?: string
+  fallbackImageUrl?: string,
+  topicContext?: string
 ): Promise<ResolvedMedia> {
   // 1. Text-dominant pacing card (15% rhythm breaker)
   if (isTextDominant) {
@@ -405,7 +648,7 @@ export async function resolveMediaForCard(
   }
 
   // 5. Fallback to YouTube Data API v3 (Creative Commons Explainer <= 10 minutes)
-  const ytVideo = await searchYouTubeCreativeCommons(title);
+  const ytVideo = await searchYouTubeCreativeCommons(title, topicContext);
   if (ytVideo) return ytVideo;
 
   // 6. Strict Fallback: No relevant video found -> Render authentic high-resolution imagery!
