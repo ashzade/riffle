@@ -204,66 +204,16 @@ function getAttributionForTopic(title: string, group: string): string {
 }
 
 /**
- * Topic-specific verified media streams strictly matching seed topics
+ * Builds baseline cards from the pre-curated seed topics.
+ *
+ * Every seed topic runs through the full media-resolution cascade
+ * (resolveMediaForCard) so the Wikimedia / NASA / YouTube channels are
+ * actually queried — a seed is only rendered as a static image when no
+ * channel returns a relevant match. A random 15% pacing card (matching the
+ * discovery pipeline) is rendered text-dominant; no specific topic is
+ * hardcoded to a media type.
  */
-const SEED_TOPIC_MEDIA: Record<string, {
-  mediaType: SmartScrollCard['mediaType'];
-  mediaTier: SmartScrollCard['mediaTier'];
-  mediaSource: string;
-  videoUrl?: string;
-  videoThumbnailUrl?: string;
-  attribution?: string;
-}> = {
-  antikythera: {
-    mediaType: 'video',
-    mediaTier: 1,
-    mediaSource: 'Wikimedia Commons',
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm',
-    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp',
-    attribution: 'Mogi Vicentini, CC BY-SA 3.0, via Wikimedia Commons',
-  },
-  'ada lovelace': {
-    mediaType: 'video',
-    mediaTier: 1,
-    mediaSource: 'Science Museum London / Wikimedia Commons',
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm',
-    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg',
-    attribution: 'Science Museum London, CC BY-SA 2.0, via Wikimedia Commons',
-  },
-  hypatia: {
-    mediaType: 'video',
-    mediaTier: 2,
-    mediaSource: 'NASA Scientific Visualization Studio',
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm',
-    videoThumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg',
-    attribution: 'NASA SVS / Public Domain',
-  },
-  tunguska: {
-    mediaType: 'image',
-    mediaTier: 4,
-    mediaSource: 'Leonid Kulik Expedition Archive',
-    attribution: 'Soviet Academy of Sciences / Public Domain',
-  },
-  voynich: {
-    mediaType: 'image',
-    mediaTier: 4,
-    mediaSource: 'Beinecke Rare Book & Manuscript Library',
-    attribution: 'Beinecke Library, Yale University / Public Domain',
-  },
-  'ibn battuta': {
-    mediaType: 'text_dominant',
-    mediaTier: 4,
-    mediaSource: 'Library of Congress Historical Records',
-    attribution: 'Library of Congress Prints / Public Domain',
-  },
-};
-
-/**
- * Builds baseline cards from the pre-curated seed topics with topic-specific media
- */
-function buildSeedCards(): SmartScrollCard[] {
-  const seeds: SmartScrollCard[] = [];
-
+async function buildSeedCards(): Promise<SmartScrollCard[]> {
   const categoryToGroup: Record<string, NarrativeGroup> = {
     'Ancient Engineering': 'HISTORICAL_MYSTERY',
     'Historical Enigmas': 'HISTORICAL_MYSTERY',
@@ -285,76 +235,63 @@ function buildSeedCards(): SmartScrollCard[] {
     'Renaissance Cartography': 'CULTURAL_LORE',
   };
 
-  SEED_TOPICS.forEach((topic, topicIdx) => {
-    const narrativeGroup = categoryToGroup[topic.category] || 'HISTORICAL_MYSTERY';
-    const card0 = topic.cards[0];
-    const factCards = topic.cards.slice(1);
+  return Promise.all(
+    SEED_TOPICS.map(async (topic, topicIdx) => {
+      const narrativeGroup = categoryToGroup[topic.category] || 'HISTORICAL_MYSTERY';
+      const card0 = topic.cards[0];
+      const factCards = topic.cards.slice(1);
 
-    const cardId = generateCardId(topic.wikipediaSlug || topic.displayName, 1);
+      const cardId = generateCardId(topic.wikipediaSlug || topic.displayName, 1);
 
-    const facts: SmartScrollFact[] = factCards.map((fc, idx) => ({
-      id: generateCardId(topic.wikipediaSlug || topic.displayName, idx + 2),
-      title: fc.title || `Fact #${idx + 1}`,
-      text: sanitizeText(fc.extractText),
-      focusTag: fc.focusTag || 'HISTORICAL DETAIL',
-    }));
+      const facts: SmartScrollFact[] = factCards.map((fc, idx) => ({
+        id: generateCardId(topic.wikipediaSlug || topic.displayName, idx + 2),
+        title: fc.title || `Fact #${idx + 1}`,
+        text: sanitizeText(fc.extractText),
+        focusTag: fc.focusTag || 'HISTORICAL DETAIL',
+      }));
 
-    const lowerName = topic.displayName.toLowerCase();
-    let matchedMedia = {
-      mediaType: (card0?.mediaType || (card0?.videoUrl ? 'video' : 'image')) as SmartScrollCard['mediaType'],
-      mediaTier: (card0?.mediaTier || (card0?.videoUrl ? 1 : 4)) as SmartScrollCard['mediaTier'],
-      mediaSource: 'Wikimedia Commons Archive',
-      videoUrl: card0?.videoUrl,
-      videoThumbnailUrl: card0?.videoThumbnailUrl || card0?.mediaUrl || topic.leadImage,
-      attribution: card0?.mediaAttribution || topic.leadAttribution || getAttributionForTopic(topic.displayName, narrativeGroup),
-    };
+      // 15% rhythm breaker, same as the discovery pipeline — never a fixed topic.
+      const isPacingCard = Math.random() < 0.15;
 
-    for (const [key, val] of Object.entries(SEED_TOPIC_MEDIA)) {
-      if (lowerName.includes(key)) {
-        matchedMedia = {
-          mediaType: val.mediaType,
-          mediaTier: val.mediaTier,
-          mediaSource: val.mediaSource,
-          videoUrl: val.videoUrl,
-          videoThumbnailUrl: val.videoThumbnailUrl || card0?.mediaUrl || topic.leadImage,
-          attribution: val.attribution || matchedMedia.attribution,
-        };
-        break;
-      }
-    }
+      const resolvedMedia = await resolveMediaForCard(
+        topic.displayName,
+        topic.category,
+        isPacingCard,
+        topic.leadImage
+      );
 
-    const card: SmartScrollCard = {
-      id: cardId,
-      title: topic.displayName,
-      sourceUrl: card0?.sourceUrl || `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug || topic.displayName)}`,
-      imageUrl: card0?.mediaUrl || topic.leadImage,
-      mediaType: matchedMedia.mediaType,
-      mediaTier: matchedMedia.mediaTier,
-      mediaSource: matchedMedia.mediaSource,
-      videoUrl: matchedMedia.videoUrl,
-      videoThumbnailUrl: matchedMedia.videoThumbnailUrl,
-      hookSection: {
-        title: card0?.headlineHook || topic.displayName,
-        rawText: sanitizeText(card0?.extractText || topic.featuredQuote),
-      },
-      metadata: {
-        curationType: 'automatic',
-        slotIndex: topicIdx + 1,
-        narrativeGroup,
-        parentCategory: topic.category,
-      },
-      facts,
-      leadAttribution: matchedMedia.attribution,
-      focusTag: card0?.focusTag || narrativeGroup.replace('_', ' '),
-      citationsCount: card0?.citationsCount || 42,
-      globalDailyReaders: card0?.globalDailyReaders || 85000,
-      addedAt: '2026-01-01T00:00:00.000Z',
-    };
+      const card: SmartScrollCard = {
+        id: cardId,
+        title: topic.displayName,
+        sourceUrl: card0?.sourceUrl || `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug || topic.displayName)}`,
+        imageUrl: resolvedMedia.mediaUrl || card0?.mediaUrl || topic.leadImage,
+        mediaType: resolvedMedia.mediaType,
+        mediaTier: resolvedMedia.mediaTier,
+        mediaSource: resolvedMedia.mediaSource,
+        videoUrl: resolvedMedia.videoUrl,
+        videoThumbnailUrl: resolvedMedia.videoThumbnailUrl || card0?.mediaUrl || topic.leadImage,
+        youtubeVideoId: resolvedMedia.youtubeVideoId,
+        hookSection: {
+          title: card0?.headlineHook || topic.displayName,
+          rawText: sanitizeText(card0?.extractText || topic.featuredQuote),
+        },
+        metadata: {
+          curationType: 'automatic',
+          slotIndex: topicIdx + 1,
+          narrativeGroup,
+          parentCategory: topic.category,
+        },
+        facts,
+        leadAttribution: resolvedMedia.attribution || topic.leadAttribution || getAttributionForTopic(topic.displayName, narrativeGroup),
+        focusTag: card0?.focusTag || narrativeGroup.replace('_', ' '),
+        citationsCount: card0?.citationsCount || 42,
+        globalDailyReaders: card0?.globalDailyReaders || 85000,
+        addedAt: '2026-01-01T00:00:00.000Z',
+      };
 
-    seeds.push(card);
-  });
-
-  return seeds;
+      return card;
+    })
+  );
 }
 
 /**
@@ -565,13 +502,15 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
     hookTitle = c.title;
   }
 
-  // Force Kola Superdeep Borehole to authentic image (Tier 4) and prevent any NASA video attachment
-  const isKola = /kola|borehole/i.test(c.title);
-  const mediaType = isKola ? 'image' : (c.mediaType || (c.videoUrl ? 'video' : 'image'));
-  const mediaTier = isKola ? 4 : (c.mediaTier || (c.videoUrl ? 1 : 4));
-  const mediaSource = isKola ? 'Wikimedia Commons Archive' : (c.mediaSource || 'Wikimedia Commons Archive');
-  const videoUrl = isKola ? undefined : c.videoUrl;
-  const videoThumbnailUrl = isKola ? undefined : c.videoThumbnailUrl;
+  // Media fields pass through as resolved. (The Kola Superdeep Borehole was
+  // previously force-stripped to an image to block an irrelevant NASA video;
+  // that risk is now prevented upstream by the resolver's space-gate, so a
+  // legitimate topic-specific video — e.g. its YouTube CC match — is preserved.)
+  const mediaType = c.mediaType || (c.videoUrl ? 'video' : 'image');
+  const mediaTier = c.mediaTier || (c.videoUrl ? 1 : 4);
+  const mediaSource = c.mediaSource || 'Wikimedia Commons Archive';
+  const videoUrl = c.videoUrl;
+  const videoThumbnailUrl = c.videoThumbnailUrl;
 
   const hookText = sanitizeText(c.hookSection.rawText);
   const seenFactFingerprints = new Set<string>();
@@ -615,7 +554,7 @@ export async function initContentPool(): Promise<void> {
       await fs.promises.mkdir(DATA_DIR, { recursive: true });
     }
 
-    const seedCards = buildSeedCards().map(cleanCard);
+    const seedCards = (await buildSeedCards()).map(cleanCard);
     const existingById = new Map<string, SmartScrollCard>();
     seedCards.forEach((c) => existingById.set(c.id, c));
 
@@ -644,7 +583,7 @@ export async function initContentPool(): Promise<void> {
     }
   } catch (err) {
     console.error('[ContentPool] Initialization failed:', err);
-    cardPool = buildSeedCards();
+    cardPool = await buildSeedCards();
   }
 }
 

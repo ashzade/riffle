@@ -39,6 +39,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const factCards = cards.filter((c) => c.cardType === 'statement');
   const totalFacts = factCards.length;
 
+  // Identity of a card's media payload, used to keep fact cards from repeating
+  // media already shown by the topic card or an earlier fact card.
+  const getMediaKey = (c: FeedCard) =>
+    c.videoUrl || (c.youtubeVideoId ? `yt:${c.youtubeVideoId}` : '') || c.mediaUrl || '';
+
   useEffect(() => {
     activeFactIndexRef.current = activeFactIndex;
   }, [activeFactIndex]);
@@ -149,6 +154,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
           const isSaved = savedCardIds.has(card.id);
           const isNarrativeHook = idx === 0;
 
+          // Fact cards must not repeat media from the topic card or prior facts
+          const cardMediaKey = getMediaKey(card);
+          const suppressMedia =
+            Boolean(cardMediaKey) &&
+            cards.slice(0, idx).some((c) => getMediaKey(c) === cardMediaKey);
+
           return (
             <div
               key={card.id}
@@ -171,8 +182,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                 <StatementTwistCard
                   card={card}
                   isSaved={isSaved}
+                  isActive={isActiveTopic && activeFactIndex === idx}
+                  suppressMedia={suppressMedia}
                   factIndex={idx}
-                  topicMediaUrl={topic.leadImage}
                   onBackToOverview={() => scrollToCard(0)}
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}

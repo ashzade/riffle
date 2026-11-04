@@ -1,5 +1,10 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import express from 'express';
+
+// Load .env with override so the file's values win over any pre-existing
+// shell/deploy env vars (e.g. a stale YOUTUBE_API_KEY that would otherwise
+// shadow the valid key and 401 the YouTube channel).
+dotenv.config({ override: true, quiet: true });
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';

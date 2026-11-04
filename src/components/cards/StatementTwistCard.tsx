@@ -1,14 +1,18 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
+import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations } from '../../utils/textCleaner';
 
 interface StatementTwistCardProps {
   card: FeedCard;
   isSaved: boolean;
+  isActive?: boolean;
   factIndex?: number;
-  topicMediaUrl?: string;
+  /** True when this card's media duplicates the topic card or an earlier fact
+      card — the card then renders text-only. */
+  suppressMedia?: boolean;
   onBackToOverview: () => void;
   onSaveToggle: (cardId: string) => void;
   onScrollNextTopic: () => void;
@@ -22,8 +26,9 @@ interface StatementTwistCardProps {
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   card,
   isSaved,
+  isActive = true,
   factIndex = 1,
-  topicMediaUrl,
+  suppressMedia = false,
   onBackToOverview,
   onSaveToggle,
   onScrollNextTopic,
@@ -33,7 +38,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   onOpenMenu,
   onOpenDeepDive,
 }) => {
-  const bgImageUrl = (card.mediaUrl || topicMediaUrl || '').trim();
+  const bgImageUrl = (card.mediaUrl || '').trim();
+
+  // Mixed-media payload: the card's own resolved media only. It never falls
+  // back to the topic card's media (that would repeat content). Text-dominant
+  // pacing cards, cards without media, and cards whose media duplicates an
+  // earlier card render as text-only.
+  const hasOwnMedia = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
+  const isTextOnly = card.mediaType === 'text_dominant' || suppressMedia || !hasOwnMedia;
   const [currentBgSrc, setCurrentBgSrc] = useState<string | null>(() => {
     const proxied = getProxiedImageUrl(bgImageUrl);
     return proxied || null;
@@ -136,7 +148,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   return (
     <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
-      {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay */}
+      {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay —
+          always kept (even for dedupe-suppressed media) so the card never loses its backdrop */}
       {currentBgSrc && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
           <img
@@ -178,6 +191,18 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             <span>Overview</span>
           </button>
         </div>
+
+        {/* Mixed Media Viewer (video with player controls, or high-res image) —
+            omitted for text-only fact cards */}
+        {!isTextOnly && (
+          <div className="shrink-0 mb-4 z-10">
+            <SmartScrollMediaViewer
+              card={card}
+              isActive={isActive}
+              onOpenDeepDive={onOpenDeepDive}
+            />
+          </div>
+        )}
 
         {/* Dynamic Statement Type (Scaled to comfortably fill the viewport) */}
         <div

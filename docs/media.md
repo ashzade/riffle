@@ -16,7 +16,7 @@ text was removed.
 
 | Constraint | Status |
 | :--- | :--- |
-| Every card delivers a visual or video payload | **Guaranteed** — `resolveMediaForCard` ends in an image fallback (Tier 4). |
+| Every card delivers a visual or video payload | **Guaranteed at ingest** — `resolveMediaForCard` ends in an image fallback (Tier 4). Client note: fact cards may render text-only (text-dominant pacing cards, media dedupe — see §4.2); the resolved payload is retained in data and may still appear as a background wash. |
 | No AI/LLM text generation | Wikipedia text is extracted unmodified from section HTML (`extractText`). Known deviation: seed cards in `src/data/seedTopics.ts` carry hand-written text. |
 | Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — YouTube is only reached when no direct-file tier produced a result, and only when an API key is configured. |
 | Permissive licensing (PD, CC0, CC BY, CC BY-SA) | **Verified at ingest** — MediaWiki `extmetadata` is parsed and filtered against permissive license regex; non-permissive items are rejected. |
@@ -32,6 +32,8 @@ document no longer presents them as requirements.
 * At harvest, `contentPool.ts` marks **15% of new cards** as text-dominant pacing
   cards (`isPacingCard = Math.random() < 0.15`). Pacing cards skip video search
   (Tier 2 is bypassed in `mediaResolver.ts`); a still image is still resolved.
+  On the client, fact cards with `mediaType: 'text_dominant'` render as text-only
+  (the resolved image may still appear as a background wash).
 * The feed engine enforces **no per-chunk ratio and no cadence rules** — no
   back-to-back limits, no max-consecutive-video, no slot 1–2 restrictions.
 * The resulting mix **emerges** from pool composition and which tier each card
@@ -98,9 +100,10 @@ All retained entries strictly verify that the footage depicts the actual topic. 
 
 | `mediaTier` | Rendering (`SmartScrollMediaViewer.tsx`) |
 | :--- | :--- |
-| 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline`, with transient HUD feedback |
+| 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline` with native player controls (`controls`; state synced via `onPlay`/`onPause`/`onVolumeChange`) |
 | 3b (YouTube) | iframe embed with `enablejsapi=1`; cross-origin `postMessage` listener captures `onError` (codes 100, 101, 150) |
 | 4 (image) / fallback | `<img>` with shimmer loading and verified attribution |
+| Fact card (`StatementTwistCard.tsx`) | Mix of text-only / video / image: `text_dominant` pacing cards and cards whose media duplicates the topic card or an earlier fact card (media-key dedupe in `TopicRow`) render text-only (no media box); otherwise the shared viewer renders the card's own video (native controls) or image above the statement text. The background wash always uses the card's own `mediaUrl`, even when the media box is suppressed. |
 
 **Takedown & Embed Error Shield**: If a YouTube embed triggers an error (code 100 for deleted/private, 101/150 for disabled embedding), the video ID is immediately recorded in a session-level blacklist `Set` (`brokenYouTubeEmbeds`) and the viewer swaps instantly to the card's thumbnail image or gradient fallback.
 

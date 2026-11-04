@@ -62,11 +62,10 @@
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Science Museum London / Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Archival Manuscript Record",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "hookSection": {
       "title": "The 1843 Pioneer of Algorithmic Computation",
       "rawText": "Collaborating with inventor Charles Babbage on the proposed steam-powered mechanical Analytical Engine, mathematician Ada Lovelace recognized that computing machines were not merely calculators, but could manipulate any symbolic system."
@@ -109,7 +108,7 @@
         "focusTag": "GENERAL COMPUTING"
       }
     ],
-    "leadAttribution": "Science Museum London, CC BY-SA 2.0, via Wikimedia Commons",
+    "leadAttribution": "Public Domain Historical Record",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -119,12 +118,12 @@
     "id": "644b95f762cebc60f646108c7c4565747ac19b14f8265694ecc19e20e63dcb72",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
     "mediaType": "video",
     "mediaTier": 2,
     "mediaSource": "NASA Scientific Visualization Studio",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
     "hookSection": {
       "title": "The Ancient World’s Preeminent Mathematician",
       "rawText": "Active in 4th-century Alexandria, Hypatia was renowned across the Mediterranean as a master astronomer and philosopher, teaching geometry, Diophantine arithmetic, and constructing precision navigational astrolabes."
@@ -167,7 +166,7 @@
         "focusTag": "MEDITERRANEAN SCHOLARSHIP"
       }
     ],
-    "leadAttribution": "NASA SVS / Public Domain",
+    "leadAttribution": "NASA SVS, Public Domain",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -178,9 +177,9 @@
     "title": "Ibn Battuta’s 73,000-Mile Odyssey",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
-    "mediaType": "text_dominant",
+    "mediaType": "image",
     "mediaTier": 4,
-    "mediaSource": "Library of Congress Historical Records",
+    "mediaSource": "Wikimedia Commons Archive",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
     "hookSection": {
       "title": "The 30-Year Journey That Tripled Marco Polo",
@@ -224,7 +223,7 @@
         "focusTag": "STEPPE DIPLOMACY"
       }
     ],
-    "leadAttribution": "Library of Congress Prints / Public Domain",
+    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
     "focusTag": "MEDIEVAL EXPLORATION",
     "citationsCount": 69,
     "globalDailyReaders": 134000,
@@ -234,11 +233,12 @@
     "id": "9b93e1f13e08ffa6ac2ae44cbab26863bb4fbde29ef2a9de71a52334cc24c708",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "youtubeVideoId": "2bANXbFdNjQ",
     "hookSection": {
       "title": "The Trans-Saharan Expedition That Crushed Cairo’s Gold Market",
       "rawText": "In 1324, ruler of the Mali Empire Mansa Musa crossed the Sahara to Mecca with an entourage of 60,000 attendants and 80 camels each laden with 300 pounds of gold dust, introducing West Africa’s staggering wealth to the Mediterranean world."
@@ -281,7 +281,7 @@
         "focusTag": "IMPERIAL LOGISTICS"
       }
     ],
-    "leadAttribution": "Abraham Cresques Catalan Atlas (1375) · BNF Paris",
+    "leadAttribution": "Most Affluent (CC BY)",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -291,10 +291,12 @@
     "id": "806fa82010c0ad654d7395b7b7ab7862a8c6673c171f7659d6d3e39cc3d0a04e",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
+    "imageUrl": "https://i.ytimg.com/vi/tAoRE7IA-q0/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/tAoRE7IA-q0/hqdefault.jpg",
+    "youtubeVideoId": "tAoRE7IA-q0",
     "hookSection": {
       "title": "The 12-Kilometer Descent Into Earth’s Crust",
       "rawText": "Begun in 1970 on the Arctic Kola Peninsula, Soviet geologists sought to drill directly into the Mohorovičić discontinuity. The central borehole, SG-3, reached 12,262 meters (40,230 ft) in 1989—remaining the deepest artificial point on Earth."
@@ -337,7 +339,7 @@
         "focusTag": "TERMINAL DEPTH"
       }
     ],
-    "leadAttribution": "Smithsonian Geological Survey Archives · CC0",
+    "leadAttribution": "CurioScope-Ex (CC BY)",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
@@ -347,11 +349,12 @@
     "id": "3989d50d6321323a08d05ca106d03301f23182cc85f18e3074fe1e2b226295d5",
     "title": "The 1908 Tunguska Event",
     "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Leonid Kulik Expedition Archive",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "youtubeVideoId": "F7PX51IeMbU",
     "hookSection": {
       "title": "The 15-Megaton Airburst Over Siberia",
       "rawText": "On June 30, 1908, a blinding fireball detonated at an altitude of 5 to 10 kilometers above the Podkamennaya Tunguska basin. The atmospheric shockwave registered on barometers in London and produced luminous white nights across Western Europe."
@@ -394,7 +397,7 @@
         "focusTag": "GEOCHEMICAL FINGERPRINT"
       }
     ],
-    "leadAttribution": "Soviet Academy of Sciences / Public Domain",
+    "leadAttribution": "Atlas Obscura (CC BY)",
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,
@@ -404,11 +407,12 @@
     "id": "3743ccec05dd1fe20fdcd086fb2e84d298b6d5defd21bc759a03a277fd61ef17",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Beinecke Rare Book & Manuscript Library",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "The 600-Year-Old Unbroken Cryptogram",
       "rawText": "Acquired in 1912 by Wilfrid Voynich at the Jesuit college of Villa Mondragone, this 240-page parchment codex is handwritten in an unknown script and an unclassified natural or constructed language, featuring bizarre illustrations of non-existent flora and celestial diagrams."
@@ -451,7 +455,7 @@
         "focusTag": "SURREAL SCHEMATICS"
       }
     ],
-    "leadAttribution": "Beinecke Library, Yale University / Public Domain",
+    "leadAttribution": "WHISPERING OWL (CC BY)",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -461,11 +465,12 @@
     "id": "6050bb6d077da7668394cab7b25bcb1b42b96311942efd1e49445d5a5622fedb",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/Fzw_i2XrjDI/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/Fzw_i2XrjDI/hqdefault.jpg",
+    "youtubeVideoId": "Fzw_i2XrjDI",
     "hookSection": {
       "title": "When the Roman Empire Was Put Up for Auction",
       "rawText": "On March 28, 193 AD, after assassinating Emperor Pertinax in a palace mutiny, the Praetorian Guard barricaded themselves inside the Castra Praetoria and announced that imperial throne rights would be sold to whichever senator offered the largest cash donative per guardsman."
@@ -508,7 +513,7 @@
         "focusTag": "CIVIL WAR OF 193"
       }
     ],
-    "leadAttribution": "Didius Julianus Sestertius (193 AD) · CNG Numismatics Collection",
+    "leadAttribution": "Locris (CC BY)",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,

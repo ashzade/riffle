@@ -1,37 +1,37 @@
 {
   "ibn_01": {
-    "impressions": 16,
+    "impressions": 17,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:08.307Z"
   },
   "3743ccec05dd1fe20fdcd086fb2e84d298b6d5defd21bc759a03a277fd61ef17": {
-    "impressions": 61,
-    "swipes": 3,
+    "impressions": 72,
+    "swipes": 5,
     "createdAt": "2026-11-02T13:10:08.434Z"
   },
   "ada_01": {
-    "impressions": 17,
+    "impressions": 18,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:09.864Z"
   },
   "praet_01": {
-    "impressions": 12,
+    "impressions": 15,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:10.401Z"
   },
   "9f3e755cc90a8d43431d5def2eb70637f119c728684fcbe33ee67de1cb7eb8fb": {
-    "impressions": 75,
-    "swipes": 6,
+    "impressions": 87,
+    "swipes": 13,
     "createdAt": "2026-11-02T13:10:10.571Z"
   },
   "musa_01": {
-    "impressions": 12,
+    "impressions": 14,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:12.744Z"
   },
   "3989d50d6321323a08d05ca106d03301f23182cc85f18e3074fe1e2b226295d5": {
-    "impressions": 15,
-    "swipes": 3,
+    "impressions": 21,
+    "swipes": 5,
     "createdAt": "2026-11-02T13:10:13.929Z"
   },
   "kola_01": {
@@ -40,93 +40,93 @@
     "createdAt": "2026-11-02T13:10:16.785Z"
   },
   "voy_01": {
-    "impressions": 12,
+    "impressions": 13,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:22.286Z"
   },
   "tung_01": {
-    "impressions": 11,
+    "impressions": 12,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:24.981Z"
   },
   "hyp_01": {
-    "impressions": 6,
+    "impressions": 9,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:35.765Z"
   },
   "anti_01": {
-    "impressions": 10,
+    "impressions": 13,
     "swipes": 0,
     "createdAt": "2026-11-02T13:10:52.230Z"
   },
   "62db69341b0247432e7ffa965eff6a8644819173d670a20a4d92ae8f76cf5b86": {
-    "impressions": 9,
-    "swipes": 2,
+    "impressions": 14,
+    "swipes": 4,
     "createdAt": "2026-11-02T13:15:14.353Z"
   },
   "20dc350504b82577b0249f8a26aafd6c6342b143726fad824fd855c13a355862": {
-    "impressions": 5,
-    "swipes": 2,
+    "impressions": 9,
+    "swipes": 4,
     "createdAt": "2026-11-02T13:33:25.186Z"
   },
   "806fa82010c0ad654d7395b7b7ab7862a8c6673c171f7659d6d3e39cc3d0a04e": {
-    "impressions": 12,
-    "swipes": 3,
+    "impressions": 19,
+    "swipes": 7,
     "createdAt": "2026-11-02T13:35:12.391Z"
   },
   "644b95f762cebc60f646108c7c4565747ac19b14f8265694ecc19e20e63dcb72": {
-    "impressions": 12,
-    "swipes": 3,
+    "impressions": 18,
+    "swipes": 5,
     "createdAt": "2026-11-02T13:35:23.288Z"
   },
   "9b93e1f13e08ffa6ac2ae44cbab26863bb4fbde29ef2a9de71a52334cc24c708": {
-    "impressions": 4,
-    "swipes": 0,
+    "impressions": 8,
+    "swipes": 3,
     "createdAt": "2026-11-03T22:45:45.770Z"
   },
   "6050bb6d077da7668394cab7b25bcb1b42b96311942efd1e49445d5a5622fedb": {
-    "impressions": 7,
-    "swipes": 1,
+    "impressions": 13,
+    "swipes": 2,
     "createdAt": "2026-11-03T23:24:28.070Z"
   },
   "live_fringe-science_00": {
-    "impressions": 6,
-    "swipes": 2,
+    "impressions": 9,
+    "swipes": 3,
     "createdAt": "2026-11-03T23:24:53.766Z"
   },
   "live_21-grams-experiment_00": {
-    "impressions": 4,
-    "swipes": 1,
+    "impressions": 8,
+    "swipes": 2,
     "createdAt": "2026-11-03T23:24:58.994Z"
   },
   "live_activated-charcoal-cleanse_00": {
-    "impressions": 4,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-03T23:25:00.669Z"
   },
   "live_american-academy-of-anti-aging-medicine_00": {
-    "impressions": 4,
-    "swipes": 0,
+    "impressions": 7,
+    "swipes": 1,
     "createdAt": "2026-11-03T23:25:01.912Z"
   },
   "live_anomalistics_00": {
-    "impressions": 5,
+    "impressions": 8,
     "swipes": 0,
     "createdAt": "2026-11-03T23:25:03.433Z"
   },
   "live_aquatic-ape-hypothesis_00": {
-    "impressions": 4,
-    "swipes": 0,
+    "impressions": 5,
+    "swipes": 1,
     "createdAt": "2026-11-03T23:25:04.682Z"
   },
   "live_ashen-light_00": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-03T23:25:07.635Z"
   },
   "live_ball-lightning_00": {
-    "impressions": 3,
-    "swipes": 0,
+    "impressions": 4,
+    "swipes": 1,
     "createdAt": "2026-11-03T23:25:11.791Z"
   },
   "live_baltic-sea-anomaly_00": {

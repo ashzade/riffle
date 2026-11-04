@@ -23,6 +23,7 @@ the `mediaTier`, `mediaUrl`/`videoUrl`, and `attribution` fields.
 | `server/contentPool.ts` `refreshContentPool` + `evictOldest`/`trimPool` | `src/components/cards/*` visual design |
 | Root `server.ts` (rotation timer) | Per-chunk media ratios / cadence rules (deliberately not enforced — see `docs/media.md` §2) |
 | `src/components/media/SmartScrollMediaViewer.tsx` (error shield) | Audio tier (`.ogg`) — remains deferred |
+| `src/components/cards/StatementTwistCard.tsx` mixed-media rendering (W7) | `src/components/cards/*` visual design beyond W7 |
 | `docs/media.md` (retire stale §6 gaps) | |
 | `.env.example` | |
 
@@ -185,6 +186,33 @@ entries.
 
 ---
 
+## W7 — Fact Cards: Mixed Text / Video / Image with No Media Repeats (`src/components/cards/StatementTwistCard.tsx`, `src/components/TopicRow.tsx`)
+
+**Fixes:** Fact (statement) cards rendered as text-only screens; the card's resolved
+media (video or image) was never shown.
+
+* Fact cards form a mix of **text-only, video, and image** cards:
+  * `mediaType === 'text_dominant'` (15% pacing cards) → text-only.
+  * Card with its own resolved media (direct video, YouTube embed, or image) →
+    renders the shared `SmartScrollMediaViewer` above the statement text (video with
+    native player controls, or high-res image).
+  * Card with no media → text-only.
+* **No content repeats:** a fact card never falls back to the topic card's media.
+  `TopicRow` computes a media key per card (`videoUrl`, else `youtubeVideoId`, else
+  `mediaUrl`); if it matches the topic card or any earlier fact card in the topic,
+  `suppressMedia` is passed and the card renders text-only.
+* New `isActive` prop (wired in `TopicRow` from `activeFactIndex`) pauses the video
+  when the fact card is not the active snap, matching `NarrativeHookCard` behavior.
+* The full-bleed washed background uses only the card's own `mediaUrl` (legibility
+  backdrop), never the topic's lead image. It is always kept — even when the media
+  box is dedupe-suppressed — so the card never renders without a backdrop.
+
+**Acceptance:** Swiping a topic yields a mix of text-only, video, and image fact
+cards; no fact card shows the topic card's media or another fact card's media; the
+statement text still fits the remaining viewport via the existing fit loop.
+
+---
+
 ## Execution Order
 
 1. **W2** (license verification) — unblocks safe harvesting.
@@ -193,8 +221,9 @@ entries.
 4. **W1** (rotation) — independent, different file.
 5. **W4** (client shield) — independent, client-only.
 6. **W6** (env/docs) — last, reflects final state.
+7. **W7** (fact card mixed media) — client-only, independent.
 
-All six complete.
+All seven complete.
 
 ---
 
@@ -218,5 +247,8 @@ All six complete.
 * Pool refresh evicts oldest, never newest; 24-hour rotation timer runs in `server.ts`.
 * No YouTube embed on the feed exceeds 10 minutes.
 * Client survives a deleted/region-blocked YouTube embed gracefully.
+* Fact (statement) cards form a mix of text-only, video, and image cards; a fact card
+  never repeats the topic card's or an earlier fact card's media (media-key dedupe in
+  `TopicRow`; text-dominant pacing cards render text-only).
 * `docs/media.md` §6 reflects the closed state; `.env.example` documents both new vars.
 * 3.5–4.0 s timeouts on all external fetches; failures cascade, never crash a card.
