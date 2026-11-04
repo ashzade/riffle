@@ -226,30 +226,31 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           </>
         )}
 
-        {/* Horizontal Fact Exploration Cue */}
-        {onSwipeNextFact && (
-          <div className="flex justify-end pt-2">
+      </div>
+
+      {/* Bottom Row (Vertical navigation hint to next topic, fact cue & share) */}
+      <footer className="flex items-center justify-between shrink-0 pt-2 border-t border-neutral-100 z-20">
+        <div className="flex items-center gap-3">
+          <button
+            onClick={onScrollNextTopic}
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-neutral-200 text-neutral-700 text-[11px] font-mono uppercase tracking-wider hover:border-neutral-900 transition-colors cursor-pointer"
+            title="Scroll down to next topic"
+          >
+            <span>Next Topic</span>
+            <ArrowDown className="w-3 h-3 animate-soft-bounce" />
+          </button>
+
+          {onSwipeNextFact && (
             <button
               onClick={onSwipeNextFact}
               className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 cursor-pointer text-xs font-mono"
+              title="Swipe right for more facts"
             >
               <span>Swipe for Facts</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          </div>
-        )}
-      </div>
-
-      {/* Bottom Row (Vertical navigation hint to next topic & share) */}
-      <footer className="flex items-center justify-between shrink-0 pt-2 border-t border-neutral-100 z-20">
-        <button
-          onClick={onScrollNextTopic}
-          className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-neutral-200 text-neutral-700 text-[11px] font-mono uppercase tracking-wider hover:border-neutral-900 transition-colors cursor-pointer"
-          title="Scroll down to next topic"
-        >
-          <span>Next Topic</span>
-          <ArrowDown className="w-3 h-3 animate-soft-bounce" />
-        </button>
+          )}
+        </div>
 
         <div className="flex items-center gap-3">
           <button

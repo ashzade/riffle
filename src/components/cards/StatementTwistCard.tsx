@@ -237,6 +237,19 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             </>
           )}
 
+          {onNextFact && (
+            <>
+              <button
+                onClick={onNextFact}
+                className="inline-flex items-center gap-1 text-neutral-950 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0"
+              >
+                <span>Next Fact</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-neutral-300 shrink-0" aria-hidden="true">·</span>
+            </>
+          )}
+
           <button
             onClick={onScrollNextTopic}
             className={`inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
@@ -249,19 +262,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             <span>Next Topic</span>
             <ArrowDown className="w-3 h-3 animate-soft-bounce" />
           </button>
-
-          {onNextFact && (
-            <>
-              <span className="text-neutral-300 shrink-0" aria-hidden="true">·</span>
-              <button
-                onClick={onNextFact}
-                className="inline-flex items-center gap-1 text-neutral-950 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0"
-              >
-                <span>Next Fact</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </>
-          )}
         </div>
 
         <div className="flex items-center text-xs font-mono text-neutral-400 shrink-0 ml-auto">
