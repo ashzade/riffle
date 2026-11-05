@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
-import { CardNavFooter } from './CardNavFooter';
+import { TopicCardFooter } from '../TopicCardFooter';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations } from '../../utils/textCleaner';
 
@@ -11,10 +11,11 @@ interface StatementTwistCardProps {
   isSaved: boolean;
   isActive?: boolean;
   factIndex?: number;
+  totalCards?: number;
   /** True when this card's media duplicates the topic card or an earlier fact
       card — the card then renders text-only. */
   suppressMedia?: boolean;
-  onBackToOverview: () => void;
+  onBackToOverview?: () => void;
   onSaveToggle: (cardId: string) => void;
   onScrollNextTopic: () => void;
   onPrevFact?: () => void;
@@ -28,6 +29,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   isSaved,
   isActive = true,
   factIndex = 1,
+  totalCards = 1,
   suppressMedia = false,
   onBackToOverview,
   onSaveToggle,
@@ -180,25 +182,15 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           >
             {card.topicDisplayName}
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              onClick={onBackToOverview}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer shadow-xs"
-              title="Return to Topic Overview"
-              aria-label="Return to Topic Overview"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Overview</span>
-            </button>
-            <button
-              onClick={() => onOpenWiki(card)}
-              className="text-xs font-mono text-neutral-400 hover:text-neutral-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
-              title="Open Wikipedia"
-            >
-              <span>Wikipedia</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
+          <button
+            onClick={() => onOpenWiki(card)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
+            title="Read full article on Wikipedia"
+            aria-label="Read full article on Wikipedia"
+          >
+            <span>Wikipedia</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </button>
         </div>
 
         {/* Mixed Media Viewer (video with player controls, or high-res image) —
@@ -231,11 +223,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
       </div>
 
-      {/* Bottom Bar: fixed 3-slot navigation (Previous Fact · Next Topic · Next Fact) */}
-      <CardNavFooter
-        onPrevFact={factIndex > 1 ? onPrevFact : undefined}
+      {/* Unified Bottom Bar (Intra-topic fact navigation & next topic jump) */}
+      <TopicCardFooter
+        currentIndex={factIndex}
+        totalCards={totalCards}
+        onPrevFact={onPrevFact}
         onNextFact={onNextFact}
-        onNextTopic={onScrollNextTopic}
+        onScrollNextTopic={onScrollNextTopic}
       />
     </article>
   );

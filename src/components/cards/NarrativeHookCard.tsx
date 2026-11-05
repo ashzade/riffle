@@ -1,8 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Share2, Quote, FileText } from 'lucide-react';
+import { Quote, FileText, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
-import { CardNavFooter } from './CardNavFooter';
+import { TopicCardFooter } from '../TopicCardFooter';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 
@@ -10,6 +10,7 @@ interface NarrativeHookCardProps {
   card: FeedCard;
   isSaved: boolean;
   isActive?: boolean;
+  totalCards?: number;
   onSaveToggle: (cardId: string) => void;
   onScrollNextTopic: () => void;
   onSwipeNextFact?: () => void;
@@ -22,9 +23,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   card,
   isSaved,
   isActive = true,
+  totalCards = 1,
   onSaveToggle,
   onScrollNextTopic,
   onSwipeNextFact,
+  onOpenWiki,
   onOpenMenu,
 }) => {
   const isTextDominant = card.mediaType === 'text_dominant';
@@ -154,8 +157,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
       {/* Main Body Grid */}
       <div className="relative flex-1 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4">
-        {/* Category Focus Tag + Share action (top-right) */}
-        <div className="flex items-center justify-between gap-2 mb-2">
+        {/* Category Focus Tag & Top-Right Wikipedia Link */}
+        <div className="flex items-center justify-between gap-4 mb-2 z-20 shrink-0 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400 truncate">
               {card.focusTag}
@@ -167,20 +170,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               </span>
             )}
           </div>
-          <button
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({ title: card.title, url: card.sourceUrl });
-              } else {
-                navigator.clipboard.writeText(card.sourceUrl);
-              }
-            }}
-            className="text-xs font-mono text-neutral-400 hover:text-neutral-900 transition-colors flex items-center gap-1 cursor-pointer shrink-0"
-            title="Share source"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Share</span>
-          </button>
+          {onOpenWiki && (
+            <button
+              onClick={() => onOpenWiki(card)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
+              title="Read full article on Wikipedia"
+              aria-label="Read full article on Wikipedia"
+            >
+              <span>Wikipedia</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
@@ -240,11 +240,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
       </div>
 
-      {/* Bottom Row: fixed 3-slot navigation (Previous Fact · Next Topic · Next Fact) */}
-      <CardNavFooter
-        onPrevFact={undefined}
+      {/* Unified Bottom Bar (Intra-topic fact navigation & next topic jump) */}
+      <TopicCardFooter
+        currentIndex={0}
+        totalCards={totalCards}
         onNextFact={onSwipeNextFact}
-        onNextTopic={onScrollNextTopic}
+        onScrollNextTopic={onScrollNextTopic}
       />
     </article>
   );
