@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
+import { TopicCardFooter } from '../TopicCardFooter';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations } from '../../utils/textCleaner';
 
@@ -10,10 +11,11 @@ interface StatementTwistCardProps {
   isSaved: boolean;
   isActive?: boolean;
   factIndex?: number;
+  totalCards?: number;
   /** True when this card's media duplicates the topic card or an earlier fact
       card — the card then renders text-only. */
   suppressMedia?: boolean;
-  onBackToOverview: () => void;
+  onBackToOverview?: () => void;
   onSaveToggle: (cardId: string) => void;
   onScrollNextTopic: () => void;
   onPrevFact?: () => void;
@@ -27,6 +29,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   isSaved,
   isActive = true,
   factIndex = 1,
+  totalCards = 1,
   suppressMedia = false,
   onBackToOverview,
   onSaveToggle,
@@ -180,13 +183,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             {card.topicDisplayName}
           </div>
           <button
-            onClick={onBackToOverview}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 transition-colors cursor-pointer shrink-0 shadow-xs"
-            title="Return to Topic Overview"
-            aria-label="Return to Topic Overview"
+            onClick={() => onOpenWiki(card)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
+            title="Read full article on Wikipedia"
+            aria-label="Read full article on Wikipedia"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Overview</span>
+            <span>Wikipedia</span>
+            <ExternalLink className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -220,59 +223,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
       </div>
 
-      {/* Bottom Bar: Inline fact navigation & outlink */}
-      <footer className="flex items-center justify-between gap-4 shrink-0 pt-4 border-t border-neutral-100 z-20">
-        <div className="flex min-w-0 items-center gap-3 text-[11px] font-mono uppercase tracking-wider text-neutral-500 whitespace-nowrap overflow-x-auto no-scrollbar">
-          {onPrevFact && factIndex > 1 && (
-            <>
-              <button
-                onClick={onPrevFact}
-                className="inline-flex items-center gap-1 hover:text-neutral-950 transition-colors cursor-pointer shrink-0"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Previous Fact</span>
-              </button>
-              <span className="text-neutral-300 shrink-0" aria-hidden="true">·</span>
-            </>
-          )}
-
-          {onNextFact && (
-            <>
-              <button
-                onClick={onNextFact}
-                className="inline-flex items-center gap-1 text-neutral-950 font-medium hover:underline underline-offset-4 transition-colors cursor-pointer shrink-0"
-              >
-                <span>Next Fact</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-              <span className="text-neutral-300 shrink-0" aria-hidden="true">·</span>
-            </>
-          )}
-
-          <button
-            onClick={onScrollNextTopic}
-            className={`inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0 ${
-              onNextFact
-                ? 'hover:text-neutral-950 text-neutral-500'
-                : 'text-neutral-950 font-medium hover:underline underline-offset-4'
-            }`}
-            title="Jump down to next topic"
-          >
-            <span>Next Topic</span>
-            <ArrowDown className="w-3 h-3 animate-soft-bounce" />
-          </button>
-        </div>
-
-        <div className="flex items-center text-xs font-mono text-neutral-400 shrink-0 ml-auto">
-          <button
-            onClick={() => onOpenWiki(card)}
-            className="hover:text-neutral-900 inline-flex items-center gap-1 cursor-pointer transition-colors"
-          >
-            <span>Wikipedia</span>
-            <ExternalLink className="w-3 h-3" />
-          </button>
-        </div>
-      </footer>
+      {/* Unified Bottom Bar (Intra-topic fact navigation & next topic jump) */}
+      <TopicCardFooter
+        currentIndex={factIndex}
+        totalCards={totalCards}
+        onPrevFact={onPrevFact}
+        onNextFact={onNextFact}
+        onScrollNextTopic={onScrollNextTopic}
+      />
     </article>
   );
 };

@@ -174,6 +174,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   card={card}
                   isSaved={isSaved}
                   isActive={isActiveTopic && activeFactIndex === 0}
+                  totalCards={cards.length}
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
                   onSwipeNextFact={handleSwipeToNextFact}
@@ -188,7 +189,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isActive={isActiveTopic && activeFactIndex === idx}
                   suppressMedia={suppressMedia}
                   factIndex={idx}
-                  onBackToOverview={() => scrollToCard(0)}
+                  totalCards={cards.length}
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
                   onPrevFact={() => scrollToCard(idx - 1)}

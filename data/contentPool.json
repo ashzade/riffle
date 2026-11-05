@@ -25,36 +25,36 @@
         "title": "A Millennium Ahead of Its Time",
         "text": "If the Antikythera mechanism was manufactured around 100 BC to track the irregular elliptical motion of the Moon using epicyclic gearing, it preceded all comparable European clockwork by over 1,400 years.",
         "focusTag": "EPICYCLIC GEARING",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/AntikytheraMechanismSchematic-Freeth12.png/960px-AntikytheraMechanismSchematic-Freeth12.png",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Antikythera_mechanism_Fragment_B.jpg/960px-Antikythera_mechanism_Fragment_B.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Wikimedia Commons / CC BY-SA 3.0",
-        "mediaCaption": "Schematic of the mechanism’s 30-gear train, reconstructed from the surviving fragments."
+        "mediaAttribution": "National Archaeological Museum Athens · CC BY 2.5",
+        "mediaCaption": "Fragment B with calendar inscriptions and gear tooth remnants."
       },
       {
         "id": "92b1d107d489d50eabc4f6233c9c77a92477711dad71bcb5503067b09a6a8aff",
         "title": "Differential Mechanics",
         "text": "X-ray microfocus CT scans revealed 37 bronze gears packing tooth pitches under 2 millimeters, containing a differential turntable previously thought impossible before the 14th-century cathedral clocks.",
         "focusTag": "BRONZE METROLOGY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Antikythera_model_front_panel_Mogi_Vicentini_2007.JPG/960px-Antikythera_model_front_panel_Mogi_Vicentini_2007.JPG",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Antikythera_Mechanism_CT_Fragment_A.png/960px-Antikythera_Mechanism_CT_Fragment_A.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Mogi Vicentini, CC BY 2.5, via Wikimedia Commons",
-        "mediaCaption": "Front panel of a functional model revealing the dense meshing gear train."
+        "mediaAttribution": "Antikythera Mechanism Research Project · CC BY 2.5",
+        "mediaCaption": "X-ray computed micro-tomography revealing internal gear layers."
       },
       {
         "id": "3a9076c657a1cee6cd38180183d00ab1867fbfbeac5f8833689b4b0601ec908c",
         "title": "Variable Lunar Speed",
         "text": "A pin-and-slot mechanism shifted one gear off-center relative to another, recreating the variable speed of the Moon as it orbits Earth—simulating Kepler’s second law 1,700 years before Johannes Kepler formulated it.",
         "focusTag": "KEPLER PRECURSOR",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Antikythera_Fragment_B_%28Front%29.webp/960px-Antikythera_Fragment_B_%28Front%29.webp",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Antikythera_mechanism_reconstruction.jpg/960px-Antikythera_mechanism_reconstruction.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Logg Tandy, CC BY 4.0, via Wikimedia Commons",
-        "mediaCaption": "Fragment B of the mechanism, its engraved scale still legible."
+        "mediaAttribution": "Thessaloniki Technology Museum · CC BY-SA 2.0",
+        "mediaCaption": "Physical reconstruction of the epicyclic pin-and-slot lunar gear train."
       },
       {
         "id": "ba25a846eb86778b3b7e43539b44e241b1b8b3896d61752ba73083559523b94f",
@@ -72,12 +72,12 @@
         "title": "Sponge Diver Discovery",
         "text": "Discovered at a depth of 45 meters off Antikythera in October 1900 by Greek sponge divers led by Captain Dimitrios Kontos, who initially surfaced terrified after mistaking ancient seabed bronze statues for piles of human corpses.",
         "focusTag": "UNDERWATER RECOVERY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/National_Archaeological_Museum_Athens_09.jpg/960px-National_Archaeological_Museum_Athens_09.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Ephebe_Antikythera_NAMA_13396.jpg/960px-Ephebe_Antikythera_NAMA_13396.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Lucretius, GFDL, via Wikimedia Commons",
-        "mediaCaption": "The corroded fragments are housed in the National Archaeological Museum, Athens."
+        "mediaAttribution": "National Archaeological Museum, Athens · CC BY 2.5",
+        "mediaCaption": "The Antikythera Ephebe bronze statue recovered from the shipwreck."
       }
     ],
     "leadAttribution": "Mogi Vicentini, CC BY-SA 3.0, via Wikimedia Commons",
@@ -112,12 +112,12 @@
         "title": "Note G: The First Algorithm",
         "text": "In 1843, Lovelace appended Note G to her translation of Luigi Menabrea’s memoir, detailing a complete step-by-step looped algorithm to calculate Bernoulli numbers, recognized by historians as the world’s first computer program.",
         "focusTag": "COMPUTER PROGRAMMING",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cf/Diagram_for_the_computation_of_Bernoulli_numbers.jpg/960px-Diagram_for_the_computation_of_Bernoulli_numbers.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Diagram_for_the_computation_of_Bernoulli_numbers.png/960px-Diagram_for_the_computation_of_Bernoulli_numbers.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Science Museum London / Public Domain",
-        "mediaCaption": "Lovelace’s Note G diagram for computing Bernoulli numbers on the Analytical Engine."
+        "mediaAttribution": "British Library / Public Domain",
+        "mediaCaption": "Note G: The original 1843 Bernoulli numbers algorithm execution table."
       },
       {
         "id": "32e5157695426e6f067e6ea90e48971248aed1181f59a07c91e704807f5d09e6",
@@ -125,7 +125,7 @@
         "text": "While Babbage focused exclusively on mathematical numbers, Lovelace wrote that if harmony and sound pitch could be expressed symbolically, the Analytical Engine might compose elaborate and scientific pieces of music of any degree of complexity.",
         "focusTag": "SYMBOLIC LOGIC",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Miniature_of_Ada_Byron.jpg/960px-Miniature_of_Ada_Byron.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Wikimedia Commons / Public Domain",
@@ -136,12 +136,12 @@
         "title": "The Jacquard Loom Analogy",
         "text": "Lovelace brilliantly described the Analytical Engine’s operational architecture through industrial weaving, writing that \"the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.\"",
         "focusTag": "COMPUTATIONAL WEAVING",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Jacquard.loom.cards.lyon.arp.jpg/960px-Jacquard.loom.cards.lyon.arp.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Alfred Edward Chatteree / Public Domain",
-        "mediaCaption": "Watercolor portrait of Ada King, Countess of Lovelace."
+        "mediaAttribution": "Musée des Tissus, Lyon · CC BY-SA 3.0",
+        "mediaCaption": "Jacquard loom punched paper cards that inspired programmable mechanical computation."
       },
       {
         "id": "2239a5d28002a1a65bf9be95abb9f3f472b72242f5f4ce81473ac21ceabfda4c",
@@ -159,12 +159,12 @@
         "title": "Universal Computation",
         "text": "Lovelace was the first to recognize that computing machinery could manipulate general symbols rather than mere numbers, establishing the theoretical foundations of general-purpose computers a century before Alan Turing.",
         "focusTag": "GENERAL COMPUTING",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Ada_Lovelace_statue_2024-10-03.jpg/960px-Ada_Lovelace_statue_2024-10-03.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AnalyticalEngine_Babbage_London.jpg/960px-AnalyticalEngine_Babbage_London.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Matt Brown, CC BY 2.0, via Wikimedia Commons",
-        "mediaCaption": "Statue of Ada Lovelace, pioneer of algorithmic computation."
+        "mediaAttribution": "Science Museum London · CC BY-SA 2.0",
+        "mediaCaption": "Trial model of Charles Babbage’s mechanical Analytical Engine."
       }
     ],
     "leadAttribution": "Science Museum London, CC BY-SA 2.0, via Wikimedia Commons",
@@ -177,11 +177,12 @@
     "id": "644b95f762cebc60f646108c7c4565747ac19b14f8265694ecc19e20e63dcb72",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "mediaType": "video",
+    "mediaTier": 2,
+    "mediaSource": "NASA Scientific Visualization Studio",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
     "hookSection": {
       "title": "The Ancient World’s Preeminent Mathematician",
       "rawText": "Active in 4th-century Alexandria, Hypatia was renowned across the Mediterranean as a master astronomer and philosopher, teaching geometry, Diophantine arithmetic, and constructing precision navigational astrolabes."
@@ -198,24 +199,24 @@
         "title": "Editing the Conics",
         "text": "Hypatia edited and modernized Apollonius of Perga’s monumental treatise on Conics, dividing hyperbolic and parabolic curves into practical geometric calculations that later underpinned Johannes Kepler’s laws of planetary orbits.",
         "focusTag": "ELLIPTICAL GEOMETRY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Conic_Sections.svg/960px-Conic_Sections.svg.png",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Apollonius_conics.png/960px-Apollonius_conics.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Wikimedia Commons / CC BY-SA 3.0",
-        "mediaCaption": "Conic sections — the geometry Hypatia edited in her commentary on Apollonius."
+        "mediaAttribution": "Bodleian Library Oxford · Public Domain",
+        "mediaCaption": "Diagram of parabolic and hyperbolic sections from Apollonius of Perga’s Conics."
       },
       {
         "id": "99d54658b6e1cbbc4803ee5131f21032da886ef58bb9f4baaf33cffae0a2efc7",
         "title": "Precision Brass Astrolabes",
         "text": "Her surviving correspondence with Synesius of Cyrene details technical instructions for fabricating plane brass astrolabes to calculate sidereal time and solar declinations with sub-degree accuracy.",
         "focusTag": "ASTRONOMICAL INSTRUMENTS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Astrolabio_%2816787706916%29.jpg/960px-Astrolabio_%2816787706916%29.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Astrolabe-Persian-18C.jpg/960px-Astrolabe-Persian-18C.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Amfeli, CC BY-SA 4.0, via Wikimedia Commons",
-        "mediaCaption": "Brass astrolabe of the type detailed in her correspondence with Synesius."
+        "mediaAttribution": "Musée des Arts et Métiers, Paris · Public Domain",
+        "mediaCaption": "Calibrated planispheric brass astrolabe calculating celestial coordinates."
       },
       {
         "id": "a6180a244cfc36840b840a3e33c1013a32b4d51782280beecf42a0b018290a0c",
@@ -223,7 +224,7 @@
         "text": "In Letter 15 of Synesius to Hypatia, he requests a calibrated cylindrical brass hydroscope to measure the relative density and purity of liquid medications, which she fabricated in accordance with Archimedean principles.",
         "focusTag": "EXPERIMENTAL PHYSICS",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Letter_of_Synesius_to_Hypatia_b2.jpg/960px-Letter_of_Synesius_to_Hypatia_b2.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Mariel García-Montes, CC0, via Wikimedia Commons",
@@ -234,7 +235,11 @@
         "title": "Commentary on Diophantus",
         "text": "Hypatia authored a comprehensive 13-book commentary on Diophantus of Alexandria’s Arithmetica, introducing alternative algebraic derivations and original numerical problems that preserved indeterminate equations for medieval scholars.",
         "focusTag": "ALGEBRAIC SCHOLARSHIP",
-        "mediaType": "text_dominant"
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Diophantus_Arithmetica_title_page_1621.jpg/960px-Diophantus_Arithmetica_title_page_1621.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain",
+        "mediaCaption": "Archival title page of Diophantus of Alexandria’s Arithmetica."
       },
       {
         "id": "1b0a3965c8463bcf4746a7a30343fd1e33f5e5d6e17665df9ef759a0dc122066",
@@ -242,14 +247,14 @@
         "text": "Around 400 AD, Hypatia was appointed head of the Neoplatonic school in Alexandria, lecturing to elite Christian and pagan students from across the Roman Empire on mathematics, astronomy, and Platonic philosophy.",
         "focusTag": "MEDITERRANEAN SCHOLARSHIP",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Hypatia%2C_by_Julia_Margaret_Cameron.jpg/960px-Hypatia%2C_by_Julia_Margaret_Cameron.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Julia Margaret Cameron / Public Domain",
         "mediaCaption": "Hypatia of Alexandria, albumen print by Julia Margaret Cameron."
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "NASA SVS, Public Domain",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -260,9 +265,9 @@
     "title": "Ibn Battuta’s 73,000-Mile Odyssey",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
-    "mediaType": "text_dominant",
+    "mediaType": "image",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikimedia Commons Archive",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
     "hookSection": {
       "title": "The 30-Year Journey That Tripled Marco Polo",
@@ -280,24 +285,24 @@
         "title": "Tripling Marco Polo’s Distance",
         "text": "Ibn Battuta’s travels covered more than three times the distance logged by his contemporary Marco Polo, traversing 44 modern nation-states almost entirely through existing Islamic trade networks, camel caravans, and merchant dhows.",
         "focusTag": "GEOGRAPHIC RANGE",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Battuta-path-1332-1346.png",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Ibn_Battuta_Travel_route_1325-1354.png/960px-Ibn_Battuta_Travel_route_1325-1354.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Sladew, CC BY-SA 3.0, via Wikimedia Commons",
-        "mediaCaption": "Ibn Battuta’s itinerary across Central Asia, India, and the Black Sea region."
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
+        "mediaCaption": "Global itinerary map of Ibn Battuta’s 73,000-mile journey across Afro-Eurasia."
       },
       {
         "id": "737959b6d533da4926dd09925840dda712c7b38f217c34cb3e53bba1aa12e8f3",
         "title": "Judge of the Delhi Sultanate",
         "text": "He served eight years as chief Islamic qadi (judge) under Sultan Muhammad bin Tughluq in Delhi, before being commissioned as an ambassador to Yuan Dynasty China and surviving shipwrecks in the Maldives.",
         "focusTag": "INDIAN OCEAN TRADE",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Feroze_Sha%27s_tomb_with_adjoining_Madrasa.JPG/960px-Feroze_Sha%27s_tomb_with_adjoining_Madrasa.JPG",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Boom_in_dubai.jpg/960px-Boom_in_dubai.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Nvvchar, CC BY-SA 3.0, via Wikimedia Commons",
-        "mediaCaption": "Delhi, where Ibn Battuta served as chief qadi for eight years."
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
+        "mediaCaption": "Traditional wooden dhow merchant vessel used along medieval Indian Ocean maritime routes."
       },
       {
         "id": "131ea6260c5702ae91729ef6b70c9764cdda8473ec2e5dcb50411a624e6e97a4",
@@ -305,7 +310,7 @@
         "text": "In 1352, at age 48, Ibn Battuta crossed the Sahara Desert accompanying a salt caravan of 12,000 camels, journeying to the Mali Empire to document the Niger River basin and the trans-Saharan gold trade.",
         "focusTag": "SAHARAN EXPEDITION",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Bilma-Salzkarawane1.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Holger Reineccius, CC BY-SA 3.0, via Wikimedia Commons",
@@ -316,11 +321,12 @@
         "title": "The Rihla Manuscript",
         "text": "Commissioned by Sultan Abu Inan Faris of Morocco in 1354, Ibn Battuta dictated his entire 30-year journey to Andalusian scholar Ibn Juzayy, creating the Rihla—a monumental masterwork that preserves medieval global geography found nowhere else.",
         "focusTag": "MEDIEVAL CARTOGRAPHY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Historic_copy_of_selected_parts_of_the_Travel_Report_by_Ibn_Battuta%2C_1836_CE%2C_Cairo.jpg/960px-Historic_copy_of_selected_parts_of_the_Travel_Report_by_Ibn_Battuta%2C_1836_CE%2C_Cairo.jpg",
-        "mediaType": "text_dominant",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Ibn_Battuta_-_Rihla_manuscript.jpg/960px-Ibn_Battuta_-_Rihla_manuscript.jpg",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Neuroforever, CC BY-SA 4.0, via Wikimedia Commons"
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain",
+        "mediaCaption": "Original Arabic manuscript folio of Ibn Battuta’s Rihla dictated in Fez in 1354."
       },
       {
         "id": "0f2c6a5503e42381f2a2b169655e327626e0ba719ce8c10999b8e02b334b8641",
@@ -328,14 +334,14 @@
         "text": "Welcomed by Öz Beg Khan of the Mongol Golden Horde, Ibn Battuta traversed the Pontic-Caspian steppe and accompanied the Khan’s pregnant Byzantine princess wife on an imperial diplomatic procession directly into Constantinople.",
         "focusTag": "STEPPE DIPLOMACY",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/The_Great_Wall_of_China_at_Jinshanling.jpg/960px-The_Great_Wall_of_China_at_Jinshanling.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Vinc, CC BY-SA 3.0, via Wikimedia Commons",
         "mediaCaption": "Ming China — the final destination of the 30-year odyssey."
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
     "focusTag": "MEDIEVAL EXPLORATION",
     "citationsCount": 69,
     "globalDailyReaders": 134000,
@@ -366,12 +372,12 @@
         "title": "Twelve-Year Currency Crash",
         "text": "Musa gave away so much unminted gold to citizens, courtiers, and mosques during his stopover in Cairo that the market price of gold bullion collapsed across Egypt, causing severe currency inflation that took twelve full years to stabilize.",
         "focusTag": "GOLD HYPERINFLATION",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/16/Mana_Musa_holding_gold.jpg/960px-Mana_Musa_holding_gold.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Mamluk_Dinar_Al-Nasir_Muhammad.jpg/960px-Mamluk_Dinar_Al-Nasir_Muhammad.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
-        "mediaAttribution": "Wikimedia / Public Domain",
-        "mediaCaption": "Mansa Musa depicted holding gold, the currency of his Cairo generosity."
+        "mediaAttribution": "British Museum · CC BY-NC-SA 4.0",
+        "mediaCaption": "14th-century Mamluk gold dinar coin minted in Cairo during Musa’s visit."
       },
       {
         "id": "29d9d939710b014a84bbfde079f2b2fc700f534670c04717b13751af3f5d4a2d",
@@ -379,7 +385,7 @@
         "text": "Realizing he had destabilized the Egyptian economy through excessive charity, Musa on his return journey personally borrowed back as much gold as possible from Cairo merchants at high interest rates in an unprecedented single-handed attempt to force deflation.",
         "focusTag": "MARKET REBALANCING",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/6/6e/Mansa_Musa_dressed_like_European.jpg/960px-Mansa_Musa_dressed_like_European.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
         "mediaAttribution": "Wikimedia / Public Domain",
@@ -390,23 +396,24 @@
         "title": "The Catalan Atlas Depiction",
         "text": "In the 1375 Majorcan Catalan Atlas by Abraham Cresques, Musa is depicted sitting on an ornate gold throne holding an enormous golden orb and royal scepter, cementing Mali as the golden empire of the medieval world.",
         "focusTag": "CARTOGRAPHIC ICONOGRAPHY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
-        "mediaType": "text_dominant",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_caravan.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_caravan.jpg",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "BNF Paris",
-        "mediaAttribution": "Abraham Cresques (1375) / Public Domain"
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain",
+        "mediaCaption": "The 1375 Catalan Atlas sheet displaying trade caravans across the Sahara Desert."
       },
       {
         "id": "97838e88ff095ca56cbe09a43784c9685975254d32b5f011a9a77792dcd6d268",
         "title": "Djinguereber Mosque of Timbuktu",
         "text": "Returning from pilgrimage in 1324, Musa commissioned Andalusian architect Abu Ishaq al-Sahili to design the monumental Djinguereber Mosque in Timbuktu using sundried earthen bricks and limestone, turning Mali into a world center of Islamic scholarship.",
         "focusTag": "SUDA-SAHELIAN ARCHITECTURE",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Djingareiber_cour.jpg/960px-Djingareiber_cour.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Djingareyber_mosque_2.jpg/960px-Djingareyber_mosque_2.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "KaTeznik, CC BY-SA 2.0, via Wikimedia Commons",
-        "mediaCaption": "The Djinguereber Mosque courtyard in Timbuktu, Musa’s great commission."
+        "mediaAttribution": "UNESCO / Kaustuv Roy · CC BY-SA 3.0",
+        "mediaCaption": "Djinguereber Mosque in Timbuktu, built in 1327 from earth, limestone, and timber."
       },
       {
         "id": "8d4d5ce0a930e84a090c2094375580c5fcd24d2e8fccd686c532dfb81c6fab74",
@@ -414,7 +421,7 @@
         "text": "Chronicles by Cairo historian Al-Umari record that Musa’s caravan included 60,000 men, each attendant bearing a 4-pound golden staff, alongside 80 camels each loaded with 300 pounds of raw gold dust for charitable gifts.",
         "focusTag": "IMPERIAL LOGISTICS",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/44/African_monarchs.jpg/960px-African_monarchs.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
         "mediaAttribution": "Wikimedia / Public Domain",
@@ -452,24 +459,24 @@
         "title": "Plastic Granite",
         "text": "At 12 kilometers depth, temperatures spiked to 180 °C (356 °F)—nearly double predictions—causing ancient crystalline rock to behave with the structural plasticity of warm plastic, seizing drill bits.",
         "focusTag": "THERMAL ANOMALY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/6/63/1987_CPA_5892.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Uralmash-4E-derrick.jpg/960px-Uralmash-4E-derrick.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Soviet Union / Public Domain",
-        "mediaCaption": "1987 Soviet postage stamp commemorating the Kola Superdeep Borehole."
+        "mediaAttribution": "RIA Novosti · CC BY-SA 3.0",
+        "mediaCaption": "Heavy Uralmash industrial drilling derrick used in the Soviet Kola exploration."
       },
       {
         "id": "c7ebbf8601959b63b582d833a6e888a50ac4ce7549ab839324b33dc505b369d5",
         "title": "Deep Metamorphic Water",
         "text": "Scientists were shocked to discover free-flowing water circulating through micro-fractures 7 kilometers underground, originating not from surface rain, but squeezed directly out of crystal lattices by immense lithostatic compression.",
         "focusTag": "HYDROLOGIC PARADOX",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_%282012%29.jpg/960px-%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_%282012%29.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Metamorphic_rock_core_sample.jpg/960px-Metamorphic_rock_core_sample.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Bige, CC BY-SA 3.0, via Wikimedia Commons",
-        "mediaCaption": "The borehole site on the Kola Peninsula in 2012."
+        "mediaAttribution": "USGS / Public Domain",
+        "mediaCaption": "Microfractured metamorphic core sample extracted under immense lithostatic compression."
       },
       {
         "id": "e47d0e64a0e33ad9449a58f78a800348c81ffe737e0fbbbc4a1eee54c212bc21",
@@ -494,12 +501,12 @@
         "title": "The Welded Steel Cap",
         "text": "When drilling was permanently stopped in 1992 after reaching 12,262 meters (40,230 ft), the borehole was sealed shut with a thick welded steel cap engraved with the depth numbers, remaining the deepest artificial hole on Earth.",
         "focusTag": "TERMINAL DEPTH",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/%D0%A1%D0%B0%D0%BC%D0%B0_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0%28%D0%B7%D0%B0%D0%B2%D0%B0%D1%80%D0%B5%D0%BD%D0%B0%29%2C_%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82_2012.JPG/960px-%D0%A1%D0%B0%D0%BC%D0%B0_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0%28%D0%B7%D0%B0%D0%B2%D0%B0%D1%80%D0%B5%D0%BD%D0%B0%29%2C_%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82_2012.JPG",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Kola_Superdeep_Borehole_welded_shut.jpg/960px-Kola_Superdeep_Borehole_welded_shut.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Rako, CC BY-SA 3.0, via Wikimedia Commons",
-        "mediaCaption": "The borehole mouth, welded shut at terminal depth."
+        "mediaAttribution": "Rakot13 · CC BY-SA 3.0",
+        "mediaCaption": "The heavy steel plate welded over the SG-3 borehole, marked with its 12,262m record."
       }
     ],
     "leadAttribution": "Wikimedia Commons (CC BY-SA)",
@@ -533,12 +540,12 @@
         "title": "Craterless Megaton Blast",
         "text": "A 60-meter stony meteoroid disintegrated with 1,000 times the energy of the Hiroshima bomb, snapping 80 million trees in a butterfly pattern, yet leaving zero impact crater because the cosmic body vaporized completely in mid-air.",
         "focusTag": "IMPACT DYNAMICS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Impacting_asteroids_size_comparison.svg/960px-Impacting_asteroids_size_comparison.svg.png",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Tunguska_destruction.jpg/960px-Tunguska_destruction.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "CMG Lee et al., CC BY-SA 4.0, via Wikimedia Commons",
-        "mediaCaption": "The Tunguska impactor compared with other recorded impact events."
+        "mediaAttribution": "Leonid Kulik Expedition (1927) · Public Domain",
+        "mediaCaption": "Radial blowdown of 80 million flattened pine trees discovered by the 1927 Kulik expedition."
       },
       {
         "id": "bf19fcb0794f7a1450c4d44760db3a9707705bfdc0e74b3ecc709cce18a6249e",
@@ -556,24 +563,24 @@
         "title": "Seismic Waves Circling the Earth",
         "text": "The blast generated seismic shockwaves that registered on seismographs across Irkutsk, Tashkent, Tbilisi, and Jena in Germany, producing atmospheric pressure fluctuations that completed two full orbits around the Earth.",
         "focusTag": "GEOPHYSICAL RECORD",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Tunguska-Map-fr.svg/960px-Tunguska-Map-fr.svg.png",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Tunguska_seismogram_Irkutsk.png/960px-Tunguska_seismogram_Irkutsk.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Denys, CC BY 3.0, via Wikimedia Commons",
-        "mediaCaption": "Map of the blast’s radial impact zones around ground zero."
+        "mediaAttribution": "Irkutsk Observatory (1908) · Public Domain",
+        "mediaCaption": "Original seismogram from the Irkutsk Magnetic and Meteorological Observatory recording the shockwave."
       },
       {
         "id": "30bc9351dc344bde46d840f9246b923ca5eb2eb8775835afa59052d848f68f00",
         "title": "The 1927 Kulik Expedition",
         "text": "Nineteen years after the detonation, Soviet mineralogist Leonid Kulik reached the blast center expecting a massive impact crater, only to discover an eerie \"telegraph pole forest\" of standing trees with branches stripped clean surrounded by radial blowdown.",
         "focusTag": "FIELDWORK DISCOVERY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Osharovo_settlement_on_the_Podkamennaya_Tunguska_River.jpg/960px-Osharovo_settlement_on_the_Podkamennaya_Tunguska_River.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Leonid_Kulik_1928.jpg/960px-Leonid_Kulik_1928.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Wikimedia Commons / CC BY-SA 3.0",
-        "mediaCaption": "Osharovo on the Podkamennaya Tunguska — the expedition’s base near ground zero."
+        "mediaAttribution": "Soviet Academy of Sciences · Public Domain",
+        "mediaCaption": "Leonid Kulik during the 1928 Siberian Taiga scientific expedition."
       },
       {
         "id": "291d038466e5d8f3091f05f1edc94aa622d6aadb6edb8661326bad11066be014",
@@ -581,7 +588,7 @@
         "text": "Soil core samples extracted from the Tunguska peat bogs revealed microscopic spherical globules of silicate and iron-rich magnetite containing anomalously high concentrations of nickel and iridium, confirming cosmic asteroidal origin.",
         "focusTag": "GEOCHEMICAL FINGERPRINT",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/JohnStone.jpg/960px-JohnStone.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Cmbr, CC BY 4.0, via Wikimedia Commons",
@@ -619,12 +626,12 @@
         "title": "Zipf’s Law Compliance",
         "text": "Radiocarbon dating confirmed the calfskin vellum was made between 1404 and 1438, but statistical entropy analysis proves its text follows Zipf’s Law like genuine human language, baffling WW2 Bletchley Park cryptanalysts and modern neural nets alike.",
         "focusTag": "LINGUISTIC METRICS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Voynich_EVA.svg/960px-Voynich_EVA.svg.png",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Voynich_manuscript_%28173%29.jpg/960px-Voynich_manuscript_%28173%29.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "VonHuffel, CC BY-SA 4.0, via Wikimedia Commons",
-        "mediaCaption": "Frequency chart of the Voynich script’s “EVA” characters."
+        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain",
+        "mediaCaption": "Folio 93r pharmaceutical containers and Voynichese script text."
       },
       {
         "id": "7b9b44a16bf316affd9106dc645c6a8dfcdbc27e123867f5748b5b5604f9deb8",
@@ -632,7 +639,7 @@
         "text": "Across all 240 illustrated vellum folios, there is not a single crossed-out character, erasure, or corrected slip of the quill, a feature unseen in any genuine medieval scientific draft, suggesting fluent mechanical execution.",
         "focusTag": "PALEOGRAPHIC ANOMALY",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Voynich_Manuscript_%28119%29.jpg/960px-Voynich_Manuscript_%28119%29.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
         "mediaAttribution": "Yale Beinecke Library MS 408 / Public Domain",
@@ -654,24 +661,24 @@
         "title": "Unidentifiable Chimeric Plants",
         "text": "Of the 126 plant illustrations drawn across the herbal section, botanists have failed to conclusively match a single species to any known living flora; many appear to be composite chimeras with roots, stems, and petals from completely unrelated families.",
         "focusTag": "BOTANICAL ENIGMA",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Voynich_Manuscript_%28131%29_f72v3_detail_%28%28retouching%29%29.jpg/960px-Voynich_Manuscript_%28131%29_f72v3_detail_%28%28retouching%29%29.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Voynich_manuscript_%2839%29.jpg/960px-Voynich_manuscript_%2839%29.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
-        "mediaAttribution": "Yale Beinecke Library MS 408 / Public Domain",
-        "mediaCaption": "Detail of a chimeric botanical illustration, unmatched to any known flora."
+        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain",
+        "mediaCaption": "Folio 20r: Unidentifiable chimeric botanical drawing."
       },
       {
         "id": "dc375a894f80180f2da7bf91b997bbcc4b074e53dd47656d1d48e36508a9b72b",
         "title": "The Balneological Section",
         "text": "Beyond botanical folios, the manuscript contains zodiac medallions and an enigmatic \"balneological\" section depicting miniature nude women bathing in complex plumbing networks connecting green and blue fluid chambers.",
         "focusTag": "SURREAL SCHEMATICS",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Voynich_manuscript_bathtub2_example_78r_cropped.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Voynich_manuscript_%28143%29.jpg/960px-Voynich_manuscript_%28143%29.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
-        "mediaAttribution": "Yale Beinecke Library MS 408 / Public Domain",
-        "mediaCaption": "Folio 78r: the balneological section’s bathing figures and fluid chambers."
+        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain",
+        "mediaCaption": "Folio 78r: The balneological section showing fluid-connecting chambers."
       }
     ],
     "leadAttribution": "Wikimedia Commons (CC BY-SA)",
@@ -705,12 +712,12 @@
         "title": "25,000 Sesterces Per Man",
         "text": "Senator Didius Julianus ran to the fortress gates and engaged in a public bidding war against city prefect Sulpicianus, ultimately winning the entire Roman Empire with a promise of 25,000 sesterces per soldier (equal to several years of military pay).",
         "focusTag": "BIDDING WAR",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Aureus_Didius_Iulianus.jpg",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Castra_Praetoria_mura_aureliane.jpg/960px-Castra_Praetoria_mura_aureliane.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Classical Numismatic Group",
-        "mediaAttribution": "Classical Numismatic Group, CC BY-SA 3.0",
-        "mediaCaption": "Aureus of Didius Julianus, struck during his 66-day reign."
+        "mediaAttribution": "Archaeological Service of Rome · CC BY-SA 3.0",
+        "mediaCaption": "The fortified walls of Castra Praetoria in Rome where the empire was auctioned."
       },
       {
         "id": "ca5e6112313592e228d5656d2c7253ab62d5d68579dc185241f3f6f982a22bc3",
@@ -718,7 +725,7 @@
         "text": "When Julianus marched to the Senate under armed Praetorian escort, Roman citizens shouted insults from rooftops and showered the new emperor with stones in the Circus Maximus, cursing the commodification of the Republic’s honor.",
         "focusTag": "COLOSSEUM STONING",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/80/Dupondius-Didius_Julianus-RIC_0012_%28obverse%29.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Classical Numismatic Group",
         "mediaAttribution": "Classical Numismatic Group, CC BY-SA 3.0",
@@ -740,14 +747,22 @@
         "title": "Disbanding the Guard",
         "text": "Upon seizing Rome in June 193 AD, Emperor Septimius Severus summoned the Praetorian Guard unarmed to the Campus Martius, stripped them of their ceremonial armor and military daggers, banished them from Rome, and replaced them with Danubian legionaries.",
         "focusTag": "MILITARY REORGANIZATION",
-        "mediaType": "text_dominant"
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Soldiers_praetorian_relief_Louvre_Ma975.jpg/960px-Soldiers_praetorian_relief_Louvre_Ma975.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaAttribution": "Musée du Louvre, Paris · Public Domain",
+        "mediaCaption": "Roman marble relief depicting armed Praetorian Guard soldiers."
       },
       {
         "id": "b0ac88ebd63707f6cbbaf9713af7f2ba4e03984f0279f2bfa88c07978b214f7e",
         "title": "Year of the Five Emperors",
         "text": "The palace auction sparked the catastrophic civil war known as the \"Year of the Five Emperors,\" pitting Pertinax, Didius Julianus, Pescennius Niger, Clodius Albinus, and Septimius Severus against one another across Gaul, Syria, and Byzantium.",
         "focusTag": "CIVIL WAR OF 193",
-        "mediaType": "text_dominant"
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Arch_of_Septimius_Severus%2C_Rome.jpg/960px-Arch_of_Septimius_Severus%2C_Rome.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
+        "mediaCaption": "Arch of Septimius Severus erected in the Roman Forum following the Civil War of 193."
       }
     ],
     "leadAttribution": "Wikimedia Commons (CC BY-SA)",
