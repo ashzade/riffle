@@ -249,11 +249,26 @@ export function sanitizeText(raw: string): string {
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/\.mw-parser-output\b[^{]*\{[^}]*\}/gi, '');
 
+  // 2b. Strip non-prose HTML structures: section headings, image figures
+  // (with their captions), and hatnotes ("For other uses, see ...").
+  // These are MediaWiki interface artifacts, not article text.
+  text = text
+    .replace(/<h[2-6]\b[^>]*>[\s\S]*?<\/h[2-6]>/gi, ' ')
+    .replace(/<div\s[^>]*mw-heading[^>]*>[\s\S]*?<\/div>/gi, ' ')
+    .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, ' ')
+    .replace(/<div\s[^>]*hatnote[^>]*>[\s\S]*?<\/div>/gi, ' ')
+    .replace(/<div\s[^>]*mw-hatnote[^>]*>[\s\S]*?<\/div>/gi, ' ');
+
   // 3. Strip Wikipedia citation errors and help links
   text = text
     .replace(/\^?\s*Cite error:[^.!?\n]*([.!?\n]|$)/gi, '')
     .replace(/The named reference:[^\s]+ was invoked but never defined[^\n.]*\.?/gi, '')
-    .replace(/\(see the help page \)\.?/gi, '');
+    .replace(/\(see the help page \)\.?/gi, '')
+    // Template link sentences are navigation, not prose.
+    .replace(/\bMain articles?:\s*[^.]*\./gi, ' ')
+    .replace(/\bMain topics?:\s*[^.]*\./gi, ' ')
+    .replace(/\bFor other uses?,\s*see\s*[^.]*\./gi, ' ')
+    .replace(/\bThis article is about\s*[^.]*\./gi, ' ');
 
   // 4. Strip bracket citations, numbers, and editorial cleanup tags
   text = text
@@ -305,16 +320,12 @@ function hasOverviewOverlap(candidate: string, overview: string): boolean {
 }
 
 /**
- * Extracts public domain / archive attribution
+ * Fallback attribution for harvested cards. The lead image is the Wikipedia
+ * page's own thumbnail and its license is not verified here, so the label
+ * states only what is known — never an invented archive.
  */
-function getAttributionForTopic(title: string, group: string): string {
-  if (group === 'SCIENTIFIC_PHENOMENON' || /space|cosmic|astronomy|meteor/i.test(title)) {
-    return 'NASA Image & Video Library / Public Domain';
-  }
-  if (group === 'HISTORICAL_MYSTERY' || /ancient|archaeolog|monument/i.test(title)) {
-    return 'Metropolitan Museum of Art / Open Access';
-  }
-  return 'Wikimedia Commons / Public Domain';
+function getAttributionForTopic(_title: string, _group: string): string {
+  return 'Via Wikipedia';
 }
 
 /**
@@ -455,6 +466,7 @@ async function fetchWikipediaCard(
 
     let chosenSectionIndex = 1;
     let chosenSectionTitle = summaryData.title || pageTitle;
+    let rawSectionLine = '';
     let matchedHook = false;
 
     if (parseRes.ok) {
@@ -474,6 +486,7 @@ async function fetchWikipediaCard(
         if (found) {
           chosenSectionIndex = Number(found.index) || 1;
           const cleanLine = sanitizeText(found.line);
+          rawSectionLine = cleanLine;
           const canonical = summaryData.title || pageTitle;
           chosenSectionTitle = cleanLine.toLowerCase().includes(canonical.toLowerCase())
             ? cleanLine
@@ -504,8 +517,20 @@ async function fetchWikipediaCard(
           const cleaned = sanitizeText(rawHtml);
           if (cleaned.length > 100 && !/references|external links/i.test(chosenSectionTitle)) {
             sectionText = cleaned;
+            // The parsed HTML includes the section's <h2> header as its first
+            // line — strip it so the text is pure article prose.
+            if (rawSectionLine) {
+              const esc = rawSectionLine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              sectionText = sectionText.replace(new RegExp(`^[\\s"'“”]*${esc}\\s*`, 'i'), '');
+            }
             if (chosenSectionTitle && sectionText.toLowerCase().startsWith(chosenSectionTitle.toLowerCase())) {
               sectionText = sectionText.slice(chosenSectionTitle.length).trim();
+            }
+            // Link lists ("See also" bodies) and other non-prose sections have
+            // almost no sentence punctuation — reject them in favor of the summary.
+            const terminators = (sectionText.match(/[.!?]/g) || []).length;
+            if (terminators * 300 < sectionText.length) {
+              sectionText = rawSummaryText;
             }
           }
         }

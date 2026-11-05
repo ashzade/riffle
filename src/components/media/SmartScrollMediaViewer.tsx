@@ -70,11 +70,23 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       };
     }
     return {
-      label: 'Public Domain Archive',
+      // Source-based badge (never a blanket license claim): the label is the
+      // media's actual source, e.g. "Wikipedia" or "Wikimedia Commons Archive".
+      label: card.mediaSource || 'Image',
       icon: <ImageIcon className="w-2.5 h-2.5 text-sky-400" />,
       href: card.mediaUrl || undefined,
     };
   }, [showImageMode, hasDirectVideo, hasYouTubeVideo, card.mediaTier, card.videoUrl, card.youtubeVideoId, card.mediaUrl]);
+
+  // License badge: shown only when the attribution string actually names a
+  // known license — never inferred or guessed for unattributed images.
+  const licenseBadge = React.useMemo(() => {
+    const a = (card.mediaAttribution || card.leadAttribution || '').toLowerCase();
+    if (/public domain|cc0/.test(a)) return 'Public Domain';
+    if (/cc by-sa|cc-by-sa/.test(a)) return 'CC BY-SA';
+    if (/cc by|cc-by/.test(a)) return 'CC-BY';
+    return null;
+  }, [card.mediaAttribution, card.leadAttribution]);
 
   const badgeClasses = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-white/10 text-[9px] font-mono tracking-wider uppercase text-neutral-200';
 
@@ -273,9 +285,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 <span className="truncate max-w-[78%]">
                   {card.mediaAttribution || card.leadAttribution || card.mediaSource}
                 </span>
-                <span className="shrink-0 text-white/60">
-                  {/public domain|cc0/i.test(card.leadAttribution || '') ? 'Public Domain' : 'CC-BY'}
-                </span>
+                {licenseBadge && <span className="shrink-0 text-white/60">{licenseBadge}</span>}
               </div>
             )}
           </div>

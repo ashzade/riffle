@@ -4,13 +4,14 @@
     "title": "The Antikythera Mechanism",
     "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
-      "title": "The 2,000-Year-Old Analog Computer",
-      "rawText": "Discovered inside a Roman shipwreck off Point Glyphadia in 1901, this corroded bronze device contained over 30 precision bronze meshing gears with triangular teeth, calculating the Saros eclipse cycle, Olympiad cycles, and planetary positions."
+      "title": "Antikythera mechanism",
+      "rawText": "The Antikythera mechanism is an ancient Greek hand-powered orrery built in the 2nd century BC and discovered in 1901. It is the oldest known example of an analogue computer. It could be used to predict astronomical positions and eclipses decades in advance. It could also be used to track the four-year cycle of athletic games similar to an olympiad, the cycle of the ancient Olympic Games."
     },
     "metadata": {
       "curationType": "automatic",
@@ -21,65 +22,61 @@
     "facts": [
       {
         "id": "ec1cd25d65a46b4eef4f310fbb5f3e79b4fc161098c1edab7b04298838f5c850",
-        "title": "A Millennium Ahead of Its Time",
-        "text": "If the Antikythera mechanism was manufactured around 100 BC to track the irregular elliptical motion of the Moon using epicyclic gearing, it preceded all comparable European clockwork by over 1,400 years.",
+        "title": "Antikythera mechanism — Record 1",
+        "text": "The artefact was among wreckage retrieved from a shipwreck off the coast of the Greek island Antikythera in 1901.",
         "focusTag": "EPICYCLIC GEARING",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Antikythera_mechanism_Fragment_B.jpg/960px-Antikythera_mechanism_Fragment_B.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "National Archaeological Museum Athens · CC BY 2.5",
-        "mediaCaption": "Fragment B with calendar inscriptions and gear tooth remnants."
+        "mediaAttribution": "National Archaeological Museum Athens · CC BY 2.5"
       },
       {
         "id": "92b1d107d489d50eabc4f6233c9c77a92477711dad71bcb5503067b09a6a8aff",
-        "title": "Differential Mechanics",
-        "text": "X-ray microfocus CT scans revealed 37 bronze gears packing tooth pitches under 2 millimeters, containing a differential turntable previously thought impossible before the 14th-century cathedral clocks.",
+        "title": "Antikythera mechanism — Record 2",
+        "text": "In 1902, during a visit to the National Archaeological Museum in Athens, it was noticed by Greek politician Spyridon Stais as containing a gear, prompting the first study of the fragment by his cousin, Valerios Stais, the museum director.",
         "focusTag": "BRONZE METROLOGY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Antikythera_Mechanism_CT_Fragment_A.png/960px-Antikythera_Mechanism_CT_Fragment_A.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Antikythera Mechanism Research Project · CC BY 2.5",
-        "mediaCaption": "X-ray computed micro-tomography revealing internal gear layers."
+        "mediaAttribution": "Antikythera Mechanism Research Project · CC BY 2.5"
       },
       {
         "id": "3a9076c657a1cee6cd38180183d00ab1867fbfbeac5f8833689b4b0601ec908c",
-        "title": "Variable Lunar Speed",
-        "text": "A pin-and-slot mechanism shifted one gear off-center relative to another, recreating the variable speed of the Moon as it orbits Earth—simulating Kepler’s second law 1,700 years before Johannes Kepler formulated it.",
+        "title": "Antikythera mechanism — Record 3",
+        "text": "The device, housed in the remains of a wooden-framed case of (uncertain) overall size 34 cm × 18 cm × 9 cm (13.4 in × 7.1 in × 3.5 in), was found as one lump, later separated into three main fragments which are now divided into 82 separate fragments after conservation efforts.",
         "focusTag": "KEPLER PRECURSOR",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Antikythera_mechanism_reconstruction.jpg/960px-Antikythera_mechanism_reconstruction.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Thessaloniki Technology Museum · CC BY-SA 2.0",
-        "mediaCaption": "Physical reconstruction of the epicyclic pin-and-slot lunar gear train."
+        "mediaAttribution": "Thessaloniki Technology Museum · CC BY-SA 2.0"
       },
       {
         "id": "ba25a846eb86778b3b7e43539b44e241b1b8b3896d61752ba73083559523b94f",
-        "title": "The Panhellenic Games Dial",
-        "text": "An auxiliary dial tracked the 4-year cycle of the ancient Olympic Games along with the Pythian, Nemean, and Isthmian Games, with the names of Corinthian host cities clearly engraved in early Greek lettering.",
+        "title": "Antikythera mechanism — Record 4",
+        "text": "Four of these fragments contain gears, while inscriptions are found on many others.",
         "focusTag": "OLYMPIC CYCLE",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg/960px-Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Yiannis Kotsanas, CC BY 4.0, via Wikimedia Commons"
+        "mediaAttribution": "Denexeitelos, CC BY 4.0, via Wikimedia Commons"
       },
       {
         "id": "935406daac9defbca33b2fdd4c868ed6a32a141e6f235fbea48787753ac080cc",
-        "title": "Sponge Diver Discovery",
-        "text": "Discovered at a depth of 45 meters off Antikythera in October 1900 by Greek sponge divers led by Captain Dimitrios Kontos, who initially surfaced terrified after mistaking ancient seabed bronze statues for piles of human corpses.",
+        "title": "Antikythera mechanism — Record 5",
+        "text": "The largest gear is about 13 cm (5 in) in diameter and originally had 223 teeth.",
         "focusTag": "UNDERWATER RECOVERY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Ephebe_Antikythera_NAMA_13396.jpg/960px-Ephebe_Antikythera_NAMA_13396.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "National Archaeological Museum, Athens · CC BY 2.5",
-        "mediaCaption": "The Antikythera Ephebe bronze statue recovered from the shipwreck."
+        "mediaAttribution": "National Archaeological Museum, Athens · CC BY 2.5"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
     "focusTag": "HELLENISTIC ASTROPHYSICS",
     "citationsCount": 68,
     "globalDailyReaders": 142500,
@@ -89,15 +86,14 @@
     "id": "20dc350504b82577b0249f8a26aafd6c6342b143726fad824fd855c13a355862",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Science Museum London / Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "hookSection": {
-      "title": "The 1843 Pioneer of Algorithmic Computation",
-      "rawText": "Collaborating with inventor Charles Babbage on the proposed steam-powered mechanical Analytical Engine, mathematician Ada Lovelace recognized that computing machines were not merely calculators, but could manipulate any symbolic system."
+      "title": "Ada Lovelace",
+      "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine. She was the first to recognise the machine had applications beyond pure calculation. Lovelace is often considered the first computer programmer."
     },
     "metadata": {
       "curationType": "automatic",
@@ -108,65 +104,62 @@
     "facts": [
       {
         "id": "66c6967c8e240fd07d31118858446ab921df9eaf1d0504d5c360274f6775f5da",
-        "title": "Note G: The First Algorithm",
-        "text": "In 1843, Lovelace appended Note G to her translation of Luigi Menabrea’s memoir, detailing a complete step-by-step looped algorithm to calculate Bernoulli numbers, recognized by historians as the world’s first computer program.",
+        "title": "Ada Lovelace — Record 1",
+        "text": "Lovelace was the only legitimate child of poet Lord Byron and reformer Anne Isabella Milbanke.",
         "focusTag": "COMPUTER PROGRAMMING",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Diagram_for_the_computation_of_Bernoulli_numbers.png/960px-Diagram_for_the_computation_of_Bernoulli_numbers.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "British Library / Public Domain",
-        "mediaCaption": "Note G: The original 1843 Bernoulli numbers algorithm execution table."
+        "mediaAttribution": "British Library / Public Domain"
       },
       {
         "id": "32e5157695426e6f067e6ea90e48971248aed1181f59a07c91e704807f5d09e6",
-        "title": "Predicting Digital Music",
-        "text": "While Babbage focused exclusively on mathematical numbers, Lovelace wrote that if harmony and sound pitch could be expressed symbolically, the Analytical Engine might compose elaborate and scientific pieces of music of any degree of complexity.",
+        "title": "Ada Lovelace — Record 2",
+        "text": "Lord Byron separated from his wife a month after Ada was born, and died when she was eight.",
         "focusTag": "SYMBOLIC LOGIC",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Miniature_of_Ada_Byron.jpg/960px-Miniature_of_Ada_Byron.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Wikimedia Commons / Public Domain",
-        "mediaCaption": "Miniature of Ada Byron as a child, from a locket sent to Lord Byron."
+        "mediaAttribution": "Unknown (John Murray Publishers London), Public domain, via Wikimedia Commons",
+        "mediaCaption": "Ada Byron at age four, from a miniature in a locket sent to Lord Byron by his sister."
       },
       {
         "id": "afad22116ea8639942502b5ffd629c5fb3ac282bb3e704957d2ebfdacd91c62d",
-        "title": "The Jacquard Loom Analogy",
-        "text": "Lovelace brilliantly described the Analytical Engine’s operational architecture through industrial weaving, writing that \"the Analytical Engine weaves algebraical patterns just as the Jacquard-loom weaves flowers and leaves.\"",
+        "title": "Ada Lovelace — Record 3",
+        "text": "Although often ill in childhood, Lovelace pursued her studies assiduously.",
         "focusTag": "COMPUTATIONAL WEAVING",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Jacquard.loom.cards.lyon.arp.jpg/960px-Jacquard.loom.cards.lyon.arp.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Musée des Tissus, Lyon · CC BY-SA 3.0",
-        "mediaCaption": "Jacquard loom punched paper cards that inspired programmable mechanical computation."
+        "mediaAttribution": "Musée des Tissus, Lyon · CC BY-SA 3.0"
       },
       {
         "id": "2239a5d28002a1a65bf9be95abb9f3f472b72242f5f4ce81473ac21ceabfda4c",
-        "title": "Poetical Science",
-        "text": "Lovelace defined her conceptual framework as \"poetical science,\" arguing that mathematical insight requires creative imagination to foresee possibilities far beyond mechanical arithmetic calculations.",
+        "title": "Ada Lovelace — Record 4",
+        "text": "King was a Baron, and was created Viscount Ockham and 1st Earl of Lovelace in 1838.",
         "focusTag": "SCIENTIFIC METHODOLOGY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Antoine Claudet, 1843 / Public Domain"
+        "mediaAttribution": "Antoine Claudet, Public domain, via Wikimedia Commons"
       },
       {
         "id": "dc6cd3c3f5817bcc8c6a7036598384f1fc0908795b24d5aacf518e499d0c36d6",
-        "title": "Universal Computation",
-        "text": "Lovelace was the first to recognize that computing machinery could manipulate general symbols rather than mere numbers, establishing the theoretical foundations of general-purpose computers a century before Alan Turing.",
+        "title": "Ada Lovelace — Record 5",
+        "text": "The name Lovelace was chosen because Ada was descended from the extinct Baron Lovelaces.",
         "focusTag": "GENERAL COMPUTING",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AnalyticalEngine_Babbage_London.jpg/960px-AnalyticalEngine_Babbage_London.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Science Museum London · CC BY-SA 2.0",
-        "mediaCaption": "Trial model of Charles Babbage’s mechanical Analytical Engine."
+        "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
       }
     ],
-    "leadAttribution": "Science Museum London, CC BY-SA 2.0, via Wikimedia Commons",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -176,15 +169,14 @@
     "id": "644b95f762cebc60f646108c7c4565747ac19b14f8265694ecc19e20e63dcb72",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
-    "mediaType": "video",
-    "mediaTier": 2,
-    "mediaSource": "NASA Scientific Visualization Studio",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "hookSection": {
-      "title": "The Ancient World’s Preeminent Mathematician",
-      "rawText": "Active in 4th-century Alexandria, Hypatia was renowned across the Mediterranean as a master astronomer and philosopher, teaching geometry, Diophantine arithmetic, and constructing precision navigational astrolabes."
+      "title": "Hypatia",
+      "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire. In Alexandria, Hypatia was a prominent thinker who taught subjects including philosophy and astronomy, and in her lifetime was renowned as a great teacher and a wise counselor. Not the only fourth century Alexandrian female mathematician, Hypatia was preceded by Pandrosion. However, Hypatia is the first female mathematician whose life is reasonably well recorded. She wrote a commentary on Diophantus's thirteen-volume Arithmetica, which may survive in part, having been interpolated into Diophantus's original text, and another commentary on Apollonius of Perga's treatise on conic sections, which has not survived. Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
     },
     "metadata": {
       "curationType": "automatic",
@@ -195,65 +187,63 @@
     "facts": [
       {
         "id": "c14eea5995abb2ea8172ed49dc0551945870defd75e619cacf59d17ae12fcdc5",
-        "title": "Editing the Conics",
-        "text": "Hypatia edited and modernized Apollonius of Perga’s monumental treatise on Conics, dividing hyperbolic and parabolic curves into practical geometric calculations that later underpinned Johannes Kepler’s laws of planetary orbits.",
+        "title": "Hypatia — Record 1",
+        "text": "Hypatia constructed astrolabes and hydrometers, but did not invent either of these, which were both in use long before she was born.",
         "focusTag": "ELLIPTICAL GEOMETRY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Apollonius_conics.png/960px-Apollonius_conics.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Bodleian Library Oxford · Public Domain",
-        "mediaCaption": "Diagram of parabolic and hyperbolic sections from Apollonius of Perga’s Conics."
+        "mediaAttribution": "Bodleian Library Oxford · Public Domain"
       },
       {
         "id": "99d54658b6e1cbbc4803ee5131f21032da886ef58bb9f4baaf33cffae0a2efc7",
-        "title": "Precision Brass Astrolabes",
-        "text": "Her surviving correspondence with Synesius of Cyrene details technical instructions for fabricating plane brass astrolabes to calculate sidereal time and solar declinations with sub-degree accuracy.",
+        "title": "Hypatia — Record 2",
+        "text": "She was tolerant toward Christians and taught many Christian students, including Synesius, the future bishop of Ptolemais.",
         "focusTag": "ASTRONOMICAL INSTRUMENTS",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/22/Astrolabe-Persian-18C.jpg/960px-Astrolabe-Persian-18C.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Musée des Arts et Métiers, Paris · Public Domain",
-        "mediaCaption": "Calibrated planispheric brass astrolabe calculating celestial coordinates."
+        "mediaAttribution": "Andrew Dunn, CC BY-SA 2.0, via Wikimedia Commons",
+        "mediaCaption": "An 18th Century Persian astrolabe – maker unknown. The points of the curved spikes on the front rete plate, mark the positions of the bright"
       },
       {
         "id": "a6180a244cfc36840b840a3e33c1013a32b4d51782280beecf42a0b018290a0c",
-        "title": "The Calibrated Hydrometer",
-        "text": "In Letter 15 of Synesius to Hypatia, he requests a calibrated cylindrical brass hydroscope to measure the relative density and purity of liquid medications, which she fabricated in accordance with Archimedean principles.",
+        "title": "Hypatia — Record 3",
+        "text": "Ancient sources record that Hypatia was widely beloved by pagans and Christians alike and that she established great influence with the political elite in Alexandria.",
         "focusTag": "EXPERIMENTAL PHYSICS",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Letter_of_Synesius_to_Hypatia_b2.jpg/960px-Letter_of_Synesius_to_Hypatia_b2.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Mariel García-Montes, CC0, via Wikimedia Commons",
-        "mediaCaption": "Letter of Synesius to Hypatia, requesting the calibrated hydroscope."
+        "mediaCaption": "This is a photograph of the second page of the second of the two letters to Hypatia included in the first print edition of Synesius' works ("
       },
       {
         "id": "057b82b13299235688745405dad30dbe462d937cff52e53af5a80fdfa47c96a6",
-        "title": "Commentary on Diophantus",
-        "text": "Hypatia authored a comprehensive 13-book commentary on Diophantus of Alexandria’s Arithmetica, introducing alternative algebraic derivations and original numerical problems that preserved indeterminate equations for medieval scholars.",
+        "title": "Hypatia — Record 4",
+        "text": "Toward the end of her life, Hypatia advised Orestes, the Roman prefect of Alexandria, who was in the midst of a political feud with Cyril, the bishop of Alexandria.",
         "focusTag": "ALGEBRAIC SCHOLARSHIP",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Diophantus_Arithmetica_title_page_1621.jpg/960px-Diophantus_Arithmetica_title_page_1621.jpg",
         "mediaType": "image",
         "mediaTier": 4,
-        "mediaAttribution": "Bibliothèque nationale de France · Public Domain",
-        "mediaCaption": "Archival title page of Diophantus of Alexandria’s Arithmetica."
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
       },
       {
         "id": "1b0a3965c8463bcf4746a7a30343fd1e33f5e5d6e17665df9ef759a0dc122066",
-        "title": "Head of the Neoplatonic Academy",
-        "text": "Around 400 AD, Hypatia was appointed head of the Neoplatonic school in Alexandria, lecturing to elite Christian and pagan students from across the Roman Empire on mathematics, astronomy, and Platonic philosophy.",
+        "title": "Hypatia — Record 5",
+        "text": "Rumors spread accusing her of preventing Orestes from reconciling with Cyril and, in March 415 AD, she was murdered by a mob of Christians led by a lector named Peter.",
         "focusTag": "MEDITERRANEAN SCHOLARSHIP",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Hypatia%2C_by_Julia_Margaret_Cameron.jpg/960px-Hypatia%2C_by_Julia_Margaret_Cameron.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Julia Margaret Cameron / Public Domain",
-        "mediaCaption": "Hypatia of Alexandria, albumen print by Julia Margaret Cameron."
+        "mediaAttribution": "Julia Margaret Cameron, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Hypatia. Model is Marie Spartali. Albumen print, 335 x 246mm (13 1/4 x 9 5/8\")."
       }
     ],
-    "leadAttribution": "NASA SVS, Public Domain",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -266,11 +256,11 @@
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
     "mediaType": "image",
     "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
+    "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
     "hookSection": {
-      "title": "The 30-Year Journey That Tripled Marco Polo",
-      "rawText": "Setting out alone on a donkey from Tangier in 1325 at age 21 for the Hajj pilgrimage, Moroccan scholar Ibn Battuta did not return for nearly three decades, covering an estimated 73,000 miles (117,000 km) across Africa, the Middle East, Central Asia, India, and China."
+      "title": "Ibn Battuta",
+      "rawText": "Ibn Battuta was a Maghrebi Muslim traveller, explorer, and scholar from Tangier, Morocco. Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula. Near the end of his life, Ibn Battuta dictated an account of his journeys, titled A Gift to Those Who Contemplate the Wonders of Cities and the Marvels of Travelling, commonly known as The Rihla."
     },
     "metadata": {
       "curationType": "automatic",
@@ -281,66 +271,63 @@
     "facts": [
       {
         "id": "1b960f0f5682090f73644c56c1a72661e0d33353b4684b0af71372c9427d8617",
-        "title": "Tripling Marco Polo’s Distance",
-        "text": "Ibn Battuta’s travels covered more than three times the distance logged by his contemporary Marco Polo, traversing 44 modern nation-states almost entirely through existing Islamic trade networks, camel caravans, and merchant dhows.",
+        "title": "Ibn Battuta — Record 1",
+        "text": "Ibn Battuta travelled more than any other explorer in pre-modern history, totalling around 117,000 km (73,000 mi), surpassing Zheng He with about 50,000 km (31,000 mi) and Marco Polo with 24,000 km (15,000 mi).",
         "focusTag": "GEOGRAPHIC RANGE",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Ibn_Battuta_Travel_route_1325-1354.png/960px-Ibn_Battuta_Travel_route_1325-1354.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
-        "mediaCaption": "Global itinerary map of Ibn Battuta’s 73,000-mile journey across Afro-Eurasia."
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
       },
       {
         "id": "737959b6d533da4926dd09925840dda712c7b38f217c34cb3e53bba1aa12e8f3",
-        "title": "Judge of the Delhi Sultanate",
-        "text": "He served eight years as chief Islamic qadi (judge) under Sultan Muhammad bin Tughluq in Delhi, before being commissioned as an ambassador to Yuan Dynasty China and surviving shipwrecks in the Maldives.",
+        "title": "Ibn Battuta — Record 2",
+        "text": "His most common full name is given as Abu Abdullah Muhammad ibn Battuta.",
         "focusTag": "INDIAN OCEAN TRADE",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Boom_in_dubai.jpg/960px-Boom_in_dubai.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
-        "mediaCaption": "Traditional wooden dhow merchant vessel used along medieval Indian Ocean maritime routes."
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
       },
       {
         "id": "131ea6260c5702ae91729ef6b70c9764cdda8473ec2e5dcb50411a624e6e97a4",
-        "title": "Crossing the Sahara on Foot",
-        "text": "In 1352, at age 48, Ibn Battuta crossed the Sahara Desert accompanying a salt caravan of 12,000 camels, journeying to the Mali Empire to document the Niger River basin and the trans-Saharan gold trade.",
+        "title": "Ibn Battuta — Record 3",
+        "text": "In his travelogue, The Rihla, he gives his full name as \"Shams al-Din Abu ’Abdallah Muhammad ibn ’Abdallah ibn Muhammad ibn Ibrahim ibn Muhammad ibn Yusuf Lawati al-Tanji ibn Battuta\".",
         "focusTag": "SAHARAN EXPEDITION",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Bilma-Salzkarawane1.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Holger Reineccius, CC BY-SA 3.0, via Wikimedia Commons",
-        "mediaCaption": "A salt caravan of the trans-Saharan trade Ibn Battuta crossed at age 48."
+        "mediaCaption": "Salzkarawane auf dem Weg von Agadez nach Bilma in Niger."
       },
       {
         "id": "849da1f1c2625edeaf55ca66446eea7fe535de8727f75c81d37647327d49db95",
-        "title": "The Rihla Manuscript",
-        "text": "Commissioned by Sultan Abu Inan Faris of Morocco in 1354, Ibn Battuta dictated his entire 30-year journey to Andalusian scholar Ibn Juzayy, creating the Rihla—a monumental masterwork that preserves medieval global geography found nowhere else.",
+        "title": "Ibn Battuta — Record 4",
+        "text": "His family belonged to a Berber tribal clan known as the Lawata.",
         "focusTag": "MEDIEVAL CARTOGRAPHY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Ibn_Battuta_-_Rihla_manuscript.jpg/960px-Ibn_Battuta_-_Rihla_manuscript.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Bibliothèque nationale de France · Public Domain",
-        "mediaCaption": "Original Arabic manuscript folio of Ibn Battuta’s Rihla dictated in Fez in 1354."
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
       },
       {
         "id": "0f2c6a5503e42381f2a2b169655e327626e0ba719ce8c10999b8e02b334b8641",
-        "title": "Navigating the Golden Horde",
-        "text": "Welcomed by Öz Beg Khan of the Mongol Golden Horde, Ibn Battuta traversed the Pontic-Caspian steppe and accompanied the Khan’s pregnant Byzantine princess wife on an imperial diplomatic procession directly into Constantinople.",
+        "title": "Ibn Battuta — Record 5",
+        "text": "As a young man, he would have studied at a Sunni Maliki school, the dominant form of education in North Africa at that time.",
         "focusTag": "STEPPE DIPLOMACY",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/The_Great_Wall_of_China_at_Jinshanling.jpg/960px-The_Great_Wall_of_China_at_Jinshanling.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Vinc, CC BY-SA 3.0, via Wikimedia Commons",
-        "mediaCaption": "Ming China — the final destination of the 30-year odyssey."
+        "mediaAttribution": "Vincent Ndaku, CC BY-SA 3.0, via Wikimedia Commons",
+        "mediaCaption": "The Great Wall of China at Jinshanling"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "MEDIEVAL EXPLORATION",
     "citationsCount": 69,
     "globalDailyReaders": 134000,
@@ -350,15 +337,14 @@
     "id": "9b93e1f13e08ffa6ac2ae44cbab26863bb4fbde29ef2a9de71a52334cc24c708",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
-    "youtubeVideoId": "cNhvpHQNBCk",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "hookSection": {
-      "title": "The Trans-Saharan Expedition That Crushed Cairo’s Gold Market",
-      "rawText": "In 1324, ruler of the Mali Empire Mansa Musa crossed the Sahara to Mecca with an entourage of 60,000 attendants and 80 camels each laden with 300 pounds of gold dust, introducing West Africa’s staggering wealth to the Mediterranean world."
+      "title": "Mansa Musa",
+      "rawText": "Mansa Musa was the ninth Mansa of the Mali Empire, which reached its territorial peak during his reign. Musa's reign is often regarded as the zenith of Mali's power and prestige, although he features less in Mandinka oral traditions than his predecessors."
     },
     "metadata": {
       "curationType": "automatic",
@@ -369,66 +355,61 @@
     "facts": [
       {
         "id": "f86afa26c95ff069ba8dd0d4462d40a26e78683f17d680b8fa26a06f5df1acc6",
-        "title": "Twelve-Year Currency Crash",
-        "text": "Musa gave away so much unminted gold to citizens, courtiers, and mosques during his stopover in Cairo that the market price of gold bullion collapsed across Egypt, causing severe currency inflation that took twelve full years to stabilize.",
+        "title": "Mansa Musa — Record 1",
+        "text": "Over a very long period Mali had amassed a large reserve of gold.",
         "focusTag": "GOLD HYPERINFLATION",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Mamluk_Dinar_Al-Nasir_Muhammad.jpg/960px-Mamluk_Dinar_Al-Nasir_Muhammad.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
-        "mediaAttribution": "British Museum · CC BY-NC-SA 4.0",
-        "mediaCaption": "14th-century Mamluk gold dinar coin minted in Cairo during Musa’s visit."
+        "mediaAttribution": "British Museum · CC BY-NC-SA 4.0"
       },
       {
         "id": "29d9d939710b014a84bbfde079f2b2fc700f534670c04717b13751af3f5d4a2d",
-        "title": "Borrowing at High Interest",
-        "text": "Realizing he had destabilized the Egyptian economy through excessive charity, Musa on his return journey personally borrowed back as much gold as possible from Cairo merchants at high interest rates in an unprecedented single-handed attempt to force deflation.",
+        "title": "Mansa Musa — Record 2",
+        "text": "Mali is also believed to have been involved in the trade in many goods such as ivory, slaves, spices, silks, and ceramics.",
         "focusTag": "MARKET REBALANCING",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/6/6e/Mansa_Musa_dressed_like_European.jpg/960px-Mansa_Musa_dressed_like_European.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
-        "mediaAttribution": "Wikimedia / Public Domain",
-        "mediaCaption": "Mansa Musa in the dress of the Mediterranean courts he visited."
+        "mediaAttribution": "Wikimedia / Public Domain"
       },
       {
         "id": "af436a455284e81c3c1a27e02253b4453327d06948ab696291b11428de211afd",
-        "title": "The Catalan Atlas Depiction",
-        "text": "In the 1375 Majorcan Catalan Atlas by Abraham Cresques, Musa is depicted sitting on an ornate gold throne holding an enormous golden orb and royal scepter, cementing Mali as the golden empire of the medieval world.",
+        "title": "Mansa Musa — Record 3",
+        "text": "However, presently little is known about the extent or mechanics of these trades.",
         "focusTag": "CARTOGRAPHIC ICONOGRAPHY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_caravan.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_caravan.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "BNF Paris",
-        "mediaAttribution": "Bibliothèque nationale de France · Public Domain",
-        "mediaCaption": "The 1375 Catalan Atlas sheet displaying trade caravans across the Sahara Desert."
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
       },
       {
         "id": "97838e88ff095ca56cbe09a43784c9685975254d32b5f011a9a77792dcd6d268",
-        "title": "Djinguereber Mosque of Timbuktu",
-        "text": "Returning from pilgrimage in 1324, Musa commissioned Andalusian architect Abu Ishaq al-Sahili to design the monumental Djinguereber Mosque in Timbuktu using sundried earthen bricks and limestone, turning Mali into a world center of Islamic scholarship.",
+        "title": "Mansa Musa — Record 4",
+        "text": "It is estimated that two thirds of the gold circulating in the Medieval Mediterranean came from West Africa and this accounts for almost half of the Old World's gold supply.",
         "focusTag": "SUDA-SAHELIAN ARCHITECTURE",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Djingareyber_mosque_2.jpg/960px-Djingareyber_mosque_2.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "UNESCO / Kaustuv Roy · CC BY-SA 3.0",
-        "mediaCaption": "Djinguereber Mosque in Timbuktu, built in 1327 from earth, limestone, and timber."
+        "mediaAttribution": "UNESCO / Kaustuv Roy · CC BY-SA 3.0"
       },
       {
         "id": "8d4d5ce0a930e84a090c2094375580c5fcd24d2e8fccd686c532dfb81c6fab74",
-        "title": "The 60,000-Person Retinue",
-        "text": "Chronicles by Cairo historian Al-Umari record that Musa’s caravan included 60,000 men, each attendant bearing a 4-pound golden staff, alongside 80 camels each loaded with 300 pounds of raw gold dust for charitable gifts.",
+        "title": "Mansa Musa — Record 5",
+        "text": "Archeological investigations near the town of Tadmekka shows Malians invented their own process of refining gold by using melted glass and removing impurities.",
         "focusTag": "IMPERIAL LOGISTICS",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/44/African_monarchs.jpg/960px-African_monarchs.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
-        "mediaAttribution": "Wikimedia / Public Domain",
-        "mediaCaption": "West African royal court tradition descended from empires like Mali."
+        "mediaAttribution": "Wikimedia / Public Domain"
       }
     ],
-    "leadAttribution": "দশমিক - Doshomik (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -438,15 +419,14 @@
     "id": "806fa82010c0ad654d7395b7b7ab7862a8c6673c171f7659d6d3e39cc3d0a04e",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://i.ytimg.com/vi/L9ptRNz_1K4/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/L9ptRNz_1K4/hqdefault.jpg",
-    "youtubeVideoId": "L9ptRNz_1K4",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
     "hookSection": {
-      "title": "The 12-Kilometer Descent Into Earth’s Crust",
-      "rawText": "Begun in 1970 on the Arctic Kola Peninsula, Soviet geologists sought to drill directly into the Mohorovičić discontinuity. The central borehole, SG-3, reached 12,262 meters (40,230 ft) in 1989—remaining the deepest artificial point on Earth."
+      "title": "Kola Superdeep Borehole",
+      "rawText": "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989. It is the result of a scientific drilling effort to penetrate as deeply as possible into the Earth's crust conducted by the Soviet Union in the Pechengsky District of the Kola Peninsula, near the Russian border with Norway."
     },
     "metadata": {
       "curationType": "automatic",
@@ -457,60 +437,57 @@
     "facts": [
       {
         "id": "5dcee7d81179a46c0b5f8a4c2396f59f9b2622a0b634854885e0bd9e4f536304",
-        "title": "Plastic Granite",
-        "text": "At 12 kilometers depth, temperatures spiked to 180 °C (356 °F)—nearly double predictions—causing ancient crystalline rock to behave with the structural plasticity of warm plastic, seizing drill bits.",
+        "title": "Kola Superdeep Borehole — Record 1",
+        "text": "SG (СГ) is a Russian designation for a set of superdeep (Russian: сверхглубокая) boreholes conceived as part of a Soviet scientific research programme in the 1960s, 1970s, and 1980s.",
         "focusTag": "THERMAL ANOMALY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Uralmash-4E-derrick.jpg/960px-Uralmash-4E-derrick.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "RIA Novosti · CC BY-SA 3.0",
-        "mediaCaption": "Heavy Uralmash industrial drilling derrick used in the Soviet Kola exploration."
+        "mediaAttribution": "RIA Novosti · CC BY-SA 3.0"
       },
       {
         "id": "c7ebbf8601959b63b582d833a6e888a50ac4ce7549ab839324b33dc505b369d5",
-        "title": "Deep Metamorphic Water",
-        "text": "Scientists were shocked to discover free-flowing water circulating through micro-fractures 7 kilometers underground, originating not from surface rain, but squeezed directly out of crystal lattices by immense lithostatic compression.",
+        "title": "Kola Superdeep Borehole — Record 2",
+        "text": "Aralsor SG-1 (in the Pre-Caspian Basin of west Kazakhstan) and Biyikzhal SG-2 (in Krasnodar Krai), both less than 6,810 metres (22,340 ft) deep, preceded Kola SG-3, which was originally intended to reach 7,000 metres (23,000 ft) deep.",
         "focusTag": "HYDROLOGIC PARADOX",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Metamorphic_rock_core_sample.jpg/960px-Metamorphic_rock_core_sample.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "USGS / Public Domain",
-        "mediaCaption": "Microfractured metamorphic core sample extracted under immense lithostatic compression."
+        "mediaAttribution": "USGS / Public Domain"
       },
       {
         "id": "e47d0e64a0e33ad9449a58f78a800348c81ffe737e0fbbbc4a1eee54c212bc21",
-        "title": "2-Billion-Year-Old Microfossils",
-        "text": "At a depth of 6.7 kilometers (22,000 ft), core drilling extracted intact microscopic plankton fossils belonging to 24 distinct prehistoric species preserved in dense, high-pressure metamorphic rock.",
+        "title": "Kola Superdeep Borehole — Record 3",
+        "text": "Drilling at Kola SG-3 began in 1970 using the Uralmash-4E, and later the Uralmash-15000 series drilling rig.",
         "focusTag": "PRECAMBRIAN PALEONTOLOGY",
         "mediaType": "text_dominant"
       },
       {
         "id": "34df51999ab9d9ed94da191bb976091ac9b4f1d3f3c00252127cf4783cfaaa42",
-        "title": "Boiling Hydrogen Mud",
-        "text": "When drilling mud circulated back up from 9 kilometers deep, it was boiling with dissolved hydrogen gas in quantities so massive that geologists described the mud erupting from the borehole as effervescing like boiling champagne.",
+        "title": "Kola Superdeep Borehole — Record 4",
+        "text": "A total of five 23-centimetre-diameter (9 in) boreholes were drilled, two branching from a central shaft and two from one of those branches.",
         "focusTag": "GEOCHEMICAL SURGE",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Smithsonian Earth Sciences / Public Domain"
+        "mediaAttribution": "Andre Belozeroff, CC BY-SA 3.0, via Wikimedia Commons"
       },
       {
         "id": "497686b96fce8a671bcca5142f2a0a2e1a2012d1643aaadc55e30dceccbe0f12",
-        "title": "The Welded Steel Cap",
-        "text": "When drilling was permanently stopped in 1992 after reaching 12,262 meters (40,230 ft), the borehole was sealed shut with a thick welded steel cap engraved with the depth numbers, remaining the deepest artificial hole on Earth.",
+        "title": "Kola Superdeep Borehole — Record 5",
+        "text": "In addition to being the deepest human-made hole on Earth, Kola Superdeep Borehole SG-3 was, for almost three decades, the world's longest borehole in measured depth along its bore, until surpassed in 2008 by a hydrocarbon extraction borehole at the Al Shaheen Oil Field in Qatar.",
         "focusTag": "TERMINAL DEPTH",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Kola_Superdeep_Borehole_welded_shut.jpg/960px-Kola_Superdeep_Borehole_welded_shut.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Rakot13 · CC BY-SA 3.0",
-        "mediaCaption": "The heavy steel plate welded over the SG-3 borehole, marked with its 12,262m record."
+        "mediaAttribution": "Rakot13 · CC BY-SA 3.0"
       }
     ],
-    "leadAttribution": "DinoZeppelin (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
@@ -520,15 +497,14 @@
     "id": "3989d50d6321323a08d05ca106d03301f23182cc85f18e3074fe1e2b226295d5",
     "title": "The 1908 Tunguska Event",
     "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
-    "imageUrl": "https://i.ytimg.com/vi/38CtRO2assE/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/38CtRO2assE/hqdefault.jpg",
-    "youtubeVideoId": "38CtRO2assE",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
     "hookSection": {
-      "title": "The 15-Megaton Airburst Over Siberia",
-      "rawText": "On June 30, 1908, a blinding fireball detonated at an altitude of 5 to 10 kilometers above the Podkamennaya Tunguska basin. The atmospheric shockwave registered on barometers in London and produced luminous white nights across Western Europe."
+      "title": "Tunguska event",
+      "rawText": "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire. The cataclysm occurred in a remote and sparsely populated region of the taiga, near the Podkamennaya Tunguska River after which it is named. The shock wave knocked several witnesses to the ground, killed at least three people as well as numerous animals, and shattered windows within a 200 km (120 mi) radius. The blast was recorded by various Russian and German seismological stations with a magnitude close to 5 on the Richter scale, while atmospheric waves generated by the shock wave were detected worldwide. From 30 June to 3 July, intense bright nights were observed across western Eurasia over an area of about 12,000,000 km2 (4,600,000 sq mi). Although the Siberian press and various correspondents reported the blast in the following days, it was not until 1921 that a first scientific expedition was organized under the direction of Leonid Kulik, who discovered the site of the epicenter only in 1927."
     },
     "metadata": {
       "curationType": "automatic",
@@ -539,65 +515,62 @@
     "facts": [
       {
         "id": "d5e87eca2e80b0f3b10f3ee507fd0166994be88ac744bcf1a036c2c016ff40e3",
-        "title": "Craterless Megaton Blast",
-        "text": "A 60-meter stony meteoroid disintegrated with 1,000 times the energy of the Hiroshima bomb, snapping 80 million trees in a butterfly pattern, yet leaving zero impact crater because the cosmic body vaporized completely in mid-air.",
+        "title": "Tunguska event — Record 1",
+        "text": "Kulik and his successors' research revealed that the explosion devastated nearly 2,150 km2 (830 sq mi) of forest in a radial pattern which implied an aerial origin.",
         "focusTag": "IMPACT DYNAMICS",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Tunguska_destruction.jpg/960px-Tunguska_destruction.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Leonid Kulik Expedition (1927) · Public Domain",
-        "mediaCaption": "Radial blowdown of 80 million flattened pine trees discovered by the 1927 Kulik expedition."
+        "mediaAttribution": "Leonid Kulik Expedition (1927) · Public Domain"
       },
       {
         "id": "bf19fcb0794f7a1450c4d44760db3a9707705bfdc0e74b3ecc709cce18a6249e",
-        "title": "Midnight Newspapers in London",
-        "text": "The blast injected hundreds of thousands of tons of stratospheric dust across Eurasia, creating glowing night skies so bright that citizens across Britain and Sweden could comfortably read newspapers at midnight.",
+        "title": "Tunguska event — Record 2",
+        "text": "The scientific consensus thus attributes this event to a meteor air burst, the atmospheric explosion of a celestial body, although no fragment has been formally identified.",
         "focusTag": "GLOBAL SKYGLOW",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Moscow_State_University_Tunguska_event_2014-01_1389528710.JPG/960px-Moscow_State_University_Tunguska_event_2014-01_1389528710.JPG",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Moscow State University, CC BY 4.0, via Wikimedia Commons"
+        "mediaAttribution": "Artyom Svetlov, CC BY 4.0, via Wikimedia Commons"
       },
       {
         "id": "a0cf2e31e759dc845886d89348f83e798b251d6b4ee1a3ee3ee25c0b9f74f4fa",
-        "title": "Seismic Waves Circling the Earth",
-        "text": "The blast generated seismic shockwaves that registered on seismographs across Irkutsk, Tashkent, Tbilisi, and Jena in Germany, producing atmospheric pressure fluctuations that completed two full orbits around the Earth.",
+        "title": "Tunguska event — Record 3",
+        "text": "By cross-referencing eyewitness accounts and physical modeling, researchers favor the hypothesis of a 50–60 m (160–200 ft) diameter meteoroid moving at high speed from the south-east.",
         "focusTag": "GEOPHYSICAL RECORD",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Tunguska_seismogram_Irkutsk.png/960px-Tunguska_seismogram_Irkutsk.png",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Irkutsk Observatory (1908) · Public Domain",
-        "mediaCaption": "Original seismogram from the Irkutsk Magnetic and Meteorological Observatory recording the shockwave."
+        "mediaAttribution": "Irkutsk Observatory (1908) · Public Domain"
       },
       {
         "id": "30bc9351dc344bde46d840f9246b923ca5eb2eb8775835afa59052d848f68f00",
-        "title": "The 1927 Kulik Expedition",
-        "text": "Nineteen years after the detonation, Soviet mineralogist Leonid Kulik reached the blast center expecting a massive impact crater, only to discover an eerie \"telegraph pole forest\" of standing trees with branches stripped clean surrounded by radial blowdown.",
+        "title": "Tunguska event — Record 4",
+        "text": "The object would have exploded between 5–10 km (3.1–6.2 mi) in altitude, releasing an energy often estimated between 10 and 15 megatons of TNT, which is enough to destroy an entire major city.",
         "focusTag": "FIELDWORK DISCOVERY",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Leonid_Kulik_1928.jpg/960px-Leonid_Kulik_1928.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Soviet Academy of Sciences · Public Domain",
-        "mediaCaption": "Leonid Kulik during the 1928 Siberian Taiga scientific expedition."
+        "mediaAttribution": "Soviet Academy of Sciences · Public Domain"
       },
       {
         "id": "291d038466e5d8f3091f05f1edc94aa622d6aadb6edb8661326bad11066be014",
-        "title": "Extraterrestrial Spherules",
-        "text": "Soil core samples extracted from the Tunguska peat bogs revealed microscopic spherical globules of silicate and iron-rich magnetite containing anomalously high concentrations of nickel and iridium, confirming cosmic asteroidal origin.",
+        "title": "Tunguska event — Record 5",
+        "text": "This interpretation is reinforced by data collected since the passage of the Chelyabinsk meteor in 2013, whose dynamics were similar.",
         "focusTag": "GEOCHEMICAL FINGERPRINT",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/JohnStone.jpg/960px-JohnStone.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Cmbr, CC BY 4.0, via Wikimedia Commons",
-        "mediaCaption": "Thin section of “John’s stone” from the epicenter, revealing extraterrestrial material."
+        "mediaAttribution": "Cmbrenneisen58, CC BY 4.0, via Wikimedia Commons",
+        "mediaCaption": "Thin section of a fragment of \"John's stone\" from the epicenter of the Tunguska event. \"John's stone\" was suspected of being a Tunguska mete"
       }
     ],
-    "leadAttribution": "The Lost History Channel TKTC (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,
@@ -607,15 +580,14 @@
     "id": "3743ccec05dd1fe20fdcd086fb2e84d298b6d5defd21bc759a03a277fd61ef17",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
-    "youtubeVideoId": "AHheoLgtG4Y",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "hookSection": {
-      "title": "The 600-Year-Old Unbroken Cryptogram",
-      "rawText": "Acquired in 1912 by Wilfrid Voynich at the Jesuit college of Villa Mondragone, this 240-page parchment codex is handwritten in an unknown script and an unclassified natural or constructed language, featuring bizarre illustrations of non-existent flora and celestial diagrams."
+      "title": "Voynich manuscript",
+      "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438). Stylistic analysis has indicated the manuscript may have been composed in Italy during the Italian Renaissance. The origins, authorship, and purpose of the manuscript are still debated, but currently scholars lack the translation and context needed to either properly entertain or eliminate any of the possibilities. Hypotheses range from a script for a natural language or constructed language, an unreadable code, cipher, or other form of cryptography, or perhaps a hoax, reference work, glossolalia, or work of fiction."
     },
     "metadata": {
       "curationType": "automatic",
@@ -626,65 +598,62 @@
     "facts": [
       {
         "id": "a4c03fd532454ed563f8ea577cbb8c4c2119ca5c8cf81aefb14bbbcdc950d57b",
-        "title": "Zipf’s Law Compliance",
-        "text": "Radiocarbon dating confirmed the calfskin vellum was made between 1404 and 1438, but statistical entropy analysis proves its text follows Zipf’s Law like genuine human language, baffling WW2 Bletchley Park cryptanalysts and modern neural nets alike.",
+        "title": "Voynich manuscript — Record 1",
+        "text": "The first confirmed owner was Georg Baresch, a 17th-century alchemist from Prague.",
         "focusTag": "LINGUISTIC METRICS",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Voynich_manuscript_%28173%29.jpg/960px-Voynich_manuscript_%28173%29.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain",
-        "mediaCaption": "Folio 93r pharmaceutical containers and Voynichese script text."
+        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
       },
       {
         "id": "7b9b44a16bf316affd9106dc645c6a8dfcdbc27e123867f5748b5b5604f9deb8",
-        "title": "Zero Scribal Corrections",
-        "text": "Across all 240 illustrated vellum folios, there is not a single crossed-out character, erasure, or corrected slip of the quill, a feature unseen in any genuine medieval scientific draft, suggesting fluent mechanical execution.",
+        "title": "Voynich manuscript — Record 2",
+        "text": "The manuscript is named after Wilfrid Voynich, a Polish book dealer who purchased it in 1912.",
         "focusTag": "PALEOGRAPHIC ANOMALY",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Voynich_Manuscript_%28119%29.jpg/960px-Voynich_Manuscript_%28119%29.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
-        "mediaAttribution": "Yale Beinecke Library MS 408 / Public Domain",
-        "mediaCaption": "A text folio — not a single correction across all 240 pages."
+        "mediaAttribution": "Wikimedia Commons / Public domain",
+        "mediaCaption": "A page from the mysterious Voynich manuscript, which is undeciphered to this day."
       },
       {
         "id": "49d279406318397562ebc836657c6dc8346a76dddb59c7f1ed0819580ce645a0",
-        "title": "1404–1438 Vellum Dating",
-        "text": "Carbon-14 isotopic analysis conducted by the University of Arizona in 2009 determined with 95% statistical confidence that the calfskin parchment was manufactured between 1404 and 1438 during the early Italian Renaissance.",
+        "title": "Voynich manuscript — Record 3",
+        "text": "The manuscript consists of around 240 pages, but there is evidence that some of the pages are missing.",
         "focusTag": "RADIOCARBON DATING",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Voynich_Manuscript_%28158%29.jpg/960px-Voynich_Manuscript_%28158%29.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
-        "mediaAttribution": "Yale Beinecke Library MS 408 / Public Domain"
+        "mediaAttribution": "Wikimedia Commons / Public domain"
       },
       {
         "id": "ca16ed3a6f0536db6ec34fea8a29b94d1298c64bf251a06250e3236e0e85526c",
-        "title": "Unidentifiable Chimeric Plants",
-        "text": "Of the 126 plant illustrations drawn across the herbal section, botanists have failed to conclusively match a single species to any known living flora; many appear to be composite chimeras with roots, stems, and petals from completely unrelated families.",
+        "title": "Voynich manuscript — Record 4",
+        "text": "The text is written from left to right, and some pages are foldable sheets of varying sizes.",
         "focusTag": "BOTANICAL ENIGMA",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Voynich_manuscript_%2839%29.jpg/960px-Voynich_manuscript_%2839%29.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
-        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain",
-        "mediaCaption": "Folio 20r: Unidentifiable chimeric botanical drawing."
+        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
       },
       {
         "id": "dc375a894f80180f2da7bf91b997bbcc4b074e53dd47656d1d48e36508a9b72b",
-        "title": "The Balneological Section",
-        "text": "Beyond botanical folios, the manuscript contains zodiac medallions and an enigmatic \"balneological\" section depicting miniature nude women bathing in complex plumbing networks connecting green and blue fluid chambers.",
+        "title": "Voynich manuscript — Record 5",
+        "text": "Most of the pages have fantastical illustrations and diagrams, some crudely coloured, with sections of the manuscript showing people, unidentified plants and astrological symbols.",
         "focusTag": "SURREAL SCHEMATICS",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Voynich_manuscript_%28143%29.jpg/960px-Voynich_manuscript_%28143%29.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
-        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain",
-        "mediaCaption": "Folio 78r: The balneological section showing fluid-connecting chambers."
+        "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
       }
     ],
-    "leadAttribution": "WHISPERING OWL (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -694,15 +663,14 @@
     "id": "6050bb6d077da7668394cab7b25bcb1b42b96311942efd1e49445d5a5622fedb",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://i.ytimg.com/vi/Fzw_i2XrjDI/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/Fzw_i2XrjDI/hqdefault.jpg",
-    "youtubeVideoId": "Fzw_i2XrjDI",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "hookSection": {
-      "title": "When the Roman Empire Was Put Up for Auction",
-      "rawText": "On March 28, 193 AD, after assassinating Emperor Pertinax in a palace mutiny, the Praetorian Guard barricaded themselves inside the Castra Praetoria and announced that imperial throne rights would be sold to whichever senator offered the largest cash donative per guardsman."
+      "title": "Didius Julianus",
+      "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard. His reign is a common delineation in the decline and fall of the Roman Empire."
     },
     "metadata": {
       "curationType": "automatic",
@@ -713,63 +681,59 @@
     "facts": [
       {
         "id": "b21b07c2577bec04956e8b46e64e07b70ac1f5aaa9f688ea9236081547e652ac",
-        "title": "25,000 Sesterces Per Man",
-        "text": "Senator Didius Julianus ran to the fortress gates and engaged in a public bidding war against city prefect Sulpicianus, ultimately winning the entire Roman Empire with a promise of 25,000 sesterces per soldier (equal to several years of military pay).",
+        "title": "Didius Julianus — Record 1",
+        "text": "Julianus had a successful political career, governing several provinces, including Dalmatia and Germania Inferior, and defeating two Germanic tribes, the Chauci and Chatti.",
         "focusTag": "BIDDING WAR",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Castra_Praetoria_mura_aureliane.jpg/960px-Castra_Praetoria_mura_aureliane.jpg",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Classical Numismatic Group",
-        "mediaAttribution": "Archaeological Service of Rome · CC BY-SA 3.0",
-        "mediaCaption": "The fortified walls of Castra Praetoria in Rome where the empire was auctioned."
+        "mediaAttribution": "Archaeological Service of Rome · CC BY-SA 3.0"
       },
       {
         "id": "ca5e6112313592e228d5656d2c7253ab62d5d68579dc185241f3f6f982a22bc3",
-        "title": "Public Outrage in the Circus",
-        "text": "When Julianus marched to the Senate under armed Praetorian escort, Roman citizens shouted insults from rooftops and showered the new emperor with stones in the Circus Maximus, cursing the commodification of the Republic’s honor.",
+        "title": "Didius Julianus — Record 2",
+        "text": "He was appointed to the consulship in 175 along with Pertinax as a reward, before being demoted by Commodus.",
         "focusTag": "COLOSSEUM STONING",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/80/Dupondius-Didius_Julianus-RIC_0012_%28obverse%29.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Classical Numismatic Group",
-        "mediaAttribution": "Classical Numismatic Group, CC BY-SA 3.0",
-        "mediaCaption": "Imperial coinage minted while the auctioned throne still stood."
+        "mediaAttribution": "Wikimedia Commons / CC BY-SA 3.0"
       },
       {
         "id": "41b42c9b28c8d1a16ee2d0346cb9dfa133f5895f122f0b4ae8bf7307e4ebd565",
-        "title": "The 66-Day Reign",
-        "text": "Didius Julianus held the imperial throne for only sixty-six days; as provincial legions under Septimius Severus marched on Rome to avenge Pertinax, the Praetorian Guard abandoned Julianus, and the Roman Senate sentenced him to execution.",
+        "title": "Didius Julianus — Record 3",
+        "text": "Julianus became emperor after winning an auction held by the Praetorian Guard, who had assassinated his predecessor Pertinax.",
         "focusTag": "IMPERIAL COLLAPSE",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
         "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Classical Numismatic Group",
-        "mediaAttribution": "Classical Numismatic Group · CC BY-SA 3.0"
+        "mediaAttribution": "Wilfredor, CC0, via Wikimedia Commons"
       },
       {
         "id": "beac79a10bf50a5b1f68f932ec7fcb141bdf5d123d4b91d2664e3f4d004e0e48",
-        "title": "Disbanding the Guard",
-        "text": "Upon seizing Rome in June 193 AD, Emperor Septimius Severus summoned the Praetorian Guard unarmed to the Campus Martius, stripped them of their ceremonial armor and military daggers, banished them from Rome, and replaced them with Danubian legionaries.",
+        "title": "Didius Julianus — Record 4",
+        "text": "A civil war ensued in which three rival generals laid claim to the imperial throne.",
         "focusTag": "MILITARY REORGANIZATION",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Soldiers_praetorian_relief_Louvre_Ma975.jpg/960px-Soldiers_praetorian_relief_Louvre_Ma975.jpg",
         "mediaType": "image",
         "mediaTier": 4,
-        "mediaAttribution": "Musée du Louvre, Paris · Public Domain",
-        "mediaCaption": "Roman marble relief depicting armed Praetorian Guard soldiers."
+        "mediaAttribution": "Musée du Louvre, Paris · Public Domain"
       },
       {
         "id": "b0ac88ebd63707f6cbbaf9713af7f2ba4e03984f0279f2bfa88c07978b214f7e",
-        "title": "Year of the Five Emperors",
-        "text": "The palace auction sparked the catastrophic civil war known as the \"Year of the Five Emperors,\" pitting Pertinax, Didius Julianus, Pescennius Niger, Clodius Albinus, and Septimius Severus against one another across Gaul, Syria, and Byzantium.",
+        "title": "Didius Julianus — Record 5",
+        "text": "Septimius Severus, commander of the legions in Pannonia and the nearest of the generals to Rome, marched on the capital, gathering support along the way and routing cohorts of the Praetorian Guard Julianus sent to meet him.",
         "focusTag": "CIVIL WAR OF 193",
         "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Arch_of_Septimius_Severus%2C_Rome.jpg/960px-Arch_of_Septimius_Severus%2C_Rome.jpg",
         "mediaType": "image",
         "mediaTier": 4,
-        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
-        "mediaCaption": "Arch of Septimius Severus erected in the Roman Forum following the Civil War of 193."
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
       }
     ],
-    "leadAttribution": "Locris (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,
@@ -781,10 +745,10 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Fringe science",
-      "rawText": "Description The boundary between fringe science and pseudoscience is disputed. Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience."
+      "rawText": "The boundary between fringe science and pseudoscience is disputed. Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience."
     },
     "metadata": {
       "curationType": "automatic",
@@ -843,7 +807,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 31,
     "globalDailyReaders": 46355,
@@ -952,10 +916,10 @@
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Activated_charcoal_in_various_forms.jpg/330px-Activated_charcoal_in_various_forms.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Activated charcoal cleanse",
-      "rawText": "Background Production and industrial applications Main article: Activated carbon Activated carbon Activated charcoal, also known as activated carbon, is commonly produced from high-carbon source materials such as wood or coconut husk. It is made by treating the source material with either a combination of heat and pressure, or with a strong acid or base followed by carbonization to make it highly porous."
+      "rawText": "Production and industrial applications It is made by treating the source material with either a combination of heat and pressure, or with a strong acid or base followed by carbonization to make it highly porous."
     },
     "metadata": {
       "curationType": "automatic",
@@ -975,13 +939,6 @@
         "id": "f33c1cd08737bd987c9e2bb3f6c68d70ab9e0d713178a0c63fb2fae303d89feb",
         "title": "Activated charcoal cleanse — Insight 2",
         "text": "It has a large number of industrial uses including methane and hydrogen storage, air purification, decaffeination, gold purification, metal extraction, water purification, medicine, sewage treatment and air filters in gas masks and respirators.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "bdd1a49ef403814a0f00522aa945af006d4c8328c2f6887f53fd935ecfbf8282",
-        "title": "Activated charcoal cleanse — Insight 3",
-        "text": "Medical use Main article: Activated charcoal (medication) Activated charcoal for medical use Activated charcoal is used to detoxify people, but only in life-threatening medical emergencies such as overdoses or poisonings.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       },
@@ -1014,7 +971,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 22,
     "globalDailyReaders": 32646,
@@ -1030,7 +987,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "American Academy of Anti-Aging Medicine: Human growth hormone controversy",
-      "rawText": "Human growth hormone controversy Main article: HGH controversies The American Academy of Anti-Aging Medicine was formed following a 1990 study on human growth hormone (hGH) that was published in the New England Journal of Medicine. The study was performed by Daniel Rudman and colleagues at the Medical College of Wisconsin."
+      "rawText": "The study was performed by Daniel Rudman and colleagues at the Medical College of Wisconsin."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1126,7 +1083,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Anomalistics",
-      "rawText": "Field According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\", but that most can be explained through the application of scientific scrutiny. Further, that something remains plausible until it has been conclusively proven not only implausible but actually impossible, something that science does not do."
+      "rawText": "According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\", but that most can be explained through the application of scientific scrutiny. Further, that something remains plausible until it has been conclusively proven not only implausible but actually impossible, something that science does not do."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1171,7 +1128,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 41,
     "globalDailyReaders": 66120,
@@ -1187,7 +1144,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Aquatic ape hypothesis",
-      "rawText": "History In 1942 the German pathologist Max Westenhöfer (1871–1957) discussed various human characteristics ( hairlessness, subcutaneous fat, the regression of the olfactory organ, webbed fingers, direction of the body hair etc.) that could have derived from an aquatic past, quoting several other authors who had made similar speculations. As he did not believe human beings were apes, he believed this might have been during the Cretaceous, contrary to what is possible given the geologic and evolutionary biology evidence available at the time."
+      "rawText": "In 1942 the German pathologist Max Westenhöfer (1871–1957) discussed various human characteristics ( hairlessness, subcutaneous fat, the regression of the olfactory organ, webbed fingers, direction of the body hair etc.) that could have derived from an aquatic past, quoting several other authors who had made similar speculations. As he did not believe human beings were apes, he believed this might have been during the Cretaceous, contrary to what is possible given the geologic and evolutionary biology evidence available at the time."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1283,7 +1240,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Aromatherapy",
-      "rawText": "History Oils and the belief that they had healing properties, along with other beliefs of the time, are described by Dioscorides in his De Materia Medica, written in the 1st century A.D. Distilled cedarwood oil was used by the ancient Egyptians, and the process of distilling essential oils like rose essence was refined by the 11th century Persian scholar Ibn Sina."
+      "rawText": "Oils and the belief that they had healing properties, along with other beliefs of the time, are described by Dioscorides in his De Materia Medica, written in the 1st century A.D. Distilled cedarwood oil was used by the ancient Egyptians, and the process of distilling essential oils like rose essence was refined by the 11th century Persian scholar Ibn Sina."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1342,7 +1299,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 42,
     "globalDailyReaders": 58148,
@@ -1358,7 +1315,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Brain Electrical Oscillation Signature Profiling",
-      "rawText": "History The methodology was developed by Champadi Raman Mukundan (C. Mukundan), a Neuroscientist, former Professor & Head of Clinical Psychology at the National Institute of Mental Health and Neurosciences ( Bangalore, India ), while he worked as a Research Consultant to TIFAC-DFS Project on 'Normative Data for Brain Electrical Activation Profiling'."
+      "rawText": "The methodology was developed by Champadi Raman Mukundan (C. Mukundan), a Neuroscientist, former Professor & Head of Clinical Psychology at the National Institute of Mental Health and Neurosciences ( Bangalore, India ), while he worked as a Research Consultant to TIFAC-DFS Project on 'Normative Data for Brain Electrical Activation Profiling'."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1424,7 +1381,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 42,
     "globalDailyReaders": 37157,
@@ -1535,10 +1492,10 @@
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Ball_lightning.png/330px-Ball_lightning.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Ball lightning",
-      "rawText": "Characteristics Descriptions of ball lightning vary widely. It has been described as moving up and down, sideways or in unpredictable trajectories, hovering and moving with or against the wind; attracted to, unaffected by, or repelled from buildings, people, cars and other objects."
+      "rawText": "Descriptions of ball lightning vary widely. It has been described as moving up and down, sideways or in unpredictable trajectories, hovering and moving with or against the wind; attracted to, unaffected by, or repelled from buildings, people, cars and other objects."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1618,7 +1575,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 47,
     "globalDailyReaders": 50320,
@@ -1634,7 +1591,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Baltic Sea anomaly",
-      "rawText": "History The Swedish-based OceanX describe themselves as treasure hunters and salvage operators. According to the team, they returned from an expedition in the Baltic Sea between Sweden and Finland with a \"blurry but interesting\" sonar image while searching for an old shipwreck in the summer of 2011."
+      "rawText": "The Swedish-based OceanX describe themselves as treasure hunters and salvage operators. According to the team, they returned from an expedition in the Baltic Sea between Sweden and Finland with a \"blurry but interesting\" sonar image while searching for an old shipwreck in the summer of 2011."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1714,7 +1671,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 50,
     "globalDailyReaders": 14139,
@@ -1730,7 +1687,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Beeston bananas",
-      "rawText": "History In January 2025, residents said that the bananas had been placed on the corner for over a year. One resident claims they have been appearing for two years, and that they are always drizzled with honey."
+      "rawText": "In January 2025, residents said that the bananas had been placed on the corner for over a year. One resident claims they have been appearing for two years, and that they are always drizzled with honey."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1823,7 +1780,7 @@
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Bell_Island_Newfoundland.jpg/330px-Bell_Island_Newfoundland.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Bell Island (Newfoundland and Labrador)",
       "rawText": "Bell Island is an island that is part of Newfoundland and Labrador, Canada's easternmost province. With an area of 34 square kilometres (13 sq mi), it is by far the largest island in Conception Bay, a large bay in the southeast of the island of Newfoundland."
@@ -1843,7 +1800,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 18,
     "globalDailyReaders": 36364,
@@ -1859,7 +1816,7 @@
     "mediaSource": "Smithsonian Open Access (CC0)",
     "hookSection": {
       "title": "Birthday effect",
-      "rawText": "Studies Gabby Hartnett is one of the statistically unusual number of MLB players to have died on his birthday. With the introduction of statistical software that can process large datasets easily, a number of state- or countrywide studies have been carried out to investigate whether birthdays have any effect on mortality."
+      "rawText": "Gabby Hartnett is one of the statistically unusual number of MLB players to have died on his birthday. With the introduction of statistical software that can process large datasets easily, a number of state- or countrywide studies have been carried out to investigate whether birthdays have any effect on mortality."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1951,7 +1908,7 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/Cohoke_Light",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Cohoke Light",
       "rawText": "The Cohoke Light is a reported ghost light in King William County, Virginia near West Point. The light has been frequently sighted along a stretch of Virginia State Route 632, where Mt."
@@ -1971,7 +1928,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 39,
     "globalDailyReaders": 35684,
@@ -1989,7 +1946,7 @@
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Alvord_Desert_%2835486793703%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
     "hookSection": {
       "title": "Desert kite",
-      "rawText": "Appearance Desert kite in southern Israel Desert kites are stone structures with a convergent shape, composed of linear piles of stones. The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion."
+      "rawText": "Desert kite in southern Israel Desert kites are stone structures with a convergent shape, composed of linear piles of stones. The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2085,7 +2042,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Altamaha-ha",
-      "rawText": "In popular culture In the videogame South of Midnight, Altamaha-ha is featured as a boss that Hazel encounters in a dark swamp. It is depicted as a large feminine siren -like creature."
+      "rawText": "In the videogame South of Midnight, Altamaha-ha is featured as a boss that Hazel encounters in a dark swamp. It is depicted as a large feminine siren -like creature."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2153,7 +2110,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Alyoshenka: Discovery",
-      "rawText": "Discovery In mid-1996, 74-year-old Tamara Prosvirina, a resident of Kaolinovy near Kyshtym in Chelyabinsk Oblast, found a small mummified body while walking near the local cemetery and village well. She took the body home, believing it to be alive, and named it Alyoshenka."
+      "rawText": "In mid-1996, 74-year-old Tamara Prosvirina, a resident of Kaolinovy near Kyshtym in Chelyabinsk Oblast, found a small mummified body while walking near the local cemetery and village well. She took the body home, believing it to be alive, and named it Alyoshenka."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2276,7 +2233,7 @@
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1c/Advanced_Klallam_Language_Instructional_Video_4-_Boston_Charlie_and_Bigfoot.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
     "hookSection": {
       "title": "Bigfoot: Hoaxes",
-      "rawText": "Hoaxes Both Bigfoot believers and non-believers agree that many reported sightings are hoaxes. ^ Radford, Benjamin (March–April 2002)."
+      "rawText": "Both Bigfoot believers and non-believers agree that many reported sightings are hoaxes. ^ Radford, Benjamin (March–April 2002)."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2330,7 +2287,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Black-eyed children",
-      "rawText": "History While tabloid coverage of these creatures has claimed that tales of black-eyed children have existed since the 1980s, most sources indicate that the legend originated from 1996 postings written by Texas reporter Brian Bethel on a \"ghost-related mailing list,\" relating two alleged encounters with \"black-eyed kids.\" Bethel describes encountering two such children in Abilene, Texas, in 1996, and claims that a second person had a similar, unrelated encounter in Portland, Oregon. Bethel's stories have become regarded as classic examples of creepypasta; his stories gained such popularity that he published a FAQ \"just to keep up with demand for more info about the new urban legend.\" In 2012, Brian Bethel told his story on reality TV series Monsters and Mysteries in America."
+      "rawText": "While tabloid coverage of these creatures has claimed that tales of black-eyed children have existed since the 1980s, most sources indicate that the legend originated from 1996 postings written by Texas reporter Brian Bethel on a \"ghost-related mailing list,\" relating two alleged encounters with \"black-eyed kids.\" Bethel describes encountering two such children in Abilene, Texas, in 1996, and claims that a second person had a similar, unrelated encounter in Portland, Oregon. Bethel's stories have become regarded as classic examples of creepypasta; his stories gained such popularity that he published a FAQ \"just to keep up with demand for more info about the new urban legend.\" In 2012, Brian Bethel told his story on reality TV series Monsters and Mysteries in America."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2410,7 +2367,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 35,
     "globalDailyReaders": 37232,
@@ -2426,7 +2383,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Blue Mountains panther",
-      "rawText": "Notable sightings Over 500 sightings in 20 years have been reported of the panther. The Grose Vale Group, which has collected reports of sightings since 1998, claims it collects 20 to 30 sightings a year."
+      "rawText": "Over 500 sightings in 20 years have been reported of the panther. The Grose Vale Group, which has collected reports of sightings since 1998, claims it collects 20 to 30 sightings a year."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2506,7 +2463,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 48,
     "globalDailyReaders": 53671,
@@ -2555,7 +2512,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Lists of unusual deaths",
-      "rawText": "See also Autoerotic fatality Darwin Awards Death by coconut Death by vending machine Death during consensual sex Death from laughter Execution by elephant Spontaneous human combustion 1000 Ways to Die Curious and Unusual Deaths Stupid Deaths, a recurring segment in the television adaptation of Horrible Histories Related lists List of association footballers who died while playing List of causes of death by rate List of deaths due to injuries sustained in boxing List of entertainers who died during a performance List of inventors killed by their own invention List of last words § Ironic last words Lists of people by cause of death List of people executed for witchcraft List of people who died on the toilet Lists of people who disappeared List of political self-immolations List of premature obituaries List of racing cyclists and pacemakers with a cycling-related death List of selfie-related injuries and deaths Toilet-related injuries and deaths United States amusement park accidents Wheel-well stowaway § List of wheel-well stowaways"
+      "rawText": "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple sources.List of unusual animal deaths List of unusual deaths in antiquity List of unusual deaths in the Middle Ages List of unusual deaths in the Renaissance List of unusual deaths in the early modern period List of unusual deaths in the 19th century List of unusual deaths in the 20th century List of unusual deaths in the 21st century"
     },
     "metadata": {
       "curationType": "automatic",
@@ -2563,16 +2520,8 @@
       "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
       "parentCategory": "Category:Lists of unusual deaths"
     },
-    "facts": [
-      {
-        "id": "97a62fb8556abafc7b2c63097c0adefe7f55c51f3b8d145bd8eb4815c51077dc",
-        "title": "Lists of unusual deaths — Record 1",
-        "text": "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple sources.List of unusual animal deaths List of unusual deaths in antiquity List of unusual deaths in the Middle Ages List of unusual deaths in the Renaissance List of unusual deaths in the early modern period List of unusual deaths in the 19th century List of unusual deaths in the 20th century List of unusual deaths in the 21st century",
-        "focusTag": "HISTORICAL RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "facts": [],
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 21,
     "globalDailyReaders": 35455,
@@ -2585,7 +2534,7 @@
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/Joe_Wiegand_TR_WhiteHouse_2008.jpg/330px-Joe_Wiegand_TR_WhiteHouse_2008.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Impersonator",
       "rawText": "Celebrity A Michael Jackson impersonator for the 25th anniversary of the album Thriller at the 2008 Tribeca Film Festival with performers from Step It Up and Dance. Patrick Knight as Boy George An impersonator of George Michael Celebrity impersonators look similar to celebrities and dress in such a way as to imitate them."
@@ -2708,7 +2657,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 47,
     "globalDailyReaders": 32308,
@@ -2724,7 +2673,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Look-alike",
-      "rawText": "Research Illustration from the paper \"Look-alike humans identified by facial recognition algorithms show genetic similarities\" According to a paper published in 2022 in the journal Cell Reports, look-alikes share many common genetic variations and are more likely than non-look-alikes to have characteristics in common. With the advent of social media, there have been several reported cases of people finding their \"twin stranger\" online."
+      "rawText": "Illustration from the paper \"Look-alike humans identified by facial recognition algorithms show genetic similarities\" According to a paper published in 2022 in the journal Cell Reports, look-alikes share many common genetic variations and are more likely than non-look-alikes to have characteristics in common. With the advent of social media, there have been several reported cases of people finding their \"twin stranger\" online."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2827,7 +2776,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 21,
     "globalDailyReaders": 57516,
@@ -2840,10 +2789,10 @@
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/330px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Frank Abagnale: Cultural legacy",
-      "rawText": "Cultural legacy Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him. Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor."
+      "rawText": "Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him. Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2919,7 +2868,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 18,
     "globalDailyReaders": 34620,
@@ -2944,7 +2893,7 @@
       "parentCategory": "Category:Impostors"
     },
     "facts": [],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 55,
     "globalDailyReaders": 44364,
@@ -3012,7 +2961,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Alexander of Abonoteichus",
-      "rawText": "Biography Not much is known about the early life of Alexander. According to Lucian's account, he was of lowly Paphlagonian origin, and it is implicit he was from Abonoteichos itself or the surrounding Pontic area."
+      "rawText": "Not much is known about the early life of Alexander. According to Lucian's account, he was of lowly Paphlagonian origin, and it is implicit he was from Abonoteichos itself or the surrounding Pontic area."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3113,7 +3062,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "An To-ch'i",
-      "rawText": "In popular culture Portrayed by Kim Dong-wan in the 1983 KBS TV series Foundation of the Kingdom. Portrayed by Lee Jung-sup in the 2005–2006 MBC TV series Shin Don."
+      "rawText": "Portrayed by Kim Dong-wan in the 1983 KBS TV series Foundation of the Kingdom. Portrayed by Lee Jung-sup in the 2005–2006 MBC TV series Shin Don."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3190,7 +3139,7 @@
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/2/27/Hermit_crabs_DR.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
     "hookSection": {
       "title": "Hermit",
-      "rawText": "Description In Christianity, the term was originally applied to a Christian who lives the eremitic life out of a religious conviction, namely the Desert Theology of the Old Testament (i.e., the 40 years wandering in the desert that was meant to bring about a change of heart). In the Christian tradition the eremitic life is an early form of monastic living that preceded the monastic life in the cenobium."
+      "rawText": "In Christianity, the term was originally applied to a Christian who lives the eremitic life out of a religious conviction, namely the Desert Theology of the Old Testament (i.e., the 40 years wandering in the desert that was meant to bring about a change of heart). In the Christian tradition the eremitic life is an early form of monastic living that preceded the monastic life in the cenobium."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3326,7 +3275,7 @@
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3a/President_Trump_Makes_Remarks_at_the_Hermitage.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
     "hookSection": {
       "title": "Hermitage (religious retreat)",
-      "rawText": "Western Christian tradition A hermitage at Painshill Park A hermitage is any type of domestic dwelling in which a hermit lives. While the level of isolation can vary widely, more often than not it is associated with a nearby monastery."
+      "rawText": "A hermitage at Painshill Park A hermitage is any type of domestic dwelling in which a hermit lives. While the level of isolation can vary widely, more often than not it is associated with a nearby monastery."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3489,7 +3438,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Garden hermit",
-      "rawText": "History Professor Gordon Campbell, of the University of Leicester, suggests that Francis of Paola was among the first of the trend, living as a hermit in the early 15th century in a cave on his father's estate. Francis later served as a confidant and advisor to King Charles VIII."
+      "rawText": "Professor Gordon Campbell, of the University of Leicester, suggests that Francis of Paola was among the first of the trend, living as a hermit in the early 15th century in a cave on his father's estate. Francis later served as a confidant and advisor to King Charles VIII."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3594,7 +3543,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 41,
     "globalDailyReaders": 36272,
@@ -3610,7 +3559,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Al-Ma'arri",
-      "rawText": "Life Abu al-'Ala' was born in December 973 in al-Ma'arra (present-day Ma'arrat al-Nu'man, Syria), southwest of Aleppo, whence his nisba (\"al-Ma'arri\"). At his time, the city was part of the Abbasid Caliphate, the third Islamic caliphate, during the Islamic Golden Age."
+      "rawText": "Abu al-'Ala' was born in December 973 in al-Ma'arra (present-day Ma'arrat al-Nu'man, Syria), southwest of Aleppo, whence his nisba (\"al-Ma'arri\"). At his time, the city was part of the Abbasid Caliphate, the third Islamic caliphate, during the Islamic Golden Age."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3710,7 +3659,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 32,
     "globalDailyReaders": 34727,
@@ -3726,7 +3675,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Sukkadanta: Legendary accounts",
-      "rawText": "Legendary accounts Sukkadanta is said to have lived at Khao Samo Khon near Lopburi, in the area of the ancient Lavo Kingdom. According to the legend, Vasuthep, who lived near present-day Chiang Mai, sent a message to Sukkadanta asking him to help find a ruler for the new city of Hariphunchai in the Ping River valley."
+      "rawText": "Sukkadanta is said to have lived at Khao Samo Khon near Lopburi, in the area of the ancient Lavo Kingdom. According to the legend, Vasuthep, who lived near present-day Chiang Mai, sent a message to Sukkadanta asking him to help find a ruler for the new city of Hariphunchai in the Ping River valley."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3811,7 +3760,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 28,
     "globalDailyReaders": 63577,
@@ -3826,7 +3775,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Suphrom: Legendary accounts",
-      "rawText": "Legendary accounts Suphrom appears in legends relating to both Hariphunchai and Khelang Nakhon, the city later known as Lampang. In traditions about Hariphunchai, he is named alongside Sudeva, Sukkadanta, Anusisa, and Jalita."
+      "rawText": "Suphrom appears in legends relating to both Hariphunchai and Khelang Nakhon, the city later known as Lampang. In traditions about Hariphunchai, he is named alongside Sudeva, Sukkadanta, Anusisa, and Jalita."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3906,7 +3855,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 16,
     "globalDailyReaders": 41220,
@@ -3922,7 +3871,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Adder stone: In Welsh mythology",
-      "rawText": "In Welsh mythology The Glain Neidr or Maen Magi of Welsh folklore is also closely connected to Druidism. The Glain Neidr of Wales are believed to be created by a congress of snakes, normally occurring in spring, but most auspicious on May Eve."
+      "rawText": "The Glain Neidr or Maen Magi of Welsh folklore is also closely connected to Druidism. The Glain Neidr of Wales are believed to be created by a congress of snakes, normally occurring in spring, but most auspicious on May Eve."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3984,7 +3933,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 53,
     "globalDailyReaders": 42699,
@@ -4000,7 +3949,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Alatyr (mythology)",
-      "rawText": "Etymology The color of the Baltic amber varies from white to brown. The stone is usually called Alatyr ( Russian: Алатырь ), Alabor ( Russian: ала́бор ), Alabyr ( Russian: ала́бы́рь ) or Latyr ( Russian: ла́тырь ) and sometimes white stone or blue stone."
+      "rawText": "The color of the Baltic amber varies from white to brown. The stone is usually called Alatyr ( Russian: Алатырь ), Alabor ( Russian: ала́бор ), Alabyr ( Russian: ала́бы́рь ) or Latyr ( Russian: ла́тырь ) and sometimes white stone or blue stone."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4087,7 +4036,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Benben",
-      "rawText": "Primeval mound Pyramidion of Amenemhat III from the Black Pyramid, Twelfth Dynasty. Utterances 587 and 600, Atum himself is at times referred to as \"mound\"."
+      "rawText": "Pyramidion of Amenemhat III from the Black Pyramid, Twelfth Dynasty. Utterances 587 and 600, Atum himself is at times referred to as \"mound\"."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4157,7 +4106,7 @@
         "mediaCaption": "Bennu.jpg"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 36,
     "globalDailyReaders": 21680,
@@ -4173,7 +4122,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Bident: In mythology",
-      "rawText": "In mythology Roman-era mosaics show the bident for hare hunting ( Villa Romana del Casale, Sicily, c. 300 AD) The spear of Achilles is said by a few sources to be bifurcated."
+      "rawText": "Roman-era mosaics show the bident for hare hunting ( Villa Romana del Casale, Sicily, c. 300 AD) The spear of Achilles is said by a few sources to be bifurcated."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4268,7 +4217,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 33,
     "globalDailyReaders": 11716,
@@ -4284,7 +4233,7 @@
     "mediaSource": "Smithsonian Open Access (CC0)",
     "hookSection": {
       "title": "Book of Life and Death: Historical origins",
-      "rawText": "Historical origins Ancient Chinese beliefs included the idea that a person's lifespan was determined by Heaven. The idea of a written registry recording a person's lifespan appears in literature by the Song dynasty."
+      "rawText": "Ancient Chinese beliefs included the idea that a person's lifespan was determined by Heaven. The idea of a written registry recording a person's lifespan appears in literature by the Song dynasty."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4349,7 +4298,7 @@
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/The_Blue_Stones_of_Dailly_-_geograph.org.uk_-_1500376.jpg/330px-The_Blue_Stones_of_Dailly_-_geograph.org.uk_-_1500376.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
     "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Archival Manuscript Record",
+    "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Charter Stones",
       "rawText": "Charter Stones are large stone monuments that date back to ancient times when such stones were granted to individuals or communities in lieu of written charters to signify the granting of land by the crown, feudal overlords or other individuals. They were used to record ownership of land before written documents came into general use."
@@ -4361,7 +4310,7 @@
       "parentCategory": "Category:Mythological objects"
     },
     "facts": [],
-    "leadAttribution": "Public Domain Historical Record",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 42,
     "globalDailyReaders": 47188,

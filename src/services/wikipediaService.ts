@@ -1,5 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
-import { stripCitations } from '../utils/textCleaner';
+import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS, SEMANTIC_TARGET_CLASSES } from './curationSources';
@@ -111,18 +111,12 @@ function assignFactMedia(factCards: FeedCard[], gallery: GalleryImage[], usedUrl
   return applyMediaCadence(assigned);
 }
 
-// Public domain collections metadata attribution helper
-function getPublicDomainAttribution(title: string, category: string): string {
-  if (category.includes('Astrophysics') || category.includes('Cosmic') || title.toLowerCase().includes('space') || title.toLowerCase().includes('meteor')) {
-    return 'NASA Image & Video Library / Public Domain';
-  }
-  if (category.includes('Art') || category.includes('Antiquity') || category.includes('Archaeology')) {
-    return 'Metropolitan Museum of Art / Open Access (CC0)';
-  }
-  if (category.includes('Earth') || category.includes('Geology') || category.includes('Natural')) {
-    return 'Smithsonian Institution / Open Access (CC0)';
-  }
-  return 'Wikimedia Commons / Public Domain';
+// Media on live topics is the Wikipedia page's own lead image/thumbnail. The
+// REST summary API does not expose that file's license, so the attribution
+// states exactly what is known — the image came via Wikipedia — instead of
+// inventing an archive (NASA / Met / Smithsonian) that did not provide it.
+function getPublicDomainAttribution(_title: string, _category: string): string {
+  return 'Via Wikipedia';
 }
 
 /**
@@ -314,7 +308,7 @@ async function buildLiveTopic(
 ): Promise<TopicDirectoryItem> {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const attribution = getPublicDomainAttribution(title, category);
-  const cleanedSummary = stripCitations(summaryText) || 'An authenticated encyclopedic entry sourced directly from Wikipedia.';
+  const cleanedSummary = stripCitations(summaryText) || 'No summary available for this article.';
 
   // Card 0: Topic Hook Overview
   const card0: FeedCard = {
@@ -329,7 +323,6 @@ async function buildLiveTopic(
     extractText: cleanedSummary,
     mediaUrl: imageUrl,
     mediaAttribution: attribution,
-    mediaCaption: `Archival record for ${title}`,
     sourceUrl: sourceUrl,
     citationsCount: Math.floor(Math.random() * 45) + 20,
     historicalRevisions: Math.floor(Math.random() * 2000) + 500,
@@ -427,7 +420,7 @@ async function buildLiveTopic(
     internalLinksDegree: 42,
     isBiography: category === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: card0.attentionVelocity,
-    featuredQuote: summaryText.slice(0, 100) + '...',
+    featuredQuote: verbatimExcerpt(summaryText, 100),
     leadImage: imageUrl || '',
     leadAttribution: attribution,
     wikipediaSlug: title,
@@ -567,7 +560,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         extractText: data.extract,
         mediaUrl: data.thumbnail?.source || data.originalimage?.source,
         mediaAttribution: attribution,
-        mediaCaption: data.description || `Historical record of ${data.title}`,
+        mediaCaption: data.description,
         sourceUrl: data.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(data.title)}`,
         citationsCount: Math.floor(Math.random() * 50) + 20,
         historicalRevisions: Math.floor(Math.random() * 2500) + 600,
@@ -654,7 +647,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         internalLinksDegree: 48,
         isBiography: false,
         rollingAttentionVelocity: card0.attentionVelocity,
-        featuredQuote: data.extract.slice(0, 100) + '...',
+        featuredQuote: verbatimExcerpt(data.extract, 100),
         leadImage: card0.mediaUrl || '',
         leadAttribution: attribution,
         wikipediaSlug: data.title,

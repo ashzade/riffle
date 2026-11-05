@@ -26,6 +26,29 @@ export function stripCitations(raw: string): string {
     .trim();
 }
 
+/**
+ * Truncates source text at a sentence boundary so excerpts are always
+ * complete, unaltered sentences. Never rewords or cuts mid-sentence:
+ * if no full sentence fits the limit, the first sentence is returned whole.
+ * Appends "…" only when text was actually dropped.
+ */
+export function verbatimExcerpt(raw: string, limit = 120): string {
+  const text = stripCitations(raw);
+  if (!text) return '';
+  if (text.length <= limit) return text;
+  const sentences = text.split(/(?<=[.?!])\s+/);
+  let out = '';
+  for (const s of sentences) {
+    if ((out ? out.length + 1 + s.length : s.length) <= limit) {
+      out = out ? `${out} ${s}` : s;
+    } else {
+      break;
+    }
+  }
+  if (!out) out = sentences[0]; // first sentence alone exceeds the limit — keep it whole
+  return out + '…';
+}
+
 const GENERIC_SECTION_TITLES = new Set([
   'career',
   'characteristics',

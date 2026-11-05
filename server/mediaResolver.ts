@@ -209,7 +209,7 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
   thumbnailUrl: string;
   source: string;
   attribution: string;
-  caption: string;
+  caption?: string;
   tier: SmartScrollMediaTier;
 }> = {
   antikythera: {
@@ -217,8 +217,8 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
     videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm',
     thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp',
     source: 'Wikimedia Commons',
-    attribution: 'Mogi Vicentini, CC BY-SA 3.0, via Wikimedia Commons',
-    caption: 'Operational reconstruction of the Antikythera Mechanism gear train.',
+    attribution: 'Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons',
+    caption: 'The Antikythera Mechanism is the oldest known scientific computer, built in Greece at around 100 BCE.',
     tier: 1,
   },
   analytical_engine: {
@@ -227,7 +227,7 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
     thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg',
     source: 'Science Museum London / Wikimedia Commons',
     attribution: 'Science Museum London, CC BY-SA 2.0, via Wikimedia Commons',
-    caption: 'Calculation cycle of Charles Babbage’s mechanical computing engine.',
+    // No caption: the file's own description is unavailable (file was removed from Commons).
     tier: 1,
   },
   moon: {
@@ -236,7 +236,7 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
     thumbnailUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg',
     source: 'NASA Scientific Visualization Studio',
     attribution: 'NASA SVS, Public Domain',
-    caption: 'Lunar orbit progression and tidal libration cycle.',
+    caption: 'This 4K visualization shows the Moon’s phase and libration at hourly intervals throughout 2019, as viewed from the Northern Hemisphere.',
     tier: 2,
   },
 };
@@ -815,9 +815,11 @@ export async function resolveMediaForCard(
     return {
       mediaType: 'text_dominant',
       mediaTier: 4,
-      mediaSource: 'Archival Manuscript Record',
+      // The background wash is the topic's own Wikipedia lead image — attribute it
+      // to its actual source, never to an invented "archive".
+      mediaSource: 'Wikipedia',
       mediaUrl: fallbackImageUrl,
-      attribution: 'Public Domain Historical Record',
+      attribution: 'Via Wikipedia',
       caption: title,
     };
   }
@@ -858,22 +860,26 @@ export async function resolveMediaForCard(
   const smithsonianMedia = await searchSmithsonianMedia(title);
   if (smithsonianMedia) return smithsonianMedia;
 
-  // 7. Strict Fallback: No relevant video or Smithsonian artifact found -> Render authentic high-resolution Commons imagery!
+  // 7. Strict Fallback: No relevant video or Smithsonian artifact found -> Render authentic high-resolution imagery.
+  //    The license of a Wikipedia page's lead image is not verified here, so the
+  //    attribution says exactly what is known: the image came via Wikipedia.
   let imageUrl = fallbackImageUrl;
-  let attribution = 'Wikimedia Commons (CC BY-SA)';
+  let attribution = 'Via Wikipedia';
+  let mediaSource = 'Wikipedia';
 
   if (!imageUrl) {
     const commonsImg = await searchWikimediaImage(title);
     if (commonsImg) {
       imageUrl = commonsImg.url;
       attribution = commonsImg.attribution;
+      mediaSource = 'Wikimedia Commons Archive';
     }
   }
 
   return {
     mediaType: 'image',
     mediaTier: 4,
-    mediaSource: 'Wikimedia Commons Archive',
+    mediaSource,
     mediaUrl: imageUrl,
     attribution,
     caption: title,

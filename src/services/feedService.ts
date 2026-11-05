@@ -1,5 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
-import { stripCitations, sanitizeHeadlineHook } from '../utils/textCleaner';
+import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 
 export interface SmartScrollHookSection {
@@ -114,8 +114,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     videoThumbnailUrl: card.videoThumbnailUrl,
     youtubeVideoId: card.youtubeVideoId,
     aspectRatio: card.aspectRatio,
-    mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
-    mediaCaption: `Archival record for ${card.title}`,
+    mediaAttribution: card.leadAttribution || 'Via Wikipedia',
     sourceUrl: card.sourceUrl,
     citationsCount: card.citationsCount || 48,
     historicalRevisions: 1420,
@@ -199,9 +198,9 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     internalLinksDegree: 42,
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
-    featuredQuote: card.hookSection.rawText.slice(0, 120) + '...',
+    featuredQuote: verbatimExcerpt(card.hookSection.rawText, 120),
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
-    leadAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+    leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
     mediaType: card.mediaType,
     youtubeVideoId: card.youtubeVideoId,
