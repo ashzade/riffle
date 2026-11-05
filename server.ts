@@ -169,7 +169,20 @@ async function startServer() {
       res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
       res.setHeader('Access-Control-Allow-Origin', '*');
 
-      const arrayBuffer = await upstreamRes.arrayBuffer();
+      // fetchWithRetry's timeout only covers the headers; cap the body read
+      // too, since a CDN that sends headers then stalls (Wikimedia thumb
+      // servers under rate-limiting) would otherwise hang the browser's
+      // <img> request — and its loading placeholder — indefinitely.
+      let bodyTimer: ReturnType<typeof setTimeout> | undefined;
+      const arrayBuffer = await Promise.race([
+        upstreamRes.arrayBuffer().finally(() => clearTimeout(bodyTimer)),
+        new Promise<never>((_, reject) => {
+          bodyTimer = setTimeout(() => {
+            upstreamRes.body?.cancel().catch(() => {});
+            reject(new Error('Upstream body read timed out'));
+          }, 15000);
+        }),
+      ]);
       res.send(Buffer.from(arrayBuffer));
     } catch (err: any) {
       warnOnce(

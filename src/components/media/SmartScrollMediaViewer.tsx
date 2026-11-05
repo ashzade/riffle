@@ -20,6 +20,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   className = '',
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [videoFailed, setVideoFailed] = useState(() => {
     return Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId));
   });
@@ -87,7 +88,24 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setImageFailed(false);
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
-  }, [card.id, card.videoUrl, card.youtubeVideoId]);
+  }, [card.id, card.videoUrl, card.youtubeVideoId, card.mediaUrl, card.videoThumbnailUrl]);
+
+  // The <img> stays hidden (opacity-0) until `onLoad` fires, but the event can
+  // be lost: when the element is recreated with an already-cached src, browsers
+  // report `complete` without dispatching a new `load`, and a stalled request
+  // (slow CDN / hung proxy) fires neither `load` nor `error`. Sync from the
+  // element's real state, then force-reveal on a timeout so the "Loading
+  // Archive Record..." placeholder can never stick.
+  useEffect(() => {
+    if (!currentPosterSrc) return;
+    const el = imgRef.current;
+    if (el?.complete && el.naturalWidth > 0) {
+      setImageLoaded(true);
+      return;
+    }
+    const t = setTimeout(() => setImageLoaded(true), 10000);
+    return () => clearTimeout(t);
+  }, [currentPosterSrc]);
 
   // Handle YouTube postMessage error codes
   useEffect(() => {
@@ -234,6 +252,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             {!imageFailed && currentPosterSrc ? (
               <img
                 key={currentPosterSrc}
+                ref={imgRef}
                 src={currentPosterSrc}
                 alt={card.title}
                 loading="eager"
