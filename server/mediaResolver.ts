@@ -427,6 +427,82 @@ export async function searchNasaVideo(title: string): Promise<ResolvedMedia | nu
   }
 }
 
+// ---------------------------------------------------------------------------
+// YouTube API rate-limit protection.
+//
+// The media cascade fans out in parallel (Promise.all over seed topics and
+// discovery batches), and Data API v3 enforces a per-project request rate
+// (429 rateLimitExceeded) on top of the daily quota (403 quotaExceeded).
+// So we:
+//   1. serialize all YouTube calls through a queue (keeps QPS at ~1/s),
+//   2. back off + retry on 429,
+//   3. open a long cooldown when the daily quota is exhausted,
+//   4. memoize results per title so refreshes/restarts don't re-burn quota.
+// ---------------------------------------------------------------------------
+
+const YT_HIT_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // resolved videos: 12h
+const YT_MISS_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // null results: 2h
+const ytResultCache = new Map<string, { at: number; value: ResolvedMedia | null }>();
+
+let ytDailyQuotaBlockedUntil = 0;
+
+let ytQueueTail: Promise<unknown> = Promise.resolve();
+function enqueueYouTubeCall<T>(fn: () => Promise<T>): Promise<T> {
+  const run = ytQueueTail.then(fn);
+  ytQueueTail = run.catch(() => undefined);
+  return run;
+}
+
+function msUntilNextMidnightUtc(): number {
+  const now = new Date();
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime();
+}
+
+function isDailyQuotaExceeded(body: any): boolean {
+  return Array.isArray(body?.error?.errors) && body.error.errors.some((e: any) => e?.reason === 'quotaExceeded');
+}
+
+/** Fetches a YouTube API endpoint with 429 backoff/retry and quota detection. */
+async function fetchYouTubeJson(url: string, label: string): Promise<any | null> {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: controller.signal });
+    } catch (err: any) {
+      clearTimeout(timeout);
+      throw err;
+    }
+    clearTimeout(timeout);
+
+    if (res.status === 429) {
+      const backoffMs = 5000 * attempt;
+      console.warn(`[MediaResolver] YouTube ${label} rate-limited (429); retrying in ${backoffMs / 1000}s (${attempt}/3)`);
+      await new Promise((r) => setTimeout(r, backoffMs));
+      continue;
+    }
+
+    if (!res.ok) {
+      if (res.status === 403) {
+        try {
+          if (isDailyQuotaExceeded(await res.json())) {
+            ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
+            console.warn('[MediaResolver] YouTube daily quota exhausted; skipping YouTube until next UTC midnight.');
+            return null;
+          }
+        } catch { /* non-JSON 403 body */ }
+      }
+      console.warn(`[MediaResolver] YouTube ${label} API error (${res.status}): ${res.statusText}`);
+      return null;
+    }
+
+    return res.json();
+  }
+  console.warn(`[MediaResolver] YouTube ${label} still rate-limited after 3 attempts; skipping.`);
+  return null;
+}
+
 /**
  * Searches YouTube Data API v3 (Tier 3 Fallback) for Creative Commons short
  * explainers. Ranks ALL returned candidates on relevance + quality + YouTube's
@@ -441,6 +517,21 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
   const apiKey = process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY;
   if (!apiKey) return null;
 
+  // Memoize per title so pool refreshes / server restarts don't re-burn quota.
+  const cacheKey = `${title.replace(/Category:|List of/gi, '').trim()}\u0000${topicContext ? 'ctx' : 'plain'}`;
+  const cached = ytResultCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < (cached.value ? YT_HIT_CACHE_TTL_MS : YT_MISS_CACHE_TTL_MS)) {
+    return cached.value;
+  }
+  if (Date.now() < ytDailyQuotaBlockedUntil) return null;
+
+  const result = await searchYouTubeCreativeCommonsLive(title, topicContext, apiKey);
+  if (ytResultCache.size > 500) ytResultCache.clear();
+  ytResultCache.set(cacheKey, { at: Date.now(), value: result });
+  return result;
+}
+
+async function searchYouTubeCreativeCommonsLive(title: string, topicContext: string | undefined, apiKey: string): Promise<ResolvedMedia | null> {
   const cfg = getYouTubeConfig();
   const blocked = getBlockedYouTubeIds();
   const commercialPatterns = cfg.blockCommercial ? getCommercialPatterns() : [];
@@ -449,33 +540,16 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
     const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoLicense=creativeCommon&videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
+    const data = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));
+    if (!data) return null;
 
-    const res = await fetch(searchUrl, { signal: controller.signal });
-    if (!res.ok) {
-      clearTimeout(timeout);
-      console.warn(`[MediaResolver] YouTube API error (${res.status}): ${res.statusText}`);
-      return null;
-    }
-
-    const data = await res.json();
     const items = data.items || [];
     const videoIds = items.map((i: any) => i.id?.videoId).filter(Boolean);
-    if (videoIds.length === 0) {
-      clearTimeout(timeout);
-      return null;
-    }
+    if (videoIds.length === 0) return null;
 
-    // Duration + statistics (views/likes) + snippet for every candidate in one call.
     const detailsUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
-    const detailsRes = await fetch(detailsUrl, { signal: controller.signal });
-    clearTimeout(timeout);
-    if (!detailsRes.ok) {
-      console.warn(`[MediaResolver] YouTube details error (${detailsRes.status})`);
-      return null;
-    }
-    const detailsData = await detailsRes.json();
+    const detailsData = await enqueueYouTubeCall(() => fetchYouTubeJson(detailsUrl, 'details'));
+    if (!detailsData) return null;
     const detailsById = new Map<string, any>();
     for (const v of detailsData.items || []) detailsById.set(v.id, v);
 

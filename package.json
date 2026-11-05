@@ -12,6 +12,8 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@firebase/app": "0.16.5",
+    "@firebase/auth": "1.13.9",
     "@google/genai": "^2.4.0",
     "@huggingface/transformers": "^4.3.2",
     "@tailwindcss/vite": "^4.3.3",
@@ -20,7 +22,6 @@
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "express": "^4.21.2",
-    "firebase": "^13.2.0",
     "firebase-admin": "^14.5.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",
@@ -45,5 +46,20 @@
   },
   "optionalDependencies": {
     "@rolldown/binding-darwin-arm64": "^1.2.16"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.0"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "@firebase/util@1.15.3": true,
+    "@google/genai@2.32.0": true,
+    "fsevents@2.3.3": true,
+    "onnxruntime-node@1.30.0": true,
+    "protobufjs@7.6.6": true
   }
 }

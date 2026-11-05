@@ -177,12 +177,11 @@
     "id": "644b95f762cebc60f646108c7c4565747ac19b14f8265694ecc19e20e63dcb72",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
-    "mediaType": "video",
-    "mediaTier": 2,
-    "mediaSource": "NASA Scientific Visualization Studio",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Archival Manuscript Record",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "hookSection": {
       "title": "The Ancient World’s Preeminent Mathematician",
       "rawText": "Active in 4th-century Alexandria, Hypatia was renowned across the Mediterranean as a master astronomer and philosopher, teaching geometry, Diophantine arithmetic, and constructing precision navigational astrolabes."
@@ -250,7 +249,7 @@
         "mediaCaption": "Hypatia of Alexandria, albumen print by Julia Margaret Cameron."
       }
     ],
-    "leadAttribution": "NASA SVS, Public Domain",
+    "leadAttribution": "Public Domain Historical Record",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -261,9 +260,9 @@
     "title": "Ibn Battuta’s 73,000-Mile Odyssey",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
-    "mediaType": "image",
+    "mediaType": "text_dominant",
     "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
+    "mediaSource": "Archival Manuscript Record",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
     "hookSection": {
       "title": "The 30-Year Journey That Tripled Marco Polo",
@@ -336,7 +335,7 @@
         "mediaCaption": "Ming China — the final destination of the 30-year odyssey."
       }
     ],
-    "leadAttribution": "Wikimedia Commons (CC BY-SA)",
+    "leadAttribution": "Public Domain Historical Record",
     "focusTag": "MEDIEVAL EXPLORATION",
     "citationsCount": 69,
     "globalDailyReaders": 134000,

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { X, Search, Bookmark, Sparkles, TrendingUp, Compass, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { TopicDirectoryItem, UserSession, FeedCard } from '../types';
 import { auth, googleAuthProvider } from '../lib/firebase';
-import { signInWithPopup } from 'firebase/auth';
+import { signInWithPopup } from '@firebase/auth';
 import { getDeviceId } from '../services/telemetryService';
 
 interface SearchDrawerProps {
