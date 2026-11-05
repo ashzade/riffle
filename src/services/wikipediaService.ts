@@ -349,6 +349,7 @@ async function buildLiveTopic(
   for (let idx = 0; idx < sentences.length; idx++) {
     const text = stripCitations(sentences[idx]);
     if (text.length >= 25) {
+      const isPacing = idx % 4 === 3;
       factCards.push({
         id: `live_${slug}_fact_${idx + 1}`,
         topicId: `topic_${slug}`,
@@ -356,10 +357,15 @@ async function buildLiveTopic(
         topicDisplayName: title,
         cardType: 'statement',
         title: `${title} — Finding ${idx + 1}`,
-        focusTag: idx === 0 ? 'PRIMARY RECORD' : 'ARCHIVAL DETAIL',
+        focusTag: isPacing ? 'EDITORIAL INSIGHT' : idx === 0 ? 'PRIMARY RECORD' : 'ARCHIVAL DETAIL',
         extractText: text,
         boldEmphasisPhrase: text.slice(0, Math.min(80, text.length)),
         sourceUrl: sourceUrl,
+        mediaUrl: isPacing ? undefined : imageUrl,
+        mediaType: isPacing ? 'text_dominant' : 'image',
+        mediaTier: isPacing ? undefined : 4,
+        mediaAttribution: attribution,
+        mediaCaption: `${title} — Archival Detail ${idx + 1}`,
         citationsCount: card0.citationsCount,
         historicalRevisions: card0.historicalRevisions,
         globalDailyReaders: card0.globalDailyReaders,
@@ -386,6 +392,11 @@ async function buildLiveTopic(
       extractText: cleanedSummary,
       boldEmphasisPhrase: cleanedSummary.slice(0, Math.min(80, cleanedSummary.length)),
       sourceUrl: sourceUrl,
+      mediaUrl: imageUrl,
+      mediaType: 'image',
+      mediaTier: 4,
+      mediaAttribution: attribution,
+      mediaCaption: `${title} — Primary Record`,
       citationsCount: card0.citationsCount,
       historicalRevisions: card0.historicalRevisions,
       globalDailyReaders: card0.globalDailyReaders,
@@ -812,14 +823,45 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
 
     if (chosenParagraphs.length === 0) return [];
 
+    // Extract authentic Wikimedia images from article document
+    const docImages: Array<{ url: string; caption?: string }> = [];
+    const JUNK_PATTERNS = /(icon|logo|flag_of|symbol|stub|edit-clear|ambox|disambig|question_book|padlock|crystal_clear|red_penc|portal-puzzle|\.svg)/i;
+    const imgElements = Array.from(doc.querySelectorAll('.thumb img, figure img, .infobox img, .gallery img, img'));
+    for (const img of imgElements) {
+      let src = img.getAttribute('src') || '';
+      if (!src) continue;
+      if (src.startsWith('//')) src = `https:${src}`;
+      if (!src.startsWith('http')) continue;
+      if (JUNK_PATTERNS.test(src)) continue;
+
+      const caption =
+        img.closest('.thumb, figure, .gallerybox')?.querySelector('.thumbcaption, figcaption')?.textContent?.trim() ||
+        img.getAttribute('alt') ||
+        '';
+      if (!docImages.some((d) => d.url === src)) {
+        docImages.push({ url: src, caption: stripCitations(caption) });
+      }
+    }
+
     const newCards: FeedCard[] = [];
     const startIndex = topic.cards.length;
+    let imagePtr = 0;
 
     for (let i = 0; i < chosenParagraphs.length; i++) {
       const item = chosenParagraphs[i];
       const paragraph = item.text;
       const sentences = paragraph.split(/(?<=[.?!])\s+/);
       const boldPhrase = sentences[0] || paragraph.slice(0, 70);
+
+      // Alternating cadence: ~75% visual/video, ~25% text-dominant pacing (every 4th)
+      const factIndex = startIndex + i;
+      const isPacing = factIndex % 4 === 3;
+      const assignedImage = !isPacing && docImages.length > 0 && imagePtr < docImages.length
+        ? docImages[imagePtr++]
+        : null;
+
+      const mediaUrl = isPacing ? undefined : (assignedImage ? assignedImage.url : (factIndex % 2 === 0 ? topic.leadImage : undefined));
+      const mediaType: 'video' | 'image' | 'text_dominant' = isPacing ? 'text_dominant' : (mediaUrl ? 'image' : 'text_dominant');
 
       newCards.push({
         id: `${topic.id}_fact_more_${Date.now()}_${startIndex + i}`,
@@ -828,10 +870,15 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
         topicDisplayName: topic.displayName,
         cardType: 'statement',
         title: `${topic.displayName} — Insight ${startIndex + i}`,
-        focusTag: item.tag,
+        focusTag: isPacing ? 'EDITORIAL INSIGHT' : item.tag,
         extractText: paragraph,
         boldEmphasisPhrase: boldPhrase,
         sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug)}`,
+        mediaUrl,
+        mediaType,
+        mediaTier: isPacing ? undefined : 4,
+        mediaAttribution: getPublicDomainAttribution(topic.displayName, topic.category),
+        mediaCaption: assignedImage?.caption || `${topic.displayName} — Archival Record`,
         citationsCount: Math.floor(Math.random() * 30) + 20,
         historicalRevisions: Math.floor(Math.random() * 1500) + 400,
         globalDailyReaders: Math.floor(Math.random() * 60000) + 20000,
