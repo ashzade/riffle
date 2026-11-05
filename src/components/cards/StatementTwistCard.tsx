@@ -193,9 +193,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
 
         {/* Mixed Media Viewer (video with player controls, or high-res image) —
-            omitted for text-only fact cards */}
+            omitted for text-only fact cards. Height-capped 16:9 window
+            (docs/mixed-media.md §3.5): on short phone viewports a full-width
+            viewer would push the fit-text binary search to its 22px floor; the
+            cap keeps the text legible while the media stays a rich companion. */}
         {!isTextOnly && (
-          <div className="shrink-0 mb-4 z-10">
+          <div className="shrink-0 mb-4 z-10 mx-auto" style={{ maxWidth: 'min(100%, calc(42dvh * 16 / 9))' }}>
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}

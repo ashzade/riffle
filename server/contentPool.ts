@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { SmartScrollCard, SmartScrollFact } from './types.js';
 import { resolveMediaForCard } from './mediaResolver.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
+import { applyMediaCadence } from '../src/utils/mediaCadence.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,6 +13,114 @@ const DATA_DIR = path.resolve(__dirname, '../data');
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
 const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+
+/**
+ * A distinct archival image harvested from a Wikipedia article's gallery
+ * (docs/mixed-media.md §3.1), paired with a fact card.
+ */
+export interface GalleryImage {
+  url: string;
+  attribution: string;
+  caption: string;
+}
+
+// MediaWiki interface artifacts that must never be displayed as fact media.
+const GALLERY_FILENAME_BLOCKLIST =
+  /(ambox|disambig|edit-|crystal_clear|icon|logo|flag|map of|commons-logo|wikipedia)/i;
+
+const PERMISSIVE_IMAGE_LICENSE = /public domain|cc0|cc by/i;
+
+/**
+ * Harvests the page's image gallery via the MediaWiki Action API
+ * (`prop=images` + `prop=imageinfo&iiprop=url|mime|extmetadata`), filtering
+ * out UI icons, logos, flags, and non-permissively-licensed files. Returns up
+ * to `limit` distinct images, excluding the page's lead image (which belongs
+ * to the topic's hook card).
+ */
+export async function fetchPageGallery(
+  pageTitle: string,
+  excludeUrl?: string,
+  limit = 10
+): Promise<GalleryImage[]> {
+  try {
+    const imagesUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(pageTitle)}` +
+      `&prop=images&imlimit=${limit * 3}&format=json&formatversion=2`;
+    const res = await fetch(imagesUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    if (!res.ok) return [];
+    const data = await res.json();
+
+    const titles: string[] = (data?.query?.pages?.[0]?.images || [])
+      .map((im: { title: string }) => im.title)
+      .filter((t: string) => /^File:/i.test(t) && !GALLERY_FILENAME_BLOCKLIST.test(t))
+      .slice(0, limit * 3);
+
+    if (titles.length === 0) return [];
+
+    const infoUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles.join('|'))}` +
+      `&prop=imageinfo&iiurlwidth=960&iiprop=url|mime|extmetadata&format=json&formatversion=2`;
+    const infoRes = await fetch(infoUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    if (!infoRes.ok) return [];
+    const infoData = await infoRes.json();
+
+    const stripTags = (html: string) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+
+    const results: GalleryImage[] = [];
+    for (const p of infoData?.query?.pages || []) {
+      const ii = p.imageinfo?.[0];
+      if (!ii) continue;
+      if (ii.mime && !ii.mime.startsWith('image/')) continue;
+
+      const license = ii.extmetadata?.LicenseShortName?.value || '';
+      // Keep only public-domain / Creative Commons imagery (no fair use).
+      if (license && !PERMISSIVE_IMAGE_LICENSE.test(license)) continue;
+
+      const url: string | undefined = ii.thumburl || ii.url;
+      if (!url || url === excludeUrl) continue;
+
+      const artist = stripTags(ii.extmetadata?.Artist?.value || '');
+      const desc = stripTags(ii.extmetadata?.ImageDescription?.value || '');
+
+      results.push({
+        url,
+        attribution: artist
+          ? `${artist} · ${license || 'Public Domain'} · via Wikimedia Commons`
+          : `Wikimedia Commons / ${license || 'Public Domain'}`,
+        caption: (desc.slice(0, 140) || p.title.replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '')) || undefined,
+      });
+
+      if (results.length >= limit) break;
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Pairs each fact with a distinct gallery image (docs/mixed-media.md §3.1).
+ * Facts beyond the available gallery become text-dominant pacing cards, and
+ * the ~75/25 media cadence is applied positionally across the list.
+ */
+export function assignFactMedia(facts: SmartScrollFact[], gallery: GalleryImage[]): SmartScrollFact[] {
+  const assigned = facts.map((fact, i) => {
+    const img = i < gallery.length ? gallery[i] : undefined;
+    if (!img) {
+      return { ...fact, mediaType: 'text_dominant' as const };
+    }
+    return {
+      ...fact,
+      mediaUrl: img.url,
+      mediaType: 'image' as const,
+      mediaTier: 4 as const,
+      mediaSource: 'Wikimedia Commons',
+      mediaAttribution: img.attribution,
+      mediaCaption: img.caption,
+    };
+  });
+  return applyMediaCadence(assigned);
+}
 
 export const NARRATIVE_GROUPS = [
   'HISTORICAL_MYSTERY',
@@ -253,6 +362,14 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
         title: fc.title || `Fact #${idx + 1}`,
         text: sanitizeText(fc.extractText),
         focusTag: fc.focusTag || 'HISTORICAL DETAIL',
+        // Seed topics carry hand-curated per-fact media (docs/mixed-media.md §3.2),
+        // including the text_dominant pacing cards; pass it through untouched.
+        mediaUrl: fc.mediaUrl,
+        mediaType: fc.mediaType,
+        mediaTier: fc.mediaTier,
+        mediaSource: fc.mediaSource,
+        mediaAttribution: fc.mediaAttribution,
+        mediaCaption: fc.mediaCaption,
       }));
 
       // 15% rhythm breaker, same as the discovery pipeline — never a fixed topic.
@@ -445,6 +562,12 @@ async function fetchWikipediaCard(
       }
     }
 
+    // Per-fact mixed media (docs/mixed-media.md §3.1): pair each fact with a
+    // distinct archival image from the article's gallery. Image-only by design —
+    // the full video/YouTube/NASA cascade stays reserved for the hook card.
+    const gallery = await fetchPageGallery(pageTitle, imageUrl);
+    const factsWithMedia = assignFactMedia(facts, gallery);
+
     const cardId = generateCardId(pageTitle, chosenSectionIndex);
 
     // Dynamic topic-specific media resolution
@@ -479,7 +602,7 @@ async function fetchWikipediaCard(
         narrativeGroup,
         parentCategory,
       },
-      facts,
+      facts: factsWithMedia,
       leadAttribution: resolvedMedia.attribution || getAttributionForTopic(pageTitle, narrativeGroup),
       focusTag: narrativeGroup.replace('_', ' '),
       citationsCount: Math.floor(Math.random() * 45) + 15,
@@ -492,7 +615,6 @@ async function fetchWikipediaCard(
 }
 
 function isValidCard(c: SmartScrollCard): boolean {
-  if (!c || !c.hookSection?.rawText) return false;
   const raw = c.hookSection.rawText.toLowerCase();
   const title = (c.hookSection.title || '').toLowerCase();
   if (/references|see also|external links|sources|notes/i.test(title)) return false;
@@ -521,6 +643,7 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
 
   const hookText = sanitizeText(c.hookSection.rawText);
   const seenFactFingerprints = new Set<string>();
+  const seenFactMedia = new Set<string>();
 
   return {
     ...c,
@@ -534,11 +657,20 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
       rawText: hookText,
     },
     facts: (c.facts || [])
-      .map((f) => ({
-        ...f,
-        title: sanitizeText(f.title),
-        text: sanitizeText(f.text),
-      }))
+      .map((f) => {
+        // Per-fact media passes through, but no two facts may ship the same URL
+        // (that would re-create the duplicate-media defect); a duplicated fact
+        // degrades to a text-dominant pacing card.
+        const mediaUrl = f.mediaUrl && !seenFactMedia.has(f.mediaUrl) ? f.mediaUrl : undefined;
+        if (mediaUrl) seenFactMedia.add(mediaUrl);
+        return {
+          ...f,
+          title: sanitizeText(f.title),
+          text: sanitizeText(f.text),
+          mediaUrl,
+          mediaType: mediaUrl ? (f.mediaType ?? 'image') : f.mediaType === 'video' ? 'video' : 'text_dominant',
+        };
+      })
       .filter((f) => f.text.length > 25 && !/cite error|is a stub|missing information/i.test(f.text))
       .filter((f) => {
         if (hasOverviewOverlap(f.text, hookText)) return false;

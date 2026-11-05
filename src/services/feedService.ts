@@ -1,5 +1,6 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { stripCitations, sanitizeHeadlineHook } from '../utils/textCleaner';
+import { applyMediaCadence } from '../utils/mediaCadence';
 
 export interface SmartScrollHookSection {
   title: string;
@@ -11,6 +12,17 @@ export interface SmartScrollFact {
   title: string;
   text: string;
   focusTag?: string;
+  // Per-fact mixed media (docs/mixed-media.md §3.1) — mirrors server/types.ts
+  mediaUrl?: string;
+  mediaType?: 'video' | 'image' | 'text_dominant';
+  mediaTier?: 1 | 2 | 3 | 4;
+  mediaSource?: string;
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
+  youtubeVideoId?: string;
+  aspectRatio?: string;
+  mediaAttribution?: string;
+  mediaCaption?: string;
 }
 
 export interface SmartScrollCardMetadata {
@@ -116,11 +128,16 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     internalLinksDegree: 42,
   };
 
-  // Facts cards for horizontal swiping (Cards 1..N) with citations stripped
+  // Facts cards for horizontal swiping (Cards 1..N) with citations stripped.
+  // Mixed media (docs/mixed-media.md §3.1/§3.2): each fact card uses its OWN
+  // media payload. It never inherits the topic card's image — that inheritance
+  // is what forced every fact card into duplicate-suppression (text-only).
+  // Facts without their own media become text-dominant pacing cards.
   const seenFactFingerprints = new Set<string>();
   const factCards: FeedCard[] = (card.facts || [])
     .map((fact, idx) => {
       const cleanFactText = stripCitations(fact.text);
+      const hasFactMedia = Boolean(fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId);
       return {
         id: fact.id || `${card.id}_fact_${idx + 1}`,
         topicId: `topic_${card.id}`,
@@ -132,8 +149,16 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
         extractText: cleanFactText,
         boldEmphasisPhrase: cleanFactText.slice(0, 80),
         sourceUrl: card.sourceUrl,
-        mediaUrl: card.imageUrl,
-        mediaAttribution: card.leadAttribution || 'Wikimedia Commons / Public Domain',
+        mediaUrl: fact.mediaUrl || fact.videoThumbnailUrl,
+        mediaType: fact.mediaType || (hasFactMedia ? 'image' : 'text_dominant'),
+        mediaTier: fact.mediaTier,
+        mediaSource: fact.mediaSource,
+        videoUrl: fact.videoUrl,
+        videoThumbnailUrl: fact.videoThumbnailUrl,
+        youtubeVideoId: fact.youtubeVideoId,
+        aspectRatio: fact.aspectRatio,
+        mediaAttribution: fact.mediaAttribution,
+        mediaCaption: fact.mediaCaption,
         citationsCount: hookCard.citationsCount,
         historicalRevisions: hookCard.historicalRevisions,
         globalDailyReaders: hookCard.globalDailyReaders,
@@ -155,6 +180,13 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
       return true;
     });
 
+  // Legacy pool entries (harvested before per-fact media existed) carry no
+  // media at all; apply the ~75/25 pacing cadence so the row still shows the
+  // editorial rhythm. Modern cards already carry curated per-fact media.
+  const pacedFactCards = factCards.some((f) => f.mediaType)
+    ? factCards
+    : applyMediaCadence(factCards);
+
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
   return {
@@ -174,7 +206,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     mediaType: card.mediaType,
     youtubeVideoId: card.youtubeVideoId,
     wikipediaSlug: card.title,
-    cards: [hookCard, ...factCards],
+    cards: [hookCard, ...pacedFactCards],
   };
 }
 

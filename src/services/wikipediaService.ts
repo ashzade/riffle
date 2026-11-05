@@ -1,8 +1,115 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { stripCitations } from '../utils/textCleaner';
+import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS, SEMANTIC_TARGET_CLASSES } from './curationSources';
 import type { SemanticTargetClass } from './curationSources';
+
+/**
+ * A distinct archival image harvested from a Wikipedia article's gallery
+ * (docs/mixed-media.md §3.1), paired with a fact card.
+ */
+interface GalleryImage {
+  url: string;
+  attribution: string;
+  caption?: string;
+}
+
+// MediaWiki interface artifacts that must never be displayed as fact media.
+const GALLERY_FILENAME_BLOCKLIST =
+  /(ambox|disambig|edit-|crystal_clear|icon|logo|flag|map of|commons-logo|wikipedia)/i;
+
+const PERMISSIVE_IMAGE_LICENSE = /public domain|cc0|cc by/i;
+
+/**
+ * Harvests a page's image gallery via the MediaWiki Action API (routed through
+ * the /api/wikimedia middleware), filtering out UI icons, logos, flags, and
+ * non-permissively-licensed files. Returns [] on any failure so callers keep
+ * the text-dominant behavior.
+ */
+async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): Promise<GalleryImage[]> {
+  try {
+    const imagesUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}` +
+      `&prop=images&imlimit=${limit * 3}&format=json&formatversion=2&origin=*`;
+    const res = await wikimediaFetch(imagesUrl);
+    if (!res.ok) return [];
+    const data = await res.json();
+
+    const titles: string[] = (data?.query?.pages?.[0]?.images || [])
+      .map((im: { title: string }) => im.title)
+      .filter((t: string) => /^File:/i.test(t) && !GALLERY_FILENAME_BLOCKLIST.test(t))
+      .slice(0, limit * 3);
+
+    if (titles.length === 0) return [];
+
+    const infoUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles.join('|'))}` +
+      `&prop=imageinfo&iiurlwidth=960&iiprop=url|mime|extmetadata&format=json&formatversion=2&origin=*`;
+    const infoRes = await wikimediaFetch(infoUrl);
+    if (!infoRes.ok) return [];
+    const infoData = await infoRes.json();
+
+    const stripTags = (html: string) => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+
+    const results: GalleryImage[] = [];
+    for (const p of infoData?.query?.pages || []) {
+      const ii = p.imageinfo?.[0];
+      if (!ii) continue;
+      if (ii.mime && !ii.mime.startsWith('image/')) continue;
+
+      const license: string = ii.extmetadata?.LicenseShortName?.value || '';
+      if (license && !PERMISSIVE_IMAGE_LICENSE.test(license)) continue;
+
+      const url: string | undefined = ii.thumburl || ii.url;
+      if (!url || url === excludeUrl) continue;
+
+      const artist = stripTags(ii.extmetadata?.Artist?.value || '');
+      const desc = stripTags(ii.extmetadata?.ImageDescription?.value || '');
+
+      results.push({
+        url,
+        attribution: artist
+          ? `${artist} · ${license || 'Public Domain'} · via Wikimedia Commons`
+          : `Wikimedia Commons / ${license || 'Public Domain'}`,
+        caption: desc.slice(0, 140) || undefined,
+      });
+
+      if (results.length >= limit) break;
+    }
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Pairs fact cards with distinct gallery images (docs/mixed-media.md §3.1),
+ * skipping URLs already used by the topic's existing cards so no two cards in
+ * the row share media. Facts beyond the available gallery become text-dominant
+ * pacing cards, and the ~75/25 media cadence is applied positionally.
+ */
+function assignFactMedia(factCards: FeedCard[], gallery: GalleryImage[], usedUrls: Set<string>): FeedCard[] {
+  let gi = 0;
+  const assigned = factCards.map((fc) => {
+    while (gi < gallery.length && usedUrls.has(gallery[gi].url)) gi++;
+    const img = gi < gallery.length ? gallery[gi++] : undefined;
+    if (!img) {
+      return { ...fc, mediaType: fc.mediaType || 'text_dominant' };
+    }
+    usedUrls.add(img.url);
+    return {
+      ...fc,
+      mediaUrl: img.url,
+      mediaType: 'image' as const,
+      mediaTier: 4 as const,
+      mediaSource: 'Wikimedia Commons',
+      mediaAttribution: img.attribution,
+      mediaCaption: img.caption,
+    };
+  });
+  return applyMediaCadence(assigned);
+}
 
 // Public domain collections metadata attribution helper
 function getPublicDomainAttribution(title: string, category: string): string {
@@ -291,6 +398,14 @@ async function buildLiveTopic(
     });
   }
 
+  // Mixed media (docs/mixed-media.md §3.1): pair each fact with a distinct
+  // archival image from the article's gallery, then apply the ~75/25 pacing
+  // cadence. Facts without a gallery image become text-dominant pacing cards —
+  // they never inherit card 0's image (that inheritance was the text-only bug).
+  const gallery = await fetchPageImages(title, imageUrl);
+  const usedUrls = new Set<string>([imageUrl, ...factCards.map((f) => f.mediaUrl)].filter((u): u is string => Boolean(u)));
+  const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
+
   return {
     id: `topic_${slug}`,
     slug,
@@ -305,7 +420,7 @@ async function buildLiveTopic(
     leadImage: imageUrl || '',
     leadAttribution: attribution,
     wikipediaSlug: title,
-    cards: [card0, ...factCards],
+    cards: [card0, ...factCardsWithMedia],
   };
 }
 
@@ -508,6 +623,16 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         });
       }
 
+      // Mixed media (docs/mixed-media.md §3.1): distinct gallery image per fact
+      // + pacing cadence; never inherits card 0's image.
+      const gallery = await fetchPageImages(data.title, card0.mediaUrl);
+      const usedUrls = new Set<string>(
+        [card0.mediaUrl, card0.videoThumbnailUrl, ...factCards.map((f) => f.mediaUrl)].filter(
+          (u): u is string => Boolean(u)
+        )
+      );
+      const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
+
       discovered.push({
         id: `topic_random_${slug}`,
         slug,
@@ -522,7 +647,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         leadImage: card0.mediaUrl || '',
         leadAttribution: attribution,
         wikipediaSlug: data.title,
-        cards: [card0, ...factCards],
+        cards: [card0, ...factCardsWithMedia],
       });
     } catch {
       // Continue next random trial
@@ -719,7 +844,14 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       });
     }
 
-    return newCards;
+    // Mixed media (docs/mixed-media.md §3.1): attach a unique media payload to
+    // each appended fact, skipping images already shown by this topic's cards,
+    // so the extended row keeps the mixed-media rhythm.
+    const usedUrls = new Set<string>(
+      topic.cards.flatMap((c) => [c.mediaUrl, c.videoThumbnailUrl]).filter((u): u is string => Boolean(u))
+    );
+    const gallery = await fetchPageImages(topic.wikipediaSlug);
+    return assignFactMedia(newCards, gallery, usedUrls);
   } catch (err) {
     console.warn('Could not fetch extra facts from Wikipedia:', err);
     return [];

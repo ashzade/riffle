@@ -154,11 +154,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
           const isSaved = savedCardIds.has(card.id);
           const isNarrativeHook = idx === 0;
 
-          // Fact cards must not repeat media from the topic card or prior facts
-          const cardMediaKey = getMediaKey(card);
+          // Mixed-media dedupe (docs/mixed-media.md §3.4): each fact card now
+          // carries its OWN distinct media, so only the immediately preceding
+          // card is compared. (The old check compared against ALL earlier cards,
+          // which flagged every fact card as a duplicate of card 0 and forced
+          // the row into text-only mode.)
+          const prevCard = idx > 0 ? cards[idx - 1] : null;
+          const prevMediaKey = prevCard ? getMediaKey(prevCard) : null;
           const suppressMedia =
-            Boolean(cardMediaKey) &&
-            cards.slice(0, idx).some((c) => getMediaKey(c) === cardMediaKey);
+            Boolean(prevMediaKey) &&
+            getMediaKey(card) === prevMediaKey &&
+            (prevCard?.cardType === 'narrative' || prevCard?.cardType === 'statement');
 
           return (
             <div

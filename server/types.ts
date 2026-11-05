@@ -8,6 +8,18 @@ export interface SmartScrollFact {
   title: string;
   text: string;
   focusTag?: string;
+  // Per-fact mixed media (docs/mixed-media.md §3.1): each fact carries its own
+  // distinct archival image/video so fact cards are never text-only by default.
+  mediaUrl?: string;
+  mediaType?: SmartScrollMediaType;
+  mediaTier?: SmartScrollMediaTier;
+  mediaSource?: string;
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
+  youtubeVideoId?: string;
+  aspectRatio?: string;
+  mediaAttribution?: string;
+  mediaCaption?: string;
 }
 
 export interface SmartScrollCardMetadata {
