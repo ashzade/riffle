@@ -12,18 +12,8 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // Keep HMR on, but ignore backend-generated data files so JSON writes do not
-      // retrigger full-page reloads during feed/metrics persistence.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      watch: process.env.DISABLE_HMR === 'true'
-        ? null
-        : {
-            ignored: [
-              '**/data/metrics.json',
-              '**/data/contentPool.json',
-              '**/data/*.tmp.*',
-            ],
-          },
+      hmr: false,
+      watch: null,
     },
   };
 });
