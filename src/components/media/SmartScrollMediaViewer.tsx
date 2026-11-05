@@ -6,7 +6,6 @@ import { getProxiedImageUrl } from '../../utils/imageProxy';
 export interface SmartScrollMediaViewerProps {
   card: FeedCard;
   isActive?: boolean;
-  onOpenDeepDive?: (card: FeedCard) => void;
   className?: string;
 }
 
@@ -16,7 +15,6 @@ const brokenYouTubeEmbeds = new Set<string>();
 export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   card,
   isActive = true,
-  onOpenDeepDive,
   className = '',
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -240,8 +238,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         {/* 3. AUTHENTIC HIGH-RES IMAGE (Tier 4 or Video Fallback) */}
         {(!isVideoMode || videoFailed) && (
           <div
-            onClick={() => onOpenDeepDive?.(card)}
-            className="relative w-full h-full bg-neutral-100 cursor-pointer"
+            className="relative w-full h-full bg-neutral-100"
           >
             {!imageLoaded && !imageFailed && currentPosterSrc && (
               <div className="absolute inset-0 bg-neutral-200/60 animate-pulse flex items-center justify-center">

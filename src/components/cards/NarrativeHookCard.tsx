@@ -10,7 +10,6 @@ interface NarrativeHookCardProps {
   isSaved: boolean;
   isActive?: boolean;
   onSaveToggle: (cardId: string) => void;
-  onOpenDeepDive: (card: FeedCard) => void;
   onScrollNextTopic: () => void;
   onSwipeNextFact?: () => void;
   onOpenWiki?: (card: FeedCard) => void;
@@ -23,7 +22,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   isSaved,
   isActive = true,
   onSaveToggle,
-  onOpenDeepDive,
   onScrollNextTopic,
   onSwipeNextFact,
   onOpenMenu,
@@ -173,8 +171,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <div className="flex-1 flex flex-col justify-center my-auto py-4 min-h-0">
             <Quote className="w-10 h-10 text-neutral-300 mb-2 stroke-1 shrink-0" />
             <h1
-              onClick={() => onOpenDeepDive(card)}
-              className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.12] mb-6 cursor-pointer hover:opacity-90 transition-opacity"
+              className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.12] mb-6"
             >
               {displayHeadline}
             </h1>
@@ -198,8 +195,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           /* 2. VISUAL CARDS: Headline + Mixed Media (Video / YouTube CC / High-Res Image) + Snippet */
           <>
             <h1
-              onClick={() => onOpenDeepDive(card)}
-              className="text-3xl md:text-5xl font-medium tracking-tighter text-neutral-950 font-display leading-[1.08] mb-4 text-balance cursor-pointer hover:opacity-90 transition-opacity"
+              className="text-3xl md:text-5xl font-medium tracking-tighter text-neutral-950 font-display leading-[1.08] mb-4 text-balance"
             >
               {displayHeadline}
             </h1>
@@ -209,7 +205,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               <SmartScrollMediaViewer
                 card={card}
                 isActive={isActive}
-                onOpenDeepDive={onOpenDeepDive}
               />
             </div>
 

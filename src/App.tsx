@@ -13,7 +13,6 @@ import {
 import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
 import { SearchDrawer } from './components/SearchDrawer';
-import { ArticleModal } from './components/ArticleModal';
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
@@ -23,7 +22,6 @@ export default function App() {
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
   const [isSearching, setIsSearching] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [selectedDeepDiveCard, setSelectedDeepDiveCard] = useState<FeedCard | null>(null);
 
   const isFetchingMoreRef = useRef(false);
 
@@ -131,12 +129,6 @@ export default function App() {
     });
   }, []);
 
-  const handleOpenDeepDive = useCallback((card: FeedCard) => {
-    telemetryQueue.recordDeepDive(card.id);
-    setSelectedDeepDiveCard(card);
-  }, []);
-
-
   // Vertical progressive loader: calls backend /api/feed passing seenIds to receive
   // deduplicated recommendation items matching the 5-slot matrix & category multiplexing
   const handleLoadMoreTopics = useCallback(async () => {
@@ -239,6 +231,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  // Selecting a saved card navigates to the topic that contains it
+  const handleSelectSavedCard = useCallback((card: FeedCard) => {
+    const topic = topics.find((t) => t.cards.some((c) => c.id === card.id));
+    if (topic) handleSelectTopic(topic);
+  }, [topics, handleSelectTopic]);
+
   // Search query handler
   const handleSearchQuery = useCallback(async (query: string) => {
     setIsSearching(true);
@@ -254,18 +252,6 @@ export default function App() {
     }
   }, [markTopicsSeen]);
 
-  // Branch off from deep dive modal
-  const handleBranchOff = useCallback(async (slug: string) => {
-    setIsSearching(true);
-    const results = await searchWikipediaTopics(slug);
-    setIsSearching(false);
-    if (results.length > 0) {
-      const newTopic = results[0];
-      markTopicsSeen([newTopic]);
-      setTopics((prev) => [newTopic, ...prev.filter((p) => p.slug !== newTopic.slug)]);
-    }
-  }, [markTopicsSeen]);
-
   return (
     <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
       {/* Centered Feed Column with Desktop Breathing Room */}
@@ -274,7 +260,6 @@ export default function App() {
           topics={topics}
           savedCardIds={savedCardIds}
           onSaveToggle={handleSaveToggle}
-          onOpenDeepDive={handleOpenDeepDive}
           onOpenMenu={() => setIsDrawerOpen(true)}
           onOpenSearch={() => setIsDrawerOpen(true)}
           onLoadMoreTopics={handleLoadMoreTopics}
@@ -291,19 +276,9 @@ export default function App() {
         userSession={userSession}
         savedCards={savedCardObjects}
         onSelectTopic={handleSelectTopic}
-        onSelectSavedCard={handleOpenDeepDive}
+        onSelectSavedCard={handleSelectSavedCard}
         onSearchQuery={handleSearchQuery}
         isSearching={isSearching}
-      />
-
-      {/* Deep-Dive Full Encyclopedic Article Modal */}
-      <ArticleModal
-        card={selectedDeepDiveCard}
-        isOpen={Boolean(selectedDeepDiveCard)}
-        onClose={() => setSelectedDeepDiveCard(null)}
-        isSaved={selectedDeepDiveCard ? savedCardIds.has(selectedDeepDiveCard.id) : false}
-        onSaveToggle={handleSaveToggle}
-        onBranchOff={handleBranchOff}
       />
     </main>
   );

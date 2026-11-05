@@ -6,7 +6,6 @@ interface FeedContainerProps {
   topics: TopicDirectoryItem[];
   savedCardIds: Set<string>;
   onSaveToggle: (cardId: string) => void;
-  onOpenDeepDive: (card: FeedCard) => void;
   onOpenMenu: () => void;
   onOpenSearch: () => void;
   onLoadMoreTopics: () => void;
@@ -18,7 +17,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   topics,
   savedCardIds,
   onSaveToggle,
-  onOpenDeepDive,
   onOpenMenu,
   onOpenSearch,
   onLoadMoreTopics,
@@ -128,7 +126,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             isActiveTopic={idx === activeTopicIndex}
             savedCardIds={savedCardIds}
             onSaveToggle={onSaveToggle}
-            onOpenDeepDive={onOpenDeepDive}
             onScrollNextTopic={() => scrollToTopic(idx + 1)}
             onOpenMenu={onOpenMenu}
             onOpenSearch={onOpenSearch}

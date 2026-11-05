@@ -265,22 +265,22 @@
     "createdAt": "2026-11-05T01:13:41.384Z"
   },
   "7ccb37efce4ff6f038bbcffc5231de7eb57a687892515b9072d2f60899cb1dcf": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T01:13:41.384Z"
   },
   "9304e1f8eccb70dfee38d571579bfea146fa2134d0e37bccf0ee6ba09103afe8": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T01:13:41.384Z"
   },
   "c5289b97ec3cc854737b512619bfcf0407c49d3827a3be9bcdcc23072d80dc78": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T01:20:02.246Z"
   },
   "d7a1300d89713da44806face5e9aa1865c3a80d4641ae8d24db73de257940662": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-05T01:20:02.246Z"
   },
@@ -473,5 +473,35 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-05T13:05:26.260Z"
+  },
+  "topic_3211a7d92b32fbebec594980e6eb5e2dbbb9d5a0d2e72f881646f6c2d04c4105_fact_more_1793883920724_5": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T13:05:41.270Z"
+  },
+  "topic_3211a7d92b32fbebec594980e6eb5e2dbbb9d5a0d2e72f881646f6c2d04c4105_fact_more_1793883920724_6": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T13:05:41.271Z"
+  },
+  "topic_3211a7d92b32fbebec594980e6eb5e2dbbb9d5a0d2e72f881646f6c2d04c4105_fact_more_1793883920724_7": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T13:05:41.271Z"
+  },
+  "be3861c165e3b1a2875b68d37c4bc3f5fd750dd52e47253a9b65b44b549f86ce": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T13:12:33.308Z"
+  },
+  "bbdd285d35b340291da2349f313d955978d6fd8992376357e7ce291cdfa5b4e4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T13:12:33.309Z"
+  },
+  "316b1bba61a600c8d63af82ab472d5609ea3e3b11432695a14969b60973f4dd2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T13:12:33.309Z"
   }
 }

@@ -11,7 +11,6 @@ interface TopicRowProps {
   isActiveTopic: boolean;
   savedCardIds: Set<string>;
   onSaveToggle: (cardId: string) => void;
-  onOpenDeepDive: (card: FeedCard) => void;
   onScrollNextTopic: () => void;
   onOpenMenu: () => void;
   onOpenSearch: () => void;
@@ -23,7 +22,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   isActiveTopic,
   savedCardIds,
   onSaveToggle,
-  onOpenDeepDive,
   onScrollNextTopic,
   onOpenMenu,
   onOpenSearch,
@@ -177,7 +175,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isSaved={isSaved}
                   isActive={isActiveTopic && activeFactIndex === 0}
                   onSaveToggle={onSaveToggle}
-                  onOpenDeepDive={onOpenDeepDive}
                   onScrollNextTopic={onScrollNextTopic}
                   onSwipeNextFact={handleSwipeToNextFact}
                   onOpenWiki={handleOpenWiki}
@@ -204,7 +201,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   } : undefined}
                   onOpenWiki={handleOpenWiki}
                   onOpenMenu={onOpenMenu}
-                  onOpenDeepDive={onOpenDeepDive}
                 />
               )}
             </div>

@@ -20,7 +20,6 @@ interface StatementTwistCardProps {
   onNextFact?: () => void;
   onOpenWiki: (card: FeedCard) => void;
   onOpenMenu: () => void;
-  onOpenDeepDive: (card: FeedCard) => void;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -36,7 +35,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   onNextFact,
   onOpenWiki,
   onOpenMenu,
-  onOpenDeepDive,
 }) => {
   const bgImageUrl = (card.mediaUrl || '').trim();
 
@@ -202,7 +200,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}
-              onOpenDeepDive={onOpenDeepDive}
             />
           </div>
         )}
@@ -214,8 +211,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         >
           <div
             ref={textRef}
-            onClick={() => onOpenDeepDive(card)}
-            className="block font-light text-neutral-900 font-display tracking-tight cursor-pointer hover:opacity-95 transition-opacity break-words"
+            className="block font-light text-neutral-900 font-display tracking-tight break-words"
             style={fittedTextStyle}
           >
             <span>{cleanText}</span>
