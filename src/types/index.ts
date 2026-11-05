@@ -1,12 +1,4 @@
-export type CardType = 'narrative' | 'statement' | 'highlight' | 'media_spotlight' | 'rabbit_hole';
-
-export interface RabbitHoleTarget {
-  slug: string;
-  displayName: string;
-  previewExtract: string;
-  category: string;
-  cardCount?: number;
-}
+export type CardType = 'narrative' | 'statement';
 
 export interface FeedCard {
   id: string;
@@ -31,7 +23,6 @@ export interface FeedCard {
   leadAttribution?: string;
   mediaCaption?: string;
   sourceUrl: string;
-  rabbitHoleTarget?: RabbitHoleTarget;
   citationsCount: number;
   historicalRevisions: number;
   globalDailyReaders: number;
