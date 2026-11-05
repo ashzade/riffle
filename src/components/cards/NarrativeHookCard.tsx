@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowRight, Share2, Quote, FileText } from 'lucide-react';
+import { Share2, Quote, FileText } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
+import { CardNavFooter } from './CardNavFooter';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 
@@ -153,17 +154,33 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
       {/* Main Body Grid */}
       <div className="relative flex-1 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4">
-        {/* Category Focus Tag */}
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400">
-            {card.focusTag}
-          </span>
-          {isTextDominant && (
-            <span className="inline-flex items-center gap-1 text-[9px] font-mono tracking-wider uppercase px-2 py-0.5 rounded-full bg-neutral-900/5 text-neutral-600 border border-neutral-200/60">
-              <FileText className="w-2.5 h-2.5" />
-              <span>Manuscript</span>
+        {/* Category Focus Tag + Share action (top-right) */}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400 truncate">
+              {card.focusTag}
             </span>
-          )}
+            {isTextDominant && (
+              <span className="inline-flex items-center gap-1 text-[9px] font-mono tracking-wider uppercase px-2 py-0.5 rounded-full bg-neutral-900/5 text-neutral-600 border border-neutral-200/60 shrink-0">
+                <FileText className="w-2.5 h-2.5" />
+                <span>Manuscript</span>
+              </span>
+            )}
+          </div>
+          <button
+            onClick={() => {
+              if (navigator.share) {
+                navigator.share({ title: card.title, url: card.sourceUrl });
+              } else {
+                navigator.clipboard.writeText(card.sourceUrl);
+              }
+            }}
+            className="text-xs font-mono text-neutral-400 hover:text-neutral-900 transition-colors flex items-center gap-1 cursor-pointer shrink-0"
+            title="Share source"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Share</span>
+          </button>
         </div>
 
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
@@ -223,47 +240,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
       </div>
 
-      {/* Bottom Row (Vertical navigation hint to next topic, fact cue & share) */}
-      <footer className="flex items-center justify-between shrink-0 pt-2 border-t border-neutral-100 z-20">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-neutral-200 text-neutral-700 text-[11px] font-mono uppercase tracking-wider hover:border-neutral-900 transition-colors cursor-pointer"
-            title="Scroll down to next topic"
-          >
-            <span>Next Topic</span>
-            <ArrowDown className="w-3 h-3 animate-soft-bounce" />
-          </button>
-
-          {onSwipeNextFact && (
-            <button
-              onClick={onSwipeNextFact}
-              className="inline-flex items-center gap-1.5 text-neutral-900 font-medium hover:underline underline-offset-4 cursor-pointer text-xs font-mono"
-              title="Swipe right for more facts"
-            >
-              <span>Swipe for Facts</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => {
-              if (navigator.share) {
-                navigator.share({ title: card.title, url: card.sourceUrl });
-              } else {
-                navigator.clipboard.writeText(card.sourceUrl);
-              }
-            }}
-            className="text-xs font-mono text-neutral-400 hover:text-neutral-900 transition-colors flex items-center gap-1 cursor-pointer"
-            title="Share source"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Share</span>
-          </button>
-        </div>
-      </footer>
+      {/* Bottom Row: fixed 3-slot navigation (Previous Fact · Next Topic · Next Fact) */}
+      <CardNavFooter
+        onPrevFact={undefined}
+        onNextFact={onSwipeNextFact}
+        onNextTopic={onScrollNextTopic}
+      />
     </article>
   );
 };

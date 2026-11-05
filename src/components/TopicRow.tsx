@@ -176,7 +176,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isActive={isActiveTopic && activeFactIndex === 0}
                   onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
-                  onSwipeNextFact={handleSwipeToNextFact}
+                  onSwipeNextFact={cards.length > 1 ? handleSwipeToNextFact : undefined}
                   onOpenWiki={handleOpenWiki}
                   onOpenMenu={onOpenMenu}
                   onOpenSearch={onOpenSearch}

@@ -1,5 +1,6 @@
 import dotenv from 'dotenv';
 import express from 'express';
+import http from 'http';
 
 // Load .env with override so the file's values win over any pre-existing
 // shell/deploy env vars (e.g. a stale YOUTUBE_API_KEY that would otherwise
@@ -588,9 +589,21 @@ async function startServer() {
     res.json({ status: 'refresh_triggered', message: 'Harvest running in background' });
   });
 
+  // Create the HTTP server up front (without listening) so the Vite dev server
+  // — which runs in middleware mode and has no server of its own — can attach
+  // its HMR WebSocket to it. This lets hot-reload ride the same port (3000)
+  // instead of Vite spinning up a separate socket on an ephemeral port (24678).
+  const server = http.createServer(app);
+
   if (!isProduction) {
     const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false },
+      server: {
+        middlewareMode: true,
+        // Attach Vite's HMR WebSocket to the Express server and tell the browser
+        // client to connect here. Without this, middleware mode defaults the HMR
+        // socket to a standalone port (24678), which never matches the page host.
+        ws: { server, clientPort: PORT },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -602,7 +615,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running at http://0.0.0.0:${PORT}`);
   });
 }
