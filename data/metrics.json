@@ -115,7 +115,7 @@
     "createdAt": "2026-11-05T00:49:36.479Z"
   },
   "2106bb9d141f11568314113b348e79ffc77f9fc2e5bcb07b45662f5e5689175d": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T00:50:18.229Z"
   },
@@ -285,7 +285,7 @@
     "createdAt": "2026-11-05T01:20:02.246Z"
   },
   "ec1cd25d65a46b4eef4f310fbb5f3e79b4fc161098c1edab7b04298838f5c850": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-05T01:20:28.960Z"
   },
@@ -438,5 +438,15 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-05T01:51:31.108Z"
+  },
+  "topic_c5a4370972783ecaa5b5115f87e0762d226b665b614d2689a02faac792da079f_fact_more_1793843554758_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T01:52:45.239Z"
+  },
+  "topic_c5a4370972783ecaa5b5115f87e0762d226b665b614d2689a02faac792da079f_fact_more_1793843554758_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-05T01:52:45.239Z"
   }
 }

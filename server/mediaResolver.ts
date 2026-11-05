@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { SmartScrollMediaType, SmartScrollMediaTier } from './types.js';
 
 const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
@@ -462,6 +465,57 @@ function isDailyQuotaExceeded(body: any): boolean {
   return Array.isArray(body?.error?.errors) && body.error.errors.some((e: any) => e?.reason === 'quotaExceeded');
 }
 
+// ---------------------------------------------------------------------------
+// Daily search budget — the guarantee for multi-user traffic.
+//
+// Data API v3 grants 10,000 units/day per project and search.list costs 100,
+// so a fresh project allows exactly 100 searches/day. Pool refresh (~24) and
+// seed builds (9) are fixed costs independent of user count, but
+// /api/media/resolve scales with users: 100 people scrolling past *different*
+// topics could otherwise burn the whole quota. We count every search we
+// actually fire against a hard daily budget (persisted across restarts) and
+// stop calling YouTube once it's spent — the cascade degrades to images.
+// ---------------------------------------------------------------------------
+
+const YT_QUOTA_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/youtubeQuota.json');
+
+let ytBudget: { date: string; used: number } | null = null;
+let ytBudgetExhaustedLoggedOn = '';
+
+function ytBudgetLimit(): number {
+  const raw = process.env.YOUTUBE_DAILY_SEARCH_BUDGET;
+  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 80;
+}
+
+function loadYtBudget(): { date: string; used: number } {
+  const today = new Date().toISOString().slice(0, 10);
+  if (ytBudget?.date === today) return ytBudget;
+  try {
+    const saved = JSON.parse(fs.readFileSync(YT_QUOTA_FILE, 'utf-8'));
+    if (saved?.date === today && Number.isFinite(saved.used)) {
+      ytBudget = { date: today, used: saved.used };
+      return ytBudget;
+    }
+  } catch { /* first run or unreadable file */ }
+  ytBudget = { date: today, used: 0 };
+  return ytBudget;
+}
+
+function ytSearchBudgetAvailable(): boolean {
+  return loadYtBudget().used < ytBudgetLimit();
+}
+
+function consumeYtSearchBudget(): void {
+  const b = loadYtBudget();
+  b.used += 1;
+  fs.mkdir(path.dirname(YT_QUOTA_FILE), { recursive: true }, () => {
+    fs.writeFile(YT_QUOTA_FILE, JSON.stringify(b), (err) => {
+      if (err) console.warn('[MediaResolver] Failed to persist YouTube budget:', err.message);
+    });
+  });
+}
+
 /** Fetches a YouTube API endpoint with 429 backoff/retry and quota detection. */
 async function fetchYouTubeJson(url: string, label: string): Promise<any | null> {
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -524,6 +578,16 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
     return cached.value;
   }
   if (Date.now() < ytDailyQuotaBlockedUntil) return null;
+
+  if (!ytSearchBudgetAvailable()) {
+    const today = loadYtBudget().date;
+    if (ytBudgetExhaustedLoggedOn !== today) {
+      ytBudgetExhaustedLoggedOn = today;
+      console.warn(`[MediaResolver] YouTube daily search budget (${ytBudgetLimit()}) exhausted; serving image fallbacks until UTC midnight.`);
+    }
+    return null;
+  }
+  consumeYtSearchBudget();
 
   const result = await searchYouTubeCreativeCommonsLive(title, topicContext, apiKey);
   if (ytResultCache.size > 500) ytResultCache.clear();
