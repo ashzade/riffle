@@ -47,6 +47,15 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   // earlier card render as text-only.
   const hasOwnMedia = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
   const isTextOnly = card.mediaType === 'text_dominant' || suppressMedia || !hasOwnMedia;
+
+  // Definitive media failure (dead upstream file, PDF-in-<img>, etc.): the
+  // viewer's frame + caption would otherwise float over a blank window, so the
+  // card degrades to text-only and the fit-text reclaims the space.
+  const [mediaFailed, setMediaFailed] = useState(false);
+  useEffect(() => {
+    setMediaFailed(false);
+  }, [card.id]);
+  const showMedia = !isTextOnly && !mediaFailed;
   const [currentBgSrc, setCurrentBgSrc] = useState<string | null>(() => {
     const proxied = getProxiedImageUrl(bgImageUrl);
     return proxied || null;
@@ -194,15 +203,20 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
 
         {/* Mixed Media Viewer (video with player controls, or high-res image) —
-            omitted for text-only fact cards. Height-capped 16:9 window
-            (docs/mixed-media.md §3.5): on short phone viewports a full-width
-            viewer would push the fit-text binary search to its 22px floor; the
-            cap keeps the text legible while the media stays a rich companion. */}
-        {!isTextOnly && (
-          <div className="shrink-0 mb-4 z-10 mx-auto" style={{ maxWidth: 'min(100%, calc(42dvh * 16 / 9))' }}>
+            omitted for text-only fact cards and for cards whose media source
+            proved dead. Images render full-width at natural aspect ratio (the
+            viewer self-caps height at 52dvh); videos keep the 16:9 window with
+            a width cap so their height stays <= 42dvh on wide desktops —
+            otherwise a full-width 16:9 frame would starve the fit-text below. */}
+        {showMedia && (
+          <div
+            className="shrink-0 mb-4 z-10 mx-auto w-full"
+            style={card.mediaType === 'image' ? undefined : { maxWidth: 'min(100%, calc(42dvh * 16 / 9))' }}
+          >
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}
+              onMediaFailed={() => setMediaFailed(true)}
             />
           </div>
         )}

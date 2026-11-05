@@ -7,6 +7,10 @@ export interface SmartScrollMediaViewerProps {
   card: FeedCard;
   isActive?: boolean;
   className?: string;
+  /** Fired when the image source is definitively dead (proxy AND direct URL
+      both failed). Parents use this to drop the empty frame and reflow to
+      text-only instead of showing a caption over a blank window. */
+  onMediaFailed?: () => void;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
@@ -16,6 +20,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   card,
   isActive = true,
   className = '',
+  onMediaFailed,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
@@ -183,6 +188,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       setCurrentPosterSrc(rawPoster);
     } else {
       setImageFailed(true);
+      onMediaFailed?.();
     }
   };
 
@@ -212,8 +218,12 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         </div>
       )}
 
-      {/* Media container: strictly aspect-video (16:9) without height clamping so YouTube & native controls never get cut off */}
-      <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black border border-neutral-200/80 shadow-xs">
+      {/* Media container: videos stay strictly aspect-video (16:9) without height
+          clamping so YouTube & native controls never get cut off. Images render
+          full-width at their NATURAL aspect ratio (never cropped): the element
+          spans the card width, height follows the image, and a dvh cap keeps
+          portrait sources from starving the fit-text below. */}
+      <div className={`relative w-full ${showImageMode ? '' : 'aspect-video'} rounded-xl overflow-hidden bg-black border border-neutral-200/80 shadow-xs`}>
         {/* 1. DIRECT HTML5 VIDEO (Tier 1 Wikimedia & Tier 2 NASA) with OS Native Controls */}
         {hasDirectVideo && currentVideoSrc && (
           <video
@@ -247,10 +257,11 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           />
         )}
 
-        {/* 3. AUTHENTIC HIGH-RES IMAGE (Tier 4 or Video Fallback) */}
+        {/* 3. AUTHENTIC HIGH-RES IMAGE (Tier 4 or Video Fallback) — full width,
+            natural aspect ratio, height-capped so the card's text keeps room */}
         {(!isVideoMode || videoFailed) && (
           <div
-            className="relative w-full h-full bg-neutral-100"
+            className="relative w-full bg-neutral-900"
           >
             {!imageLoaded && !imageFailed && currentPosterSrc && (
               <div className="absolute inset-0 bg-neutral-200/60 animate-pulse flex items-center justify-center">
@@ -268,12 +279,12 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 decoding="async"
                 onLoad={() => setImageLoaded(true)}
                 onError={handlePosterError}
-                className={`w-full h-full object-cover transition-all duration-700 hover:scale-105 ${
-                  imageLoaded ? 'opacity-100' : 'opacity-0'
-                }`}
+                className={`block w-full h-auto max-h-[52dvh] object-contain bg-neutral-900 transition-all duration-700 hover:scale-[1.02] ${
+                  imageLoaded ? '' : 'min-h-[24dvh]'
+                } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-6 text-center">
+              <div className="w-full min-h-[24dvh] flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-6 text-center">
                 <ImageIcon className="w-8 h-8 mb-2 stroke-1 text-stone-300" />
                 <span className="text-xs font-mono uppercase tracking-wider">{card.title}</span>
               </div>

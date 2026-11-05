@@ -25,8 +25,7 @@
         "title": "Antikythera mechanism — Record 1",
         "text": "The artefact was among wreckage retrieved from a shipwreck off the coast of the Greek island Antikythera in 1901.",
         "focusTag": "EPICYCLIC GEARING",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Antikythera_mechanism_Fragment_B.jpg/960px-Antikythera_mechanism_Fragment_B.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "National Archaeological Museum Athens · CC BY 2.5"
@@ -36,8 +35,7 @@
         "title": "Antikythera mechanism — Record 2",
         "text": "In 1902, during a visit to the National Archaeological Museum in Athens, it was noticed by Greek politician Spyridon Stais as containing a gear, prompting the first study of the fragment by his cousin, Valerios Stais, the museum director.",
         "focusTag": "BRONZE METROLOGY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Antikythera_Mechanism_CT_Fragment_A.png/960px-Antikythera_Mechanism_CT_Fragment_A.png",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Antikythera Mechanism Research Project · CC BY 2.5"
@@ -47,8 +45,7 @@
         "title": "Antikythera mechanism — Record 3",
         "text": "The device, housed in the remains of a wooden-framed case of (uncertain) overall size 34 cm × 18 cm × 9 cm (13.4 in × 7.1 in × 3.5 in), was found as one lump, later separated into three main fragments which are now divided into 82 separate fragments after conservation efforts.",
         "focusTag": "KEPLER PRECURSOR",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5c/Antikythera_mechanism_reconstruction.jpg/960px-Antikythera_mechanism_reconstruction.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Thessaloniki Technology Museum · CC BY-SA 2.0"
@@ -69,8 +66,7 @@
         "title": "Antikythera mechanism — Record 5",
         "text": "The largest gear is about 13 cm (5 in) in diameter and originally had 223 teeth.",
         "focusTag": "UNDERWATER RECOVERY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Ephebe_Antikythera_NAMA_13396.jpg/960px-Ephebe_Antikythera_NAMA_13396.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "National Archaeological Museum, Athens · CC BY 2.5"
@@ -87,7 +83,7 @@
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-    "mediaType": "text_dominant",
+    "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
@@ -107,8 +103,7 @@
         "title": "Ada Lovelace — Record 1",
         "text": "Lovelace was the only legitimate child of poet Lord Byron and reformer Anne Isabella Milbanke.",
         "focusTag": "COMPUTER PROGRAMMING",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Diagram_for_the_computation_of_Bernoulli_numbers.png/960px-Diagram_for_the_computation_of_Bernoulli_numbers.png",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "British Library / Public Domain"
@@ -130,8 +125,7 @@
         "title": "Ada Lovelace — Record 3",
         "text": "Although often ill in childhood, Lovelace pursued her studies assiduously.",
         "focusTag": "COMPUTATIONAL WEAVING",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7b/Jacquard.loom.cards.lyon.arp.jpg/960px-Jacquard.loom.cards.lyon.arp.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Musée des Tissus, Lyon · CC BY-SA 3.0"
@@ -152,8 +146,7 @@
         "title": "Ada Lovelace — Record 5",
         "text": "The name Lovelace was chosen because Ada was descended from the extinct Baron Lovelaces.",
         "focusTag": "GENERAL COMPUTING",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/AnalyticalEngine_Babbage_London.jpg/960px-AnalyticalEngine_Babbage_London.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
@@ -169,11 +162,12 @@
     "id": "644b95f762cebc60f646108c7c4565747ac19b14f8265694ecc19e20e63dcb72",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "mediaType": "video",
+    "mediaTier": 2,
+    "mediaSource": "NASA Scientific Visualization Studio",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
     "hookSection": {
       "title": "Hypatia",
       "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire. In Alexandria, Hypatia was a prominent thinker who taught subjects including philosophy and astronomy, and in her lifetime was renowned as a great teacher and a wise counselor. Not the only fourth century Alexandrian female mathematician, Hypatia was preceded by Pandrosion. However, Hypatia is the first female mathematician whose life is reasonably well recorded. She wrote a commentary on Diophantus's thirteen-volume Arithmetica, which may survive in part, having been interpolated into Diophantus's original text, and another commentary on Apollonius of Perga's treatise on conic sections, which has not survived. Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
@@ -190,8 +184,7 @@
         "title": "Hypatia — Record 1",
         "text": "Hypatia constructed astrolabes and hydrometers, but did not invent either of these, which were both in use long before she was born.",
         "focusTag": "ELLIPTICAL GEOMETRY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Apollonius_conics.png/960px-Apollonius_conics.png",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Bodleian Library Oxford · Public Domain"
@@ -225,8 +218,7 @@
         "title": "Hypatia — Record 4",
         "text": "Toward the end of her life, Hypatia advised Orestes, the Roman prefect of Alexandria, who was in the midst of a political feud with Cyril, the bishop of Alexandria.",
         "focusTag": "ALGEBRAIC SCHOLARSHIP",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Diophantus_Arithmetica_title_page_1621.jpg/960px-Diophantus_Arithmetica_title_page_1621.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
       },
@@ -243,7 +235,7 @@
         "mediaCaption": "Hypatia. Model is Marie Spartali. Albumen print, 335 x 246mm (13 1/4 x 9 5/8\")."
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "NASA SVS, Public Domain",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -274,8 +266,7 @@
         "title": "Ibn Battuta — Record 1",
         "text": "Ibn Battuta travelled more than any other explorer in pre-modern history, totalling around 117,000 km (73,000 mi), surpassing Zheng He with about 50,000 km (31,000 mi) and Marco Polo with 24,000 km (15,000 mi).",
         "focusTag": "GEOGRAPHIC RANGE",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/23/Ibn_Battuta_Travel_route_1325-1354.png/960px-Ibn_Battuta_Travel_route_1325-1354.png",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
@@ -285,8 +276,7 @@
         "title": "Ibn Battuta — Record 2",
         "text": "His most common full name is given as Abu Abdullah Muhammad ibn Battuta.",
         "focusTag": "INDIAN OCEAN TRADE",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Boom_in_dubai.jpg/960px-Boom_in_dubai.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
@@ -308,8 +298,7 @@
         "title": "Ibn Battuta — Record 4",
         "text": "His family belonged to a Berber tribal clan known as the Lawata.",
         "focusTag": "MEDIEVAL CARTOGRAPHY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Ibn_Battuta_-_Rihla_manuscript.jpg/960px-Ibn_Battuta_-_Rihla_manuscript.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
@@ -358,8 +347,7 @@
         "title": "Mansa Musa — Record 1",
         "text": "Over a very long period Mali had amassed a large reserve of gold.",
         "focusTag": "GOLD HYPERINFLATION",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Mamluk_Dinar_Al-Nasir_Muhammad.jpg/960px-Mamluk_Dinar_Al-Nasir_Muhammad.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia",
         "mediaAttribution": "British Museum · CC BY-NC-SA 4.0"
@@ -380,8 +368,7 @@
         "title": "Mansa Musa — Record 3",
         "text": "However, presently little is known about the extent or mechanics of these trades.",
         "focusTag": "CARTOGRAPHIC ICONOGRAPHY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_caravan.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_caravan.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "BNF Paris",
         "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
@@ -391,8 +378,7 @@
         "title": "Mansa Musa — Record 4",
         "text": "It is estimated that two thirds of the gold circulating in the Medieval Mediterranean came from West Africa and this accounts for almost half of the Old World's gold supply.",
         "focusTag": "SUDA-SAHELIAN ARCHITECTURE",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Djingareyber_mosque_2.jpg/960px-Djingareyber_mosque_2.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "UNESCO / Kaustuv Roy · CC BY-SA 3.0"
@@ -420,7 +406,7 @@
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
-    "mediaType": "image",
+    "mediaType": "text_dominant",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
@@ -440,8 +426,7 @@
         "title": "Kola Superdeep Borehole — Record 1",
         "text": "SG (СГ) is a Russian designation for a set of superdeep (Russian: сверхглубокая) boreholes conceived as part of a Soviet scientific research programme in the 1960s, 1970s, and 1980s.",
         "focusTag": "THERMAL ANOMALY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d7/Uralmash-4E-derrick.jpg/960px-Uralmash-4E-derrick.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "RIA Novosti · CC BY-SA 3.0"
@@ -451,8 +436,7 @@
         "title": "Kola Superdeep Borehole — Record 2",
         "text": "Aralsor SG-1 (in the Pre-Caspian Basin of west Kazakhstan) and Biyikzhal SG-2 (in Krasnodar Krai), both less than 6,810 metres (22,340 ft) deep, preceded Kola SG-3, which was originally intended to reach 7,000 metres (23,000 ft) deep.",
         "focusTag": "HYDROLOGIC PARADOX",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Metamorphic_rock_core_sample.jpg/960px-Metamorphic_rock_core_sample.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "USGS / Public Domain"
@@ -480,8 +464,7 @@
         "title": "Kola Superdeep Borehole — Record 5",
         "text": "In addition to being the deepest human-made hole on Earth, Kola Superdeep Borehole SG-3 was, for almost three decades, the world's longest borehole in measured depth along its bore, until surpassed in 2008 by a hydrocarbon extraction borehole at the Al Shaheen Oil Field in Qatar.",
         "focusTag": "TERMINAL DEPTH",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Kola_Superdeep_Borehole_welded_shut.jpg/960px-Kola_Superdeep_Borehole_welded_shut.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Rakot13 · CC BY-SA 3.0"
@@ -518,8 +501,7 @@
         "title": "Tunguska event — Record 1",
         "text": "Kulik and his successors' research revealed that the explosion devastated nearly 2,150 km2 (830 sq mi) of forest in a radial pattern which implied an aerial origin.",
         "focusTag": "IMPACT DYNAMICS",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Tunguska_destruction.jpg/960px-Tunguska_destruction.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Leonid Kulik Expedition (1927) · Public Domain"
@@ -540,8 +522,7 @@
         "title": "Tunguska event — Record 3",
         "text": "By cross-referencing eyewitness accounts and physical modeling, researchers favor the hypothesis of a 50–60 m (160–200 ft) diameter meteoroid moving at high speed from the south-east.",
         "focusTag": "GEOPHYSICAL RECORD",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Tunguska_seismogram_Irkutsk.png/960px-Tunguska_seismogram_Irkutsk.png",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Irkutsk Observatory (1908) · Public Domain"
@@ -551,8 +532,7 @@
         "title": "Tunguska event — Record 4",
         "text": "The object would have exploded between 5–10 km (3.1–6.2 mi) in altitude, releasing an energy often estimated between 10 and 15 megatons of TNT, which is enough to destroy an entire major city.",
         "focusTag": "FIELDWORK DISCOVERY",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Leonid_Kulik_1928.jpg/960px-Leonid_Kulik_1928.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Soviet Academy of Sciences · Public Domain"
@@ -581,7 +561,7 @@
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
-    "mediaType": "text_dominant",
+    "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
@@ -601,8 +581,7 @@
         "title": "Voynich manuscript — Record 1",
         "text": "The first confirmed owner was Georg Baresch, a 17th-century alchemist from Prague.",
         "focusTag": "LINGUISTIC METRICS",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Voynich_manuscript_%28173%29.jpg/960px-Voynich_manuscript_%28173%29.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
@@ -635,8 +614,7 @@
         "title": "Voynich manuscript — Record 4",
         "text": "The text is written from left to right, and some pages are foldable sheets of varying sizes.",
         "focusTag": "BOTANICAL ENIGMA",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/Voynich_manuscript_%2839%29.jpg/960px-Voynich_manuscript_%2839%29.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
         "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
@@ -646,8 +624,7 @@
         "title": "Voynich manuscript — Record 5",
         "text": "Most of the pages have fantastical illustrations and diagrams, some crudely coloured, with sections of the manuscript showing people, unidentified plants and astrological symbols.",
         "focusTag": "SURREAL SCHEMATICS",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Voynich_manuscript_%28143%29.jpg/960px-Voynich_manuscript_%28143%29.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Yale Beinecke Library",
         "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
@@ -684,8 +661,7 @@
         "title": "Didius Julianus — Record 1",
         "text": "Julianus had a successful political career, governing several provinces, including Dalmatia and Germania Inferior, and defeating two Germanic tribes, the Chauci and Chatti.",
         "focusTag": "BIDDING WAR",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Castra_Praetoria_mura_aureliane.jpg/960px-Castra_Praetoria_mura_aureliane.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Classical Numismatic Group",
         "mediaAttribution": "Archaeological Service of Rome · CC BY-SA 3.0"
@@ -717,8 +693,7 @@
         "title": "Didius Julianus — Record 4",
         "text": "A civil war ensued in which three rival generals laid claim to the imperial throne.",
         "focusTag": "MILITARY REORGANIZATION",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Soldiers_praetorian_relief_Louvre_Ma975.jpg/960px-Soldiers_praetorian_relief_Louvre_Ma975.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaAttribution": "Musée du Louvre, Paris · Public Domain"
       },
@@ -727,8 +702,7 @@
         "title": "Didius Julianus — Record 5",
         "text": "Septimius Severus, commander of the legions in Pannonia and the nearest of the generals to Rome, marched on the capital, gathering support along the way and routing cohorts of the Praetorian Guard Julianus sent to meet him.",
         "focusTag": "CIVIL WAR OF 193",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Arch_of_Septimius_Severus%2C_Rome.jpg/960px-Arch_of_Septimius_Severus%2C_Rome.jpg",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
       }

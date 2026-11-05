@@ -221,15 +221,9 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
     caption: 'The Antikythera Mechanism is the oldest known scientific computer, built in Greece at around 100 BCE.',
     tier: 1,
   },
-  analytical_engine: {
-    keywords: ['analytical engine', 'difference engine', 'babbage', 'ada lovelace'],
-    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/8b/Babbage_Difference_Engine.webm',
-    thumbnailUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Ada_Lovelace_portrait.jpg/960px-Ada_Lovelace_portrait.jpg',
-    source: 'Science Museum London / Wikimedia Commons',
-    attribution: 'Science Museum London, CC BY-SA 2.0, via Wikimedia Commons',
-    // No caption: the file's own description is unavailable (file was removed from Commons).
-    tier: 1,
-  },
+  // analytical_engine: the curated Babbage Difference Engine.webm was deleted
+  // from Commons (copyright removal), so no verified entry — the cascade falls
+  // through to live search instead of serving a dead Tier 1 video URL.
   moon: {
     keywords: ['apollo 11', 'lunar landing', 'moon phases', 'lunar libration', 'hypatia'],
     videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm',
@@ -253,7 +247,7 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
       .replace(/\s*\([^)]*\)/g, '')
       .trim();
 
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}+filetype:video&gsrnamespace=6&prop=imageinfo&iiprop=url|mime|thumburl|extmetadata&format=json&origin=*`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}+filetype:video&gsrnamespace=6&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=960&format=json&origin=*`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4000);
@@ -320,7 +314,7 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
 export async function searchWikimediaImage(title: string): Promise<{ url: string; attribution: string } | null> {
   try {
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}&gsrnamespace=6&prop=imageinfo&iiprop=url|thumburl|extmetadata&gsrlimit=3&format=json&origin=*`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}&gsrnamespace=6&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960&gsrlimit=3&format=json&origin=*`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);

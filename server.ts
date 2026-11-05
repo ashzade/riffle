@@ -98,8 +98,14 @@ async function startServer() {
           signal: controller.signal,
         });
 
-        if (response.status >= 500 && attempt < retries) {
+        // Retry 5xx AND 429: Wikimedia's thumb/CDN edges rate-limit by IP
+        // (429) during traffic spikes. Without a server-side backoff the 429
+        // passes straight to the browser's <img>, which errors and the card
+        // degrades to text-only even though the file is fine. A short backoff
+        // usually clears the throttle within the browser's patience window.
+        if ((response.status >= 500 || response.status === 429) && attempt < retries) {
           await response.body?.cancel().catch(() => {});
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
           continue;
         }
 
@@ -151,14 +157,17 @@ async function startServer() {
         return;
       }
 
-      // Fetch with Wikipedia & public-domain archive friendly headers
+      // Fetch with Wikipedia & public-domain archive friendly headers.
+      // retries=3: Wikimedia throttles (429) by IP under traffic; a couple of
+      // backoff retries server-side keep the browser from seeing a transient
+      // throttle as a hard image failure.
       const upstreamRes = await fetchWithRetry(decodedUrl, {
         headers: {
           'User-Agent': WIKIMEDIA_USER_AGENT,
           'Referer': 'https://en.wikipedia.org/',
           'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
         },
-      });
+      }, 3);
 
       if (!upstreamRes.ok) {
         res.status(upstreamRes.status).send(`Failed upstream image fetch: ${upstreamRes.statusText}`);

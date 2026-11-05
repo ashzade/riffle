@@ -32,6 +32,14 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 }) => {
   const isTextDominant = card.mediaType === 'text_dominant';
   const backgroundWashUrl = card.mediaUrl ? (getProxiedImageUrl(card.mediaUrl) || null) : null;
+
+  // Definitive media failure: hide the empty frame so the snippet text
+  // reclaims the space instead of sitting under a blank window + caption.
+  const [mediaFailed, setMediaFailed] = useState(false);
+  useEffect(() => {
+    setMediaFailed(false);
+  }, [card.id]);
+  const showMedia = !isTextDominant && !mediaFailed;
   const displayHeadline = sanitizeHeadlineHook(card.headlineHook, card.title);
   const displayExtract = stripCitations(card.extractText);
 
@@ -218,12 +226,15 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             </h1>
 
             {/* Smart Mixed Media Viewer (Video, YouTube CC, or Image) */}
-            <div className="mb-4 shrink-0">
-              <SmartScrollMediaViewer
-                card={card}
-                isActive={isActive}
-              />
-            </div>
+            {showMedia && (
+              <div className="mb-4 shrink-0">
+                <SmartScrollMediaViewer
+                  card={card}
+                  isActive={isActive}
+                  onMediaFailed={() => setMediaFailed(true)}
+                />
+              </div>
+            )}
 
             {/* Context Narrative Snippet */}
             <div ref={visualBodyContainerRef} className="flex-1 min-h-[10dvh] overflow-hidden mb-3">
