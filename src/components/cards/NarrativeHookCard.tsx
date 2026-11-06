@@ -2,7 +2,6 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { Quote } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
-import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { splitSentences, endsWithTerminalPunctuation } from '../../utils/sentenceChunk';
 
@@ -16,7 +15,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   isActive = true,
 }) => {
   const isTextDominant = card.mediaType === 'text_dominant';
-  const backgroundWashUrl = card.mediaUrl ? (getProxiedImageUrl(card.mediaUrl) || null) : null;
 
   // Definitive media failure: hide the empty frame so the snippet text
   // reclaims the space instead of sitting under a blank window + caption.
@@ -225,17 +223,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   }, [displayExtract, isTextDominant]);
 
   return (
-    <article className="relative w-full h-full bg-[#FBFBFB] flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
-      {/* TEXT-DOMINANT PACING CARD: Translucent atmospheric background image wash */}
-      {isTextDominant && backgroundWashUrl && (
-        <div
-          className="absolute inset-0 pointer-events-none opacity-[0.14] overflow-hidden bg-cover bg-center filter blur-2xl scale-110 transition-opacity duration-1000"
-          style={{ backgroundImage: `url(${backgroundWashUrl})` }}
-        />
-      )}
-
-      {/* Main Body — header (topic title / wiki) and footer (buttons) are fixed
-          in TopicRow, so this card only renders the scrollable content. */}
+    <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
+      {/* Main Body — the immersive backdrop (and the header/footer) are rendered
+          at the TopicRow section level, so this card stays transparent. */}
       <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pb-2 overflow-hidden">
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
         {isTextDominant ? (
@@ -255,9 +245,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               >
                 <span>"{fittedText}"</span>
               </p>
-              {bodyClipped && (
-                <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
-              )}
             </div>
 
             <div className="mt-4 flex items-center justify-between text-[11px] font-mono text-neutral-500">
@@ -294,9 +281,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               >
                 <span>{fittedText}</span>
               </p>
-              {bodyClipped && (
-                <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
-              )}
             </div>
           </>
         )}

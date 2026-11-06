@@ -1,9 +1,10 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { TopicCardFooter } from './TopicCardFooter';
+import { getProxiedImageUrl } from '../utils/imageProxy';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 
@@ -121,6 +122,34 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // track the active card via state rather than being part of each card.
   const activeCard = cards[activeFactIndex] ?? cards[0];
 
+  // Section-level background imagery: lifted out of the cards so the same
+  // backdrop also covers the fixed header and footer for a seamless, immersive
+  // frame. It follows the active card and crossfades when swiping.
+  const activeBgUrl = useMemo(() => {
+    if (!activeCard || !activeCard.mediaUrl) return null;
+    // Narrative hooks only get the blurred wash for text-dominant pacing cards
+    // (mirrors the old per-card behavior).
+    if (activeCard.cardType === 'narrative' && activeCard.mediaType !== 'text_dominant') {
+      return null;
+    }
+    return getProxiedImageUrl(activeCard.mediaUrl) || null;
+  }, [activeCard]);
+
+  const activeBgKind: 'wash' | 'image' = activeCard?.cardType === 'narrative' ? 'wash' : 'image';
+
+  const [bgLayers, setBgLayers] = useState<{ url: string; kind: 'wash' | 'image' }[]>([]);
+  useEffect(() => {
+    if (!activeBgUrl) {
+      setBgLayers([]);
+      return;
+    }
+    setBgLayers((prev) => {
+      const top = { url: activeBgUrl, kind: activeBgKind };
+      // Keep the previous layer underneath so the new one fades in over it.
+      return prev.length && prev[0].url !== activeBgUrl ? [top, prev[0]] : [top];
+    });
+  }, [activeBgUrl, activeBgKind]);
+
   const handleHeaderWiki = () => {
     if (!activeCard) return;
     telemetryQueue.recordWikiClick(activeCard.id);
@@ -141,6 +170,40 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   return (
     <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col">
+      {/* Immersive backdrop: spans the whole section (header + carousel +
+          footer) so the active card's imagery bleeds into the chrome around it. */}
+      {bgLayers.length > 0 && (
+        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          {bgLayers.map((layer, i) => (
+            <div
+              key={layer.url}
+              className={`absolute inset-0 ${i === bgLayers.length - 1 ? 'bg-fade-in' : ''}`}
+            >
+              {layer.kind === 'wash' ? (
+                <div
+                  className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-110 opacity-[0.14]"
+                  style={{ backgroundImage: `url(${layer.url})` }}
+                />
+              ) : (
+                <>
+                  <img
+                    src={layer.url}
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full object-cover object-center opacity-40 sm:opacity-45"
+                    onError={() =>
+                      setBgLayers((prev) => prev.filter((l) => l.url !== layer.url))
+                    }
+                  />
+                  {/* Warm paper wash keeps text legible over the imagery */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/75 via-[#FBFBFB]/55 to-[#FBFBFB]/80" />
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Fixed Header: topic title + Wikipedia link — stays put while the
           content area scrolls horizontally. The wiki link follows the active card. */}
       <header className="shrink-0 flex items-center justify-between gap-4 px-5 md:px-8 pt-5 md:pt-6 pb-1 z-20 select-none">

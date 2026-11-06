@@ -53,6 +53,20 @@
   animation: softBounce 2s ease-in-out infinite;
 }
 
+/* Crossfade for the section-level card backdrop when the active card changes */
+@keyframes bgFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.bg-fade-in {
+  animation: bgFadeIn 1s ease-out;
+}
+
 /* HTML5 video control-bar range inputs (scrub + volume). The fill is drawn as an inline linear-gradient on the input itself. */
 input.ss-slider {
   -webkit-appearance: none;

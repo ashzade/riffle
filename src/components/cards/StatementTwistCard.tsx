@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
-import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations } from '../../utils/textCleaner';
 import { splitSentences, endsWithTerminalPunctuation } from '../../utils/sentenceChunk';
 
@@ -18,8 +17,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   isActive = true,
   suppressMedia = false,
 }) => {
-  const bgImageUrl = (card.mediaUrl || '').trim();
-
   // Mixed-media payload: the card's own resolved media only. It never falls
   // back to the topic card's media (that would repeat content). Text-dominant
   // pacing cards, cards without media, and cards whose media duplicates an
@@ -35,15 +32,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     setMediaFailed(false);
   }, [card.id]);
   const showMedia = !isTextOnly && !mediaFailed;
-  const [currentBgSrc, setCurrentBgSrc] = useState<string | null>(() => {
-    const proxied = getProxiedImageUrl(bgImageUrl);
-    return proxied || null;
-  });
-
-  useEffect(() => {
-    const proxied = getProxiedImageUrl(bgImageUrl);
-    setCurrentBgSrc(proxied || null);
-  }, [card.id, bgImageUrl]);
 
   const cleanText = stripCitations(card.extractText);
   const textContainerRef = useRef<HTMLDivElement | null>(null);
@@ -217,33 +205,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   }, [cleanText]);
 
   return (
-    <article className="relative w-full h-full bg-[#FBFBFB] flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
-      {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay —
-          always kept (even for dedupe-suppressed media) so the card never loses its backdrop */}
-      {currentBgSrc && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-          <img
-            key={currentBgSrc}
-            src={currentBgSrc}
-            alt=""
-            aria-hidden="true"
-            className="w-full h-full object-cover object-center opacity-40 sm:opacity-45 scale-100 transition-transform duration-1000 ease-out"
-            onError={() => {
-              if (bgImageUrl && currentBgSrc !== bgImageUrl) {
-                setCurrentBgSrc(bgImageUrl);
-              } else {
-                setCurrentBgSrc(null);
-              }
-            }}
-          />
-          {/* Balanced Warm Paper Color Wash Overlay ensuring clear image visibility and sharp text legibility */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/75 via-[#FBFBFB]/55 to-[#FBFBFB]/80" />
-        </div>
-      )}
-
-      {/* Main Content: Statement Typography — header (topic title / wiki) and
-          footer (buttons) are fixed in TopicRow, so this card only renders the
-          scrollable content. */}
+    <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
+      {/* Main Content: Statement Typography — the immersive backdrop (and the
+          header/footer) are rendered at the TopicRow section level, so this
+          card stays transparent. */}
       <div className="relative flex-1 flex flex-col justify-start max-w-4xl mx-auto w-full z-10 pb-4 overflow-hidden">
         {/* Mixed Media Viewer (video with player controls, or high-res image) —
             omitted for text-only fact cards and for cards whose media source
@@ -276,9 +241,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           >
             <span ref={textInnerRef}>{fittedText}</span>
           </div>
-          {textClipped && (
-            <div className="absolute bottom-0 inset-x-0 h-14 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
-          )}
         </div>
 
       </div>

@@ -42,6 +42,12 @@ process.on('unhandledRejection', (reason) => {
 process.on('uncaughtException', (err) => {
   console.error('[Server] Uncaught exception:', err);
 });
+// Ctrl+C: tsx spawns a child node process, so a plain SIGINT can be swallowed
+// by the wrapper and leave the real server (and its port) running. Exit hard.
+process.on('SIGINT', () => {
+  console.log('\n[Server] SIGINT received, shutting down...');
+  process.exit(0);
+});
 
 async function startServer() {
   const app = express();

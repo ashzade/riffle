@@ -4,10 +4,9 @@
     "title": "The Antikythera Mechanism",
     "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
       "title": "Antikythera mechanism",
@@ -72,7 +71,7 @@
         "mediaAttribution": "National Archaeological Museum, Athens · CC BY 2.5"
       }
     ],
-    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HELLENISTIC ASTROPHYSICS",
     "citationsCount": 68,
     "globalDailyReaders": 142500,
@@ -407,12 +406,12 @@
     "id": "806fa82010c0ad654d7395b7b7ab7862a8c6673c171f7659d6d3e39cc3d0a04e",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://i.ytimg.com/vi/NyrSHWUCQt4/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/yBiGTg9S404/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/NyrSHWUCQt4/hqdefault.jpg",
-    "youtubeVideoId": "NyrSHWUCQt4",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/yBiGTg9S404/hqdefault.jpg",
+    "youtubeVideoId": "yBiGTg9S404",
     "hookSection": {
       "title": "Kola Superdeep Borehole",
       "rawText": "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989. It is the result of a scientific drilling effort to penetrate as deeply as possible into the Earth's crust conducted by the Soviet Union in the Pechengsky District of the Kola Peninsula, near the Russian border with Norway."
@@ -473,7 +472,7 @@
         "mediaAttribution": "Rakot13 · CC BY-SA 3.0"
       }
     ],
-    "leadAttribution": "PLAION PICTURES (CC)",
+    "leadAttribution": "Illuminating Bytes (CC)",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
