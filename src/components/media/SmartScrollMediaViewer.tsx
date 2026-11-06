@@ -16,6 +16,25 @@ export interface SmartScrollMediaViewerProps {
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
 const brokenYouTubeEmbeds = new Set<string>();
 
+/**
+ * Reports a definitively-dead media URL to the server so it can be queued for
+ * replacement (the pool's re-resolution pass swaps the card to a live
+ * Smithsonian / Wikipedia / YouTube source). Fire-and-forget: telemetry only,
+ * never block or surface UI on this.
+ */
+function reportMediaFailure(url: string | null | undefined, cardId?: string): void {
+  if (!url) return;
+  try {
+    void fetch('/api/media/failure', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, cardId }),
+    }).catch(() => {});
+  } catch {
+    // Non-essential telemetry — ignore.
+  }
+}
+
 export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   card,
   isActive = true,
@@ -180,6 +199,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       setUsingProxy(true);
     } else {
       setVideoFailed(true);
+      reportMediaFailure(card.videoUrl, card.id);
     }
   };
 
@@ -188,6 +208,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       setCurrentPosterSrc(rawPoster);
     } else {
       setImageFailed(true);
+      reportMediaFailure(rawPoster, card.id);
       onMediaFailed?.();
     }
   };

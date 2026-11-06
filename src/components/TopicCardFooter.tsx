@@ -21,7 +21,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   const isLastCard = currentIndex >= totalCards - 1;
 
   return (
-    <footer className="flex items-center justify-between shrink-0 pt-3 pb-1 border-t border-neutral-100 z-20 w-full select-none">
+    <footer className="flex items-center justify-between shrink-0 pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] border-t border-neutral-100 z-20 w-full select-none">
       {/* LEFT CLUSTER: Fixed-coordinate horizontal fact navigation */}
       <div className="flex items-center gap-1.5 sm:gap-2">
         {/* Slot 1: Previous Fact
@@ -48,15 +48,15 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             Fixed width (w-[88px] sm:w-[108px]), locked at the exact same horizontal position. */}
         <button
           onClick={hasNext ? onNextFact : onScrollNextTopic}
-          className={`h-8 w-[88px] sm:w-[108px] inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer active:scale-95 ${
+          className={`h-8 w-[96px] sm:w-[108px] inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg text-xs font-mono font-medium transition-all cursor-pointer active:scale-95 ${
             hasNext
               ? 'bg-neutral-950 text-white hover:bg-neutral-800 shadow-2xs'
               : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 hover:text-neutral-950 border border-neutral-200/80'
           }`}
           title={hasNext ? "Advance to next fact" : "Finished facts — jump to next topic"}
         >
-          <span className="hidden sm:inline">{hasNext ? 'Next Fact' : 'Next Topic'}</span>
-          <span className="sm:hidden">{hasNext ? 'Next' : 'Next Topic'}</span>
+          <span className="hidden sm:inline whitespace-nowrap">{hasNext ? 'Next Fact' : 'Next Topic'}</span>
+          <span className="sm:hidden whitespace-nowrap">{hasNext ? 'Next' : 'Next Topic'}</span>
           {hasNext ? (
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           ) : (
@@ -68,7 +68,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
       {/* RIGHT: Next Topic button moved to the bottom right in place of wiki link */}
       <button
         onClick={onScrollNextTopic}
-        className={`h-8 px-3 sm:px-3.5 inline-flex items-center gap-1.5 rounded-full border text-xs font-mono uppercase tracking-wider transition-all cursor-pointer active:scale-95 shrink-0 ${
+        className={`h-8 px-3 sm:px-3.5 inline-flex items-center gap-1.5 rounded-full border text-xs font-mono uppercase tracking-wider transition-all cursor-pointer active:scale-95 shrink-0 whitespace-nowrap ${
           isLastCard
             ? 'border-neutral-950 bg-neutral-950 text-white font-medium shadow-xs'
             : 'border-neutral-200 text-neutral-600 hover:text-neutral-950 hover:border-neutral-400 bg-white'

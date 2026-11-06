@@ -212,7 +212,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       {/* Horizontal Spatial Page Indicator (Interactive Dots at bottom center) */}
       {cards.length > 1 && (
         <div
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
+          className="absolute bottom-[calc(88px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
           role="tablist"
           aria-label="Topic cards navigation"
         >

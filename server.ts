@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
 import { initContentPool, refreshContentPool, getPoolStats } from './server/contentPool.js';
+import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
 import {
@@ -170,6 +171,13 @@ async function startServer() {
       }, 3);
 
       if (!upstreamRes.ok) {
+        // Definitive upstream failures (file deleted / moved) are queued in the
+        // media-failure log so the pool's re-resolution pass can swap the card
+        // to a live replacement. Transient failures (429 throttle, 5xx) are
+        // NOT logged — those don't mean the file is gone.
+        if (upstreamRes.status === 404 || upstreamRes.status === 410) {
+          recordMediaFailure(decodedUrl, 'proxy');
+        }
         res.status(upstreamRes.status).send(`Failed upstream image fetch: ${upstreamRes.statusText}`);
         return;
       }
@@ -201,6 +209,16 @@ async function startServer() {
       );
       res.status(502).send('Error proxying image');
     }
+  });
+
+  // API Route: client-reported media failure. The media viewer fires this when
+  // BOTH the proxied and the direct URL fail, i.e. the file is definitively
+  // dead. Queued for replacement by the pool's re-resolution pass.
+  app.post('/api/media/failure', (req, res) => {
+    const url = typeof req.body?.url === 'string' ? req.body.url : '';
+    const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId : undefined;
+    recordMediaFailure(url, 'client');
+    res.json({ ok: true, cardId: cardId || null });
   });
 
   // API Route: Video streaming proxy supporting HTTP Range requests (HTTP 206 Partial Content)

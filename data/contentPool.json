@@ -82,11 +82,12 @@
     "id": "20dc350504b82577b0249f8a26aafd6c6342b143726fad824fd855c13a355862",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "imageUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
       "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine. She was the first to recognise the machine had applications beyond pure calculation. Lovelace is often considered the first computer programmer."
@@ -152,7 +153,7 @@
         "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "internet-class (CC)",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -326,11 +327,12 @@
     "id": "9b93e1f13e08ffa6ac2ae44cbab26863bb4fbde29ef2a9de71a52334cc24c708",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "youtubeVideoId": "2bANXbFdNjQ",
     "hookSection": {
       "title": "Mansa Musa",
       "rawText": "Mansa Musa was the ninth Mansa of the Mali Empire, which reached its territorial peak during his reign. Musa's reign is often regarded as the zenith of Mali's power and prestige, although he features less in Mandinka oral traditions than his predecessors."
@@ -395,7 +397,7 @@
         "mediaAttribution": "Wikimedia / Public Domain"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "Most Affluent (CC)",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -405,11 +407,12 @@
     "id": "806fa82010c0ad654d7395b7b7ab7862a8c6673c171f7659d6d3e39cc3d0a04e",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/NyrSHWUCQt4/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/NyrSHWUCQt4/hqdefault.jpg",
+    "youtubeVideoId": "NyrSHWUCQt4",
     "hookSection": {
       "title": "Kola Superdeep Borehole",
       "rawText": "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989. It is the result of a scientific drilling effort to penetrate as deeply as possible into the Earth's crust conducted by the Soviet Union in the Pechengsky District of the Kola Peninsula, near the Russian border with Norway."
@@ -470,7 +473,7 @@
         "mediaAttribution": "Rakot13 · CC BY-SA 3.0"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "PLAION PICTURES (CC)",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
@@ -480,11 +483,12 @@
     "id": "3989d50d6321323a08d05ca106d03301f23182cc85f18e3074fe1e2b226295d5",
     "title": "The 1908 Tunguska Event",
     "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "youtubeVideoId": "F7PX51IeMbU",
     "hookSection": {
       "title": "Tunguska event",
       "rawText": "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire. The cataclysm occurred in a remote and sparsely populated region of the taiga, near the Podkamennaya Tunguska River after which it is named. The shock wave knocked several witnesses to the ground, killed at least three people as well as numerous animals, and shattered windows within a 200 km (120 mi) radius. The blast was recorded by various Russian and German seismological stations with a magnitude close to 5 on the Richter scale, while atmospheric waves generated by the shock wave were detected worldwide. From 30 June to 3 July, intense bright nights were observed across western Eurasia over an area of about 12,000,000 km2 (4,600,000 sq mi). Although the Siberian press and various correspondents reported the blast in the following days, it was not until 1921 that a first scientific expedition was organized under the direction of Leonid Kulik, who discovered the site of the epicenter only in 1927."
@@ -550,7 +554,7 @@
         "mediaCaption": "Thin section of a fragment of \"John's stone\" from the epicenter of the Tunguska event. \"John's stone\" was suspected of being a Tunguska mete"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "Atlas Obscura (CC)",
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,
@@ -561,7 +565,7 @@
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
-    "mediaType": "image",
+    "mediaType": "text_dominant",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
@@ -641,7 +645,7 @@
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
-    "mediaType": "image",
+    "mediaType": "text_dominant",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
@@ -2780,24 +2784,25 @@
         "title": "Frank Abagnale — Insight 1",
         "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
         "focusTag": "NARRATIVE HOOK",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Identity_theft_prevention_in_CyberCIEGE_%28IA_identityftpreven109451811%29.pdf/page1-960px-Identity_theft_prevention_in_CyberCIEGE_%28IA_identityftpreven109451811%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Abagnale &amp; Associates (Work for Hire) · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Frank Abagnale at an event."
+        "mediaSource": "Wikimedia Commons Archive",
+        "mediaAttribution": "Ruppar, Carrie Aliene, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Frank Abagnale — Insight 1",
+        "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Identity_theft_prevention_in_CyberCIEGE_%28IA_identityftpreven109451811%29.pdf/page1-960px-Identity_theft_prevention_in_CyberCIEGE_%28IA_identityftpreven109451811%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "31b640f44c7a8fcd937fe730e491fbd5ff428c68674f061ba6f97bfd2fd42cc3",
         "title": "Frank Abagnale — Insight 2",
         "text": "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon Theatre on April 10, 2011, and played 170 regular performances before closing on September 4, 2011.",
         "focusTag": "NARRATIVE HOOK",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Abagnale-friendswood-april-26-2021-louisiana-voice.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Friendswood Police Department · Public domain · via Wikimedia Commons",
-        "mediaCaption": "Abagnale after his arrest for theft at a children's camp in Friendswood, Texas"
+        "mediaSource": "Wikimedia Commons Archive",
+        "mediaAttribution": "Ruppar, Carrie Aliene, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Frank Abagnale — Insight 2",
+        "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Identity_theft_prevention_in_CyberCIEGE_%28IA_identityftpreven109451811%29.pdf/page1-960px-Identity_theft_prevention_in_CyberCIEGE_%28IA_identityftpreven109451811%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "90be9c391c41d393be6f5658c5fc01b6266bde4f3bb386bbf519b983dcbe07f1",

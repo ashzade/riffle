@@ -89,6 +89,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   }, [cleanText]);
 
   const [fittedTextStyle, setFittedTextStyle] = useState<React.CSSProperties>(defaultTextStyle);
+  // True when the text still overflows at the minimum font size — the block
+  // then top-aligns and fades out instead of being clipped mid-sentence.
+  const [textClipped, setTextClipped] = useState(false);
 
   useEffect(() => {
     setFittedTextStyle(defaultTextStyle);
@@ -107,7 +110,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
       const verticalSafety = 20;
       const availableHeight = Math.max(clientHeight - verticalSafety, 100);
-      const minSize = 22;
+      const minSize = 16;
       const maxSize = 86;
 
       let low = minSize;
@@ -138,6 +141,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         fontSize: `${Math.max(Math.floor(bestSize), minSize)}px`,
         lineHeight: bestLineHeight,
       });
+      setTextClipped(textNode.scrollHeight > availableHeight);
     };
 
     const scheduleFit = () => {
@@ -224,7 +228,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         {/* Dynamic Statement Type (Scaled to comfortably fill the viewport) */}
         <div
           ref={textContainerRef}
-          className="flex-1 min-h-0 flex flex-col justify-center overflow-hidden my-auto px-2 md:px-4 w-full"
+          className={`relative flex-1 min-h-0 flex flex-col ${textClipped ? 'justify-start' : 'justify-center'} overflow-hidden my-auto px-2 md:px-4 w-full`}
         >
           <div
             ref={textRef}
@@ -233,6 +237,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           >
             <span>{cleanText}</span>
           </div>
+          {textClipped && (
+            <div className="absolute bottom-0 inset-x-0 h-14 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
+          )}
         </div>
 
       </div>

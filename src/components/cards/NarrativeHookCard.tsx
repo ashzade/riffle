@@ -78,6 +78,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   const [textDominantBodyStyle, setTextDominantBodyStyle] = useState<React.CSSProperties>(defaultTextDominantBodyStyle);
   const [visualBodyStyle, setVisualBodyStyle] = useState<React.CSSProperties>(defaultVisualBodyStyle);
+  // True when the extract still overflows its container at the minimum font
+  // size — the body then top-aligns and fades out instead of clipping mid-text.
+  const [bodyClipped, setBodyClipped] = useState(false);
 
   useEffect(() => {
     setTextDominantBodyStyle(defaultTextDominantBodyStyle);
@@ -99,7 +102,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       const { clientHeight, clientWidth } = container;
       if (!clientHeight || !clientWidth) return;
 
-      const minSize = isTextDominant ? 16 : 14;
+      const minSize = 14;
       const maxSize = isTextDominant
         ? Math.min(clientHeight * 0.28, clientWidth * 0.06, 36)
         : Math.min(clientHeight * 0.24, clientWidth * 0.05, 24);
@@ -135,6 +138,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       } else {
         setVisualBodyStyle(nextStyle);
       }
+      setBodyClipped(textNode.scrollHeight > clientHeight);
     };
 
     const scheduleFit = () => {
@@ -164,7 +168,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       )}
 
       {/* Main Body Grid */}
-      <div className="relative flex-1 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4">
+      <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4 overflow-hidden">
         {/* Category Focus Tag & Top-Right Wikipedia Link */}
         <div className="flex items-center justify-between gap-4 mb-2 z-20 shrink-0 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -201,7 +205,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               {displayHeadline}
             </h1>
 
-            <div ref={textDominantBodyContainerRef} className="relative flex flex-1 items-center min-h-[12dvh] overflow-hidden pl-4 border-l-2 border-neutral-900/30 my-2">
+            <div ref={textDominantBodyContainerRef} className={`relative flex flex-1 ${bodyClipped ? 'items-start' : 'items-center'} min-h-[12dvh] overflow-hidden pl-4 border-l-2 border-neutral-900/30 my-2`}>
               <p
                 ref={textDominantBodyRef}
                 className="font-serif italic text-neutral-800"
@@ -209,6 +213,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               >
                 "{displayExtract}"
               </p>
+              {bodyClipped && (
+                <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
+              )}
             </div>
 
             <div className="mt-4 flex items-center justify-between text-[11px] font-mono text-neutral-500">
@@ -237,7 +244,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             )}
 
             {/* Context Narrative Snippet */}
-            <div ref={visualBodyContainerRef} className="flex-1 min-h-[10dvh] overflow-hidden mb-3">
+            <div ref={visualBodyContainerRef} className="relative flex-1 min-h-[10dvh] overflow-hidden mb-3">
               <p
                 ref={visualBodyRef}
                 className="text-neutral-700 font-normal"
@@ -245,6 +252,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               >
                 {displayExtract}
               </p>
+              {bodyClipped && (
+                <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
+              )}
             </div>
           </>
         )}

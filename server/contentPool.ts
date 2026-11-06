@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { SmartScrollCard, SmartScrollFact } from './types.js';
-import { resolveMediaForCard } from './mediaResolver.js';
+import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
+import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyMediaCadence } from '../src/utils/mediaCadence.js';
 
@@ -742,6 +743,13 @@ export async function initContentPool(): Promise<void> {
     // Sync cards to PostgreSQL in background
     syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB sync warning:', err));
 
+    // Re-resolve any media that failed while the server was down (the failure
+    // log is persistent). Deferred so it doesn't slow the first feed response;
+    // the 24h rotation timer re-runs it afterwards.
+    setTimeout(() => {
+      reresolveFailedMedia().catch((err) => console.error('[ContentPool] Media re-resolution error:', err));
+    }, 30000);
+
     // If pool has fewer than 40 cards, trigger a background refresh to ingest more
     if (cardPool.length < 40) {
       setTimeout(() => {
@@ -856,10 +864,120 @@ export async function refreshContentPool(): Promise<void> {
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
     }
+
+    // Replace any pool media that died since the last pass (failure log).
+    await reresolveFailedMedia();
   } catch (err) {
     console.error('[ContentPool] Error during background refresh:', err);
   } finally {
     isRefreshing = false;
+  }
+}
+
+/**
+ * Media re-resolution pass: walks the pool for cards/facts whose media URLs
+ * are in the failure log (definitively dead — upstream 404/410 or client
+ * reported both proxied + direct failing) and re-runs the media cascade so
+ * they get a live replacement (Commons -> NASA -> YouTube -> Smithsonian ->
+ * Wikipedia) instead of degrading to text-only until eviction.
+ *
+ * Bounded per pass (REPLACE_BUDGET) so a large dead batch can't burst the
+ * YouTube/Smithsonian APIs. What isn't replaced this pass stays queued — the
+ * failure log persists across restarts and the next pass picks it up.
+ */
+const MEDIA_REPLACE_BUDGET = 12;
+
+let isReresolvingMedia = false;
+
+export async function reresolveFailedMedia(): Promise<void> {
+  if (isReresolvingMedia) return;
+  isReresolvingMedia = true;
+  try {
+    const failedUrls = getFailedUrls();
+    if (failedUrls.size === 0) return;
+
+    const isDead = (u?: string | null): boolean => Boolean(u && failedUrls.has(u));
+    const replacedUrls = new Set<string>();
+    let budget = MEDIA_REPLACE_BUDGET;
+    let cardsTouched = 0;
+
+    /**
+     * True when the cascade's result is the same dead media we're trying to
+     * replace (e.g. a verified-topic entry whose curated file was deleted).
+     * Applying that would just re-queue the same URL forever; the card is
+     * better off degrading to text-only.
+     */
+    const isSameDeadMedia = (r: ResolvedMedia, old: string[]): boolean => {
+      const primary = r.mediaUrl || r.videoUrl || '';
+      return Boolean(primary) && (old.includes(primary) || failedUrls.has(primary));
+    };
+
+    const applyToCard = (card: SmartScrollCard, r: ResolvedMedia, old: string[]): void => {
+      card.mediaType = r.mediaType;
+      card.mediaTier = r.mediaTier;
+      card.mediaSource = r.mediaSource;
+      card.videoUrl = r.videoUrl;
+      card.videoThumbnailUrl = r.videoThumbnailUrl || r.mediaUrl;
+      card.youtubeVideoId = r.youtubeVideoId;
+      if (r.mediaUrl) card.imageUrl = r.mediaUrl;
+      else card.imageUrl = card.imageUrl || r.videoThumbnailUrl;
+      card.leadAttribution = r.attribution || card.leadAttribution;
+      old.forEach((u) => replacedUrls.add(u));
+    };
+
+    const applyToFact = (fact: SmartScrollFact, r: ResolvedMedia, old: string[]): void => {
+      fact.mediaType = r.mediaType;
+      fact.mediaTier = r.mediaTier;
+      fact.mediaSource = r.mediaSource;
+      fact.mediaUrl = r.mediaUrl;
+      fact.videoUrl = r.videoUrl;
+      fact.videoThumbnailUrl = r.videoThumbnailUrl || r.mediaUrl;
+      fact.youtubeVideoId = r.youtubeVideoId;
+      fact.mediaAttribution = r.attribution;
+      fact.mediaCaption = r.caption;
+      old.forEach((u) => replacedUrls.add(u));
+    };
+
+    for (const card of cardPool) {
+      if (budget <= 0) break;
+      const category = card.metadata?.parentCategory || '';
+
+      // --- Card-level (hook) media ---
+      const cardOld = [card.imageUrl, card.videoUrl, card.videoThumbnailUrl]
+        .filter((u): u is string => isDead(u));
+      if (cardOld.length > 0 && budget > 0) {
+        budget -= 1;
+        const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
+        if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
+          applyToCard(card, r, cardOld);
+          cardsTouched += 1;
+        }
+      }
+
+      // --- Per-fact media ---
+      for (const fact of card.facts || []) {
+        if (budget <= 0) break;
+        const factOld = [fact.mediaUrl, fact.videoUrl, fact.videoThumbnailUrl]
+          .filter((u): u is string => isDead(u));
+        if (factOld.length === 0) continue;
+        budget -= 1;
+        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text);
+        if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, factOld)) {
+          applyToFact(fact, r, factOld);
+          cardsTouched += 1;
+        }
+      }
+    }
+
+    if (replacedUrls.size > 0) {
+      clearFailedUrls(replacedUrls);
+      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      console.log(`[ContentPool] Media re-resolution: replaced ${replacedUrls.size} dead URL(s) across ${cardsTouched} card/fact slot(s); ${getFailedUrls().size} still queued.`);
+    }
+  } catch (err) {
+    console.error('[ContentPool] Media re-resolution failed:', err);
+  } finally {
+    isReresolvingMedia = false;
   }
 }
 
@@ -869,7 +987,6 @@ export async function refreshContentPool(): Promise<void> {
 export function getCardsInPool(): SmartScrollCard[] {
   return cardPool;
 }
-
 /**
  * Get pool statistics
  */
