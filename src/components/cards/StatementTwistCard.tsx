@@ -229,8 +229,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-8 md:px-8 md:pt-4 md:pb-10 select-none overflow-hidden">
       {/* Main Content: Statement Typography — the immersive backdrop (and the
           header/footer) are rendered at the TopicRow section level, so this
-          card stays transparent. */}
-      <div className="relative flex-1 flex flex-col justify-start max-w-4xl mx-auto w-full z-10 pb-2 overflow-hidden">
+          card stays transparent. The content spans the full section width
+          (same px-5 md:px-8 as the article) so it lines up with the header
+          and footer edges. */}
+      <div className="relative flex-1 flex flex-col justify-start w-full z-10 pb-2 overflow-hidden">
         {/* Mixed Media Viewer (video with player controls, or high-res image) */}
         {showMedia && (
           <div className="shrink-0 mb-3 z-10 mx-auto w-full flex justify-center">
@@ -245,7 +247,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         {/* Dynamic Statement Type (Scaled to comfortably fill the viewport) */}
         <div
           ref={textContainerRef}
-          className={`relative flex-1 min-h-0 flex flex-col ${textClipped ? 'justify-start overflow-y-auto no-scrollbar' : 'justify-center overflow-hidden'} py-1 px-2 md:px-4 w-full`}
+          className={`relative flex-1 min-h-0 flex flex-col ${textClipped ? 'justify-start overflow-y-auto no-scrollbar' : 'justify-center overflow-hidden'} py-1 w-full`}
         >
           <div
             ref={textRef}

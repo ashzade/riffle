@@ -241,8 +241,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   return (
     <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-8 md:px-8 md:pt-4 md:pb-10 select-none overflow-hidden">
       {/* Main Body — the immersive backdrop (and the header/footer) are rendered
-          at the TopicRow section level, so this card stays transparent. */}
-      <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pb-2 overflow-hidden">
+          at the TopicRow section level, so this card stays transparent. The
+          content spans the full section width (same px-5 md:px-8 as the
+          article) so it lines up with the header and footer edges. */}
+      <div className="relative flex-1 min-h-0 flex flex-col justify-start w-full z-10 pb-2 overflow-hidden">
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
         {isTextDominant ? (
           <div className="flex-1 flex flex-col justify-center my-auto py-4 min-h-0">
