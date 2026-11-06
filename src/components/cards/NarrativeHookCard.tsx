@@ -4,6 +4,7 @@ import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
+import { splitSentences, endsWithTerminalPunctuation } from '../../utils/sentenceChunk';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -144,16 +145,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           }
         }
       } else {
-        // Overflows even at 20px: shrink the text chunk itself — binary-search
-        // the largest word count that fits at the minimum size.
-        const words = displayExtract.split(' ');
+        // Overflows even at 20px: shrink the text chunk itself. Prefer
+        // sentence boundaries — binary-search the largest number of whole
+        // sentences that fits at the minimum size.
+        const sentences = splitSentences(displayExtract);
         let lo = 1;
-        let hi = words.length;
-        let best = 1;
+        let hi = sentences.length;
+        let best = 0;
 
         while (lo <= hi) {
           const mid = (lo + hi) >> 1;
-          setMeasuredText(wrap(`${words.slice(0, mid).join(' ')}…`));
+          setMeasuredText(wrap(sentences.slice(0, mid).join(' ')));
           if (textNode.scrollHeight <= clientHeight) {
             best = mid;
             lo = mid + 1;
@@ -161,7 +163,31 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             hi = mid - 1;
           }
         }
-        finalText = `${words.slice(0, best).join(' ')}…`;
+
+        if (best >= 1) {
+          finalText = sentences.slice(0, best).join(' ');
+          // Only add an ellipsis when the cut didn't land on terminal punctuation.
+          if (!endsWithTerminalPunctuation(finalText)) finalText += '…';
+        } else {
+          // Degenerate case: even the first sentence alone is too long for
+          // the container — fall back to word-level truncation within it.
+          const words = sentences[0].split(' ');
+          let wLo = 1;
+          let wHi = words.length;
+          let wBest = 1;
+
+          while (wLo <= wHi) {
+            const mid = (wLo + wHi) >> 1;
+            setMeasuredText(wrap(`${words.slice(0, mid).join(' ')}…`));
+            if (textNode.scrollHeight <= clientHeight) {
+              wBest = mid;
+              wLo = mid + 1;
+            } else {
+              wHi = mid - 1;
+            }
+          }
+          finalText = `${words.slice(0, wBest).join(' ')}…`;
+        }
       }
 
       textNode.style.fontSize = `${Math.round(bestSize)}px`;

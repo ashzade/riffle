@@ -564,11 +564,12 @@
     "id": "3743ccec05dd1fe20fdcd086fb2e84d298b6d5defd21bc759a03a277fd61ef17",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
       "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438). Stylistic analysis has indicated the manuscript may have been composed in Italy during the Italian Renaissance. The origins, authorship, and purpose of the manuscript are still debated, but currently scholars lack the translation and context needed to either properly entertain or eliminate any of the possibilities. Hypotheses range from a script for a natural language or constructed language, an unreadable code, cipher, or other form of cryptography, or perhaps a hoax, reference work, glossolalia, or work of fiction."
@@ -634,7 +635,7 @@
         "mediaAttribution": "Beinecke Rare Book & Manuscript Library, Yale · Public Domain"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "WHISPERING OWL (CC)",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -644,11 +645,12 @@
     "id": "6050bb6d077da7668394cab7b25bcb1b42b96311942efd1e49445d5a5622fedb",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
       "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard. His reign is a common delineation in the decline and fall of the Roman Empire."
@@ -711,7 +713,7 @@
         "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "DaileyHistory (CC)",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,
