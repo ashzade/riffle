@@ -42,6 +42,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   onMediaFailed,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const [videoFailed, setVideoFailed] = useState(() => {
     return Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId));
@@ -191,7 +192,32 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     } else {
       video.pause();
     }
+
+    // Guard: if anything starts playback while this card is not the active
+    // one (swipe in progress, browser resume, user tapping controls on a
+    // half-visible card), force it back to paused so audio never follows the
+    // user off-card.
+    const forcePause = () => {
+      if (!isActive) video.pause();
+    };
+    video.addEventListener('play', forcePause);
+    return () => video.removeEventListener('play', forcePause);
   }, [isActive, hasDirectVideo, currentVideoSrc]);
+
+  // YouTube embeds can't be paused from outside the iframe — send the player
+  // API commands via postMessage so the audio stops when the card is no
+  // longer the active one. (If the player isn't ready yet the message is a
+  // no-op, but then the video is still in its muted autoplay state.)
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe || !hasYouTubeVideo) return;
+    const command = JSON.stringify({
+      event: 'command',
+      func: isActive ? 'playVideo' : 'pauseVideo',
+      args: [],
+    });
+    iframe.contentWindow?.postMessage(command, '*');
+  }, [isActive, hasYouTubeVideo]);
 
   const handleVideoError = () => {
     console.warn(`[SmartScrollMediaViewer] Video load error for "${card.title}".`);
@@ -273,6 +299,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         {/* 2. YOUTUBE CREATIVE COMMONS EMBED with Full 16:9 Clearance */}
         {hasYouTubeVideo && card.youtubeVideoId && (
           <iframe
+            ref={iframeRef}
             title={card.title}
             src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"

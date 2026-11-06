@@ -1828,5 +1828,20 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-06T15:21:40.761Z"
+  },
+  "b1a63497ce6b6627b1c8052c61860293f6b215b8d608ef75fdacbc5067329634": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:30:54.802Z"
+  },
+  "719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:30:54.802Z"
+  },
+  "fad22304cc98f7cf3538ca6f731516c82f7f17f643d845742d33b5f5bf33a67e": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:30:54.802Z"
   }
 }
