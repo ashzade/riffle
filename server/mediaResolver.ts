@@ -532,16 +532,36 @@ async function fetchYouTubeJson(url: string, label: string): Promise<any | null>
     }
 
     if (!res.ok) {
+      let errorBody: any = null;
+      try {
+        errorBody = await res.json();
+      } catch { /* non-JSON error body */ }
+
       if (res.status === 403) {
-        try {
-          if (isDailyQuotaExceeded(await res.json())) {
-            ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
-            console.warn('[MediaResolver] YouTube daily quota exhausted; skipping YouTube until next UTC midnight.');
-            return null;
-          }
-        } catch { /* non-JSON 403 body */ }
+        if (isDailyQuotaExceeded(errorBody)) {
+          ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
+          console.warn('[MediaResolver] YouTube daily quota exhausted; skipping YouTube until next UTC midnight.');
+          return null;
+        }
       }
-      console.warn(`[MediaResolver] YouTube ${label} API error (${res.status}): ${res.statusText}`);
+
+      if (res.status === 400) {
+        const errorMsg = errorBody?.error?.message || res.statusText;
+        const isKeyInvalid =
+          errorMsg.toLowerCase().includes('api key not valid') ||
+          errorBody?.error?.errors?.some((e: any) => e?.reason === 'API_KEY_INVALID' || e?.reason === 'keyInvalid');
+
+        if (isKeyInvalid) {
+          ytDailyQuotaBlockedUntil = Date.now() + 24 * 60 * 60 * 1000;
+          console.warn('[MediaResolver] YouTube API key is invalid or unauthorized; YouTube resolution paused for this session.');
+          return null;
+        }
+
+        console.warn(`[MediaResolver] YouTube ${label} request skipped (${res.status}: ${errorMsg}); falling back to Wikimedia/NASA media.`);
+        return null;
+      }
+
+      console.warn(`[MediaResolver] YouTube ${label} API response (${res.status}): ${res.statusText}`);
       return null;
     }
 
@@ -562,8 +582,9 @@ async function fetchYouTubeJson(url: string, label: string): Promise<any | null>
  * video does not.
  */
 export async function searchYouTubeCreativeCommons(title: string, topicContext?: string): Promise<ResolvedMedia | null> {
-  const apiKey = process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY;
-  if (!apiKey) return null;
+  const rawKey = process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY;
+  const apiKey = (rawKey || '').trim().replace(/^['"]|['"]$/g, '');
+  if (!apiKey || apiKey === 'MY_YOUTUBE_API_KEY' || apiKey.length < 10) return null;
 
   // Memoize per title so pool refreshes / server restarts don't re-burn quota.
   const cacheKey = `${title.replace(/Category:|List of/gi, '').trim()}\u0000${topicContext ? 'ctx' : 'plain'}`;
@@ -596,6 +617,7 @@ async function searchYouTubeCreativeCommonsLive(title: string, topicContext: str
 
   try {
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
+    if (!cleanTitle) return null;
     const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoLicense=creativeCommon&videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
 
     const data = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));

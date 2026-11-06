@@ -45,7 +45,11 @@ process.on('uncaughtException', (err) => {
 
 async function startServer() {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
+  const portArgIdx = process.argv.indexOf('--port');
+  const cliPort = portArgIdx !== -1 && process.argv[portArgIdx + 1] ? Number(process.argv[portArgIdx + 1]) : NaN;
+  const PORT = Number.isFinite(cliPort) && cliPort > 0
+    ? cliPort
+    : (Number(process.env.PORT) === 8080 && process.env.NODE_ENV !== 'production' ? 3000 : (Number(process.env.PORT) || 3000));
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
@@ -616,20 +620,17 @@ async function startServer() {
     res.json({ status: 'refresh_triggered', message: 'Harvest running in background' });
   });
 
-  // Create the HTTP server up front (without listening) so the Vite dev server
-  // — which runs in middleware mode and has no server of its own — can attach
-  // its HMR WebSocket to it. This lets hot-reload ride the same port (3000)
-  // instead of Vite spinning up a separate socket on an ephemeral port (24678).
   const server = http.createServer(app);
+
+  server.on('error', (err: any) => {
+    console.error(`[Server] HTTP server error:`, err);
+  });
 
   if (!isProduction) {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        // Attach Vite's HMR WebSocket to the Express server and tell the browser
-        // client to connect here. Without this, middleware mode defaults the HMR
-        // socket to a standalone port (24678), which never matches the page host.
-        ws: { server, clientPort: PORT },
+        hmr: false,
       },
       appType: 'spa',
     });
