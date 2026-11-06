@@ -336,7 +336,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
       {/* Fixed Footer: fact navigation + next topic — stays put while the
           content scrolls; button states derive from the active fact index. */}
-      <div className="shrink-0 px-5 md:px-8 pb-4 z-20">
+      <div className="shrink-0 px-5 md:px-8 z-20">
         <TopicCardFooter
           currentIndex={activeFactIndex}
           totalCards={cards.length}
@@ -350,7 +350,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       {/* Horizontal Spatial Page Indicator (Interactive Dots at bottom center) */}
       {cards.length > 1 && (
         <div
-          className="absolute bottom-[calc(64px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
+          className="absolute bottom-[calc(32px_+_2*max(0.75rem,env(safe-area-inset-bottom)))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
           role="tablist"
           aria-label="Topic cards navigation"
         >

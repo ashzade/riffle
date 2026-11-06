@@ -5,8 +5,8 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
@@ -86,7 +86,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HELLENISTIC ASTROPHYSICS",
     "citationsCount": 68,
     "globalDailyReaders": 142500,
@@ -96,11 +96,11 @@
     "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
@@ -181,7 +181,7 @@
         "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
       }
     ],
-    "leadAttribution": "internet-class (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -614,11 +614,11 @@
     "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
@@ -695,7 +695,7 @@
         "mediaAttribution": "Yale Beinecke Library · Public Domain"
       }
     ],
-    "leadAttribution": "WHISPERING OWL (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -705,11 +705,11 @@
     "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
@@ -782,7 +782,7 @@
         "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
       }
     ],
-    "leadAttribution": "DaileyHistory (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,

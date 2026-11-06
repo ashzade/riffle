@@ -23,7 +23,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   const isLastCard = currentIndex >= totalCards - 1;
 
   return (
-    <footer className="flex items-center justify-between shrink-0 pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] z-20 w-full select-none">
+    <footer className="flex items-center justify-between shrink-0 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-20 w-full select-none">
       {/* LEFT CLUSTER: Fixed-coordinate horizontal fact navigation */}
       <div className="flex items-center gap-1.5 sm:gap-2">
         {/* Slot 1: Previous Fact
