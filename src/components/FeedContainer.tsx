@@ -11,6 +11,8 @@ interface FeedContainerProps {
   onLoadMoreTopics: () => void;
   onLoadMoreFactsForTopic?: (topicId: string) => void;
   onActiveTopicChange: (topic: TopicDirectoryItem) => void;
+  isLoadingMoreTopics?: boolean;
+  loadingFactTopicIds?: Set<string>;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -22,6 +24,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onLoadMoreTopics,
   onLoadMoreFactsForTopic,
   onActiveTopicChange,
+  isLoadingMoreTopics = false,
+  loadingFactTopicIds,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(0);
@@ -126,9 +130,46 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             isActiveTopic={idx === activeTopicIndex}
             onScrollNextTopic={() => scrollToTopic(idx + 1)}
             onLoadMoreFacts={onLoadMoreFactsForTopic}
+            isLoadingMoreFacts={Boolean(loadingFactTopicIds?.has(topic.id))}
           />
         );
       })}
+
+      {/* Loading animation card displayed when approaching or reaching the end of prefetched topics */}
+      {isLoadingMoreTopics && (
+        <div
+          className="w-full h-[100dvh] snap-start bg-[#FBFBFB] flex flex-col items-center justify-center p-6 md:p-12 text-center select-none relative overflow-hidden"
+          role="status"
+          aria-live="polite"
+        >
+          {/* Subtle ambient gradient backdrop */}
+          <div className="absolute inset-0 bg-radial from-neutral-200/50 via-transparent to-transparent pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col items-center max-w-sm">
+            {/* Spinning Historical Orrery / Celestial Rings Loader */}
+            <div className="relative w-16 h-16 mb-6 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full border-2 border-dashed border-neutral-300 animate-[spin_8s_linear_infinite]" />
+              <div className="absolute inset-2 rounded-full border border-neutral-400/50 animate-[spin_4s_linear_infinite_reverse]" />
+              <div className="w-3 h-3 rounded-full bg-neutral-900 animate-pulse" />
+            </div>
+
+            <span className="text-[11px] font-mono uppercase tracking-[0.3em] text-neutral-400 mb-2">
+              Archival Stream
+            </span>
+            <h3 className="text-xl font-serif text-neutral-900 font-medium tracking-tight mb-2">
+              Unearthing New Narratives
+            </h3>
+            <p className="text-xs text-neutral-500 font-sans leading-relaxed max-w-xs">
+              Synthesizing the next verified historical arcs, scientific anomalies, and archival discoveries…
+            </p>
+
+            {/* Pulsing linear track */}
+            <div className="w-36 h-1 bg-neutral-200 rounded-full mt-6 overflow-hidden">
+              <div className="w-full h-full bg-neutral-800 rounded-full animate-pulse" />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

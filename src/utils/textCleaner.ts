@@ -19,6 +19,10 @@ export function stripCitations(raw: string): string {
     .replace(/\[\s*[^\]]*(?:needed|citation|source|reference|clarification|when\?|who\?)[^\]]*\]/gi, '')
     // Strip edit links like [edit]
     .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, '')
+    // Strip leading colon page citations like ": 183 " or "^: 5 "
+    .replace(/^\s*\^?:\s*\d+\s*/g, '')
+    .replace(/\bdoi:\s*10\.[^\s]+/gi, '')
+    .replace(/\bisbn\s*[\d-]{10,}/gi, '')
     // Clean up spaces before punctuation caused by removed brackets (e.g. "Earth [3] ." -> "Earth.")
     .replace(/\s+([,.;:?!])/g, '$1')
     // Collapse multi-spaces
@@ -109,4 +113,41 @@ export function sanitizeHeadlineHook(hookTitle: string | undefined, topicTitle: 
   }
 
   return clean;
+}
+
+/**
+ * Resolves orphan leading pronouns (e.g., "He was", "She was", "His early...") to the topic subject
+ * so cards remain self-contained, grammatically clear, and logical in any card sequence.
+ */
+export function resolveLeadingPronouns(rawText: string, subjectTitle: string): string {
+  if (!rawText || !subjectTitle) return rawText;
+  const cleanSubject = subjectTitle.replace(/\s*\([^)]*\)/g, '').trim();
+  if (!cleanSubject) return rawText;
+
+  let text = rawText.trim();
+  if (/^he\s+was\b/i.test(text)) {
+    return text.replace(/^he\s+was\b/i, `${cleanSubject} was`);
+  }
+  if (/^she\s+was\b/i.test(text)) {
+    return text.replace(/^she\s+was\b/i, `${cleanSubject} was`);
+  }
+  if (/^he\s+/i.test(text) && !/^here\b/i.test(text)) {
+    return text.replace(/^he\s+/i, `${cleanSubject} `);
+  }
+  if (/^she\s+/i.test(text)) {
+    return text.replace(/^she\s+/i, `${cleanSubject} `);
+  }
+  if (/^his\s+/i.test(text) && !/^history\b/i.test(text)) {
+    return text.replace(/^his\s+/i, `${cleanSubject}'s `);
+  }
+  if (/^her\s+/i.test(text)) {
+    return text.replace(/^her\s+/i, `${cleanSubject}'s `);
+  }
+  if (/^it\s+was\b/i.test(text)) {
+    return text.replace(/^it\s+was\b/i, `${cleanSubject} was`);
+  }
+  if (/^it\s+is\b/i.test(text)) {
+    return text.replace(/^it\s+is\b/i, `${cleanSubject} is`);
+  }
+  return text;
 }

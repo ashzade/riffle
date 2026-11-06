@@ -1,5 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
-import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
+import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPronouns } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS, SEMANTIC_TARGET_CLASSES } from './curationSources';
@@ -577,7 +577,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
       const factCards: FeedCard[] = [];
 
       for (let sIdx = 0; sIdx < sentences.length; sIdx++) {
-        const text = stripCitations(sentences[sIdx]);
+        const text = resolveLeadingPronouns(stripCitations(sentences[sIdx]), data.title);
         if (text.length >= 25) {
           factCards.push({
             id: `random_${slug}_fact_${sIdx + 1}_${Date.now()}`,
@@ -751,64 +751,43 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
     const headingHook = (line: string): boolean =>
       SECTION_HEADER_HOOKS.some((hook) => line.toLowerCase().includes(hook));
 
-    const headingElements = Array.from(doc.querySelectorAll('h2, h3'));
-    const hookHeadings = headingElements
-      .map((h) => ({ element: h, text: h.textContent?.trim() || '' }))
-      .filter((h) => h.text.length > 0 && headingHook(h.text));
-
     const chosenParagraphs: Array<{ text: string; tag: string }> = [];
     const MAX_FACTS_PER_FETCH = 12; // Generous batch of verified facts fitting PRD criteria
 
-    // 1. First Priority: Paragraphs under narrative hook headings (misconception, discovery, controversy, legend, etc.)
-    if (hookHeadings.length > 0) {
-      for (const { element } of hookHeadings) {
-        if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
-        let sibling: Element | null = element.nextElementSibling;
-        const headingLevel = Number(element.tagName.charAt(1));
-        while (sibling) {
-          if (sibling.tagName === 'H2' || sibling.tagName === 'H3') {
-            const siblingLevel = Number(sibling.tagName.charAt(1));
-            if (siblingLevel <= headingLevel) break;
-          }
-          if (sibling.tagName === 'P') {
-            const cleaned = stripCitations(sibling.textContent || '');
-            if (
-              cleaned.length >= 65 &&
-              cleaned.length <= 650 &&
-              !cleaned.includes('Coordinates:') &&
-              !/is a stub|missing information|see also|cite error/i.test(cleaned) &&
-              !isDuplicate(cleaned)
-            ) {
-              chosenParagraphs.push({ text: cleaned, tag: 'NARRATIVE HOOK' });
-              existingTextSnippets.add(cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
-              if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
-            }
-          }
-          sibling = sibling.nextElementSibling;
-        }
+    // Traverse body paragraphs in natural document order to maintain chronological progression
+    const allParagraphs = Array.from(doc.querySelectorAll('p'));
+    for (const p of allParagraphs) {
+      if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
+      const parentSection = p.closest('section, div');
+      const sectionId = (parentSection?.getAttribute('id') || '').toLowerCase();
+      if (/references|external_links|notes|sources|bibliography|see_also/i.test(sectionId)) {
+        continue;
       }
-    }
 
-    // 2. Second Priority: Substantive paragraphs across all body sections of the article
-    if (chosenParagraphs.length < MAX_FACTS_PER_FETCH) {
-      const allParagraphs = Array.from(doc.querySelectorAll('p'));
-      for (const p of allParagraphs) {
-        if (chosenParagraphs.length >= MAX_FACTS_PER_FETCH) break;
-        const parentSection = p.closest('section, div');
-        const sectionId = (parentSection?.getAttribute('id') || '').toLowerCase();
-        if (/references|external_links|notes|sources|bibliography|see_also/i.test(sectionId)) {
-          continue;
-        }
+      const rawCleaned = stripCitations(p.textContent || '');
+      if (
+        rawCleaned.length >= 65 &&
+        rawCleaned.length <= 650 &&
+        !rawCleaned.includes('Coordinates:') &&
+        !/is a stub|missing information|see also|cite error/i.test(rawCleaned)
+      ) {
+        const cleaned = resolveLeadingPronouns(rawCleaned, topic.displayName);
+        if (!isDuplicate(cleaned)) {
+          // Detect if preceded by a narrative hook heading
+          let isHook = false;
+          let prev: Element | null = p.previousElementSibling;
+          while (prev) {
+            if (prev.tagName === 'H2' || prev.tagName === 'H3') {
+              if (headingHook(prev.textContent || '')) isHook = true;
+              break;
+            }
+            prev = prev.previousElementSibling;
+          }
 
-        const cleaned = stripCitations(p.textContent || '');
-        if (
-          cleaned.length >= 65 &&
-          cleaned.length <= 650 &&
-          !cleaned.includes('Coordinates:') &&
-          !/is a stub|missing information|see also|cite error/i.test(cleaned) &&
-          !isDuplicate(cleaned)
-        ) {
-          chosenParagraphs.push({ text: cleaned, tag: 'ARCHIVAL DETAIL' });
+          chosenParagraphs.push({
+            text: cleaned,
+            tag: isHook ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL',
+          });
           existingTextSnippets.add(cleaned.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50));
         }
       }

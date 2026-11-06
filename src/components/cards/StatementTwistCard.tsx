@@ -41,27 +41,23 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const defaultTextStyle = useMemo<React.CSSProperties>(() => {
     const textLength = cleanText.length;
 
-    if (textLength < 90) {
-      return { fontSize: 'clamp(2.5rem, 5.5vw, 4.75rem)', lineHeight: 1.1 };
+    if (textLength < 80) {
+      return { fontSize: 'clamp(1.75rem, 4.5vw, 3.5rem)', lineHeight: 1.14 };
     }
 
-    if (textLength < 170) {
-      return { fontSize: 'clamp(2rem, 4.2vw, 3.75rem)', lineHeight: 1.14 };
+    if (textLength < 160) {
+      return { fontSize: 'clamp(1.5rem, 3.5vw, 2.5rem)', lineHeight: 1.18 };
     }
 
-    if (textLength < 260) {
-      return { fontSize: 'clamp(1.625rem, 3.4vw, 2.75rem)', lineHeight: 1.2 };
+    if (textLength < 250) {
+      return { fontSize: 'clamp(1.375rem, 2.6vw, 1.85rem)', lineHeight: 1.22 };
     }
 
-    return { fontSize: 'clamp(1.25rem, 2.6vw, 2.25rem)', lineHeight: 1.26 };
+    return { fontSize: 'clamp(1.375rem, 2.2vw, 1.5rem)', lineHeight: 1.26 };
   }, [cleanText]);
 
   const [fittedTextStyle, setFittedTextStyle] = useState<React.CSSProperties>(defaultTextStyle);
-  // The statement chunk actually displayed. When the full text cannot fit at
-  // the 20px minimum size, this holds a word-truncated version (with ellipsis)
-  // so the text always fits instead of fading out.
   const [fittedText, setFittedText] = useState(cleanText);
-  // True when the text still overflows its container as a last-resort fallback.
   const [textClipped, setTextClipped] = useState(false);
 
   useEffect(() => {
@@ -80,8 +76,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
     let frame = 0;
 
-    // Update the inner span (not the block's textContent) so React's own text
-    // node stays in place and later re-renders reconcile correctly.
     const setMeasuredText = (value: string) => {
       if (textInnerRef.current) {
         textInnerRef.current.textContent = value;
@@ -91,72 +85,63 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     };
 
     const fitText = () => {
-      const { clientHeight } = container;
-      if (!clientHeight) return;
+      const { clientHeight, clientWidth } = container;
+      if (!clientHeight || !clientWidth) return;
 
-      const verticalSafety = 20;
-      const availableHeight = Math.max(clientHeight - verticalSafety, 100);
-      const minSize = 20;
-      const maxSize = 86;
+      // Generous vertical clearance ensuring text never touches the bottom buttons or spatial indicator dots
+      const verticalSafety = 24;
+      const availableHeight = Math.max(clientHeight - verticalSafety, 56);
 
-      const lineHeightFor = (size: number) => (size >= 52 ? 1.08 : size >= 38 ? 1.14 : size >= 28 ? 1.2 : 1.25);
+      // User requirement: minimum text size of 22px while maintaining viewport visibility
+      const minSize = 22;
+      const maxSize = isTextOnly
+        ? Math.min(76, Math.max(minSize, clientHeight * 0.38))
+        : Math.min(42, Math.max(minSize, clientHeight * 0.26));
 
-      // Measure the full text at the minimum size first.
+      const lineHeightFor = (size: number) => {
+        if (size >= 48) return 1.1;
+        if (size >= 34) return 1.16;
+        if (size >= 26) return 1.22;
+        return 1.28;
+      };
+
+      // 1. Test if complete, untruncated text fits at minSize (22px)
       setMeasuredText(cleanText);
       textNode.style.fontSize = `${minSize}px`;
       textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
 
-      let bestSize = minSize;
-      let bestLineHeight = lineHeightFor(minSize);
-      let finalText = cleanText;
+      let targetText = cleanText;
 
-      if (textNode.scrollHeight <= availableHeight) {
-        // Fits at the minimum size: binary-search up to the largest comfortable size.
-        let low = minSize;
-        let high = maxSize;
-
-        while (high - low > 0.5) {
-          const mid = (low + high) / 2;
-          const candidateLineHeight = lineHeightFor(mid);
-
-          textNode.style.fontSize = `${mid}px`;
-          textNode.style.lineHeight = `${candidateLineHeight}`;
-
-          if (textNode.scrollHeight <= availableHeight) {
-            bestSize = mid;
-            bestLineHeight = candidateLineHeight;
-            low = mid;
-          } else {
-            high = mid;
-          }
-        }
-      } else {
-        // Overflows even at 20px: shrink the text chunk itself. Prefer
-        // sentence boundaries — binary-search the largest number of whole
-        // sentences that fits at the minimum size.
+      // 2. If complete text overflows at minSize (22px), CHUNK the text to fit!
+      if (textNode.scrollHeight > availableHeight) {
         const sentences = splitSentences(cleanText);
         let lo = 1;
         let hi = sentences.length;
-        let best = 0;
+        let bestSentenceCount = 0;
 
         while (lo <= hi) {
           const mid = (lo + hi) >> 1;
-          setMeasuredText(sentences.slice(0, mid).join(' '));
+          const candidate = sentences.slice(0, mid).join(' ');
+          setMeasuredText(candidate);
+          textNode.style.fontSize = `${minSize}px`;
+          textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
+
           if (textNode.scrollHeight <= availableHeight) {
-            best = mid;
+            bestSentenceCount = mid;
             lo = mid + 1;
           } else {
             hi = mid - 1;
           }
         }
 
-        if (best >= 1) {
-          finalText = sentences.slice(0, best).join(' ');
-          // Only add an ellipsis when the cut didn't land on terminal punctuation.
-          if (!endsWithTerminalPunctuation(finalText)) finalText += '…';
+        if (bestSentenceCount >= 1) {
+          targetText = sentences.slice(0, bestSentenceCount).join(' ');
+          if (!endsWithTerminalPunctuation(targetText)) {
+            targetText += '…';
+          }
         } else {
-          // Degenerate case: even the first sentence alone is too long for
-          // the container — fall back to word-level truncation within it.
+          // Even the first sentence alone is too long for the container at 22px:
+          // chunk words within sentence 1 to fit at 22px
           const words = sentences[0].split(' ');
           let wLo = 1;
           let wHi = words.length;
@@ -164,7 +149,11 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
           while (wLo <= wHi) {
             const mid = (wLo + wHi) >> 1;
-            setMeasuredText(`${words.slice(0, mid).join(' ')}…`);
+            const candidate = `${words.slice(0, mid).join(' ')}…`;
+            setMeasuredText(candidate);
+            textNode.style.fontSize = `${minSize}px`;
+            textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
+
             if (textNode.scrollHeight <= availableHeight) {
               wBest = mid;
               wLo = mid + 1;
@@ -172,19 +161,46 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               wHi = mid - 1;
             }
           }
-          finalText = `${words.slice(0, wBest).join(' ')}…`;
+
+          targetText = `${words.slice(0, wBest).join(' ')}…`;
         }
       }
 
-      textNode.style.fontSize = `${Math.round(bestSize)}px`;
+      // 3. Now that targetText fits at minSize (22px), RESIZE TO FIT:
+      // Binary search between minSize (22px) and maxSize for the optimal legible size
+      setMeasuredText(targetText);
+
+      let low = minSize;
+      let high = Math.max(minSize, maxSize);
+      let bestSize = minSize;
+      let bestLineHeight = lineHeightFor(minSize);
+
+      for (let i = 0; i < 22 && high - low > 0.4; i++) {
+        const mid = (low + high) / 2;
+        const candidateLineHeight = lineHeightFor(mid);
+
+        textNode.style.fontSize = `${mid}px`;
+        textNode.style.lineHeight = `${candidateLineHeight}`;
+
+        if (textNode.scrollHeight <= availableHeight) {
+          bestSize = mid;
+          bestLineHeight = candidateLineHeight;
+          low = mid; // Fits: explore larger font
+        } else {
+          high = mid; // Overflows: explore smaller font
+        }
+      }
+
+      const finalSize = Math.max(minSize, Math.floor(bestSize * 2) / 2);
+      textNode.style.fontSize = `${finalSize}px`;
       textNode.style.lineHeight = `${bestLineHeight}`;
-      setMeasuredText(finalText);
+      setMeasuredText(targetText);
 
       setFittedTextStyle({
-        fontSize: `${Math.max(Math.round(bestSize), minSize)}px`,
+        fontSize: `${finalSize}px`,
         lineHeight: bestLineHeight,
       });
-      setFittedText(finalText);
+      setFittedText(targetText);
       setTextClipped(textNode.scrollHeight > availableHeight);
     };
 
@@ -195,6 +211,11 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
     scheduleFit();
 
+    // Re-measure once web fonts have completely loaded
+    if (document.fonts) {
+      document.fonts.ready.then(scheduleFit).catch(() => {});
+    }
+
     const resizeObserver = new ResizeObserver(scheduleFit);
     resizeObserver.observe(container);
 
@@ -202,25 +223,17 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
     };
-  }, [cleanText]);
+  }, [cleanText, isTextOnly]);
 
   return (
-    <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
+    <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-8 md:px-8 md:pt-4 md:pb-10 select-none overflow-hidden">
       {/* Main Content: Statement Typography — the immersive backdrop (and the
           header/footer) are rendered at the TopicRow section level, so this
           card stays transparent. */}
-      <div className="relative flex-1 flex flex-col justify-start max-w-4xl mx-auto w-full z-10 pb-4 overflow-hidden">
-        {/* Mixed Media Viewer (video with player controls, or high-res image) —
-            omitted for text-only fact cards and for cards whose media source
-            proved dead. Images render full-width at natural aspect ratio (the
-            viewer self-caps height at 52dvh); videos keep the 16:9 window with
-            a width cap so their height stays <= 42dvh on wide desktops —
-            otherwise a full-width 16:9 frame would starve the fit-text below. */}
+      <div className="relative flex-1 flex flex-col justify-start max-w-4xl mx-auto w-full z-10 pb-2 overflow-hidden">
+        {/* Mixed Media Viewer (video with player controls, or high-res image) */}
         {showMedia && (
-          <div
-            className="shrink-0 mb-4 z-10 mx-auto w-full"
-            style={card.mediaType === 'image' ? undefined : { maxWidth: 'min(100%, calc(42dvh * 16 / 9))' }}
-          >
+          <div className="shrink-0 mb-3 z-10 mx-auto w-full flex justify-center">
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}
@@ -232,7 +245,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         {/* Dynamic Statement Type (Scaled to comfortably fill the viewport) */}
         <div
           ref={textContainerRef}
-          className={`relative flex-1 min-h-0 flex flex-col ${textClipped ? 'justify-start' : 'justify-center'} overflow-hidden my-auto px-2 md:px-4 w-full`}
+          className={`relative flex-1 min-h-0 flex flex-col ${textClipped ? 'justify-start overflow-y-auto no-scrollbar' : 'justify-center overflow-hidden'} py-1 px-2 md:px-4 w-full`}
         >
           <div
             ref={textRef}

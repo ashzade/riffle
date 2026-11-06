@@ -39,31 +39,31 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     }
 
     if (textLength < 240) {
-      return { fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)', lineHeight: 1.38 };
+      return { fontSize: 'clamp(1.375rem, 2.5vw, 1.75rem)', lineHeight: 1.38 };
     }
 
-    return { fontSize: 'clamp(1.25rem, 2vw, 1.375rem)', lineHeight: 1.45 };
+    return { fontSize: 'clamp(1.375rem, 2vw, 1.45rem)', lineHeight: 1.42 };
   }, [displayExtract]);
 
   const defaultVisualBodyStyle = useMemo<React.CSSProperties>(() => {
     const textLength = displayExtract.length;
 
     if (textLength < 120) {
-      return { fontSize: 'clamp(1.25rem, 2.2vw, 1.5rem)', lineHeight: 1.42 };
+      return { fontSize: 'clamp(1.375rem, 2.2vw, 1.5rem)', lineHeight: 1.38 };
     }
 
     if (textLength < 240) {
-      return { fontSize: 'clamp(1.25rem, 2vw, 1.25rem)', lineHeight: 1.46 };
+      return { fontSize: 'clamp(1.375rem, 2vw, 1.375rem)', lineHeight: 1.42 };
     }
 
-    return { fontSize: 'clamp(1.25rem, 1.7vw, 1.25rem)', lineHeight: 1.5 };
+    return { fontSize: 'clamp(1.375rem, 1.7vw, 1.375rem)', lineHeight: 1.44 };
   }, [displayExtract]);
 
   const [textDominantBodyStyle, setTextDominantBodyStyle] = useState<React.CSSProperties>(defaultTextDominantBodyStyle);
   const [visualBodyStyle, setVisualBodyStyle] = useState<React.CSSProperties>(defaultVisualBodyStyle);
   // The extract chunk actually displayed. When the full extract cannot fit at
-  // the 20px minimum size, this holds a word-truncated version (with ellipsis)
-  // so the text always fits instead of fading out.
+  // the 22px minimum size, this holds a sentence/word chunked version (with ellipsis)
+  // so the text always maintains at least 22px and fits without overflowing.
   const [fittedText, setFittedText] = useState(displayExtract);
   // True when the text still overflows its container as a last-resort fallback.
   const [bodyClipped, setBodyClipped] = useState(false);
@@ -106,69 +106,51 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       const { clientHeight, clientWidth } = container;
       if (!clientHeight || !clientWidth) return;
 
-      const minSize = 20;
+      const verticalSafety = 20;
+      const availableHeight = Math.max(clientHeight - verticalSafety, 56);
+
+      // User requirement: minimum text size of 22px while maintaining viewport visibility
+      const minSize = 22;
       const maxSize = isTextDominant
-        ? Math.min(clientHeight * 0.28, clientWidth * 0.06, 36)
-        : Math.min(clientHeight * 0.24, clientWidth * 0.05, 24);
+        ? Math.min(clientHeight * 0.32, clientWidth * 0.065, 36)
+        : Math.min(clientHeight * 0.26, clientWidth * 0.055, 28);
 
-      const lineHeightFor = (size: number) => (size >= 26 ? 1.34 : size >= 20 ? 1.4 : 1.48);
+      const lineHeightFor = (size: number) => (size >= 28 ? 1.32 : size >= 22 ? 1.36 : 1.4);
 
-      // Measure the full text at the minimum size first.
+      // 1. Test if full untruncated text fits at minSize (22px)
       setMeasuredText(wrap(displayExtract));
       textNode.style.fontSize = `${minSize}px`;
       textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
 
-      let bestSize = minSize;
-      let bestLineHeight = lineHeightFor(minSize);
-      let finalText = displayExtract;
+      let targetText = displayExtract;
 
-      if (textNode.scrollHeight <= clientHeight) {
-        // Fits at the minimum size: binary-search up to the largest comfortable size.
-        let low = minSize;
-        let high = Math.max(minSize, maxSize);
-
-        while (high - low > 0.5) {
-          const mid = (low + high) / 2;
-          const candidateLineHeight = lineHeightFor(mid);
-
-          textNode.style.fontSize = `${mid}px`;
-          textNode.style.lineHeight = `${candidateLineHeight}`;
-
-          if (textNode.scrollHeight <= clientHeight) {
-            bestSize = mid;
-            bestLineHeight = candidateLineHeight;
-            low = mid;
-          } else {
-            high = mid;
-          }
-        }
-      } else {
-        // Overflows even at 20px: shrink the text chunk itself. Prefer
-        // sentence boundaries — binary-search the largest number of whole
-        // sentences that fits at the minimum size.
+      // 2. If complete text overflows at minSize (22px), CHUNK the text to fit!
+      if (textNode.scrollHeight > availableHeight) {
         const sentences = splitSentences(displayExtract);
         let lo = 1;
         let hi = sentences.length;
-        let best = 0;
+        let bestSentenceCount = 0;
 
         while (lo <= hi) {
           const mid = (lo + hi) >> 1;
-          setMeasuredText(wrap(sentences.slice(0, mid).join(' ')));
-          if (textNode.scrollHeight <= clientHeight) {
-            best = mid;
+          const candidate = sentences.slice(0, mid).join(' ');
+          setMeasuredText(wrap(candidate));
+          textNode.style.fontSize = `${minSize}px`;
+          textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
+
+          if (textNode.scrollHeight <= availableHeight) {
+            bestSentenceCount = mid;
             lo = mid + 1;
           } else {
             hi = mid - 1;
           }
         }
 
-        if (best >= 1) {
-          finalText = sentences.slice(0, best).join(' ');
-          // Only add an ellipsis when the cut didn't land on terminal punctuation.
-          if (!endsWithTerminalPunctuation(finalText)) finalText += '…';
+        if (bestSentenceCount >= 1) {
+          targetText = sentences.slice(0, bestSentenceCount).join(' ');
+          if (!endsWithTerminalPunctuation(targetText)) targetText += '…';
         } else {
-          // Degenerate case: even the first sentence alone is too long for
-          // the container — fall back to word-level truncation within it.
+          // Word chunking within sentence 1 to fit at 22px
           const words = sentences[0].split(' ');
           let wLo = 1;
           let wHi = words.length;
@@ -176,24 +158,54 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
           while (wLo <= wHi) {
             const mid = (wLo + wHi) >> 1;
-            setMeasuredText(wrap(`${words.slice(0, mid).join(' ')}…`));
-            if (textNode.scrollHeight <= clientHeight) {
+            const candidate = `${words.slice(0, mid).join(' ')}…`;
+            setMeasuredText(wrap(candidate));
+            textNode.style.fontSize = `${minSize}px`;
+            textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
+
+            if (textNode.scrollHeight <= availableHeight) {
               wBest = mid;
               wLo = mid + 1;
             } else {
               wHi = mid - 1;
             }
           }
-          finalText = `${words.slice(0, wBest).join(' ')}…`;
+          targetText = `${words.slice(0, wBest).join(' ')}…`;
         }
       }
 
-      textNode.style.fontSize = `${Math.round(bestSize)}px`;
+      // 3. Now that targetText fits at minSize (22px), RESIZE TO FIT:
+      // Binary search between minSize (22px) and maxSize for optimal size
+      setMeasuredText(wrap(targetText));
+
+      let low = minSize;
+      let high = Math.max(minSize, maxSize);
+      let bestSize = minSize;
+      let bestLineHeight = lineHeightFor(minSize);
+
+      for (let i = 0; i < 20 && high - low > 0.4; i++) {
+        const mid = (low + high) / 2;
+        const candidateLineHeight = lineHeightFor(mid);
+
+        textNode.style.fontSize = `${mid}px`;
+        textNode.style.lineHeight = `${candidateLineHeight}`;
+
+        if (textNode.scrollHeight <= availableHeight) {
+          bestSize = mid;
+          bestLineHeight = candidateLineHeight;
+          low = mid;
+        } else {
+          high = mid;
+        }
+      }
+
+      const finalSize = Math.max(minSize, Math.floor(bestSize * 2) / 2);
+      textNode.style.fontSize = `${finalSize}px`;
       textNode.style.lineHeight = `${bestLineHeight}`;
-      setMeasuredText(wrap(finalText));
+      setMeasuredText(wrap(targetText));
 
       const nextStyle = {
-        fontSize: `${Math.round(bestSize)}px`,
+        fontSize: `${finalSize}px`,
         lineHeight: bestLineHeight,
       };
 
@@ -202,8 +214,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       } else {
         setVisualBodyStyle(nextStyle);
       }
-      setFittedText(finalText);
-      setBodyClipped(textNode.scrollHeight > clientHeight);
+      setFittedText(targetText);
+      setBodyClipped(textNode.scrollHeight > availableHeight);
     };
 
     const scheduleFit = () => {
@@ -212,6 +224,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     };
 
     scheduleFit();
+
+    if (document.fonts) {
+      document.fonts.ready.then(scheduleFit).catch(() => {});
+    }
 
     const resizeObserver = new ResizeObserver(scheduleFit);
     resizeObserver.observe(container);
@@ -223,7 +239,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   }, [displayExtract, isTextDominant]);
 
   return (
-    <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
+    <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-5 pt-3 pb-8 md:px-8 md:pt-4 md:pb-10 select-none overflow-hidden">
       {/* Main Body — the immersive backdrop (and the header/footer) are rendered
           at the TopicRow section level, so this card stays transparent. */}
       <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pb-2 overflow-hidden">
@@ -232,12 +248,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <div className="flex-1 flex flex-col justify-center my-auto py-4 min-h-0">
             <Quote className="w-10 h-10 text-neutral-300 mb-2 stroke-1 shrink-0" />
             <h1
-              className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.12] mb-6"
+              className="text-2xl sm:text-3xl md:text-5xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.12] mb-4 sm:mb-6"
             >
               {displayHeadline}
             </h1>
 
-            <div ref={textDominantBodyContainerRef} className={`relative flex flex-1 ${bodyClipped ? 'items-start' : 'items-center'} min-h-[12dvh] overflow-hidden pl-4 border-l-2 border-neutral-900/30 my-2`}>
+            <div ref={textDominantBodyContainerRef} className={`relative flex flex-1 ${bodyClipped ? 'items-start' : 'items-center'} min-h-[10dvh] overflow-hidden pl-4 border-l-2 border-neutral-900/30 my-2`}>
               <p
                 ref={textDominantBodyRef}
                 className="font-serif italic text-neutral-800"
@@ -256,14 +272,14 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           /* 2. VISUAL CARDS: Headline + Mixed Media (Video / YouTube CC / High-Res Image) + Snippet */
           <>
             <h1
-              className="text-3xl md:text-5xl font-medium tracking-tighter text-neutral-950 font-display leading-[1.08] mb-4 text-balance"
+              className="text-2xl sm:text-3xl md:text-4xl font-medium tracking-tighter text-neutral-950 font-display leading-[1.1] mb-2 sm:mb-3 text-balance shrink-0"
             >
               {displayHeadline}
             </h1>
 
             {/* Smart Mixed Media Viewer (Video, YouTube CC, or Image) */}
             {showMedia && (
-              <div className="mb-4 shrink-0">
+              <div className="mb-3 shrink-0 flex justify-center w-full">
                 <SmartScrollMediaViewer
                   card={card}
                   isActive={isActive}
@@ -273,7 +289,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             )}
 
             {/* Context Narrative Snippet */}
-            <div ref={visualBodyContainerRef} className="relative flex-1 min-h-[10dvh] overflow-hidden mb-3">
+            <div ref={visualBodyContainerRef} className="relative flex-1 min-h-0 overflow-hidden mb-2">
               <p
                 ref={visualBodyRef}
                 className="text-neutral-700 font-normal"

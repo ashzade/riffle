@@ -291,8 +291,11 @@ export function sanitizeText(raw: string): string {
   // 6. Strip remaining HTML tags
   text = text.replace(/<[^>]*>/g, ' ');
 
-  // 7. Strip coordinate strings
+  // 7. Strip coordinate strings, leading colon page citations, and DOIs
   text = text.replace(/Coordinates:\s*[\d.°NSEW\s,;-]+/gi, '');
+  text = text.replace(/^\s*\^?:\s*\d+\s*/g, '');
+  text = text.replace(/\bdoi:\s*10\.[^\s]+/gi, '');
+  text = text.replace(/\bisbn\s*[\d-]{10,}/gi, '');
 
   // 8. Fix punctuation spacing like "word , another" -> "word, another"
   text = text.replace(/\s+([,.:;?!])/g, '$1');
@@ -318,6 +321,43 @@ function hasOverviewOverlap(candidate: string, overview: string): boolean {
   }
 
   return normalizedOverview.includes(normalizedCandidate) || normalizedCandidate.includes(normalizedOverview);
+}
+
+/**
+ * Resolves orphan leading pronouns (e.g., "He was", "She was", "His early...") to the topic subject
+ * so cards remain self-contained and grammatically clear in any swiping sequence.
+ */
+export function resolveLeadingPronouns(rawText: string, subjectTitle: string): string {
+  if (!rawText || !subjectTitle) return rawText;
+  const cleanSubject = subjectTitle.replace(/\s*\([^)]*\)/g, '').trim();
+  if (!cleanSubject) return rawText;
+
+  let text = rawText.trim();
+  if (/^he\s+was\b/i.test(text)) {
+    return text.replace(/^he\s+was\b/i, `${cleanSubject} was`);
+  }
+  if (/^she\s+was\b/i.test(text)) {
+    return text.replace(/^she\s+was\b/i, `${cleanSubject} was`);
+  }
+  if (/^he\s+/i.test(text) && !/^here\b/i.test(text)) {
+    return text.replace(/^he\s+/i, `${cleanSubject} `);
+  }
+  if (/^she\s+/i.test(text)) {
+    return text.replace(/^she\s+/i, `${cleanSubject} `);
+  }
+  if (/^his\s+/i.test(text) && !/^history\b/i.test(text)) {
+    return text.replace(/^his\s+/i, `${cleanSubject}'s `);
+  }
+  if (/^her\s+/i.test(text)) {
+    return text.replace(/^her\s+/i, `${cleanSubject}'s `);
+  }
+  if (/^it\s+was\b/i.test(text)) {
+    return text.replace(/^it\s+was\b/i, `${cleanSubject} was`);
+  }
+  if (/^it\s+is\b/i.test(text)) {
+    return text.replace(/^it\s+is\b/i, `${cleanSubject} is`);
+  }
+  return text;
 }
 
 /**
@@ -367,10 +407,10 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
       const card0 = topic.cards[0];
       const factCards = topic.cards.slice(1);
 
-      const cardId = generateCardId(topic.wikipediaSlug || topic.displayName, 1);
+      const cardId = generateCardId(topic.displayName, 1);
 
       const facts: SmartScrollFact[] = factCards.map((fc, idx) => ({
-        id: generateCardId(topic.wikipediaSlug || topic.displayName, idx + 2),
+        id: generateCardId(topic.displayName, idx + 2),
         title: fc.title || `Fact #${idx + 1}`,
         text: sanitizeText(fc.extractText),
         focusTag: fc.focusTag || 'HISTORICAL DETAIL',
@@ -432,7 +472,7 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
 /**
  * Parses article sections and extracts the best matching hook section
  */
-async function fetchWikipediaCard(
+export async function fetchWikipediaCard(
   pageTitle: string,
   narrativeGroup: NarrativeGroup,
   parentCategory: string
@@ -540,51 +580,66 @@ async function fetchWikipediaCard(
       }
     }
 
-    const sentences = sectionText.split(/(?<=[.?!])\s+/).filter((s: string) => s.length > 35 && !/cite error|is a stub/i.test(s));
-    const hookSnippet = sentences[0] ? sentences.slice(0, 2).join(' ') : sectionText.slice(0, 280);
+    const summarySentences = rawSummaryText
+      .split(/(?<=[.?!])\s+/)
+      .map((s: string) => sanitizeText(s))
+      .filter((s: string) => s.length > 30 && !/cite error|is a stub/i.test(s));
 
-    // Facts for horizontal swiping
+    // Card 0 hook snippet takes the first 1-2 summary sentences as high-impact overview
+    const hookSnippet = summarySentences.length > 0
+      ? summarySentences.slice(0, Math.min(2, summarySentences.length)).join(' ')
+      : rawSummaryText.slice(0, 280);
+
+    const overviewText = hookSnippet;
     const facts: SmartScrollFact[] = [];
     const seenFactSnippets = new Set<string>();
-    const overviewText = hookSnippet;
 
-    for (let f = 2; f < Math.min(sentences.length, 12); f++) {
-      const sentenceText = sanitizeText(sentences[f]);
-      const snippet = sentenceText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
+    const addFactCandidate = (rawSentence: string, tag: string, sourceIdx: number) => {
+      const resolved = resolveLeadingPronouns(sanitizeText(rawSentence), summaryData.title || pageTitle);
+      const snippet = resolved.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
       if (
-        sentenceText.length >= 35 &&
+        resolved.length >= 35 &&
         !seenFactSnippets.has(snippet) &&
-        !hasOverviewOverlap(sentenceText, overviewText)
+        !hasOverviewOverlap(resolved, overviewText)
       ) {
         seenFactSnippets.add(snippet);
         facts.push({
-          id: generateCardId(pageTitle, chosenSectionIndex + f),
+          id: generateCardId(pageTitle, sourceIdx),
           title: `${summaryData.title || pageTitle} — Insight ${facts.length + 1}`,
-          text: sentenceText,
-          focusTag: matchedHook ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL',
+          text: resolved,
+          focusTag: tag,
         });
+      }
+    };
+
+    // Stage 1: Genesis / Foundational Background (from subsequent summary sentences, ensuring chronological start)
+    for (let sIdx = 2; sIdx < summarySentences.length; sIdx++) {
+      if (facts.length >= 3) break;
+      addFactCandidate(summarySentences[sIdx], 'GENESIS & BACKGROUND', 10 + sIdx);
+    }
+
+    // Stage 2: Deep Section Evidence / Mechanism / Breakthrough (from section prose in natural order)
+    if (sectionText && sectionText !== rawSummaryText) {
+      const sectionSentences = sectionText
+        .split(/(?<=[.?!])\s+/)
+        .map((s: string) => sanitizeText(s))
+        .filter((s: string) => s.length > 35 && !/cite error|is a stub/i.test(s));
+
+      for (let f = 0; f < sectionSentences.length; f++) {
+        if (facts.length >= 10) break; // Uncapped up to 10 rich cards
+        addFactCandidate(
+          sectionSentences[f],
+          matchedHook ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL',
+          chosenSectionIndex + f + 50
+        );
       }
     }
 
-    // If fewer than 6 facts, supplement with additional distinct sentences from summary
-    if (facts.length < 6 && rawSummaryText.length > 50) {
-      const summarySentences = rawSummaryText.split(/(?<=[.?!])\s+/).filter((s: string) => s.length > 30);
+    // Stage 3: If still under 5 facts, supplement remaining sentences from summary
+    if (facts.length < 5 && summarySentences.length > 0) {
       for (let sIdx = 0; sIdx < summarySentences.length; sIdx++) {
-        const sText = sanitizeText(summarySentences[sIdx]);
-        const snippet = sText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
-        if (
-          sText.length >= 35 &&
-          !seenFactSnippets.has(snippet) &&
-          !hasOverviewOverlap(sText, overviewText)
-        ) {
-          seenFactSnippets.add(snippet);
-          facts.push({
-            id: generateCardId(pageTitle, 100 + sIdx),
-            title: `${summaryData.title || pageTitle} — Record ${facts.length + 1}`,
-            text: sText,
-            focusTag: 'HISTORICAL RECORD',
-          });
-        }
+        if (facts.length >= 6) break;
+        addFactCandidate(summarySentences[sIdx], 'HISTORICAL RECORD', 200 + sIdx);
       }
     }
 
@@ -697,7 +752,7 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
           mediaType: mediaUrl ? (f.mediaType ?? 'image') : f.mediaType === 'video' ? 'video' : 'text_dominant',
         };
       })
-      .filter((f) => f.text.length > 25 && !/cite error|is a stub|missing information/i.test(f.text))
+      .filter((f) => f.text.length > 30 && !/cite error|is a stub|missing information|^\^|doi:\s*10\./i.test(f.text))
       .filter((f) => {
         if (hasOverviewOverlap(f.text, hookText)) return false;
 
@@ -729,7 +784,21 @@ export async function initContentPool(): Promise<void> {
       if (Array.isArray(loaded)) {
         loaded.forEach((c) => {
           const cleaned = cleanCard(c);
-          if (isValidCard(cleaned) && !existingById.has(c.id)) {
+          if (existingById.has(c.id)) {
+            // Preserve user-customized media/video overrides on seed cards
+            const seedCard = existingById.get(c.id)!;
+            if (c.youtubeVideoId && !seedCard.youtubeVideoId) {
+              seedCard.youtubeVideoId = c.youtubeVideoId;
+              if (c.mediaType === 'video') seedCard.mediaType = 'video';
+            }
+            if (c.leadAttribution && !seedCard.leadAttribution) {
+              seedCard.leadAttribution = c.leadAttribution;
+            }
+            if (c.videoUrl && !seedCard.videoUrl) {
+              seedCard.videoUrl = c.videoUrl;
+              seedCard.mediaType = 'video';
+            }
+          } else if (isValidCard(cleaned) && (!cleaned.metadata?.slotIndex || cleaned.metadata.slotIndex === 0)) {
             existingById.set(c.id, cleaned);
           }
         });

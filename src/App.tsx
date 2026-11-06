@@ -22,6 +22,8 @@ export default function App() {
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
   const [isSearching, setIsSearching] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
+  const [loadingFactTopicIds, setLoadingFactTopicIds] = useState<Set<string>>(new Set());
 
   const isFetchingMoreRef = useRef(false);
 
@@ -134,6 +136,7 @@ export default function App() {
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
     isFetchingMoreRef.current = true;
+    setIsLoadingMoreTopics(true);
 
     try {
       const seenIdsList = Array.from(seenCardIdsRef.current);
@@ -167,6 +170,7 @@ export default function App() {
       console.warn('Error loading more recommended topics:', err);
     } finally {
       isFetchingMoreRef.current = false;
+      setIsLoadingMoreTopics(false);
     }
   }, [markTopicsSeen]);
 
@@ -183,6 +187,7 @@ export default function App() {
     if (!targetTopic) return;
 
     loadingFactTopicIdsRef.current.add(topicId);
+    setLoadingFactTopicIds((prev) => new Set([...prev, topicId]));
 
     try {
       const extraFacts = await fetchAdditionalFacts(targetTopic);
@@ -217,6 +222,11 @@ export default function App() {
       }
     } finally {
       loadingFactTopicIdsRef.current.delete(topicId);
+      setLoadingFactTopicIds((prev) => {
+        const next = new Set(prev);
+        next.delete(topicId);
+        return next;
+      });
     }
   }, [topics]);
 
@@ -265,6 +275,8 @@ export default function App() {
           onLoadMoreTopics={handleLoadMoreTopics}
           onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
           onActiveTopicChange={setActiveTopic}
+          isLoadingMoreTopics={isLoadingMoreTopics}
+          loadingFactTopicIds={loadingFactTopicIds}
         />
       </div>
 

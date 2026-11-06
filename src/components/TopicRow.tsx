@@ -14,6 +14,7 @@ interface TopicRowProps {
   isActiveTopic: boolean;
   onScrollNextTopic: () => void;
   onLoadMoreFacts?: (topicId: string) => void;
+  isLoadingMoreFacts?: boolean;
 }
 
 export const TopicRow: React.FC<TopicRowProps> = ({
@@ -21,6 +22,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   isActiveTopic,
   onScrollNextTopic,
   onLoadMoreFacts,
+  isLoadingMoreFacts = false,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -265,6 +267,28 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             </div>
           );
         })}
+
+        {/* Loading slide displayed when extra facts are being fetched for this topic */}
+        {isLoadingMoreFacts && (
+          <div
+            className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#FBFBFB] select-none text-center relative overflow-hidden"
+            role="status"
+            aria-live="polite"
+          >
+            <div className="relative z-10 flex flex-col items-center max-w-xs">
+              <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border-2 border-dashed border-neutral-300 animate-[spin_4s_linear_infinite]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-neutral-900 animate-pulse" />
+              </div>
+              <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-1">
+                Deepening Chronicle
+              </span>
+              <p className="text-sm font-serif text-neutral-800 font-medium">
+                Unfolding deeper archival evidence…
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Fixed Footer: fact navigation + next topic — stays put while the

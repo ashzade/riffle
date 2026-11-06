@@ -217,7 +217,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     <div className={`w-full ${className}`}>
       {/* Source badge row — above player */}
       {!showImageMode && (
-        <div className="flex justify-end mb-1.5">
+        <div className="flex justify-end mb-1.5 max-w-[calc(32dvh*16/9)] sm:max-w-[calc(36dvh*16/9)] mx-auto w-full">
           {badge.href ? (
             <a
               href={badge.href}
@@ -239,12 +239,16 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         </div>
       )}
 
-      {/* Media container: videos stay strictly aspect-video (16:9) without height
-          clamping so YouTube & native controls never get cut off. Images render
-          full-width at their NATURAL aspect ratio (never cropped): the element
-          spans the card width, height follows the image, and a dvh cap keeps
-          portrait sources from starving the fit-text below. */}
-      <div className={`relative w-full ${showImageMode ? '' : 'aspect-video'} rounded-xl overflow-hidden bg-black border border-neutral-200/80 shadow-xs`}>
+      {/* Media container: videos stay strictly aspect-video (16:9) bounded by both
+          viewport height and width so they NEVER overflow their container or overlap text.
+          Images render at their natural aspect ratio capped at max-h-[32dvh]. */}
+      <div
+        className={`relative mx-auto w-full ${
+          showImageMode
+            ? ''
+            : 'aspect-video max-h-[32dvh] sm:max-h-[36dvh] max-w-[calc(32dvh*16/9)] sm:max-w-[calc(36dvh*16/9)]'
+        } rounded-xl overflow-hidden bg-black border border-neutral-200/80 shadow-xs`}
+      >
         {/* 1. DIRECT HTML5 VIDEO (Tier 1 Wikimedia & Tier 2 NASA) with OS Native Controls */}
         {hasDirectVideo && currentVideoSrc && (
           <video
@@ -282,7 +286,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             natural aspect ratio, height-capped so the card's text keeps room */}
         {(!isVideoMode || videoFailed) && (
           <div
-            className="relative w-full bg-neutral-900"
+            className="relative w-full max-h-[32dvh] sm:max-h-[36dvh] bg-neutral-900 flex justify-center items-center overflow-hidden"
           >
             {!imageLoaded && !imageFailed && currentPosterSrc && (
               <div className="absolute inset-0 bg-neutral-200/60 animate-pulse flex items-center justify-center">
@@ -300,8 +304,8 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 decoding="async"
                 onLoad={() => setImageLoaded(true)}
                 onError={handlePosterError}
-                className={`block w-full h-auto max-h-[52dvh] object-contain bg-neutral-900 transition-all duration-700 hover:scale-[1.02] ${
-                  imageLoaded ? '' : 'min-h-[24dvh]'
+                className={`block w-full h-auto max-h-[32dvh] sm:max-h-[36dvh] object-contain bg-neutral-900 transition-all duration-700 hover:scale-[1.02] ${
+                  imageLoaded ? '' : 'min-h-[18dvh]'
                 } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
               />
             ) : (
