@@ -165,7 +165,19 @@ export default function App() {
       if (unseenRandom.length > 0) {
         markTopicsSeen(unseenRandom);
         setTopics((prev) => [...prev, ...unseenRandom]);
+        return;
       }
+
+      // If all candidate pools are seen, recycle and reshuffle topics with fresh session keys
+      const recycled = shuffleDiscoveryFeed(SEED_TOPICS).map((t, i) => ({
+        ...t,
+        id: `${t.id}_rec_${Date.now()}_${i}`,
+        cards: t.cards.map((c, ci) => ({
+          ...c,
+          id: `${c.id}_rec_${Date.now()}_${ci}`,
+        })),
+      }));
+      setTopics((prev) => [...prev, ...recycled]);
     } catch (err) {
       console.warn('Error loading more recommended topics:', err);
     } finally {

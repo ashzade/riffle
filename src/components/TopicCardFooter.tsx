@@ -7,6 +7,7 @@ export interface TopicCardFooterProps {
   onPrevFact?: () => void;
   onNextFact?: () => void;
   onScrollNextTopic: () => void;
+  isLoadingNextTopic?: boolean;
 }
 
 export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
@@ -15,6 +16,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   onPrevFact,
   onNextFact,
   onScrollNextTopic,
+  isLoadingNextTopic = false,
 }) => {
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < totalCards - 1;
@@ -59,6 +61,8 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <span className="sm:hidden whitespace-nowrap">{hasNext ? 'Next' : 'Next Topic'}</span>
           {hasNext ? (
             <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+          ) : isLoadingNextTopic ? (
+            <div className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin shrink-0" />
           ) : (
             <ArrowDown className="w-3.5 h-3.5 shrink-0 animate-soft-bounce" />
           )}
@@ -77,7 +81,11 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
       >
         <span className="hidden sm:inline">Next Topic</span>
         <span className="sm:hidden">Topic</span>
-        <ArrowDown className="w-3.5 h-3.5 shrink-0 animate-soft-bounce" />
+        {isLoadingNextTopic ? (
+          <div className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin shrink-0" />
+        ) : (
+          <ArrowDown className="w-3.5 h-3.5 shrink-0 animate-soft-bounce" />
+        )}
       </button>
     </footer>
   );

@@ -15,6 +15,7 @@ interface TopicRowProps {
   onScrollNextTopic: () => void;
   onLoadMoreFacts?: (topicId: string) => void;
   isLoadingMoreFacts?: boolean;
+  isLoadingNextTopic?: boolean;
 }
 
 export const TopicRow: React.FC<TopicRowProps> = ({
@@ -23,6 +24,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onScrollNextTopic,
   onLoadMoreFacts,
   isLoadingMoreFacts = false,
+  isLoadingNextTopic = false,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -300,6 +302,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
           onPrevFact={() => scrollToCard(activeFactIndex - 1)}
           onNextFact={activeFactIndex < cards.length - 1 ? handleFooterNextFact : undefined}
           onScrollNextTopic={onScrollNextTopic}
+          isLoadingNextTopic={isLoadingNextTopic}
         />
       </div>
 
