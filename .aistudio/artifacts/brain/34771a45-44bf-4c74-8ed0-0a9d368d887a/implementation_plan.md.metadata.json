@@ -1,6 +1,6 @@
 {
-  "summary": "Revised implementation plan clarifying the infinite scroll expansion model. Details how both the initial curated seed topics and dynamically harvested/discovered topics continuously grow as the user scrolls vertically, and how both initial and live-fetched horizontal facts receive distinctive mixed-media assets (gallery images, diagrams, video explainers) across infinite scroll sessions.",
-  "updatedAt": "2026-11-04T19:28:10.444290648Z",
+  "summary": "Revised implementation plan incorporating flexible card counts and multi-card narrative stages. Removes the 5-card constraint so topics can dynamically expand to 6, 8, 10, or more cards, allowing multiple cards per stage (e.g., multiple genesis cards for childhood and mentors, multiple deep evidence cards, multiple legacy cards) while strictly preserving chronological and causal monotonicity.",
+  "updatedAt": "2026-11-06T02:02:35.574680604Z",
   "requestFeedback": true,
   "userFacing": true
 }
