@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
+import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';import {
   getOrCreateUserSession,
   saveUserSession,

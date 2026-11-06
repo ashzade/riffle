@@ -362,11 +362,11 @@
     "id": "5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "youtubeVideoId": "cNhvpHQNBCk",
     "hookSection": {
       "title": "Mansa Musa",
@@ -436,7 +436,7 @@
         "mediaAttribution": "UNESCO / Kaustuv Roy · CC BY-SA 3.0"
       }
     ],
-    "leadAttribution": "দশমিক - Doshomik (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -529,11 +529,11 @@
     "id": "5b9bd998592afbf60e8b6860fe3e5f412da023de6130cfa6c86d8c22c356c751",
     "title": "The 1908 Tunguska Event",
     "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
-    "imageUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
     "youtubeVideoId": "F7PX51IeMbU",
     "hookSection": {
       "title": "Tunguska event",
@@ -604,7 +604,7 @@
         "mediaCaption": "Thin section of a fragment of \"John's stone\" from the epicenter of the Tunguska event."
       }
     ],
-    "leadAttribution": "Atlas Obscura (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,

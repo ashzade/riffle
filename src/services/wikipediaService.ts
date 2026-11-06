@@ -2,8 +2,7 @@ import { FeedCard, TopicDirectoryItem } from '../types';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPronouns } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
-import { nextDiscoveryTarget, SECTION_HEADER_HOOKS, SEMANTIC_TARGET_CLASSES } from './curationSources';
-import type { SemanticTargetClass } from './curationSources';
+import { nextDiscoveryTarget, SECTION_HEADER_HOOKS } from './curationSources';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -160,66 +159,6 @@ async function wikimediaFetch(endpoint: string): Promise<Response> {
   }
   return fetch(endpoint);
 }
-
-/**
- * Runs a SPARQL query against the Wikidata endpoint. Requires the middleware
- * (query.wikidata.org does not send CORS headers, so a direct browser call
- * would fail); returns null on any failure so callers can degrade gracefully.
- */
-async function sparqlQuery(query: string): Promise<unknown> {
-  try {
-    const sparqlEndpoint = 'https://query.wikidata.org/sparql';
-    const res = await fetch(`/api/wikimedia?url=${encodeURIComponent(sparqlEndpoint)}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/sparql-query' },
-      body: query,
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Resolves a Wikipedia page to its Wikidata entity class and checks it
- * against the four semantic target classes in `docs/mixed-topics.md` §3.2 (2)
- * (archaeological artifact, historical monument, human, cultural artifact).
- *
- * Returns the matching class, or null when the entity does not match.
- * Throws `new Error('unavailable')` when the lookup itself could not run
- * (no middleware / network failure) so callers can treat "unknown"
- * differently from "not a match".
- */
-export async function resolveSemanticClass(wikipediaSlug: string): Promise<SemanticTargetClass | null> {
-  // Find an item whose EN-Wikipedia sitelink matches the page title, then
-  // list any of the four target classes it is an instance of.
-  const query = `
-    SELECT DISTINCT ?class
-    WHERE {
-      ?sitelink schema:sitelink "enwiki";
-                schema:article ${JSON.stringify(wikipediaSlug)} .
-      ?item     wikibase:sitelink ?sitelink .
-      ?instance wikibase:instanceOf * .
-      ?class    wikibase:directId (?instance) .
-      FILTER (?class IN (${SEMANTIC_TARGET_CLASSES.map((c) => `wd:${c.wdId}`).join(', ')}))
-    }
-    LIMIT 4
-  `.trim();
-
-  const results = await sparqlQuery(query);
-  const rows = (results as { results?: { bindings?: Array<{ class?: { value?: string } }> } } | null)?.results?.bindings;
-
-  if (!Array.isArray(rows)) throw new Error('unavailable');
-  if (rows.length === 0) return null;
-
-  // Match the returned class URIs (…/entity/Q5 etc.) against the target list.
-  const matched = SEMANTIC_TARGET_CLASSES.find((c) =>
-    rows.some((row) => row.class?.value?.endsWith(`/${c.wdId}`))
-  );
-  return matched || null;
-}
-
 
 /**
  * Server-side media resolution response shape (mirrors ResolvedMedia in
@@ -446,86 +385,6 @@ async function fetchSummary(title: string): Promise<{ extract?: string; thumbnai
     // fallback
   }
   return {};
-}
-
-/**
- * Gates a set of live/themed topics to those whose Wikidata entity matches
- * one of the semantic target classes (docs/mixed-topics.md §3.2 (2)).
- * When the lookup is unavailable (e.g. middleware down) the topic passes
- * through rather than being dropped, so search still works offline-ish.
- */
-export async function filterTangibleTopics(
-  topics: TopicDirectoryItem[]
-): Promise<TopicDirectoryItem[]> {
-  const results = await Promise.all(
-    topics.map(async (t) => {
-      try {
-        const cls = await resolveSemanticClass(t.wikipediaSlug);
-        return cls !== null ? t : null;
-      } catch {
-        return t; // 'unavailable' → keep
-      }
-    })
-  );
-  return results.filter((t): t is TopicDirectoryItem => t !== null);
-}
-
-export async function searchWikipediaTopics(query: string): Promise<TopicDirectoryItem[]> {
-  const trimmed = query.trim().toLowerCase();
-  if (!trimmed) return SEED_TOPICS;
-
-  // First check local high-depth seed directory
-  const localMatches = SEED_TOPICS.filter((topic) =>
-    topic.displayName.toLowerCase().includes(trimmed) ||
-    topic.searchQueries.some((q) => q.toLowerCase().includes(trimmed)) ||
-    topic.category.toLowerCase().includes(trimmed)
-  );
-
-  if (localMatches.length > 0) {
-    return localMatches;
-  }
-
-  try {
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=6&namespace=0&format=json&origin=*`;
-    const res = await wikimediaFetch(searchUrl);
-    if (!res.ok) throw new Error('Wikipedia search failed');
-    const data = await res.json();
-    const titles: string[] = data[1] || [];
-    const snippets: string[] = data[2] || [];
-    const urls: string[] = data[3] || [];
-
-    const liveItems: TopicDirectoryItem[] = [];
-
-    for (let i = 0; i < titles.length; i++) {
-      const title = titles[i];
-      const snippet = snippets[i] || '';
-      const url = urls[i] || `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
-
-      if (isDisallowedContemporary(snippet) || isDisallowedContemporary(title)) continue;
-
-      const summary = await fetchSummary(title);
-      const summaryText = summary.extract || snippet;
-      const imageUrl = summary.thumbnail;
-
-      liveItems.push(
-        await buildLiveTopic(title, summaryText, imageUrl, url, 'Historical Discovery')
-      );
-    }
-
-    // Gate live/themed results to tangible subjects (docs/mixed-topics.md
-    // §3.2 (2)). The gate is a no-op when the Wikidata lookup is unavailable,
-    // so offline / proxy-blocked environments fall back to the raw live list.
-    const tangibleLiveItems = await filterTangibleTopics(liveItems);
-
-    if (tangibleLiveItems.length > 0) {
-      await Promise.all(tangibleLiveItems.map((t) => resolveTopicMediaInPlace(t)));
-      return tangibleLiveItems;
-    }
-    return localMatches;
-  } catch (err) {
-    console.warn('Wikipedia search error, falling back to local topics:', err);
-    return localMatches;
-  }
 }
 
 /**

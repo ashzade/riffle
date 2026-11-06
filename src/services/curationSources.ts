@@ -2,11 +2,10 @@
  * Curation Sources — single source of truth for the SmartScroll topic-selection
  * engine, driven by `docs/mixed-topics.md`.
  *
- * Three content paths:
+ * Two content paths:
  *   1. Discovery Categories  — 16 MediaWiki categories in 4 narrative groups
  *                              (automatic feed seeds)
- *   2. Semantic Target Classes — 4 Wikidata entity types (themed-feed gating)
- *   3. Section Header Hooks    — 10-word dictionary (text extraction)
+ *   2. Section Header Hooks    — 10-word dictionary (text extraction)
  */
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -96,28 +95,7 @@ export const DISCOVERY_TARGETS: DiscoveryTarget[] = DISCOVERY_GROUPS.flatMap(
 );
 
 // ────────────────────────────────────────────────────────────────────────────
-// 2. Semantic Target Classes (Theme Feed Constraints)
-// ────────────────────────────────────────────────────────────────────────────
-
-export interface SemanticTargetClass {
-  wdId: string;
-  label: string;
-}
-
-/**
- * Wikidata structural identifiers from `docs/mixed-topics.md` §3.2 (2).
- * Used to gate themed feeds to tangible subjects rather than high-level
- * academic theory.
- */
-export const SEMANTIC_TARGET_CLASSES: SemanticTargetClass[] = [
-  { wdId: 'Q220659', label: 'Archaeological artifact' },
-  { wdId: 'Q11654', label: 'Historical monument' },
-  { wdId: 'Q5', label: 'Human (biographical entity)' },
-  { wdId: 'Q11446', label: 'Cultural artifact' },
-];
-
-// ────────────────────────────────────────────────────────────────────────────
-// 3. Section Header Hooks (Text Extractor Filtering)
+// 2. Section Header Hooks (Text Extractor Filtering)
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -156,8 +134,4 @@ export function nextDiscoveryTarget(): DiscoveryTarget {
   const target = DISCOVERY_TARGETS[discoveryCursor % DISCOVERY_TARGETS.length];
   discoveryCursor += 1;
   return target;
-}
-
-export function resetDiscoveryCursor(): void {
-  discoveryCursor = 0;
 }

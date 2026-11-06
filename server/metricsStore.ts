@@ -132,26 +132,6 @@ export function calculateFinalRankScore(record: CardMetricRecord): number {
 }
 
 /**
- * Seed initial metric records (e.g. for initial seed cards to populate trending pool)
- */
-export function seedInitialMetrics(initialRecords: Record<string, Partial<CardMetricRecord>>): void {
-  let changed = false;
-  for (const [id, rec] of Object.entries(initialRecords)) {
-    if (!metricsMap.has(id)) {
-      metricsMap.set(id, {
-        impressions: rec.impressions ?? 0,
-        swipes: rec.swipes ?? 0,
-        createdAt: rec.createdAt ?? new Date(Date.now() - Math.floor(Math.random() * 5 * 86400000)).toISOString(),
-      });
-      changed = true;
-    }
-  }
-  if (changed) {
-    schedulePersist();
-  }
-}
-
-/**
  * Returns overall metrics summary statistics
  */
 export function getMetricsStats(): {
