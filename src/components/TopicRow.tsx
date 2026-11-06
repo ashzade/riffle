@@ -129,30 +129,56 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // Section-level background imagery: lifted out of the cards so the same
   // backdrop also covers the fixed header and footer for a seamless, immersive
   // frame. It follows the active card and crossfades when swiping.
-  const activeBgUrl = useMemo(() => {
-    if (!activeCard || !activeCard.mediaUrl) return null;
+  const activeBg = useMemo((): { url: string; raw: string } | null => {
+    if (!activeCard) return null;
+    // Resolve the backdrop with the SAME precedence as the media viewer
+    // (videoThumbnailUrl || mediaUrl) so it always matches the image the card
+    // actually displays — a video card's backdrop is its thumbnail, not a
+    // separate related image. `raw` is kept so a failed proxy request can
+    // retry with the direct URL (mirrors the viewer's own fallback).
+    const resolve = (raw?: string) => {
+      if (!raw) return null;
+      const url = getProxiedImageUrl(raw);
+      return url ? { url, raw } : null;
+    };
+    const own = resolve(activeCard.videoThumbnailUrl || activeCard.mediaUrl);
     // Narrative hooks only get the blurred wash for text-dominant pacing cards
-    // (mirrors the old per-card behavior).
-    if (activeCard.cardType === 'narrative' && activeCard.mediaType !== 'text_dominant') {
-      return null;
+    // (mirrors the old per-card behavior) — a visual narrative shows its media
+    // in the card itself, so the section stays backdrop-less for it.
+    if (own && !(activeCard.cardType === 'narrative' && activeCard.mediaType !== 'text_dominant')) {
+      return own;
     }
-    return getProxiedImageUrl(activeCard.mediaUrl) || null;
-  }, [activeCard]);
+    // Fallback: this card has no image of its own (text-only fact, dead media,
+    // …) — borrow the most recent earlier card's image so the section never
+    // goes blank. Scanning backwards keeps the backdrop stable while swiping
+    // through consecutive text-only cards.
+    for (let i = activeFactIndex - 1; i >= 0; i--) {
+      const borrowed = resolve(cards[i]?.videoThumbnailUrl || cards[i]?.mediaUrl);
+      if (borrowed) return borrowed;
+    }
+    return null;
+  }, [activeCard, activeFactIndex, cards]);
 
   const activeBgKind: 'wash' | 'image' = activeCard?.cardType === 'narrative' ? 'wash' : 'image';
 
-  const [bgLayers, setBgLayers] = useState<{ url: string; kind: 'wash' | 'image' }[]>([]);
+  const [bgLayers, setBgLayers] = useState<{ url: string; raw?: string; kind: 'wash' | 'image' }[]>([]);
   useEffect(() => {
-    if (!activeBgUrl) {
+    if (!activeBg) {
       setBgLayers([]);
       return;
     }
     setBgLayers((prev) => {
-      const top = { url: activeBgUrl, kind: activeBgKind };
-      // Keep the previous layer underneath so the new one fades in over it.
-      return prev.length && prev[0].url !== activeBgUrl ? [top, prev[0]] : [top];
+      const top = { url: activeBg.url, raw: activeBg.raw, kind: activeBgKind };
+      // Layers paint in DOM order (all absolute, no z-index), so the NEW
+      // layer must come LAST to render on top and crossfade over the
+      // previous one, which stays visible underneath until the fade
+      // completes. The under-layer is the current TOP (last element) — the
+      // image actually on screen — and anything older is dropped.
+      const under = prev.length > 0 ? prev[prev.length - 1] : null;
+      if (!under || under.url === activeBg.url) return [top];
+      return [under, top];
     });
-  }, [activeBgUrl, activeBgKind]);
+  }, [activeBg, activeBgKind]);
 
   const handleHeaderWiki = () => {
     if (!activeCard) return;
@@ -194,13 +220,28 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                     src={layer.url}
                     alt=""
                     aria-hidden="true"
-                    className="w-full h-full object-cover object-center opacity-40 sm:opacity-45"
+                    className="w-full h-full object-cover object-center opacity-25 sm:opacity-30"
                     onError={() =>
-                      setBgLayers((prev) => prev.filter((l) => l.url !== layer.url))
+                      setBgLayers((prev) =>
+                        prev
+                          // Proxy failed: retry with the direct URL (same
+                          // fallback the media viewer uses) instead of
+                          // dropping the layer and exposing stale imagery.
+                          .map((l) =>
+                            l.url === layer.url && l.raw && l.url !== l.raw
+                              ? { ...l, url: l.raw }
+                              : l
+                          )
+                          // Direct URL also failed (or there was no fallback):
+                          // drop the layer so the under-layer shows.
+                          .filter((l) => !(l.url === layer.url && (!l.raw || l.url === l.raw)))
+                      )
                     }
                   />
-                  {/* Warm paper wash keeps text legible over the imagery */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/75 via-[#FBFBFB]/55 to-[#FBFBFB]/80" />
+                  {/* Warm paper wash keeps text legible over the imagery —
+                      strongest through the middle, where the statement text
+                      sits, so dark type never competes with bright imagery. */}
+                  <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/85 via-[#FBFBFB]/70 to-[#FBFBFB]/88" />
                 </>
               )}
             </div>

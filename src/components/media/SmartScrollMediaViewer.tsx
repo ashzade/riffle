@@ -215,9 +215,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Source badge row — above player */}
+      {/* Source badge row — above player, aligned to the video's right edge */}
       {!showImageMode && (
-        <div className="flex justify-end mb-1.5 max-w-[calc(32dvh*16/9)] sm:max-w-[calc(36dvh*16/9)] mx-auto w-full">
+        <div className="flex justify-end mb-1.5 mx-auto w-full">
           {badge.href ? (
             <a
               href={badge.href}
@@ -239,14 +239,17 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         </div>
       )}
 
-      {/* Media container: videos stay strictly aspect-video (16:9) bounded by both
-          viewport height and width so they NEVER overflow their container or overlap text.
-          Images render at their natural aspect ratio capped at max-h-[32dvh]. */}
+      {/* Media container: videos span the FULL horizontal width and keep their
+          16:9 aspect ratio (object-contain). The height cap only prevents the
+          frame from overflowing the viewport on wide screens — when it binds,
+          the video letterboxes inside the full-width frame instead of the
+          frame shrinking and floating centered. Images render at their natural
+          aspect ratio capped at max-h-[32dvh]. */}
       <div
         className={`relative mx-auto w-full ${
           showImageMode
             ? ''
-            : 'aspect-video max-h-[32dvh] sm:max-h-[36dvh] max-w-[calc(32dvh*16/9)] sm:max-w-[calc(36dvh*16/9)]'
+            : 'aspect-video max-h-[32dvh] sm:max-h-[36dvh]'
         } rounded-xl overflow-hidden bg-black border border-neutral-200/80 shadow-xs`}
       >
         {/* 1. DIRECT HTML5 VIDEO (Tier 1 Wikimedia & Tier 2 NASA) with OS Native Controls */}

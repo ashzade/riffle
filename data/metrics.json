@@ -510,7 +510,7 @@
     "createdAt": "2026-11-05T14:20:08.520Z"
   },
   "0a14b02d1399a2f7a2245471cfc78b808da2e147a6368346c6ee21ce1b03bae5": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T14:20:08.520Z"
   },
@@ -1410,27 +1410,27 @@
     "createdAt": "2026-11-06T13:07:56.921Z"
   },
   "f08be594fa2a7351b670a11a395002e92db38e21c46cac4cacb1ba744970026f": {
-    "impressions": 1,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "2c73704d06847dbd24bff628bb2c36613d5709f69ed2f8373499fc660f2c2edc": {
-    "impressions": 1,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "f490403b0e41d23dc4ef742b96b90a601a3aab18cd94b395f2ffeec0980556d2": {
-    "impressions": 1,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "57edd356ed8d1e57abfddb97f95f3df971d5bd59c1eb49ee4d86cc802c125f71": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "158fb433cef0d7d56b6a650493d10840c51f654e692bf1db11ccd406446c3180": {
-    "impressions": 1,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
@@ -1440,27 +1440,27 @@
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "462b065e5cf12d7092a005b49fcd5dd7b00ac85141f1f1f576c0ea599f8a7ebb": {
-    "impressions": 1,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "0a27b1ea6649e7f2937e527e0691f92e2f9770f1dd5b08d13458bc8c0aee347a": {
-    "impressions": 1,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "8779ae120ff6d7facca309e04d11e577acacfcbd782ff569a690dec1f5ed2ac3": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "82244a8521ffb813a488e762d45e4f193884eade09bebdc246f22604c4f0f361": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "6be4ca22e688ef0bab2b1c3b3b028e34721c8f38dc53d973afcdaaaafe48ff0b": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
@@ -1585,32 +1585,32 @@
     "createdAt": "2026-11-06T13:37:12.344Z"
   },
   "994b9d1fae65ccf7ece981e898dccb69c8e548844fba54fdbc9ff086775df45a": {
-    "impressions": 1,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "cce57a165ebb9f805cc85d101b93e30544ba2dd94029306f2aa756003850b3d0": {
-    "impressions": 1,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "5b444a31204f9f00205ba43deccc567d102fb299de258312470ac3587a76e609": {
-    "impressions": 1,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "2cb20b9b9e6ba144c34a2d0fbdfa5ac9ab512e3cdc1ffd766350267b5d655e5e": {
-    "impressions": 1,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "9ec6099a0fd90e3a38ffa6623f64838a072c5046a1fb0c2cc11d2420c5ca7b75": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "4f180e5855ee298c4773d58c5fabd4f4640bfdc2d59fbbb1598f8d25e32f823c": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
@@ -1703,5 +1703,130 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-06T13:57:37.113Z"
+  },
+  "07b3d5e2ff25083005040b040d3c563fd4e0458655bc9ff239b989a9893fc29b": {
+    "impressions": 4,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:41.518Z"
+  },
+  "9f1c97bade903de745fb109867ed2f82c2a9740e9c527b39ae9f48621e59c666": {
+    "impressions": 6,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:41.518Z"
+  },
+  "5ed363de6ee44e4bc25a20dd2465586cbc3c88cac35e27b01aba35f3a07f5a2d": {
+    "impressions": 5,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:41.518Z"
+  },
+  "7b96f1f29f59e3ce60a9e9ad40881d279aac0adf24db843ee6fe6a2bb77bec65": {
+    "impressions": 4,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:41.518Z"
+  },
+  "51fa8112f4bbd559335869deb9f24829f9f3944dea2a6c5431c3922d7cfd65de": {
+    "impressions": 3,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:41.518Z"
+  },
+  "855a8e7aad92a53ff8b018bac70bf28ab10dec87a9baf8b4e0f12c3caf4c9f1e": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:56.507Z"
+  },
+  "845709fe24afc513b3cf307c4eceea2da342756da7b1a3e788275510e8266345": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:56.507Z"
+  },
+  "88008ac71716dfb47a83baf8102286a7e94fdf6bd316a89ba5debcf5607d0fbc": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:56.507Z"
+  },
+  "5d121e04cb4147d3c178209a7949f6059ebbfcaddcc40022194fa98b6e7bca75": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:23:56.507Z"
+  },
+  "b09cb7f4e4f8f7684d7339f85cb0ee12ff5c9bc9d6b160676affbb9f574c7143": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "6acbe2f3ac3a87f3135344fbd78ac7ac75bc11e87b7e254fecb25f06e369b04c": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "6f312bd37c89a36cbaae30d871b0ff9c6b29d9ca60a81ba76f974134d9a64378": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "3625a3be09dba223227130675e77fad0714b8853764f8128de8e2b2007363e99": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "e031dd03c87d83576db6bf0c9554b2986acae554de8a6b0e0fd4aff00d99ae78": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "1afc970bf4541c9b2ee6bf2c6b0196ad18522f90abdfd60db8a460ba63382bf4": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "8001437d68b336ce661a0453b8e11193384b5511f8c1e778424f5f664468470f": {
+    "impressions": 3,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "62e8e3a5cd0e89366df929328574d9a042879c3d433704a565a534a29612157f": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:24:10.982Z"
+  },
+  "37914427c20a98031af4455d74458fe2c2eb9eb1aae2be42305819335a4efdd2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:57:49.354Z"
+  },
+  "3e9b200ecb7912ce7b358af11d3c2465291e4286741c87e5098d5fb9f1de2d70": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:57:49.354Z"
+  },
+  "5beb547d33bb0ab117e093cec4aacb678047fc94ccbbf6607e3f722536c957e6": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:58:04.336Z"
+  },
+  "36abd7a83e2d0feac19907b064735c7a19052f3b7b7f931455eba47a048c9fa0": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T14:58:04.336Z"
+  },
+  "a6d4594b9e5d905cb10bbc882553e5928a044e888ae0ace065cc238d215007e1": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:20:40.693Z"
+  },
+  "f43ac9299df54738de83226a528b3fcd81d6a4e844c17d90a22a8230aa7efb3e": {
+    "impressions": 3,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:21:10.763Z"
+  },
+  "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a": {
+    "impressions": 2,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:21:25.759Z"
+  },
+  "6e1221743eb4f3c0bc34908cda70eff851677685ec8eb1cdc861b55d777ba214": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T15:21:40.761Z"
   }
 }
