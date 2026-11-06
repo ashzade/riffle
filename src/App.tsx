@@ -2,8 +2,7 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
 import { searchWikipediaTopics, fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
-import { shuffleDiscoveryFeed } from './services/curationEngine';
-import {
+import { shuffleDiscoveryFeed } from './services/curationEngine';import {
   getOrCreateUserSession,
   saveUserSession,
   initDeviceHandshake,
@@ -12,7 +11,6 @@ import {
 } from './services/telemetryService';
 import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
-import { SearchDrawer } from './components/SearchDrawer';
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
@@ -20,8 +18,6 @@ export default function App() {
   // Initialize with a freshly shuffled discovery feed baseline
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
   const [loadingFactTopicIds, setLoadingFactTopicIds] = useState<Set<string>>(new Set());
 
@@ -93,15 +89,6 @@ export default function App() {
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
-
-  // All cards across topics for bookmark retrieval
-  const allCards = useMemo(() => {
-    return topics.flatMap((t) => t.cards);
-  }, [topics]);
-
-  const savedCardObjects = useMemo(() => {
-    return allCards.filter((c) => savedCardIds.has(c.id));
-  }, [allCards, savedCardIds]);
 
   // Save toggle handler with Cloud SQL sync & DCR telemetry
   const handleSaveToggle = useCallback((cardId: string) => {
@@ -242,38 +229,6 @@ export default function App() {
     }
   }, [topics]);
 
-  // Select topic from search drawer
-  const handleSelectTopic = useCallback((topic: TopicDirectoryItem) => {
-    setActiveTopic(topic);
-    // Bring topic to top of view
-    setTopics((prev) => {
-      const remaining = prev.filter((t) => t.id !== topic.id);
-      return [topic, ...remaining];
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
-
-  // Selecting a saved card navigates to the topic that contains it
-  const handleSelectSavedCard = useCallback((card: FeedCard) => {
-    const topic = topics.find((t) => t.cards.some((c) => c.id === card.id));
-    if (topic) handleSelectTopic(topic);
-  }, [topics, handleSelectTopic]);
-
-  // Search query handler
-  const handleSearchQuery = useCallback(async (query: string) => {
-    setIsSearching(true);
-    const results = await searchWikipediaTopics(query);
-    setIsSearching(false);
-    if (results.length > 0) {
-      markTopicsSeen(results);
-      setTopics((prev) => {
-        const existingSlugs = new Set(prev.map((p) => p.slug));
-        const newOnes = results.filter((r) => !existingSlugs.has(r.slug));
-        return [...newOnes, ...prev];
-      });
-    }
-  }, [markTopicsSeen]);
-
   return (
     <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
       {/* Centered Feed Column with Desktop Breathing Room */}
@@ -282,8 +237,6 @@ export default function App() {
           topics={topics}
           savedCardIds={savedCardIds}
           onSaveToggle={handleSaveToggle}
-          onOpenMenu={() => setIsDrawerOpen(true)}
-          onOpenSearch={() => setIsDrawerOpen(true)}
           onLoadMoreTopics={handleLoadMoreTopics}
           onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
           onActiveTopicChange={setActiveTopic}
@@ -291,19 +244,6 @@ export default function App() {
           loadingFactTopicIds={loadingFactTopicIds}
         />
       </div>
-
-      {/* Slide-over Search & Topic Console Drawer */}
-      <SearchDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        topics={topics}
-        userSession={userSession}
-        savedCards={savedCardObjects}
-        onSelectTopic={handleSelectTopic}
-        onSelectSavedCard={handleSelectSavedCard}
-        onSearchQuery={handleSearchQuery}
-        isSearching={isSearching}
-      />
     </main>
   );
 }

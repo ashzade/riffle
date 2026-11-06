@@ -12,8 +12,6 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@firebase/app": "0.16.5",
-    "@firebase/auth": "1.13.9",
     "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
@@ -21,7 +19,6 @@
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "express": "^4.21.2",
-    "firebase-admin": "^14.5.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
@@ -55,7 +52,6 @@
     "esbuild@0.18.20": true,
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
-    "@firebase/util@1.15.3": true,
     "@google/genai@2.32.0": true,
     "fsevents@2.3.3": true,
     "protobufjs@7.6.6": true

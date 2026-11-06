@@ -1,12 +1,10 @@
 import { relations } from 'drizzle-orm';
 import { integer, pgTable, real, serial, text, timestamp, jsonb } from 'drizzle-orm/pg-core';
 
-// Users table supporting anonymous device tokens and optional Firebase escalation
+// Users table for anonymous device identities
 export const users = pgTable('users', {
   id: serial('id').primaryKey(),
   deviceId: text('device_id').notNull().unique(),
-  firebaseUid: text('firebase_uid').unique(),
-  email: text('email'),
   createdAt: timestamp('created_at').defaultNow(),
   lastActiveAt: timestamp('last_active_at').defaultNow(),
 });

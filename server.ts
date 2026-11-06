@@ -25,7 +25,6 @@ import {
   mintDeviceToken,
   verifyDeviceToken,
   getOrCreateDeviceUser,
-  escalateAccountWithFirebaseToken,
 } from './server/auth.js';
 import { db } from './src/db/index.js';
 import { userBookmarks, topics } from './src/db/schema.js';
@@ -458,21 +457,6 @@ async function startServer() {
     } catch (err: any) {
       console.error('Device handshake error:', err);
       res.status(500).json({ error: 'Failed to complete device handshake' });
-    }
-  });
-
-  // API Route: Optional Identity Escalation to Google / Firebase (PRD § 2 & § 3.1)
-  app.post('/api/auth/escalate', async (req, res) => {
-    try {
-      const { deviceId, idToken } = req.body || {};
-      if (!deviceId || !idToken) {
-        res.status(400).json({ error: 'Missing deviceId or idToken' });
-        return;
-      }
-      const result = await escalateAccountWithFirebaseToken(deviceId, idToken);
-      res.json(result);
-    } catch (err: any) {
-      res.status(500).json({ error: err?.message || 'Failed to escalate account' });
     }
   });
 

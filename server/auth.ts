@@ -3,22 +3,8 @@ import jwt from 'jsonwebtoken';
 import { db } from '../src/db/index.ts';
 import { users } from '../src/db/schema.ts';
 import { eq } from 'drizzle-orm';
-import { initializeApp, getApps } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import firebaseConfig from '../firebase-applet-config.json' with { type: 'json' };
 
 const JWT_SECRET = process.env.JWT_SECRET || 'smartscroll_device_secret_salt_2026';
-
-// Initialize Firebase Admin SDK for optional OAuth escalation
-if (!getApps().length && firebaseConfig?.projectId) {
-  try {
-    initializeApp({
-      projectId: firebaseConfig.projectId,
-    });
-  } catch (err) {
-    console.warn('[Auth] Firebase Admin initialization skipped or deferred:', err);
-  }
-}
 
 export interface DeviceTokenPayload {
   deviceId: string;
@@ -77,34 +63,5 @@ export async function getOrCreateDeviceUser(deviceId: string) {
   } catch (err) {
     console.error('[Auth] Database error in getOrCreateDeviceUser:', err);
     return { deviceId, id: 0, createdAt: new Date() };
-  }
-}
-
-/**
- * Escalates anonymous device account to verified Firebase / Google account
- */
-export async function escalateAccountWithFirebaseToken(deviceId: string, idToken: string) {
-  try {
-    const adminAuth = getAuth();
-    const decoded = await adminAuth.verifyIdToken(idToken);
-    const { uid, email } = decoded;
-
-    const updated = await db
-      .update(users)
-      .set({
-        firebaseUid: uid,
-        email: email || null,
-        lastActiveAt: new Date(),
-      })
-      .where(eq(users.deviceId, deviceId))
-      .returning();
-
-    return {
-      success: true,
-      user: updated[0] || { deviceId, firebaseUid: uid, email },
-    };
-  } catch (err: any) {
-    console.error('[Auth] Failed to escalate account with Firebase:', err?.message || err);
-    throw new Error('Account escalation failed: ' + (err?.message || 'Invalid Firebase ID token'));
   }
 }

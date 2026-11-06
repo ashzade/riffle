@@ -6,8 +6,6 @@ interface FeedContainerProps {
   topics: TopicDirectoryItem[];
   savedCardIds: Set<string>;
   onSaveToggle: (cardId: string) => void;
-  onOpenMenu: () => void;
-  onOpenSearch: () => void;
   onLoadMoreTopics: () => void;
   onLoadMoreFactsForTopic?: (topicId: string) => void;
   onActiveTopicChange: (topic: TopicDirectoryItem) => void;
@@ -19,8 +17,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   topics,
   savedCardIds,
   onSaveToggle,
-  onOpenMenu,
-  onOpenSearch,
   onLoadMoreTopics,
   onLoadMoreFactsForTopic,
   onActiveTopicChange,
