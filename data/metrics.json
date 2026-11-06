@@ -60,7 +60,7 @@
     "createdAt": "2026-11-04T20:35:44.692Z"
   },
   "b21b07c2577bec04956e8b46e64e07b70ac1f5aaa9f688ea9236081547e652ac": {
-    "impressions": 4,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-04T20:35:44.692Z"
   },
@@ -195,17 +195,17 @@
     "createdAt": "2026-11-05T01:06:35.564Z"
   },
   "ca5e6112313592e228d5656d2c7253ab62d5d68579dc185241f3f6f982a22bc3": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T01:06:35.564Z"
   },
   "41b42c9b28c8d1a16ee2d0346cb9dfa133f5895f122f0b4ae8bf7307e4ebd565": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T01:06:50.667Z"
   },
   "beac79a10bf50a5b1f68f932ec7fcb141bdf5d123d4b91d2664e3f4d004e0e48": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-05T01:06:50.667Z"
   },
@@ -933,5 +933,40 @@
     "impressions": 2,
     "swipes": 2,
     "createdAt": "2026-11-06T01:32:50.184Z"
+  },
+  "30f299042adc8a1e85552455729b895bdc6bd09d19b32c7ee2e94d1a39db6d83": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:49:07.019Z"
+  },
+  "5c97340e8b05142c48ebefa98bb595e742e0b8f46735b7a8ce2ceb521b22d0f5": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:49:07.019Z"
+  },
+  "45f58bdf4bf67f78c368199632d845922d670993e0ac217643c2bca101f730bd": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:49:07.019Z"
+  },
+  "8feffa13d8a29f50d2a236fafec336f8c976f7f3cad5d50b34b28fb05bd7d483": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:50:52.124Z"
+  },
+  "fd9db8c6b79b1c9a2562251bb89c4c4007fb246b48b56118aafe97eb77726e5b": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:51:07.249Z"
+  },
+  "8f580961bf5fc16efd3b714f0cae560cf6e33d79eb01640be64ddcdee15e2ca2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:51:07.249Z"
+  },
+  "31fd24fc513606cae3365c9020c1979f8d33249605e024dc4d39cc12f0af08bc": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-06T01:51:07.249Z"
   }
 }

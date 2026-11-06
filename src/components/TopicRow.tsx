@@ -143,7 +143,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col">
       {/* Fixed Header: topic title + Wikipedia link — stays put while the
           content area scrolls horizontally. The wiki link follows the active card. */}
-      <header className="shrink-0 flex items-center justify-between gap-4 px-5 md:px-8 pt-5 md:pt-6 pb-3 z-20 select-none">
+      <header className="shrink-0 flex items-center justify-between gap-4 px-5 md:px-8 pt-5 md:pt-6 pb-1 z-20 select-none">
         <div
           className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
           title={topic.displayName}

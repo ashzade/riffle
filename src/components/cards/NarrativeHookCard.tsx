@@ -43,28 +43,36 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       return { fontSize: 'clamp(1.25rem, 2.5vw, 1.75rem)', lineHeight: 1.38 };
     }
 
-    return { fontSize: 'clamp(1rem, 2vw, 1.375rem)', lineHeight: 1.45 };
+    return { fontSize: 'clamp(1.25rem, 2vw, 1.375rem)', lineHeight: 1.45 };
   }, [displayExtract]);
 
   const defaultVisualBodyStyle = useMemo<React.CSSProperties>(() => {
     const textLength = displayExtract.length;
 
     if (textLength < 120) {
-      return { fontSize: 'clamp(1.125rem, 2.2vw, 1.5rem)', lineHeight: 1.42 };
+      return { fontSize: 'clamp(1.25rem, 2.2vw, 1.5rem)', lineHeight: 1.42 };
     }
 
     if (textLength < 240) {
-      return { fontSize: 'clamp(1rem, 2vw, 1.25rem)', lineHeight: 1.46 };
+      return { fontSize: 'clamp(1.25rem, 2vw, 1.25rem)', lineHeight: 1.46 };
     }
 
-    return { fontSize: 'clamp(0.95rem, 1.7vw, 1.125rem)', lineHeight: 1.5 };
+    return { fontSize: 'clamp(1.25rem, 1.7vw, 1.25rem)', lineHeight: 1.5 };
   }, [displayExtract]);
 
   const [textDominantBodyStyle, setTextDominantBodyStyle] = useState<React.CSSProperties>(defaultTextDominantBodyStyle);
   const [visualBodyStyle, setVisualBodyStyle] = useState<React.CSSProperties>(defaultVisualBodyStyle);
-  // True when the extract still overflows its container at the minimum font
-  // size — the body then top-aligns and fades out instead of clipping mid-text.
+  // The extract chunk actually displayed. When the full extract cannot fit at
+  // the 20px minimum size, this holds a word-truncated version (with ellipsis)
+  // so the text always fits instead of fading out.
+  const [fittedText, setFittedText] = useState(displayExtract);
+  // True when the text still overflows its container as a last-resort fallback.
   const [bodyClipped, setBodyClipped] = useState(false);
+
+  useEffect(() => {
+    setFittedText(displayExtract);
+    setBodyClipped(false);
+  }, [displayExtract]);
 
   useEffect(() => {
     setTextDominantBodyStyle(defaultTextDominantBodyStyle);
@@ -82,35 +90,83 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
     let frame = 0;
 
+    // Update the inner span (not the block's textContent) so React's own text
+    // node stays in place and later re-renders reconcile correctly.
+    const setMeasuredText = (value: string) => {
+      const inner = textNode.querySelector('span');
+      if (inner) {
+        inner.textContent = value;
+      } else {
+        textNode.textContent = value;
+      }
+    };
+
+    const wrap = (value: string) => (isTextDominant ? `"${value}"` : value);
+
     const fitBodyText = () => {
       const { clientHeight, clientWidth } = container;
       if (!clientHeight || !clientWidth) return;
 
-      const minSize = 14;
+      const minSize = 20;
       const maxSize = isTextDominant
         ? Math.min(clientHeight * 0.28, clientWidth * 0.06, 36)
         : Math.min(clientHeight * 0.24, clientWidth * 0.05, 24);
 
-      let low = minSize;
-      let high = Math.max(minSize, maxSize);
+      const lineHeightFor = (size: number) => (size >= 26 ? 1.34 : size >= 20 ? 1.4 : 1.48);
+
+      // Measure the full text at the minimum size first.
+      setMeasuredText(wrap(displayExtract));
+      textNode.style.fontSize = `${minSize}px`;
+      textNode.style.lineHeight = `${lineHeightFor(minSize)}`;
+
       let bestSize = minSize;
-      let bestLineHeight = isTextDominant ? 1.45 : 1.5;
+      let bestLineHeight = lineHeightFor(minSize);
+      let finalText = displayExtract;
 
-      while (high - low > 0.5) {
-        const mid = (low + high) / 2;
-        const candidateLineHeight = mid >= 26 ? 1.34 : mid >= 20 ? 1.4 : 1.48;
+      if (textNode.scrollHeight <= clientHeight) {
+        // Fits at the minimum size: binary-search up to the largest comfortable size.
+        let low = minSize;
+        let high = Math.max(minSize, maxSize);
 
-        textNode.style.fontSize = `${mid}px`;
-        textNode.style.lineHeight = `${candidateLineHeight}`;
+        while (high - low > 0.5) {
+          const mid = (low + high) / 2;
+          const candidateLineHeight = lineHeightFor(mid);
 
-        if (textNode.scrollHeight <= clientHeight) {
-          bestSize = mid;
-          bestLineHeight = candidateLineHeight;
-          low = mid;
-        } else {
-          high = mid;
+          textNode.style.fontSize = `${mid}px`;
+          textNode.style.lineHeight = `${candidateLineHeight}`;
+
+          if (textNode.scrollHeight <= clientHeight) {
+            bestSize = mid;
+            bestLineHeight = candidateLineHeight;
+            low = mid;
+          } else {
+            high = mid;
+          }
         }
+      } else {
+        // Overflows even at 20px: shrink the text chunk itself — binary-search
+        // the largest word count that fits at the minimum size.
+        const words = displayExtract.split(' ');
+        let lo = 1;
+        let hi = words.length;
+        let best = 1;
+
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          setMeasuredText(wrap(`${words.slice(0, mid).join(' ')}…`));
+          if (textNode.scrollHeight <= clientHeight) {
+            best = mid;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        finalText = `${words.slice(0, best).join(' ')}…`;
       }
+
+      textNode.style.fontSize = `${Math.round(bestSize)}px`;
+      textNode.style.lineHeight = `${bestLineHeight}`;
+      setMeasuredText(wrap(finalText));
 
       const nextStyle = {
         fontSize: `${Math.round(bestSize)}px`,
@@ -122,6 +178,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       } else {
         setVisualBodyStyle(nextStyle);
       }
+      setFittedText(finalText);
       setBodyClipped(textNode.scrollHeight > clientHeight);
     };
 
@@ -142,7 +199,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   }, [displayExtract, isTextDominant]);
 
   return (
-    <article className="relative w-full h-full bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden">
+    <article className="relative w-full h-full bg-[#FBFBFB] flex flex-col justify-between px-5 pt-3 pb-5 md:px-8 md:pt-4 md:pb-8 select-none overflow-hidden">
       {/* TEXT-DOMINANT PACING CARD: Translucent atmospheric background image wash */}
       {isTextDominant && backgroundWashUrl && (
         <div
@@ -153,7 +210,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
       {/* Main Body — header (topic title / wiki) and footer (buttons) are fixed
           in TopicRow, so this card only renders the scrollable content. */}
-      <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4 overflow-hidden">
+      <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pb-2 overflow-hidden">
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
         {isTextDominant ? (
           <div className="flex-1 flex flex-col justify-center my-auto py-4 min-h-0">
@@ -170,7 +227,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 className="font-serif italic text-neutral-800"
                 style={textDominantBodyStyle}
               >
-                "{displayExtract}"
+                <span>"{fittedText}"</span>
               </p>
               {bodyClipped && (
                 <div className="absolute bottom-0 inset-x-0 h-12 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
@@ -209,7 +266,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 className="text-neutral-700 font-normal"
                 style={visualBodyStyle}
               >
-                {displayExtract}
+                <span>{fittedText}</span>
               </p>
               {bodyClipped && (
                 <div className="absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-[#FBFBFB] via-[#FBFBFB]/70 to-transparent pointer-events-none" />
