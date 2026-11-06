@@ -1,7 +1,9 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
+import { TopicCardFooter } from './TopicCardFooter';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 
@@ -9,22 +11,14 @@ interface TopicRowProps {
   topic: TopicDirectoryItem;
   topicIndex: number;
   isActiveTopic: boolean;
-  savedCardIds: Set<string>;
-  onSaveToggle: (cardId: string) => void;
   onScrollNextTopic: () => void;
-  onOpenMenu: () => void;
-  onOpenSearch: () => void;
   onLoadMoreFacts?: (topicId: string) => void;
 }
 
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
   isActiveTopic,
-  savedCardIds,
-  onSaveToggle,
   onScrollNextTopic,
-  onOpenMenu,
-  onOpenSearch,
   onLoadMoreFacts,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
@@ -123,33 +117,57 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [isActiveTopic, onLoadMoreFacts, topic.id, cards.length]);
 
-  const handleOpenWiki = (card: FeedCard) => {
-    telemetryQueue.recordWikiClick(card.id);
-    window.open(card.sourceUrl, '_blank', 'noopener,noreferrer');
+  // The fixed header/footer live outside the horizontal scroller, so they must
+  // track the active card via state rather than being part of each card.
+  const activeCard = cards[activeFactIndex] ?? cards[0];
+
+  const handleHeaderWiki = () => {
+    if (!activeCard) return;
+    telemetryQueue.recordWikiClick(activeCard.id);
+    window.open(activeCard.sourceUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const handleSwipeToNextFact = () => {
+  const handleFooterNextFact = () => {
     if (!hasSwipedRef.current && cards[0]) {
       hasSwipedRef.current = true;
       sendMetricEvent(cards[0].id, 'swipe');
     }
-    const targetIdx = 1;
-    scrollToCard(targetIdx);
-    if (cards.length <= 3 && onLoadMoreFacts) {
+    const nextIdx = activeFactIndex + 1;
+    scrollToCard(nextIdx);
+    if (nextIdx >= cards.length - 2 && onLoadMoreFacts) {
       onLoadMoreFacts(topic.id);
     }
   };
 
   return (
-    <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB]">
-      {/* Horizontal Snap Scroll Carousel */}
+    <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col">
+      {/* Fixed Header: topic title + Wikipedia link — stays put while the
+          content area scrolls horizontally. The wiki link follows the active card. */}
+      <header className="shrink-0 flex items-center justify-between gap-4 px-5 md:px-8 pt-5 md:pt-6 pb-3 z-20 select-none">
+        <div
+          className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
+          title={topic.displayName}
+        >
+          {topic.displayName}
+        </div>
+        <button
+          onClick={handleHeaderWiki}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
+          title="Read full article on Wikipedia"
+          aria-label="Read full article on Wikipedia"
+        >
+          <span>Wikipedia</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </button>
+      </header>
+
+      {/* Horizontal Snap Scroll Carousel — the ONLY area that moves on swipe */}
       <div
         ref={horizontalContainerRef}
-        className="w-full h-full flex overflow-x-scroll snap-x snap-mandatory scroll-smooth no-scrollbar select-none"
+        className="flex-1 min-h-0 w-full flex overflow-x-scroll snap-x snap-mandatory scroll-smooth no-scrollbar select-none"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {cards.map((card, idx) => {
-          const isSaved = savedCardIds.has(card.id);
           const isNarrativeHook = idx === 0;
 
           // Mixed-media dedupe (docs/mixed-media.md §3.4): each fact card now
@@ -167,41 +185,18 @@ export const TopicRow: React.FC<TopicRowProps> = ({
           return (
             <div
               key={card.id}
-              className="w-full min-w-full h-[100dvh] max-h-[100dvh] snap-center shrink-0 flex flex-col"
+              className="w-full min-w-full h-full snap-center shrink-0 flex flex-col"
             >
               {isNarrativeHook ? (
                 <NarrativeHookCard
                   card={card}
-                  isSaved={isSaved}
                   isActive={isActiveTopic && activeFactIndex === 0}
-                  totalCards={cards.length}
-                  onSaveToggle={onSaveToggle}
-                  onScrollNextTopic={onScrollNextTopic}
-                  onSwipeNextFact={cards.length > 1 ? handleSwipeToNextFact : undefined}
-                  onOpenWiki={handleOpenWiki}
-                  onOpenMenu={onOpenMenu}
-                  onOpenSearch={onOpenSearch}
                 />
               ) : (
                 <StatementTwistCard
                   card={card}
-                  isSaved={isSaved}
                   isActive={isActiveTopic && activeFactIndex === idx}
                   suppressMedia={suppressMedia}
-                  factIndex={idx}
-                  totalCards={cards.length}
-                  onSaveToggle={onSaveToggle}
-                  onScrollNextTopic={onScrollNextTopic}
-                  onPrevFact={() => scrollToCard(idx - 1)}
-                  onNextFact={idx < cards.length - 1 ? () => {
-                    const nextIdx = idx + 1;
-                    scrollToCard(nextIdx);
-                    if (nextIdx >= cards.length - 2 && onLoadMoreFacts) {
-                      onLoadMoreFacts(topic.id);
-                    }
-                  } : undefined}
-                  onOpenWiki={handleOpenWiki}
-                  onOpenMenu={onOpenMenu}
                 />
               )}
             </div>
@@ -209,10 +204,22 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         })}
       </div>
 
+      {/* Fixed Footer: fact navigation + next topic — stays put while the
+          content scrolls; button states derive from the active fact index. */}
+      <div className="shrink-0 px-5 md:px-8 pb-4 z-20">
+        <TopicCardFooter
+          currentIndex={activeFactIndex}
+          totalCards={cards.length}
+          onPrevFact={() => scrollToCard(activeFactIndex - 1)}
+          onNextFact={activeFactIndex < cards.length - 1 ? handleFooterNextFact : undefined}
+          onScrollNextTopic={onScrollNextTopic}
+        />
+      </div>
+
       {/* Horizontal Spatial Page Indicator (Interactive Dots at bottom center) */}
       {cards.length > 1 && (
         <div
-          className="absolute bottom-[calc(88px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
+          className="absolute bottom-[calc(64px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
           role="tablist"
           aria-label="Topic cards navigation"
         >

@@ -124,11 +124,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             topic={topic}
             topicIndex={idx}
             isActiveTopic={idx === activeTopicIndex}
-            savedCardIds={savedCardIds}
-            onSaveToggle={onSaveToggle}
             onScrollNextTopic={() => scrollToTopic(idx + 1)}
-            onOpenMenu={onOpenMenu}
-            onOpenSearch={onOpenSearch}
             onLoadMoreFacts={onLoadMoreFactsForTopic}
           />
         );

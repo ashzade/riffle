@@ -1,43 +1,21 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
-import { TopicCardFooter } from '../TopicCardFooter';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations } from '../../utils/textCleaner';
 
 interface StatementTwistCardProps {
   card: FeedCard;
-  isSaved: boolean;
   isActive?: boolean;
-  factIndex?: number;
-  totalCards?: number;
   /** True when this card's media duplicates the topic card or an earlier fact
       card — the card then renders text-only. */
   suppressMedia?: boolean;
-  onBackToOverview?: () => void;
-  onSaveToggle: (cardId: string) => void;
-  onScrollNextTopic: () => void;
-  onPrevFact?: () => void;
-  onNextFact?: () => void;
-  onOpenWiki: (card: FeedCard) => void;
-  onOpenMenu: () => void;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   card,
-  isSaved,
   isActive = true,
-  factIndex = 1,
-  totalCards = 1,
   suppressMedia = false,
-  onBackToOverview,
-  onSaveToggle,
-  onScrollNextTopic,
-  onPrevFact,
-  onNextFact,
-  onOpenWiki,
-  onOpenMenu,
 }) => {
   const bgImageUrl = (card.mediaUrl || '').trim();
 
@@ -161,7 +139,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   }, [cleanText]);
 
   return (
-    <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
+    <article className="relative w-full h-full bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden">
       {/* Background Archival Imagery with Reduced Transparency (Halved Transparency) & Subtle Legibility Overlay —
           always kept (even for dedupe-suppressed media) so the card never loses its backdrop */}
       {currentBgSrc && (
@@ -185,27 +163,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
       )}
 
-      {/* Main Content: Header with inlined Overview button & Statement Typography */}
+      {/* Main Content: Statement Typography — header (topic title / wiki) and
+          footer (buttons) are fixed in TopicRow, so this card only renders the
+          scrollable content. */}
       <div className="relative flex-1 flex flex-col justify-start max-w-4xl mx-auto w-full z-10 pt-2 pb-4 md:pt-4 overflow-hidden">
-        {/* Category Focus Tag and Inlined Overview Button */}
-        <div className="flex items-center justify-between gap-4 mb-3 z-20 shrink-0 min-w-0">
-          <div
-            className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
-            title={card.topicDisplayName}
-          >
-            {card.topicDisplayName}
-          </div>
-          <button
-            onClick={() => onOpenWiki(card)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
-            title="Read full article on Wikipedia"
-            aria-label="Read full article on Wikipedia"
-          >
-            <span>Wikipedia</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
         {/* Mixed Media Viewer (video with player controls, or high-res image) —
             omitted for text-only fact cards and for cards whose media source
             proved dead. Images render full-width at natural aspect ratio (the
@@ -243,15 +204,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
 
       </div>
-
-      {/* Unified Bottom Bar (Intra-topic fact navigation & next topic jump) */}
-      <TopicCardFooter
-        currentIndex={factIndex}
-        totalCards={totalCards}
-        onPrevFact={onPrevFact}
-        onNextFact={onNextFact}
-        onScrollNextTopic={onScrollNextTopic}
-      />
     </article>
   );
 };

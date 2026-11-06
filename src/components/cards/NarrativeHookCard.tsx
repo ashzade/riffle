@@ -1,34 +1,18 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Quote, FileText, ExternalLink } from 'lucide-react';
+import { Quote } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
-import { TopicCardFooter } from '../TopicCardFooter';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
-  isSaved: boolean;
   isActive?: boolean;
-  totalCards?: number;
-  onSaveToggle: (cardId: string) => void;
-  onScrollNextTopic: () => void;
-  onSwipeNextFact?: () => void;
-  onOpenWiki?: (card: FeedCard) => void;
-  onOpenMenu: () => void;
-  onOpenSearch?: () => void;
 }
 
 export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   card,
-  isSaved,
   isActive = true,
-  totalCards = 1,
-  onSaveToggle,
-  onScrollNextTopic,
-  onSwipeNextFact,
-  onOpenWiki,
-  onOpenMenu,
 }) => {
   const isTextDominant = card.mediaType === 'text_dominant';
   const backgroundWashUrl = card.mediaUrl ? (getProxiedImageUrl(card.mediaUrl) || null) : null;
@@ -158,7 +142,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   }, [displayExtract, isTextDominant]);
 
   return (
-    <article className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden border-b border-neutral-200">
+    <article className="relative w-full h-full bg-[#FBFBFB] flex flex-col justify-between p-5 md:p-8 select-none overflow-hidden">
       {/* TEXT-DOMINANT PACING CARD: Translucent atmospheric background image wash */}
       {isTextDominant && backgroundWashUrl && (
         <div
@@ -167,34 +151,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         />
       )}
 
-      {/* Main Body Grid */}
+      {/* Main Body — header (topic title / wiki) and footer (buttons) are fixed
+          in TopicRow, so this card only renders the scrollable content. */}
       <div className="relative flex-1 min-h-0 flex flex-col justify-start max-w-xl mx-auto w-full z-10 pt-2 pb-2 md:pt-4 overflow-hidden">
-        {/* Category Focus Tag & Top-Right Wikipedia Link */}
-        <div className="flex items-center justify-between gap-4 mb-2 z-20 shrink-0 min-w-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[11px] tracking-[0.2em] font-mono uppercase text-neutral-400 truncate">
-              {card.focusTag}
-            </span>
-            {isTextDominant && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-mono tracking-wider uppercase px-2 py-0.5 rounded-full bg-neutral-900/5 text-neutral-600 border border-neutral-200/60 shrink-0">
-                <FileText className="w-2.5 h-2.5" />
-                <span>Manuscript</span>
-              </span>
-            )}
-          </div>
-          {onOpenWiki && (
-            <button
-              onClick={() => onOpenWiki(card)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
-              title="Read full article on Wikipedia"
-              aria-label="Read full article on Wikipedia"
-            >
-              <span>Wikipedia</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
         {/* 1. TEXT-DOMINANT EDITORIAL PACING CARD (15% rhythm breaker) */}
         {isTextDominant ? (
           <div className="flex-1 flex flex-col justify-center my-auto py-4 min-h-0">
@@ -260,14 +219,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         )}
 
       </div>
-
-      {/* Unified Bottom Bar (Intra-topic fact navigation & next topic jump) */}
-      <TopicCardFooter
-        currentIndex={0}
-        totalCards={totalCards}
-        onNextFact={onSwipeNextFact}
-        onScrollNextTopic={onScrollNextTopic}
-      />
     </article>
   );
 };
