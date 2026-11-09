@@ -3,6 +3,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPr
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS } from './curationSources';
+import { modularizeTopicCards } from '../utils/sentenceChunk';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -363,7 +364,7 @@ async function buildLiveTopic(
     leadImage: imageUrl || '',
     leadAttribution: attribution,
     wikipediaSlug: title,
-    cards: [card0, ...factCardsWithMedia],
+    cards: modularizeTopicCards([card0, ...factCardsWithMedia]),
   };
 }
 
@@ -510,7 +511,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         leadImage: card0.mediaUrl || '',
         leadAttribution: attribution,
         wikipediaSlug: data.title,
-        cards: [card0, ...factCardsWithMedia],
+        cards: modularizeTopicCards([card0, ...factCardsWithMedia]),
       });
     } catch {
       // Continue next random trial
@@ -729,7 +730,7 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       topic.cards.flatMap((c) => [c.mediaUrl, c.videoThumbnailUrl]).filter((u): u is string => Boolean(u))
     );
     const gallery = await fetchPageImages(topic.wikipediaSlug);
-    return assignFactMedia(newCards, gallery, usedUrls);
+    return modularizeTopicCards(assignFactMedia(newCards, gallery, usedUrls));
   } catch (err) {
     console.warn('Could not fetch extra facts from Wikipedia:', err);
     return [];

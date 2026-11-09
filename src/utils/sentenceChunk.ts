@@ -1,25 +1,281 @@
 /**
- * Sentence-boundary helpers for viewport text fitting.
+ * Sentence-boundary helpers and micro-content modularization utilities.
  *
- * The fit logic prefers to truncate at sentence boundaries so a chunk that
- * doesn't fit at the minimum font size never ends mid-sentence.
+ * Rules:
+ * 1. Strict Semantic Boundaries: Card split logic must break only at sentence-ending
+ *    punctuation (., !, ?). Never truncate mid-phrase or append ellipses (...).
+ * 2. Sentence Target Bounds: Enforce a hard target of 120–180 characters per card.
+ *    If a single sentence exceeds 200 characters, rewrite it into two self-contained
+ *    sentences during the extraction step.
+ * 3. Step-Based Font Sizing Brackets:
+ *    - Short (< 80 chars): 1.5rem (24px) / line-height: 1.4
+ *    - Medium (80–180 chars): 1.25rem (20px) / line-height: 1.4
+ *    - Long (> 180 chars): 1.0rem (16px) / line-height: 1.5
  */
 
+import { FeedCard } from '../types';
+
 /**
- * Split text into sentences. Splits on whitespace that follows terminal
- * punctuation (. ? !), keeping the punctuation attached to its sentence.
- * Collapses internal whitespace runs so re-joining is stable.
+ * Split text into raw sentences. Splits on whitespace that follows terminal
+ * punctuation (. ? !), protecting abbreviations like "U.S.", "Dr.", "e.g.".
  */
 export function splitSentences(text: string): string[] {
-  const parts = text
+  if (!text) return [];
+
+  // Protect common dot-abbreviations before splitting
+  const protectedText = text
+    .replace(/\b(U\.S\.|e\.g\.|i\.e\.|vs\.|Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|approx\.|St\.|Gen\.|Col\.)/gi, (match) =>
+      match.replace(/\./g, '§DOT§')
+    )
+    .replace(/([A-Z])\.([A-Z])\./g, '$1§DOT§$2§DOT§');
+
+  const parts = protectedText
     .split(/(?<=[.!?])\s+/)
-    .map((s) => s.replace(/\s+/g, ' ').trim())
+    .map((s) => s.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
   return parts.length > 0 ? parts : [text.trim()];
 }
 
-/** True when the text ends with terminal punctuation (optionally closed by a quote/paren). */
+/** True when the text ends with terminal punctuation (. ? !). */
 export function endsWithTerminalPunctuation(text: string): boolean {
   return /[.!?]["')\]]*$/.test(text.trim());
+}
+
+/** Ensure text ends with terminal punctuation (. ! ?), never appending ellipses. */
+export function ensureTerminalPunctuation(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  if (endsWithTerminalPunctuation(trimmed)) return trimmed;
+  return `${trimmed}.`;
+}
+
+/**
+ * Capitalizes the first character of a string.
+ */
+function capitalizeFirst(str: string): string {
+  if (!str) return '';
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+/**
+ * If a single sentence exceeds 200 characters, rewrites/splits it into two
+ * self-contained sentences ending in strict terminal punctuation (., !, ?).
+ * NEVER appends ellipses (... or …).
+ */
+export function rewriteLongSentence(sentence: string, maxChars = 200): string[] {
+  const clean = sentence.trim();
+  if (clean.length <= maxChars) {
+    return [ensureTerminalPunctuation(clean)];
+  }
+
+  const center = clean.length / 2;
+
+  // 1. Look for strong punctuation boundaries (semicolons, colons, em-dashes)
+  const strongPunctMatches = Array.from(clean.matchAll(/[;:—–]/g));
+  for (const m of strongPunctMatches) {
+    const idx = m.index ?? -1;
+    if (idx >= 40 && idx <= maxChars - 25) {
+      const part1 = ensureTerminalPunctuation(clean.slice(0, idx));
+      const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(idx + 1)));
+      return [part1, part2];
+    }
+  }
+
+  // 2. Look for comma + conjunction or participle boundaries (e.g. ", attempting ", ", and ", ", while ")
+  const conjunctionRegex = /,\s+(?:and|but|while|where|which|although|because|whereas|however|so|yet|attempting|placing|using|leading|resulting|serving|hoping|seeking|recording|measuring)\s+/gi;
+  const conjMatches = Array.from(clean.matchAll(conjunctionRegex));
+  let bestConjIdx = -1;
+  let bestConjLen = 0;
+  let bestConjDist = Infinity;
+  for (const m of conjMatches) {
+    const idx = m.index ?? -1;
+    if (idx >= 35 && idx <= maxChars - 25) {
+      const dist = Math.abs(idx - center);
+      if (dist < bestConjDist) {
+        bestConjDist = dist;
+        bestConjIdx = idx;
+        bestConjLen = m[0].length;
+      }
+    }
+  }
+  if (bestConjIdx !== -1) {
+    const part1 = ensureTerminalPunctuation(clean.slice(0, bestConjIdx));
+    let rest = clean.slice(bestConjIdx + bestConjLen).trim();
+    if (/^which\b/i.test(clean.slice(bestConjIdx, bestConjIdx + bestConjLen))) {
+      rest = `This ${rest}`;
+    }
+    const part2 = ensureTerminalPunctuation(capitalizeFirst(rest));
+    return [part1, part2];
+  }
+
+  // 3. Look for any natural comma boundary closest to center
+  const commaMatches = Array.from(clean.matchAll(/,\s+/g));
+  let bestCommaIdx = -1;
+  let bestCommaDist = Infinity;
+  for (const m of commaMatches) {
+    const idx = m.index ?? -1;
+    if (idx >= 40 && idx <= maxChars - 25) {
+      const dist = Math.abs(idx - center);
+      if (dist < bestCommaDist) {
+        bestCommaDist = dist;
+        bestCommaIdx = idx;
+      }
+    }
+  }
+  if (bestCommaIdx !== -1) {
+    const part1 = ensureTerminalPunctuation(clean.slice(0, bestCommaIdx));
+    const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(bestCommaIdx + 1)));
+    return [part1, part2];
+  }
+
+  // 4. Last resort: split at word boundary closest to center
+  let cutIdx = clean.lastIndexOf(' ', Math.min(clean.length - 25, Math.max(70, Math.floor(center))));
+  if (cutIdx < 40) cutIdx = 160;
+  const part1 = ensureTerminalPunctuation(clean.slice(0, cutIdx));
+  const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(cutIdx)));
+  return [part1, part2];
+}
+
+/**
+ * Enforces hard target of 120–180 characters per card and strict semantic boundaries:
+ * - Breaks ONLY at sentence-ending punctuation (. ! ?).
+ * - Never truncates mid-phrase or appends ellipses (...).
+ * - If a single sentence exceeds 200 characters, rewrites it into two self-contained sentences.
+ */
+export function splitIntoTargetBoundCards(text: string, targetMin = 120, targetMax = 180): string[] {
+  const clean = text.trim();
+  if (!clean) return [];
+
+  // Step 1: Split into raw sentences
+  const rawSentences = splitSentences(clean);
+
+  // Step 2: Ensure no single sentence exceeds 200 characters (rewrite if needed)
+  const normalizedSentences: string[] = [];
+  for (const s of rawSentences) {
+    if (s.length > 200) {
+      const rewritten = rewriteLongSentence(s, 200);
+      normalizedSentences.push(...rewritten);
+    } else {
+      normalizedSentences.push(ensureTerminalPunctuation(s));
+    }
+  }
+
+  // Step 3: Group sentences to target 120–180 characters per card
+  const cards: string[] = [];
+  let buffer = '';
+
+  for (const sentence of normalizedSentences) {
+    if (!buffer) {
+      buffer = sentence;
+      continue;
+    }
+
+    const combinedLength = buffer.length + 1 + sentence.length;
+
+    // If buffer is still under targetMin (120 chars) and combining doesn't blow past targetMax (or 195 hard cap)
+    if (buffer.length < targetMin && combinedLength <= 195) {
+      buffer = `${buffer} ${sentence}`;
+    } else if (combinedLength <= targetMax) {
+      buffer = `${buffer} ${sentence}`;
+    } else {
+      // Buffer is complete
+      cards.push(ensureTerminalPunctuation(buffer));
+      buffer = sentence;
+    }
+  }
+
+  if (buffer) {
+    cards.push(ensureTerminalPunctuation(buffer));
+  }
+
+  return cards;
+}
+
+export interface FontBracket {
+  fontSize: string;
+  lineHeight: string;
+  className: string;
+  category: 'short' | 'medium' | 'long';
+}
+
+/**
+ * Step-based font sizing brackets (Set 1.1)
+ * Enforce 3 distinct character-length font brackets:
+ * - Short (< 80 chars): 1.5rem (24px) / line-height: 1.4
+ * - Medium (80–180 chars): 1.25rem (20px) / line-height: 1.4
+ * - Long (> 180 chars): 1.0rem (16px) / line-height: 1.5
+ */
+export function getFontBracket(charLength: number): FontBracket {
+  if (charLength < 80) {
+    return {
+      fontSize: '1.5rem',
+      lineHeight: '1.4',
+      className: 'text-[1.5rem] leading-[1.4]',
+      category: 'short',
+    };
+  }
+  if (charLength <= 180) {
+    return {
+      fontSize: '1.25rem',
+      lineHeight: '1.4',
+      className: 'text-[1.25rem] leading-[1.4]',
+      category: 'medium',
+    };
+  }
+  return {
+    fontSize: '1.0rem',
+    lineHeight: '1.5',
+    className: 'text-[1.0rem] leading-[1.5]',
+    category: 'long',
+  };
+}
+
+/**
+ * Modularizes an array of cards for a topic:
+ * Enforces strict semantic boundaries (., !, ?), target 120–180 chars per card,
+ * and eliminates ellipses and mid-phrase truncation.
+ */
+export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
+  if (!rawCards || rawCards.length === 0) return [];
+
+  const modularized: FeedCard[] = [];
+
+  rawCards.forEach((card) => {
+    const text = (card.extractText || '').trim();
+    if (!text) return;
+
+    // Apply strict target bounds modularization (120-180 chars per card)
+    const chunks = splitIntoTargetBoundCards(text, 120, 180);
+    if (chunks.length <= 1) {
+      modularized.push({
+        ...card,
+        extractText: ensureTerminalPunctuation(chunks[0] || text),
+        boldEmphasisPhrase: (chunks[0] || text).slice(0, 80),
+      });
+      return;
+    }
+
+    chunks.forEach((chunk, chunkIdx) => {
+      const isFirst = chunkIdx === 0;
+      const subCardId = isFirst ? card.id : `${card.id}_part_${chunkIdx + 1}`;
+      const cardType = (isFirst && card.cardType === 'narrative') ? 'narrative' : 'statement';
+
+      modularized.push({
+        ...card,
+        id: subCardId,
+        cardType,
+        extractText: ensureTerminalPunctuation(chunk),
+        boldEmphasisPhrase: chunk.slice(0, Math.min(80, chunk.length)),
+        // First chunk keeps media; subsequent chunks keep consistent cadence
+        mediaUrl: isFirst ? card.mediaUrl : undefined,
+        videoUrl: isFirst ? card.videoUrl : undefined,
+        videoThumbnailUrl: isFirst ? card.videoThumbnailUrl : undefined,
+        youtubeVideoId: isFirst ? card.youtubeVideoId : undefined,
+        mediaType: isFirst ? card.mediaType : 'text_dominant',
+      });
+    });
+  });
+
+  return modularized;
 }
