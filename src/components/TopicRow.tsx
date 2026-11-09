@@ -48,9 +48,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const factCards = useMemo(() => modularizeTopicCards(topic.cards).slice(0, 19), [topic.cards]);
 
   // Key Takeaway / Summary Card (v2 §2.1): injected as the final card (N+1)
-  // of every topic deck when the backend supplied takeaways.
+  // of every topic deck. Seed topics may lack takeaways; SummaryCard renders
+  // a fallback in that case, so the recap is never omitted.
   const summaryCard = useMemo<FeedCard | null>(() => {
-    if (!topic.takeaways?.length && !topic.estimatedReadSeconds) return null;
     const base = factCards[factCards.length - 1];
     return {
       ...(base ?? {

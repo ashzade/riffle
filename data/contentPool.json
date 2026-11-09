@@ -96,11 +96,11 @@
     "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
@@ -181,7 +181,7 @@
         "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
       }
     ],
-    "leadAttribution": "internet-class (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -367,7 +367,7 @@
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
-    "youtubeVideoId": "cNhvpHQNBCk",
+    "youtubeVideoId": "2bANXbFdNjQ",
     "hookSection": {
       "title": "Mansa Musa",
       "rawText": "Mansa Musa was the ninth Mansa of the Mali Empire, which reached its territorial peak during his reign. Musa's reign is often regarded as the zenith of Mali's power and prestige, although he features less in Mandinka oral traditions than his predecessors."
@@ -614,11 +614,11 @@
     "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
@@ -695,7 +695,7 @@
         "mediaAttribution": "Yale Beinecke Library · Public Domain"
       }
     ],
-    "leadAttribution": "WHISPERING OWL (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -705,11 +705,11 @@
     "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
@@ -782,7 +782,7 @@
         "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
       }
     ],
-    "leadAttribution": "DaileyHistory (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,
@@ -5165,13 +5165,6 @@
         "mediaType": "text_dominant"
       },
       {
-        "id": "02755baa3ac84c122859f0ccf9c89726a426e9995628488efdcdfb24cd7cb036",
-        "title": "Urban legend — Insight 9",
-        "text": "^ a b Adam Brooke Davis.\" Davis, Adam Brooke.",
-        "focusTag": "NARRATIVE HOOK",
-        "mediaType": "text_dominant"
-      },
-      {
         "id": "ad2d3b5e81074aae7fb856ad2f66a52c9724b0224e722559234dee4f99df2ab1",
         "title": "Urban legend — Insight 10",
         "text": "\"Devil's Night and Hallowe'en: The Linked Fates of Two Folk Festivals.\" Missouri Folklore Society Journal XXIV (2002) 69–82 Archived 2016-03-05 at the Wayback Machine ^ John Mosier \"War Myths\" Historically Speaking: The Bulletin of the Historical Society: VI: 4, March/April 2005.",
@@ -5189,12 +5182,11 @@
     "id": "1cad1b423a6ab79f91327a33d16b8abd9610b1957aee4f51b8826354fa824329",
     "title": "2012 phenomenon",
     "sourceUrl": "https://en.wikipedia.org/wiki/2012_phenomenon",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv/500px--Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "imageUrl": "https://i.ytimg.com/vi/X5DOeWlf3Hc/hqdefault.jpg",
     "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv/500px--Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/X5DOeWlf3Hc/hqdefault.jpg",
     "hookSection": {
       "title": "2012 phenomenon",
       "rawText": "The 2012 phenomenon was a range of eschatological beliefs that cataclysmic or transformative events would occur on or around 21 December 2012. This date was regarded as the end-date of a 5,126-year-long cycle in the Mesoamerican Long Count calendar, and festivities took place on 21 December 2012 to commemorate the event in the countries that were part of the Maya civilization, with main events at Chichén Itzá in Mexico and Tikal in Guatemala."
@@ -5327,11 +5319,12 @@
         "mediaCaption": "Indigenous Kaqchikel Maya people and tourists celebrating the beginning of Baktun 14 at Iximche in Tecpan, Chimaltenango Department, Guatema"
       }
     ],
-    "leadAttribution": "Florence C, Baillie L, Mulligan S, CC BY 2.5, via Wikimedia Commons",
+    "leadAttribution": "Sadhguru (CC)",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 55,
     "globalDailyReaders": 16683,
-    "addedAt": "2026-11-07T16:30:51.815Z"
+    "addedAt": "2026-11-07T16:30:51.815Z",
+    "youtubeVideoId": "X5DOeWlf3Hc"
   },
   {
     "id": "4a7348c4dbf7807d1f17f56e285f9d532b123eb1ba6fda5df2e409774e5953a5",
@@ -5485,13 +5478,6 @@
         "id": "a8ee2f1d488207e1fb37eeea8624d028f97965c2770b005840cfa898a950f909",
         "title": "The Adventure of the German Student — Insight 3",
         "text": "Irving would go on to reveal in journals that the story had been told to him by Thomas Moore.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "b6c49bb234fa150b8c941f77526cd6b46b307403e8c326aae56771225cbe3941",
-        "title": "The Adventure of the German Student — Insight 4",
-        "text": "^ a b c \"Story of the Week: The Adventure of the German Student\".",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       }

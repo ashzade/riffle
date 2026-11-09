@@ -43,6 +43,14 @@ function el(tag: string, css: string, text?: string): HTMLElement {
   return node;
 }
 
+/** Clamps a takeaway for the fixed-size share canvas (word-boundary cut + ellipsis). */
+function clampForShare(text: string, maxChars = 110): string {
+  const s = text.trim();
+  if (s.length <= maxChars) return s;
+  const cut = s.lastIndexOf(' ', maxChars);
+  return s.slice(0, cut > 40 ? cut : maxChars).trimEnd() + '…';
+}
+
 /**
  * Bakes the story card into an offscreen DOM node (inline styles only —
  * Tailwind v4 emits oklch() colors which html2canvas cannot parse) and
@@ -106,14 +114,44 @@ export async function generateStoryCardImage(
       )
     );
 
-    // Card text block
-    content.appendChild(
-      el(
+    // Card text block — the summary card renders its takeaways list instead
+    const takeaways = topic.takeaways || [];
+    if (card.cardType === 'summary' && takeaways.length > 0) {
+      content.appendChild(
+        el(
+          'div',
+          'font-family:monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#737373;margin-bottom:8px;',
+          'Key Takeaways'
+        )
+      );
+      const list = el(
         'div',
-        'font-family:"Plus Jakarta Sans",sans-serif;font-size:13.5px;line-height:1.55;color:#1a1a1a;margin-bottom:20px;',
-        card.extractText || card.title
-      )
-    );
+        'display:flex;flex-direction:column;gap:6px;margin-bottom:20px;'
+      );
+      takeaways.slice(0, 3).forEach((t, i) => {
+        const row = el('div', 'display:flex;gap:8px;align-items:flex-start;');
+        row.appendChild(
+          el('span', 'font-family:monospace;font-size:9px;color:#a3a3a3;line-height:1.45;flex-shrink:0;', String(i + 1))
+        );
+        row.appendChild(
+          el(
+            'span',
+            'font-family:"Plus Jakarta Sans",sans-serif;font-size:11px;line-height:1.45;color:#1a1a1a;',
+            clampForShare(t)
+          )
+        );
+        list.appendChild(row);
+      });
+      content.appendChild(list);
+    } else {
+      content.appendChild(
+        el(
+          'div',
+          'font-family:"Plus Jakarta Sans",sans-serif;font-size:13.5px;line-height:1.55;color:#1a1a1a;margin-bottom:20px;',
+          card.extractText || card.title
+        )
+      );
+    }
 
     // 3. Watermark + QR footer
     const footer = el(
@@ -174,11 +212,18 @@ export async function shareStoryCard(card: FeedCard, topic: TopicDirectoryItem):
   const blob = await generateStoryCardImage(card, topic);
   const file = new File([blob], 'smartscroll-story.png', { type: 'image/png' });
 
+  // Summary card: surface the first takeaway in the share text
+  const firstTakeaway = topic.takeaways?.[0];
+  const shareText =
+    card.cardType === 'summary' && firstTakeaway
+      ? `Key takeaways on ${topic.displayName}: ${firstTakeaway}`
+      : `Check out this takeaway on ${topic.displayName}!`;
+
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     await navigator.share({
       files: [file],
       title: 'SmartScroll Story',
-      text: `Check out this takeaway on ${topic.displayName}!`,
+      text: shareText,
     });
     return;
   }

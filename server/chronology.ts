@@ -1,5 +1,5 @@
 import { SmartScrollFact } from './types.js';
-import { splitSentences, ensureTerminalPunctuation } from '../src/utils/sentenceChunk.js';
+import { buildTakeaways as buildTakeawaysFromTexts, estimateReadSeconds as estimateReadSecondsFromTexts } from '../src/utils/takeaways.js';
 
 /**
  * Chronology & Logic Engine (docs/smartscroll-v2.md §1.1).
@@ -117,70 +117,17 @@ export function orderFactsChronologically(facts: SmartScrollFact[]): SmartScroll
 // never LLM-generated.
 // ---------------------------------------------------------------------------
 
-/** Information density: proper nouns, years, and numerals. */
-function densityScore(text: string): number {
-  const proper = (text.match(/\b[A-Z][a-z]{2,}\b/g) || []).length;
-  const years = (text.match(/\b\d{3,4}\b/g) || []).length;
-  const numbers = (text.match(/\b\d+\b/g) || []).length;
-  return proper * 2 + years * 3 + numbers;
-}
-
-/** Clamps a takeaway to <= 160 chars at a semantic boundary (never mid-word ellipses). */
-function clampTakeaway(sentence: string): string {
-  const s = sentence.trim();
-  if (!s) return '';
-  if (s.length <= 160) return ensureTerminalPunctuation(s);
-
-  const m = s.match(/[;:—–]|,\s+(?:and|but|which|where|while|that)\s+/i);
-  if (m && (m.index ?? 0) > 40 && (m.index ?? 0) < 150) {
-    return ensureTerminalPunctuation(s.slice(0, m.index));
-  }
-  const wordCut = s.lastIndexOf(' ', 159);
-  return ensureTerminalPunctuation(s.slice(0, wordCut > 60 ? wordCut : 160));
-}
-
 /**
  * Extracts exactly up to 3 key takeaways:
  * (a) the hook sentence, (b) the highest-density fact sentence,
  * (c) the final fact (the outcome). Fills from remaining facts if short.
+ * Delegates to the shared implementation in src/utils/takeaways.ts.
  */
 export function buildTakeaways(hookText: string, facts: SmartScrollFact[]): string[] {
-  const candidates: string[] = [];
-  const fingerprints = new Set<string>();
-
-  const push = (raw?: string) => {
-    if (!raw) return;
-    const clamped = clampTakeaway(raw);
-    if (!clamped) return;
-    const fp = clamped.toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (!fp || fingerprints.has(fp)) return;
-    fingerprints.add(fp);
-    candidates.push(clamped);
-  };
-
-  // (a) Hook / overview sentence
-  const hookSentences = splitSentences(hookText || '');
-  push(hookSentences[0]);
-
-  // (b) Highest keyword-density fact
-  const densest = [...facts].sort((a, b) => densityScore(b.text) - densityScore(a.text))[0];
-  push(densest?.text);
-
-  // (c) Final fact (outcome)
-  push(facts[facts.length - 1]?.text);
-
-  // Fill from remaining facts if still short
-  for (const f of facts) {
-    if (candidates.length >= 3) break;
-    push(f.text);
-  }
-
-  return candidates.slice(0, 3);
+  return buildTakeawaysFromTexts(hookText, facts.map((f) => f.text));
 }
 
 /** Estimated read time: ~200 wpm ≈ 20 chars/sec. */
 export function estimateReadSeconds(hookText: string, facts: SmartScrollFact[]): number {
-  const totalChars =
-    (hookText || '').length + facts.reduce((n, f) => n + (f.text || '').length, 0);
-  return Math.max(15, Math.ceil(totalChars / 20));
+  return estimateReadSecondsFromTexts(hookText, facts.map((f) => f.text));
 }

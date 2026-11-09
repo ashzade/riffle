@@ -1,6 +1,26 @@
 import { SmartScrollCard, FeedRequest, FeedResponse } from './types.js';
 import { getCardsInPool, NARRATIVE_GROUPS, NarrativeGroup } from './contentPool.js';
 import { getMetricRecord, calculateFinalRankScore } from './metricsStore.js';
+import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
+
+/**
+ * Backfill (docs/smartscroll-v2.md §2.1): pool entries harvested before the
+ * summary card existed carry no takeaways. Derive them on the fly with the
+ * same deterministic extraction used at harvest time and write them back into
+ * the in-memory pool so each card is only computed once per process.
+ */
+function backfillTakeaways(pool: SmartScrollCard[]): void {
+  for (const card of pool) {
+    if (card.takeaways?.length && card.estimatedReadSeconds) continue;
+    const factTexts = card.facts.map((f) => f.text);
+    if (!card.takeaways?.length) {
+      card.takeaways = buildTakeaways(card.hookSection.rawText, factTexts);
+    }
+    if (!card.estimatedReadSeconds) {
+      card.estimatedReadSeconds = estimateReadSeconds(card.hookSection.rawText, factTexts);
+    }
+  }
+}
 
 /**
  * Random sample helper: picks 1 item uniformly from an array slice
@@ -20,6 +40,7 @@ function sampleFromSlice<T>(array: T[], startIndex: number, endIndex: number): T
 export function generateFeed(request: FeedRequest): FeedResponse {
   const { curationType = 'automatic', seenIds = [], limit = 10 } = request;
   const pool = getCardsInPool();
+  backfillTakeaways(pool);
   const seenSet = new Set(seenIds);
 
   // 1. Client-Side Local Deduplication: drop seen items

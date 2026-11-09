@@ -1,6 +1,7 @@
 import { TopicDirectoryItem } from '../types';
+import { buildTakeaways, estimateReadSeconds } from '../utils/takeaways';
 
-export const SEED_TOPICS: TopicDirectoryItem[] = [
+const SEED_TOPICS_RAW: TopicDirectoryItem[] = [
   {
     id: 'topic_antikythera',
     slug: 'antikythera-mechanism',
@@ -1758,3 +1759,20 @@ export const SEED_TOPICS: TopicDirectoryItem[] = [
     ],
   },
 ];
+
+/**
+ * Key Takeaway / Summary Card (docs/smartscroll-v2.md §2.1): seed topics are
+ * static data with no backend pass, so derive takeaways + read time from the
+ * deck's own cards with the same deterministic extraction the server uses.
+ */
+export const SEED_TOPICS: TopicDirectoryItem[] = SEED_TOPICS_RAW.map((topic) => {
+  const hookCard = topic.cards.find((c) => c.cardType === 'narrative') ?? topic.cards[0];
+  const factTexts = topic.cards
+    .filter((c) => c.cardType === 'statement')
+    .map((c) => c.extractText);
+  return {
+    ...topic,
+    takeaways: buildTakeaways(hookCard?.extractText ?? '', factTexts),
+    estimatedReadSeconds: estimateReadSeconds(hookCard?.extractText ?? '', factTexts),
+  };
+});
