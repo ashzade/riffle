@@ -1410,22 +1410,22 @@
     "createdAt": "2026-11-06T13:07:56.921Z"
   },
   "f08be594fa2a7351b670a11a395002e92db38e21c46cac4cacb1ba744970026f": {
-    "impressions": 5,
+    "impressions": 7,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "2c73704d06847dbd24bff628bb2c36613d5709f69ed2f8373499fc660f2c2edc": {
-    "impressions": 5,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "f490403b0e41d23dc4ef742b96b90a601a3aab18cd94b395f2ffeec0980556d2": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
   "57edd356ed8d1e57abfddb97f95f3df971d5bd59c1eb49ee4d86cc802c125f71": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
@@ -1440,22 +1440,22 @@
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "462b065e5cf12d7092a005b49fcd5dd7b00ac85141f1f1f576c0ea599f8a7ebb": {
-    "impressions": 4,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "0a27b1ea6649e7f2937e527e0691f92e2f9770f1dd5b08d13458bc8c0aee347a": {
-    "impressions": 4,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "8779ae120ff6d7facca309e04d11e577acacfcbd782ff569a690dec1f5ed2ac3": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
   "82244a8521ffb813a488e762d45e4f193884eade09bebdc246f22604c4f0f361": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:41.055Z"
   },
@@ -1710,22 +1710,22 @@
     "createdAt": "2026-11-06T14:23:41.518Z"
   },
   "9f1c97bade903de745fb109867ed2f82c2a9740e9c527b39ae9f48621e59c666": {
-    "impressions": 6,
+    "impressions": 7,
     "swipes": 0,
     "createdAt": "2026-11-06T14:23:41.518Z"
   },
   "5ed363de6ee44e4bc25a20dd2465586cbc3c88cac35e27b01aba35f3a07f5a2d": {
-    "impressions": 5,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-06T14:23:41.518Z"
   },
   "7b96f1f29f59e3ce60a9e9ad40881d279aac0adf24db843ee6fe6a2bb77bec65": {
-    "impressions": 4,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-06T14:23:41.518Z"
   },
   "51fa8112f4bbd559335869deb9f24829f9f3944dea2a6c5431c3922d7cfd65de": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-06T14:23:41.518Z"
   },
@@ -1790,12 +1790,12 @@
     "createdAt": "2026-11-06T14:24:10.982Z"
   },
   "37914427c20a98031af4455d74458fe2c2eb9eb1aae2be42305819335a4efdd2": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T14:57:49.354Z"
   },
   "3e9b200ecb7912ce7b358af11d3c2465291e4286741c87e5098d5fb9f1de2d70": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-06T14:57:49.354Z"
   },
@@ -1848,5 +1848,45 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-06T15:31:09.808Z"
+  },
+  "0ef130df6231752bb185b74c87fa051d287fa5c5184c01f96e5c0acb99c684f6": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.971Z"
+  },
+  "0c8afd26670039da9127b8cf1db9f96acc9dba01acbfd750ec732d8381c89b6d": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.972Z"
+  },
+  "c5d57b9a8f7bdd8af1d05ccfcc6fab0d4d0760a7b99b3843168fe851b1fa11ff": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.972Z"
+  },
+  "6ef717d4474ff6cfdf391ba7e84a09dcadd8768a262fd170c39843e0cf5db180": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.972Z"
+  },
+  "d6f47952cac9364d05c9729f65888f440be4b3f5fbba63e61c58136b57bfe303": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.972Z"
+  },
+  "5bbaf28c3a33c65e6608d474556af5ec9ec029c86d26e5c407a089b39d99b564": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.972Z"
+  },
+  "d766f727c53d3a210cfee11815c0ef93031af4c3586b7e44828ebdbf5dec5fc1": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:18:59.972Z"
+  },
+  "938c684a6389c61ff6d2d767ab6fdb77253ea062cd149b75e5b0d6fabbd0024a": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T13:19:14.986Z"
   }
 }

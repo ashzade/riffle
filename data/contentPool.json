@@ -5,8 +5,8 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "mediaType": "video",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
@@ -86,7 +86,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
     "focusTag": "HELLENISTIC ASTROPHYSICS",
     "citationsCount": 68,
     "globalDailyReaders": 142500,
@@ -96,11 +96,11 @@
     "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "imageUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
     "mediaType": "video",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
     "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
@@ -181,7 +181,7 @@
         "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "internet-class (CC)",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -614,11 +614,11 @@
     "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
     "mediaType": "video",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
     "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
@@ -695,7 +695,7 @@
         "mediaAttribution": "Yale Beinecke Library · Public Domain"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "WHISPERING OWL (CC)",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -705,11 +705,11 @@
     "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
     "mediaType": "video",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
     "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
@@ -782,7 +782,7 @@
         "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "DaileyHistory (CC)",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,
@@ -5036,5 +5036,674 @@
     "citationsCount": 31,
     "globalDailyReaders": 22539,
     "addedAt": "2026-11-06T12:38:22.434Z"
+  },
+  {
+    "id": "a878ca9ea0ace34b3336a89696b310a84420fd077b5fe5b8e4d0d77bcda04b94",
+    "title": "Urban legend",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Urban_legend",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm/960px--Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/82/Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm/960px--Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Urban legend: Relation to mythology",
+      "rawText": "An urban legend is a form of folklore consisting of unusual, humorous, or frightening stories that circulate as true accounts but are typically unverified or apocryphal. These narratives are often shared through word of mouth, social media, or news-like sources and typically involve shocking, mysterious, or cautionary themes."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "2ff68dcfd5330389c4015bbb808e4202db88d8aa14fd41f6377ee1337a0b7cec",
+        "title": "Urban legend — Insight 1",
+        "text": "The earliest term by which these narratives were known, \"urban belief tales\", highlights what was then thought of as a key property: their tellers regarded the stories as true accounts, and the device of the FOAF (acronym for \"Friend of a Friend\" invented by English writer and folklorist Rodney Dale in 1976) was a spurious but significant effort at authentication.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/960px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
+      },
+      {
+        "id": "025c4177df6e5a90068b2644bdacd783c107c07debe946f386cd9686d3303d49",
+        "title": "Urban legend — Insight 2",
+        "text": "The coinage leads in turn to the terms \"FOAFlore\" and \"FOAFtale\".",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Bunnyman_bridge_night.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Secretsqurl (talk) (Uploads) · Public domain · via Wikimedia Commons",
+        "mediaCaption": "The \"Bunny Man Bridge\" at night"
+      },
+      {
+        "id": "33e36134addfbef49149dddea8f3f08f6f3abd3c29be575b1c234385fe313fce",
+        "title": "Urban legend — Insight 3",
+        "text": "While at least one classic legend, the \"Death Car\", has been shown to have some basis in fact, folklorists have an interest in debunking those narratives only to the degree that establishing non-factuality warrants the assumption that there must be some other reason why the tales are told, re-told and believed.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "93f2eb37918f1e42b306ac5361e4a3f0266718a2878da9f8ecf2a21510d8190b",
+        "title": "Urban legend — Insight 4",
+        "text": "As in the case of myth, the narratives are believed because they construct and reinforce the worldview of the group within which they are told, or \"because they provide us with coherent and convincing explanations of complex events\".",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1d2bc5de0821d861bfff250d2447c27608cf2cd88d23fac522efe2adc79fe4c0",
+        "title": "Urban legend — Insight 5",
+        "text": "Social scientists have started to draw on urban legends in order to help explain complex socio-psychological beliefs, such as attitudes to crime, childcare, fast food, SUVs and other \"family\" choices.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "671060df5f55d8f5f12af62d71a2f66664f7d565e7472d7e0508a5a2f61b22ec",
+        "title": "Urban legend — Insight 6",
+        "text": "The authors make an explicit connection between urban legends and popular folklore, such as Grimm's Fairy Tales, where similar themes and motifs arise.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "4e6a02d0570643a95cc6004b677b6d7b453f76c59334906fdb25860f5ed29c79",
+        "title": "Urban legend — Insight 7",
+        "text": "For that reason, it is characteristic of groups within which a given narrative circulates to vehemently reject claims or demonstrations of non-factuality; an example would be the expressions of outrage by police officers who are told that adulteration of Halloween treats by strangers (the subject of periodic moral panics ) occurs extremely rarely, if at all.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "27eff3abb7c85d773ddca7c0fbb1f755790681ec8f72f76aae1df696dcb78724",
+        "title": "Urban legend — Insight 8",
+        "text": "\"American Folklore\" University of Chicago Press, 1959, pp.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "02755baa3ac84c122859f0ccf9c89726a426e9995628488efdcdfb24cd7cb036",
+        "title": "Urban legend — Insight 9",
+        "text": "^ a b Adam Brooke Davis.\" Davis, Adam Brooke.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ad2d3b5e81074aae7fb856ad2f66a52c9724b0224e722559234dee4f99df2ab1",
+        "title": "Urban legend — Insight 10",
+        "text": "\"Devil's Night and Hallowe'en: The Linked Fates of Two Folk Festivals.\" Missouri Folklore Society Journal XXIV (2002) 69–82 Archived 2016-03-05 at the Wayback Machine ^ John Mosier \"War Myths\" Historically Speaking: The Bulletin of the Historical Society: VI: 4, March/April 2005.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "leadAttribution": "Teatro Oficina Uzyna Uzona, CC BY 3.0, via Wikimedia Commons",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 32,
+    "globalDailyReaders": 59184,
+    "addedAt": "2026-11-07T16:30:49.260Z"
+  },
+  {
+    "id": "1cad1b423a6ab79f91327a33d16b8abd9610b1957aee4f51b8826354fa824329",
+    "title": "2012 phenomenon",
+    "sourceUrl": "https://en.wikipedia.org/wiki/2012_phenomenon",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv/500px--Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv/500px--Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "2012 phenomenon",
+      "rawText": "The 2012 phenomenon was a range of eschatological beliefs that cataclysmic or transformative events would occur on or around 21 December 2012. This date was regarded as the end-date of a 5,126-year-long cycle in the Mesoamerican Long Count calendar, and festivities took place on 21 December 2012 to commemorate the event in the countries that were part of the Maya civilization, with main events at Chichén Itzá in Mexico and Tikal in Guatemala."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "1c354006d6065b71b8b38abcf4df16e9f279d57060d72d4122df6bdd59a42c6e",
+        "title": "2012 phenomenon — Insight 1",
+        "text": "December 2012 marked the conclusion of a bʼakʼtun —a time period in the Mesoamerican Long Count calendar, used in Mesoamerica prior to the arrival of Europeans.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Timewave_9_11_2001.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Created by Clarknova, uploaded to Wikimedia Commons by John Manuel K. T. Original uploader was Clarknova at en.wikipedia · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Screenshot of the Timewave Zero software graphing Terrence Mckenna's 'novelty wave' over a 25–year period. Higher points on the y axis repre"
+      },
+      {
+        "id": "70c58ca58d26b18300186ee161b1b9bcf099056e5173a91cf0e1ab2a581d29f9",
+        "title": "2012 phenomenon — Insight 2",
+        "text": "Although the Long Count was most likely invented by the Olmec, it has become closely associated with the Maya civilization, whose classic period lasted from 250 to 900 AD.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Tikalas.jpg/960px-Tikalas.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Shark at Lithuanian Wikipedia · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Tikalas"
+      },
+      {
+        "id": "13b821fea5361ec8ef35a7cef1137cc8fa3ac2d7c5989b5014c1b4e15ebea9e9",
+        "title": "2012 phenomenon — Insight 3",
+        "text": "The writing system of the classic Maya has been substantially deciphered, meaning that a text corpus of their written and inscribed material has survived from before the Spanish conquest of Yucatán.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Social_sciences.svg/960px-Social_sciences.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": ".משתמש:נעמה מ.P_social_sciences.png: derivative work: Vaikunda Raja (talk) 09:44, 17 July 2009 (UTC) · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Iconic image for social science."
+      },
+      {
+        "id": "8e4bf98c5f90132ed8fb104adf9f7caf87d0187c8377ef9eb036c2a99da7fb7d",
+        "title": "2012 phenomenon — Insight 4",
+        "text": "Unlike the 260-day tzolkʼin which is still used today among the Maya, the Long Count was linear rather than cyclical, and kept time roughly in units of 20: 20 days made a uinal, 18 uinals (360 days) made a tun, 20 tuns made a kʼatun, and 20 kʼatuns (144,000 days or roughly 394 years) made up a bʼakʼtun.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Sirince_Overview_2012.jpg/960px-Sirince_Overview_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Cheyrek · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Overview Photo of Sirince, İzmir"
+      },
+      {
+        "id": "2cb90b0ba3f43d222fb8aad1f7b9690733061ca5d44398654ddc20fddd5b6257",
+        "title": "2012 phenomenon — Insight 5",
+        "text": "Thus, the Maya date of 8.3.2.10.15 represents 8 bʼakʼtuns, 3 kʼatuns, 2 tuns, 10 uinals and 15 days.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Popol_vuh.jpg/960px-Popol_vuh.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Francisco Ximénez · Public domain · via Wikimedia Commons",
+        "mediaCaption": "First page of the Popol Vuh manuscript, Saved at Newberry Library, Chicago, Yesterday Collection"
+      },
+      {
+        "id": "a14024af93ce930d7d2fbaa52425ec5c2f8258f6e4fa9485a129dcc676b7e4d6",
+        "title": "2012 phenomenon — Insight 6",
+        "text": "There is a strong tradition of \"world ages\" in Maya literature, but the record has been distorted, leaving several possibilities open to interpretation.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/P_religion_world.svg/960px-P_religion_world.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons / CC BY-SA 3.0",
+        "mediaCaption": "P religion world"
+      },
+      {
+        "id": "985c17b3eaba2f969e80ecfcb2339bb83d3dd3c24a49044e3230e8483897823e",
+        "title": "2012 phenomenon — Insight 7",
+        "text": "According to the Popol Vuh, a compilation of the creation accounts of the Kʼicheʼ Maya of the Colonial-era highlands, the current world is the fourth.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/M%C3%A1scara_de_Xiuhtecuhtli_Cultura_Azteza-Mixteca_Ars_Summum.JPG/960px-M%C3%A1scara_de_Xiuhtecuhtli_Cultura_Azteza-Mixteca_Ars_Summum.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Manuel Parada López de Corselas User:Manuel de Corselas ARS SUMMUM, Centro para el Estudio y Difusión Libres de la Historia del Arte · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Mask (human face, possibly representing Xiuhtecuhtli). Máscara de Xiuhtecuhtli. Mosaico de turquesa y otros materiales. Cultura Mixteca-Azte"
+      },
+      {
+        "id": "183ebba0838e3af2d8d3fd4beb393780f1ed39185464d6f3ef116f6d00b53d62",
+        "title": "2012 phenomenon — Insight 8",
+        "text": "The Popol Vuh describes the gods first creating three failed worlds, followed by a successful fourth world in which humanity was placed.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Milkyway_Swan_Panorama.jpg/960px-Milkyway_Swan_Panorama.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eclipse.sx · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Panoramic view of the Milky Way with the constellation Swan"
+      },
+      {
+        "id": "00b83d6eabafaf6f7eed71a0ac17e3b2f51da2c23eba703bf0be8d7e3433145a",
+        "title": "2012 phenomenon — Insight 9",
+        "text": "In the Maya Long Count, the previous world ended after 13 bʼakʼtuns, or roughly 5,125 years.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Mayan_Apocalypse_Day_-_Iximche.jpg/960px-Mayan_Apocalypse_Day_-_Iximche.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tom Fortunato · CC BY 2.0 · via Wikimedia Commons",
+        "mediaCaption": "Iximche Maya ruins on December 21st 2012"
+      },
+      {
+        "id": "3aa52693d8e9d2070d3e098809832447f97374b4b3093eb2a1ff8ccc884708eb",
+        "title": "2012 phenomenon — Insight 10",
+        "text": "The Long Count's \"zero date\" was set at a point in the past marking the end of the third world and the beginning of the current one, which corresponds to 11 August 3114 BC in the proleptic Gregorian calendar.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Mayan_%22Fin_Del_Mundo%22_Celebration_December_21_2012_1.jpg/960px-Mayan_%22Fin_Del_Mundo%22_Celebration_December_21_2012_1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tom Fortunato · CC BY 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Indigenous Kaqchikel Maya people and tourists celebrating the beginning of Baktun 14 at Iximche in Tecpan, Chimaltenango Department, Guatema"
+      }
+    ],
+    "leadAttribution": "Florence C, Baillie L, Mulligan S, CC BY 2.5, via Wikimedia Commons",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 55,
+    "globalDailyReaders": 16683,
+    "addedAt": "2026-11-07T16:30:51.815Z"
+  },
+  {
+    "id": "4a7348c4dbf7807d1f17f56e285f9d532b123eb1ba6fda5df2e409774e5953a5",
+    "title": "2016 clown sightings",
+    "sourceUrl": "https://en.wikipedia.org/wiki/2016_clown_sightings",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm/500px--MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/0/03/MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm/500px--MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "2016 clown sightings",
+      "rawText": "In 2016, there were reports of people disguised as evil clowns in incongruous settings, such as near forests, schools and neighborhoods. The incidents were reported in the United States, Canada, Australia, Ireland, New Zealand, the United Kingdom and subsequently in other countries and territories, starting in Green Bay, Wisconsin, on August 1, 2016, and continuing in other countries for the rest of August 2016."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "0ef130df6231752bb185b74c87fa051d287fa5c5184c01f96e5c0acb99c684f6",
+        "title": "2016 clown sightings — Insight 1",
+        "text": "The Green Bay sighting was first reported on Facebook at around 2 AM local time and was later revealed to have been a marketing stunt for a horror film.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/The_Evil_Clown_%281818900358%29.jpg/960px-The_Evil_Clown_%281818900358%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Señor Codo from Chicago · CC BY-SA 2.0 · via Wikimedia Commons",
+        "mediaCaption": "The frontal shot."
+      },
+      {
+        "id": "0c8afd26670039da9127b8cf1db9f96acc9dba01acbfd750ec732d8381c89b6d",
+        "title": "2016 clown sightings — Insight 2",
+        "text": "The phenomenon later spread to many other cities in the United States.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Clown_chili_peppers.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rick Dikeman · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "A clown participating in a Memorial Day parade, 2004, by Rick Dikeman"
+      },
+      {
+        "id": "c5d57b9a8f7bdd8af1d05ccfcc6fab0d4d0760a7b99b3843168fe851b1fa11ff",
+        "title": "2016 clown sightings — Insight 3",
+        "text": "By mid-October 2016, clown sightings and attacks had been reported in nearly all U.S.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "6ef717d4474ff6cfdf391ba7e84a09dcadd8768a262fd170c39843e0cf5db180",
+        "title": "2016 clown sightings — Insight 4",
+        "text": "One possible precursor event were the 2013 sightings of a \"creepy clown\" in Northampton, England.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d6f47952cac9364d05c9729f65888f440be4b3f5fbba63e61c58136b57bfe303",
+        "title": "2016 clown sightings — Insight 5",
+        "text": "The Northampton clown sightings, which were in the town during September and October 2013, were the work of three local filmmakers: Alex Powell, Elliot Simpson, and Luke Ubanski.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "2f1c132edfc6eb2ad9741472733f4a106fe61dd1dc79db27172c463957fcf794",
+        "title": "2016 clown sightings — Insight 6",
+        "text": "The clown resembled Pennywise from Stephen King 's novel It.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "50898f7362023f5ee55830c4be32c781cd6a185c2061bdac249c9a35b053d5c0",
+        "title": "2016 clown sightings — Insight 7",
+        "text": "The trio started a Facebook page for the so-called \"Northampton clown\" and used the appearances to drive traffic to the page.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "3e073e255e3ae1503314c5909ae80a086b6e169177fe050da973eb37c29e2711",
+        "title": "2016 clown sightings — Insight 8",
+        "text": "In March 2014, Matteo Moroni from Perugia, owner of the YouTube channel DM Pranks, began dressing as an evil clown and terrifying unsuspecting passersby; his videos accrued hundreds of millions of views.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "127869dff5d4d7791266a3b917b33a5e040aa27cc379a9c5a6dadc123dc5969f",
+        "title": "2016 clown sightings — Insight 9",
+        "text": "A rash of sightings appeared in California in October 2014, which centered upon the \"Wasco clown\", and primarily occurred in the Wasco, California area with photos appearing on social media.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "288756f09049ecf2aa84fbf233986c4281bb7da695117ca152884a47ce762206",
+        "title": "2016 clown sightings — Insight 10",
+        "text": "A segment called \"Why Are Clowns Scary?\" was part of the 2014 documentary Killer Legends.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "leadAttribution": "MARS RED SKY, CC BY 3.0, via Wikimedia Commons",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 24,
+    "globalDailyReaders": 66343,
+    "addedAt": "2026-11-07T16:30:53.329Z"
+  },
+  {
+    "id": "c4a85ce1a54be32da958ea8fd45168794a0ca3405da7f63d5e35537d9203950b",
+    "title": "The Adventure of the German Student",
+    "sourceUrl": "https://en.wikipedia.org/wiki/The_Adventure_of_the_German_Student",
+    "imageUrl": "https://i.ytimg.com/vi/66uje4BOvt4/hqdefault.jpg",
+    "mediaType": "video",
+    "mediaTier": 3,
+    "mediaSource": "YouTube (Creative Commons)",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/66uje4BOvt4/hqdefault.jpg",
+    "youtubeVideoId": "66uje4BOvt4",
+    "hookSection": {
+      "title": "The Adventure of the German Student",
+      "rawText": "\"The Adventure of the German Student\" is a short story by Washington Irving, which was published in 1824 in his collection of essays Tales of a Traveller. The story was inspired by a French tale of unknown origin, and several variations of the story have since appeared in print."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "c1227224403bc9407465454a0fa7639f0a4decca67f0ce20725ef020505966b7",
+        "title": "The Adventure of the German Student — Insight 1",
+        "text": "In the introduction to Tales of a Traveller, Irving, under the guise of his fictional alter-ego Geoffrey Crayon, writes that \"the following adventures were related to me by the same nervous gentleman\" who he claims told him the story of \"The Stout Gentleman\", which was published in Irving's 1822 episodic novel Bracebridge Hall.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3f/Book_collection.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons / CC BY-SA 3.0",
+        "mediaCaption": "Book collection"
+      },
+      {
+        "id": "f3cd24c78a649098bd036140eadab1a772cf42134c4fc67f9968704a5886978b",
+        "title": "The Adventure of the German Student — Insight 2",
+        "text": "In regards to \"The Adventure of the German student\", Irving writes that \"the story, or rather than the latter part of it, is founded on an anecdote related to me as existing somewhere in the French\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "a8ee2f1d488207e1fb37eeea8624d028f97965c2770b005840cfa898a950f909",
+        "title": "The Adventure of the German Student — Insight 3",
+        "text": "Irving would go on to reveal in journals that the story had been told to him by Thomas Moore.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b6c49bb234fa150b8c941f77526cd6b46b307403e8c326aae56771225cbe3941",
+        "title": "The Adventure of the German Student — Insight 4",
+        "text": "^ a b c \"Story of the Week: The Adventure of the German Student\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "leadAttribution": "Vault of Lost Tales (CC)",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 58,
+    "globalDailyReaders": 19186,
+    "addedAt": "2026-11-07T16:30:55.205Z"
+  },
+  {
+    "id": "7fdb0cc38ac08e5dbc80c242a22ed1708e86c6009a9bfd20f4c32bedd8086999",
+    "title": "Carl Meredith Allen",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Carl_Meredith_Allen",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Oak_leaves_%28electronic_resource%29_%28IA_oakleaves1969bapt%29.pdf/page1-500px-Oak_leaves_%28electronic_resource%29_%28IA_oakleaves1969bapt%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikimedia Commons Archive",
+    "hookSection": {
+      "title": "Carl Meredith Allen",
+      "rawText": "Carl Meredith Allen was an American merchant mariner who claimed that during World War II he witnessed the \"Philadelphia Experiment,\" a supposed paranormal event where the United States Navy made a ship invisible and accidentally teleported it through space. The story is widely considered to be a hoax perpetrated by Allen, something he confessed to several times over the years, then recanted, then confessed to again."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "b9fe9a832f75fb2408be56f1e9008ec9fb5a75ea2043847600c017472034279c",
+        "title": "Carl Meredith Allen — Insight 1",
+        "text": "Carl Allen was born on May 31, 1925, in Springdale, Pennsylvania, the eldest of five children.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "da7e0a995a587965c2459843e995e7fa3347f76362fd4738a487fd9b5ec86bad",
+        "title": "Carl Meredith Allen — Insight 2",
+        "text": "Carl Meredith Allen's family described him as brilliant in school with a \"fantastic mind\" but also as a person who never held any particular job for long and was a drifter.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "0ec86fd7cd83ea708ba451ddb1b64b30143ce27c7143d9344da707638208f086",
+        "title": "Carl Meredith Allen — Insight 3",
+        "text": "Carl Meredith Allen was also known as a \"master leg-puller\", pulling pranks on people, and was said by one of his siblings to do \"all he could to get out of [school], out of the work\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "0943729bf23cde2abf8e424c36126ec92ca691ad06599bd2395074ea45c82614",
+        "title": "Carl Meredith Allen — Insight 4",
+        "text": "Marine Corps but was discharged less than a year later.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "a0f4e2b06ba33444ef0726c79f092ef1eca752dd41803f9a00f82bab6b4e528b",
+        "title": "Carl Meredith Allen — Insight 5",
+        "text": "Immediately thereafter, he enlisted in the United States Merchant Marine, at first serving on the SS Andrew Furuseth and then on over two dozen other vessels until 1952 when he left service.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8e0b1b8ea910c77e2cc8f3844fa932f399c142d61901ce1f94357e98d3b9eca5",
+        "title": "Carl Meredith Allen — Insight 6",
+        "text": "Allen would later claim that in 1943, he witnessed an invisibility experiment carried out by the U.S.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "86f9e344db78054b2ce05904bff3c48b73fbfe635dacb7c87b9b327d48726b71",
+        "title": "Carl Meredith Allen — Insight 7",
+        "text": "Navy at the Philadelphia Naval Shipyard (the so-called Philadelphia Experiment ), met Albert Einstein there, and was schooled in physics by Einstein over the course of several weeks.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "7d5725446a6206e22a2347cc8e4eaf629e73f0c3a206ff0ca9faa779db48ad33",
+        "title": "Carl Meredith Allen — Insight 8",
+        "text": "During his lifetime, he would use many aliases including Carlos Miguel Allende, Señor Professor and Colonel Carlos Miguel Christofero Allende, and, on one occasion when he wrote to rocket engineer Wernher von Braun, Dr.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5377760c9d68eaaeb17f74ee94b29ceae6fb48943c9de104601a9c94e70a647e",
+        "title": "Carl Meredith Allen — Insight 9",
+        "text": "Carl Meredith Allen appeared in various locales, including Colorado, Mexico, and eventually Greeley, Colorado, where he died on March 5, 1994.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "03b7baa88021465e3625aa5637dd0e41e5c548378dd9b9e4f8de4c887845113b",
+        "title": "Carl Meredith Allen — Insight 10",
+        "text": "Archived from the original on August 13, 2004.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "leadAttribution": "Baptist Female University (Raleigh, N.C.)\nBaptist University for Women (Raleigh, N.C.)\nMeredith College (Raleigh, N.C.)\nOpen Content Alliance, Public domain, via Wikimedia Commons",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 21,
+    "globalDailyReaders": 63735,
+    "addedAt": "2026-11-07T16:30:57.962Z"
+  },
+  {
+    "id": "bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c",
+    "title": "Alligator bait",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Alligator_bait",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Macrochelys_temminckii_baiting.webm/960px--Macrochelys_temminckii_baiting.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Macrochelys_temminckii_baiting.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Macrochelys_temminckii_baiting.webm/960px--Macrochelys_temminckii_baiting.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Alligator bait",
+      "rawText": "Depicting African-American children or infants as alligator bait was a common trope in American popular culture in the 19th and 20th centuries. Images of African-American children or infants being hunted by or used to lure alligators (\"gators\") was widespread in North American white popular culture during the 19th and 20th centuries."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "92c8790f6b6786e269f2872e59d00238117db6318bd7e685ee69f7c428015162",
+        "title": "Alligator bait — Insight 1",
+        "text": "The motif was present in diverse forms of media, including newspaper reports, songs, sheet music, and visual art, often appearing in conjunction with other racist tropes.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Postcard_-_Fishing_in_Hot_Springs_-_Boy_and_Alligator_%28fda04011-ee4e-48ad-bc91-9f6d40e70e82%29.tif/lossy-page1-960px-Postcard_-_Fishing_in_Hot_Springs_-_Boy_and_Alligator_%28fda04011-ee4e-48ad-bc91-9f6d40e70e82%29.tif.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "National Park Service Picture – Courtesy of Hot Springs National Park Archives · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Postcard - Fishing in Hot Springs - Boy and Alligator"
+      },
+      {
+        "id": "4b047d947b9b0b646f9b7ee4ae4f369dbc0ce8a1123b2cdf475e6c9bd0c4f24a",
+        "title": "Alligator bait — Insight 2",
+        "text": "In the American popular imagination, Black children were commonly used as bait for hunting alligators, which are one of the central apex predators of the folklore of the United States, along with cougars, bears and wolves.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/Lock-green.svg/960px-Lock-green.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Trappist the monk · CC0 · via Wikimedia Commons",
+        "mediaCaption": "Copy of en:File:Free-to-read_lock_75.svg, with consistent name for the series of locks"
+      },
+      {
+        "id": "2d11e08e51582dc4afc23d3439e1639d2fcb41ce818ae33b2c9629c45580bc1c",
+        "title": "Alligator bait — Insight 3",
+        "text": "The reasons for dubbing Black babies \"alligator bait\" are unknown, but the identification may be a consequence of earlier associations of African crocodiles —a relative of American alligators —with Africa and its people.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Lock-gray-alt-2.svg/960px-Lock-gray-alt-2.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Headbomb · CC0 · via Wikimedia Commons",
+        "mediaCaption": "Alternate gray version of File:Lock-yellow-alt-2"
+      },
+      {
+        "id": "3bf5caf025fa871dac3e59355b6661b817309bf93d2e211f7c19a5acd37935d6",
+        "title": "Alligator bait — Insight 4",
+        "text": "Alligators largely live in the swamplands of the Southern United States, which were one place people escaping enslavement hid to evade capture.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Honey_come_down_we_are_waiting_for_you_in_Florida.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown authorUnknown author · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Honey come down we are waiting for you in Florida"
+      },
+      {
+        "id": "4ca985995628941ee7504a9886b3c140a6d96bc3b3b3c8e8dbae966456b3b35b",
+        "title": "Alligator bait — Insight 5",
+        "text": "According to popular legend, enslaved people who disappeared in swamps may have been killed by alligators; children were understood as particularly vulnerable to attacks by alligators, and that identification may have evolved into the bait image.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Have_you_met_the_Florida_Gator%3F_He_is_the_champion_negro_hater.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Curt Teich &amp; Co. · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Have you met the Florida Gator? He is the champion negro hater."
+      },
+      {
+        "id": "abc7a53db117858cfe8f71094e9a9c97e0038ea151e469d7619787d5ac428a67",
+        "title": "Alligator bait — Insight 6",
+        "text": "Alligator lore draws from \"a shared dread of these reptilian creatures that come out of the water to eat dogs and children.\" The alligator bait image is a subtype of the racist pickaninny caricature and stereotype of Black children, where they were represented as almost inhuman, filthy, unlovable, unkempt, \"unsupervised and dispensable.\" In 19th and 20th century American popular media, stereotyped depictions of Black children were common: [Black children in popular media had] wide toothy grins, rolling white eyes, shiny dark faces, and uncontrollably kinky hair...",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/26/Haiti_revolution_United_States_alligator_bait_editorial_cartoon.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Detroit Journal editorial cartoonist May · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Alligator bait United States Haiti January 1909"
+      },
+      {
+        "id": "4f2cbd96a430ecdca1754c1806f58bc037f6ef20bfc09be1c0ccb3ea1f868a6a",
+        "title": "Alligator bait — Insight 7",
+        "text": "Supportive props [included] watermelon, bales of cotton, and alligators...",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Alligator_bait_photograph_collage_lithograph_1897_McCrary_%26_Branson_Knoxville_Tennessee.jpg/960px-Alligator_bait_photograph_collage_lithograph_1897_McCrary_%26_Branson_Knoxville_Tennessee.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Franklin B. McCrary · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Alligator bait photograph collage lithograph 1897 McCrary &amp; Branson Knoxville Tennessee"
+      },
+      {
+        "id": "4588375a1aac2b2207cb3925021d00231fd289b68ca0e1b885e9e7789e1f864d",
+        "title": "Alligator bait — Insight 8",
+        "text": "The more vicious scenes devalued Black children's lives to the extent that entrepreneurs claimed they were 'dainty morsel,' 'free lunches' or 'gator bait' for carnivorous reptiles.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Alligator_bait_1878_Cox_Palmer_That_Stanley.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Palmer Cox · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Alligator bait 1878 Cox Palmer That Stanley"
+      },
+      {
+        "id": "5c222985302c156b9655a228ca7d1674e15dcf28a36851919630759578433e61",
+        "title": "Alligator bait — Insight 9",
+        "text": "— Wilma King, African American Childhoods Drawings of Black babies luring alligators were printed by companies like Underwood & Underwood on postcards, cigar boxes, and sheet music covers, The trope also appeared in films and in paintings.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/AAMS22AfricanAmericanPostcard_Side_1.jpg/960px-AAMS22AfricanAmericanPostcard_Side_1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Curt Teich Co. · Public domain · via Wikimedia Commons",
+        "mediaCaption": "AAMS22AfricanAmericanPostcard Side 1"
+      },
+      {
+        "id": "03db042d9e265dc56e669b49933d5d9e7abfe041850aa030ac4edf32a88e86ca",
+        "title": "Alligator bait — Insight 10",
+        "text": "The sheet music drawings were almost purely symbolic; the images of Black children being hunted by alligators were not represented in almost any corresponding music, though other songs (without the iconography) did have alligator bait as a component.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d8/1911_Postcard-Alligator_Bait_01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown authorUnknown author · Public domain · via Wikimedia Commons",
+        "mediaCaption": "A racist postcard from 1911. Depicts black child being attacked from behind by an alligator, with the caption \"alligator bait\""
+      }
+    ],
+    "leadAttribution": "Poecilotheria36, CC0, via Wikimedia Commons",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 41,
+    "globalDailyReaders": 52243,
+    "addedAt": "2026-11-07T16:30:59.293Z"
   }
 ]
