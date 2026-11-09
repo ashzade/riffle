@@ -1,6 +1,7 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
+import { modularizeTopicCards } from '../utils/sentenceChunk';
 
 export interface SmartScrollHookSection {
   title: string;
@@ -205,7 +206,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     mediaType: card.mediaType,
     youtubeVideoId: card.youtubeVideoId,
     wikipediaSlug: card.title,
-    cards: [hookCard, ...pacedFactCards],
+    cards: modularizeTopicCards([hookCard, ...pacedFactCards]),
   };
 }
 

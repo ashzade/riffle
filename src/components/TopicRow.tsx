@@ -4,9 +4,9 @@ import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { TopicCardFooter } from './TopicCardFooter';
-import { getProxiedImageUrl } from '../utils/imageProxy';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
+import { modularizeTopicCards } from '../utils/sentenceChunk';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -32,7 +32,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const activeFactIndexRef = useRef(0);
   const hasSwipedRef = useRef(false);
 
-  const cards = topic.cards;
+  // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (all cards <= 220 chars)
+  const cards = useMemo(() => modularizeTopicCards(topic.cards), [topic.cards]);
   const factCards = cards.filter((c) => c.cardType === 'statement');
   const totalFacts = factCards.length;
 
@@ -122,63 +123,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [isActiveTopic, onLoadMoreFacts, topic.id, cards.length]);
 
-  // The fixed header/footer live outside the horizontal scroller, so they must
-  // track the active card via state rather than being part of each card.
   const activeCard = cards[activeFactIndex] ?? cards[0];
-
-  // Section-level background imagery: lifted out of the cards so the same
-  // backdrop also covers the fixed header and footer for a seamless, immersive
-  // frame. It follows the active card and crossfades when swiping.
-  const activeBg = useMemo((): { url: string; raw: string } | null => {
-    if (!activeCard) return null;
-    // Resolve the backdrop with the SAME precedence as the media viewer
-    // (videoThumbnailUrl || mediaUrl) so it always matches the image the card
-    // actually displays — a video card's backdrop is its thumbnail, not a
-    // separate related image. `raw` is kept so a failed proxy request can
-    // retry with the direct URL (mirrors the viewer's own fallback).
-    const resolve = (raw?: string) => {
-      if (!raw) return null;
-      const url = getProxiedImageUrl(raw);
-      return url ? { url, raw } : null;
-    };
-    const own = resolve(activeCard.videoThumbnailUrl || activeCard.mediaUrl);
-    // Narrative hooks only get the blurred wash for text-dominant pacing cards
-    // (mirrors the old per-card behavior) — a visual narrative shows its media
-    // in the card itself, so the section stays backdrop-less for it.
-    if (own && !(activeCard.cardType === 'narrative' && activeCard.mediaType !== 'text_dominant')) {
-      return own;
-    }
-    // Fallback: this card has no image of its own (text-only fact, dead media,
-    // …) — borrow the most recent earlier card's image so the section never
-    // goes blank. Scanning backwards keeps the backdrop stable while swiping
-    // through consecutive text-only cards.
-    for (let i = activeFactIndex - 1; i >= 0; i--) {
-      const borrowed = resolve(cards[i]?.videoThumbnailUrl || cards[i]?.mediaUrl);
-      if (borrowed) return borrowed;
-    }
-    return null;
-  }, [activeCard, activeFactIndex, cards]);
-
-  const activeBgKind: 'wash' | 'image' = activeCard?.cardType === 'narrative' ? 'wash' : 'image';
-
-  const [bgLayers, setBgLayers] = useState<{ url: string; raw?: string; kind: 'wash' | 'image' }[]>([]);
-  useEffect(() => {
-    if (!activeBg) {
-      setBgLayers([]);
-      return;
-    }
-    setBgLayers((prev) => {
-      const top = { url: activeBg.url, raw: activeBg.raw, kind: activeBgKind };
-      // Layers paint in DOM order (all absolute, no z-index), so the NEW
-      // layer must come LAST to render on top and crossfade over the
-      // previous one, which stays visible underneath until the fade
-      // completes. The under-layer is the current TOP (last element) — the
-      // image actually on screen — and anything older is dropped.
-      const under = prev.length > 0 ? prev[prev.length - 1] : null;
-      if (!under || under.url === activeBg.url) return [top];
-      return [under, top];
-    });
-  }, [activeBg, activeBgKind]);
 
   const handleHeaderWiki = () => {
     if (!activeCard) return;
@@ -199,59 +144,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   };
 
   return (
-    <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col">
-      {/* Immersive backdrop: spans the whole section (header + carousel +
-          footer) so the active card's imagery bleeds into the chrome around it. */}
-      {bgLayers.length > 0 && (
-        <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
-          {bgLayers.map((layer, i) => (
-            <div
-              key={layer.url}
-              className={`absolute inset-0 ${i === bgLayers.length - 1 ? 'bg-fade-in' : ''}`}
-            >
-              {layer.kind === 'wash' ? (
-                <div
-                  className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-110 opacity-[0.14]"
-                  style={{ backgroundImage: `url(${layer.url})` }}
-                />
-              ) : (
-                <>
-                  <img
-                    src={layer.url}
-                    alt=""
-                    aria-hidden="true"
-                    className="w-full h-full object-cover object-center opacity-25 sm:opacity-30"
-                    onError={() =>
-                      setBgLayers((prev) =>
-                        prev
-                          // Proxy failed: retry with the direct URL (same
-                          // fallback the media viewer uses) instead of
-                          // dropping the layer and exposing stale imagery.
-                          .map((l) =>
-                            l.url === layer.url && l.raw && l.url !== l.raw
-                              ? { ...l, url: l.raw }
-                              : l
-                          )
-                          // Direct URL also failed (or there was no fallback):
-                          // drop the layer so the under-layer shows.
-                          .filter((l) => !(l.url === layer.url && (!l.raw || l.url === l.raw)))
-                      )
-                    }
-                  />
-                  {/* Warm paper wash keeps text legible over the imagery —
-                      strongest through the middle, where the statement text
-                      sits, so dark type never competes with bright imagery. */}
-                  <div className="absolute inset-0 bg-gradient-to-b from-[#FBFBFB]/85 via-[#FBFBFB]/70 to-[#FBFBFB]/88" />
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Fixed Header: topic title + Wikipedia link — stays put while the
-          content area scrolls horizontally. The wiki link follows the active card. */}
-      <header className="shrink-0 flex items-center justify-between gap-4 px-5 md:px-8 pt-5 md:pt-6 pb-1 z-20 select-none">
+    <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col justify-between">
+      {/* Fixed Header */}
+      <header className="shrink-0 flex items-center justify-between gap-4 px-4 sm:px-6 pt-3 sm:pt-4 pb-1 z-20 select-none">
         <div
           className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
           title={topic.displayName}
@@ -269,20 +164,15 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         </button>
       </header>
 
-      {/* Horizontal Snap Scroll Carousel — the ONLY area that moves on swipe */}
+      {/* Horizontal Snap Scroll Carousel */}
       <div
         ref={horizontalContainerRef}
         className="flex-1 min-h-0 w-full flex overflow-x-scroll snap-x snap-mandatory scroll-smooth no-scrollbar select-none"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {cards.map((card, idx) => {
-          const isNarrativeHook = idx === 0;
+          const isNarrativeHook = idx === 0 && card.cardType === 'narrative';
 
-          // Mixed-media dedupe (docs/mixed-media.md §3.4): each fact card now
-          // carries its OWN distinct media, so only the immediately preceding
-          // card is compared. (The old check compared against ALL earlier cards,
-          // which flagged every fact card as a duplicate of card 0 and forced
-          // the row into text-only mode.)
           const prevCard = idx > 0 ? cards[idx - 1] : null;
           const prevMediaKey = prevCard ? getMediaKey(prevCard) : null;
           const suppressMedia =
@@ -334,40 +224,18 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         )}
       </div>
 
-      {/* Fixed Footer: fact navigation + next topic — stays put while the
-          content scrolls; button states derive from the active fact index. */}
-      <div className="shrink-0 px-5 md:px-8 z-20">
+      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Option 2) */}
+      <div className="shrink-0 w-full z-30">
         <TopicCardFooter
           currentIndex={activeFactIndex}
           totalCards={cards.length}
           onPrevFact={() => scrollToCard(activeFactIndex - 1)}
           onNextFact={activeFactIndex < cards.length - 1 ? handleFooterNextFact : undefined}
           onScrollNextTopic={onScrollNextTopic}
+          onSelectCardIndex={(idx) => scrollToCard(idx)}
           isLoadingNextTopic={isLoadingNextTopic}
         />
       </div>
-
-      {/* Horizontal Spatial Page Indicator (Interactive Dots at bottom center) */}
-      {cards.length > 1 && (
-        <div
-          className="absolute bottom-[calc(32px_+_2*max(0.75rem,env(safe-area-inset-bottom)))] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 bg-white/80 backdrop-blur-xs rounded-full border border-neutral-200/60 shadow-2xs"
-          role="tablist"
-          aria-label="Topic cards navigation"
-        >
-          {cards.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => scrollToCard(i)}
-              aria-label={i === 0 ? "Return to Topic Overview" : "Go to Fact"}
-              className={`block rounded-full transition-all duration-300 cursor-pointer ${
-                i === activeFactIndex
-                  ? 'w-4 h-1.5 bg-neutral-900'
-                  : 'w-1.5 h-1.5 bg-neutral-300 hover:bg-neutral-500'
-              }`}
-            />
-          ))}
-        </div>
-      )}
     </section>
   );
 };

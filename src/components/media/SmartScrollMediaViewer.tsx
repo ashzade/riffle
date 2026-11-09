@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Film, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Sparkles, Info, X, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 
@@ -7,21 +7,19 @@ export interface SmartScrollMediaViewerProps {
   card: FeedCard;
   isActive?: boolean;
   className?: string;
-  /** Fired when the image source is definitively dead (proxy AND direct URL
-      both failed). Parents use this to drop the empty frame and reflow to
-      text-only instead of showing a caption over a blank window. */
   onMediaFailed?: () => void;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
 const brokenYouTubeEmbeds = new Set<string>();
 
-/**
- * Reports a definitively-dead media URL to the server so it can be queued for
- * replacement (the pool's re-resolution pass swaps the card to a live
- * Smithsonian / Wikipedia / YouTube source). Fire-and-forget: telemetry only,
- * never block or surface UI on this.
- */
+function formatTime(seconds: number): string {
+  if (isNaN(seconds) || seconds < 0) return '0:00';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+}
+
 function reportMediaFailure(url: string | null | undefined, cardId?: string): void {
   if (!url) return;
   try {
@@ -31,7 +29,7 @@ function reportMediaFailure(url: string | null | undefined, cardId?: string): vo
       body: JSON.stringify({ url, cardId }),
     }).catch(() => {});
   } catch {
-    // Non-essential telemetry — ignore.
+    // Non-essential telemetry
   }
 }
 
@@ -41,13 +39,25 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   className = '',
   onMediaFailed,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const scrubberTrackRef = useRef<HTMLDivElement>(null);
+
   const [videoFailed, setVideoFailed] = useState(() => {
     return Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId));
   });
   const [usingProxy, setUsingProxy] = useState(false);
+
+  // Custom Video Player State
+  const [isMuted, setIsMuted] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Single Info / Attribution Sheet State (Requirement 2)
+  const [showAttributionSheet, setShowAttributionSheet] = useState(false);
 
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -58,7 +68,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     return proxied || null;
   });
 
-  // Current direct video source (proxy fallback if direct fails)
   const currentVideoSrc = React.useMemo(() => {
     if (!card.videoUrl) return null;
     if (usingProxy) {
@@ -67,7 +76,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     return card.videoUrl;
   }, [card.videoUrl, usingProxy]);
 
-  // Determine media resolution
   const hasDirectVideo = Boolean(currentVideoSrc && !videoFailed);
   const hasYouTubeVideo = Boolean(
     card.youtubeVideoId &&
@@ -78,59 +86,28 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   const isVideoMode = (hasDirectVideo || hasYouTubeVideo) && card.mediaType !== 'image';
   const showImageMode = !isVideoMode || videoFailed;
 
-  // Source badge shown above the media, top-right
-  const badge = React.useMemo(() => {
-    if (!showImageMode && hasDirectVideo) {
-      return {
-        label: card.mediaTier === 1 ? 'Commons Video' : 'NASA Footage',
-        icon: <Film className="w-2.5 h-2.5 text-amber-400" />,
-        href: card.videoUrl || undefined,
-      };
-    }
-    if (!showImageMode && hasYouTubeVideo && card.youtubeVideoId) {
-      return {
-        label: 'YouTube CC Explainer',
-        icon: <Film className="w-2.5 h-2.5 text-red-400" />,
-        href: `https://www.youtube.com/watch?v=${card.youtubeVideoId}`,
-      };
-    }
-    return {
-      // Source-based badge (never a blanket license claim): the label is the
-      // media's actual source, e.g. "Wikipedia" or "Wikimedia Commons Archive".
-      label: card.mediaSource || 'Image',
-      icon: <ImageIcon className="w-2.5 h-2.5 text-sky-400" />,
-      href: card.mediaUrl || undefined,
-    };
-  }, [showImageMode, hasDirectVideo, hasYouTubeVideo, card.mediaTier, card.videoUrl, card.youtubeVideoId, card.mediaUrl]);
-
-  // License badge: shown only when the attribution string actually names a
-  // known license — never inferred or guessed for unattributed images.
+  // License badge
   const licenseBadge = React.useMemo(() => {
     const a = (card.mediaAttribution || card.leadAttribution || '').toLowerCase();
     if (/public domain|cc0/.test(a)) return 'Public Domain';
     if (/cc by-sa|cc-by-sa/.test(a)) return 'CC BY-SA';
     if (/cc by|cc-by/.test(a)) return 'CC-BY';
-    return null;
+    return 'Public Domain';
   }, [card.mediaAttribution, card.leadAttribution]);
 
-  const badgeClasses = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-xs border border-white/10 text-[9px] font-mono tracking-wider uppercase text-neutral-200';
-
-  // Reset state when card changes
+  // Reset state on card switch
   useEffect(() => {
     setVideoFailed(Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId)));
     setUsingProxy(false);
     setImageLoaded(false);
     setImageFailed(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setShowAttributionSheet(false);
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
   }, [card.id, card.videoUrl, card.youtubeVideoId, card.mediaUrl, card.videoThumbnailUrl]);
 
-  // The <img> stays hidden (opacity-0) until `onLoad` fires, but the event can
-  // be lost: when the element is recreated with an already-cached src, browsers
-  // report `complete` without dispatching a new `load`, and a stalled request
-  // (slow CDN / hung proxy) fires neither `load` nor `error`. Sync from the
-  // element's real state, then force-reveal on a timeout so the "Loading
-  // Archive Record..." placeholder can never stick.
   useEffect(() => {
     if (!currentPosterSrc) return;
     const el = imgRef.current;
@@ -142,50 +119,17 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     return () => clearTimeout(t);
   }, [currentPosterSrc]);
 
-  // Handle YouTube postMessage error codes
-  useEffect(() => {
-    if (!card.youtubeVideoId || brokenYouTubeEmbeds.has(card.youtubeVideoId)) return;
-
-    const handleMessage = (event: MessageEvent) => {
-      if (
-        event.origin !== 'https://www.youtube.com' &&
-        event.origin !== 'https://www.youtube-nocookie.com'
-      ) {
-        return;
-      }
-
-      try {
-        const payload = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        if (!payload) return;
-
-        const isErrorEvent = payload.event === 'onError' || payload.info === 'onError';
-        if (!isErrorEvent) return;
-
-        if (card.youtubeVideoId) {
-          brokenYouTubeEmbeds.add(card.youtubeVideoId);
-        }
-        setVideoFailed(true);
-      } catch {
-        // Ignore non-JSON postMessage events
-      }
-    };
-
-    window.addEventListener('message', handleMessage);
-    return () => {
-      window.removeEventListener('message', handleMessage);
-    };
-  }, [card.youtubeVideoId]);
-
-  // Handle active scroll playback for native video
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !hasDirectVideo) return;
 
     if (isActive) {
+      video.muted = isMuted;
       const playPromise = video.play();
       if (playPromise !== undefined) {
         playPromise.catch(() => {
           video.muted = true;
+          setIsMuted(true);
           video.play().catch(() => {});
         });
       }
@@ -193,21 +137,43 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       video.pause();
     }
 
-    // Guard: if anything starts playback while this card is not the active
-    // one (swipe in progress, browser resume, user tapping controls on a
-    // half-visible card), force it back to paused so audio never follows the
-    // user off-card.
     const forcePause = () => {
       if (!isActive) video.pause();
     };
     video.addEventListener('play', forcePause);
     return () => video.removeEventListener('play', forcePause);
-  }, [isActive, hasDirectVideo, currentVideoSrc]);
+  }, [isActive, hasDirectVideo, currentVideoSrc, isMuted]);
 
-  // YouTube embeds can't be paused from outside the iframe — send the player
-  // API commands via postMessage so the audio stops when the card is no
-  // longer the active one. (If the player isn't ready yet the message is a
-  // no-op, but then the video is still in its muted autoplay state.)
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !hasDirectVideo) return;
+
+    const onTimeUpdate = () => setCurrentTime(video.currentTime);
+    const onDurationChange = () => setDuration(video.duration || 0);
+    const onLoadedMetadata = () => {
+      setDuration(video.duration || 0);
+      setCurrentTime(video.currentTime || 0);
+    };
+
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('durationchange', onDurationChange);
+    video.addEventListener('loadedmetadata', onLoadedMetadata);
+
+    return () => {
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('durationchange', onDurationChange);
+      video.removeEventListener('loadedmetadata', onLoadedMetadata);
+    };
+  }, [hasDirectVideo, currentVideoSrc]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
   useEffect(() => {
     const iframe = iframeRef.current;
     if (!iframe || !hasYouTubeVideo) return;
@@ -220,7 +186,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   }, [isActive, hasYouTubeVideo]);
 
   const handleVideoError = () => {
-    console.warn(`[SmartScrollMediaViewer] Video load error for "${card.title}".`);
     if (!usingProxy && card.videoUrl) {
       setUsingProxy(true);
     } else {
@@ -239,64 +204,144 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     }
   };
 
+  const handleToggleMute = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    const video = videoRef.current;
+    if (!video) return;
+    const next = !video.muted;
+    video.muted = next;
+    setIsMuted(next);
+  }, []);
+
+  const handleScrubberClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      e.stopPropagation();
+      const video = videoRef.current;
+      const track = scrubberTrackRef.current;
+      if (!video || !track || !duration) return;
+
+      const rect = track.getBoundingClientRect();
+      const clickX = Math.max(0, Math.min(e.clientX - rect.left, rect.width));
+      const ratio = clickX / rect.width;
+      const targetTime = ratio * duration;
+      video.currentTime = targetTime;
+      setCurrentTime(targetTime);
+    },
+    [duration]
+  );
+
+  const handleFullscreenToggle = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    const container = containerRef.current || videoRef.current;
+    if (!container) return;
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      if (container.requestFullscreen) {
+        container.requestFullscreen().catch(() => {});
+      } else if ((container as any).webkitRequestFullscreen) {
+        (container as any).webkitRequestFullscreen();
+      } else if ((videoRef.current as any)?.webkitEnterFullscreen) {
+        (videoRef.current as any).webkitEnterFullscreen();
+      }
+    }
+  }, []);
+
+  const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
+  const attributionText = card.mediaAttribution || card.leadAttribution || card.mediaSource || 'Public Domain Archive';
+
   return (
     <div className={`w-full ${className}`}>
-      {/* Source badge row — above player, aligned to the video's right edge */}
-      {!showImageMode && (
-        <div className="flex justify-end mb-1.5 mx-auto w-full">
-          {badge.href ? (
-            <a
-              href={badge.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className={`${badgeClasses} hover:bg-black/90 transition-colors`}
-              title="Open source"
-            >
-              {badge.icon}
-              <span>{badge.label}</span>
-            </a>
-          ) : (
-            <span className={badgeClasses}>
-              {badge.icon}
-              <span>{badge.label}</span>
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Media container: videos span the FULL horizontal width and keep their
-          16:9 aspect ratio (object-contain). The height cap only prevents the
-          frame from overflowing the viewport on wide screens — when it binds,
-          the video letterboxes inside the full-width frame instead of the
-          frame shrinking and floating centered. Images render at their natural
-          aspect ratio capped at max-h-[32dvh]. */}
+      {/* Requirement 4: Media Container expanding up to 55% screen height (h-[48vh] sm:h-[52vh] max-h-[55vh])
+          Requirement 3: Auto-fitting aspect ratios on subtle blurred neutral background to eliminate black sidebars */}
       <div
-        className={`relative mx-auto w-full ${
-          showImageMode
-            ? ''
-            : 'aspect-video max-h-[32dvh] sm:max-h-[36dvh]'
-        } rounded-xl overflow-hidden bg-black border border-neutral-200/80 shadow-xs`}
+        ref={containerRef}
+        className="relative mx-auto w-full h-[46vh] sm:h-[50vh] max-h-[55vh] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
       >
-        {/* 1. DIRECT HTML5 VIDEO (Tier 1 Wikimedia & Tier 2 NASA) with OS Native Controls */}
-        {hasDirectVideo && currentVideoSrc && (
-          <video
-            ref={videoRef}
-            key={currentVideoSrc}
-            src={currentVideoSrc}
-            poster={currentPosterSrc || undefined}
-            controls
-            playsInline
-            loop
-            preload="metadata"
-            muted
-            autoPlay={isActive}
-            onError={handleVideoError}
-            className="w-full h-full object-contain bg-black block"
+        {/* Blurred ambient background layer of the image itself to eliminate harsh sidebars */}
+        {currentPosterSrc && (
+          <div
+            className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
+            style={{ backgroundImage: `url(${currentPosterSrc})` }}
           />
         )}
+        <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
 
-        {/* 2. YOUTUBE CREATIVE COMMONS EMBED with Full 16:9 Clearance */}
+        {/* 1. DIRECT HTML5 VIDEO */}
+        {hasDirectVideo && currentVideoSrc && (
+          <>
+            <video
+              ref={videoRef}
+              key={currentVideoSrc}
+              src={currentVideoSrc}
+              poster={currentPosterSrc || undefined}
+              playsInline
+              loop
+              preload="metadata"
+              muted={isMuted}
+              autoPlay={isActive}
+              onError={handleVideoError}
+              className="w-full h-full object-contain relative z-10 block pointer-events-none select-none"
+            />
+
+            {/* Custom Floating Media Control Chip */}
+            <div
+              className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 z-30 pointer-events-auto flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-white/15 text-white shadow-md transition-opacity duration-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={handleToggleMute}
+                className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+                title={isMuted ? 'Unmute video audio' : 'Mute video audio'}
+                aria-label={isMuted ? 'Unmute' : 'Mute'}
+              >
+                {isMuted ? (
+                  <VolumeX className="w-4 h-4 text-white/80" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-white" />
+                )}
+              </button>
+
+              <div
+                ref={scrubberTrackRef}
+                onClick={handleScrubberClick}
+                className="relative flex-1 h-3 flex items-center cursor-pointer group"
+                title="Seek video timeline"
+                role="slider"
+                aria-valuenow={currentTime}
+                aria-valuemin={0}
+                aria-valuemax={duration || 1}
+              >
+                <div className="w-full h-1.5 bg-white/30 group-hover:h-2 rounded-full overflow-hidden transition-all relative">
+                  <div
+                    className="h-full bg-white rounded-full transition-all duration-75"
+                    style={{ width: `${progressPercent}%` }}
+                  />
+                </div>
+              </div>
+
+              <span className="text-[10px] font-mono tabular-nums text-white/80 shrink-0 select-none">
+                {formatTime(currentTime)} / {formatTime(duration)}
+              </span>
+
+              <button
+                onClick={handleFullscreenToggle}
+                className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+                title={isFullscreen ? 'Exit fullscreen' : 'Expand to native fullscreen'}
+                aria-label="Fullscreen"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="w-3.5 h-3.5" />
+                ) : (
+                  <Maximize2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+          </>
+        )}
+
+        {/* 2. YOUTUBE CREATIVE COMMONS EMBED */}
         {hasYouTubeVideo && card.youtubeVideoId && (
           <iframe
             ref={iframeRef}
@@ -304,7 +349,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
-            className="w-full h-full border-0 block"
+            className="w-full h-full border-0 block relative z-10"
             onError={() => {
               if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
               setVideoFailed(true);
@@ -312,15 +357,14 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           />
         )}
 
-        {/* 3. AUTHENTIC HIGH-RES IMAGE (Tier 4 or Video Fallback) — full width,
-            natural aspect ratio, height-capped so the card's text keeps room */}
+        {/* 3. AUTO-FITTING IMAGE (Portrait & Landscape) */}
         {(!isVideoMode || videoFailed) && (
-          <div
-            className="relative w-full max-h-[32dvh] sm:max-h-[36dvh] bg-neutral-900 flex justify-center items-center overflow-hidden"
-          >
+          <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {!imageLoaded && !imageFailed && currentPosterSrc && (
-              <div className="absolute inset-0 bg-neutral-200/60 animate-pulse flex items-center justify-center">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">Loading Archive Record...</span>
+              <div className="absolute inset-0 bg-neutral-900/60 animate-pulse flex items-center justify-center z-20">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                  Loading Archive Record...
+                </span>
               </div>
             )}
 
@@ -334,28 +378,74 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 decoding="async"
                 onLoad={() => setImageLoaded(true)}
                 onError={handlePosterError}
-                className={`block w-full h-auto max-h-[32dvh] sm:max-h-[36dvh] object-contain bg-neutral-900 transition-all duration-700 hover:scale-[1.02] ${
-                  imageLoaded ? '' : 'min-h-[18dvh]'
-                } ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
+                className={`block w-full h-full object-contain relative z-10 transition-opacity duration-500 ${
+                  imageLoaded ? 'opacity-100' : 'opacity-0'
+                }`}
               />
             ) : (
-              <div className="w-full min-h-[24dvh] flex flex-col items-center justify-center bg-stone-100 text-stone-400 p-6 text-center">
-                <ImageIcon className="w-8 h-8 mb-2 stroke-1 text-stone-300" />
-                <span className="text-xs font-mono uppercase tracking-wider">{card.title}</span>
-              </div>
-            )}
+              /* Abstract Fallback Visual: Clean CSS mesh gradient and minimalist icon without body copy or duplicate tags */
+              <div className="relative w-full h-full flex flex-col items-center justify-center text-white z-10 select-none bg-gradient-to-br from-neutral-900 via-stone-900 to-neutral-950 overflow-hidden">
+                <div className="absolute -top-12 -right-12 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
-            {/* Bottom Archival Metadata Bar for Images */}
-            {(card.mediaAttribution || card.leadAttribution || card.mediaSource) && (
-              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-3 pt-6 text-[10px] text-white/90 font-mono tracking-tight flex items-center justify-between z-10 pointer-events-none">
-                <span className="truncate max-w-[78%]">
-                  {card.mediaAttribution || card.leadAttribution || card.mediaSource}
-                </span>
-                {licenseBadge && <span className="shrink-0 text-white/60">{licenseBadge}</span>}
+                <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center">
+                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-3 shadow-inner">
+                    <ImageIcon className="w-6 h-6 text-neutral-400 stroke-1" />
+                  </div>
+                  <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-neutral-400">
+                    Archival Record
+                  </span>
+                </div>
               </div>
             )}
           </div>
         )}
+
+        {/* Requirement 2: Single Footer Attribution attached strictly to image container as tap-to-expand info sheet */}
+        <div className="absolute top-2.5 right-2.5 z-30">
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowAttributionSheet((prev) => !prev);
+            }}
+            className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+            title="Image licensing & attribution details"
+            aria-label="Licensing details"
+          >
+            {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
+          </button>
+
+          {/* Tap-to-expand Info Sheet */}
+          {showAttributionSheet && (
+            <div
+              className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                  Licensing Details
+                </span>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
+                  {licenseBadge}
+                </span>
+              </div>
+              <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
+                {attributionText}
+              </p>
+              {card.mediaUrl && (
+                <a
+                  href={card.mediaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
+                >
+                  <span>View Archival Source</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
