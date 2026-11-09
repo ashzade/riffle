@@ -1,16 +1,16 @@
 /**
  * Sentence-boundary helpers and micro-content modularization utilities.
  *
- * Rules:
+ * Rules (docs/smartscroll-v2.md §1.1):
  * 1. Strict Semantic Boundaries: Card split logic must break only at sentence-ending
  *    punctuation (., !, ?). Never truncate mid-phrase or append ellipses (...).
- * 2. Sentence Target Bounds: Enforce a hard target of 120–180 characters per card.
- *    If a single sentence exceeds 200 characters, rewrite it into two self-contained
+ * 2. Sentence Target Bounds: Enforce a hard target of 160–220 characters per card.
+ *    If a single sentence exceeds 220 characters, rewrite it into two self-contained
  *    sentences during the extraction step.
  * 3. Step-Based Font Sizing Brackets:
- *    - Short (< 80 chars): 1.5rem (24px) / line-height: 1.4
- *    - Medium (80–180 chars): 1.25rem (20px) / line-height: 1.4
- *    - Long (> 180 chars): 1.0rem (16px) / line-height: 1.5
+ *    - Short (< 120 chars): 1.5rem (24px) / line-height: 1.4
+ *    - Medium (120–200 chars): 1.25rem (20px) / line-height: 1.4
+ *    - Long (> 200 chars): 1.0rem (16px) / line-height: 1.5
  */
 
 import { FeedCard } from '../types';
@@ -59,11 +59,11 @@ function capitalizeFirst(str: string): string {
 }
 
 /**
- * If a single sentence exceeds 200 characters, rewrites/splits it into two
+ * If a single sentence exceeds 220 characters, rewrites/splits it into two
  * self-contained sentences ending in strict terminal punctuation (., !, ?).
  * NEVER appends ellipses (... or …).
  */
-export function rewriteLongSentence(sentence: string, maxChars = 200): string[] {
+export function rewriteLongSentence(sentence: string, maxChars = 220): string[] {
   const clean = sentence.trim();
   if (clean.length <= maxChars) {
     return [ensureTerminalPunctuation(clean)];
@@ -138,30 +138,40 @@ export function rewriteLongSentence(sentence: string, maxChars = 200): string[] 
 }
 
 /**
- * Enforces hard target of 120–180 characters per card and strict semantic boundaries:
+ * Dev-time guardrail (docs/smartscroll-v2.md §1.1): warns when a card exceeds
+ * the 220-character maximum. Purely diagnostic — never mutates content.
+ */
+export function assertCardBounds(text: string, maxChars = 220): void {
+  if (text.length > maxChars) {
+    console.warn(`[sentenceChunk] Card exceeds ${maxChars}-char bound (${text.length} chars):`, text.slice(0, 80) + '…');
+  }
+}
+
+/**
+ * Enforces hard target of 160–220 characters per card and strict semantic boundaries:
  * - Breaks ONLY at sentence-ending punctuation (. ! ?).
  * - Never truncates mid-phrase or appends ellipses (...).
- * - If a single sentence exceeds 200 characters, rewrites it into two self-contained sentences.
+ * - If a single sentence exceeds 220 characters, rewrites it into two self-contained sentences.
  */
-export function splitIntoTargetBoundCards(text: string, targetMin = 120, targetMax = 180): string[] {
+export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetMax = 220): string[] {
   const clean = text.trim();
   if (!clean) return [];
 
   // Step 1: Split into raw sentences
   const rawSentences = splitSentences(clean);
 
-  // Step 2: Ensure no single sentence exceeds 200 characters (rewrite if needed)
+  // Step 2: Ensure no single sentence exceeds 220 characters (rewrite if needed)
   const normalizedSentences: string[] = [];
   for (const s of rawSentences) {
-    if (s.length > 200) {
-      const rewritten = rewriteLongSentence(s, 200);
+    if (s.length > 220) {
+      const rewritten = rewriteLongSentence(s, 220);
       normalizedSentences.push(...rewritten);
     } else {
       normalizedSentences.push(ensureTerminalPunctuation(s));
     }
   }
 
-  // Step 3: Group sentences to target 120–180 characters per card
+  // Step 3: Group sentences to target 160–220 characters per card
   const cards: string[] = [];
   let buffer = '';
 
@@ -173,8 +183,8 @@ export function splitIntoTargetBoundCards(text: string, targetMin = 120, targetM
 
     const combinedLength = buffer.length + 1 + sentence.length;
 
-    // If buffer is still under targetMin (120 chars) and combining doesn't blow past targetMax (or 195 hard cap)
-    if (buffer.length < targetMin && combinedLength <= 195) {
+    // If buffer is still under targetMin (160 chars) and combining stays within the 220 max
+    if (buffer.length < targetMin && combinedLength <= targetMax) {
       buffer = `${buffer} ${sentence}`;
     } else if (combinedLength <= targetMax) {
       buffer = `${buffer} ${sentence}`;
@@ -200,14 +210,13 @@ export interface FontBracket {
 }
 
 /**
- * Step-based font sizing brackets (Set 1.1)
- * Enforce 3 distinct character-length font brackets:
- * - Short (< 80 chars): 1.5rem (24px) / line-height: 1.4
- * - Medium (80–180 chars): 1.25rem (20px) / line-height: 1.4
- * - Long (> 180 chars): 1.0rem (16px) / line-height: 1.5
+ * Step-based font sizing brackets (Set 1.1, updated for the 160–220 bound):
+ * - Short (< 120 chars): 1.5rem (24px) / line-height: 1.4
+ * - Medium (120–200 chars): 1.25rem (20px) / line-height: 1.4
+ * - Long (> 200 chars): 1.0rem (16px) / line-height: 1.5
  */
 export function getFontBracket(charLength: number): FontBracket {
-  if (charLength < 80) {
+  if (charLength < 120) {
     return {
       fontSize: '1.5rem',
       lineHeight: '1.4',
@@ -215,7 +224,7 @@ export function getFontBracket(charLength: number): FontBracket {
       category: 'short',
     };
   }
-  if (charLength <= 180) {
+  if (charLength <= 200) {
     return {
       fontSize: '1.25rem',
       lineHeight: '1.4',
@@ -233,7 +242,7 @@ export function getFontBracket(charLength: number): FontBracket {
 
 /**
  * Modularizes an array of cards for a topic:
- * Enforces strict semantic boundaries (., !, ?), target 120–180 chars per card,
+ * Enforces strict semantic boundaries (., !, ?), target 160–220 chars per card,
  * and eliminates ellipses and mid-phrase truncation.
  */
 export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
@@ -245,8 +254,9 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
     const text = (card.extractText || '').trim();
     if (!text) return;
 
-    // Apply strict target bounds modularization (120-180 chars per card)
-    const chunks = splitIntoTargetBoundCards(text, 120, 180);
+    // Apply strict target bounds modularization (160-220 chars per card)
+    const chunks = splitIntoTargetBoundCards(text, 160, 220);
+    chunks.forEach((c) => assertCardBounds(c));
     if (chunks.length <= 1) {
       modularized.push({
         ...card,

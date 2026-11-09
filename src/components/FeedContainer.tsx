@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { TopicRow } from './TopicRow';
+import { TopicHeader } from './TopicHeader';
 
 interface FeedContainerProps {
   topics: TopicDirectoryItem[];
@@ -11,6 +12,12 @@ interface FeedContainerProps {
   onActiveTopicChange: (topic: TopicDirectoryItem) => void;
   isLoadingMoreTopics?: boolean;
   loadingFactTopicIds?: Set<string>;
+  /** Reports horizontal deck progress (v2 §4.2 state persistence) */
+  onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
+  /** Saved slide index for a topic (resume support, v2 §4.2) */
+  initialFactIndexFor?: (topicId: string) => number;
+  /** Topic to scroll to on load for resume support */
+  resumeTopicId?: string | null;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -22,6 +29,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onActiveTopicChange,
   isLoadingMoreTopics = false,
   loadingFactTopicIds,
+  onActiveFactIndexChange,
+  initialFactIndexFor,
+  resumeTopicId,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(0);
@@ -29,6 +39,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const pendingAutoAdvanceRef = useRef(false);
   const prevTopicsLengthRef = useRef(topics.length);
   const [isWaitingForNextTopic, setIsWaitingForNextTopic] = useState(false);
+  // Persistent header state (v2 §4.1): active deck position + source URL
+  const [activeFactIndex, setActiveFactIndex] = useState(0);
+  const [activeSourceUrl, setActiveSourceUrl] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     activeTopicIndexRef.current = activeTopicIndex;
@@ -150,12 +163,46 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [scrollToTopic]);
 
+  // Resume support (v2 §4.2): scroll to the saved topic on load
+  useEffect(() => {
+    if (!resumeTopicId) return;
+    const idx = topics.findIndex((t) => t.id === resumeTopicId);
+    if (idx > 0) {
+      scrollToTopic(idx);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumeTopicId, topics.length]);
+
+  // Keep the persistent header in sync when the active topic changes
+  const activeTopic = topics[activeTopicIndex];
+  useEffect(() => {
+    setActiveFactIndex(initialFactIndexFor?.(activeTopic?.id ?? '') ?? 0);
+    setActiveSourceUrl(activeTopic?.cards[0]?.sourceUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTopicIndex]);
+
+  const handleHeaderWiki = () => {
+    const url = activeSourceUrl || activeTopic?.cards[0]?.sourceUrl;
+    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
   return (
-    <div
-      ref={verticalContainerRef}
-      className="w-full h-[100dvh] overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#FBFBFB]"
-      style={{ WebkitOverflowScrolling: 'touch' }}
-    >
+    <div className="w-full h-[100dvh] flex flex-col">
+      {/* Persistent Top Header (v2 §4.1): category pill + title + bookmark + progress */}
+      {activeTopic && (
+        <TopicHeader
+          topic={activeTopic}
+          factIndex={activeFactIndex}
+          factTotal={activeTopic.cards.length}
+          onWikiClick={handleHeaderWiki}
+        />
+      )}
+
+      <div
+        ref={verticalContainerRef}
+        className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#FBFBFB]"
+        style={{ WebkitOverflowScrolling: 'touch' }}
+      >
       {topics.map((topic, idx) => {
         // DOM recycling: keep +/- 2 topic rows fully active
         const isNearViewport = Math.abs(idx - activeTopicIndex) <= 2;
@@ -165,7 +212,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           return (
             <div
               key={topic.id}
-              className="w-full h-[100dvh] snap-start bg-[#FBFBFB] flex items-center justify-center text-xs font-mono text-neutral-300"
+              className="w-full h-full snap-start bg-[#FBFBFB] flex items-center justify-center text-xs font-mono text-neutral-300"
             >
               Topic #{idx + 1}: {topic.displayName}
             </div>
@@ -182,6 +229,15 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onLoadMoreFacts={onLoadMoreFactsForTopic}
             isLoadingMoreFacts={Boolean(loadingFactTopicIds?.has(topic.id))}
             isLoadingNextTopic={isLastTopic && (isLoadingMoreTopics || isWaitingForNextTopic)}
+            nextTopic={topics[idx + 1]}
+            initialFactIndex={initialFactIndexFor?.(topic.id)}
+            onActiveFactIndexChange={(topicId, index, _total, sourceUrl) => {
+              if (topicId === activeTopic?.id) {
+                setActiveFactIndex(index);
+                if (sourceUrl) setActiveSourceUrl(sourceUrl);
+              }
+              onActiveFactIndexChange?.(topicId, index, _total, sourceUrl);
+            }}
           />
         );
       })}
@@ -190,7 +246,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           "Next Topic" at the bottom or scrolling down immediately displays the celestial
           loading animation, and automatically scrolls to the new topic when fetched. */}
       <div
-        className="w-full h-[100dvh] snap-start bg-[#FBFBFB] flex flex-col items-center justify-center p-6 md:p-12 text-center select-none relative overflow-hidden"
+        className="w-full h-full snap-start bg-[#FBFBFB] flex flex-col items-center justify-center p-6 md:p-12 text-center select-none relative overflow-hidden"
         role="status"
         aria-live="polite"
       >
@@ -220,6 +276,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             <div className="w-full h-full bg-neutral-800 rounded-full animate-pulse" />
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

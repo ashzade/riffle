@@ -2,12 +2,15 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Sparkles, Info, X, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { getCategoryGradient } from '../../utils/categoryGradients';
 
 export interface SmartScrollMediaViewerProps {
   card: FeedCard;
   isActive?: boolean;
   className?: string;
   onMediaFailed?: () => void;
+  /** Topic category — selects the light abstract fallback gradient (§3.2) */
+  category?: string;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
@@ -38,6 +41,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   isActive = true,
   className = '',
   onMediaFailed,
+  category,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -383,16 +387,17 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 }`}
               />
             ) : (
-              /* Abstract Fallback Visual: Clean CSS mesh gradient and minimalist icon without body copy or duplicate tags */
-              <div className="relative w-full h-full flex flex-col items-center justify-center text-white z-10 select-none bg-gradient-to-br from-neutral-900 via-stone-900 to-neutral-950 overflow-hidden">
-                <div className="absolute -top-12 -right-12 w-48 h-48 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+              /* Abstract Fallback Visual (docs/smartscroll-v2.md §3.2): light, category-tied
+                 mesh gradient with a minimalist icon — no body copy, no dark blocks */
+              <div className={`relative w-full h-full flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
+                <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/60 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-white/40 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center mb-3 shadow-inner">
+                  <div className="w-12 h-12 rounded-2xl bg-white/70 border border-neutral-200 flex items-center justify-center mb-3 shadow-inner">
                     <ImageIcon className="w-6 h-6 text-neutral-400 stroke-1" />
                   </div>
-                  <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-neutral-400">
+                  <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-neutral-500">
                     Archival Record
                   </span>
                 </div>

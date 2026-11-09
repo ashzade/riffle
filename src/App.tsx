@@ -11,6 +11,7 @@ import { shuffleDiscoveryFeed } from './services/curationEngine';import {
 } from './services/telemetryService';
 import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
+import { loadProgress, recordFactIndex, resumeIndexFor, ProgressMap } from './services/topicProgress';
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
@@ -20,6 +21,11 @@ export default function App() {
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
   const [loadingFactTopicIds, setLoadingFactTopicIds] = useState<Set<string>>(new Set());
+
+  // Topic progress state manager (docs/smartscroll-v2.md §4.2): per-topic
+  // deck position persisted in localStorage for seamless resume.
+  const [progressMap, setProgressMap] = useState<ProgressMap>(loadProgress);
+  const [resumeTopicId, setResumeTopicId] = useState<string | null>(null);
 
   const isFetchingMoreRef = useRef(false);
 
@@ -75,6 +81,11 @@ export default function App() {
           seenTopicSlugsRef.current.add(t.slug);
           if (t.cards[0]?.id) seenCardIdsRef.current.add(t.cards[0].id);
         });
+
+        // Resume support (v2 §4.2): jump to the first previously-viewed,
+        // incomplete topic so the user continues where they left off.
+        const resume = feedTopics.find((t) => resumeIndexFor(t.id, progressMap) > 0);
+        if (resume) setResumeTopicId(resume.id);
 
         setTopics(feedTopics);
         setActiveTopic(feedTopics[0]);
@@ -229,6 +240,16 @@ export default function App() {
     }
   }, [topics]);
 
+  // Deck progress reporting (v2 §4.2): persist per-topic slide index
+  const handleFactIndexChange = useCallback((topicId: string, index: number, total: number) => {
+    setProgressMap(recordFactIndex(topicId, index, total));
+  }, []);
+
+  const handleFactIndexFor = useCallback(
+    (topicId: string) => resumeIndexFor(topicId, progressMap),
+    [progressMap]
+  );
+
   return (
     <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
       {/* Centered Feed Column with Desktop Breathing Room */}
@@ -242,6 +263,9 @@ export default function App() {
           onActiveTopicChange={setActiveTopic}
           isLoadingMoreTopics={isLoadingMoreTopics}
           loadingFactTopicIds={loadingFactTopicIds}
+          onActiveFactIndexChange={handleFactIndexChange}
+          initialFactIndexFor={handleFactIndexFor}
+          resumeTopicId={resumeTopicId}
         />
       </div>
     </main>

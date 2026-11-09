@@ -1,8 +1,8 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
-import { ExternalLink } from 'lucide-react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
+import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
@@ -16,6 +16,12 @@ interface TopicRowProps {
   onLoadMoreFacts?: (topicId: string) => void;
   isLoadingMoreFacts?: boolean;
   isLoadingNextTopic?: boolean;
+  /** Next topic in the feed — teaser on the summary card (v2 §4.2) */
+  nextTopic?: TopicDirectoryItem;
+  /** Resume at a saved slide index (v2 §4.2 state persistence) */
+  initialFactIndex?: number;
+  /** Reports horizontal progress for the persistent header + state manager */
+  onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
 }
 
 export const TopicRow: React.FC<TopicRowProps> = ({
@@ -25,17 +31,70 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onLoadMoreFacts,
   isLoadingMoreFacts = false,
   isLoadingNextTopic = false,
+  nextTopic,
+  initialFactIndex,
+  onActiveFactIndexChange,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const cardStartTimestampRef = useRef<number>(Date.now());
   const activeFactIndexRef = useRef(0);
   const hasSwipedRef = useRef(false);
+  const didInitialResumeRef = useRef(false);
 
-  // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (all cards <= 220 chars)
-  const cards = useMemo(() => modularizeTopicCards(topic.cards), [topic.cards]);
-  const factCards = cards.filter((c) => c.cardType === 'statement');
-  const totalFacts = factCards.length;
+  // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars)
+  const factCards = useMemo(() => modularizeTopicCards(topic.cards), [topic.cards]);
+
+  // Key Takeaway / Summary Card (v2 §2.1): injected as the final card (N+1)
+  // of every topic deck when the backend supplied takeaways.
+  const summaryCard = useMemo<FeedCard | null>(() => {
+    if (!topic.takeaways?.length && !topic.estimatedReadSeconds) return null;
+    const base = factCards[factCards.length - 1];
+    return {
+      ...(base ?? {
+        id: `${topic.id}::summary`,
+        topicId: topic.id,
+        topicSlug: topic.slug,
+        topicDisplayName: topic.displayName,
+        cardType: 'statement' as const,
+        title: topic.displayName,
+        focusTag: 'KEY TAKEAWAYS',
+        extractText: '',
+        sourceUrl: '',
+        citationsCount: 0,
+        historicalRevisions: 0,
+        globalDailyReaders: 0,
+        wikipediaClicks: 0,
+        citationClicks: 0,
+        dwellTimeSeconds: 0,
+        attentionVelocity: 0,
+        articleWordCount: 0,
+        internalLinksDegree: 0,
+      }),
+      id: `${topic.id}::summary`,
+      cardType: 'summary' as const,
+      title: `${topic.displayName} — Key Takeaways`,
+      focusTag: 'KEY TAKEAWAYS',
+      extractText: '',
+      boldEmphasisPhrase: undefined,
+      // The summary card renders its own category gradient — strip media
+      mediaUrl: undefined,
+      mediaType: 'text_dominant' as const,
+      mediaTier: undefined,
+      mediaSource: undefined,
+      videoUrl: undefined,
+      videoThumbnailUrl: undefined,
+      youtubeVideoId: undefined,
+      mediaAttribution: undefined,
+      mediaCaption: undefined,
+    };
+  }, [topic, factCards]);
+
+  // Full deck: hook + facts + summary (N+1)
+  const cards = useMemo(
+    () => (summaryCard ? [...factCards, summaryCard] : factCards),
+    [factCards, summaryCard]
+  );
 
   // Identity of a card's media payload, used to keep fact cards from repeating
   // media already shown by the topic card or an earlier fact card.
@@ -46,12 +105,41 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     activeFactIndexRef.current = activeFactIndex;
   }, [activeFactIndex]);
 
+  // Resume at the saved slide index (v2 §4.2): instant jump, no smooth animation
+  useEffect(() => {
+    if (didInitialResumeRef.current) return;
+    didInitialResumeRef.current = true;
+    if (!initialFactIndex || initialFactIndex <= 0) return;
+    const container = horizontalContainerRef.current;
+    if (!container) return;
+    const bounded = Math.max(0, Math.min(initialFactIndex, cards.length - 1));
+    if (bounded > 0) {
+      container.scrollTo({ left: bounded * container.clientWidth, behavior: 'auto' });
+      setActiveFactIndex(bounded);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Track vertical card impression in the recommendation metrics store
   useEffect(() => {
     if (isActiveTopic && cards[0]) {
       sendMetricEvent(cards[0].id, 'impression');
     }
   }, [isActiveTopic, cards]);
+
+  // Report horizontal progress to the persistent header + state manager (v2 §4.2)
+  useEffect(() => {
+    const current = cards[activeFactIndex];
+    onActiveFactIndexChange?.(topic.id, activeFactIndex, cards.length, current?.sourceUrl);
+  }, [activeFactIndex, cards, topic.id, onActiveFactIndexChange]);
+
+  // Re-report when this row becomes the active topic (header accuracy)
+  useEffect(() => {
+    if (!isActiveTopic) return;
+    const current = cards[activeFactIndexRef.current];
+    onActiveFactIndexChange?.(topic.id, activeFactIndexRef.current, cards.length, current?.sourceUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActiveTopic]);
 
   // Handle Dwell Time when switching horizontal facts
   const recordDwell = useCallback(() => {
@@ -64,14 +152,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   }, [cards]);
 
   // Smooth horizontal scroll to card
-  const scrollToCard = useCallback((index: number) => {
-    if (!horizontalContainerRef.current) return;
-    const bounded = Math.max(0, Math.min(index, cards.length - 1));
-    const targetElement = horizontalContainerRef.current.children[bounded] as HTMLElement;
-    if (targetElement) {
-      targetElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
-    }
-  }, [cards.length]);
+  const scrollToCard = useCallback(
+    (index: number) => {
+      if (!horizontalContainerRef.current) return;
+      const bounded = Math.max(0, Math.min(index, cards.length - 1));
+      const targetElement = horizontalContainerRef.current.children[bounded] as HTMLElement;
+      if (targetElement) {
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+      }
+    },
+    [cards.length]
+  );
 
   // Track active horizontal card via scroll events
   useEffect(() => {
@@ -118,18 +209,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   // Proactively fetch additional facts when topic becomes active if it has fewer than 5 facts
   useEffect(() => {
-    if (isActiveTopic && onLoadMoreFacts && cards.length < 5) {
+    if (isActiveTopic && onLoadMoreFacts && factCards.length < 5) {
       onLoadMoreFacts(topic.id);
     }
-  }, [isActiveTopic, onLoadMoreFacts, topic.id, cards.length]);
+  }, [isActiveTopic, onLoadMoreFacts, topic.id, factCards.length]);
 
   const activeCard = cards[activeFactIndex] ?? cards[0];
-
-  const handleHeaderWiki = () => {
-    if (!activeCard) return;
-    telemetryQueue.recordWikiClick(activeCard.id);
-    window.open(activeCard.sourceUrl, '_blank', 'noopener,noreferrer');
-  };
 
   const handleFooterNextFact = () => {
     if (!hasSwipedRef.current && cards[0]) {
@@ -144,26 +229,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   };
 
   return (
-    <section className="relative w-full h-[100dvh] max-h-[100dvh] snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col justify-between">
-      {/* Fixed Header */}
-      <header className="shrink-0 flex items-center justify-between gap-4 px-4 sm:px-6 pt-3 sm:pt-4 pb-1 z-20 select-none">
-        <div
-          className="min-w-0 flex-1 truncate text-[11px] tracking-[0.25em] font-mono uppercase text-neutral-400"
-          title={topic.displayName}
-        >
-          {topic.displayName}
-        </div>
-        <button
-          onClick={handleHeaderWiki}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[11px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
-          title="Read full article on Wikipedia"
-          aria-label="Read full article on Wikipedia"
-        >
-          <span>Wikipedia</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </button>
-      </header>
-
+    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col justify-between">
       {/* Horizontal Snap Scroll Carousel */}
       <div
         ref={horizontalContainerRef}
@@ -172,6 +238,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       >
         {cards.map((card, idx) => {
           const isNarrativeHook = idx === 0 && card.cardType === 'narrative';
+          const isSummary = card.cardType === 'summary';
 
           const prevCard = idx > 0 ? cards[idx - 1] : null;
           const prevMediaKey = prevCard ? getMediaKey(prevCard) : null;
@@ -188,11 +255,21 @@ export const TopicRow: React.FC<TopicRowProps> = ({
               {isNarrativeHook ? (
                 <NarrativeHookCard
                   card={card}
+                  topic={topic}
                   isActive={isActiveTopic && activeFactIndex === 0}
+                />
+              ) : isSummary ? (
+                <SummaryCard
+                  card={card}
+                  topic={topic}
+                  isActive={isActiveTopic && activeFactIndex === idx}
+                  onScrollNextTopic={onScrollNextTopic}
+                  nextTopic={nextTopic}
                 />
               ) : (
                 <StatementTwistCard
                   card={card}
+                  topic={topic}
                   isActive={isActiveTopic && activeFactIndex === idx}
                   suppressMedia={suppressMedia}
                 />

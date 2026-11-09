@@ -1,17 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
-import { FeedCard } from '../../types';
+import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
+import { ShareButton } from '../ShareButton';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { getFontBracket, ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
+  topic?: TopicDirectoryItem;
   isActive?: boolean;
 }
 
 export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   card,
+  topic,
   isActive = true,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
@@ -41,6 +44,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}
+              category={topic?.category}
               onMediaFailed={() => setMediaFailed(true)}
             />
           </div>
@@ -51,6 +55,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
               <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
               <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
+              {topic && (
+                <div className="ml-auto">
+                  <ShareButton card={card} topic={topic} />
+                </div>
+              )}
             </div>
 
             <p
@@ -83,6 +92,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <div className="flex items-center gap-2 mb-3 text-[11px] font-mono uppercase tracking-widest text-neutral-400 shrink-0 relative z-10">
             <Sparkles className="w-4 h-4 text-amber-500/80" />
             <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
+            {topic && (
+              <div className="ml-auto">
+                <ShareButton card={card} topic={topic} />
+              </div>
+            )}
           </div>
 
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-serif font-bold tracking-tight text-neutral-950 leading-[1.2] mb-4 relative z-10">

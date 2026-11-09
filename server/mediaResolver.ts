@@ -20,6 +20,20 @@ export interface ResolvedMedia {
 const PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?/i;
 export const YOUTUBE_MAX_DURATION_SEC = 600; // 10 minutes max per user specification
 
+// Resolution & quality threshold (docs/smartscroll-v2.md §3.1): reject image
+// and video assets whose original dimensions fall below 800x600. Tunable via
+// env; assets with unknown dimensions pass through (the client error shield
+// is the final legibility backstop).
+const MIN_MEDIA_WIDTH = Number(process.env.MIN_MEDIA_WIDTH || 800);
+const MIN_MEDIA_HEIGHT = Number(process.env.MIN_MEDIA_HEIGHT || 600);
+
+export function meetsQualityThreshold(info: any): boolean {
+  const w = Number(info?.width) || 0;
+  const h = Number(info?.height) || 0;
+  if (!w || !h) return true;
+  return w >= MIN_MEDIA_WIDTH && h >= MIN_MEDIA_HEIGHT;
+}
+
 export function parseIso8601Duration(iso: string): number {
   if (!iso) return Infinity;
   const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
@@ -247,7 +261,7 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
       .replace(/\s*\([^)]*\)/g, '')
       .trim();
 
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}+filetype:video&gsrnamespace=6&prop=imageinfo&iiprop=url|mime|extmetadata&iiurlwidth=960&format=json&origin=*`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}+filetype:video&gsrnamespace=6&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=960&format=json&origin=*`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4000);
@@ -283,6 +297,8 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
       const isVideoExt = /\.(webm|mp4|ogv|ogg)$/i.test(cleanFileUrl);
 
       if (isVideoMime || isVideoExt) {
+        // Quality threshold (docs/smartscroll-v2.md §3.1): reject sub-800x600 footage
+        if (!meetsQualityThreshold(info)) continue;
         const attribution = lic.permissive === true
           ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)
           : 'Wikimedia Commons (CC BY-SA)';
@@ -314,7 +330,7 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
 export async function searchWikimediaImage(title: string): Promise<{ url: string; attribution: string } | null> {
   try {
     const cleanTitle = title.replace(/Category:|List of/gi, '').trim();
-    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}&gsrnamespace=6&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=960&gsrlimit=3&format=json&origin=*`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleanTitle)}&gsrnamespace=6&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=960&gsrlimit=3&format=json&origin=*`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
@@ -334,6 +350,8 @@ export async function searchWikimediaImage(title: string): Promise<{ url: string
       if (!info) continue;
       const lic = commonsLicense(page);
       if (lic.permissive === false) continue;
+      // Quality threshold (docs/smartscroll-v2.md §3.1): reject sub-800x600 imagery
+      if (!meetsQualityThreshold(info)) continue;
 
       const attr = lic.permissive === true
         ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)

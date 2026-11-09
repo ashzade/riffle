@@ -1,18 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
-import { FeedCard } from '../../types';
+import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
+import { ShareButton } from '../ShareButton';
 import { stripCitations } from '../../utils/textCleaner';
 import { getFontBracket, ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 
 interface StatementTwistCardProps {
   card: FeedCard;
+  topic?: TopicDirectoryItem;
   isActive?: boolean;
   suppressMedia?: boolean;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   card,
+  topic,
   isActive = true,
   suppressMedia = false,
 }) => {
@@ -42,6 +45,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}
+              category={topic?.category}
               onMediaFailed={() => setMediaFailed(true)}
             />
           </div>
@@ -51,7 +55,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             {/* Requirement 3: Metadata tag strictly inside main text card header */}
             <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
               <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
-              <span>{card.focusTag || 'ARCHIVAL DETAIL'}</span>
+              <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'ARCHIVAL DETAIL'}</span>
+              {topic && (
+                <div className="ml-auto">
+                  <ShareButton card={card} topic={topic} />
+                </div>
+              )}
             </div>
 
             <p
@@ -83,7 +92,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           {/* Requirement 3: Single Source of Truth for Metadata strictly in text card header */}
           <div className="flex items-center gap-2 mb-4 text-[11px] font-mono uppercase tracking-widest text-neutral-400 shrink-0 relative z-10">
             <Sparkles className="w-4 h-4 text-amber-500/80" />
-            <span>{card.focusTag || 'SCIENTIFIC PHENOMENON'}</span>
+            <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'SCIENTIFIC PHENOMENON'}</span>
+            {topic && (
+              <div className="ml-auto">
+                <ShareButton card={card} topic={topic} />
+              </div>
+            )}
           </div>
 
           {/* Expanded styled typography with larger font sizing */}

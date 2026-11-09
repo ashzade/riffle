@@ -13,6 +13,7 @@ export interface SmartScrollFact {
   title: string;
   text: string;
   focusTag?: string;
+  arcStage?: 'background' | 'event' | 'outcome';
   // Per-fact mixed media (docs/mixed-media.md §3.1) — mirrors server/types.ts
   mediaUrl?: string;
   mediaType?: 'video' | 'image' | 'text_dominant';
@@ -48,6 +49,8 @@ export interface SmartScrollCard {
   hookSection: SmartScrollHookSection;
   metadata: SmartScrollCardMetadata;
   facts: SmartScrollFact[];
+  takeaways?: string[];
+  estimatedReadSeconds?: number;
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;
@@ -90,7 +93,11 @@ function overlapsOverview(factText: string, overviewText: string): boolean {
  */
 export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem {
   const slug = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const narrativeCategory = card.metadata.parentCategory || card.metadata.narrativeGroup?.replace('_', ' ') || 'Historical Archive';
+  // Strip the raw Wikipedia "Category:" prefix so the header pill reads cleanly
+  const narrativeCategory =
+    card.metadata.parentCategory?.replace(/^Category:\s*/i, '') ||
+    card.metadata.narrativeGroup?.replace(/_/g, ' ') ||
+    'Historical Archive';
 
   // Sanitize headline hook to prevent naked generic section words ("Career", "Characteristics", etc.)
   const headlineHook = sanitizeHeadlineHook(card.hookSection.title, card.title);
@@ -146,6 +153,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
         cardType: 'statement' as const,
         title: fact.title || `${card.title} — Detail ${idx + 1}`,
         focusTag: fact.focusTag || 'PRIMARY RECORD',
+        arcStage: fact.arcStage,
         extractText: cleanFactText,
         boldEmphasisPhrase: cleanFactText.slice(0, 80),
         sourceUrl: card.sourceUrl,
@@ -200,6 +208,8 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
     featuredQuote: verbatimExcerpt(card.hookSection.rawText, 120),
+    takeaways: card.takeaways,
+    estimatedReadSeconds: card.estimatedReadSeconds,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,

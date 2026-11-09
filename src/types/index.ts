@@ -1,4 +1,6 @@
-export type CardType = 'narrative' | 'statement';
+export type CardType = 'narrative' | 'statement' | 'summary';
+
+export type ArcStage = 'background' | 'event' | 'outcome';
 
 export interface FeedCard {
   id: string;
@@ -9,6 +11,7 @@ export interface FeedCard {
   title: string;
   headlineHook?: string;
   focusTag: string;
+  arcStage?: ArcStage;
   extractText: string;
   boldEmphasisPhrase?: string;
   mediaUrl?: string;
@@ -45,6 +48,9 @@ export interface TopicDirectoryItem {
   isBiography: boolean;
   rollingAttentionVelocity: number;
   featuredQuote: string;
+  // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
+  takeaways?: string[];
+  estimatedReadSeconds?: number;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;

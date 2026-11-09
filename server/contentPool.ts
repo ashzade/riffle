@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { SmartScrollCard, SmartScrollFact } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
+import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyMediaCadence } from '../src/utils/mediaCadence.js';
 
@@ -23,6 +24,7 @@ export interface GalleryImage {
   url: string;
   attribution: string;
   caption: string;
+  filename?: string; // bare filename (no extension) — used for keyword relevance scoring
 }
 
 // MediaWiki interface artifacts that must never be displayed as fact media.
@@ -60,7 +62,7 @@ export async function fetchPageGallery(
 
     const infoUrl =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles.join('|'))}` +
-      `&prop=imageinfo&iiurlwidth=960&iiprop=url|mime|extmetadata&format=json&formatversion=2`;
+      `&prop=imageinfo&iiurlwidth=960&iiprop=url|mime|size|extmetadata&format=json&formatversion=2`;
     const infoRes = await fetch(infoUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!infoRes.ok) return [];
     const infoData = await infoRes.json();
@@ -80,6 +82,13 @@ export async function fetchPageGallery(
       const url: string | undefined = ii.thumburl || ii.url;
       if (!url || url === excludeUrl) continue;
 
+      // Quality threshold (docs/smartscroll-v2.md §3.1): reject assets whose
+      // original dimensions fall below 800x600 (unknown dims pass through —
+      // the client error shield is the final legibility backstop).
+      const w = Number(ii.width) || 0;
+      const h = Number(ii.height) || 0;
+      if (w && h && (w < 800 || h < 600)) continue;
+
       const artist = stripTags(ii.extmetadata?.Artist?.value || '');
       const desc = stripTags(ii.extmetadata?.ImageDescription?.value || '');
 
@@ -89,6 +98,7 @@ export async function fetchPageGallery(
           ? `${artist} · ${license || 'Public Domain'} · via Wikimedia Commons`
           : `Wikimedia Commons / ${license || 'Public Domain'}`,
         caption: (desc.slice(0, 140) || p.title.replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '')) || undefined,
+        filename: p.title.replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, ''),
       });
 
       if (results.length >= limit) break;
@@ -100,16 +110,65 @@ export async function fetchPageGallery(
 }
 
 /**
- * Pairs each fact with a distinct gallery image (docs/mixed-media.md §3.1).
- * Facts beyond the available gallery become text-dominant pacing cards, and
- * the ~75/25 media cadence is applied positionally across the list.
+ * Pairs each fact with a distinct gallery image (docs/mixed-media.md §3.1),
+ * now with sentence-level keyword relevance mapping (docs/smartscroll-v2.md
+ * §3.1): each fact is scored against every unused gallery image by token
+ * overlap between the fact text and the image's filename + caption. A match
+ * needs >= 2 overlapping tokens; otherwise the previous positional pairing
+ * applies so nothing regresses. The ~75/25 media cadence is applied
+ * positionally across the list.
  */
+function tokenizeForMatching(text: string): Set<string> {
+  return new Set(
+    (text || '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2)
+  );
+}
+
 export function assignFactMedia(facts: SmartScrollFact[], gallery: GalleryImage[]): SmartScrollFact[] {
+  const used = new Set<number>();
   const assigned = facts.map((fact, i) => {
-    const img = i < gallery.length ? gallery[i] : undefined;
+    // 1. Keyword-relevant image: score unused gallery images against the fact text
+    const factTokens = tokenizeForMatching(fact.text);
+    let bestIdx = -1;
+    let bestScore = 0;
+    gallery.forEach((img, gi) => {
+      if (used.has(gi)) return;
+      const imgTokens = tokenizeForMatching(`${img.filename || ''} ${img.caption || ''}`);
+      const overlap = [...factTokens].filter((t) => imgTokens.has(t)).length;
+      if (overlap > bestScore) {
+        bestScore = overlap;
+        bestIdx = gi;
+      }
+    });
+
+    let img: GalleryImage | undefined;
+    if (bestIdx >= 0 && bestScore >= 2) {
+      img = gallery[bestIdx];
+    } else {
+      // 2. Fallback: positional pairing (original behavior)
+      for (let gi = i; gi < gallery.length; gi++) {
+        if (!used.has(gi)) {
+          img = gallery[gi];
+          break;
+        }
+      }
+      if (!img) {
+        for (let gi = 0; gi < gallery.length; gi++) {
+          if (!used.has(gi)) {
+            img = gallery[gi];
+            break;
+          }
+        }
+      }
+    }
+
     if (!img) {
       return { ...fact, mediaType: 'text_dominant' as const };
     }
+    used.add(gallery.indexOf(img));
     return {
       ...fact,
       mediaUrl: img.url,
@@ -647,7 +706,10 @@ export async function fetchWikipediaCard(
     // distinct archival image from the article's gallery. Image-only by design —
     // the full video/YouTube/NASA cascade stays reserved for the hook card.
     const gallery = await fetchPageGallery(pageTitle, imageUrl);
-    const factsWithMedia = assignFactMedia(facts, gallery);
+    // Chronology engine (docs/smartscroll-v2.md §1.1): deterministic
+    // Background -> Key Event -> Outcome arc ordering before media binding.
+    const orderedFacts = orderFactsChronologically(facts);
+    const factsWithMedia = assignFactMedia(orderedFacts, gallery);
 
     const cardId = generateCardId(pageTitle, chosenSectionIndex);
 
@@ -684,6 +746,9 @@ export async function fetchWikipediaCard(
         parentCategory,
       },
       facts: factsWithMedia,
+      // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
+      takeaways: buildTakeaways(hookSnippet, factsWithMedia),
+      estimatedReadSeconds: estimateReadSeconds(hookSnippet, factsWithMedia),
       leadAttribution: resolvedMedia.attribution || getAttributionForTopic(pageTitle, narrativeGroup),
       focusTag: narrativeGroup.replace('_', ' '),
       citationsCount: Math.floor(Math.random() * 45) + 15,

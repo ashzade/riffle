@@ -8,6 +8,8 @@ export interface SmartScrollFact {
   title: string;
   text: string;
   focusTag?: string;
+  // Chronology engine (docs/smartscroll-v2.md §1.1): narrative arc stage
+  arcStage?: ArcStage;
   // Per-fact mixed media (docs/mixed-media.md §3.1): each fact carries its own
   // distinct archival image/video so fact cards are never text-only by default.
   mediaUrl?: string;
@@ -31,6 +33,7 @@ export interface SmartScrollCardMetadata {
 
 export type SmartScrollMediaType = 'video' | 'image' | 'text_dominant';
 export type SmartScrollMediaTier = 1 | 2 | 3 | 4;
+export type ArcStage = 'background' | 'event' | 'outcome';
 
 export interface SmartScrollCard {
   id: string;            // SHA-256 hash of (Wikipedia Page Title + Section Index)
@@ -47,6 +50,9 @@ export interface SmartScrollCard {
   hookSection: SmartScrollHookSection;
   metadata: SmartScrollCardMetadata;
   facts: SmartScrollFact[]; // Structured fact extractions for horizontal swipe
+  // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
+  takeaways?: string[]; // 3 extracted key takeaways (deterministic, no LLM)
+  estimatedReadSeconds?: number;
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;
