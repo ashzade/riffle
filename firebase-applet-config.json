@@ -3,6 +3,7 @@
   "appId": "1:56436734463:web:f0df6c7e9fe89ef8aecfca",
   "apiKey": "AIzaSyD3HPPOiicb1obmQ9JsCtUCiadjQuzOEBg",
   "authDomain": "smartscroll-513413.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-smartscroll-34771a45-44bf-4c74-8ed0-0a9d368d887a",
   "storageBucket": "smartscroll-513413.firebasestorage.app",
   "messagingSenderId": "56436734463",
   "measurementId": "",
