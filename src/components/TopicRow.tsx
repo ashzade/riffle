@@ -42,8 +42,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const hasSwipedRef = useRef(false);
   const didInitialResumeRef = useRef(false);
 
-  // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars)
-  const factCards = useMemo(() => modularizeTopicCards(topic.cards), [topic.cards]);
+  // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
+  // Deck is capped at 20 cards (hook + facts + summary) — overflow facts are
+  // dropped from the tail so the deck stays scannable.
+  const factCards = useMemo(() => modularizeTopicCards(topic.cards).slice(0, 19), [topic.cards]);
 
   // Key Takeaway / Summary Card (v2 §2.1): injected as the final card (N+1)
   // of every topic deck when the backend supplied takeaways.

@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { ShareButton } from '../ShareButton';
+import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations } from '../../utils/textCleaner';
 import { getFontBracket, ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 
@@ -82,7 +83,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   // Hide/Unmount the top media container completely!
   // Expand primary text card to take center stage with styled typography and subtle background mesh gradient.
   return (
-    <article className="relative w-full h-full bg-transparent flex flex-col justify-center px-4 sm:px-6 py-4 select-none overflow-hidden">
+    <article className={`relative w-full h-full ${getCategoryGradient(topic?.category)} flex flex-col justify-center px-4 sm:px-6 py-4 select-none overflow-hidden`}>
       <div className="w-full my-auto z-10">
         <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-8 sm:px-10 sm:py-12 flex flex-col justify-center min-h-[300px] sm:min-h-[360px] max-h-[68vh] overflow-y-auto no-scrollbar relative">
           {/* Subtle ambient mesh gradients */}

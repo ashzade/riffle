@@ -789,15 +789,15 @@
     "addedAt": "2026-01-01T00:00:00.000Z"
   },
   {
-    "id": "f7b9d198a4bbd8eff553454350b4e23859097ba59122781207f2d960476da799",
+    "id": "eef25b6197df887843006571dcea795cbfb4507d5bb0c71c591a24c21694ef5d",
     "title": "Fringe science",
     "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/187931main_Fringe081807_512FD.mov.ogv/500px--187931main_Fringe081807_512FD.mov.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "mediaType": "video",
     "mediaTier": 1,
     "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1a/187931main_Fringe081807_512FD.mov.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/187931main_Fringe081807_512FD.mov.ogv/500px--187931main_Fringe081807_512FD.mov.ogv.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Fringe science",
       "rawText": "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted. The chance of ideas rejected by editors and published outside the mainstream being correct is remote."
@@ -810,74 +810,90 @@
     },
     "facts": [
       {
-        "id": "e328cd54dd52b5bc7a60b62d235452bee9f131b754eda4499159984c7a932de8",
+        "id": "8c24ad4af8b356ffde5cda1f7af2f62eab52978bebf02db548d6bf404c1c675b",
         "title": "Fringe science — Insight 1",
         "text": "When the general public does not distinguish between science and imitators, it risks exploitation, and in some cases, a \"yearning to believe or a generalized suspicion of experts is a very potent incentive to accepting some pseudoscientific claims\".",
         "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
         "mediaType": "text_dominant"
       },
       {
-        "id": "9273702b316768603af5962b19953145aef21ddc44d1649af973a0dc94e61bb2",
+        "id": "f7e5b9948ddf78a55a2a5c0dfbd3069fb6b24a57f732fa3c39f54814e06e3fa5",
         "title": "Fringe science — Insight 2",
         "text": "The boundary between fringe science and pseudoscience is disputed.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaType": "text_dominant"
       },
       {
-        "id": "fb5578460e5539ba39202bda8ed26a252702bcbd38f51d7b94f5c4cec9dc5a9f",
+        "id": "1f6319afaaa8241658cb2f919747de52f87b0bae560142b752365d97c5892fde",
         "title": "Fringe science — Insight 3",
         "text": "Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaType": "text_dominant"
       },
       {
-        "id": "449fe6b6303148092f2e76b51e6e0f2a529f90fd2109687a5e38fd965d1056d8",
+        "id": "1e9fd072f4b7855ce97621b2a6c5e0a11562dd5b4d4dd0fcf93eaaf6fce3e370",
         "title": "Fringe science — Insight 4",
         "text": "Pseudoscience, however, is something that is not scientific but is incorrectly characterised as science.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaType": "text_dominant"
       },
       {
-        "id": "f3a9800b51ee72890381170f4f7d9183023c5db36ab7ac263cc11bf1012d30a1",
+        "id": "79561355ed5fea5b66628391a12d61d80582e5d0ac796d8089de4e24d9f917be",
         "title": "Fringe science — Insight 5",
         "text": "The term may be considered pejorative.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "5ab7323bfaaeb945d65a84f4d1f43f099c8beca2f153a3df398693327c5de35a",
+        "id": "4642320afa2365fe8645fe665248d30d8577b0d5a536c4b953120c97d795ed03",
         "title": "Fringe science — Insight 6",
-        "text": "wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate tectonics was accepted.",
+        "text": "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate tectonics was accepted.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "b62995f10e63cf07089dd5810ee2deb427f560b10a033a09683e7f8184a8532d",
+        "id": "1487f3bd78d64431c9b5aa4779b47c45f0b4a290bc27661e97883cbf3c0b2fd0",
         "title": "Fringe science — Insight 7",
         "text": "The confusion between science and pseudoscience, between honest scientific error and genuine scientific discovery, is not new, and it is a permanent feature of the scientific landscape....",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       },
       {
-        "id": "1ce368f4129d17bb0b424329f3ff708296d3e1fc8857e70e442a8e95375b831e",
+        "id": "37583f787fb1ad5635ae1963316c84a0e0d341706e8dab95a1485c02790bb000",
         "title": "Fringe science — Insight 8",
         "text": "Acceptance of new science can come slowly.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       },
       {
-        "id": "d64dd5c844cce62ccb22625acc532dc19699ea4409ead9081ef6f43d30ee4205",
+        "id": "ec697a1e5aa754245836ce086e12faea9f838bbc61dde19ee020a80f1b1e6a59",
         "title": "Fringe science — Insight 9",
         "text": "\"Unorthodox science as a popular activity\".",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "STEREO/NASA, Public domain, via Wikimedia Commons",
+    "takeaways": [
+      "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted.",
+      "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate.",
+      "\"Unorthodox science as a popular activity\"."
+    ],
+    "estimatedReadSeconds": 63,
+    "leadAttribution": "This video is a work by Wikipedia and Wikimedia Commons user C.Suthorn. When reusing, credit me as described in the Licensing information below.  I would appreciate being notified (wikimail, talk page, email, Social Media) if you use my work outside Wikimedia.\nDo not copy this image illegally by ignoring the terms of the license below, as it is not in the public domain. If you would like special permission to use, license, or purchase the image please contact me to negotiate terms.\nIf you want to extract a still image from this video, you can do so, but I would prefer, if you ask me for a still, as I have the mp4-file of the original recording to extract the still from, while the video online is a transcoding to webm format with generational quality loss.\nMore of my work can be found in my personal gallery or at my Peertube channel.\n\n\n\n\nA prepared attribution especially for use in Social Media and Print (newspapers, flyers, books, murals, mousepads, mugs, posters, t-shirts) can be copied here, CC BY-SA 4.0, via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 42,
-    "globalDailyReaders": 47010,
-    "addedAt": "2026-11-06T12:37:36.673Z"
+    "citationsCount": 26,
+    "globalDailyReaders": 68797,
+    "addedAt": "2026-11-09T17:28:11.570Z",
+    "harvestedAt": "2026-11-09T17:28:11.570Z"
   },
   {
     "id": "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
@@ -2286,7 +2302,7 @@
     "addedAt": "2026-11-04T20:18:32.966Z"
   },
   {
-    "id": "85d2db0f85b34768617e53c21a43fd23cf9ec72e3488035bba7aeadd66cc9a54",
+    "id": "e3b835a7431a3c747066ae19fe091f5142a54fafeb0fa72254386e445f96e291",
     "title": "Desert kite",
     "sourceUrl": "https://en.wikipedia.org/wiki/Desert_kite",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
@@ -2307,34 +2323,11 @@
     },
     "facts": [
       {
-        "id": "07b3d5e2ff25083005040b040d3c563fd4e0458655bc9ff239b989a9893fc29b",
+        "id": "22116ecc3b1ab20d3e81b38bb31263088c4146a11e4dca97a81e759a35697f0b",
         "title": "Desert kite — Insight 1",
         "text": "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high, but variations exist.",
         "focusTag": "GENESIS & BACKGROUND",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Satellite_view_of_desert_kite%2C_with_contouring.jpg/960px-Satellite_view_of_desert_kite%2C_with_contouring.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Satellite view of desert kite, with contouring"
-      },
-      {
-        "id": "9f1c97bade903de745fb109867ed2f82c2a9740e9c527b39ae9f48621e59c666",
-        "title": "Desert kite — Insight 2",
-        "text": "s are stone structures with a convergent shape, composed of linear piles of stones.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/42/Head_of_Samar_west_Desert_Kite.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Guy Baroz · CC BY-SA 3.0 · via Wikimedia Commons",
-        "mediaCaption": "Desert Kite Archaeology Sites in the Negev South of Israel Dated8,300-4,500BC עפיפוני המדבר הינם מתקנים ששימשו לצייד המוני של עדרי חיות בר. "
-      },
-      {
-        "id": "5ed363de6ee44e4bc25a20dd2465586cbc3c88cac35e27b01aba35f3a07f5a2d",
-        "title": "Desert kite — Insight 3",
-        "text": "The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion.",
-        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg/960px-Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
@@ -2343,70 +2336,105 @@
         "mediaCaption": "Engraved stone with desert-kite engracing in Jibal al-Khashabiyeh, Jordan. Dated 6930 ± 80 cal. BCE"
       },
       {
-        "id": "7b96f1f29f59e3ce60a9e9ad40881d279aac0adf24db843ee6fe6a2bb77bec65",
-        "title": "Desert kite — Insight 4",
-        "text": "There often are gaps in the lines, which were presumably either purposeful (left by the builders) or the consequence of lines being formed by alignments of cairns rather than a continuous row.",
+        "id": "19514489d20bea93128ccb1abed0d9e916b145a3cfe38691fd0eff8d6afc5796",
+        "title": "Desert kite — Insight 2",
+        "text": "Desert kites are stone structures with a convergent shape, composed of linear piles of stones.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Satellite_view_of_desert_kite%2C_with_contouring.jpg/960px-Satellite_view_of_desert_kite%2C_with_contouring.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Satellite view of desert kite, with contouring"
+      },
+      {
+        "id": "d308a82bf36aa229154c8cb465a93e8ff8518e82876d7a5751ec69dbe2f9c987",
+        "title": "Desert kite — Insight 3",
+        "text": "The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Distribution_and_characterization_of_desert_kites.jpg/960px-Distribution_and_characterization_of_desert_kites.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
         "mediaCaption": "Distribution and characterization of desert kites"
       },
       {
-        "id": "51fa8112f4bbd559335869deb9f24829f9f3944dea2a6c5431c3922d7cfd65de",
-        "title": "Desert kite — Insight 5",
-        "text": "There are a number of different shapes that are referred to as \"desert kites\", but common features of all such structures are the lines forming two walls (\"antennae\") that converge into an enclosure (\"head\") with attached cells.",
+        "id": "1c5d6b1dfa386479882e30c30f4244a49aa2c9415818dc517ab86b017458e4cd",
+        "title": "Desert kite — Insight 4",
+        "text": "There often are gaps in the lines, which were presumably either purposeful (left by the builders) or the consequence of lines being formed by alignments of cairns rather than a continuous row.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Desert_kite2.jpg/960px-Desert_kite2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "galpaz · CC BY-SA 4.0 · via Wikimedia Commons",
         "mediaCaption": "desert kite"
       },
       {
-        "id": "855a8e7aad92a53ff8b018bac70bf28ab10dec87a9baf8b4e0f12c3caf4c9f1e",
-        "title": "Desert kite — Insight 6",
-        "text": "Different regions have different prevalent kite types.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "845709fe24afc513b3cf307c4eceea2da342756da7b1a3e788275510e8266345",
-        "title": "Desert kite — Insight 7",
-        "text": "Sometimes the existence of these cells is considered essential for a desert kite to be considered as such.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "88008ac71716dfb47a83baf8102286a7e94fdf6bd316a89ba5debcf5607d0fbc",
+        "id": "fcc6e26d2e10427267f7ebdf0115de87794f2a8aaafdf9d5d68efa994bef2518",
         "title": "Desert kite — Insight 8",
         "text": "Research published in 2022 has shown that pits several metres deep often lie at the margins of enclosures, which have been interpreted as traps and killing pits.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "5d121e04cb4147d3c178209a7949f6059ebbfcaddcc40022194fa98b6e7bca75",
-        "title": "Desert kite — Insight 9",
-        "text": "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+        "id": "403c655d9db659ee50b656f88e8a1712d4a9c82414c053c3b6e42198ec92ee4c",
+        "title": "Desert kite — Insight 5",
+        "text": "There are a number of different shapes that are referred to as \"desert kites\", but common features of all such structures are the lines forming two walls (\"antennae\") that converge into an enclosure (\"head\") with attached cells.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "b4f132c26b8dced6fecf48b0061c89aff7dc7624aa25ec574a3da523b4ff49b2",
+        "id": "f5e922e2f6a4d5c93a28553c2cc319685645d168f52fd8997ce21f1b9ceae6d6",
+        "title": "Desert kite — Insight 6",
+        "text": "Different regions have different prevalent kite types.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "cff47cbeea895d65f1b45c995f5740cadf541254e6f4f84c0aa42299fa116814",
+        "title": "Desert kite — Insight 7",
+        "text": "Sometimes the existence of these cells is considered essential for a desert kite to be considered as such.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "12ae9af40af1766236fc552d17f96098525077d15c6be939a5ec911c26445a45",
         "title": "Desert kite — Insight 10",
         "text": "They are typically found in areas with elevated but flat topography or topographically complex terrain, but are rare or absent from sloping terrain, mountainous regions, or within endorheic basins, although they occur at the margins of mountains.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "257ee6a907c607a061c34c523bddc61bbfdabb2ba15f0d2e0d0a0fd898199d14",
+        "title": "Desert kite — Insight 9",
+        "text": "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       }
     ],
+    "takeaways": [
+      "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s.",
+      "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+      "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high,."
+    ],
+    "estimatedReadSeconds": 90,
     "leadAttribution": "BLM Oregon &amp; Washington, Public domain, via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 33,
-    "globalDailyReaders": 51725,
-    "addedAt": "2026-11-06T12:37:54.076Z"
+    "citationsCount": 56,
+    "globalDailyReaders": 40177,
+    "addedAt": "2026-11-09T17:28:10.181Z",
+    "harvestedAt": "2026-11-09T17:28:10.182Z"
   },
   {
     "id": "a4e3e2ca6a79e9f71f497607b0d29faa2080beb0b30a28b4f55cacc0067fe74c",
@@ -3020,18 +3048,7 @@
         "title": "Impersonator — Insight 1",
         "text": "Such historical interpretation may be a scripted dramatic performance like Mark Twain Tonight!",
         "focusTag": "GENESIS & BACKGROUND",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Scale_of_justice_2.svg/960px-Scale_of_justice_2.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "DTR · Public domain · via Wikimedia Commons",
-        "mediaCaption": "A conversion of Image:Scale of justice.png to an SVG. The previous version was an automatic trace, whereas this version is a manual trace an"
-      },
-      {
-        "id": "2c73704d06847dbd24bff628bb2c36613d5709f69ed2f8373499fc660f2c2edc",
-        "title": "Impersonator — Insight 2",
-        "text": "or an unscripted interaction while staying in character.",
-        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Patrick_Knight_as_Boy_George.jpg/960px-Patrick_Knight_as_Boy_George.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
@@ -3041,9 +3058,10 @@
       },
       {
         "id": "f490403b0e41d23dc4ef742b96b90a601a3aab18cd94b395f2ffeec0980556d2",
-        "title": "Impersonator — Insight 3",
+        "title": "Impersonator — Insight 2",
         "text": "Celebrity impersonators look similar to celebrities and dress in such a way as to imitate them.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg/960px-Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
@@ -3053,21 +3071,10 @@
       },
       {
         "id": "57edd356ed8d1e57abfddb97f95f3df971d5bd59c1eb49ee4d86cc802c125f71",
-        "title": "Impersonator — Insight 4",
+        "title": "Impersonator — Insight 3",
         "text": "Impersonators are known as sound-alikes, look-alikes, impressionists, imitators and tribute artists.",
         "focusTag": "ARCHIVAL DETAIL",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/24/Joe_Wiegand_TR_WhiteHouse_2008.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "text_dominant",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "White House photo by Chris Greenberg · Public domain · via Wikimedia Commons",
-        "mediaCaption": "Theodore Roosevelt impersonator Joe Wiegand performs Monday evening, Oct. 27, 2008 in the East Room of the White House, during a celebration"
-      },
-      {
-        "id": "37914427c20a98031af4455d74458fe2c2eb9eb1aae2be42305819335a4efdd2",
-        "title": "Impersonator — Insight 5",
-        "text": "Some interest in celebrity impersonators, may arise from the consumer desire to see a celebrity who has died.",
-        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/George-Michael-Impersonator.jpg/960px-George-Michael-Impersonator.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
@@ -3076,22 +3083,24 @@
         "mediaCaption": "A celebrity impersonator of George Michael, singing at a nightclub."
       },
       {
-        "id": "3e9b200ecb7912ce7b358af11d3c2465291e4286741c87e5098d5fb9f1de2d70",
-        "title": "Impersonator — Insight 6",
-        "text": "The dead celebrity market was estimated to generate $2.25 billion globally, with celebrity impersonators used in live entertainment shows and advertising.",
+        "id": "37914427c20a98031af4455d74458fe2c2eb9eb1aae2be42305819335a4efdd2",
+        "title": "Impersonator — Insight 4",
+        "text": "Some interest in celebrity impersonators, may arise from the consumer desire to see a celebrity who has died.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Elvis_tribute_artist_Dean_Howe.jpg/960px-Elvis_tribute_artist_Dean_Howe.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "UltimateElvisTribute · CC BY-SA 3.0 · via Wikimedia Commons",
         "mediaCaption": "European Elvis championship finalist 2013 Dean Howe"
       },
       {
-        "id": "01a69f8cabf47cccfe876612f17583568d7a3fa88396dcf9782225ea8a72660a",
-        "title": "Impersonator — Insight 7",
-        "text": "One of the most prominent examples of this phenomenon is the case of Elvis Presley.",
+        "id": "3e9b200ecb7912ce7b358af11d3c2465291e4286741c87e5098d5fb9f1de2d70",
+        "title": "Impersonator — Insight 5",
+        "text": "The dead celebrity market was estimated to generate $2.25 billion globally, with celebrity impersonators used in live entertainment shows and advertising.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Deepfake.jpg/960px-Deepfake.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
@@ -3100,37 +3109,58 @@
         "mediaCaption": "The Hague, 16-02-2023 REAIM Photo Ministry of Foreign Affairs / Martijn Beekman"
       },
       {
+        "id": "01a69f8cabf47cccfe876612f17583568d7a3fa88396dcf9782225ea8a72660a",
+        "title": "Impersonator — Insight 6",
+        "text": "One of the most prominent examples of this phenomenon is the case of Elvis Presley.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
         "id": "bbdee8a306bfb2f255def07ffce53a8f46f34866e64e692a013d64807acedd05",
-        "title": "Impersonator — Insight 8",
+        "title": "Impersonator — Insight 7",
         "text": "Edward Moss has appeared in movies and sitcoms, impersonating Michael Jackson.",
         "focusTag": "ARCHIVAL DETAIL",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Balance%2C_by_David.svg/960px-Balance%2C_by_David.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "text_dominant",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "David · CC BY 3.0 · via Wikimedia Commons",
-        "mediaCaption": "Icon of a scale"
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "c182f5ff85939deeca6e4f1c66f52b6d05bc7a1afc0ec07fc4782f8553f23e0f",
+        "title": "Impersonator — Insight 10",
+        "text": "A 2010 research study explored how celebrity impersonation performance acts are understood by audiences, within an interactional frame, where the performer and audience collaborate by recognising the 'game' of pretending to be a celebrity.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
       },
       {
         "id": "1799418fd9f56269097d2c75af61695aa5f40cc68d6333c2144a171043f89dc6",
-        "title": "Impersonator — Insight 9",
+        "title": "Impersonator — Insight 8",
         "text": "There are other motivations for celebrity impersonation, Tom Jones has attracted his share of impersonators from different places around the world.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       },
       {
         "id": "97762916d7e3bce5c8819b4515c16894e94371201ba49ddf0b661b2d12c6b72f",
-        "title": "Impersonator — Insight 10",
+        "title": "Impersonator — Insight 9",
         "text": "From the United States, to South East Asia, to the UK, there are performers who either sound like him or imitate his act.",
         "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       }
     ],
+    "takeaways": [
+      "An impersonator is someone who imitates or copies the behavior or actions of another.",
+      "From the United States, to South East Asia, to the UK, there are performers who either sound like him or imitate his act.",
+      "Such historical interpretation may be a scripted dramatic performance like Mark Twain Tonight!"
+    ],
+    "estimatedReadSeconds": 75,
     "leadAttribution": "VOA News, Public domain, via Wikimedia Commons",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
-    "citationsCount": 20,
-    "globalDailyReaders": 29336,
-    "addedAt": "2026-11-06T12:38:02.235Z"
+    "citationsCount": 52,
+    "globalDailyReaders": 49215,
+    "addedAt": "2026-11-09T17:28:12.703Z",
+    "harvestedAt": "2026-11-09T17:28:12.703Z"
   },
   {
     "id": "68ff6ab0efdb16f93f1cd957252921a3eacc3fea412531c573e7a3786fc4f72a",
@@ -3245,7 +3275,7 @@
     "addedAt": "2026-11-06T12:38:03.796Z"
   },
   {
-    "id": "65f69bd0142fea20ec1589a9013e139c88c0baf5e4f781bede14ebedb17d2c7e",
+    "id": "cbc7283ac5d9e8cfc465a46fa9d0745c4420f81fed3fb02c964a868fa5a88dae",
     "title": "Frank Abagnale",
     "sourceUrl": "https://en.wikipedia.org/wiki/Frank_Abagnale",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/330px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
@@ -3254,7 +3284,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Frank Abagnale: Cultural legacy",
-      "rawText": "is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
+      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3264,10 +3294,11 @@
     },
     "facts": [
       {
-        "id": "f6c11bec137ac6f77643bdca9a6a61961580a26a9904cc7d2d913159a466828e",
+        "id": "8073ca0d1365b7d22c37171eb82da846aa3cde6b1c24e239a364e56a27123299",
         "title": "Frank Abagnale — Insight 1",
         "text": "These claims formed the basis of his 1980 autobiography, Catch Me If You Can, co-written with Stan Redding.",
         "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
         "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
@@ -3276,65 +3307,74 @@
         "mediaCaption": "Frank Abagnale at an event."
       },
       {
-        "id": "04b91ff1bba4e5ea519ccb8c263213da63c0caa1f8239f30a0382a3777500de4",
-        "title": "Frank Abagnale — Insight 2",
-        "text": "The book inspired the film of the same name, directed by Steven Spielberg in 2002, in which Abagnale was portrayed by Leonardo DiCaprio, and later a Broadway musical adaptation.",
-        "focusTag": "GENESIS & BACKGROUND",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Abagnale-friendswood-april-26-2021-louisiana-voice.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Friendswood Police Department · Public domain · via Wikimedia Commons",
-        "mediaCaption": "Abagnale after his arrest for theft at a children's camp in Friendswood, Texas"
-      },
-      {
-        "id": "6b6d603122e2d00f5d13c06f8cafbb07b4af2777de87e3095f5d2374fb43d86a",
+        "id": "af02b6af38bd881035fad3f949a7b489d0a3f2e412c798f18f833ecb20458f44",
         "title": "Frank Abagnale — Insight 3",
         "text": "Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him.",
         "focusTag": "NARRATIVE HOOK",
+        "arcStage": "background",
         "mediaType": "text_dominant"
       },
       {
-        "id": "70c31443b911d56b8de929d19a421b4418dedef4edbc5b6760a854d02d1c1899",
-        "title": "Frank Abagnale — Insight 4",
-        "text": "Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor.",
-        "focusTag": "NARRATIVE HOOK",
+        "id": "4a49be164bd79c20e68ce6c69f60b8b9b9f85c244f8d283ebe9a2eb03d28b18a",
+        "title": "Frank Abagnale — Insight 2",
+        "text": "The book inspired the film of the same name, directed by Steven Spielberg in 2002, in which Abagnale was portrayed by Leonardo DiCaprio, and later a Broadway musical adaptation.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "af539da68f1c47f53838f91217818b3c0beac274dc5cb503d9d9dbea7a6f3933",
-        "title": "Frank Abagnale — Insight 5",
-        "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
-        "focusTag": "NARRATIVE HOOK",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "0d7064e98889c99981ea087ab72beb6c7a5a70eed77e2f8e7c96d507bd2ea40b",
+        "id": "e83e3dfb05384c36a5d5058c92299eddebb96534a5d0fe9bbf16a35a3755f2ee",
         "title": "Frank Abagnale — Insight 6",
         "text": "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon Theatre on April 10, 2011, and played 170 regular performances before closing on September 4, 2011.",
         "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "2ab2c8585e22967cbc50329126198951e70154575d0692f7ccae6b3a9e9e3098",
-        "title": "Frank Abagnale — Insight 7",
-        "text": "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him.",
+        "id": "b9606ecf01a7b6571416fce170fb4b79890155a496807cf120c9b4f000b0096d",
+        "title": "Frank Abagnale — Insight 4",
+        "text": "Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor.",
         "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
         "mediaType": "text_dominant"
       },
       {
-        "id": "8aec7266a4d4be1086784d5ae4172642362264a56a683adb07017a0b6dbb22e8",
+        "id": "9846ecd2c39f7122225991d19d62e7c677837802bcad365ca08f9d7e04f67c92",
+        "title": "Frank Abagnale — Insight 5",
+        "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "0ce433bbe667ece45cd051510cf41c68f161da3ab6b5a0d56ae3a3324b9a5131",
         "title": "Frank Abagnale — Insight 8",
         "text": "It received four Tony Award nominations, including Best Musical; Butz won Best Actor in a Musical.",
         "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "79d21b3b65280e56f21c4728fabda4ca009b31cbbce362d59e621c684e0ad13c",
+        "title": "Frank Abagnale — Insight 7",
+        "text": "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "outcome",
         "mediaType": "text_dominant"
       }
     ],
+    "takeaways": [
+      "Frank William Abagnale Jr.",
+      "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon.",
+      "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him."
+    ],
+    "estimatedReadSeconds": 81,
     "leadAttribution": "Via Wikipedia",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
-    "citationsCount": 20,
-    "globalDailyReaders": 49432,
-    "addedAt": "2026-11-06T12:38:04.763Z"
+    "citationsCount": 51,
+    "globalDailyReaders": 18690,
+    "addedAt": "2026-11-09T17:28:57.666Z",
+    "harvestedAt": "2026-11-09T17:28:57.667Z"
   },
   {
     "id": "f7420f80c8a8817fd10de68f2038b59b5d57346f8f210d275c8a2d3823222992",

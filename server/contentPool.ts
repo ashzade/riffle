@@ -334,6 +334,7 @@ export function sanitizeText(raw: string): string {
   text = text
     .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, '')
     .replace(/\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]/g, '')
+    .replace(/\[\s*\]/g, '')
     .replace(/\[\s*[a-z]\s*\]/gi, '')
     .replace(/\[\s*(?:better source needed|citation needed|page needed|clarification needed|verification needed|original research\?|dead link|when\?|who\?|by whom\?|note\s*\d+|nb\s*\d+|dubious|disputed|self-published source|further explanation needed)[^\]]*\]/gi, '')
     .replace(/\[\s*[^\]]*(?:needed|citation|source|reference|clarification|when\?|who\?)[^\]]*\]/gi, '');
@@ -359,8 +360,26 @@ export function sanitizeText(raw: string): string {
   // 8. Fix punctuation spacing like "word , another" -> "word, another"
   text = text.replace(/\s+([,.:;?!])/g, '$1');
 
+  // 8b. Normalize Unicode spaces (no-break etc.) that \s does not match
+  text = text.replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ');
+
   // 9. Collapse whitespace and trim
   return text.replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Splits text into sentences on terminal punctuation, protecting dot
+ * abbreviations ("Jr.", "U.S.", "e.g.") so names like "Frank Abagnale Jr."
+ * are never severed from the rest of their sentence.
+ */
+function splitProtectedSentences(text: string): string[] {
+  const protectedText = text
+    .replace(/\b(Jr\.|Sr\.|Dr\.|St\.|vs\.|etc\.|e\.g\.|i\.e\.|U\.S\.|Mr\.|Mrs\.|Ms\.|Prof\.|Gen\.|Col\.|Capt\.|No\.)\s/g, (m) => m.replace(/\./g, '§DOT§') + ' ')
+    .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'));
+  return protectedText
+    .split(/(?<=[.!?])\s+/)
+    .map((s: string) => s.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
 }
 
 function normalizeContentFingerprint(text: string): string {
@@ -624,7 +643,14 @@ export async function fetchWikipediaCard(
               sectionText = sectionText.replace(new RegExp(`^[\\s"'“”]*${esc}\\s*`, 'i'), '');
             }
             if (chosenSectionTitle && sectionText.toLowerCase().startsWith(chosenSectionTitle.toLowerCase())) {
-              sectionText = sectionText.slice(chosenSectionTitle.length).trim();
+              // Only strip when the title is a standalone leftover heading — the
+              // character right after it must be a non-letter. Article prose that
+              // merely *starts with* the topic name ("Desert kites are...") must
+              // be preserved in full.
+              const after = sectionText[chosenSectionTitle.length];
+              if (after === undefined || !/[a-zA-Z]/.test(after)) {
+                sectionText = sectionText.slice(chosenSectionTitle.length).trim();
+              }
             }
             // Link lists ("See also" bodies) and other non-prose sections have
             // almost no sentence punctuation — reject them in favor of the summary.
@@ -639,8 +665,7 @@ export async function fetchWikipediaCard(
       }
     }
 
-    const summarySentences = rawSummaryText
-      .split(/(?<=[.?!])\s+/)
+    const summarySentences = splitProtectedSentences(rawSummaryText)
       .map((s: string) => sanitizeText(s))
       .filter((s: string) => s.length > 30 && !/cite error|is a stub/i.test(s));
 
@@ -655,6 +680,9 @@ export async function fetchWikipediaCard(
 
     const addFactCandidate = (rawSentence: string, tag: string, sourceIdx: number) => {
       const resolved = resolveLeadingPronouns(sanitizeText(rawSentence), summaryData.title || pageTitle);
+      // Defensive: a sentence starting with a lowercase letter is a split
+      // artifact (chopped leading word) — never publish it.
+      if (/^[a-z]/.test(resolved)) return;
       const snippet = resolved.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
       if (
         resolved.length >= 35 &&
@@ -679,8 +707,7 @@ export async function fetchWikipediaCard(
 
     // Stage 2: Deep Section Evidence / Mechanism / Breakthrough (from section prose in natural order)
     if (sectionText && sectionText !== rawSummaryText) {
-      const sectionSentences = sectionText
-        .split(/(?<=[.?!])\s+/)
+      const sectionSentences = splitProtectedSentences(sectionText)
         .map((s: string) => sanitizeText(s))
         .filter((s: string) => s.length > 35 && !/cite error|is a stub/i.test(s));
 

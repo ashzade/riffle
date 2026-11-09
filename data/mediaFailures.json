@@ -1,16 +1,24 @@
 {
   "https://upload.wikimedia.org/wikipedia/commons/3/3b/Have_you_met_the_Florida_Gator?_He_is_the_champion_negro_hater.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled": {
-    "count": 1,
+    "count": 3,
     "firstAt": "2026-11-09T16:03:45.389Z",
-    "lastAt": "2026-11-09T16:03:45.389Z",
+    "lastAt": "2026-11-09T17:41:27.932Z",
     "sources": [
       "proxy"
     ]
   },
   "https://upload.wikimedia.org/wikipedia/commons/e/eb/Dynamic-Volume-Changes-in-Astrocytes-Are-an-Intrinsic-Phenomenon-Mediated-by-Bicarbonate-Ion-Flux-pone.0051124.s001.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original": {
-    "count": 1,
+    "count": 2,
     "firstAt": "2026-11-09T16:50:43.140Z",
-    "lastAt": "2026-11-09T16:50:43.140Z",
+    "lastAt": "2026-11-09T18:04:38.579Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/1/1a/187931main_Fringe081807_512FD.mov.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original": {
+    "count": 3,
+    "firstAt": "2026-11-09T17:38:08.307Z",
+    "lastAt": "2026-11-09T18:04:38.634Z",
     "sources": [
       "client"
     ]

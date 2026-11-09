@@ -41,6 +41,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const [isWaitingForNextTopic, setIsWaitingForNextTopic] = useState(false);
   // Persistent header state (v2 §4.1): active deck position + source URL
   const [activeFactIndex, setActiveFactIndex] = useState(0);
+  const [activeFactTotal, setActiveFactTotal] = useState(0);
   const [activeSourceUrl, setActiveSourceUrl] = useState<string | undefined>(undefined);
 
   useEffect(() => {
@@ -177,6 +178,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const activeTopic = topics[activeTopicIndex];
   useEffect(() => {
     setActiveFactIndex(initialFactIndexFor?.(activeTopic?.id ?? '') ?? 0);
+    // Fallback until the active TopicRow reports its modularized deck length
+    setActiveFactTotal(0);
     setActiveSourceUrl(activeTopic?.cards[0]?.sourceUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTopicIndex]);
@@ -193,7 +196,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         <TopicHeader
           topic={activeTopic}
           factIndex={activeFactIndex}
-          factTotal={activeTopic.cards.length}
+          factTotal={activeFactTotal || activeTopic.cards.length}
           onWikiClick={handleHeaderWiki}
         />
       )}
@@ -231,12 +234,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             isLoadingNextTopic={isLastTopic && (isLoadingMoreTopics || isWaitingForNextTopic)}
             nextTopic={topics[idx + 1]}
             initialFactIndex={initialFactIndexFor?.(topic.id)}
-            onActiveFactIndexChange={(topicId, index, _total, sourceUrl) => {
+            onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
               if (topicId === activeTopic?.id) {
                 setActiveFactIndex(index);
+                setActiveFactTotal(total);
                 if (sourceUrl) setActiveSourceUrl(sourceUrl);
               }
-              onActiveFactIndexChange?.(topicId, index, _total, sourceUrl);
+              onActiveFactIndexChange?.(topicId, index, total, sourceUrl);
             }}
           />
         );

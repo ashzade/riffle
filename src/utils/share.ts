@@ -101,7 +101,7 @@ export async function generateStoryCardImage(
     content.appendChild(
       el(
         'div',
-        'font-family:Georgia,serif;font-size:20px;font-weight:bold;line-height:1.2;color:#111111;margin-bottom:12px;',
+        'font-family:Outfit,sans-serif;font-size:20px;font-weight:bold;line-height:1.2;color:#111111;margin-bottom:12px;',
         topic.displayName
       )
     );
@@ -110,7 +110,7 @@ export async function generateStoryCardImage(
     content.appendChild(
       el(
         'div',
-        'font-family:Georgia,serif;font-size:13.5px;line-height:1.55;color:#1a1a1a;margin-bottom:20px;',
+        'font-family:"Plus Jakarta Sans",sans-serif;font-size:13.5px;line-height:1.55;color:#1a1a1a;margin-bottom:20px;',
         card.extractText || card.title
       )
     );
@@ -123,7 +123,7 @@ export async function generateStoryCardImage(
     footer.appendChild(
       el(
         'div',
-        'font-family:Georgia,serif;font-size:12px;font-weight:bold;letter-spacing:1px;color:#111111;',
+        'font-family:Outfit,sans-serif;font-size:12px;font-weight:bold;letter-spacing:1px;color:#111111;',
         'SmartScroll'
       )
     );

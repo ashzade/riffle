@@ -39,7 +39,7 @@ export const TopicHeader: React.FC<TopicHeaderProps> = ({
 
           {/* Topic Title */}
           <h2
-            className="flex-1 min-w-0 truncate text-sm font-serif text-neutral-950"
+            className="flex-1 min-w-0 truncate text-sm font-display text-neutral-950"
             title={topic.displayName}
           >
             {topic.displayName}

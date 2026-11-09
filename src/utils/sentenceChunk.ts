@@ -22,12 +22,19 @@ import { FeedCard } from '../types';
 export function splitSentences(text: string): string[] {
   if (!text) return [];
 
-  // Protect common dot-abbreviations before splitting
+  // Protect common dot-abbreviations before splitting. Capitalized titles
+  // (Jr., Dr., ...) are matched case-sensitively so a sentence that genuinely
+  // ends in a lowercase word like "no." still splits; lowercase conventions
+  // (vs., e.g., ...) are matched case-insensitively.
   const protectedText = text
-    .replace(/\b(U\.S\.|e\.g\.|i\.e\.|vs\.|Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|approx\.|St\.|Gen\.|Col\.)/gi, (match) =>
+    .replace(/\b(Jr\.|Sr\.|Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|St\.|Gen\.|Col\.|Capt\.|No\.|U\.S\.)/g, (match) =>
       match.replace(/\./g, '§DOT§')
     )
-    .replace(/([A-Z])\.([A-Z])\./g, '$1§DOT§$2§DOT§');
+    .replace(/\b(vs\.|etc\.|e\.g\.|i\.e\.|approx\.)/gi, (match) =>
+      match.replace(/\./g, '§DOT§')
+    )
+    .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'))
+    .replace(/\b([A-Z])\.([A-Z])\./g, '$1§DOT§$2§DOT§');
 
   const parts = protectedText
     .split(/(?<=[.!?])\s+/)
@@ -42,11 +49,19 @@ export function endsWithTerminalPunctuation(text: string): boolean {
   return /[.!?]["')\]]*$/.test(text.trim());
 }
 
-/** Ensure text ends with terminal punctuation (. ! ?), never appending ellipses. */
+/**
+ * Ensure text ends with terminal punctuation (. ! ?), never appending ellipses.
+ * A trailing semicolon/colon/dash is converted to a period so rewritten
+ * halves read as complete sentences ("…crown;." is never emitted).
+ */
 export function ensureTerminalPunctuation(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return '';
   if (endsWithTerminalPunctuation(trimmed)) return trimmed;
+  const dashOrColon = trimmed.match(/([;:—–])\s*$/);
+  if (dashOrColon) {
+    return trimmed.slice(0, dashOrColon.index) + '.';
+  }
   return `${trimmed}.`;
 }
 
@@ -77,13 +92,13 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
     const idx = m.index ?? -1;
     if (idx >= 40 && idx <= maxChars - 25) {
       const part1 = ensureTerminalPunctuation(clean.slice(0, idx));
-      const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(idx + 1)));
+      const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(idx + 1).trim()));
       return [part1, part2];
     }
   }
 
-  // 2. Look for comma + conjunction or participle boundaries (e.g. ", attempting ", ", and ", ", while ")
-  const conjunctionRegex = /,\s+(?:and|but|while|where|which|although|because|whereas|however|so|yet|attempting|placing|using|leading|resulting|serving|hoping|seeking|recording|measuring)\s+/gi;
+  // 2. Look for comma + conjunction or participle boundaries (e.g. ", attempting ", ", and ", ", or ", ", while ")
+  const conjunctionRegex = /,\s+(?:and|but|or|nor|for|while|where|which|although|because|whereas|however|so|yet|attempting|placing|using|leading|resulting|serving|hoping|seeking|recording|measuring)\s+/gi;
   const conjMatches = Array.from(clean.matchAll(conjunctionRegex));
   let bestConjIdx = -1;
   let bestConjLen = 0;
@@ -125,16 +140,15 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
   }
   if (bestCommaIdx !== -1) {
     const part1 = ensureTerminalPunctuation(clean.slice(0, bestCommaIdx));
-    const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(bestCommaIdx + 1)));
+    const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(bestCommaIdx + 1).trim()));
     return [part1, part2];
   }
 
-  // 4. Last resort: split at word boundary closest to center
-  let cutIdx = clean.lastIndexOf(' ', Math.min(clean.length - 25, Math.max(70, Math.floor(center))));
-  if (cutIdx < 40) cutIdx = 160;
-  const part1 = ensureTerminalPunctuation(clean.slice(0, cutIdx));
-  const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(cutIdx)));
-  return [part1, part2];
+  // 4. No safe grammatical boundary found — keep the sentence whole rather
+  //    than splitting mid-clause ("…granted to individuals or." must never
+  //    happen). A single card slightly over 220 chars is acceptable; a
+  //    broken clause is not.
+  return [ensureTerminalPunctuation(clean)];
 }
 
 /**

@@ -98,7 +98,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                 <div className="text-[9px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-0.5">
                   Up Next
                 </div>
-                <div className="truncate text-sm font-serif text-neutral-900">
+                <div className="truncate text-sm font-display text-neutral-900">
                   {nextTopic.displayName}
                 </div>
                 <div className="truncate text-[10px] font-mono uppercase tracking-wider text-neutral-500">
