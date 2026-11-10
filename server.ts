@@ -11,7 +11,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
-import { initContentPool, refreshContentPool, getPoolStats } from './server/contentPool.js';
+import { initContentPool, refreshContentPool, refreshPreNarrated, getPoolStats } from './server/contentPool.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
@@ -70,6 +70,15 @@ async function startServer() {
     refreshContentPool().catch((err) => console.error('[Pool] scheduled refresh failed:', err?.message || err));
   }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
   rotationTimer.unref();
+
+  // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD / LoC /
+  // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
+  // Wikipedia harvest.
+  const PRE_NARRATED_REFRESH_HOURS = Math.max(1, Number(process.env.PRE_NARRATED_REFRESH_HOURS ?? 6));
+  const preNarratedTimer = setInterval(() => {
+    refreshPreNarrated().catch((err) => console.error('[Pool] scheduled pre-narrated refresh failed:', err?.message || err));
+  }, PRE_NARRATED_REFRESH_HOURS * 60 * 60 * 1000);
+  preNarratedTimer.unref();
 
   // Parse raw / string bodies so the SPARQL middleware can forward the query text
   app.use(express.json());

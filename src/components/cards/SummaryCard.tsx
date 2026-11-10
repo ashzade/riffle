@@ -33,11 +33,18 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       className={`relative w-full h-full flex flex-col justify-center px-4 sm:px-6 py-4 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
       <div className="w-full my-auto z-10">
-        <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-8 sm:px-10 sm:py-10 flex flex-col justify-center min-h-[300px] sm:min-h-[360px] max-h-[72vh] overflow-y-auto no-scrollbar relative">
-          {/* Subtle ambient mesh gradients */}
-          <div className="absolute -top-16 -right-16 w-60 h-60 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-8 sm:px-10 sm:py-10 flex flex-col min-h-[300px] sm:min-h-[360px] max-h-[72vh] overflow-y-auto no-scrollbar relative">
+          {/* Subtle ambient mesh gradients — clipped to the card box so the
+              negative offsets never add phantom scroll space to the
+              overflow-y-auto container (that let text be dragged outside the card) */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+            <div className="absolute -top-16 -right-16 w-60 h-60 bg-amber-500/5 rounded-full blur-3xl" />
+            <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-indigo-500/5 rounded-full blur-3xl" />
+          </div>
 
+          {/* my-auto centers content when it fits, but pins it to the top when it
+              overflows (justify-center would clip the top out of scroll reach) */}
+          <div className="my-auto relative z-10">
           {/* Header: metadata + read time + share */}
           <div className="flex items-center gap-2 mb-5 shrink-0 relative z-10">
             <Sparkles className="w-4 h-4 text-amber-500/80" />
@@ -63,7 +70,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                   <span className="w-5 h-5 shrink-0 rounded-full bg-neutral-950 text-white text-[10px] font-mono flex items-center justify-center mt-0.5">
                     {i + 1}
                   </span>
-                  <span className="text-[15px] sm:text-base text-neutral-800 leading-relaxed">
+                  <span className="text-[15px] sm:text-base text-neutral-800 leading-relaxed min-w-0 break-words">
                     {t}
                   </span>
                 </li>
@@ -107,6 +114,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </article>

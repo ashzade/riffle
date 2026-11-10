@@ -162,6 +162,37 @@ export function assertCardBounds(text: string, maxChars = 220): void {
 }
 
 /**
+ * Last-resort splitter for runs that contain no usable grammatical boundary
+ * (e.g. a long list of measurements with no terminal punctuation). Splits at
+ * the whitespace nearest the center, recursively, until every piece is within
+ * `max` chars. Guarantees a bounded card length so no card can overflow its
+ * container; a mid-clause break at ~2x the bound is preferable to a card that
+ * scrolls a page of text.
+ */
+function hardSplit(text: string, max: number): string[] {
+  const clean = text.trim();
+  if (clean.length <= max) return [clean];
+
+  const mid = Math.floor(clean.length / 2);
+  let idx = -1;
+  const re = /\s+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(clean)) !== null) {
+    if (m.index <= mid) idx = m.index;
+    else break;
+  }
+
+  if (idx === -1) {
+    // No whitespace at all (single giant token) — break at the hard limit.
+    return [clean.slice(0, max), ...hardSplit(clean.slice(max), max)];
+  }
+
+  const left = clean.slice(0, idx);
+  const right = clean.slice(idx).trim();
+  return [...hardSplit(left, max), ...hardSplit(right, max)];
+}
+
+/**
  * Enforces hard target of 160–220 characters per card and strict semantic boundaries:
  * - Breaks ONLY at sentence-ending punctuation (. ! ?).
  * - Never truncates mid-phrase or appends ellipses (...).
@@ -213,7 +244,23 @@ export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetM
     cards.push(ensureTerminalPunctuation(buffer));
   }
 
-  return cards;
+  // Hard cap: punctuation-free runs can survive the passes above arbitrarily
+  // long (a single "sentence" with no . ! ? and no safe comma/semicolon).
+  // Split any card still beyond 2x the bound so card height stays bounded.
+  const hardMax = targetMax * 2;
+  const bounded: string[] = [];
+  for (const card of cards) {
+    if (card.length <= hardMax) {
+      bounded.push(card);
+      continue;
+    }
+    // -1 so parts stay within hardMax even after ensureTerminalPunctuation appends a period
+    hardSplit(card, hardMax - 1).forEach((part) => {
+      if (part) bounded.push(ensureTerminalPunctuation(capitalizeFirst(part)));
+    });
+  }
+
+  return bounded;
 }
 
 export interface FontBracket {

@@ -29,6 +29,11 @@ export interface SmartScrollCardMetadata {
   slotIndex: number;
   narrativeGroup?: string;
   parentCategory?: string;
+  // Pre-narrated source provenance (docs/pre-narrated-sources-plan.md §1):
+  // lets the dead-media re-resolution pass re-fetch from the originating
+  // source instead of burning the YouTube/Smithsonian cascade.
+  sourceOrigin?: 'pre_narrated';
+  sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
 }
 
 export type SmartScrollMediaType = 'video' | 'image' | 'text_dominant';

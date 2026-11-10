@@ -5,8 +5,8 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "mediaType": "video",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
@@ -86,7 +86,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
     "focusTag": "HELLENISTIC ASTROPHYSICS",
     "citationsCount": 68,
     "globalDailyReaders": 142500,
@@ -191,12 +191,12 @@
     "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
     "mediaType": "video",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
+    "mediaTier": 2,
+    "mediaSource": "NASA Scientific Visualization Studio",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
     "hookSection": {
       "title": "Hypatia",
       "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire. In Alexandria, Hypatia was a prominent thinker who taught subjects including philosophy and astronomy, and in her lifetime was renowned as a great teacher and a wise counselor. Not the only fourth century Alexandrian female mathematician, Hypatia was preceded by Pandrosion. However, Hypatia is the first female mathematician whose life is reasonably well recorded. She wrote a commentary on Diophantus's thirteen-volume Arithmetica, which may survive in part, having been interpolated into Diophantus's original text, and another commentary on Apollonius of Perga's treatise on conic sections, which has not survived. Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
@@ -267,7 +267,7 @@
         "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
+    "leadAttribution": "NASA SVS, Public Domain",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -278,7 +278,7 @@
     "title": "Ibn Battuta’s 73,000-Mile Odyssey",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
-    "mediaType": "image",
+    "mediaType": "text_dominant",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
@@ -999,7 +999,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 22,
     "globalDailyReaders": 56733,
-    "addedAt": "2026-11-06T12:37:37.578Z"
+    "addedAt": "2026-11-06T12:37:37.578Z",
+    "takeaways": [
+      "The 21 grams experiment refers to a study published in 1907 by Duncan MacDougall, a physician from Haverhill, Massachusetts.",
+      "In 1901, Duncan MacDougall, a physician from Haverhill, Massachusetts, who wished to scientifically determine if a soul had weight, identified six patients in.",
+      "One of the patients lost weight but then put the weight back on."
+    ],
+    "estimatedReadSeconds": 78
   },
   {
     "id": "2f08cfd70ff3e44986d1dbe64d9a1dc0758dcb6679d57fbbf61abfe3549cb23e",
@@ -1125,7 +1131,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 23,
     "globalDailyReaders": 16527,
-    "addedAt": "2026-11-06T12:37:38.646Z"
+    "addedAt": "2026-11-06T12:37:38.646Z",
+    "takeaways": [
+      "Activated charcoal cleanses, also known as charcoal detoxes, are a pseudoscientific use of a proven medical intervention for poisoning, activated charcoal.",
+      "This gives it a very large surface area for its volume, up to 3000 square metres per gram.",
+      "Once these have been absorbed by the body the charcoal will no longer be able to adsorb them so early intervention is desirable."
+    ],
+    "estimatedReadSeconds": 80
   },
   {
     "id": "a8ac0b84b3e48b1702cb45e926edb14d05ac0cd9df2dbe958faeda4c7a297326",
@@ -1226,7 +1238,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 50,
     "globalDailyReaders": 56107,
-    "addedAt": "2026-11-06T12:37:39.946Z"
+    "addedAt": "2026-11-06T12:37:39.946Z",
+    "takeaways": [
+      "The American Academy of Anti-Aging Medicine (A4M) is a United States 501(c)(3) nonprofit organization.",
+      "The New York Times reports that the idea that growth hormone can improve \"health, energy level and sense of well-being.\" is a core belief of the A4M, with.",
+      "A 2005 review in the Journal of Endocrinological Investigation noted the long history of these ideas."
+    ],
+    "estimatedReadSeconds": 127
   },
   {
     "id": "d6eb1c6d7025849bd19dc4b8f605be6d6337147a1f437ffd9204b380843bb163",
@@ -1280,7 +1298,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 41,
     "globalDailyReaders": 66120,
-    "addedAt": "2026-11-04T20:18:19.371Z"
+    "addedAt": "2026-11-04T20:18:19.371Z",
+    "takeaways": [
+      "According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\",.",
+      "The term itself was coined in 1973 by Drew University anthropologist Roger W.",
+      "Wescott, who defined it as being the \"serious and systematic study of all phenomena that fail to fit the picture of reality provided for us by common sense or."
+    ],
+    "estimatedReadSeconds": 64
   },
   {
     "id": "3cad61c2e436bafa6b71ff8433e8a58d5a480e9117547a613870dcd0d3fc80e7",
@@ -1421,7 +1445,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 27,
     "globalDailyReaders": 31636,
-    "addedAt": "2026-11-06T12:37:41.549Z"
+    "addedAt": "2026-11-06T12:37:41.549Z",
+    "takeaways": [
+      "The aquatic ape hypothesis (AAH), also referred to as aquatic ape theory (AAT) or the waterside hypothesis of human evolution, postulates that the ancestors of.",
+      "After he had become a respected academic and knighted for contributions to marine biology, Hardy finally voiced his thoughts in a speech to the British.",
+      "While traditional descriptions of 'savage' existence identified three common sources of sustenance."
+    ],
+    "estimatedReadSeconds": 159
   },
   {
     "id": "9d7b6d26a3990ca031b20908b38beab4c442da700cb1acf2b0941c94c855d34c",
@@ -1513,7 +1543,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 27,
     "globalDailyReaders": 50948,
-    "addedAt": "2026-11-06T12:37:42.867Z"
+    "addedAt": "2026-11-06T12:37:42.867Z",
+    "takeaways": [
+      "Aromatherapy is a practice based on the use of aromatic materials, including essential oils and other aroma compounds, with claims for improving psychological.",
+      "In the era of modern medicine, the name \"aromatherapy\" first appeared in print in 1937 in a French book on the subject.",
+      "The practice of aromatherapy: A classic compendium of plant medicines & their healing properties."
+    ],
+    "estimatedReadSeconds": 72
   },
   {
     "id": "ee46956169b65cea2384aa05da3e7cfd808fdcce4323379910bb4a75fd824692",
@@ -1622,7 +1658,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 48,
     "globalDailyReaders": 41678,
-    "addedAt": "2026-11-06T12:37:43.403Z"
+    "addedAt": "2026-11-06T12:37:43.403Z",
+    "takeaways": [
+      "Brain Electrical Oscillation Signature Profiling is an EEG technique by which a suspect's participation in a crime is detected by eliciting.",
+      "Mukundan), a Neuroscientist, former Professor & Head of Clinical Psychology at the National Institute of Mental Health and Neurosciences ( Bangalore, India ),.",
+      "\"India's use of brain scans in courts dismays critics\"."
+    ],
+    "estimatedReadSeconds": 54
   },
   {
     "id": "2184b0268eb846e5456cee354ac58127b5c09e607d2f88fdf2ad5180b9e8a90c",
@@ -1733,7 +1775,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 31,
     "globalDailyReaders": 26384,
-    "addedAt": "2026-11-06T12:37:44.625Z"
+    "addedAt": "2026-11-06T12:37:44.625Z",
+    "takeaways": [
+      "Ashen light is a subtle glow that has been claimed to be seen on the night side of the planet Venus.",
+      "While the discovery of the ashen light is often attributed to Italian astronomer Giovanni Battista Riccioli, recent evidence finds that German priest.",
+      "None of the observers of this occurrence (including some using 61 cm (24 in) ' Super RADOTS ' telescopes) reported seeing the ashen light."
+    ],
+    "estimatedReadSeconds": 108
   },
   {
     "id": "10e3745e736287fcca07625f2406909cecd9e414be0e20b7ee1067a482de1328",
@@ -1864,7 +1912,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 16,
     "globalDailyReaders": 22736,
-    "addedAt": "2026-11-06T12:37:45.720Z"
+    "addedAt": "2026-11-06T12:37:45.720Z",
+    "takeaways": [
+      "Ball lightning is a rare and unexplained phenomenon described as luminescent spherical objects that vary from pea-sized to several meters (yards) in diameter.",
+      "A review of the available literature published in 1972 identified the properties of a \"typical\" ball lightning, whilst cautioning against overreliance on.",
+      "Archived from the original on 22 December 2008."
+    ],
+    "estimatedReadSeconds": 157
   },
   {
     "id": "f0cfbcebce89287a183ab92e9adedda8b8c593713ebe8e6bfcacb56441b69394",
@@ -1960,7 +2014,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 24,
     "globalDailyReaders": 29120,
-    "addedAt": "2026-11-06T12:37:46.634Z"
+    "addedAt": "2026-11-06T12:37:46.634Z",
+    "takeaways": [
+      "The Baltic Sea anomaly is a feature visible on an indistinct sonar image taken by Peter Lindberg, Dennis Åsberg and their Swedish OceanX diving team while.",
+      "According to the team, they returned from an expedition in the Baltic Sea between Sweden and Finland with a \"blurry but interesting\" sonar image while.",
+      "[...] Possibly these rocks were transported there by glaciers,\" explained Brüchert."
+    ],
+    "estimatedReadSeconds": 89
   },
   {
     "id": "be8050f1fcbd0bdee944ff124971ce10920040b472dc33bccc3c28726b66c70b",
@@ -2061,7 +2121,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 57,
     "globalDailyReaders": 36951,
-    "addedAt": "2026-11-06T12:37:47.999Z"
+    "addedAt": "2026-11-06T12:37:47.999Z",
+    "takeaways": [
+      "The Beeston bananas are a plate of peeled bananas that appeared on a street corner in Beeston, Nottinghamshire every month for over a year, as of January 2025.",
+      "Prior to 2 January 2025, a volunteer litter picker placed a notice at the site reading \"Please, respectfully, no more bananas!\".",
+      "The bananas were discussed on BBC Radio 1 and Radio 2."
+    ],
+    "estimatedReadSeconds": 59
   },
   {
     "id": "c5a4370972783ecaa5b5115f87e0762d226b665b614d2689a02faac792da079f",
@@ -2161,7 +2227,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 37,
     "globalDailyReaders": 19928,
-    "addedAt": "2026-11-06T12:37:49.391Z"
+    "addedAt": "2026-11-06T12:37:49.391Z",
+    "takeaways": [
+      "Bell Island is an island that is part of Newfoundland and Labrador, Canada's easternmost province.",
+      "Newfoundland, Labrador, and Hudson Bay (Enroute), Annapolis, 2005, p.",
+      "John's is less than 20 kilometres (12 mi) to the east."
+    ],
+    "estimatedReadSeconds": 48
   },
   {
     "id": "8b97f0c76d8f4d77b52531a41cf6f969f440ddba5dddc189be5e97e4ed67140c",
@@ -2267,7 +2339,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 46,
     "globalDailyReaders": 45792,
-    "addedAt": "2026-11-06T12:37:51.079Z"
+    "addedAt": "2026-11-06T12:37:51.079Z",
+    "takeaways": [
+      "The birthday effect is a statistical phenomenon where an individual's likelihood of death appears to increase on or close to their birthday.",
+      "The first large-scale study used the records of 2,745,149 Californians who died between 1969 and 1990.",
+      "An even greater excess was found in the population of Kyiv, where."
+    ],
+    "estimatedReadSeconds": 130
   },
   {
     "id": "2e67af709841a54ae532247db05c56c65851ec913f50f47134fcf6970a0869fc",
@@ -2299,7 +2377,12 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 39,
     "globalDailyReaders": 35684,
-    "addedAt": "2026-11-04T20:18:32.966Z"
+    "addedAt": "2026-11-04T20:18:32.966Z",
+    "takeaways": [
+      "The Cohoke Light is a reported ghost light in King William County, Virginia near West Point.",
+      "Olive Cohoke Road crosses the Norfolk Southern Railway."
+    ],
+    "estimatedReadSeconds": 15
   },
   {
     "id": "e3b835a7431a3c747066ae19fe091f5142a54fafeb0fa72254386e445f96e291",
@@ -2511,7 +2594,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 39,
     "globalDailyReaders": 14118,
-    "addedAt": "2026-11-06T12:37:54.443Z"
+    "addedAt": "2026-11-06T12:37:54.443Z",
+    "takeaways": [
+      "In Georgia folklore, the Altamaha-ha is a legendary creature, alleged to inhabit the myriad small streams and abandoned rice fields near the mouth of the.",
+      "In the videogame South of Midnight, Altamaha-ha is featured as a boss that Hazel encounters in a dark swamp.",
+      "Meanwhile, Honey also became a monster when Ayotunde hides him in an old tree, turning into a gentle golem that Hazel befriended and helped him reunite with."
+    ],
+    "estimatedReadSeconds": 54
   },
   {
     "id": "e83fc5105e9b884fa756f9b7b1f00c344de0d28055e6d1a65c6068056535beb2",
@@ -2607,7 +2696,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 24,
     "globalDailyReaders": 56607,
-    "addedAt": "2026-11-06T12:37:55.402Z"
+    "addedAt": "2026-11-06T12:37:55.402Z",
+    "takeaways": [
+      "Alyoshenka or the Kyshtym Dwarf is an infant whose unusual mummified remains were discovered in the village of Kaolinovy, near Kyshtym, Chelyabinsk Oblast,.",
+      "In mid-1996, 74-year-old Tamara Prosvirina, a resident of Kaolinovy near Kyshtym in Chelyabinsk Oblast, found a small mummified body while walking near the.",
+      "While Prosvirina was in hospital, the body remained in her home."
+    ],
+    "estimatedReadSeconds": 73
   },
   {
     "id": "e973e48ba0a7269e03ea60ce62b0406fdaf64cba9a971c8db5c336a0fd4028ce",
@@ -2632,7 +2727,11 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 29,
     "globalDailyReaders": 48910,
-    "addedAt": "2026-11-04T20:18:38.121Z"
+    "addedAt": "2026-11-04T20:18:38.121Z",
+    "takeaways": [
+      "The Anguila peluda is a cryptozoological figure belonging to Canarian culture and folklore, specifically from the Anaga massif region, Tenerife."
+    ],
+    "estimatedReadSeconds": 15
   },
   {
     "id": "6adace1496c01a5a9800fd629a9231ccb6359a5459282e2b2a8a8788f97702ed",
@@ -2694,7 +2793,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 57,
     "globalDailyReaders": 15615,
-    "addedAt": "2026-11-06T12:37:57.042Z"
+    "addedAt": "2026-11-06T12:37:57.042Z",
+    "takeaways": [
+      "Bigfoot, or Sasquatch, is a large, hairy, mythical humanoid creature said to inhabit forests in North America, particularly in the Pacific Northwest.",
+      "\"Bigfoot at 50 Evaluating a Half-Century of Bigfoot Evidence\".",
+      "Archived from the original on August 23, 2011."
+    ],
+    "estimatedReadSeconds": 28
   },
   {
     "id": "388266533a548a58b36850e69becf8a2b87c9870f02da166521a000ba8a2130f",
@@ -2795,7 +2900,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 47,
     "globalDailyReaders": 68341,
-    "addedAt": "2026-11-06T12:37:57.966Z"
+    "addedAt": "2026-11-06T12:37:57.966Z",
+    "takeaways": [
+      "Black-eyed children are legendary paranormal creatures originating in modern American folklore.",
+      "While tabloid coverage of these creatures has claimed that tales of black-eyed children have existed since the 1980s, most sources indicate that the legend.",
+      "Hill was unable to find any documentation of black-eyed child encounters, concluding that the tales are passed on as \"friend of a friend\" ghost stories."
+    ],
+    "estimatedReadSeconds": 131
   },
   {
     "id": "1907132a741d7ce9e34dfee6efa3fd5f894001e9b97f37110e9ab8f3c2f24c53",
@@ -2896,7 +3007,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 48,
     "globalDailyReaders": 49306,
-    "addedAt": "2026-11-06T12:37:58.883Z"
+    "addedAt": "2026-11-06T12:37:58.883Z",
+    "takeaways": [
+      "In Australian folklore, the Blue Mountains panther or Lithgow panther is a big cat said to exist by residents of the Blue Mountains area, west of Sydney,.",
+      "From 2021-2024, the Department of Primary Industries and Regional Development received nine reports of sightings or unusual feline footprints, including one.",
+      "Blue Mountains Explore have subsequently continued to attempt to prove the existence of the panther, accruing a large social media following."
+    ],
+    "estimatedReadSeconds": 77
   },
   {
     "id": "7057779912dbc817d66f869bb169f60d10ec9112bde3954d6c3a804578f25676",
@@ -2995,7 +3112,13 @@
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 27,
     "globalDailyReaders": 11343,
-    "addedAt": "2026-11-06T12:37:59.998Z"
+    "addedAt": "2026-11-06T12:37:59.998Z",
+    "takeaways": [
+      "Trevor Henderson is a Canadian illustrator, concept designer, and writer who rose to fame in the late 2010s through his work on Instagram.",
+      "\"Trevor Henderson Adds Color To Feature Creatures And Body Horror [Art]\".",
+      "\"Q&A: Trevor Henderson Discusses the Found Footage Style of His Fascinating Horror Artwork\"."
+    ],
+    "estimatedReadSeconds": 62
   },
   {
     "id": "12fd0630a2a26fd2f96305675ec1644f3964eb2c6ead4b3e77a9e2921762f969",
@@ -3020,7 +3143,11 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 21,
     "globalDailyReaders": 35455,
-    "addedAt": "2026-11-04T20:18:44.264Z"
+    "addedAt": "2026-11-04T20:18:44.264Z",
+    "takeaways": [
+      "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple."
+    ],
+    "estimatedReadSeconds": 25
   },
   {
     "id": "d52edcde4ecce60bfb51e4a36f1a1ec4718c095740272d72dc8f82190e2cde64",
@@ -3272,7 +3399,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 17,
     "globalDailyReaders": 59729,
-    "addedAt": "2026-11-06T12:38:03.796Z"
+    "addedAt": "2026-11-06T12:38:03.796Z",
+    "takeaways": [
+      "A look-alike, or double, is a person who bears a strong physical resemblance to another person, excluding cases like twins and other instances of family.",
+      "A.; Castro De Moura, M.; Piñeyro, D.; Moran, S.; Davalos, V.; Carrión, P.; Ferrando-Bernal, M.; Olalde, I.; Lalueza-Fox, C.; Navarro, A.; Fernández-Tena, C..",
+      "\"Look-alike humans identified by facial recognition algorithms show genetic similarities\"."
+    ],
+    "estimatedReadSeconds": 56
   },
   {
     "id": "cbc7283ac5d9e8cfc465a46fa9d0745c4420f81fed3fb02c964a868fa5a88dae",
@@ -3461,7 +3594,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 17,
     "globalDailyReaders": 51497,
-    "addedAt": "2026-11-06T12:38:05.673Z"
+    "addedAt": "2026-11-06T12:38:05.673Z",
+    "takeaways": [
+      "Katie \"Kitty\" Kallen was an American singer whose career spanned from the 1930s to the 1960s, including the Swing era of the Big Band years, the post-World War.",
+      "Born Katie Kallen (her birth name at times erroneously reported as Katherine Kalinsky) on May 25, 1921, in Philadelphia, Pennsylvania, to Russian Jewish.",
+      "Kitty Kallen's widow, Rose, and six other children, survive."
+    ],
+    "estimatedReadSeconds": 60
   },
   {
     "id": "4fd28f4cb5933825dd52233aeb4eaf44daf84742239f93d123397ebf652a7392",
@@ -3520,7 +3659,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 37,
     "globalDailyReaders": 33709,
-    "addedAt": "2026-11-06T12:38:06.785Z"
+    "addedAt": "2026-11-06T12:38:06.785Z",
+    "takeaways": [
+      "Marcius Agrippa was originally a slave serving as a beautician.",
+      "Marcius Agrippa was appointed by the emperor Macrinus in 217, first to the government of Pannonia and afterwards to that of Dacia.",
+      "Marcius Agrippa later became a freedman in some unknown way and then (illegally) started to encroach upon the rank of Equestrian, serving as advocatus fisci."
+    ],
+    "estimatedReadSeconds": 43
   },
   {
     "id": "0bd8f1682b6aa27a7e3c7a6710c4cbf70cfd7c3149d7e6dc79729031c147de6c",
@@ -3621,7 +3766,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 41,
     "globalDailyReaders": 12955,
-    "addedAt": "2026-11-06T12:38:08.239Z"
+    "addedAt": "2026-11-06T12:38:08.239Z",
+    "takeaways": [
+      "Alexander of Abonoteichus, also called Alexander the Paphlagonian, was a Greek mystic and oracle.",
+      "The vivid narrative of his career given by Lucian might be taken as fictitious but for the corroboration of certain coins of the emperors Lucius Verus and.",
+      "Having circulated a prophecy that the son of Apollo was to be born again, he contrived that there should be found in the foundations of the temple to."
+    ],
+    "estimatedReadSeconds": 119
   },
   {
     "id": "7728a604e583434f93652b6f7813cbe962cf6a391b726bfb72ed324a0ca555b2",
@@ -3688,7 +3839,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 51,
     "globalDailyReaders": 16084,
-    "addedAt": "2026-11-06T12:38:08.543Z"
+    "addedAt": "2026-11-06T12:38:08.543Z",
+    "takeaways": [
+      "An To-ch'i was a Goryeo eunuch and an assistant of King Gongmin.",
+      "Portrayed by Lee Jung-sup in the 2005–2006 MBC TV series Shin Don.",
+      "Portrayed by Kwon-min in the 2012 SBS TV series Faith."
+    ],
+    "estimatedReadSeconds": 37
   },
   {
     "id": "719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11",
@@ -3824,7 +3981,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 58,
     "globalDailyReaders": 54254,
-    "addedAt": "2026-11-06T12:38:09.792Z"
+    "addedAt": "2026-11-06T12:38:09.792Z",
+    "takeaways": [
+      "A hermit, also known as an eremite or solitary, is a person who lives in seclusion.",
+      "The same is true in the Evangelical-Lutheran churches, as well as many parts of the Anglican Communion, including the Episcopal Church in the United States,.",
+      "In modern colloquial usage, \"hermit\" denotes anyone living apart from the rest of society, or having entirely or in part withdrawn from society, for any reason."
+    ],
+    "estimatedReadSeconds": 92
   },
   {
     "id": "518702ba2f59510cc191219a39356dd9e1da529d8745834e034ce4abc883296f",
@@ -3962,7 +4125,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 16,
     "globalDailyReaders": 54867,
-    "addedAt": "2026-11-06T12:38:11.486Z"
+    "addedAt": "2026-11-06T12:38:11.486Z",
+    "takeaways": [
+      "A hermitage is a place where a hermit lives in seclusion from the world, or a building or settlement where a person or a group of people live religiously, in.",
+      "Around the time of early fourth century (around 300 AD), the spiritual retreats of the Desert Fathers, who had chosen to live apart from society in the.",
+      "In the later feudal period of the Middle Ages, both monasteries and hermitages alike were endowed by royalty and nobility in return for prayers being said for."
+    ],
+    "estimatedReadSeconds": 103
   },
   {
     "id": "63693442fca49f526796b4de52272e3352b3817f4b9b140d4e92efce37ba956e",
@@ -4098,7 +4267,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 25,
     "globalDailyReaders": 67930,
-    "addedAt": "2026-11-06T12:38:11.902Z"
+    "addedAt": "2026-11-06T12:38:11.902Z",
+    "takeaways": [
+      "A hermit, also known as an eremite or solitary, is a person who lives in seclusion.",
+      "The same is true in the Evangelical-Lutheran churches, as well as many parts of the Anglican Communion, including the Episcopal Church in the United States,.",
+      "In modern colloquial usage, \"hermit\" denotes anyone living apart from the rest of society, or having entirely or in part withdrawn from society, for any reason."
+    ],
+    "estimatedReadSeconds": 92
   },
   {
     "id": "1578bcdaaadda10fd48beaa21a01b7eae266a16c31ca7ee14fbcf59938d8045d",
@@ -4219,7 +4394,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 40,
     "globalDailyReaders": 63110,
-    "addedAt": "2026-11-06T12:38:12.877Z"
+    "addedAt": "2026-11-06T12:38:12.877Z",
+    "takeaways": [
+      "Garden hermits or ornamental hermits were people encouraged to live alone in purpose-built hermitages, follies, grottoes, or rockeries on the estates of.",
+      "In the 1590s, William Cecil and Robert Cecil twice welcomed Elizabeth I to Theobalds House near London with entertainments delivered by a hermit.",
+      "The one at Painshill, hired by The Hon."
+    ],
+    "estimatedReadSeconds": 80
   },
   {
     "id": "98bf4d69d0a214a6ffe613e9ba8a1e00397d8ac68fbf8261e3c3b11223f478d7",
@@ -4335,7 +4516,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 37,
     "globalDailyReaders": 26981,
-    "addedAt": "2026-11-06T12:38:14.145Z"
+    "addedAt": "2026-11-06T12:38:14.145Z",
+    "takeaways": [
+      "Abu al-Ala al-Ma'arri, also known by his Latin name Abulola Moarrensis, was an Arab philosopher, poet, and writer from Ma'arrat al-Nu'man, Emirate of Aleppo.",
+      "Abu al-'Ala' was born in December 973 in al-Ma'arra (present-day Ma'arrat al-Nu'man, Syria), southwest of Aleppo, whence his nisba (\"al-Ma'arri\").",
+      "Later in his life, he regarded himself as \"a double prisoner\", which referred to both his blindness and the general isolation that he felt during his life."
+    ],
+    "estimatedReadSeconds": 92
   },
   {
     "id": "8b1c59790ab049977beef48df18028b786840cb3741fe935eb993345022cd2df",
@@ -4436,7 +4623,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 24,
     "globalDailyReaders": 36048,
-    "addedAt": "2026-11-06T12:38:14.942Z"
+    "addedAt": "2026-11-06T12:38:14.942Z",
+    "takeaways": [
+      "Sukkadanta Ruesi is a legendary hermit in the traditions of Hariphunchai, an ancient Mon kingdom in what is now Lamphun province, Thailand.",
+      "A version of the Camadevi Chronicle names Sudeva, Sukkadanta, Anusisa, Jalita and Suphrom as five men who became Buddhist monks during the lifetime of the.",
+      "Sukkadanta was said to have taught arts and sciences."
+    ],
+    "estimatedReadSeconds": 66
   },
   {
     "id": "2bc936f94486a7c8d8a9afbbc7bf16a59240b8e1769ed2c68e6054b5641d860e",
@@ -4531,7 +4724,13 @@
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 24,
     "globalDailyReaders": 21258,
-    "addedAt": "2026-11-06T12:38:15.404Z"
+    "addedAt": "2026-11-06T12:38:15.404Z",
+    "takeaways": [
+      "Suphrom Ruesi, also known as Suphrom Yana (สุพรหมยาน), is a hermit in legends about the founding of Khelang Nakhon, now Lampang, Thailand.",
+      "Suphrom appears in legends relating to both Hariphunchai and Khelang Nakhon, the city later known as Lampang.",
+      "The legend also states that Anantayod later invited Camadevi to Khelang Nakhon."
+    ],
+    "estimatedReadSeconds": 60
   },
   {
     "id": "f21260e14d8018a6da7e01b2144fccd0a777903ac5e9392b0af9a2aeeaff8573",
@@ -4630,7 +4829,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 56,
     "globalDailyReaders": 23445,
-    "addedAt": "2026-11-06T12:38:15.947Z"
+    "addedAt": "2026-11-06T12:38:15.947Z",
+    "takeaways": [
+      "An adder stone is a type of stone, usually glassy, with a naturally occurring hole through it.",
+      "In the story of Peredur son of Efrawg ( Percival of the Arthurian cycle ), in a departure from Chrétien de Troyes ' Perceval, the Story of the Grail, Peredur.",
+      "Folk-Lore and Folk-Stories of Wales."
+    ],
+    "estimatedReadSeconds": 67
   },
   {
     "id": "127c813de645bad5d5faf4e722acac94192f253a6b5e33ee1734f5bf78d94bc2",
@@ -4710,7 +4915,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 51,
     "globalDailyReaders": 59120,
-    "addedAt": "2026-11-06T12:38:18.327Z"
+    "addedAt": "2026-11-06T12:38:18.327Z",
+    "takeaways": [
+      "The Alatyr is a sacred stone in Russian folklore.",
+      "According to Roman Jakobson in a review of Max Vasmer 's Etymological Dictionary of the Russian Language [ ru ].",
+      "Although the name Alatyr appears only in East Slavic sources, the awareness of the existence of such a stone exists in various parts of the Slavdom."
+    ],
+    "estimatedReadSeconds": 67
   },
   {
     "id": "4f6885fe23d6ded329f4c0dcfd42f410268e211234fea52c4b8e0cbd483ef3bd",
@@ -4796,7 +5007,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 44,
     "globalDailyReaders": 17848,
-    "addedAt": "2026-11-06T12:38:19.149Z"
+    "addedAt": "2026-11-06T12:38:19.149Z",
+    "takeaways": [
+      "In the creation myth of the Heliopolitan form of ancient Egyptian religion, Benben was the mound that arose from the primordial waters (Nu).",
+      "Utterances 587 and 600, Atum himself is at times referred to as \"mound\".",
+      "At Memphis, the god Tatenen, an earth god and the origin of \"all things in the shape of food and viands, divine offers, all good things\", was the."
+    ],
+    "estimatedReadSeconds": 40
   },
   {
     "id": "09764c81ae5a16745d0e32eaa397f4270be68106e014c465d53d4c0f110f0147",
@@ -4907,7 +5124,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 38,
     "globalDailyReaders": 11428,
-    "addedAt": "2026-11-06T12:38:20.144Z"
+    "addedAt": "2026-11-06T12:38:20.144Z",
+    "takeaways": [
+      "A bident is a two-pronged implement resembling a pitchfork.",
+      "A kylix found at Vulci in ancient Etruria was formerly interpreted as depicting Pluto (Greek: Πλούτων Plouton ) with a bident.",
+      "The vase was subjected to improper reconstruction, however, and the couple are more likely Poseidon and Aethra."
+    ],
+    "estimatedReadSeconds": 65
   },
   {
     "id": "41221824e16c6b8c38e4e598b7481f9a950cd28654d667ab2a82373575598511",
@@ -4970,7 +5193,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 45,
     "globalDailyReaders": 38537,
-    "addedAt": "2026-11-06T12:38:21.369Z"
+    "addedAt": "2026-11-06T12:38:21.369Z",
+    "takeaways": [
+      "The Book of Life and Death, or Registry of Life and Death is a mythical registry in Chinese mythology and folk religion that records the lifespans, birth.",
+      "In Yijian Zhi (夷堅志) by Hong Mai, a story called The Rebirth of Zheng Lin (鄭鄰再生) tells of a man who is taken to the Underworld by mistake.",
+      "夷堅志 [ Record of the Listener ] (in Chinese)."
+    ],
+    "estimatedReadSeconds": 40
   },
   {
     "id": "3211a7d92b32fbebec594980e6eb5e2dbbb9d5a0d2e72f881646f6c2d04c4105",
@@ -5075,7 +5304,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 31,
     "globalDailyReaders": 22539,
-    "addedAt": "2026-11-06T12:38:22.434Z"
+    "addedAt": "2026-11-06T12:38:22.434Z",
+    "takeaways": [
+      "Charter Stones are large stone monuments that date back to ancient times when such stones were granted to individuals or communities in lieu of written.",
+      "An Historical and Statistical Account of the Isle of Man: From the..., Volume 1.",
+      "The stones were sometimes engraved or were instead distinctive in terms of colour, composition or shape."
+    ],
+    "estimatedReadSeconds": 56
   },
   {
     "id": "a878ca9ea0ace34b3336a89696b310a84420fd077b5fe5b8e4d0d77bcda04b94",
@@ -5176,7 +5411,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 32,
     "globalDailyReaders": 59184,
-    "addedAt": "2026-11-07T16:30:49.260Z"
+    "addedAt": "2026-11-07T16:30:49.260Z",
+    "takeaways": [
+      "An urban legend is a form of folklore consisting of unusual, humorous, or frightening stories that circulate as true accounts but are typically unverified or.",
+      "\"Devil's Night and Hallowe'en: The Linked Fates of Two Folk Festivals.\" Missouri Folklore Society Journal XXIV (2002) 69–82 Archived 2016-03-05 at the Wayback.",
+      "The earliest term by which these narratives were known, \"urban belief tales\", highlights what was then thought of as a key property."
+    ],
+    "estimatedReadSeconds": 118
   },
   {
     "id": "1cad1b423a6ab79f91327a33d16b8abd9610b1957aee4f51b8826354fa824329",
@@ -5324,7 +5565,13 @@
     "citationsCount": 55,
     "globalDailyReaders": 16683,
     "addedAt": "2026-11-07T16:30:51.815Z",
-    "youtubeVideoId": "X5DOeWlf3Hc"
+    "youtubeVideoId": "X5DOeWlf3Hc",
+    "takeaways": [
+      "The 2012 phenomenon was a range of eschatological beliefs that cataclysmic or transformative events would occur on or around 21 December 2012.",
+      "Unlike the 260-day tzolkʼin which is still used today among the Maya, the Long Count was linear rather than cyclical.",
+      "The Long Count's \"zero date\" was set at a point in the past marking the end of the third world and the beginning of the current one."
+    ],
+    "estimatedReadSeconds": 106
   },
   {
     "id": "4a7348c4dbf7807d1f17f56e285f9d532b123eb1ba6fda5df2e409774e5953a5",
@@ -5432,7 +5679,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 24,
     "globalDailyReaders": 66343,
-    "addedAt": "2026-11-07T16:30:53.329Z"
+    "addedAt": "2026-11-07T16:30:53.329Z",
+    "takeaways": [
+      "In 2016, there were reports of people disguised as evil clowns in incongruous settings, such as near forests, schools and neighborhoods.",
+      "The Northampton clown sightings, which were in the town during September and October 2013, were the work of three local filmmakers: Alex Powell, Elliot.",
+      "A segment called \"Why Are Clowns Scary?\" was part of the 2014 documentary Killer Legends."
+    ],
+    "estimatedReadSeconds": 84
   },
   {
     "id": "c4a85ce1a54be32da958ea8fd45168794a0ca3405da7f63d5e35537d9203950b",
@@ -5486,7 +5739,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 58,
     "globalDailyReaders": 19186,
-    "addedAt": "2026-11-07T16:30:55.205Z"
+    "addedAt": "2026-11-07T16:30:55.205Z",
+    "takeaways": [
+      "\"The Adventure of the German Student\" is a short story by Washington Irving, which was published in 1824 in his collection of essays Tales of a Traveller.",
+      "In the introduction to Tales of a Traveller, Irving, under the guise of his fictional alter-ego Geoffrey Crayon, writes that \"the following adventures were.",
+      "Irving would go on to reveal in journals that the story had been told to him by Thomas Moore."
+    ],
+    "estimatedReadSeconds": 45
   },
   {
     "id": "7fdb0cc38ac08e5dbc80c242a22ed1708e86c6009a9bfd20f4c32bedd8086999",
@@ -5582,7 +5841,13 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 21,
     "globalDailyReaders": 63735,
-    "addedAt": "2026-11-07T16:30:57.962Z"
+    "addedAt": "2026-11-07T16:30:57.962Z",
+    "takeaways": [
+      "Carl Meredith Allen was an American merchant mariner who claimed that during World War II he witnessed the \"Philadelphia Experiment,\" a supposed paranormal.",
+      "During his lifetime, he would use many aliases including Carlos Miguel Allende, Señor Professor and Colonel Carlos Miguel Christofero Allende, and, on one.",
+      "Archived from the original on August 13, 2004."
+    ],
+    "estimatedReadSeconds": 91
   },
   {
     "id": "bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c",
@@ -5730,6 +5995,1118 @@
     "focusTag": "CULTURAL LORE",
     "citationsCount": 41,
     "globalDailyReaders": 52243,
-    "addedAt": "2026-11-07T16:30:59.293Z"
+    "addedAt": "2026-11-07T16:30:59.293Z",
+    "takeaways": [
+      "Depicting African-American children or infants as alligator bait was a common trope in American popular culture in the 19th and 20th centuries.",
+      "— Wilma King, African American Childhoods Drawings of Black babies luring alligators were printed by companies like Underwood & Underwood on postcards, cigar.",
+      "The sheet music drawings were almost purely symbolic."
+    ],
+    "estimatedReadSeconds": 133
+  },
+  {
+    "id": "f7b9d198a4bbd8eff553454350b4e23859097ba59122781207f2d960476da799",
+    "title": "Fringe science",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Fringe science",
+      "rawText": "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted. The chance of ideas rejected by editors and published outside the mainstream being correct is remote."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Fringe science"
+    },
+    "facts": [
+      {
+        "id": "e328cd54dd52b5bc7a60b62d235452bee9f131b754eda4499159984c7a932de8",
+        "title": "Fringe science — Insight 1",
+        "text": "When the general public does not distinguish between science and imitators, it risks exploitation, and in some cases, a \"yearning to believe or a generalized suspicion of experts is a very potent incentive to accepting some pseudoscientific claims\".",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "9273702b316768603af5962b19953145aef21ddc44d1649af973a0dc94e61bb2",
+        "title": "Fringe science — Insight 2",
+        "text": "The boundary between fringe science and pseudoscience is disputed.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "fb5578460e5539ba39202bda8ed26a252702bcbd38f51d7b94f5c4cec9dc5a9f",
+        "title": "Fringe science — Insight 3",
+        "text": "Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "449fe6b6303148092f2e76b51e6e0f2a529f90fd2109687a5e38fd965d1056d8",
+        "title": "Fringe science — Insight 4",
+        "text": "Pseudoscience, however, is something that is not scientific but is incorrectly characterised as science.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f3a9800b51ee72890381170f4f7d9183023c5db36ab7ac263cc11bf1012d30a1",
+        "title": "Fringe science — Insight 5",
+        "text": "The term may be considered pejorative.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5ab7323bfaaeb945d65a84f4d1f43f099c8beca2f153a3df398693327c5de35a",
+        "title": "Fringe science — Insight 6",
+        "text": "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate tectonics was accepted.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b62995f10e63cf07089dd5810ee2deb427f560b10a033a09683e7f8184a8532d",
+        "title": "Fringe science — Insight 7",
+        "text": "The confusion between science and pseudoscience, between honest scientific error and genuine scientific discovery, is not new, and it is a permanent feature of the scientific landscape....",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1ce368f4129d17bb0b424329f3ff708296d3e1fc8857e70e442a8e95375b831e",
+        "title": "Fringe science — Insight 8",
+        "text": "Acceptance of new science can come slowly.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d64dd5c844cce62ccb22625acc532dc19699ea4409ead9081ef6f43d30ee4205",
+        "title": "Fringe science — Insight 9",
+        "text": "\"Unorthodox science as a popular activity\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted.",
+      "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate.",
+      "\"Unorthodox science as a popular activity\"."
+    ],
+    "estimatedReadSeconds": 63,
+    "leadAttribution": "This video is a work by Wikipedia and Wikimedia Commons user C.Suthorn. When reusing, credit me as described in the Licensing information below.  I would appreciate being notified (wikimail, talk page, email, Social Media) if you use my work outside Wikimedia.\nDo not copy this image illegally by ignoring the terms of the license below, as it is not in the public domain. If you would like special permission to use, license, or purchase the image please contact me to negotiate terms.\nIf you want to extract a still image from this video, you can do so, but I would prefer, if you ask me for a still, as I have the mp4-file of the original recording to extract the still from, while the video online is a transcoding to webm format with generational quality loss.\nMore of my work can be found in my personal gallery or at my Peertube channel.\n\n\n\n\nA prepared attribution especially for use in Social Media and Print (newspapers, flyers, books, murals, mousepads, mugs, posters, t-shirts) can be copied here, CC BY-SA 4.0, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 29,
+    "globalDailyReaders": 48250,
+    "addedAt": "2026-11-10T19:29:35.851Z"
+  },
+  {
+    "id": "85d2db0f85b34768617e53c21a43fd23cf9ec72e3488035bba7aeadd66cc9a54",
+    "title": "Desert kite",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Desert_kite",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Alvord_Desert_%2835486793703%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Desert kite",
+      "rawText": "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s. There are over 6,000 known desert kites, with sizes ranging from less than a hundred metres to several kilometres."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Unexplained phenomena"
+    },
+    "facts": [
+      {
+        "id": "07b3d5e2ff25083005040b040d3c563fd4e0458655bc9ff239b989a9893fc29b",
+        "title": "Desert kite — Insight 1",
+        "text": "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high, but variations exist.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg/960px-Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Engraved stone with desert-kite engracing in Jibal al-Khashabiyeh, Jordan. Dated 6930 ± 80 cal. BCE"
+      },
+      {
+        "id": "9f1c97bade903de745fb109867ed2f82c2a9740e9c527b39ae9f48621e59c666",
+        "title": "Desert kite — Insight 2",
+        "text": "Desert kites are stone structures with a convergent shape, composed of linear piles of stones.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Satellite_view_of_desert_kite%2C_with_contouring.jpg/960px-Satellite_view_of_desert_kite%2C_with_contouring.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Satellite view of desert kite, with contouring"
+      },
+      {
+        "id": "5ed363de6ee44e4bc25a20dd2465586cbc3c88cac35e27b01aba35f3a07f5a2d",
+        "title": "Desert kite — Insight 3",
+        "text": "The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Distribution_and_characterization_of_desert_kites.jpg/960px-Distribution_and_characterization_of_desert_kites.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Distribution and characterization of desert kites"
+      },
+      {
+        "id": "7b96f1f29f59e3ce60a9e9ad40881d279aac0adf24db843ee6fe6a2bb77bec65",
+        "title": "Desert kite — Insight 4",
+        "text": "There often are gaps in the lines, which were presumably either purposeful (left by the builders) or the consequence of lines being formed by alignments of cairns rather than a continuous row.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Desert_kite2.jpg/960px-Desert_kite2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "galpaz · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "desert kite"
+      },
+      {
+        "id": "88008ac71716dfb47a83baf8102286a7e94fdf6bd316a89ba5debcf5607d0fbc",
+        "title": "Desert kite — Insight 8",
+        "text": "Research published in 2022 has shown that pits several metres deep often lie at the margins of enclosures, which have been interpreted as traps and killing pits.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "51fa8112f4bbd559335869deb9f24829f9f3944dea2a6c5431c3922d7cfd65de",
+        "title": "Desert kite — Insight 5",
+        "text": "There are a number of different shapes that are referred to as \"desert kites\", but common features of all such structures are the lines forming two walls (\"antennae\") that converge into an enclosure (\"head\") with attached cells.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "855a8e7aad92a53ff8b018bac70bf28ab10dec87a9baf8b4e0f12c3caf4c9f1e",
+        "title": "Desert kite — Insight 6",
+        "text": "Different regions have different prevalent kite types.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "845709fe24afc513b3cf307c4eceea2da342756da7b1a3e788275510e8266345",
+        "title": "Desert kite — Insight 7",
+        "text": "Sometimes the existence of these cells is considered essential for a desert kite to be considered as such.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b4f132c26b8dced6fecf48b0061c89aff7dc7624aa25ec574a3da523b4ff49b2",
+        "title": "Desert kite — Insight 10",
+        "text": "They are typically found in areas with elevated but flat topography or topographically complex terrain, but are rare or absent from sloping terrain, mountainous regions, or within endorheic basins, although they occur at the margins of mountains.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5d121e04cb4147d3c178209a7949f6059ebbfcaddcc40022194fa98b6e7bca75",
+        "title": "Desert kite — Insight 9",
+        "text": "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s.",
+      "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+      "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high,."
+    ],
+    "estimatedReadSeconds": 90,
+    "leadAttribution": "BLM Oregon &amp; Washington, Public domain, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 31,
+    "globalDailyReaders": 55300,
+    "addedAt": "2026-11-10T19:29:52.912Z"
+  },
+  {
+    "id": "65f69bd0142fea20ec1589a9013e139c88c0baf5e4f781bede14ebedb17d2c7e",
+    "title": "Frank Abagnale",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Frank_Abagnale",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/330px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Frank Abagnale: Cultural legacy",
+      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors"
+    },
+    "facts": [
+      {
+        "id": "f6c11bec137ac6f77643bdca9a6a61961580a26a9904cc7d2d913159a466828e",
+        "title": "Frank Abagnale — Insight 1",
+        "text": "These claims formed the basis of his 1980 autobiography, Catch Me If You Can, co-written with Stan Redding.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Abagnale &amp; Associates (Work for Hire) · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Frank Abagnale at an event."
+      },
+      {
+        "id": "6b6d603122e2d00f5d13c06f8cafbb07b4af2777de87e3095f5d2374fb43d86a",
+        "title": "Frank Abagnale — Insight 3",
+        "text": "Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "04b91ff1bba4e5ea519ccb8c263213da63c0caa1f8239f30a0382a3777500de4",
+        "title": "Frank Abagnale — Insight 2",
+        "text": "The book inspired the film of the same name, directed by Steven Spielberg in 2002, in which Abagnale was portrayed by Leonardo DiCaprio, and later a Broadway musical adaptation.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "0d7064e98889c99981ea087ab72beb6c7a5a70eed77e2f8e7c96d507bd2ea40b",
+        "title": "Frank Abagnale — Insight 6",
+        "text": "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon Theatre on April 10, 2011, and played 170 regular performances before closing on September 4, 2011.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "70c31443b911d56b8de929d19a421b4418dedef4edbc5b6760a854d02d1c1899",
+        "title": "Frank Abagnale — Insight 4",
+        "text": "Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "af539da68f1c47f53838f91217818b3c0beac274dc5cb503d9d9dbea7a6f3933",
+        "title": "Frank Abagnale — Insight 5",
+        "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8aec7266a4d4be1086784d5ae4172642362264a56a683adb07017a0b6dbb22e8",
+        "title": "Frank Abagnale — Insight 8",
+        "text": "It received four Tony Award nominations, including Best Musical; Butz won Best Actor in a Musical.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "2ab2c8585e22967cbc50329126198951e70154575d0692f7ccae6b3a9e9e3098",
+        "title": "Frank Abagnale — Insight 7",
+        "text": "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Frank William Abagnale Jr. is an American-French con man, convicted felon, author.",
+      "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon.",
+      "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him."
+    ],
+    "estimatedReadSeconds": 81,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 33,
+    "globalDailyReaders": 40491,
+    "addedAt": "2026-11-10T19:30:04.598Z"
+  },
+  {
+    "id": "loc-4a098aa1f2",
+    "title": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3824p.ct000294/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-1.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division",
+      "rawText": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division. Map of Philadelphia surrounded by roads, rivers, and individual houses labeled with their owner's last names. There is a scale showing distance in feet, furlongs, and miles and a reference table showing distances from the Philadelphia Statehouse. The top of the page depicts an illustration of the front of the statehouse with two text blocks describing the building and other public buildings."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall.",
+      "There is a scale showing distance in feet, furlongs, and miles and a reference table showing distances from the Philadelphia Statehouse.",
+      "The top of the page depicts an illustration of the front of the statehouse with two text blocks describing the building and other public buildings."
+    ],
+    "estimatedReadSeconds": 25,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.790Z"
+  },
+  {
+    "id": "loc-8aae556919",
+    "title": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3850.ct002167r/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-2.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division",
+      "rawText": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division. Map of Washington, D.C., showing the layout of streets, buildings, and the Potomac River. The map is oriented with north to the right. The map includes a scale in feet and a reference table showing distances from the Capitol. The top of the page depicts an illustration of the Capitol building with two text blocks describing the building and other public buildings."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-8aae556919_fact_2",
+        "title": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division — Insight 2",
+        "text": "The map is oriented with north to the right.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated.",
+      "Map of Washington, D.C., showing the layout of streets, buildings, and the Potomac River.",
+      "The top of the page depicts an illustration of the Capitol building with two text blocks describing the building and other public buildings."
+    ],
+    "estimatedReadSeconds": 25,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.790Z"
+  },
+  {
+    "id": "loc-7fff97d7a2",
+    "title": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3700.np000151/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-3.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division",
+      "rawText": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division. Map of the eastern half of North America extending from the Rocky Mountains to the East Coast. Mexico is visible in the bottom left corner. There is a profile illustration of an eagle with its wings up drawn over the map using the East Coast outline as the eagle's head, breast, and abdomen. The eagle's feet are positioned over Florida, and its head extends up to Maine. There are individual and detailed feathers along with a red eye, a black beak, and black feet."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-7fff97d7a2_fact_2",
+        "title": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division — Insight 2",
+        "text": "Mexico is visible in the bottom left corner.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map.",
+      "Map of the eastern half of North America extending from the Rocky Mountains to the East Coast.",
+      "There are individual and detailed feathers along with a red eye, a black beak, and black feet."
+    ],
+    "estimatedReadSeconds": 28,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.791Z"
+  },
+  {
+    "id": "loc-a193b2dd46",
+    "title": "1870. Boston on Independence morning. Panoramic map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3764b.pm002730/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-4.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1870. Boston on Independence morning. Panoramic map. Geography & Map Division",
+      "rawText": "1870. Boston on Independence morning. Panoramic map. Geography & Map Division. Black-and-white map of the city and the harbors that surround it showing a bird's-eye view of the city in the forefront along with a harbor. Past the city is open water and small islands with buildings on them. There are no labels, but individual structures, including bridges, train tracks, ships in the water, and factory buildings emitting smoke, are very detailed."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Boston on Independence morning.",
+      "Black-and-white map of the city and the harbors that surround it showing a bird's-eye view of the city in the forefront along with a harbor.",
+      "There are no labels, but individual structures, including bridges, train tracks, ships in the water, and factory buildings emitting smoke, are very detailed."
+    ],
+    "estimatedReadSeconds": 20,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.791Z"
+  },
+  {
+    "id": "loc-6d1c693e06",
+    "title": "1775. Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels. Published in London in 1776. Engraved map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3764b.ar093200/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-5.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1775. Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels. Published in London in 1776. Engraved map. Geography & Map Division",
+      "rawText": "1775. Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels. Published in London in 1776. Engraved map. Geography & Map Division. Map using green, black, and red to differentiate water, land, and buildings. Places, houses, bunkers, bodies of water, and roads are drawn and named. There is a scale showing distance in yards and half miles and a reference key for specific locations."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels.",
+      "Map using green, black, and red to differentiate water, land, and buildings.",
+      "There is a scale showing distance in yards and half miles and a reference key for specific locations."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.791Z"
+  },
+  {
+    "id": "loc-838802cc72",
+    "title": "1775. Boston with the entrenchments of His Majesty’s forces during the Revolutionary War. Published in London in 1777. Engraved map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3764b.ar093400/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-6.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1775. Boston with the entrenchments of His Majesty’s forces during the Revolutionary War. Published in London in 1777. Engraved map. Geography & Map Division",
+      "rawText": "1775. Boston with the entrenchments of His Majesty’s forces during the Revolutionary War. Published in London in 1777. Engraved map. Geography & Map Division. Map depicting Boston as an island with notes about the surrounding areas being dry at low tide. There are labels on roads, features, and places, and rectangles with red and black ink placed around the city. There is a scale showing distance in yards and half miles and a reference key for specific figures and places."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Boston with the entrenchments of His Majesty’s forces during the Revolutionary War.",
+      "Map depicting Boston as an island with notes about the surrounding areas being dry at low tide.",
+      "There is a scale showing distance in yards and half miles and a reference key for specific figures and places."
+    ],
+    "estimatedReadSeconds": 20,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.792Z"
+  },
+  {
+    "id": "loc-ac6a296507",
+    "title": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3764b.ct000070/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-7.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division",
+      "rawText": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division. Map of the city and its surrounding harbor, islands, and land that uses green to represent where the water begins, black for the outlining and labeling, and red to represent buildings. There are numbers ranging from one to eleven in the water. There is a scale showing distances in miles."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-ac6a296507_fact_3",
+        "title": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division — Insight 3",
+        "text": "There is a scale showing distances in miles.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War.",
+      "Map of the city and its surrounding harbor, islands.",
+      "There is a scale showing distances in miles."
+    ],
+    "estimatedReadSeconds": 20,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.792Z"
+  },
+  {
+    "id": "loc-6df49a462a",
+    "title": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3764b.ar093100/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-8.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division",
+      "rawText": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division. Map of Boston, its harbor, and surrounding land and islands. There are some labels, but the map is unfinished."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-6df49a462a_fact_2",
+        "title": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division — Insight 2",
+        "text": "There are some labels, but the map is unfinished.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Rough draft of Boston and Boston Harbor.",
+      "Map of Boston, its harbor, and surrounding land and islands.",
+      "There are some labels, but the map is unfinished."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.792Z"
+  },
+  {
+    "id": "loc-f7e8fd9090",
+    "title": "1777-1778. Defenses in Philadelphia during the Revolutionary War. Depicting the siege of Mud Island on the River Delaware. Manuscript map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar132400/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-9.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1777-1778. Defenses in Philadelphia during the Revolutionary War. Depicting the siege of Mud Island on the River Delaware. Manuscript map. Geography & Map Division",
+      "rawText": "1777-1778. Defenses in Philadelphia during the Revolutionary War. Depicting the siege of Mud Island on the River Delaware. Manuscript map. Geography & Map Division. Map using blue to represent water and red to represent buildings depicting the city, the Delaware River to the right, New Jersey to the right of the river, and an island with a military fort in the river."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Defenses in Philadelphia during the Revolutionary War.",
+      "Depicting the siege of Mud Island on the River Delaware.",
+      "Map using blue to represent water and red to represent buildings depicting the city, the Delaware River to the right, New Jersey to the right of the river, and."
+    ],
+    "estimatedReadSeconds": 16,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.792Z"
+  },
+  {
+    "id": "loc-5a87ac9f82",
+    "title": "1777. Philadelphia on the border of the Delaware River during the Revolution. Manuscript map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar131600/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-10.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1777. Philadelphia on the border of the Delaware River during the Revolution. Manuscript map. Geography & Map Division",
+      "rawText": "1777. Philadelphia on the border of the Delaware River during the Revolution. Manuscript map. Geography & Map Division. Map of the city neatly planned into a grid system with labeled roads and places, and the Delaware River at the bottom. There is a reference key showing the names of streets that were labeled a through z and one through seventeen."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Philadelphia on the border of the Delaware River during the Revolution.",
+      "Map of the city neatly planned into a grid system with labeled roads and places, and the Delaware River at the bottom.",
+      "There is a reference key showing the names of streets that were labeled a through z and one through seventeen."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.792Z"
+  },
+  {
+    "id": "loc-5a74fe9a30",
+    "title": "1777. Philadelphia showing the names of land owners and the boundaries of their properties. Engraved map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar132000/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-11.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1777. Philadelphia showing the names of land owners and the boundaries of their properties. Engraved map. Geography & Map Division",
+      "rawText": "1777. Philadelphia showing the names of land owners and the boundaries of their properties. Engraved map. Geography & Map Division. Map of the city, the land to the left of it, the Delaware River to the right, and the bordering corner of New Jersey. The rivers are blue and the city buildings are red. The map depicts rural houses labeled with their owner's last names, labeled rivers, a scale showing distances in miles, and a reference table showing distances from the courthouse. There is an illustration of the frontside of the Statehouse at the bottom."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [],
+    "takeaways": [
+      "Philadelphia showing the names of land owners and the boundaries of their properties.",
+      "Map of the city, the land to the left of it, the Delaware River to the right, and the bordering corner of New Jersey.",
+      "There is an illustration of the frontside of the Statehouse at the bottom."
+    ],
+    "estimatedReadSeconds": 26,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.793Z"
+  },
+  {
+    "id": "loc-6f9c0f5f3e",
+    "title": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3824c.ar302800/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-12.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division",
+      "rawText": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division. Map depicting vegetation and roads or rivers. There are some dotted lines and various curved shapes, as well as shading throughout the map. The map is concentrated on the right side of the page, so the left half has almost no illustrations. There are no labels and the scale has no measurements."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-6f9c0f5f3e_fact_1",
+        "title": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division — Insight 1",
+        "text": "Map depicting vegetation and roads or rivers.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Battle of Brandywine, Pennsylvania, during the Revolutionary War.",
+      "Map depicting vegetation and roads or rivers.",
+      "There are no labels and the scale has no measurements."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:36.793Z"
+  },
+  {
+    "id": "wiki-dyk-97a9c7ce8beb",
+    "title": "Heard Island and McDonald Islands Marine Reserve",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Heard_Island_and_McDonald_Islands_Marine_Reserve",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Heard_Island_and_McDonald_Island_Marine_Reserve_zonal_map_%282025%29.svg/1920px-Heard_Island_and_McDonald_Island_Marine_Reserve_zonal_map_%282025%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Heard Island and McDonald Islands Marine Reserve",
+      "rawText": "... that the Heard Island and McDonald Islands Marine Reserve has not recorded any illegal fishing since 2005?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-97a9c7ce8beb_fact_1",
+        "title": "Heard Island and McDonald Islands Marine Reserve — Insight 1",
+        "text": "The territory, governed as an external territory of Australia, includes the named islands as well as their surrounding territorial waters and exclusive economic zone (EEZ).",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-97a9c7ce8beb_fact_2",
+        "title": "Heard Island and McDonald Islands Marine Reserve — Insight 2",
+        "text": "The marine reserve is divided into three zones with different protection levels.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-97a9c7ce8beb_fact_3",
+        "title": "Heard Island and McDonald Islands Marine Reserve — Insight 3",
+        "text": "The most protected zone fully encompasses the islands and their territorial waters, as well as areas of the surrounding ocean with representative biological communities.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-97a9c7ce8beb_fact_4",
+        "title": "Heard Island and McDonald Islands Marine Reserve — Insight 4",
+        "text": "The two other zones cover different parts of the EEZ.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The territory, governed as an external territory of Australia, includes the named islands as well as their surrounding territorial waters and exclusive.",
+      "The two other zones cover different parts of the EEZ.",
+      "The marine reserve is divided into three zones with different protection levels."
+    ],
+    "estimatedReadSeconds": 30,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-10T19:33:36.873Z"
+  },
+  {
+    "id": "wiki-dyk-d6b8014af73c",
+    "title": "Jolene",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Jolene",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/0/08/Jolene_by_Dolly_Parton_US_single_side-A.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Jolene",
+      "rawText": "... that Dolly Parton's final new recording released during her lifetime was a sequel to \" Jolene \" performed with Belles?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-d6b8014af73c_fact_1",
+        "title": "Jolene — Insight 1",
+        "text": "The lead single from the album, it was written and recorded by Parton and produced by Bob Ferguson.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-d6b8014af73c_fact_2",
+        "title": "Jolene — Insight 2",
+        "text": "The lyrics are written from Parton's perspective, who begs a beautiful red-haired, green-eyed girl not to steal away her husband.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The lead single from the album, it was written and recorded by Parton and produced by Bob Ferguson.",
+      "The lyrics are written from Parton's perspective, who begs a beautiful red-haired, green-eyed girl not to steal away her husband."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-10T19:33:36.943Z"
+  },
+  {
+    "id": "wiki-dyk-c367aa3d28be",
+    "title": "Ekkyklema",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Ekkyklema",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Ekkyklema_.gif?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Ekkyklema",
+      "rawText": "... that ancient Greek playwrights could use a rolling platform to bring scenery or corpses onto the stage?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-c367aa3d28be_fact_1",
+        "title": "Ekkyklema — Insight 1",
+        "text": "From at least the middle of the fifth century BCE, it was used to reveal events conceived of as having happened within the skene, a structure behind the stage which usually represented some sort of interior space.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-c367aa3d28be_fact_2",
+        "title": "Ekkyklema — Insight 2",
+        "text": "Since early manuscripts of ancient Greek plays did not include stage directions, modern scholars must infer its use from evidence within the plays' dialogue, as well as from marginal notes (scholia) added by post-classical scholars to surviving manuscripts.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Since early manuscripts of ancient Greek plays did not include stage directions, modern scholars must infer its use from evidence within the plays' dialogue,.",
+      "From at least the middle of the fifth century BCE, it was used to reveal events conceived of as having happened within the skene, a structure behind the stage."
+    ],
+    "estimatedReadSeconds": 29,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-10T19:33:37.043Z"
+  },
+  {
+    "id": "wiki-dyk-cf954c85757f",
+    "title": "Emerita Quito",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Emerita_Quito",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/d/d8/Emerita_Quito.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Emerita Quito",
+      "rawText": "... that philosopher Emerita Quito was called \"the darling of student philosophers, rebels, intellectuals, and even demonstrators\"?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-cf954c85757f_fact_1",
+        "title": "Emerita Quito — Insight 1",
+        "text": "Emerita Quito was the first Filipino woman to earn a PhD in philosophy.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-cf954c85757f_fact_2",
+        "title": "Emerita Quito — Insight 2",
+        "text": "Emerita Quito was also the first philosopher to write a book in the Filipino language with her 1972 work Ang Pilosopiya sa Diwang Pilipinas.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Emerita Quito was also the first philosopher to write a book in the Filipino language with her 1972 work Ang Pilosopiya sa Diwang Pilipinas.",
+      "Emerita Quito was the first Filipino woman to earn a PhD in philosophy."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-10T19:33:37.116Z"
+  },
+  {
+    "id": "wiki-dyk-0a99270b3f42",
+    "title": "Herem of Rabbenu Gershom",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Herem_of_Rabbenu_Gershom",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/J%C3%BCdischer_Friedhof_Mainz_02.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Herem of Rabbenu Gershom",
+      "rawText": "... that a ban attributed to an 11th-century rabbi forbade Jewish men to take a second wife or to divorce their wives without consent?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-0a99270b3f42_fact_1",
+        "title": "Herem of Rabbenu Gershom — Insight 1",
+        "text": "The two best known forbid a married man to take a second wife, and forbid a husband to divorce his wife without her consent.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-0a99270b3f42_fact_2",
+        "title": "Herem of Rabbenu Gershom — Insight 2",
+        "text": "A prohibition on reading another person's correspondence and a rule protecting Jews who had been forcibly baptised and had returned to Judaism are usually counted with them, and a longer list of communal and procedural ordinances circulated in medieval Ashkenaz under Gershom's name.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-0a99270b3f42_fact_3",
+        "title": "Herem of Rabbenu Gershom — Insight 3",
+        "text": "The whole group is also called the takkanot of Rabbeinu Gershom, while the phrase \"ban of Rabbeinu Gershom\" is often used more narrowly of the prohibition of polygyny.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The whole group is also called the takkanot of Rabbeinu Gershom.",
+      "The two best known forbid a married man to take a second wife, and forbid a husband to divorce his wife without her consent.",
+      "A prohibition on reading another person's correspondence and a rule protecting Jews who had been forcibly baptised and had returned to Judaism are usually."
+    ],
+    "estimatedReadSeconds": 36,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:37.185Z"
+  },
+  {
+    "id": "wiki-dyk-8d669134d5bb",
+    "title": "Wile E. Coyote",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Wile_E._Coyote",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/12/Coyote_solitario_%282359483236%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Wile E. Coyote",
+      "rawText": "... that Wile E. Coyote was inspired by Japanese paintings?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-8d669134d5bb_fact_1",
+        "title": "Wile E. Coyote — Insight 1",
+        "text": "First introduced in 1949, he appeared in multiple works as part of the duo Wile E.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-8d669134d5bb_fact_2",
+        "title": "Wile E. Coyote — Insight 2",
+        "text": "Coyote and the Road Runner including Beep Prepared (1961) and Coyote Falls (2010), which were nominated and shortlisted for Academy Awards.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-8d669134d5bb_fact_3",
+        "title": "Wile E. Coyote — Insight 3",
+        "text": "Wile E. Coyote has also appeared in several works with Bugs Bunny (1952–present), as Ralph Wolf in Ralph Wolf and Sam Sheepdog (1953–present), and in various other media.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-8d669134d5bb_fact_4",
+        "title": "Wile E. Coyote — Insight 4",
+        "text": "Wile E. Coyote's voice is refined but rarely used and his middle name was a Jeopardy!",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Wile E. Coyote has also appeared in several works with Bugs Bunny (1952.",
+      "Wile E. Coyote's voice is refined but rarely used and his middle name was a Jeopardy!",
+      "First introduced in 1949, he appeared in multiple works as part of the duo Wile E."
+    ],
+    "estimatedReadSeconds": 27,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-10T19:33:37.248Z"
+  },
+  {
+    "id": "wiki-dyk-26bd667e8d2d",
+    "title": "The Most Dangerous Games",
+    "sourceUrl": "https://en.wikipedia.org/wiki/The_Most_Dangerous_Games",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/e/e6/The_Most_Dangerous_Games_Cover.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "The Most Dangerous Games",
+      "rawText": "... that MrBeast co-wrote a novel about a deadly competition based on his real life show Beast Games, featuring a fictionalized version of himself?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-26bd667e8d2d_fact_1",
+        "title": "The Most Dangerous Games — Insight 1",
+        "text": "The Most Dangerous Games was published on September 1, 2026, by William Morrow and Company, an imprint of HarperCollins.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-26bd667e8d2d_fact_2",
+        "title": "The Most Dangerous Games — Insight 2",
+        "text": "The book debuted at #3 on The New York Times Best Seller list for hardcover fiction.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The Most Dangerous Games was published on September 1, 2026, by William Morrow and Company, an imprint of HarperCollins.",
+      "The book debuted at #3 on The New York Times Best Seller list for hardcover fiction."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-10T19:33:37.319Z"
   }
 ]

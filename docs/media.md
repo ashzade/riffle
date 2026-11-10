@@ -108,6 +108,30 @@ All retained entries strictly verify that the footage depicts the actual topic. 
 
 **Takedown & Embed Error Shield**: If a YouTube embed triggers an error (code 100 for deleted/private, 101/150 for disabled embedding), the video ID is immediately recorded in a session-level blacklist `Set` (`brokenYouTubeEmbeds`) and the viewer swaps instantly to the card's thumbnail image or gradient fallback.
 
+### 4.3 Pre-Narrated Sources (bypass the cascade)
+
+`server/preNarrated.ts` (docs/more-media.md, plan: docs/pre-narrated-sources-plan.md)
+ingests three editorially-narrated open feeds — **NASA APOD**, **Library of Congress
+"Free to Use"**, and the **Wikipedia main page "Did you know"** section — directly
+into the pool as standard cards. These cards **never enter the tiered cascade**:
+their media *is* the source's own asset (Tier 4 image, source attribution), and
+their facts are text-dominant (single-image sources must not repeat the hook media).
+
+| Source | Endpoint | Gating | Notes |
+| :--- | :--- | :--- | :--- |
+| NASA APOD | `api.nasa.gov/planetary/apod?count=10` | `NASA_API_KEY` (falls back to `DEMO_KEY`, which serves only placeholder entries — the source logs and yields 0 cards until a real key is set) | Images only; 800×600 on API-reported dimensions; hook capped at 15 words |
+| DPLA | `api.dp.la/v2/items?q=*&rows=15` | **Key-gated** (`DPLA_API_KEY`) — skipped entirely when unset | First image `related`/`objects` entry (IIIF) |
+| LoC Free to Use | `loc.gov/free-to-use/{category}/?fo=json` | none | 3 verified categories; masonry `title` + `alt` + static image; one retry on truncated JSON bodies |
+| Wikipedia DYK | main page `#mp-dyk` section + REST summary per entry | none | The PRD's `featuredfeed` Atom endpoint is not served by the public Action API; the main-page section is the same curated content. Hook = verbatim "Did you know" statement; body = 2–3 summary sentences |
+
+All four run the shared `buildPreNarratedCard` normalizer (same `sanitizeText` /
+sentence / pronoun / fingerprint rules as the Wikipedia harvest) and carry
+`metadata.sourceOrigin = 'pre_narrated'`. In `refreshContentPool` they top the
+refresh up to 24 new cards; a separate 6 h timer (`refreshPreNarrated`,
+`PRE_NARRATED_REFRESH_HOURS`) rotates them on the PRD cadence. Dead-media
+re-resolution re-fetches APOD (by date) and DPLA (by uuid) from the source;
+LoC/DYK items degrade to a text-dominant pacing card.
+
 ---
 
 ## 5. Feed Generation (Media-Relevant Facts)

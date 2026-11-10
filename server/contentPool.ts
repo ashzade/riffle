@@ -6,8 +6,26 @@ import { SmartScrollCard, SmartScrollFact } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from './chronology.js';
+import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyMediaCadence } from '../src/utils/mediaCadence.js';
+// Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
+// sanitization/sentence rules as the Wikipedia harvest, now reusable by the
+// pre-narrated source fetchers. Re-exported to preserve this module's surface.
+export {
+  sanitizeText,
+  splitProtectedSentences,
+  normalizeContentFingerprint,
+  hasOverviewOverlap,
+  resolveLeadingPronouns,
+} from './textUtils.js';
+import {
+  sanitizeText,
+  splitProtectedSentences,
+  normalizeContentFingerprint,
+  hasOverviewOverlap,
+  resolveLeadingPronouns,
+} from './textUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -277,166 +295,6 @@ export function generateCardId(pageTitle: string, sectionIndex: number | string)
     .digest('hex');
 }
 
-/**
- * Strict regex-based sanitization pipeline:
- * 1. Strip Citations: /\[\d+\]|\[citation needed\]/gi
- * 2. Interface Removal: editing handles, HTML tags, coordinates, table artifacts
- */
-export function sanitizeText(raw: string): string {
-  if (!raw) return '';
-  let text = raw;
-
-  // 1. Decode numeric & common named HTML entities
-  text = text
-    .replace(/&#91;/gi, '[')
-    .replace(/&#93;/gi, ']')
-    .replace(/&#160;|&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&quot;/gi, '"')
-    .replace(/&apos;|&#39;|&#x27;/gi, "'")
-    .replace(/&#(\d+);/g, (_, dec) => {
-      try {
-        const code = Number(dec);
-        return code >= 32 ? String.fromCharCode(code) : '';
-      } catch {
-        return '';
-      }
-    });
-
-  // 2. Strip <style> and <script> tag blocks
-  text = text
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/\.mw-parser-output\b[^{]*\{[^}]*\}/gi, '');
-
-  // 2b. Strip non-prose HTML structures: section headings, image figures
-  // (with their captions), and hatnotes ("For other uses, see ...").
-  // These are MediaWiki interface artifacts, not article text.
-  text = text
-    .replace(/<h[2-6]\b[^>]*>[\s\S]*?<\/h[2-6]>/gi, ' ')
-    .replace(/<div\s[^>]*mw-heading[^>]*>[\s\S]*?<\/div>/gi, ' ')
-    .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, ' ')
-    .replace(/<div\s[^>]*hatnote[^>]*>[\s\S]*?<\/div>/gi, ' ')
-    .replace(/<div\s[^>]*mw-hatnote[^>]*>[\s\S]*?<\/div>/gi, ' ');
-
-  // 3. Strip Wikipedia citation errors and help links
-  text = text
-    .replace(/\^?\s*Cite error:[^.!?\n]*([.!?\n]|$)/gi, '')
-    .replace(/The named reference:[^\s]+ was invoked but never defined[^\n.]*\.?/gi, '')
-    .replace(/\(see the help page \)\.?/gi, '')
-    // Template link sentences are navigation, not prose.
-    .replace(/\bMain articles?:\s*[^.]*\./gi, ' ')
-    .replace(/\bMain topics?:\s*[^.]*\./gi, ' ')
-    .replace(/\bFor other uses?,\s*see\s*[^.]*\./gi, ' ')
-    .replace(/\bThis article is about\s*[^.]*\./gi, ' ');
-
-  // 4. Strip bracket citations, numbers, and editorial cleanup tags
-  text = text
-    .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, '')
-    .replace(/\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]/g, '')
-    .replace(/\[\s*\]/g, '')
-    .replace(/\[\s*[a-z]\s*\]/gi, '')
-    .replace(/\[\s*(?:better source needed|citation needed|page needed|clarification needed|verification needed|original research\?|dead link|when\?|who\?|by whom\?|note\s*\d+|nb\s*\d+|dubious|disputed|self-published source|further explanation needed)[^\]]*\]/gi, '')
-    .replace(/\[\s*[^\]]*(?:needed|citation|source|reference|clarification|when\?|who\?)[^\]]*\]/gi, '');
-
-  // 5. Strip MediaWiki skin styles, stubs, and navigation tags
-  text = text
-    .replace(/@media[^{]*\{[^}]*\}/gi, ' ')
-    .replace(/\b(?:body|html)\.skin-[^\s]+/gi, ' ')
-    .replace(/\b(?:skin-theme-clientpref|skin-vector)[^\s]*/gi, ' ')
-    .replace(/\bThis article about [^.]* is a stub[.]?/gi, ' ')
-    .replace(/\bYou can help Wikipedia by adding missing information[.]?/gi, ' ')
-    .replace(/\bv\s+t\s+e\b/gi, ' ');
-
-  // 6. Strip remaining HTML tags
-  text = text.replace(/<[^>]*>/g, ' ');
-
-  // 7. Strip coordinate strings, leading colon page citations, and DOIs
-  text = text.replace(/Coordinates:\s*[\d.°NSEW\s,;-]+/gi, '');
-  text = text.replace(/^\s*\^?:\s*\d+\s*/g, '');
-  text = text.replace(/\bdoi:\s*10\.[^\s]+/gi, '');
-  text = text.replace(/\bisbn\s*[\d-]{10,}/gi, '');
-
-  // 8. Fix punctuation spacing like "word , another" -> "word, another"
-  text = text.replace(/\s+([,.:;?!])/g, '$1');
-
-  // 8b. Normalize Unicode spaces (no-break etc.) that \s does not match
-  text = text.replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ');
-
-  // 9. Collapse whitespace and trim
-  return text.replace(/\s+/g, ' ').trim();
-}
-
-/**
- * Splits text into sentences on terminal punctuation, protecting dot
- * abbreviations ("Jr.", "U.S.", "e.g.") so names like "Frank Abagnale Jr."
- * are never severed from the rest of their sentence.
- */
-function splitProtectedSentences(text: string): string[] {
-  const protectedText = text
-    .replace(/\b(Jr\.|Sr\.|Dr\.|St\.|vs\.|etc\.|e\.g\.|i\.e\.|U\.S\.|Mr\.|Mrs\.|Ms\.|Prof\.|Gen\.|Col\.|Capt\.|No\.)\s/g, (m) => m.replace(/\./g, '§DOT§') + ' ')
-    .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'));
-  return protectedText
-    .split(/(?<=[.!?])\s+/)
-    .map((s: string) => s.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
-}
-
-function normalizeContentFingerprint(text: string): string {
-  return sanitizeText(text).toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function hasOverviewOverlap(candidate: string, overview: string): boolean {
-  const normalizedCandidate = normalizeContentFingerprint(candidate);
-  const normalizedOverview = normalizeContentFingerprint(overview);
-
-  if (!normalizedCandidate || !normalizedOverview) return false;
-  if (normalizedCandidate === normalizedOverview) return true;
-
-  const minComparableLength = 40;
-  if (normalizedCandidate.length < minComparableLength || normalizedOverview.length < minComparableLength) {
-    return normalizedCandidate === normalizedOverview;
-  }
-
-  return normalizedOverview.includes(normalizedCandidate) || normalizedCandidate.includes(normalizedOverview);
-}
-
-/**
- * Resolves orphan leading pronouns (e.g., "He was", "She was", "His early...") to the topic subject
- * so cards remain self-contained and grammatically clear in any swiping sequence.
- */
-export function resolveLeadingPronouns(rawText: string, subjectTitle: string): string {
-  if (!rawText || !subjectTitle) return rawText;
-  const cleanSubject = subjectTitle.replace(/\s*\([^)]*\)/g, '').trim();
-  if (!cleanSubject) return rawText;
-
-  let text = rawText.trim();
-  if (/^he\s+was\b/i.test(text)) {
-    return text.replace(/^he\s+was\b/i, `${cleanSubject} was`);
-  }
-  if (/^she\s+was\b/i.test(text)) {
-    return text.replace(/^she\s+was\b/i, `${cleanSubject} was`);
-  }
-  if (/^he\s+/i.test(text) && !/^here\b/i.test(text)) {
-    return text.replace(/^he\s+/i, `${cleanSubject} `);
-  }
-  if (/^she\s+/i.test(text)) {
-    return text.replace(/^she\s+/i, `${cleanSubject} `);
-  }
-  if (/^his\s+/i.test(text) && !/^history\b/i.test(text)) {
-    return text.replace(/^his\s+/i, `${cleanSubject}'s `);
-  }
-  if (/^her\s+/i.test(text)) {
-    return text.replace(/^her\s+/i, `${cleanSubject}'s `);
-  }
-  if (/^it\s+was\b/i.test(text)) {
-    return text.replace(/^it\s+was\b/i, `${cleanSubject} was`);
-  }
-  if (/^it\s+is\b/i.test(text)) {
-    return text.replace(/^it\s+is\b/i, `${cleanSubject} is`);
-  }
-  return text;
-}
 
 /**
  * Fallback attribution for harvested cards. The lead image is the Wikipedia
@@ -1019,6 +877,17 @@ export async function refreshContentPool(): Promise<void> {
       }
     }
 
+    // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
+    // refresh up to 24 new cards with APOD / LoC / Wikipedia-DYK items when the
+    // Wikipedia harvest came up short. trimPool() keeps the pool <= 120.
+    if (newCards.length < 24) {
+      const preNarrated = await harvestPreNarrated(existingIds, 24 - newCards.length);
+      for (const c of preNarrated) {
+        existingIds.add(c.id);
+        newCards.push(c);
+      }
+    }
+
     if (newCards.length > 0) {
       cardPool = [...cardPool, ...newCards];
       trimPool();
@@ -1108,10 +977,35 @@ export async function reresolveFailedMedia(): Promise<void> {
         .filter((u): u is string => isDead(u));
       if (cardOld.length > 0 && budget > 0) {
         budget -= 1;
-        const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
-        if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
-          applyToCard(card, r, cardOld);
-          cardsTouched += 1;
+        if (card.metadata?.sourceOrigin === 'pre_narrated') {
+          // Pre-narrated sources (docs/pre-narrated-sources-plan.md §4): the
+          // card's media IS the source's editorial asset, so re-fetch from the
+          // originating source (APOD by date, DPLA by uuid) instead of burning
+          // the YouTube/Smithsonian cascade on a different asset. LoC/DYK items
+          // aren't re-queryable — degrade to a text-dominant pacing card and
+          // clear the dead URL so the pass doesn't retry it forever.
+          const refetched = await refetchPreNarratedMedia(card);
+          if (refetched && !failedUrls.has(refetched.mediaUrl)) {
+            const r: ResolvedMedia = {
+              mediaType: 'image',
+              mediaTier: 4,
+              mediaSource: card.mediaSource || 'Pre-Narrated Archive',
+              mediaUrl: refetched.mediaUrl,
+              attribution: refetched.attribution,
+            };
+            applyToCard(card, r, cardOld);
+            cardsTouched += 1;
+          } else {
+            card.mediaType = 'text_dominant';
+            card.imageUrl = undefined;
+            cardOld.forEach((u) => replacedUrls.add(u));
+          }
+        } else {
+          const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
+          if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
+            applyToCard(card, r, cardOld);
+            cardsTouched += 1;
+          }
         }
       }
 
@@ -1139,6 +1033,33 @@ export async function reresolveFailedMedia(): Promise<void> {
     console.error('[ContentPool] Media re-resolution failed:', err);
   } finally {
     isReresolvingMedia = false;
+  }
+}
+
+/**
+ * Pre-narrated-only refresh (docs/pre-narrated-sources-plan.md §5): the 6h
+ * timer in server.ts calls this so APOD / LoC / DYK content rotates on the
+ * PRD's cadence without re-running the full Wikipedia harvest. Dedupes
+ * against the pool, trims to POOL_SIZE_MAX, and persists.
+ */
+let isRefreshingPreNarrated = false;
+
+export async function refreshPreNarrated(): Promise<void> {
+  if (isRefreshingPreNarrated) return;
+  isRefreshingPreNarrated = true;
+  try {
+    const existingIds = new Set(cardPool.map((c) => c.id));
+    const fresh = await harvestPreNarrated(existingIds);
+    if (fresh.length > 0) {
+      cardPool = [...cardPool, ...fresh];
+      trimPool();
+      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      console.log(`[ContentPool] Pre-narrated refresh: +${fresh.length}. Total pool: ${cardPool.length}`);
+    }
+  } catch (err) {
+    console.error('[ContentPool] Pre-narrated refresh failed:', err);
+  } finally {
+    isRefreshingPreNarrated = false;
   }
 }
 

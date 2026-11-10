@@ -1,0 +1,557 @@
+/**
+ * Pre-narrated media sources (docs/more-media.md, plan:
+ * docs/pre-narrated-sources-plan.md).
+ *
+ * Three open, editorially-narrated feeds — NASA APOD, Library of Congress
+ * "Free to Use" collections, and the Wikipedia main page "Did you know"
+ * section — are harvested into standard `SmartScrollCard`s. Each card runs
+ * through the exact same text rules as the Wikipedia pipeline (sanitizeText,
+ * protected sentence splitting, pronoun resolution, fingerprint dedupe,
+ * 800x600 quality threshold) and enters the pool via `refreshContentPool`,
+ * so the feed engine, client transform, and media rules apply unchanged.
+ *
+ * Facts on these cards are text-dominant by design: each source supplies a
+ * single image per item, and the mixed-media rule forbids a fact card from
+ * repeating the hook card's media.
+ *
+ * DPLA (docs/more-media.md §3.2) is key-gated: the fetcher is implemented but
+ * returns [] unless DPLA_API_KEY is set.
+ */
+
+import crypto from 'crypto';
+import { SmartScrollCard, SmartScrollFact, SmartScrollCardMetadata } from './types.js';
+import { NarrativeGroup } from './contentPool.js';
+import {
+  sanitizeText,
+  splitProtectedSentences,
+  normalizeContentFingerprint,
+  hasOverviewOverlap,
+  resolveLeadingPronouns,
+} from './textUtils.js';
+import { meetsQualityThreshold } from './mediaResolver.js';
+import { buildTakeaways, estimateReadSeconds } from './chronology.js';
+
+const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+
+/** Which upstream produced a card — used by the dead-media re-resolution pass. */
+export type PreNarratedSourceName = 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+
+interface PreNarratedInput {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  /** Raw narrative (may contain HTML — e.g. main-page markup). */
+  narrative: string;
+  group: NarrativeGroup;
+  mediaUrl?: string;
+  mediaWidth?: number;
+  mediaHeight?: number;
+  mediaSource: string;
+  attribution: string;
+  sourceName: PreNarratedSourceName;
+  /** Display label for metadata.parentCategory (e.g. "NASA APOD"). */
+  sourceLabel: string;
+  /** APOD only: PRD §3.1 caps the hook at 15 words. */
+  hookMaxWords?: number;
+}
+
+function preNarratedCap(): number {
+  const raw = process.env.PRE_NARRATED_CAP;
+  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(parsed) ? Math.max(1, Math.min(120, Math.round(parsed))) : 40;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: string): Promise<Response> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { headers: userAgent ? { 'User-Agent': userAgent } : {} });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
+ * Shared card builder (docs/pre-narrated-sources-plan.md §2.1). Applies the
+ * same acceptance rules as `fetchWikipediaCard`:
+ *  - sanitized narrative >= 50 chars and >= 2 sentences
+ *  - facts: 35+ chars, pronoun-resolved, fingerprint-deduped, no hook overlap
+ *  - media present and (when dimensions are known) >= 800x600
+ * Returns null when the item fails any rule — the source degrades, never crashes.
+ */
+export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard | null {
+  const clean = sanitizeText(input.narrative);
+  if (clean.length < 50) return null;
+
+  const sentences = splitProtectedSentences(clean)
+    .map((s) => sanitizeText(s))
+    .filter((s) => s.length > 30 && !/cite error|is a stub/i.test(s));
+  if (sentences.length < 2) return null;
+
+  // Media gates (PRD §5.2 + the app's 800x600 rule, which wins over the PRD's 600px).
+  const mediaUrl = input.mediaUrl || undefined;
+  if (!mediaUrl) return null;
+  if (input.mediaWidth || input.mediaHeight) {
+    if (!meetsQualityThreshold({ width: input.mediaWidth, height: input.mediaHeight })) return null;
+  }
+
+  let hook = sentences[0];
+  if (input.hookMaxWords) {
+    const words = hook.split(/\s+/);
+    if (words.length > input.hookMaxWords) {
+      hook = `${words.slice(0, input.hookMaxWords).join(' ')}…`;
+    }
+  }
+
+  const facts: SmartScrollFact[] = [];
+  const seenFingerprints = new Set<string>();
+  for (const sentence of sentences.slice(1, 7)) {
+    if (facts.length >= 6) break;
+    const resolved = resolveLeadingPronouns(sentence, input.title);
+    if (/^[a-z]/.test(resolved)) continue; // split artifact
+    if (resolved.length < 35) continue;
+    if (hasOverviewOverlap(resolved, hook)) continue;
+    const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
+    if (!fingerprint || seenFingerprints.has(fingerprint)) continue;
+    seenFingerprints.add(fingerprint);
+    facts.push({
+      id: `${input.id}_fact_${facts.length + 1}`,
+      title: `${input.title} — Insight ${facts.length + 1}`,
+      text: resolved,
+      focusTag: 'PRIMARY RECORD',
+      mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
+    });
+  }
+  if (facts.length === 0) return null;
+
+  const metadata: SmartScrollCardMetadata = {
+    curationType: 'automatic',
+    slotIndex: 0,
+    narrativeGroup: input.group,
+    parentCategory: input.sourceLabel,
+    sourceOrigin: 'pre_narrated',
+    sourceName: input.sourceName,
+  };
+
+  return {
+    id: input.id,
+    title: sanitizeText(input.title) || input.title,
+    sourceUrl: input.sourceUrl,
+    imageUrl: mediaUrl,
+    mediaType: 'image',
+    mediaTier: 4,
+    mediaSource: input.mediaSource,
+    hookSection: {
+      title: sanitizeText(input.title),
+      rawText: clean,
+    },
+    metadata,
+    facts,
+    takeaways: buildTakeaways(hook, facts),
+    estimatedReadSeconds: estimateReadSeconds(hook, facts),
+    leadAttribution: input.attribution,
+    focusTag: input.group.replace('_', ' '),
+    addedAt: new Date().toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Source 1: NASA Astronomy Picture of the Day (docs/more-media.md §3.1)
+// ---------------------------------------------------------------------------
+
+interface ApodItem {
+  date: string;
+  title: string;
+  explanation: string;
+  media_type: string;
+  url?: string;
+  hdurl?: string;
+  width?: number;
+  height?: number;
+}
+
+export async function fetchApod(): Promise<SmartScrollCard[]> {
+  const apiKey = (process.env.NASA_API_KEY || '').trim() || 'DEMO_KEY';
+  try {
+    const res = await fetchWithTimeout(
+      `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}&count=10`,
+      8000
+    );
+    if (!res.ok) {
+      console.warn(`[PreNarrated] APOD fetch failed (${res.status}); skipping source.`);
+      return [];
+    }
+    const items = (await res.json()) as ApodItem[];
+    const cards: SmartScrollCard[] = [];
+    let placeholderCount = 0;
+    for (const item of items) {
+      if (!item || item.media_type !== 'image') continue; // videos are .mpeg — images only
+      // The DEMO_KEY serves a "NASA Science" logo placeholder instead of real
+      // APOD content; the sentence filter below would reject it silently, so
+      // surface it once to point at the fix (set NASA_API_KEY).
+      if (/^nasa science$/i.test(item.title || '')) placeholderCount += 1;
+      const card = buildPreNarratedCard({
+        id: `apod-${item.date}`,
+        title: item.title || 'Astronomy Picture of the Day',
+        sourceUrl: `https://apod.nasa.gov/apod/ap${(item.date || '').replace(/-/g, '')}.html`,
+        narrative: item.explanation || '',
+        group: 'SCIENTIFIC_PHENOMENON',
+        mediaUrl: item.hdurl || item.url,
+        mediaWidth: item.width,
+        mediaHeight: item.height,
+        mediaSource: 'NASA APOD',
+        attribution: 'NASA APOD (Public Domain)',
+        sourceName: 'apod',
+        sourceLabel: 'NASA APOD',
+        hookMaxWords: 15,
+      });
+      if (card) cards.push(card);
+    }
+    if (cards.length === 0 && placeholderCount > 0 && apiKey === 'DEMO_KEY') {
+      console.warn('[PreNarrated] APOD DEMO_KEY returned only placeholder entries; set NASA_API_KEY for real APOD content.');
+    }
+    return cards;
+  } catch (err: any) {
+    console.warn('[PreNarrated] APOD fetch error:', err?.message || err);
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Source 2: DPLA (docs/more-media.md §3.2) — key-gated
+// ---------------------------------------------------------------------------
+
+interface DplaItem {
+  uuid: string;
+  title?: string;
+  description?: string;
+  dataProvider?: string;
+  related?: Array<{ id?: string; url?: string; type?: string }>;
+  objects?: Array<{ id?: string; url?: string; type?: string }>;
+}
+
+export async function fetchDpla(): Promise<SmartScrollCard[]> {
+  const apiKey = (process.env.DPLA_API_KEY || '').trim();
+  if (!apiKey) {
+    return []; // source skipped — the API requires a key
+  }
+  try {
+    const res = await fetchWithTimeout(
+      `https://api.dp.la/v2/items?q=*&rows=15&api_key=${encodeURIComponent(apiKey)}`,
+      8000
+    );
+    if (!res.ok) {
+      console.warn(`[PreNarrated] DPLA fetch failed (${res.status}); skipping source.`);
+      return [];
+    }
+    const data = await res.json();
+    const items: DplaItem[] = data?.items || [];
+    const cards: SmartScrollCard[] = [];
+    for (const item of items) {
+      if (!item?.uuid || !item.title) continue;
+      // First related/objects entry that is an image (IIIF full image).
+      const mediaEntry = [...(item.related || []), ...(item.objects || [])].find(
+        (m) => m?.url && (m.type === 'image' || /image/i.test(m.type || '') || /\.(jpe?g|png|tif|tiff|webp)/i.test(m.url))
+      );
+      if (!mediaEntry?.url) continue;
+      const card = buildPreNarratedCard({
+        id: `dpla-${item.uuid}`,
+        title: item.title,
+        sourceUrl: `https://www.dp.la/record/${item.uuid}`,
+        narrative: `${item.title}. ${item.description || ''}`,
+        group: 'HISTORICAL_MYSTERY',
+        mediaUrl: mediaEntry.url,
+        mediaSource: 'DPLA',
+        attribution: `DPLA / ${item.dataProvider || 'Digital Public Library of America'}`,
+        sourceName: 'dpla',
+        sourceLabel: 'DPLA Archive',
+      });
+      if (card) cards.push(card);
+    }
+    return cards;
+  } catch (err: any) {
+    console.warn('[PreNarrated] DPLA fetch error:', err?.message || err);
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Source 3: Library of Congress "Free to Use" collections (docs/more-media.md §3.2)
+// ---------------------------------------------------------------------------
+
+// The PRD's `/free-to-use/{category}/?fo=json` category slugs have churned;
+// these are verified live. Each category page's masonry items carry an
+// editorial `alt` description + static public-domain image + resource link.
+const LOC_CATEGORIES = ['american-revolution', 'birds', 'bridges'];
+
+interface LocMasonryItem {
+  title?: string;
+  alt?: string;
+  image?: string;
+  link?: string;
+}
+
+export async function fetchLoc(): Promise<SmartScrollCard[]> {
+  const cards: SmartScrollCard[] = [];
+  for (const category of LOC_CATEGORIES) {
+    try {
+      // loc.gov intermittently truncates large JSON bodies — retry once on parse failure.
+      let data: any = null;
+      for (let attempt = 0; attempt < 2 && !data; attempt++) {
+        const res = await fetchWithTimeout(
+          `https://www.loc.gov/free-to-use/${category}/?fo=json`,
+          30000,
+          WIKIMEDIA_USER_AGENT
+        );
+        if (!res.ok) break;
+        try {
+          data = await res.json();
+        } catch {
+          data = null; // truncated body — retry
+        }
+      }
+      if (!data) continue;
+
+      const masonryItems: LocMasonryItem[] = (data?.content?.components || [])
+        .flatMap((c: any) => (Array.isArray(c?.masonry_gallery) ? c.masonry_gallery : []))
+        .flatMap((g: any) => (Array.isArray(g?.items) ? g.items : []));
+
+      for (const item of masonryItems) {
+        if (cards.length >= 12) break; // ~4 per category
+        if (!item?.title || !item?.image || !item?.alt) continue;
+        const shortHash = crypto.createHash('sha256').update(`${category}:${item.link || item.title}`).digest('hex').slice(0, 10);
+        const card = buildPreNarratedCard({
+          id: `loc-${shortHash}`,
+          title: item.title,
+          sourceUrl: `https://www.loc.gov${item.link || ''}`,
+          narrative: `${item.title}. ${item.alt}`,
+          group: category === 'american-revolution' ? 'HISTORICAL_MYSTERY' : 'CULTURAL_LORE',
+          mediaUrl: item.image.startsWith('http') ? item.image : `https://www.loc.gov${item.image}`,
+          mediaSource: 'Library of Congress',
+          attribution: 'Library of Congress (Public Domain)',
+          sourceName: 'loc',
+          sourceLabel: 'Library of Congress',
+        });
+        if (card) cards.push(card);
+      }
+    } catch (err: any) {
+      console.warn(`[PreNarrated] LoC ${category} fetch error:`, err?.message || err);
+    }
+  }
+  return cards;
+}
+
+// ---------------------------------------------------------------------------
+// Source 4: Wikipedia main page "Did you know" (docs/more-media.md §3.3)
+// ---------------------------------------------------------------------------
+// The PRD's `action=featuredfeed&feed=dyk` Atom endpoint is not served by the
+// public Action API (it returns ApiHelp HTML), and the api.wikimedia.org feed
+// service 404s. The main page's "Did you know" section is the same curated
+// content in a stable, parseable structure: <div id="mp-dyk"> … <li> items,
+// each with a lead wiki link. Per item we fetch the linked article's REST
+// summary for the 2–3 sentence body + lead image (same pattern as
+// fetchWikipediaCard).
+
+interface DykEntry {
+  statement: string; // the "... that ..." claim, verbatim
+  articleTitle: string;
+  articleUrl: string;
+}
+
+function decodeEntities(text: string): string {
+  return text
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number(dec);
+      return code >= 32 ? String.fromCharCode(code) : '';
+    })
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&');
+}
+
+function parseDykEntries(mainPageHtml: string): DykEntry[] {
+  const sectionStart = mainPageHtml.indexOf('id="mp-dyk"');
+  if (sectionStart === -1) return [];
+  const sectionEnd = mainPageHtml.indexOf('<h2', sectionStart);
+  const section = mainPageHtml.slice(sectionStart, sectionEnd === -1 ? sectionStart + 20000 : sectionEnd);
+
+  const entries: DykEntry[] = [];
+  for (const liMatch of section.matchAll(/<li>([\s\S]*?)<\/li>/g)) {
+    const li = liMatch[1];
+    const linkMatch = li.match(/<a[^>]+href="(https:\/\/en\.wikipedia\.org\/wiki\/[^"]+)"[^>]*title="([^"]+)"[^>]*>/);
+    if (!linkMatch) continue;
+    const text = decodeEntities(
+      li.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+    );
+    if (text.length < 40) continue;
+    entries.push({
+      statement: text,
+      articleTitle: decodeEntities(linkMatch[2]),
+      articleUrl: linkMatch[1],
+    });
+    if (entries.length >= 8) break;
+  }
+  return entries;
+}
+
+/** Maps a DYK entry to one of the 4 narrative groups (plan §1 heuristic). */
+function groupForDyk(title: string, summary: string): NarrativeGroup {
+  const text = `${title} ${summary}`.toLowerCase();
+  if (/(astronom|astrophys|cosmic|galaxy|nebula|supernova|planet|moon|mars|jupiter|saturn|telescope|star\b|space)/.test(text)) {
+    return 'SCIENTIFIC_PHENOMENON';
+  }
+  if (/(born |died |president|writer|artist|scientist|engineer|politician|musician|athlete|actress|actor|philosopher|explorer|pioneer)/.test(text)) {
+    return 'BIOGRAPHICAL_INTRIGUE';
+  }
+  if (/(war|battle|ancient|medieval|revolution|empire|century|siege|treaty)/.test(text)) {
+    return 'HISTORICAL_MYSTERY';
+  }
+  return 'CULTURAL_LORE';
+}
+
+export async function fetchDyk(): Promise<SmartScrollCard[]> {
+  try {
+    const res = await fetchWithTimeout(
+      'https://en.wikipedia.org/wiki/Main_Page',
+      25000,
+      WIKIMEDIA_USER_AGENT
+    );
+    if (!res.ok) return [];
+    const html = await res.text();
+    const entries = parseDykEntries(html);
+    if (entries.length === 0) return [];
+
+    const cards: SmartScrollCard[] = [];
+    for (const entry of entries) {
+      try {
+        const summaryRes = await fetchWithTimeout(
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(entry.articleTitle)}`,
+          4000,
+          WIKIMEDIA_USER_AGENT
+        );
+        if (!summaryRes.ok) continue;
+        const summary = await summaryRes.json();
+        const extract: string = summary?.extract || '';
+        if (extract.length < 110) continue;
+        if (/is a stub\b|may refer to:\b/i.test(extract)) continue;
+
+        const mediaUrl = summary?.originalimage?.source || summary?.thumbnail?.source;
+        const hook = entry.statement.replace(/^…?\s*that\s+/i, 'Did you know — ').replace(/\s+/g, ' ').trim();
+
+        const card = buildPreNarratedCard({
+          id: `wiki-dyk-${crypto.createHash('sha256').update(entry.statement).digest('hex').slice(0, 12)}`,
+          title: summary?.title || entry.articleTitle,
+          sourceUrl: summary?.content_urls?.desktop?.page || entry.articleUrl,
+          narrative: extract,
+          group: groupForDyk(entry.articleTitle, extract),
+          mediaUrl,
+          mediaSource: 'Wikipedia',
+          attribution: 'Wikipedia (Did you know)',
+          sourceName: 'wiki-dyk',
+          sourceLabel: 'Wikipedia DYK',
+        });
+        if (card) {
+          // The hook is the curated "Did you know" statement (PRD §3.3), not
+          // the first summary sentence the builder derived.
+          card.hookSection.rawText = hook;
+          card.takeaways = buildTakeaways(hook, card.facts);
+          card.estimatedReadSeconds = estimateReadSeconds(hook, card.facts);
+          cards.push(card);
+        }
+      } catch {
+        continue; // per-entry failure never kills the batch
+      }
+    }
+    return cards;
+  } catch (err: any) {
+    console.warn('[PreNarrated] DYK fetch error:', err?.message || err);
+    return [];
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Harvest entry point (plan §2.3)
+// ---------------------------------------------------------------------------
+
+/**
+ * Fetches all pre-narrated sources in parallel, dedupes against the pool's
+ * existing ids (the source-native id schemes are stable across days), and
+ * returns up to `cap` new cards. Every source degrades to [] on failure.
+ */
+export async function harvestPreNarrated(
+  existingIds: Set<string>,
+  cap: number = preNarratedCap()
+): Promise<SmartScrollCard[]> {
+  const results = await Promise.allSettled([fetchApod(), fetchDpla(), fetchLoc(), fetchDyk()]);
+  const cards: SmartScrollCard[] = [];
+  const seen = new Set(existingIds);
+  for (const r of results) {
+    if (r.status !== 'fulfilled') continue;
+    for (const card of r.value) {
+      if (cards.length >= cap) break;
+      if (seen.has(card.id)) continue;
+      seen.add(card.id);
+      cards.push(card);
+    }
+  }
+  if (cards.length > 0) {
+    console.log(`[PreNarrated] Harvested ${cards.length} pre-narrated cards (cap ${cap}).`);
+  }
+  return cards;
+}
+
+// ---------------------------------------------------------------------------
+// Dead-media re-resolution support (plan §4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Re-fetches the source media for a pre-narrated card whose media URL died.
+ * APOD and DPLA items are re-queryable by id; LoC/DYK items are not (daily
+ * rotating content), so those return null and the caller degrades the card to
+ * a text-dominant pacing card.
+ */
+export async function refetchPreNarratedMedia(
+  card: SmartScrollCard
+): Promise<{ mediaUrl: string; attribution: string } | null> {
+  const sourceName = card.metadata?.sourceName;
+  try {
+    if (sourceName === 'apod') {
+      const date = card.id.replace(/^apod-/, '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      const apiKey = (process.env.NASA_API_KEY || '').trim() || 'DEMO_KEY';
+      const res = await fetchWithTimeout(
+        `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}&date=${date}`,
+        8000
+      );
+      if (!res.ok) return null;
+      const item = await res.json();
+      const url = item?.hdurl || item?.url;
+      return url ? { mediaUrl: url, attribution: 'NASA APOD (Public Domain)' } : null;
+    }
+
+    if (sourceName === 'dpla') {
+      const apiKey = (process.env.DPLA_API_KEY || '').trim();
+      if (!apiKey) return null;
+      const uuid = card.id.replace(/^dpla-/, '');
+      const res = await fetchWithTimeout(
+        `https://api.dp.la/v2/items?uuid=${encodeURIComponent(uuid)}&api_key=${encodeURIComponent(apiKey)}`,
+        8000
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      const item: DplaItem | undefined = data?.items?.[0];
+      const mediaEntry = [...(item?.related || []), ...(item?.objects || [])].find(
+        (m: any) => m?.url && (m.type === 'image' || /image/i.test(m.type || '') || /\.(jpe?g|png|tif|tiff|webp)/i.test(m.url))
+      );
+      return mediaEntry?.url
+        ? { mediaUrl: mediaEntry.url, attribution: `DPLA / ${item?.dataProvider || 'Digital Public Library of America'}` }
+        : null;
+    }
+
+    return null; // loc / wiki-dyk: not re-queryable
+  } catch {
+    return null;
+  }
+}

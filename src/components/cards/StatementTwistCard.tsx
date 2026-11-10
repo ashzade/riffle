@@ -52,7 +52,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           </div>
 
           {/* Bottom container: Displays the text card */}
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-neutral-200/90 shadow-xs px-6 py-4 flex flex-col justify-center flex-1 min-h-[90px] max-h-[30dvh] overflow-y-auto no-scrollbar">
+          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-neutral-200/90 shadow-xs px-6 py-4 flex flex-col flex-1 min-h-[90px] max-h-[30dvh] overflow-y-auto no-scrollbar">
+            {/* my-auto centers content when it fits, but pins it to the top when it
+                overflows (justify-center would clip the top out of scroll reach) */}
+            <div className="my-auto">
             {/* Requirement 3: Metadata tag strictly inside main text card header */}
             <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
               <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
@@ -65,7 +68,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             </div>
 
             <p
-              className="text-neutral-900 font-sans tracking-normal select-text leading-relaxed"
+              className="text-neutral-900 font-sans tracking-normal select-text leading-relaxed break-words"
               style={{
                 fontSize: fontBracket.fontSize,
                 lineHeight: fontBracket.lineHeight,
@@ -73,6 +76,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             >
               {cleanText}
             </p>
+            </div>
           </div>
         </div>
       </article>
@@ -85,11 +89,18 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   return (
     <article className={`relative w-full h-full ${getCategoryGradient(topic?.category)} flex flex-col justify-center px-4 sm:px-6 py-4 select-none overflow-hidden`}>
       <div className="w-full my-auto z-10">
-        <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-8 sm:px-10 sm:py-12 flex flex-col justify-center min-h-[300px] sm:min-h-[360px] max-h-[68vh] overflow-y-auto no-scrollbar relative">
-          {/* Subtle ambient mesh gradients */}
-          <div className="absolute -top-16 -right-16 w-60 h-60 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-8 sm:px-10 sm:py-12 flex flex-col min-h-[300px] sm:min-h-[360px] max-h-[68vh] overflow-y-auto no-scrollbar relative">
+          {/* Subtle ambient mesh gradients — clipped to the card box so the
+              negative offsets never add phantom scroll space to the
+              overflow-y-auto container (that let text be dragged outside the card) */}
+          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+            <div className="absolute -top-16 -right-16 w-60 h-60 bg-amber-500/5 rounded-full blur-3xl" />
+            <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-indigo-500/5 rounded-full blur-3xl" />
+          </div>
 
+          {/* my-auto centers content when it fits, but pins it to the top when it
+              overflows (justify-center would clip the top out of scroll reach) */}
+          <div className="my-auto relative z-10">
           {/* Requirement 3: Single Source of Truth for Metadata strictly in text card header */}
           <div className="flex items-center gap-2 mb-4 text-[11px] font-mono uppercase tracking-widest text-neutral-400 shrink-0 relative z-10">
             <Sparkles className="w-4 h-4 text-amber-500/80" />
@@ -105,6 +116,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <p className="text-xl sm:text-2xl md:text-3xl font-display font-light text-neutral-900 leading-[1.38] tracking-tight select-text relative z-10 break-words">
             {cleanText}
           </p>
+          </div>
         </div>
       </div>
     </article>
