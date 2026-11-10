@@ -1,6 +1,6 @@
 {
   "kola_01": {
-    "impressions": 4,
+    "impressions": 8,
     "swipes": 0,
     "createdAt": "2026-11-04T20:18:10.232Z"
   },
@@ -620,7 +620,7 @@
     "createdAt": "2026-11-05T19:20:30.075Z"
   },
   "anti_01": {
-    "impressions": 8,
+    "impressions": 10,
     "swipes": 0,
     "createdAt": "2026-11-05T23:26:41.055Z"
   },
@@ -750,7 +750,7 @@
     "createdAt": "2026-11-05T23:30:50.834Z"
   },
   "voy_01": {
-    "impressions": 8,
+    "impressions": 10,
     "swipes": 0,
     "createdAt": "2026-11-05T23:32:36.017Z"
   },
@@ -845,7 +845,7 @@
     "createdAt": "2026-11-06T01:26:31.949Z"
   },
   "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff": {
-    "impressions": 25,
+    "impressions": 27,
     "swipes": 20,
     "createdAt": "2026-11-06T01:27:33.101Z"
   },
@@ -1075,7 +1075,7 @@
     "createdAt": "2026-11-06T02:34:39.903Z"
   },
   "ibn_01": {
-    "impressions": 4,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-06T02:47:29.860Z"
   },
@@ -1105,7 +1105,7 @@
     "createdAt": "2026-11-06T03:09:57.472Z"
   },
   "3211a7d92b32fbebec594980e6eb5e2dbbb9d5a0d2e72f881646f6c2d04c4105": {
-    "impressions": 6,
+    "impressions": 7,
     "swipes": 4,
     "createdAt": "2026-11-06T03:31:39.731Z"
   },
@@ -1135,7 +1135,7 @@
     "createdAt": "2026-11-06T11:48:08.860Z"
   },
   "a8ac0b84b3e48b1702cb45e926edb14d05ac0cd9df2dbe958faeda4c7a297326": {
-    "impressions": 3,
+    "impressions": 5,
     "swipes": 2,
     "createdAt": "2026-11-06T11:48:33.336Z"
   },
@@ -1270,7 +1270,7 @@
     "createdAt": "2026-11-06T11:50:17.171Z"
   },
   "d52edcde4ecce60bfb51e4a36f1a1ec4718c095740272d72dc8f82190e2cde64": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 2,
     "createdAt": "2026-11-06T11:50:17.359Z"
   },
@@ -1410,7 +1410,7 @@
     "createdAt": "2026-11-06T13:07:56.921Z"
   },
   "f08be594fa2a7351b670a11a395002e92db38e21c46cac4cacb1ba744970026f": {
-    "impressions": 10,
+    "impressions": 11,
     "swipes": 0,
     "createdAt": "2026-11-06T13:36:27.343Z"
   },
@@ -1875,17 +1875,17 @@
     "createdAt": "2026-11-09T13:18:59.972Z"
   },
   "5bbaf28c3a33c65e6608d474556af5ec9ec029c86d26e5c407a089b39d99b564": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-09T13:18:59.972Z"
   },
   "d766f727c53d3a210cfee11815c0ef93031af4c3586b7e44828ebdbf5dec5fc1": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-09T13:18:59.972Z"
   },
   "938c684a6389c61ff6d2d767ab6fdb77253ea062cd149b75e5b0d6fabbd0024a": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-09T13:19:14.986Z"
   },
@@ -1990,12 +1990,12 @@
     "createdAt": "2026-11-09T15:12:07.645Z"
   },
   "3211a7d92b32fbebec594980e6eb5e2dbbb9d5a0d2e72f881646f6c2d04c4105_part_2": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-09T15:12:07.645Z"
   },
   "0e2ab84f63c29d21c0dfec8b2872215e0fbf6adf4a924d5c083d2a4df4b2a41f": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-09T15:12:07.645Z"
   },
@@ -2050,12 +2050,12 @@
     "createdAt": "2026-11-09T15:59:34.784Z"
   },
   "d52edcde4ecce60bfb51e4a36f1a1ec4718c095740272d72dc8f82190e2cde64_part_2": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-09T16:50:56.137Z"
   },
   "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff_part_2": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-09T16:50:56.137Z"
   },
@@ -2330,7 +2330,7 @@
     "createdAt": "2026-11-09T17:46:11.679Z"
   },
   "bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c": {
-    "impressions": 1,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-09T17:46:26.690Z"
   },
@@ -2913,5 +2913,65 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-09T19:47:14.220Z"
+  },
+  "topic_12fd0630a2a26fd2f96305675ec1644f3964eb2c6ead4b3e77a9e2921762f969::summary": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-09T19:47:44.262Z"
+  },
+  "53f255d4c23e8f4578f9a13557b6348c295c5d8aef94de9ed9be31b4f7350687_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.194Z"
+  },
+  "aeb84fc99b2fa7aee65d058afebe4f6a81aa523c8582550bf113789cf7bb6060": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.194Z"
+  },
+  "152603f878ed894cbd987a871c9d24690c5ec7a684a9773adb935c738d1a3abc": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.194Z"
+  },
+  "16243339fbad505ff5a048e0219cefef3ae256b9645c26980fc05b1d2d78e283": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.194Z"
+  },
+  "401eebcd9294f3ed4267bdcc4a5559201245ae87540b60d898c00921d5ef91f0": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.195Z"
+  },
+  "14882b5dce075ed55e9903adc507dcf36e546f40063f4e76eb91efde288be6f0": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.195Z"
+  },
+  "163db835c69fb789fb7a9b4dc509b1a9ca2e545e235ff508a1fdbf5d59a64e7d": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.195Z"
+  },
+  "163db835c69fb789fb7a9b4dc509b1a9ca2e545e235ff508a1fdbf5d59a64e7d_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.195Z"
+  },
+  "topic_53f255d4c23e8f4578f9a13557b6348c295c5d8aef94de9ed9be31b4f7350687::summary": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:00:36.195Z"
+  },
+  "37c94559fd42061cf184b637e431ce9b417a94138eb01c8e920ba1b309f9af05": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:01:06.070Z"
+  },
+  "2f05d4ffcd7d831bf019138fb7484b332dedc23ad83bac38acd8f71f2db6f7a7": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-10T14:01:06.070Z"
   }
 }

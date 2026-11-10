@@ -63,6 +63,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               )}
             </div>
 
+            {/* Topic title: H1 styling, larger than the card text for visual hierarchy */}
+            {topic && (
+              <h1
+                className="truncate font-display font-bold text-neutral-900 leading-[1.2] mb-1.5 shrink-0"
+                style={{ fontSize: { short: '1.75rem', medium: '1.5rem', long: '1.25rem' }[fontBracket.category] }}
+                title={topic.displayName}
+              >
+                {topic.displayName}
+              </h1>
+            )}
+
             <p
               className="text-neutral-900 font-sans tracking-normal select-text leading-relaxed"
               style={{
