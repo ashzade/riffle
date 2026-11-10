@@ -240,9 +240,11 @@ export default function App() {
     }
   }, [topics]);
 
-  // Deck progress reporting (v2 §4.2): persist per-topic slide index
+  // Deck progress reporting (v2 §4.2): persist per-topic slide index.
+  // recordFactIndex returns the same reference when unchanged, so repeated
+  // reports of the same index never trigger a re-render.
   const handleFactIndexChange = useCallback((topicId: string, index: number, total: number) => {
-    setProgressMap(recordFactIndex(topicId, index, total));
+    setProgressMap((prev) => recordFactIndex(prev, topicId, index, total));
   }, []);
 
   const handleFactIndexFor = useCallback(

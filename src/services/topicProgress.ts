@@ -44,15 +44,26 @@ function persist(map: ProgressMap): void {
   }
 }
 
-/** Records the user's position in a topic deck and returns the updated map. */
-export function recordFactIndex(topicId: string, lastIndex: number, total: number): ProgressMap {
-  if (!topicId) return loadProgress();
-  const map = loadProgress();
-  map[topicId] = {
+/**
+ * Records the user's position in a topic deck and returns the updated map.
+ * Returns the SAME map reference when nothing changed, so callers can pass
+ * it straight to setState and React bails out of the re-render (prevents
+ * report-loop render storms).
+ */
+export function recordFactIndex(prev: ProgressMap, topicId: string, lastIndex: number, total: number): ProgressMap {
+  if (!topicId) return prev;
+  const entry = {
     lastIndex: Math.max(0, lastIndex),
     // Reaching the final card (the summary card) completes the deck
     completed: total > 1 && lastIndex >= total - 1,
-    updatedAt: new Date().toISOString(),
+  };
+  const existing = prev[topicId];
+  if (existing && existing.lastIndex === entry.lastIndex && existing.completed === entry.completed) {
+    return prev;
+  }
+  const map: ProgressMap = {
+    ...prev,
+    [topicId]: { ...entry, updatedAt: new Date().toISOString() },
   };
   persist(map);
   return map;

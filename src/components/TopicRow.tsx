@@ -41,6 +41,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const activeFactIndexRef = useRef(0);
   const hasSwipedRef = useRef(false);
   const didInitialResumeRef = useRef(false);
+  // Keep the latest reporting callback in a ref so effect deps never churn on
+  // callback identity (FeedContainer passes an inline arrow each render).
+  const onActiveFactIndexChangeRef = useRef(onActiveFactIndexChange);
+  useEffect(() => {
+    onActiveFactIndexChangeRef.current = onActiveFactIndexChange;
+  }, [onActiveFactIndexChange]);
 
   // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
   // Deck is capped at 20 cards (hook + facts + summary) — overflow facts are
@@ -132,14 +138,14 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // Report horizontal progress to the persistent header + state manager (v2 §4.2)
   useEffect(() => {
     const current = cards[activeFactIndex];
-    onActiveFactIndexChange?.(topic.id, activeFactIndex, cards.length, current?.sourceUrl);
-  }, [activeFactIndex, cards, topic.id, onActiveFactIndexChange]);
+    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndex, cards.length, current?.sourceUrl);
+  }, [activeFactIndex, cards, topic.id]);
 
   // Re-report when this row becomes the active topic (header accuracy)
   useEffect(() => {
     if (!isActiveTopic) return;
     const current = cards[activeFactIndexRef.current];
-    onActiveFactIndexChange?.(topic.id, activeFactIndexRef.current, cards.length, current?.sourceUrl);
+    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndexRef.current, cards.length, current?.sourceUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActiveTopic]);
 

@@ -5,8 +5,8 @@
     "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
     "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
@@ -86,7 +86,7 @@
         "mediaType": "text_dominant"
       }
     ],
-    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HELLENISTIC ASTROPHYSICS",
     "citationsCount": 68,
     "globalDailyReaders": 142500,
@@ -96,11 +96,11 @@
     "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
@@ -181,7 +181,7 @@
         "mediaAttribution": "Science Museum London · CC BY-SA 2.0"
       }
     ],
-    "leadAttribution": "internet-class (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -191,12 +191,12 @@
     "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "mediaType": "video",
-    "mediaTier": 2,
-    "mediaSource": "NASA Scientific Visualization Studio",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "hookSection": {
       "title": "Hypatia",
       "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire. In Alexandria, Hypatia was a prominent thinker who taught subjects including philosophy and astronomy, and in her lifetime was renowned as a great teacher and a wise counselor. Not the only fourth century Alexandrian female mathematician, Hypatia was preceded by Pandrosion. However, Hypatia is the first female mathematician whose life is reasonably well recorded. She wrote a commentary on Diophantus's thirteen-volume Arithmetica, which may survive in part, having been interpolated into Diophantus's original text, and another commentary on Apollonius of Perga's treatise on conic sections, which has not survived. Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
@@ -267,7 +267,7 @@
         "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
       }
     ],
-    "leadAttribution": "NASA SVS, Public Domain",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
