@@ -119,7 +119,7 @@ their facts are text-dominant (single-image sources must not repeat the hook med
 
 | Source | Endpoint | Gating | Notes |
 | :--- | :--- | :--- | :--- |
-| NASA APOD | `api.nasa.gov/planetary/apod?count=10` | `NASA_API_KEY` (falls back to `DEMO_KEY`, which serves only placeholder entries — the source logs and yields 0 cards until a real key is set) | Images only; 800×600 on API-reported dimensions; hook capped at 15 words |
+| NASA APOD | `science.nasa.gov/apod/` section page + per-APOD page JSON-LD (the planetary API's image fields broke in the 2026 site migration — they return the NASA logo) | none (no key required) | Images only; 800×600 on the DAM rendition size; hook capped at 15 words |
 | DPLA | `api.dp.la/v2/items?q=*&rows=15` | **Key-gated** (`DPLA_API_KEY`) — skipped entirely when unset | First image `related`/`objects` entry (IIIF) |
 | LoC Free to Use | `loc.gov/free-to-use/{category}/?fo=json` | none | 3 verified categories; masonry `title` + `alt` + static image; one retry on truncated JSON bodies |
 | Wikipedia DYK | main page `#mp-dyk` section + REST summary per entry | none | The PRD's `featuredfeed` Atom endpoint is not served by the public Action API; the main-page section is the same curated content. Hook = verbatim "Did you know" statement; body = 2–3 summary sentences |

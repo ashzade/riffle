@@ -164,11 +164,16 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [scrollToTopic]);
 
-  // Resume support (v2 §4.2): scroll to the saved topic on load
+  // Resume support (v2 §4.2): scroll to the saved topic on load.
+  // One-shot: the effect re-runs whenever topics.length changes (every
+  // load-more), which used to yank the user back to the resume topic
+  // mid-session. Only scroll the first time the resume topic is present.
+  const resumeAppliedRef = useRef(false);
   useEffect(() => {
-    if (!resumeTopicId) return;
+    if (!resumeTopicId || resumeAppliedRef.current) return;
     const idx = topics.findIndex((t) => t.id === resumeTopicId);
     if (idx > 0) {
+      resumeAppliedRef.current = true;
       scrollToTopic(idx);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

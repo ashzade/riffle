@@ -1,6 +1,22 @@
 # Implementation Plan — Pre-Narrated Media Sources (PRD-004, `docs/more-media.md`)
 
-**Status: PROPOSED**
+**Status: IMPLEMENTED** (2026-11) — as-built deviations below; the body of this
+document is the original proposal and is kept for traceability.
+
+**As-built deviations:**
+1. **APOD migrated to science.nasa.gov (WordPress).** The planetary API
+   (`api.nasa.gov/planetary/apod`) still serves real explanation text, but its
+   image fields return the NASA logo for every date. `fetchApod` therefore
+   harvests the `/apod/` section page (recent APOD links, newest 5) + each APOD
+   page's NewsArticle JSON-LD (headline, date, DAM image) and the
+   "Explanation:" paragraph. No API key required; `NASA_API_KEY` is reserved in
+   `.env` for future use. Dead-media re-resolution re-locates the page the same
+   way (degrades if the APOD is no longer listed).
+2. **Wikipedia DYK** uses the main page `#mp-dyk` section instead of the PRD's
+   `featuredfeed` Atom endpoint (not served by the public Action API).
+3. **LoC** uses three verified live `free-to-use` categories (the PRD's slugs 404).
+4. **DPLA** remains key-gated — no `DPLA_API_KEY` is configured, so the source
+   yields 0 cards until one is added.
 
 **Goal:** ingest NASA APOD, DPLA / Library of Congress, and Wikimedia "Did You Know"
 as **additional topic sources** for the existing SmartScroll pool. Each source item

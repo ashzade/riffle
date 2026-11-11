@@ -278,7 +278,7 @@
     "title": "Ibn Battuta’s 73,000-Mile Odyssey",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
-    "mediaType": "text_dominant",
+    "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
@@ -789,18 +789,16 @@
     "addedAt": "2026-01-01T00:00:00.000Z"
   },
   {
-    "id": "eef25b6197df887843006571dcea795cbfb4507d5bb0c71c591a24c21694ef5d",
-    "title": "Fringe science",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "id": "d6eb1c6d7025849bd19dc4b8f605be6d6337147a1f437ffd9204b380843bb163",
+    "title": "Anomalistics",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Anomalistics",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Fort_charles_1920.jpg/330px-Fort_charles_1920.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
-      "title": "Fringe science",
-      "rawText": "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted. The chance of ideas rejected by editors and published outside the mainstream being correct is remote."
+      "title": "Anomalistics",
+      "rawText": "According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\", but that most can be explained through the application of scientific scrutiny. Further, that something remains plausible until it has been conclusively proven not only implausible but actually impossible, something that science does not do."
     },
     "metadata": {
       "curationType": "automatic",
@@ -810,90 +808,140 @@
     },
     "facts": [
       {
-        "id": "8c24ad4af8b356ffde5cda1f7af2f62eab52978bebf02db548d6bf404c1c675b",
-        "title": "Fringe science — Insight 1",
-        "text": "When the general public does not distinguish between science and imitators, it risks exploitation, and in some cases, a \"yearning to believe or a generalized suspicion of experts is a very potent incentive to accepting some pseudoscientific claims\".",
-        "focusTag": "GENESIS & BACKGROUND",
-        "arcStage": "background",
+        "id": "a6ab1d53785fe91737e1649546cb3ed478a1cbe50f54aa2a9f2df4ffedc3b187",
+        "title": "Anomalistics — Insight 1",
+        "text": "In 2000, he wrote that anomalistics has four basic functions: to aid in the evaluation of a wide variety of anomaly claims proposed by protoscientists; to understand better the process of scientific adjudication and to make that process both more just and rational; to build a rational conceptual framework for both categorizing and accessing anomaly claims; and to act in the role of amicus curiae (\"friend of the court\") to the scientific community in its process of adjudication.",
+        "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       },
       {
-        "id": "f7e5b9948ddf78a55a2a5c0dfbd3069fb6b24a57f732fa3c39f54814e06e3fa5",
-        "title": "Fringe science — Insight 2",
-        "text": "The boundary between fringe science and pseudoscience is disputed.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
+        "id": "4601a0d75c71b543c51c8aa0cc1d37b7b5cad40d649445a8f2c5f0c50c7d18e7",
+        "title": "Anomalistics — Record 3",
+        "text": "Anomalistics is the use of scientific methods to evaluate anomalies, with the aim of finding a rational explanation.",
+        "focusTag": "HISTORICAL RECORD",
         "mediaType": "text_dominant"
       },
       {
-        "id": "1f6319afaaa8241658cb2f919747de52f87b0bae560142b752365d97c5892fde",
-        "title": "Fringe science — Insight 3",
-        "text": "Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
+        "id": "bb58ba0c949181538b01927c3d76917e96239f62084a4504d481c5c5a2bdb2cb",
+        "title": "Anomalistics — Record 4",
+        "text": "The term itself was coined in 1973 by Drew University anthropologist Roger W.",
+        "focusTag": "HISTORICAL RECORD",
         "mediaType": "text_dominant"
       },
       {
-        "id": "1e9fd072f4b7855ce97621b2a6c5e0a11562dd5b4d4dd0fcf93eaaf6fce3e370",
-        "title": "Fringe science — Insight 4",
-        "text": "Pseudoscience, however, is something that is not scientific but is incorrectly characterised as science.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "79561355ed5fea5b66628391a12d61d80582e5d0ac796d8089de4e24d9f917be",
-        "title": "Fringe science — Insight 5",
-        "text": "The term may be considered pejorative.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "4642320afa2365fe8645fe665248d30d8577b0d5a536c4b953120c97d795ed03",
-        "title": "Fringe science — Insight 6",
-        "text": "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate tectonics was accepted.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "1487f3bd78d64431c9b5aa4779b47c45f0b4a290bc27661e97883cbf3c0b2fd0",
-        "title": "Fringe science — Insight 7",
-        "text": "The confusion between science and pseudoscience, between honest scientific error and genuine scientific discovery, is not new, and it is a permanent feature of the scientific landscape....",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "37583f787fb1ad5635ae1963316c84a0e0d341706e8dab95a1485c02790bb000",
-        "title": "Fringe science — Insight 8",
-        "text": "Acceptance of new science can come slowly.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "ec697a1e5aa754245836ce086e12faea9f838bbc61dde19ee020a80f1b1e6a59",
-        "title": "Fringe science — Insight 9",
-        "text": "\"Unorthodox science as a popular activity\".",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
+        "id": "53fa99922af57c99fa5bb4fa61770ba7283cd55fb18e9cb2218ed38b91df2b51",
+        "title": "Anomalistics — Record 5",
+        "text": "Wescott, who defined it as being the \"serious and systematic study of all phenomena that fail to fit the picture of reality provided for us by common sense or by the established sciences.\"",
+        "focusTag": "HISTORICAL RECORD",
         "mediaType": "text_dominant"
       }
     ],
-    "takeaways": [
-      "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted.",
-      "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate.",
-      "\"Unorthodox science as a popular activity\"."
-    ],
-    "estimatedReadSeconds": 63,
-    "leadAttribution": "This video is a work by Wikipedia and Wikimedia Commons user C.Suthorn. When reusing, credit me as described in the Licensing information below.  I would appreciate being notified (wikimail, talk page, email, Social Media) if you use my work outside Wikimedia.\nDo not copy this image illegally by ignoring the terms of the license below, as it is not in the public domain. If you would like special permission to use, license, or purchase the image please contact me to negotiate terms.\nIf you want to extract a still image from this video, you can do so, but I would prefer, if you ask me for a still, as I have the mp4-file of the original recording to extract the still from, while the video online is a transcoding to webm format with generational quality loss.\nMore of my work can be found in my personal gallery or at my Peertube channel.\n\n\n\n\nA prepared attribution especially for use in Social Media and Print (newspapers, flyers, books, murals, mousepads, mugs, posters, t-shirts) can be copied here, CC BY-SA 4.0, via Wikimedia Commons",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 26,
-    "globalDailyReaders": 68797,
-    "addedAt": "2026-11-09T17:28:11.570Z",
-    "harvestedAt": "2026-11-09T17:28:11.570Z"
+    "citationsCount": 41,
+    "globalDailyReaders": 66120,
+    "addedAt": "2026-11-04T20:18:19.371Z",
+    "takeaways": [
+      "According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\",.",
+      "The term itself was coined in 1973 by Drew University anthropologist Roger W.",
+      "Wescott, who defined it as being the \"serious and systematic study of all phenomena that fail to fit the picture of reality provided for us by common sense or."
+    ],
+    "estimatedReadSeconds": 64
+  },
+  {
+    "id": "2e67af709841a54ae532247db05c56c65851ec913f50f47134fcf6970a0869fc",
+    "title": "Cohoke Light",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Cohoke_Light",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Cohoke Light",
+      "rawText": "The Cohoke Light is a reported ghost light in King William County, Virginia near West Point. The light has been frequently sighted along a stretch of Virginia State Route 632, where Mt."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Unexplained phenomena"
+    },
+    "facts": [
+      {
+        "id": "b9de0aef94b89cc96657dd2db4462559bf01b19ac06ecdffc4b512903253c1fe",
+        "title": "Cohoke Light — Insight 1",
+        "text": "Olive Cohoke Road crosses the Norfolk Southern Railway.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 39,
+    "globalDailyReaders": 35684,
+    "addedAt": "2026-11-04T20:18:32.966Z",
+    "takeaways": [
+      "The Cohoke Light is a reported ghost light in King William County, Virginia near West Point.",
+      "Olive Cohoke Road crosses the Norfolk Southern Railway."
+    ],
+    "estimatedReadSeconds": 15
+  },
+  {
+    "id": "e973e48ba0a7269e03ea60ce62b0406fdaf64cba9a971c8db5c336a0fd4028ce",
+    "title": "Anguila peluda",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Anguila_peluda",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/41/La_flor_de_la_calabaza_-_capricho_melo-m%C3%ADmico-traji-c%C3%B3mico-dram%C3%A1tico-burlesco_en_un_acto_%28IA_laflordelacalaba4039orti%29.pdf?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikimedia Commons Archive",
+    "hookSection": {
+      "title": "Anguila peluda",
+      "rawText": "The Anguila peluda is a cryptozoological figure belonging to Canarian culture and folklore, specifically from the Anaga massif region, Tenerife."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Cryptids"
+    },
+    "facts": [],
+    "leadAttribution": "Ortiz, José Ma. (José María)\nCamprodón, Francisco, 1816-1870. Flor de un día, Public domain, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 29,
+    "globalDailyReaders": 48910,
+    "addedAt": "2026-11-04T20:18:38.121Z",
+    "takeaways": [
+      "The Anguila peluda is a cryptozoological figure belonging to Canarian culture and folklore, specifically from the Anaga massif region, Tenerife."
+    ],
+    "estimatedReadSeconds": 15
+  },
+  {
+    "id": "12fd0630a2a26fd2f96305675ec1644f3964eb2c6ead4b3e77a9e2921762f969",
+    "title": "Lists of unusual deaths",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Lists_of_unusual_deaths",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3a/Death_of_Aeschylus_in_Florentine_Picture_Chronicle.jpg/330px-Death_of_Aeschylus_in_Florentine_Picture_Chronicle.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikimedia Commons Archive",
+    "hookSection": {
+      "title": "Lists of unusual deaths",
+      "rawText": "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple sources.List of unusual animal deaths List of unusual deaths in antiquity List of unusual deaths in the Middle Ages List of unusual deaths in the Renaissance List of unusual deaths in the early modern period List of unusual deaths in the 19th century List of unusual deaths in the 20th century List of unusual deaths in the 21st century"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Lists of unusual deaths"
+    },
+    "facts": [],
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 21,
+    "globalDailyReaders": 35455,
+    "addedAt": "2026-11-04T20:18:44.264Z",
+    "takeaways": [
+      "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple."
+    ],
+    "estimatedReadSeconds": 25
   },
   {
     "id": "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
@@ -1245,66 +1293,6 @@
       "A 2005 review in the Journal of Endocrinological Investigation noted the long history of these ideas."
     ],
     "estimatedReadSeconds": 127
-  },
-  {
-    "id": "d6eb1c6d7025849bd19dc4b8f605be6d6337147a1f437ffd9204b380843bb163",
-    "title": "Anomalistics",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Anomalistics",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Fort_charles_1920.jpg/330px-Fort_charles_1920.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
-    "hookSection": {
-      "title": "Anomalistics",
-      "rawText": "According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\", but that most can be explained through the application of scientific scrutiny. Further, that something remains plausible until it has been conclusively proven not only implausible but actually impossible, something that science does not do."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
-      "parentCategory": "Category:Fringe science"
-    },
-    "facts": [
-      {
-        "id": "a6ab1d53785fe91737e1649546cb3ed478a1cbe50f54aa2a9f2df4ffedc3b187",
-        "title": "Anomalistics — Insight 1",
-        "text": "In 2000, he wrote that anomalistics has four basic functions: to aid in the evaluation of a wide variety of anomaly claims proposed by protoscientists; to understand better the process of scientific adjudication and to make that process both more just and rational; to build a rational conceptual framework for both categorizing and accessing anomaly claims; and to act in the role of amicus curiae (\"friend of the court\") to the scientific community in its process of adjudication.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "4601a0d75c71b543c51c8aa0cc1d37b7b5cad40d649445a8f2c5f0c50c7d18e7",
-        "title": "Anomalistics — Record 3",
-        "text": "Anomalistics is the use of scientific methods to evaluate anomalies, with the aim of finding a rational explanation.",
-        "focusTag": "HISTORICAL RECORD",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "bb58ba0c949181538b01927c3d76917e96239f62084a4504d481c5c5a2bdb2cb",
-        "title": "Anomalistics — Record 4",
-        "text": "The term itself was coined in 1973 by Drew University anthropologist Roger W.",
-        "focusTag": "HISTORICAL RECORD",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "53fa99922af57c99fa5bb4fa61770ba7283cd55fb18e9cb2218ed38b91df2b51",
-        "title": "Anomalistics — Record 5",
-        "text": "Wescott, who defined it as being the \"serious and systematic study of all phenomena that fail to fit the picture of reality provided for us by common sense or by the established sciences.\"",
-        "focusTag": "HISTORICAL RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "leadAttribution": "Via Wikipedia",
-    "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 41,
-    "globalDailyReaders": 66120,
-    "addedAt": "2026-11-04T20:18:19.371Z",
-    "takeaways": [
-      "According to Marcello Truzzi, Professor of Sociology at Eastern Michigan University, anomalistics works on the principles that \"unexplained phenomena exist\",.",
-      "The term itself was coined in 1973 by Drew University anthropologist Roger W.",
-      "Wescott, who defined it as being the \"serious and systematic study of all phenomena that fail to fit the picture of reality provided for us by common sense or."
-    ],
-    "estimatedReadSeconds": 64
   },
   {
     "id": "3cad61c2e436bafa6b71ff8433e8a58d5a480e9117547a613870dcd0d3fc80e7",
@@ -2348,178 +2336,6 @@
     "estimatedReadSeconds": 130
   },
   {
-    "id": "2e67af709841a54ae532247db05c56c65851ec913f50f47134fcf6970a0869fc",
-    "title": "Cohoke Light",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Cohoke_Light",
-    "mediaType": "text_dominant",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "hookSection": {
-      "title": "Cohoke Light",
-      "rawText": "The Cohoke Light is a reported ghost light in King William County, Virginia near West Point. The light has been frequently sighted along a stretch of Virginia State Route 632, where Mt."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
-      "parentCategory": "Category:Unexplained phenomena"
-    },
-    "facts": [
-      {
-        "id": "b9de0aef94b89cc96657dd2db4462559bf01b19ac06ecdffc4b512903253c1fe",
-        "title": "Cohoke Light — Insight 1",
-        "text": "Olive Cohoke Road crosses the Norfolk Southern Railway.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "leadAttribution": "Via Wikipedia",
-    "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 39,
-    "globalDailyReaders": 35684,
-    "addedAt": "2026-11-04T20:18:32.966Z",
-    "takeaways": [
-      "The Cohoke Light is a reported ghost light in King William County, Virginia near West Point.",
-      "Olive Cohoke Road crosses the Norfolk Southern Railway."
-    ],
-    "estimatedReadSeconds": 15
-  },
-  {
-    "id": "e3b835a7431a3c747066ae19fe091f5142a54fafeb0fa72254386e445f96e291",
-    "title": "Desert kite",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Desert_kite",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Alvord_Desert_%2835486793703%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "hookSection": {
-      "title": "Desert kite",
-      "rawText": "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s. There are over 6,000 known desert kites, with sizes ranging from less than a hundred metres to several kilometres."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
-      "parentCategory": "Category:Unexplained phenomena"
-    },
-    "facts": [
-      {
-        "id": "22116ecc3b1ab20d3e81b38bb31263088c4146a11e4dca97a81e759a35697f0b",
-        "title": "Desert kite — Insight 1",
-        "text": "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high, but variations exist.",
-        "focusTag": "GENESIS & BACKGROUND",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg/960px-Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Engraved stone with desert-kite engracing in Jibal al-Khashabiyeh, Jordan. Dated 6930 ± 80 cal. BCE"
-      },
-      {
-        "id": "19514489d20bea93128ccb1abed0d9e916b145a3cfe38691fd0eff8d6afc5796",
-        "title": "Desert kite — Insight 2",
-        "text": "Desert kites are stone structures with a convergent shape, composed of linear piles of stones.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Satellite_view_of_desert_kite%2C_with_contouring.jpg/960px-Satellite_view_of_desert_kite%2C_with_contouring.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Satellite view of desert kite, with contouring"
-      },
-      {
-        "id": "d308a82bf36aa229154c8cb465a93e8ff8518e82876d7a5751ec69dbe2f9c987",
-        "title": "Desert kite — Insight 3",
-        "text": "The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Distribution_and_characterization_of_desert_kites.jpg/960px-Distribution_and_characterization_of_desert_kites.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Distribution and characterization of desert kites"
-      },
-      {
-        "id": "1c5d6b1dfa386479882e30c30f4244a49aa2c9415818dc517ab86b017458e4cd",
-        "title": "Desert kite — Insight 4",
-        "text": "There often are gaps in the lines, which were presumably either purposeful (left by the builders) or the consequence of lines being formed by alignments of cairns rather than a continuous row.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Desert_kite2.jpg/960px-Desert_kite2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "text_dominant",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "galpaz · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "desert kite"
-      },
-      {
-        "id": "fcc6e26d2e10427267f7ebdf0115de87794f2a8aaafdf9d5d68efa994bef2518",
-        "title": "Desert kite — Insight 8",
-        "text": "Research published in 2022 has shown that pits several metres deep often lie at the margins of enclosures, which have been interpreted as traps and killing pits.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "403c655d9db659ee50b656f88e8a1712d4a9c82414c053c3b6e42198ec92ee4c",
-        "title": "Desert kite — Insight 5",
-        "text": "There are a number of different shapes that are referred to as \"desert kites\", but common features of all such structures are the lines forming two walls (\"antennae\") that converge into an enclosure (\"head\") with attached cells.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "f5e922e2f6a4d5c93a28553c2cc319685645d168f52fd8997ce21f1b9ceae6d6",
-        "title": "Desert kite — Insight 6",
-        "text": "Different regions have different prevalent kite types.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "cff47cbeea895d65f1b45c995f5740cadf541254e6f4f84c0aa42299fa116814",
-        "title": "Desert kite — Insight 7",
-        "text": "Sometimes the existence of these cells is considered essential for a desert kite to be considered as such.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "12ae9af40af1766236fc552d17f96098525077d15c6be939a5ec911c26445a45",
-        "title": "Desert kite — Insight 10",
-        "text": "They are typically found in areas with elevated but flat topography or topographically complex terrain, but are rare or absent from sloping terrain, mountainous regions, or within endorheic basins, although they occur at the margins of mountains.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "257ee6a907c607a061c34c523bddc61bbfdabb2ba15f0d2e0d0a0fd898199d14",
-        "title": "Desert kite — Insight 9",
-        "text": "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s.",
-      "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
-      "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high,."
-    ],
-    "estimatedReadSeconds": 90,
-    "leadAttribution": "BLM Oregon &amp; Washington, Public domain, via Wikimedia Commons",
-    "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 56,
-    "globalDailyReaders": 40177,
-    "addedAt": "2026-11-09T17:28:10.181Z",
-    "harvestedAt": "2026-11-09T17:28:10.182Z"
-  },
-  {
     "id": "a4e3e2ca6a79e9f71f497607b0d29faa2080beb0b30a28b4f55cacc0067fe74c",
     "title": "Altamaha-ha",
     "sourceUrl": "https://en.wikipedia.org/wiki/Altamaha-ha",
@@ -2703,35 +2519,6 @@
       "While Prosvirina was in hospital, the body remained in her home."
     ],
     "estimatedReadSeconds": 73
-  },
-  {
-    "id": "e973e48ba0a7269e03ea60ce62b0406fdaf64cba9a971c8db5c336a0fd4028ce",
-    "title": "Anguila peluda",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Anguila_peluda",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/41/La_flor_de_la_calabaza_-_capricho_melo-m%C3%ADmico-traji-c%C3%B3mico-dram%C3%A1tico-burlesco_en_un_acto_%28IA_laflordelacalaba4039orti%29.pdf?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
-    "hookSection": {
-      "title": "Anguila peluda",
-      "rawText": "The Anguila peluda is a cryptozoological figure belonging to Canarian culture and folklore, specifically from the Anaga massif region, Tenerife."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
-      "parentCategory": "Category:Cryptids"
-    },
-    "facts": [],
-    "leadAttribution": "Ortiz, José Ma. (José María)\nCamprodón, Francisco, 1816-1870. Flor de un día, Public domain, via Wikimedia Commons",
-    "focusTag": "SCIENTIFIC PHENOMENON",
-    "citationsCount": 29,
-    "globalDailyReaders": 48910,
-    "addedAt": "2026-11-04T20:18:38.121Z",
-    "takeaways": [
-      "The Anguila peluda is a cryptozoological figure belonging to Canarian culture and folklore, specifically from the Anaga massif region, Tenerife."
-    ],
-    "estimatedReadSeconds": 15
   },
   {
     "id": "6adace1496c01a5a9800fd629a9231ccb6359a5459282e2b2a8a8788f97702ed",
@@ -3121,175 +2908,6 @@
     "estimatedReadSeconds": 62
   },
   {
-    "id": "12fd0630a2a26fd2f96305675ec1644f3964eb2c6ead4b3e77a9e2921762f969",
-    "title": "Lists of unusual deaths",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Lists_of_unusual_deaths",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3a/Death_of_Aeschylus_in_Florentine_Picture_Chronicle.jpg/330px-Death_of_Aeschylus_in_Florentine_Picture_Chronicle.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikimedia Commons Archive",
-    "hookSection": {
-      "title": "Lists of unusual deaths",
-      "rawText": "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple sources.List of unusual animal deaths List of unusual deaths in antiquity List of unusual deaths in the Middle Ages List of unusual deaths in the Renaissance List of unusual deaths in the early modern period List of unusual deaths in the 19th century List of unusual deaths in the 20th century List of unusual deaths in the 21st century"
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
-      "parentCategory": "Category:Lists of unusual deaths"
-    },
-    "facts": [],
-    "leadAttribution": "Via Wikipedia",
-    "focusTag": "BIOGRAPHICAL INTRIGUE",
-    "citationsCount": 21,
-    "globalDailyReaders": 35455,
-    "addedAt": "2026-11-04T20:18:44.264Z",
-    "takeaways": [
-      "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple."
-    ],
-    "estimatedReadSeconds": 25
-  },
-  {
-    "id": "d52edcde4ecce60bfb51e4a36f1a1ec4718c095740272d72dc8f82190e2cde64",
-    "title": "Impersonator",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Impersonator",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm/960px--Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm/960px--Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "hookSection": {
-      "title": "Impersonator",
-      "rawText": "An impersonator is someone who imitates or copies the behavior or actions of another. There are many reasons for impersonating someone:Living history: After close study of some historical figure, a performer may dress and speak \"as\" that person for an audience."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
-      "parentCategory": "Category:Impostors"
-    },
-    "facts": [
-      {
-        "id": "f08be594fa2a7351b670a11a395002e92db38e21c46cac4cacb1ba744970026f",
-        "title": "Impersonator — Insight 1",
-        "text": "Such historical interpretation may be a scripted dramatic performance like Mark Twain Tonight!",
-        "focusTag": "GENESIS & BACKGROUND",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Patrick_Knight_as_Boy_George.jpg/960px-Patrick_Knight_as_Boy_George.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Trix18365 · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Photo taken of a Boy George impersonator, Patrick Knight in outfit and make-up."
-      },
-      {
-        "id": "f490403b0e41d23dc4ef742b96b90a601a3aab18cd94b395f2ffeec0980556d2",
-        "title": "Impersonator — Insight 2",
-        "text": "Celebrity impersonators look similar to celebrities and dress in such a way as to imitate them.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg/960px-Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "David Shankbone · CC BY-SA 3.0 · via Wikimedia Commons",
-        "mediaCaption": "Michael Jackson impersonator Pete Carter at the 25th anniversary celebration of Thriller for the 2008 Tribeca Film Festival. Pictured is the"
-      },
-      {
-        "id": "57edd356ed8d1e57abfddb97f95f3df971d5bd59c1eb49ee4d86cc802c125f71",
-        "title": "Impersonator — Insight 3",
-        "text": "Impersonators are known as sound-alikes, look-alikes, impressionists, imitators and tribute artists.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/George-Michael-Impersonator.jpg/960px-George-Michael-Impersonator.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Evan-Amos · Public domain · via Wikimedia Commons",
-        "mediaCaption": "A celebrity impersonator of George Michael, singing at a nightclub."
-      },
-      {
-        "id": "37914427c20a98031af4455d74458fe2c2eb9eb1aae2be42305819335a4efdd2",
-        "title": "Impersonator — Insight 4",
-        "text": "Some interest in celebrity impersonators, may arise from the consumer desire to see a celebrity who has died.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Elvis_tribute_artist_Dean_Howe.jpg/960px-Elvis_tribute_artist_Dean_Howe.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "text_dominant",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "UltimateElvisTribute · CC BY-SA 3.0 · via Wikimedia Commons",
-        "mediaCaption": "European Elvis championship finalist 2013 Dean Howe"
-      },
-      {
-        "id": "3e9b200ecb7912ce7b358af11d3c2465291e4286741c87e5098d5fb9f1de2d70",
-        "title": "Impersonator — Insight 5",
-        "text": "The dead celebrity market was estimated to generate $2.25 billion globally, with celebrity impersonators used in live entertainment shows and advertising.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Deepfake.jpg/960px-Deepfake.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Ministerie van Buitenlandse Zaken · CC BY-SA 2.0 · via Wikimedia Commons",
-        "mediaCaption": "The Hague, 16-02-2023 REAIM Photo Ministry of Foreign Affairs / Martijn Beekman"
-      },
-      {
-        "id": "01a69f8cabf47cccfe876612f17583568d7a3fa88396dcf9782225ea8a72660a",
-        "title": "Impersonator — Insight 6",
-        "text": "One of the most prominent examples of this phenomenon is the case of Elvis Presley.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "bbdee8a306bfb2f255def07ffce53a8f46f34866e64e692a013d64807acedd05",
-        "title": "Impersonator — Insight 7",
-        "text": "Edward Moss has appeared in movies and sitcoms, impersonating Michael Jackson.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "c182f5ff85939deeca6e4f1c66f52b6d05bc7a1afc0ec07fc4782f8553f23e0f",
-        "title": "Impersonator — Insight 10",
-        "text": "A 2010 research study explored how celebrity impersonation performance acts are understood by audiences, within an interactional frame, where the performer and audience collaborate by recognising the 'game' of pretending to be a celebrity.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "1799418fd9f56269097d2c75af61695aa5f40cc68d6333c2144a171043f89dc6",
-        "title": "Impersonator — Insight 8",
-        "text": "There are other motivations for celebrity impersonation, Tom Jones has attracted his share of impersonators from different places around the world.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "97762916d7e3bce5c8819b4515c16894e94371201ba49ddf0b661b2d12c6b72f",
-        "title": "Impersonator — Insight 9",
-        "text": "From the United States, to South East Asia, to the UK, there are performers who either sound like him or imitate his act.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "An impersonator is someone who imitates or copies the behavior or actions of another.",
-      "From the United States, to South East Asia, to the UK, there are performers who either sound like him or imitate his act.",
-      "Such historical interpretation may be a scripted dramatic performance like Mark Twain Tonight!"
-    ],
-    "estimatedReadSeconds": 75,
-    "leadAttribution": "VOA News, Public domain, via Wikimedia Commons",
-    "focusTag": "BIOGRAPHICAL INTRIGUE",
-    "citationsCount": 52,
-    "globalDailyReaders": 49215,
-    "addedAt": "2026-11-09T17:28:12.703Z",
-    "harvestedAt": "2026-11-09T17:28:12.703Z"
-  },
-  {
     "id": "68ff6ab0efdb16f93f1cd957252921a3eacc3fea412531c573e7a3786fc4f72a",
     "title": "Look-alike",
     "sourceUrl": "https://en.wikipedia.org/wiki/Look-alike",
@@ -3406,108 +3024,6 @@
       "\"Look-alike humans identified by facial recognition algorithms show genetic similarities\"."
     ],
     "estimatedReadSeconds": 56
-  },
-  {
-    "id": "cbc7283ac5d9e8cfc465a46fa9d0745c4420f81fed3fb02c964a868fa5a88dae",
-    "title": "Frank Abagnale",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Frank_Abagnale",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/330px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "hookSection": {
-      "title": "Frank Abagnale: Cultural legacy",
-      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
-      "parentCategory": "Category:Impostors"
-    },
-    "facts": [
-      {
-        "id": "8073ca0d1365b7d22c37171eb82da846aa3cde6b1c24e239a364e56a27123299",
-        "title": "Frank Abagnale — Insight 1",
-        "text": "These claims formed the basis of his 1980 autobiography, Catch Me If You Can, co-written with Stan Redding.",
-        "focusTag": "GENESIS & BACKGROUND",
-        "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Abagnale &amp; Associates (Work for Hire) · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Frank Abagnale at an event."
-      },
-      {
-        "id": "af02b6af38bd881035fad3f949a7b489d0a3f2e412c798f18f833ecb20458f44",
-        "title": "Frank Abagnale — Insight 3",
-        "text": "Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him.",
-        "focusTag": "NARRATIVE HOOK",
-        "arcStage": "background",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "4a49be164bd79c20e68ce6c69f60b8b9b9f85c244f8d283ebe9a2eb03d28b18a",
-        "title": "Frank Abagnale — Insight 2",
-        "text": "The book inspired the film of the same name, directed by Steven Spielberg in 2002, in which Abagnale was portrayed by Leonardo DiCaprio, and later a Broadway musical adaptation.",
-        "focusTag": "GENESIS & BACKGROUND",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "e83e3dfb05384c36a5d5058c92299eddebb96534a5d0fe9bbf16a35a3755f2ee",
-        "title": "Frank Abagnale — Insight 6",
-        "text": "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon Theatre on April 10, 2011, and played 170 regular performances before closing on September 4, 2011.",
-        "focusTag": "NARRATIVE HOOK",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "b9606ecf01a7b6571416fce170fb4b79890155a496807cf120c9b4f000b0096d",
-        "title": "Frank Abagnale — Insight 4",
-        "text": "Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor.",
-        "focusTag": "NARRATIVE HOOK",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "9846ecd2c39f7122225991d19d62e7c677837802bcad365ca08f9d7e04f67c92",
-        "title": "Frank Abagnale — Insight 5",
-        "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
-        "focusTag": "NARRATIVE HOOK",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "0ce433bbe667ece45cd051510cf41c68f161da3ab6b5a0d56ae3a3324b9a5131",
-        "title": "Frank Abagnale — Insight 8",
-        "text": "It received four Tony Award nominations, including Best Musical; Butz won Best Actor in a Musical.",
-        "focusTag": "NARRATIVE HOOK",
-        "arcStage": "event",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "79d21b3b65280e56f21c4728fabda4ca009b31cbbce362d59e621c684e0ad13c",
-        "title": "Frank Abagnale — Insight 7",
-        "text": "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him.",
-        "focusTag": "NARRATIVE HOOK",
-        "arcStage": "outcome",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "Frank William Abagnale Jr.",
-      "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon.",
-      "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him."
-    ],
-    "estimatedReadSeconds": 81,
-    "leadAttribution": "Via Wikipedia",
-    "focusTag": "BIOGRAPHICAL INTRIGUE",
-    "citationsCount": 51,
-    "globalDailyReaders": 18690,
-    "addedAt": "2026-11-09T17:28:57.666Z",
-    "harvestedAt": "2026-11-09T17:28:57.667Z"
   },
   {
     "id": "f7420f80c8a8817fd10de68f2038b59b5d57346f8f210d275c8a2d3823222992",
@@ -6004,6 +5520,490 @@
     "estimatedReadSeconds": 133
   },
   {
+    "id": "e3b835a7431a3c747066ae19fe091f5142a54fafeb0fa72254386e445f96e291",
+    "title": "Desert kite",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Desert_kite",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Alvord_Desert_%2835486793703%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Desert kite",
+      "rawText": "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s. There are over 6,000 known desert kites, with sizes ranging from less than a hundred metres to several kilometres."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Unexplained phenomena"
+    },
+    "facts": [
+      {
+        "id": "22116ecc3b1ab20d3e81b38bb31263088c4146a11e4dca97a81e759a35697f0b",
+        "title": "Desert kite — Insight 1",
+        "text": "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high, but variations exist.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg/960px-Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Engraved stone with desert-kite engracing in Jibal al-Khashabiyeh, Jordan. Dated 6930 ± 80 cal. BCE"
+      },
+      {
+        "id": "19514489d20bea93128ccb1abed0d9e916b145a3cfe38691fd0eff8d6afc5796",
+        "title": "Desert kite — Insight 2",
+        "text": "Desert kites are stone structures with a convergent shape, composed of linear piles of stones.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Satellite_view_of_desert_kite%2C_with_contouring.jpg/960px-Satellite_view_of_desert_kite%2C_with_contouring.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Satellite view of desert kite, with contouring"
+      },
+      {
+        "id": "d308a82bf36aa229154c8cb465a93e8ff8518e82876d7a5751ec69dbe2f9c987",
+        "title": "Desert kite — Insight 3",
+        "text": "The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Distribution_and_characterization_of_desert_kites.jpg/960px-Distribution_and_characterization_of_desert_kites.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Distribution and characterization of desert kites"
+      },
+      {
+        "id": "1c5d6b1dfa386479882e30c30f4244a49aa2c9415818dc517ab86b017458e4cd",
+        "title": "Desert kite — Insight 4",
+        "text": "There often are gaps in the lines, which were presumably either purposeful (left by the builders) or the consequence of lines being formed by alignments of cairns rather than a continuous row.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Desert_kite2.jpg/960px-Desert_kite2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "galpaz · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "desert kite"
+      },
+      {
+        "id": "fcc6e26d2e10427267f7ebdf0115de87794f2a8aaafdf9d5d68efa994bef2518",
+        "title": "Desert kite — Insight 8",
+        "text": "Research published in 2022 has shown that pits several metres deep often lie at the margins of enclosures, which have been interpreted as traps and killing pits.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "403c655d9db659ee50b656f88e8a1712d4a9c82414c053c3b6e42198ec92ee4c",
+        "title": "Desert kite — Insight 5",
+        "text": "There are a number of different shapes that are referred to as \"desert kites\", but common features of all such structures are the lines forming two walls (\"antennae\") that converge into an enclosure (\"head\") with attached cells.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f5e922e2f6a4d5c93a28553c2cc319685645d168f52fd8997ce21f1b9ceae6d6",
+        "title": "Desert kite — Insight 6",
+        "text": "Different regions have different prevalent kite types.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "cff47cbeea895d65f1b45c995f5740cadf541254e6f4f84c0aa42299fa116814",
+        "title": "Desert kite — Insight 7",
+        "text": "Sometimes the existence of these cells is considered essential for a desert kite to be considered as such.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "12ae9af40af1766236fc552d17f96098525077d15c6be939a5ec911c26445a45",
+        "title": "Desert kite — Insight 10",
+        "text": "They are typically found in areas with elevated but flat topography or topographically complex terrain, but are rare or absent from sloping terrain, mountainous regions, or within endorheic basins, although they occur at the margins of mountains.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "257ee6a907c607a061c34c523bddc61bbfdabb2ba15f0d2e0d0a0fd898199d14",
+        "title": "Desert kite — Insight 9",
+        "text": "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s.",
+      "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+      "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high,."
+    ],
+    "estimatedReadSeconds": 90,
+    "leadAttribution": "BLM Oregon &amp; Washington, Public domain, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 56,
+    "globalDailyReaders": 40177,
+    "addedAt": "2026-11-09T17:28:10.181Z",
+    "harvestedAt": "2026-11-09T17:28:10.182Z"
+  },
+  {
+    "id": "eef25b6197df887843006571dcea795cbfb4507d5bb0c71c591a24c21694ef5d",
+    "title": "Fringe science",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Fringe science",
+      "rawText": "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted. The chance of ideas rejected by editors and published outside the mainstream being correct is remote."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Fringe science"
+    },
+    "facts": [
+      {
+        "id": "8c24ad4af8b356ffde5cda1f7af2f62eab52978bebf02db548d6bf404c1c675b",
+        "title": "Fringe science — Insight 1",
+        "text": "When the general public does not distinguish between science and imitators, it risks exploitation, and in some cases, a \"yearning to believe or a generalized suspicion of experts is a very potent incentive to accepting some pseudoscientific claims\".",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f7e5b9948ddf78a55a2a5c0dfbd3069fb6b24a57f732fa3c39f54814e06e3fa5",
+        "title": "Fringe science — Insight 2",
+        "text": "The boundary between fringe science and pseudoscience is disputed.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1f6319afaaa8241658cb2f919747de52f87b0bae560142b752365d97c5892fde",
+        "title": "Fringe science — Insight 3",
+        "text": "Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1e9fd072f4b7855ce97621b2a6c5e0a11562dd5b4d4dd0fcf93eaaf6fce3e370",
+        "title": "Fringe science — Insight 4",
+        "text": "Pseudoscience, however, is something that is not scientific but is incorrectly characterised as science.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "79561355ed5fea5b66628391a12d61d80582e5d0ac796d8089de4e24d9f917be",
+        "title": "Fringe science — Insight 5",
+        "text": "The term may be considered pejorative.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "4642320afa2365fe8645fe665248d30d8577b0d5a536c4b953120c97d795ed03",
+        "title": "Fringe science — Insight 6",
+        "text": "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate tectonics was accepted.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1487f3bd78d64431c9b5aa4779b47c45f0b4a290bc27661e97883cbf3c0b2fd0",
+        "title": "Fringe science — Insight 7",
+        "text": "The confusion between science and pseudoscience, between honest scientific error and genuine scientific discovery, is not new, and it is a permanent feature of the scientific landscape....",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "37583f787fb1ad5635ae1963316c84a0e0d341706e8dab95a1485c02790bb000",
+        "title": "Fringe science — Insight 8",
+        "text": "Acceptance of new science can come slowly.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ec697a1e5aa754245836ce086e12faea9f838bbc61dde19ee020a80f1b1e6a59",
+        "title": "Fringe science — Insight 9",
+        "text": "\"Unorthodox science as a popular activity\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted.",
+      "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate.",
+      "\"Unorthodox science as a popular activity\"."
+    ],
+    "estimatedReadSeconds": 63,
+    "leadAttribution": "This video is a work by Wikipedia and Wikimedia Commons user C.Suthorn. When reusing, credit me as described in the Licensing information below.  I would appreciate being notified (wikimail, talk page, email, Social Media) if you use my work outside Wikimedia.\nDo not copy this image illegally by ignoring the terms of the license below, as it is not in the public domain. If you would like special permission to use, license, or purchase the image please contact me to negotiate terms.\nIf you want to extract a still image from this video, you can do so, but I would prefer, if you ask me for a still, as I have the mp4-file of the original recording to extract the still from, while the video online is a transcoding to webm format with generational quality loss.\nMore of my work can be found in my personal gallery or at my Peertube channel.\n\n\n\n\nA prepared attribution especially for use in Social Media and Print (newspapers, flyers, books, murals, mousepads, mugs, posters, t-shirts) can be copied here, CC BY-SA 4.0, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 26,
+    "globalDailyReaders": 68797,
+    "addedAt": "2026-11-09T17:28:11.570Z",
+    "harvestedAt": "2026-11-09T17:28:11.570Z"
+  },
+  {
+    "id": "d52edcde4ecce60bfb51e4a36f1a1ec4718c095740272d72dc8f82190e2cde64",
+    "title": "Impersonator",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Impersonator",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm/960px--Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm/960px--Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Impersonator",
+      "rawText": "An impersonator is someone who imitates or copies the behavior or actions of another. There are many reasons for impersonating someone:Living history: After close study of some historical figure, a performer may dress and speak \"as\" that person for an audience."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors"
+    },
+    "facts": [
+      {
+        "id": "f08be594fa2a7351b670a11a395002e92db38e21c46cac4cacb1ba744970026f",
+        "title": "Impersonator — Insight 1",
+        "text": "Such historical interpretation may be a scripted dramatic performance like Mark Twain Tonight!",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Patrick_Knight_as_Boy_George.jpg/960px-Patrick_Knight_as_Boy_George.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Trix18365 · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Photo taken of a Boy George impersonator, Patrick Knight in outfit and make-up."
+      },
+      {
+        "id": "f490403b0e41d23dc4ef742b96b90a601a3aab18cd94b395f2ffeec0980556d2",
+        "title": "Impersonator — Insight 2",
+        "text": "Celebrity impersonators look similar to celebrities and dress in such a way as to imitate them.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg/960px-Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David Shankbone · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Michael Jackson impersonator Pete Carter at the 25th anniversary celebration of Thriller for the 2008 Tribeca Film Festival. Pictured is the"
+      },
+      {
+        "id": "57edd356ed8d1e57abfddb97f95f3df971d5bd59c1eb49ee4d86cc802c125f71",
+        "title": "Impersonator — Insight 3",
+        "text": "Impersonators are known as sound-alikes, look-alikes, impressionists, imitators and tribute artists.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/George-Michael-Impersonator.jpg/960px-George-Michael-Impersonator.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Evan-Amos · Public domain · via Wikimedia Commons",
+        "mediaCaption": "A celebrity impersonator of George Michael, singing at a nightclub."
+      },
+      {
+        "id": "37914427c20a98031af4455d74458fe2c2eb9eb1aae2be42305819335a4efdd2",
+        "title": "Impersonator — Insight 4",
+        "text": "Some interest in celebrity impersonators, may arise from the consumer desire to see a celebrity who has died.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Elvis_tribute_artist_Dean_Howe.jpg/960px-Elvis_tribute_artist_Dean_Howe.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "UltimateElvisTribute · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "European Elvis championship finalist 2013 Dean Howe"
+      },
+      {
+        "id": "3e9b200ecb7912ce7b358af11d3c2465291e4286741c87e5098d5fb9f1de2d70",
+        "title": "Impersonator — Insight 5",
+        "text": "The dead celebrity market was estimated to generate $2.25 billion globally, with celebrity impersonators used in live entertainment shows and advertising.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Deepfake.jpg/960px-Deepfake.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ministerie van Buitenlandse Zaken · CC BY-SA 2.0 · via Wikimedia Commons",
+        "mediaCaption": "The Hague, 16-02-2023 REAIM Photo Ministry of Foreign Affairs / Martijn Beekman"
+      },
+      {
+        "id": "01a69f8cabf47cccfe876612f17583568d7a3fa88396dcf9782225ea8a72660a",
+        "title": "Impersonator — Insight 6",
+        "text": "One of the most prominent examples of this phenomenon is the case of Elvis Presley.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "bbdee8a306bfb2f255def07ffce53a8f46f34866e64e692a013d64807acedd05",
+        "title": "Impersonator — Insight 7",
+        "text": "Edward Moss has appeared in movies and sitcoms, impersonating Michael Jackson.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "c182f5ff85939deeca6e4f1c66f52b6d05bc7a1afc0ec07fc4782f8553f23e0f",
+        "title": "Impersonator — Insight 10",
+        "text": "A 2010 research study explored how celebrity impersonation performance acts are understood by audiences, within an interactional frame, where the performer and audience collaborate by recognising the 'game' of pretending to be a celebrity.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1799418fd9f56269097d2c75af61695aa5f40cc68d6333c2144a171043f89dc6",
+        "title": "Impersonator — Insight 8",
+        "text": "There are other motivations for celebrity impersonation, Tom Jones has attracted his share of impersonators from different places around the world.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "97762916d7e3bce5c8819b4515c16894e94371201ba49ddf0b661b2d12c6b72f",
+        "title": "Impersonator — Insight 9",
+        "text": "From the United States, to South East Asia, to the UK, there are performers who either sound like him or imitate his act.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "An impersonator is someone who imitates or copies the behavior or actions of another.",
+      "From the United States, to South East Asia, to the UK, there are performers who either sound like him or imitate his act.",
+      "Such historical interpretation may be a scripted dramatic performance like Mark Twain Tonight!"
+    ],
+    "estimatedReadSeconds": 75,
+    "leadAttribution": "VOA News, Public domain, via Wikimedia Commons",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 52,
+    "globalDailyReaders": 49215,
+    "addedAt": "2026-11-09T17:28:12.703Z",
+    "harvestedAt": "2026-11-09T17:28:12.703Z"
+  },
+  {
+    "id": "cbc7283ac5d9e8cfc465a46fa9d0745c4420f81fed3fb02c964a868fa5a88dae",
+    "title": "Frank Abagnale",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Frank_Abagnale",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/330px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Frank Abagnale: Cultural legacy",
+      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors"
+    },
+    "facts": [
+      {
+        "id": "8073ca0d1365b7d22c37171eb82da846aa3cde6b1c24e239a364e56a27123299",
+        "title": "Frank Abagnale — Insight 1",
+        "text": "These claims formed the basis of his 1980 autobiography, Catch Me If You Can, co-written with Stan Redding.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Abagnale &amp; Associates (Work for Hire) · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Frank Abagnale at an event."
+      },
+      {
+        "id": "af02b6af38bd881035fad3f949a7b489d0a3f2e412c798f18f833ecb20458f44",
+        "title": "Frank Abagnale — Insight 3",
+        "text": "Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "4a49be164bd79c20e68ce6c69f60b8b9b9f85c244f8d283ebe9a2eb03d28b18a",
+        "title": "Frank Abagnale — Insight 2",
+        "text": "The book inspired the film of the same name, directed by Steven Spielberg in 2002, in which Abagnale was portrayed by Leonardo DiCaprio, and later a Broadway musical adaptation.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "e83e3dfb05384c36a5d5058c92299eddebb96534a5d0fe9bbf16a35a3755f2ee",
+        "title": "Frank Abagnale — Insight 6",
+        "text": "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon Theatre on April 10, 2011, and played 170 regular performances before closing on September 4, 2011.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b9606ecf01a7b6571416fce170fb4b79890155a496807cf120c9b4f000b0096d",
+        "title": "Frank Abagnale — Insight 4",
+        "text": "Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "9846ecd2c39f7122225991d19d62e7c677837802bcad365ca08f9d7e04f67c92",
+        "title": "Frank Abagnale — Insight 5",
+        "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "0ce433bbe667ece45cd051510cf41c68f161da3ab6b5a0d56ae3a3324b9a5131",
+        "title": "Frank Abagnale — Insight 8",
+        "text": "It received four Tony Award nominations, including Best Musical; Butz won Best Actor in a Musical.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "79d21b3b65280e56f21c4728fabda4ca009b31cbbce362d59e621c684e0ad13c",
+        "title": "Frank Abagnale — Insight 7",
+        "text": "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Frank William Abagnale Jr.",
+      "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon.",
+      "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him."
+    ],
+    "estimatedReadSeconds": 81,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 51,
+    "globalDailyReaders": 18690,
+    "addedAt": "2026-11-09T17:28:57.666Z",
+    "harvestedAt": "2026-11-09T17:28:57.667Z"
+  },
+  {
     "id": "f7b9d198a4bbd8eff553454350b4e23859097ba59122781207f2d960476da799",
     "title": "Fringe science",
     "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
@@ -7108,5 +7108,997 @@
     "leadAttribution": "Wikipedia (Did you know)",
     "focusTag": "CULTURAL LORE",
     "addedAt": "2026-11-10T19:33:37.319Z"
+  },
+  {
+    "id": "1704bfa80ccc1c0586f7ec0decd3ec7a3f95e9f289bf771ad876a55242603d82",
+    "title": "Bident",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Bident",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Hendrick_Goltzius_003.jpg/330px-Hendrick_Goltzius_003.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Bident",
+      "rawText": "A bident is a two-pronged implement resembling a pitchfork. In Renaissance art, the bident is associated with the god Pluto."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Mythological objects"
+    },
+    "facts": [
+      {
+        "id": "3a8e088e889e3f78db0c3c6795fc658faa30fbb723f8d194c8532759a5451968",
+        "title": "Bident — Insight 1",
+        "text": "Unlike his brother Poseidon, who wields a three-pronged trident to control the oceans, Pluto uses the two-pronged bident to strike the earth and open up doorways to the Underworld.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "A bident is a two-pronged implement resembling a pitchfork.",
+      "Unlike his brother Poseidon, who wields a three-pronged trident to control the oceans, Pluto uses the two-pronged bident to strike the earth and open up."
+    ],
+    "estimatedReadSeconds": 16,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 56,
+    "globalDailyReaders": 58395,
+    "addedAt": "2026-11-10T22:03:57.509Z"
+  },
+  {
+    "id": "26934a7d6fe29575f5cb2b142c87b8358a3b1b01e39050b10633d16423d15226",
+    "title": "Book of Life and Death",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Book_of_Life_and_Death",
+    "imageUrl": "https://ids.si.edu/ids/deliveryService?id=NMAH-AHB2014q066542",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Smithsonian Open Access (CC0)",
+    "hookSection": {
+      "title": "Book of Life and Death",
+      "rawText": "The Book of Life and Death, or Registry of Life and Death is a mythical registry in Chinese mythology and folk religion that records the lifespans, birth times, and exact times of death for all living beings across the Three Realms. According to legend, it is kept in the Underworld (Diyu) and serves as the absolute authority dictating the cycle of life and death."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Mythological objects"
+    },
+    "facts": [],
+    "takeaways": [
+      "The Book of Life and Death, or Registry of Life and Death is a mythical registry in Chinese mythology and folk religion that records the lifespans, birth."
+    ],
+    "estimatedReadSeconds": 19,
+    "leadAttribution": "National Museum of American History / Smithsonian Open Access (CC0)",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 31,
+    "globalDailyReaders": 12074,
+    "addedAt": "2026-11-10T22:03:58.208Z"
+  },
+  {
+    "id": "apod-2000-06-30",
+    "title": "NASA Science",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20000630.html",
+    "imageUrl": "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "NASA Science",
+      "rawText": "Sometimes Saturn disappears. It doesn't really go away, of course -- it just disappears from our view when Earth's Moon moves in front. Such a Saturnian eclipse, more formally called an occultation, was visible in early 2025 along a small swath of Earth -- from Greenland through central Europe and into northern Africa. The featured image is a digital fusion of three images, the first of just Saturn before it disappeared, and then two more of the Moon with different exposure lengths. The images were taken from Sardinia, Italy, after sunset. The bright dot near Saturn is not a moon of Saturn, but rather the star 85 Aquarii, which is further behind Saturn than Saturn is behind the Moon. The next time the Moon moves in front of Saturn, as visible from some place on Earth, will be in 2031. Tomorrow's picture: small but mighty"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2000-06-30_fact_6",
+        "title": "NASA Science — Insight 6",
+        "text": "Tomorrow's picture: small but mighty",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "It doesn't really go away, of course -- it just disappears from our view when….",
+      "Such a Saturnian eclipse, more formally called an occultation, was visible in early 2025 along a small swath of Earth -- from Greenland through central Europe.",
+      "Tomorrow's picture: small but mighty."
+    ],
+    "estimatedReadSeconds": 39,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-10T22:04:13.049Z"
+  },
+  {
+    "id": "apod-2026-11-10",
+    "title": "Saturn Behind the Moon",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20261110.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/Moonsaturn6_Ortu_2124.jpg?w=2124&h=1582&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Saturn Behind the Moon",
+      "rawText": "Sometimes Saturn disappears. It doesn't really go away, of course -- it just disappears from our view when Earth's Moon moves in front. Such a Saturn ian eclipse, more formally called an occultation, was visible in early 2025 along a small swath of Earth -- from Greenland through central Europe and into northern Africa. The featured image is a digital fusion of three images, the first of just Saturn before it disappeared, and then two more of the Moon with different exposure lengths. The images were taken from Sardinia, Italy, after sunset. The bright dot near Saturn is not a moon of Saturn, but rather the star 85 Aquarii, which is further behind Saturn than Saturn is behind the Moon. The next time the Moon moves in front of Saturn, as visible from some place on Earth, will be in 2031. Tomorrow's picture: small but mighty"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-11-10_fact_1",
+        "title": "Saturn Behind the Moon — Insight 1",
+        "text": "Such a Saturn ian eclipse, more formally called an occultation, was visible in early 2025 along a small swath of Earth -- from Greenland through central Europe and into northern Africa.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-10_fact_2",
+        "title": "Saturn Behind the Moon — Insight 2",
+        "text": "The featured image is a digital fusion of three images, the first of just Saturn before it disappeared, and then two more of the Moon with different exposure lengths.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-10_fact_3",
+        "title": "Saturn Behind the Moon — Insight 3",
+        "text": "The images were taken from Sardinia, Italy, after sunset.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-10_fact_4",
+        "title": "Saturn Behind the Moon — Insight 4",
+        "text": "The bright dot near Saturn is not a moon of Saturn, but rather the star 85 Aquarii, which is further behind Saturn than Saturn is behind the Moon.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-10_fact_5",
+        "title": "Saturn Behind the Moon — Insight 5",
+        "text": "The next time the Moon moves in front of Saturn, as visible from some place on Earth, will be in 2031.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-10_fact_6",
+        "title": "Saturn Behind the Moon — Insight 6",
+        "text": "Tomorrow's picture: small but mighty",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "It doesn't really go away, of course -- it just disappears from our view when….",
+      "Such a Saturn ian eclipse, more formally called an occultation, was visible in early 2025 along a small swath of Earth -- from Greenland through central Europe.",
+      "Tomorrow's picture: small but mighty."
+    ],
+    "estimatedReadSeconds": 39,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T04:05:36.356Z"
+  },
+  {
+    "id": "apod-2026-11-09",
+    "title": "Rigel and the Witch Head Nebula",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20261109.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/WitchHead_Czerski_3000.jpg?w=3000&h=1990&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Rigel and the Witch Head Nebula",
+      "rawText": "Does the blue nebula look like the head of a witch? The nebula is known popularly as the Witch Head Nebula because, it is said, the nebula's shape resembles a Halloween-style caricature of a witch's head. Exactly how, though, can be a topic of imaginative speculation. What is clear is that IC 2118 is about 50 light-years across and made of gas and dust that points to -- because it has been partly eroded by -- the nearby star Rigel. One of the brighter stars in the constellation Orion, Rigel lies just below the center of the featured image. The blue color of the Witch Head Nebula and is caused not only by Rigel's intense blue starlight but also because the dust grains scatter blue light more efficiently than red. The same physical process causes Earth's daytime sky to appear blue, although the scatterers in planet Earth's atmosphere are molecules of nitrogen and oxygen. Tomorrow's picture: suddenly Saturn"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-11-09_fact_1",
+        "title": "Rigel and the Witch Head Nebula — Insight 1",
+        "text": "The nebula is known popularly as the Witch Head Nebula because, it is said, the nebula's shape resembles a Halloween-style caricature of a witch's head.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-09_fact_2",
+        "title": "Rigel and the Witch Head Nebula — Insight 2",
+        "text": "Exactly how, though, can be a topic of imaginative speculation.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-09_fact_3",
+        "title": "Rigel and the Witch Head Nebula — Insight 3",
+        "text": "What is clear is that IC 2118 is about 50 light-years across and made of gas and dust that points to -- because it has been partly eroded by -- the nearby star Rigel.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-09_fact_4",
+        "title": "Rigel and the Witch Head Nebula — Insight 4",
+        "text": "One of the brighter stars in the constellation Orion, Rigel lies just below the center of the featured image.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-09_fact_5",
+        "title": "Rigel and the Witch Head Nebula — Insight 5",
+        "text": "The blue color of the Witch Head Nebula and is caused not only by Rigel's intense blue starlight but also because the dust grains scatter blue light more efficiently than red.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-09_fact_6",
+        "title": "Rigel and the Witch Head Nebula — Insight 6",
+        "text": "The same physical process causes Earth's daytime sky to appear blue, although the scatterers in planet Earth's atmosphere are molecules of nitrogen and oxygen.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Does the blue nebula look like the head of a witch?",
+      "The nebula is known popularly as the Witch Head Nebula because, it is said, the nebula's shape resembles a Halloween-style caricature of a witch's head.",
+      "The same physical process causes Earth's daytime sky to appear blue, although the scatterers in planet Earth's atmosphere are molecules of nitrogen and oxygen."
+    ],
+    "estimatedReadSeconds": 44,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T04:05:36.356Z"
+  },
+  {
+    "id": "apod-2026-10-28",
+    "title": "The Mutual Occultation of Ganymede and Io",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20261028.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/october/occultation.jpeg?w=1600&h=1000&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "The Mutual Occultation of Ganymede and Io",
+      "rawText": "Jupiter is one of the least lonely planets in the Solar System, at least when it comes to natural satellites. 115 moons have been discovered orbiting Jupiter so far! ( Saturn has the most with 293, but who’s counting. ) Ganymede and Io, two of Jupiter’s Galilean moons, met in the sky on October 20th, 2026. Today’s video captures the meeting, with Ganymede briefly blocking Io from view. This event, when an astronomical object passes in front of another and either completely or partially blocks it, is called a mutual occultation. The mutual occultations of Galilean moons are rare to witness because they require Earth’s edge-on view of their orbits. This occurs once every 6 years when Jupiter reaches its equinox and appears less “tilted”. Ganymede is also casting its shadow on Jupiter’s right side. Any fictional Jovian species within the shadow would experience a solar eclipse! Tomorrow's picture: a planet grows horns"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-10-28_fact_1",
+        "title": "The Mutual Occultation of Ganymede and Io — Insight 1",
+        "text": "115 moons have been discovered orbiting Jupiter so far!",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-10-28_fact_2",
+        "title": "The Mutual Occultation of Ganymede and Io — Insight 2",
+        "text": "( Saturn has the most with 293, but who’s counting.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-10-28_fact_3",
+        "title": "The Mutual Occultation of Ganymede and Io — Insight 3",
+        "text": ") Ganymede and Io, two of Jupiter’s Galilean moons, met in the sky on October 20th, 2026.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-10-28_fact_4",
+        "title": "The Mutual Occultation of Ganymede and Io — Insight 4",
+        "text": "Today’s video captures the meeting, with Ganymede briefly blocking Io from view.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-10-28_fact_5",
+        "title": "The Mutual Occultation of Ganymede and Io — Insight 5",
+        "text": "This event, when an astronomical object passes in front of another and either completely or partially blocks it, is called a mutual occultation.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-10-28_fact_6",
+        "title": "The Mutual Occultation of Ganymede and Io — Insight 6",
+        "text": "The mutual occultations of Galilean moons are rare to witness because they require Earth’s edge-on view of their orbits.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Jupiter is one of the least lonely planets in the Solar System, at least when….",
+      ") Ganymede and Io, two of Jupiter’s Galilean moons, met in the sky on October 20th, 2026.",
+      "The mutual occultations of Galilean moons are rare to witness because they require Earth’s edge-on view of their orbits."
+    ],
+    "estimatedReadSeconds": 31,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T04:05:36.357Z"
+  },
+  {
+    "id": "apod-2026-08-23",
+    "title": "Cassini Approaches Saturn",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20260823.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/august/CassiniApproachesSaturn.jpg?w=1280&h=720&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Cassini Approaches Saturn",
+      "rawText": "What would it look like to approach the grand planet Saturn? One doesn't have to just imagine -- the Cassini spacecraft did just this in 2004, recording thousands of images along the way, and hundreds of thousands more since entering orbit. Some of Cassini's early images have been digitally tweaked, cropped, and compiled into the featured inspiring video which is part of a larger IMAX movie project named In Saturn's Rings. In the concluding sequence, Saturn looms increasingly large on approach as cloudy Titan swoops below. With Saturn whirling around in the background, Cassini is next depicted flying over Mimas, with large Herschel Crater clearly visible. Saturn's majestic rings then take over the show as Cassini crosses Saturn's thin ring plane. Dark shadows of the ring appear on Saturn itself. Finally, the enigmatic ice-geyser moon Enceladus appears in the distance and then is approached just as the video clip ends. After more than a decade of exploration and discovery, the Cassini spacecraft ran low on fuel in 2017 was directed to enter Saturn's atmosphere, where it surely melted. Tomorrow's picture: comet burst"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-08-23_fact_1",
+        "title": "Cassini Approaches Saturn — Insight 1",
+        "text": "One doesn't have to just imagine -- the Cassini spacecraft did just this in 2004, recording thousands of images along the way, and hundreds of thousands more since entering orbit.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-23_fact_2",
+        "title": "Cassini Approaches Saturn — Insight 2",
+        "text": "Some of Cassini's early images have been digitally tweaked, cropped, and compiled into the featured inspiring video which is part of a larger IMAX movie project named In Saturn's Rings.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-23_fact_3",
+        "title": "Cassini Approaches Saturn — Insight 3",
+        "text": "In the concluding sequence, Saturn looms increasingly large on approach as cloudy Titan swoops below.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-23_fact_4",
+        "title": "Cassini Approaches Saturn — Insight 4",
+        "text": "With Saturn whirling around in the background, Cassini is next depicted flying over Mimas, with large Herschel Crater clearly visible.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-23_fact_5",
+        "title": "Cassini Approaches Saturn — Insight 5",
+        "text": "Saturn's majestic rings then take over the show as Cassini crosses Saturn's thin ring plane.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-23_fact_6",
+        "title": "Cassini Approaches Saturn — Insight 6",
+        "text": "Dark shadows of the ring appear on Saturn itself.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "What would it look like to approach the grand planet Saturn?",
+      "With Saturn whirling around in the background, Cassini is next depicted flying over Mimas, with large Herschel Crater clearly visible.",
+      "Dark shadows of the ring appear on Saturn itself."
+    ],
+    "estimatedReadSeconds": 40,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T04:05:36.357Z"
+  },
+  {
+    "id": "apod-2026-08-11",
+    "title": "Six Moons of Saturn",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20260811.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/august/2026-08-05-0609_7-SaturnSystem_c.jpg?w=1000&h=896&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Six Moons of Saturn",
+      "rawText": "How many moons does Saturn have? While the total will likely continue to grow, as of June 2026 the ringed gas giant had 293 confirmed moons. That's easily more than any other planet of the Solar System, including ruling gas giant Jupiter with a mere 115 confirmed moons. Most of Saturn's known moons are small, irregular satellites. Many are only few kilometers to a fraction of a kilometer across and grouped in tilted outer orbits. Six of its largest satellites can be seen here, though, in this sharp telescopic Saturnian family portrait taken on August 5. Larger than Earth's Moon and even slightly larger than inner planet Mercury, Titan, with a diameter of 5,150 kilometers, is at lower right. You can also spot icy major moons Mimas, Tethys, Enceladus, Dione, and Rhea in the frame. Saturn's first known natural satellite, Titan was discovered in 1655 by Dutch astronomer Christiaan Huygens. During the space age Voyager and Cassini discoveries have added to the swelling ranks of Saturnian moons. NASA Stream: August 12 Total Solar Eclipse. Tomorrow's picture: pixels in space"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-08-11_fact_1",
+        "title": "Six Moons of Saturn — Insight 1",
+        "text": "While the total will likely continue to grow, as of June 2026 the ringed gas giant had 293 confirmed moons.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-11_fact_2",
+        "title": "Six Moons of Saturn — Insight 2",
+        "text": "That's easily more than any other planet of the Solar System, including ruling gas giant Jupiter with a mere 115 confirmed moons.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-11_fact_3",
+        "title": "Six Moons of Saturn — Insight 3",
+        "text": "Most of Saturn's known moons are small, irregular satellites.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-11_fact_4",
+        "title": "Six Moons of Saturn — Insight 4",
+        "text": "Many are only few kilometers to a fraction of a kilometer across and grouped in tilted outer orbits.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-11_fact_5",
+        "title": "Six Moons of Saturn — Insight 5",
+        "text": "Six of its largest satellites can be seen here, though, in this sharp telescopic Saturnian family portrait taken on August 5.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-08-11_fact_6",
+        "title": "Six Moons of Saturn — Insight 6",
+        "text": "Larger than Earth's Moon and even slightly larger than inner planet Mercury, Titan, with a diameter of 5,150 kilometers, is at lower right.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "How many moons does Saturn have?",
+      "Larger than Earth's Moon and even slightly larger than inner planet Mercury, Titan, with a diameter of 5,150 kilometers, is at lower right.",
+      "While the total will likely continue to grow, as of June 2026 the ringed gas giant had 293 confirmed moons."
+    ],
+    "estimatedReadSeconds": 35,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T04:05:36.358Z"
+  },
+  {
+    "id": "wiki-dyk-74ded6f171f6",
+    "title": "Flag of the Jewish Autonomous Oblast",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Flag_of_the_Jewish_Autonomous_Oblast",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Flag_of_the_Jewish_Autonomous_Oblast.svg/500px-Flag_of_the_Jewish_Autonomous_Oblast.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Flag of the Jewish Autonomous Oblast",
+      "rawText": "... that the flag of the Jewish Autonomous Oblast (pictured) was investigated by Russian authorities because of its similarity to the rainbow pride flag ?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-74ded6f171f6_fact_1",
+        "title": "Flag of the Jewish Autonomous Oblast — Insight 1",
+        "text": "Flag of the Jewish Autonomous Oblast is a white field with seven thin horizontal stripes of red, orange, yellow, green, light blue, blue, and purple in the center, each separated from adjacent stripes by a thinner white stripe.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-74ded6f171f6_fact_2",
+        "title": "Flag of the Jewish Autonomous Oblast — Insight 2",
+        "text": "The current design was adopted on 27 November 1996; the oblast's first flag was adopted on 31 July 1996 and had a similar design, albeit with even thinner stripes and no white stripes in between.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The current design was adopted on 27 November 1996.",
+      "Flag of the Jewish Autonomous Oblast is a white field with seven thin horizontal stripes of red, orange, yellow, green, light blue, blue."
+    ],
+    "estimatedReadSeconds": 29,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T04:05:36.551Z"
+  },
+  {
+    "id": "wiki-dyk-05b5cc41d99c",
+    "title": "Itji Tarmizi",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Itji_Tarmizi",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/e/ec/Itji_Tarmizi%2C_Self-Portrait_%281955%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Itji Tarmizi",
+      "rawText": "... that painter Itji Tarmizi escaped an anti-communist purge by hiding with his grandmother?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-05b5cc41d99c_fact_1",
+        "title": "Itji Tarmizi — Insight 1",
+        "text": "Born in West Sumatra, he lived in Java as a teenager.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-05b5cc41d99c_fact_2",
+        "title": "Itji Tarmizi — Insight 2",
+        "text": "While in Yogyakarta, he joined the artist collectives Pelukis Rakjat and Bumi Tarung, with whom he completed numerous works of socialist realism.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-05b5cc41d99c_fact_3",
+        "title": "Itji Tarmizi — Insight 3",
+        "text": "In 1965, after a failed coup resulted in the widespread killing and detention of suspected communists, he fled to Sumatra and found shelter with his grandmother.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-05b5cc41d99c_fact_4",
+        "title": "Itji Tarmizi — Insight 4",
+        "text": "Believed dead by his contemporaries, he was rediscovered in 2000 and held his only solo exhibition in Jakarta in 2001.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-05b5cc41d99c_fact_5",
+        "title": "Itji Tarmizi — Insight 5",
+        "text": "Itji Tarmizi died before the exhibition was finished.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "While in Yogyakarta, he joined the artist collectives Pelukis Rakjat and Bumi Tarung, with whom he completed numerous works of socialist realism.",
+      "Itji Tarmizi died before the exhibition was finished.",
+      "Born in West Sumatra, he lived in Java as a teenager."
+    ],
+    "estimatedReadSeconds": 32,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-11T04:05:36.619Z"
+  },
+  {
+    "id": "wiki-dyk-5552225c4667",
+    "title": "Kendrick Lamar",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Kendrick_Lamar",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/KendrickSZASPurs230725-144_%28cropped%29_desaturated.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Kendrick Lamar",
+      "rawText": "... that Kendrick Lamar performed \" The Blacker the Berry \" at the 58th Grammy Awards while marching onto the stage in chains?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-5552225c4667_fact_1",
+        "title": "Kendrick Lamar — Insight 1",
+        "text": "Rooted in West Coast hip-hop, his music features conscious, introspective lyrics, with political criticism and social commentary concerning African-American culture.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-5552225c4667_fact_2",
+        "title": "Kendrick Lamar — Insight 2",
+        "text": "Music journalists have listed Lamar among the greatest rappers of all time.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-5552225c4667_fact_3",
+        "title": "Kendrick Lamar — Insight 3",
+        "text": "In 2018, he became the first musician outside of the classical and jazz genres to receive the Pulitzer Prize for Music.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Rooted in West Coast hip-hop, his music features conscious, introspective lyrics, with political criticism and social commentary concerning African-American.",
+      "In 2018, he became the first musician outside of the classical and jazz genres to receive the Pulitzer Prize for Music.",
+      "Music journalists have listed Lamar among the greatest rappers of all time."
+    ],
+    "estimatedReadSeconds": 25,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-11T04:05:36.705Z"
+  },
+  {
+    "id": "wiki-dyk-bdc0f83f59e0",
+    "title": "Axel Wrede Sparre",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Axel_Wrede_Sparre",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1f/Axel_Wrede_Sparre.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Axel Wrede Sparre",
+      "rawText": "... that, when Axel Wrede Sparre was appointed governor of Stockholm in 1770, Daniel Tilas remarked that \"no more incompetent man\" could have been appointed?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-bdc0f83f59e0_fact_1",
+        "title": "Axel Wrede Sparre — Insight 1",
+        "text": "Born into a prominent family, he inherited extensive estates from his maternal grandfather, Fabian Wrede, and adopted his surname.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-bdc0f83f59e0_fact_2",
+        "title": "Axel Wrede Sparre — Insight 2",
+        "text": "Wrede-Sparre served in the Life Regiment of Horse and the Västergötland Cavalry Regiment, eventually being promoted to the rank of Major General of the Cavalry in 1760 and serving as President of the War College from 1768.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Wrede-Sparre served in the Life Regiment of Horse and the Västergötland Cavalry Regiment, eventually being promoted to the rank of Major General of the Cavalry.",
+      "Born into a prominent family, he inherited extensive estates from his maternal grandfather, Fabian Wrede, and adopted his surname."
+    ],
+    "estimatedReadSeconds": 26,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-11T04:05:36.775Z"
+  },
+  {
+    "id": "wiki-dyk-56650632cad3",
+    "title": "Bureau of Land Management",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Bureau_of_Land_Management",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Logo_of_the_United_States_Bureau_of_Land_Management.svg/960px-Logo_of_the_United_States_Bureau_of_Land_Management.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Bureau of Land Management",
+      "rawText": "... that employees of the Bureau of Land Management found the dinosaur quarry of Big Al while searching for wildfires?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-56650632cad3_fact_1",
+        "title": "Bureau of Land Management — Insight 1",
+        "text": "Headquartered in Washington, D.C., the BLM oversees more than 247.3 million acres (1,001,000 km2) of land, or one-eighth of the United States's total landmass.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Headquartered in Washington, D.C., the BLM oversees more than 247.3 million acres (1,001,000 km2) of land, or one-eighth of the United States's total landmass."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T04:05:36.851Z"
+  },
+  {
+    "id": "wiki-dyk-5a76ef94025c",
+    "title": "List of Polier albums",
+    "sourceUrl": "https://en.wikipedia.org/wiki/List_of_Polier_albums",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/10/Owner%27s_inscription_for_Major_Polier_%28Museum_of_Islamic_Art%2C_Ident._No._I_4594%2C_fol._40_verso%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "List of Polier albums",
+      "rawText": "... that a single folio from a Polier album fetched more than £2,400,000 at auction in 2025?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-5a76ef94025c_fact_1",
+        "title": "List of Polier albums — Insight 1",
+        "text": "Polier commissioned many of these albums, notably from a workshop run by Mihr Chand, an Indian miniature painter, from c.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-5a76ef94025c_fact_2",
+        "title": "List of Polier albums — Insight 2",
+        "text": "When Polier returned to his hometown of Lausanne, Switzerland, in September 1788, he brought more than 30 albums of Indian paintings with him.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-5a76ef94025c_fact_3",
+        "title": "List of Polier albums — Insight 3",
+        "text": "Of these, 25 albums were personally numbered by Polier.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-5a76ef94025c_fact_4",
+        "title": "List of Polier albums — Insight 4",
+        "text": "21 of these 25 albums are known to be extant, with 11 of them in Berlin museums and two dispersed.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "When Polier returned to his hometown of Lausanne, Switzerland, in September 1788, he brought more than 30 albums of Indian paintings with him.",
+      "21 of these 25 albums are known to be extant, with 11 of them in Berlin museums and two dispersed.",
+      "Polier commissioned many of these albums, notably from a workshop run by Mihr Chand, an Indian miniature painter, from c."
+    ],
+    "estimatedReadSeconds": 26,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-11T04:05:36.917Z"
+  },
+  {
+    "id": "wiki-dyk-3673aa2ef12a",
+    "title": "Toluca FC",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Toluca_FC",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Club_Toluca_Logo.svg/120px-Club_Toluca_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Toluca FC",
+      "rawText": "... that Toluca were unable to host an international tournament at their stadium because it lacked floodlights?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-3673aa2ef12a_fact_1",
+        "title": "Toluca FC — Insight 1",
+        "text": "The club competes in Liga MX, the top division of Mexican football, and plays its home matches at Nemesio Diez Stadium.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-3673aa2ef12a_fact_2",
+        "title": "Toluca FC — Insight 2",
+        "text": "The club is one of the most successful in Mexican football, having won 24 official titles.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-3673aa2ef12a_fact_3",
+        "title": "Toluca FC — Insight 3",
+        "text": "In domestic competition, the club has won twelve Liga MX titles, the second highest total in the competition’s history, two Copa MX titles, and five Campeón de Campeones.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-3673aa2ef12a_fact_4",
+        "title": "Toluca FC — Insight 4",
+        "text": "In international competition, Toluca has won three CONCACAF Champions Cup titles, one Campeones Cup, and one Leagues Cup.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "In international competition, Toluca has won three CONCACAF Champions Cup titles, one Campeones Cup, and one Leagues Cup.",
+      "The club competes in Liga MX, the top division of Mexican football, and plays its home matches at Nemesio Diez Stadium.",
+      "The club is one of the most successful in Mexican football, having won 24 official titles."
+    ],
+    "estimatedReadSeconds": 31,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T04:05:37.051Z"
+  },
+  {
+    "id": "apod-2026-11-11",
+    "title": "NGC 4449: Small Galaxy, Big Impact",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20261111.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/galaxies/irregular/NGC%204449.jpg?w=2048&h=1320&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "NGC 4449: Small Galaxy, Big Impact",
+      "rawText": "Don’t judge a galaxy by its size. Our home galaxy, the Milky Way, is about 100,000 light years across. This huge expanse of space contains hundreds of billions of stars! The smallest galaxies, called dwarf galaxies, are about 1/10th the size of the Milky Way and only contain a few billion stars. They are also the most common type of galaxy in the whole universe. Today’s image shows one such dwarf galaxy, NGC 4449, captured by the Hubble Space Telescope. NGC 4449 and similar dwarf galaxies are missing more oxygen than models predict. This suggests their stellar winds and supernovae are surprisingly effective at blowing away oxygen and other heavy elements. Turns out these tiny galaxies may play a big role in spreading heavy elements — the building blocks of stars, planets, and life — throughout the universe! Tomorrow's picture: a date in Poland"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-11-11_fact_1",
+        "title": "NGC 4449: Small Galaxy, Big Impact — Insight 1",
+        "text": "Our home galaxy, the Milky Way, is about 100,000 light years across.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-11_fact_2",
+        "title": "NGC 4449: Small Galaxy, Big Impact — Insight 2",
+        "text": "This huge expanse of space contains hundreds of billions of stars!",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-11_fact_3",
+        "title": "NGC 4449: Small Galaxy, Big Impact — Insight 3",
+        "text": "The smallest galaxies, called dwarf galaxies, are about 1/10th the size of the Milky Way and only contain a few billion stars.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-11_fact_4",
+        "title": "NGC 4449: Small Galaxy, Big Impact — Insight 4",
+        "text": "They are also the most common type of galaxy in the whole universe.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-11_fact_5",
+        "title": "NGC 4449: Small Galaxy, Big Impact — Insight 5",
+        "text": "Today’s image shows one such dwarf galaxy, NGC 4449, captured by the Hubble Space Telescope.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-11_fact_6",
+        "title": "NGC 4449: Small Galaxy, Big Impact — Insight 6",
+        "text": "NGC 4449 and similar dwarf galaxies are missing more oxygen than models predict.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Don’t judge a galaxy by its size.",
+      "Our home galaxy, the Milky Way, is about 100,000 light years across.",
+      "NGC 4449 and similar dwarf galaxies are missing more oxygen than models predict."
+    ],
+    "estimatedReadSeconds": 27,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T10:05:36.411Z"
+  },
+  {
+    "id": "apod-2017-07-14",
+    "title": "NGC 4449: Close up of a Small Galaxy",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20170714.html",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2017/july/N4449DPestanaRVillaverdeHLA2048.jpg?w=2048&h=1345&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "NGC 4449: Close up of a Small Galaxy",
+      "rawText": "Grand spiral galaxies often seem to get all the glory. Their young, blue star clusters and pink star forming regions along sweeping spiral arms are guaranteed to attract attention. But small irregular galaxies form stars too, like NGC 4449, about 12 million light-years distant. Less than 20,000 light-years across, the small island universe is similar in size, and often compared to our Milky Way's satellite galaxy, the Large Magellanic Cloud (LMC). This remarkable Hubble Space Telescope close-up of the well-studied galaxy was reprocessed to highlight the telltale reddish glow of hydrogen gas. The glow traces NGC 4449's widespread star forming regions, some even larger than those in the LMC, with enormous interstellar arcs and bubbles blown by short-lived, massive stars. NGC 4449 is a member of a group of galaxies found in the constellation Canes Venatici. It also holds the distinction of being the first dwarf galaxy with an identified tidal star stream."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2017-07-14_fact_1",
+        "title": "NGC 4449: Close up of a Small Galaxy — Insight 1",
+        "text": "Their young, blue star clusters and pink star forming regions along sweeping spiral arms are guaranteed to attract attention.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2017-07-14_fact_2",
+        "title": "NGC 4449: Close up of a Small Galaxy — Insight 2",
+        "text": "But small irregular galaxies form stars too, like NGC 4449, about 12 million light-years distant.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2017-07-14_fact_3",
+        "title": "NGC 4449: Close up of a Small Galaxy — Insight 3",
+        "text": "Less than 20,000 light-years across, the small island universe is similar in size, and often compared to our Milky Way's satellite galaxy, the Large Magellanic Cloud (LMC).",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2017-07-14_fact_4",
+        "title": "NGC 4449: Close up of a Small Galaxy — Insight 4",
+        "text": "This remarkable Hubble Space Telescope close-up of the well-studied galaxy was reprocessed to highlight the telltale reddish glow of hydrogen gas.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2017-07-14_fact_5",
+        "title": "NGC 4449: Close up of a Small Galaxy — Insight 5",
+        "text": "The glow traces NGC 4449's widespread star forming regions, some even larger than those in the LMC, with enormous interstellar arcs and bubbles blown by short-lived, massive stars.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2017-07-14_fact_6",
+        "title": "NGC 4449: Close up of a Small Galaxy — Insight 6",
+        "text": "NGC 4449 is a member of a group of galaxies found in the constellation Canes Venatici.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Grand spiral galaxies often seem to get all the glory.",
+      "Less than 20,000 light-years across, the small island universe is similar in size.",
+      "NGC 4449 is a member of a group of galaxies found in the constellation Canes Venatici."
+    ],
+    "estimatedReadSeconds": 43,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-11T10:05:36.412Z"
   }
 ]

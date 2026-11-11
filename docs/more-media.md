@@ -2,12 +2,15 @@
 
 ## PRD-004: Pre-Narrated Media Feed Expansion (NASA APOD, DPLA/LoC, Wikipedia DYK)
 
-> **Implementation status (2026-05): SHIPPED** with documented deviations — see
+> **Implementation status (2026-11): SHIPPED** with documented deviations — see
 > `docs/pre-narrated-sources-plan.md` for the as-built plan and `docs/media.md` §4.3
 > for the pipeline section. Summary of deviations from this PRD:
 > * Sources are **topic sources** (standard cards in the existing pool), not a
 >   special card kind; the 1-in-3 ratio is achieved by pool share, not enforced
 >   in the feed engine (consistent with the no-cadence-enforcement rule).
+> * **APOD moved to science.nasa.gov** (WordPress); the planetary API's image
+>   fields now return the NASA logo, so the fetcher harvests the new site's
+>   JSON-LD + explanation directly. No API key required.
 > * The `featuredfeed` Atom endpoint is not served by the public Action API —
 >   the Wikipedia main page "Did you know" section is used instead (same content).
 > * LoC's `/free-to-use/{category}/?fo=json` slugs have churned; three verified

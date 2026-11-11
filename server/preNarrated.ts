@@ -2,9 +2,11 @@
  * Pre-narrated media sources (docs/more-media.md, plan:
  * docs/pre-narrated-sources-plan.md).
  *
- * Three open, editorially-narrated feeds — NASA APOD, Library of Congress
- * "Free to Use" collections, and the Wikipedia main page "Did you know"
- * section — are harvested into standard `SmartScrollCard`s. Each card runs
+ * Four open, editorially-narrated feeds — NASA APOD (harvested from
+ * science.nasa.gov; the planetary API's image fields broke in the 2026 site
+ * migration), DPLA, Library of Congress "Free to Use" collections, and the
+ * Wikipedia main page "Did you know" section — are harvested into standard
+ * `SmartScrollCard`s. Each card runs
  * through the exact same text rules as the Wikipedia pipeline (sanitizeText,
  * protected sentence splitting, pronoun resolution, fingerprint dedupe,
  * 800x600 quality threshold) and enters the pool via `refreshContentPool`,
@@ -158,47 +160,130 @@ export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard |
 // ---------------------------------------------------------------------------
 // Source 1: NASA Astronomy Picture of the Day (docs/more-media.md §3.1)
 // ---------------------------------------------------------------------------
+// NOTE: APOD moved to science.nasa.gov (WordPress) in 2026. The planetary API
+// (api.nasa.gov/planetary/apod) still serves the real explanation text but its
+// image fields now return the NASA logo for every date, so we harvest the new
+// site directly: the /apod/ section page lists recent APODs, and each APOD
+// page carries a NewsArticle JSON-LD block (headline, date, DAM image) plus
+// the explanation paragraph.
 
-interface ApodItem {
-  date: string;
+const APOD_SECTION_URL = 'https://science.nasa.gov/apod/';
+const APOD_PAGE_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36';
+
+const APOD_MONTHS: Record<string, string> = {
+  january: '01', february: '02', march: '03', april: '04', may: '05', june: '06',
+  july: '07', august: '08', september: '09', october: '10', november: '11', december: '12',
+};
+
+interface ApodRef {
+  url: string;
+  /** YYYY-MM-DD parsed from the slug, for sorting + the stable card id. */
+  slugDate: string;
+}
+
+/** Extracts recent APOD page links from the section page, newest first. */
+function parseApodSection(html: string): ApodRef[] {
+  const seen = new Set<string>();
+  const refs: ApodRef[] = [];
+  for (const m of html.matchAll(/href="(https:\/\/science\.nasa\.gov\/image-article\/apod(?:\/apod)?-[^"']+?)"/g)) {
+    const url = m[1];
+    if (seen.has(url)) continue;
+    seen.add(url);
+    // slug: apod-2026-november-10-saturn-behind-the-moon
+    const slug = url.split('/').filter(Boolean).pop() || '';
+    const dm = slug.match(/^apod-(\d{4})-([a-z]+)-(\d{1,2})-/);
+    const month = dm ? APOD_MONTHS[dm[2]] : undefined;
+    if (!dm || !month) continue;
+    const day = dm[3].padStart(2, '0');
+    refs.push({ url, slugDate: `${dm[1]}-${month}-${day}` });
+  }
+  refs.sort((a, b) => b.slugDate.localeCompare(a.slugDate));
+  return refs;
+}
+
+/** Parses one APOD page: JSON-LD (headline/date/image) + Explanation paragraph. */
+function parseApodPage(html: string, fallbackDate: string): {
   title: string;
+  date: string;
   explanation: string;
-  media_type: string;
-  url?: string;
-  hdurl?: string;
+  imageUrl: string;
   width?: number;
   height?: number;
+} | null {
+  let headline = '';
+  let date = fallbackDate;
+  let imageUrl = '';
+  let width: number | undefined;
+  let height: number | undefined;
+
+  for (const m of html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)) {
+    let d: any;
+    try {
+      d = JSON.parse(m[1]);
+    } catch {
+      continue;
+    }
+    if (d?.['@type'] !== 'NewsArticle') continue;
+    if (d.headline) headline = decodeEntities(String(d.headline));
+    if (d.datePublished) date = String(d.datePublished).slice(0, 10);
+    const img = d.image;
+    const imgUrl = typeof img === 'string' ? img : img?.url;
+    if (imgUrl) {
+      imageUrl = String(imgUrl);
+      // The DAM rendition query (?w=..&h=..) tells us the served size.
+      const q = new URLSearchParams(imageUrl.split('?')[1] || '');
+      const w = Number(q.get('w'));
+      const h = Number(q.get('h'));
+      if (Number.isFinite(w) && w > 0) width = w;
+      if (Number.isFinite(h) && h > 0) height = h;
+    }
+  }
+
+  // Explanation paragraph: the first <p> containing "Explanation: ...".
+  let explanation = '';
+  for (const p of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)) {
+    const text = decodeEntities(p[1].replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+    if (/^explanation:/i.test(text)) {
+      explanation = text.replace(/^explanation:\s*/i, '');
+      break;
+    }
+  }
+
+  if (!imageUrl || explanation.length < 50) return null;
+  // "APOD: 2026 November 10 – Saturn Behind the Moon" → "Saturn Behind the Moon"
+  const title = headline.replace(/^apod:\s*/i, '').replace(/^\d{4}\s+[A-Za-z]+\s+\d{1,2}\s*[–—-]?\s*/, '').trim() || 'Astronomy Picture of the Day';
+  return { title, date, explanation, imageUrl, width, height };
 }
 
 export async function fetchApod(): Promise<SmartScrollCard[]> {
-  const apiKey = (process.env.NASA_API_KEY || '').trim() || 'DEMO_KEY';
   try {
-    const res = await fetchWithTimeout(
-      `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}&count=10`,
-      8000
+    const res = await fetchWithTimeout(APOD_SECTION_URL, 25000, APOD_PAGE_UA);
+    if (!res.ok) return [];
+    const sectionHtml = await res.text();
+    const refs = parseApodSection(sectionHtml).slice(0, 5);
+    if (refs.length === 0) return [];
+
+    const pages = await Promise.allSettled(
+      refs.map(async (ref) => {
+        const r = await fetchWithTimeout(ref.url, 20000, APOD_PAGE_UA);
+        if (!r.ok) throw new Error(`APOD page ${r.status}`);
+        return parseApodPage(await r.text(), ref.slugDate);
+      })
     );
-    if (!res.ok) {
-      console.warn(`[PreNarrated] APOD fetch failed (${res.status}); skipping source.`);
-      return [];
-    }
-    const items = (await res.json()) as ApodItem[];
+
     const cards: SmartScrollCard[] = [];
-    let placeholderCount = 0;
-    for (const item of items) {
-      if (!item || item.media_type !== 'image') continue; // videos are .mpeg — images only
-      // The DEMO_KEY serves a "NASA Science" logo placeholder instead of real
-      // APOD content; the sentence filter below would reject it silently, so
-      // surface it once to point at the fix (set NASA_API_KEY).
-      if (/^nasa science$/i.test(item.title || '')) placeholderCount += 1;
+    for (const p of pages) {
+      if (p.status !== 'fulfilled' || !p.value) continue;
+      const { title, date, explanation, imageUrl, width, height } = p.value;
       const card = buildPreNarratedCard({
-        id: `apod-${item.date}`,
-        title: item.title || 'Astronomy Picture of the Day',
-        sourceUrl: `https://apod.nasa.gov/apod/ap${(item.date || '').replace(/-/g, '')}.html`,
-        narrative: item.explanation || '',
+        id: `apod-${date}`,
+        title,
+        sourceUrl: `https://apod.nasa.gov/apod/ap${date.replace(/-/g, '')}.html`,
+        narrative: explanation,
         group: 'SCIENTIFIC_PHENOMENON',
-        mediaUrl: item.hdurl || item.url,
-        mediaWidth: item.width,
-        mediaHeight: item.height,
+        mediaUrl: imageUrl,
+        mediaWidth: width,
+        mediaHeight: height,
         mediaSource: 'NASA APOD',
         attribution: 'NASA APOD (Public Domain)',
         sourceName: 'apod',
@@ -206,9 +291,6 @@ export async function fetchApod(): Promise<SmartScrollCard[]> {
         hookMaxWords: 15,
       });
       if (card) cards.push(card);
-    }
-    if (cards.length === 0 && placeholderCount > 0 && apiKey === 'DEMO_KEY') {
-      console.warn('[PreNarrated] APOD DEMO_KEY returned only placeholder entries; set NASA_API_KEY for real APOD content.');
     }
     return cards;
   } catch (err: any) {
@@ -518,17 +600,21 @@ export async function refetchPreNarratedMedia(
   const sourceName = card.metadata?.sourceName;
   try {
     if (sourceName === 'apod') {
+      // The planetary API's image fields are broken post-migration (they
+      // return the NASA logo), so re-locate the APOD page on science.nasa.gov:
+      // the /apod/ section page lists recent APODs with date-bearing slugs.
       const date = card.id.replace(/^apod-/, '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-      const apiKey = (process.env.NASA_API_KEY || '').trim() || 'DEMO_KEY';
-      const res = await fetchWithTimeout(
-        `https://api.nasa.gov/planetary/apod?api_key=${encodeURIComponent(apiKey)}&date=${date}`,
-        8000
-      );
+      const res = await fetchWithTimeout(APOD_SECTION_URL, 25000, APOD_PAGE_UA);
       if (!res.ok) return null;
-      const item = await res.json();
-      const url = item?.hdurl || item?.url;
-      return url ? { mediaUrl: url, attribution: 'NASA APOD (Public Domain)' } : null;
+      const ref = parseApodSection(await res.text()).find((r) => r.slugDate === date);
+      if (!ref) return null; // no longer listed — degrade
+      const pageRes = await fetchWithTimeout(ref.url, 20000, APOD_PAGE_UA);
+      if (!pageRes.ok) return null;
+      const parsed = parseApodPage(await pageRes.text(), date);
+      return parsed
+        ? { mediaUrl: parsed.imageUrl, attribution: 'NASA APOD (Public Domain)' }
+        : null;
     }
 
     if (sourceName === 'dpla') {
