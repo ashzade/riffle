@@ -312,6 +312,13 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
   const modularized: FeedCard[] = [];
 
   rawCards.forEach((card) => {
+    // Card 0 (Narrative Hook) protection: Never split Card 0 into multiple slides.
+    // Card 0 serves as the primary topic hook overview containing the headline and lead media.
+    if (card.cardType === 'narrative') {
+      modularized.push(card);
+      return;
+    }
+
     const text = (card.extractText || '').trim();
     if (!text) return;
 
@@ -330,16 +337,16 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
     chunks.forEach((chunk, chunkIdx) => {
       const isFirst = chunkIdx === 0;
       const subCardId = isFirst ? card.id : `${card.id}_part_${chunkIdx + 1}`;
-      const cardType = (isFirst && card.cardType === 'narrative') ? 'narrative' : 'statement';
 
       modularized.push({
         ...card,
         id: subCardId,
-        cardType,
+        cardType: 'statement',
         extractText: ensureTerminalPunctuation(chunk),
         boldEmphasisPhrase: chunk.slice(0, Math.min(80, chunk.length)),
-        // First chunk keeps media; subsequent chunks keep consistent cadence
-        mediaUrl: isFirst ? card.mediaUrl : undefined,
+        // First chunk keeps the original mediaType & video. Continuation chunks keep mediaUrl
+        // so that if dedupe-suppressed by TopicRow, they still retain the background wash.
+        mediaUrl: card.mediaUrl,
         videoUrl: isFirst ? card.videoUrl : undefined,
         videoThumbnailUrl: isFirst ? card.videoThumbnailUrl : undefined,
         youtubeVideoId: isFirst ? card.youtubeVideoId : undefined,

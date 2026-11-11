@@ -4,6 +4,7 @@ import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS } from './curationSources';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
+import { getCategoryFallbackImages } from '../utils/categoryArchivalPool';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -89,11 +90,28 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
  * the row share media. Facts beyond the available gallery become text-dominant
  * pacing cards, and the ~75/25 media cadence is applied positionally.
  */
-function assignFactMedia(factCards: FeedCard[], gallery: GalleryImage[], usedUrls: Set<string>): FeedCard[] {
+function assignFactMedia(
+  factCards: FeedCard[],
+  gallery: GalleryImage[],
+  usedUrls: Set<string>,
+  categoryOrGroup?: string
+): FeedCard[] {
   let gi = 0;
+  const fallbacks = getCategoryFallbackImages(categoryOrGroup);
+  let fi = 0;
+
   const assigned = factCards.map((fc) => {
     while (gi < gallery.length && usedUrls.has(gallery[gi].url)) gi++;
-    const img = gi < gallery.length ? gallery[gi++] : undefined;
+    let img = gi < gallery.length ? gallery[gi++] : undefined;
+
+    // If the article's own gallery is exhausted, pull from the category archival pool
+    if (!img && fallbacks.length > 0) {
+      while (fi < fallbacks.length && usedUrls.has(fallbacks[fi].url)) fi++;
+      if (fi < fallbacks.length) {
+        img = fallbacks[fi++];
+      }
+    }
+
     if (!img) {
       return { ...fc, mediaType: fc.mediaType || 'text_dominant' };
     }
@@ -348,7 +366,7 @@ async function buildLiveTopic(
   // they never inherit card 0's image (that inheritance was the text-only bug).
   const gallery = await fetchPageImages(title, imageUrl);
   const usedUrls = new Set<string>([imageUrl, ...factCards.map((f) => f.mediaUrl)].filter((u): u is string => Boolean(u)));
-  const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
+  const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls, category);
 
   return {
     id: `topic_${slug}`,
@@ -495,7 +513,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
           (u): u is string => Boolean(u)
         )
       );
-      const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
+      const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls, 'Historical Discovery');
 
       discovered.push({
         id: `topic_random_${slug}`,
@@ -730,7 +748,7 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       topic.cards.flatMap((c) => [c.mediaUrl, c.videoThumbnailUrl]).filter((u): u is string => Boolean(u))
     );
     const gallery = await fetchPageImages(topic.wikipediaSlug);
-    return modularizeTopicCards(assignFactMedia(newCards, gallery, usedUrls));
+    return modularizeTopicCards(assignFactMedia(newCards, gallery, usedUrls, topic.category));
   } catch (err) {
     console.warn('Could not fetch extra facts from Wikipedia:', err);
     return [];
