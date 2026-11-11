@@ -24,6 +24,7 @@ export const TopicHeader: React.FC<TopicHeaderProps> = ({
   onWikiClick,
 }) => {
   const progress = factTotal > 0 ? Math.min(1, (factIndex + 1) / factTotal) : 0;
+  const sourceLabel = topic.sourceLabel || 'Wiki';
 
   return (
     <header className="shrink-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200/90 px-4 sm:px-6 pt-3 pb-2.5 select-none">
@@ -45,14 +46,14 @@ export const TopicHeader: React.FC<TopicHeaderProps> = ({
             {topic.displayName}
           </h2>
 
-          {/* Wikipedia source */}
+          {/* Source link (label matches the card's actual source) */}
           <button
             onClick={onWikiClick}
             className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 hover:bg-white text-[10px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 shadow-xs active:scale-95"
-            title="Read full article on Wikipedia"
-            aria-label="Read full article on Wikipedia"
+            title={`Read full article on ${sourceLabel}`}
+            aria-label={`Read full article on ${sourceLabel}`}
           >
-            <span>Wiki</span>
+            <span>{sourceLabel}</span>
             <ExternalLink className="w-3 h-3" />
           </button>
         </div>

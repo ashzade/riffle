@@ -303,13 +303,52 @@ export async function fetchApod(): Promise<SmartScrollCard[]> {
 // Source 2: DPLA (docs/more-media.md §3.2) — key-gated
 // ---------------------------------------------------------------------------
 
+// The v2 API returns JSON-LD docs with a different shape than the v1 API this
+// was originally written against: `docs[]` (not `items[]`), `id` (not
+// `uuid`), title/description/type nested under `sourceResource` (as
+// string-or-array fields), and the media URL at the top-level `object` field.
+// `q` is full-text search only (2-200 chars; field filters like
+// `type:Image` return 0 hits) and the page size is fixed at 10, so we fan
+// out across a few topic queries and filter image-type items client-side.
 interface DplaItem {
-  uuid: string;
-  title?: string;
-  description?: string;
-  dataProvider?: string;
-  related?: Array<{ id?: string; url?: string; type?: string }>;
-  objects?: Array<{ id?: string; url?: string; type?: string }>;
+  id?: string;
+  /** Digital object URL (the media). */
+  object?: string;
+  /** Provider record page (good sourceUrl). */
+  isShownAt?: string;
+  dataProvider?: { name?: string };
+  sourceResource?: {
+    title?: string | string[];
+    description?: string | string[];
+    type?: string | string[];
+  };
+}
+
+const DPLA_QUERIES: Array<{ q: string; group: NarrativeGroup }> = [
+  { q: 'civil war', group: 'HISTORICAL_MYSTERY' },
+  { q: 'moon', group: 'SCIENTIFIC_PHENOMENON' },
+  { q: 'ocean', group: 'SCIENTIFIC_PHENOMENON' },
+  { q: 'egypt', group: 'HISTORICAL_MYSTERY' },
+  { q: 'jazz', group: 'CULTURAL_LORE' },
+  { q: 'space', group: 'SCIENTIFIC_PHENOMENON' },
+];
+
+function dplaFirstString(value?: string | string[]): string | undefined {
+  if (Array.isArray(value)) {
+    return value.find((s) => typeof s === 'string' && s.trim())?.trim() || undefined;
+  }
+  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
+}
+
+function dplaIsImage(item: DplaItem): boolean {
+  const types = item.sourceResource?.type;
+  const list = Array.isArray(types) ? types : types ? [types] : [];
+  return list.some((t) => /image|still/i.test(t));
+}
+
+// Known thumbnail endpoints — too small for the app's 800x600 rule.
+function dplaIsThumbnail(url: string): boolean {
+  return /\/clip\/\d+x\d+\/|getthumbnail|\/thumb\/|thumbnail/i.test(url);
 }
 
 export async function fetchDpla(): Promise<SmartScrollCard[]> {
@@ -317,44 +356,47 @@ export async function fetchDpla(): Promise<SmartScrollCard[]> {
   if (!apiKey) {
     return []; // source skipped — the API requires a key
   }
-  try {
-    const res = await fetchWithTimeout(
-      `https://api.dp.la/v2/items?q=*&rows=15&api_key=${encodeURIComponent(apiKey)}`,
-      8000
-    );
-    if (!res.ok) {
-      console.warn(`[PreNarrated] DPLA fetch failed (${res.status}); skipping source.`);
-      return [];
-    }
-    const data = await res.json();
-    const items: DplaItem[] = data?.items || [];
-    const cards: SmartScrollCard[] = [];
-    for (const item of items) {
-      if (!item?.uuid || !item.title) continue;
-      // First related/objects entry that is an image (IIIF full image).
-      const mediaEntry = [...(item.related || []), ...(item.objects || [])].find(
-        (m) => m?.url && (m.type === 'image' || /image/i.test(m.type || '') || /\.(jpe?g|png|tif|tiff|webp)/i.test(m.url))
+  const cards: SmartScrollCard[] = [];
+  const TARGET = 10;
+  for (const { q, group } of DPLA_QUERIES) {
+    if (cards.length >= TARGET) break;
+    try {
+      const res = await fetchWithTimeout(
+        `https://api.dp.la/v2/items?q=${encodeURIComponent(q)}&page=1&api_key=${encodeURIComponent(apiKey)}`,
+        8000
       );
-      if (!mediaEntry?.url) continue;
-      const card = buildPreNarratedCard({
-        id: `dpla-${item.uuid}`,
-        title: item.title,
-        sourceUrl: `https://www.dp.la/record/${item.uuid}`,
-        narrative: `${item.title}. ${item.description || ''}`,
-        group: 'HISTORICAL_MYSTERY',
-        mediaUrl: mediaEntry.url,
-        mediaSource: 'DPLA',
-        attribution: `DPLA / ${item.dataProvider || 'Digital Public Library of America'}`,
-        sourceName: 'dpla',
-        sourceLabel: 'DPLA Archive',
-      });
-      if (card) cards.push(card);
+      if (!res.ok) {
+        console.warn(`[PreNarrated] DPLA fetch failed (${res.status}) for q="${q}"; skipping query.`);
+        continue;
+      }
+      const data = await res.json();
+      const items: DplaItem[] = data?.docs || [];
+      for (const item of items) {
+        if (cards.length >= TARGET) break;
+        if (!item?.id || !dplaIsImage(item)) continue;
+        const title = dplaFirstString(item.sourceResource?.title);
+        const description = dplaFirstString(item.sourceResource?.description);
+        const mediaUrl = item.object;
+        if (!title || !mediaUrl || dplaIsThumbnail(mediaUrl)) continue;
+        const card = buildPreNarratedCard({
+          id: `dpla-${item.id}`,
+          title,
+          sourceUrl: item.isShownAt || `https://www.dp.la/record/${item.id}`,
+          narrative: `${title}. ${description || ''}`,
+          group,
+          mediaUrl,
+          mediaSource: 'DPLA',
+          attribution: `DPLA / ${item.dataProvider?.name || 'Digital Public Library of America'}`,
+          sourceName: 'dpla',
+          sourceLabel: 'DPLA Archive',
+        });
+        if (card) cards.push(card);
+      }
+    } catch (err: any) {
+      console.warn(`[PreNarrated] DPLA fetch error for q="${q}":`, err?.message || err);
     }
-    return cards;
-  } catch (err: any) {
-    console.warn('[PreNarrated] DPLA fetch error:', err?.message || err);
-    return [];
   }
+  return cards;
 }
 
 // ---------------------------------------------------------------------------
@@ -620,19 +662,17 @@ export async function refetchPreNarratedMedia(
     if (sourceName === 'dpla') {
       const apiKey = (process.env.DPLA_API_KEY || '').trim();
       if (!apiKey) return null;
-      const uuid = card.id.replace(/^dpla-/, '');
+      const id = card.id.replace(/^dpla-/, '');
       const res = await fetchWithTimeout(
-        `https://api.dp.la/v2/items?uuid=${encodeURIComponent(uuid)}&api_key=${encodeURIComponent(apiKey)}`,
+        `https://api.dp.la/v2/items?id=${encodeURIComponent(id)}&api_key=${encodeURIComponent(apiKey)}`,
         8000
       );
       if (!res.ok) return null;
       const data = await res.json();
-      const item: DplaItem | undefined = data?.items?.[0];
-      const mediaEntry = [...(item?.related || []), ...(item?.objects || [])].find(
-        (m: any) => m?.url && (m.type === 'image' || /image/i.test(m.type || '') || /\.(jpe?g|png|tif|tiff|webp)/i.test(m.url))
-      );
-      return mediaEntry?.url
-        ? { mediaUrl: mediaEntry.url, attribution: `DPLA / ${item?.dataProvider || 'Digital Public Library of America'}` }
+      const item: DplaItem | undefined = data?.docs?.[0];
+      // v2 exposes the media at the top-level `object` field.
+      return item?.object
+        ? { mediaUrl: item.object, attribution: `DPLA / ${item?.dataProvider?.name || 'Digital Public Library of America'}` }
         : null;
     }
 

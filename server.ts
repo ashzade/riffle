@@ -616,7 +616,8 @@ async function startServer() {
   // API Route: Trigger background content harvest refresh
   app.post('/api/feed/refresh', async (_req, res) => {
     refreshContentPool().catch((err) => console.error('Harvest error:', err));
-    res.json({ status: 'refresh_triggered', message: 'Harvest running in background' });
+    refreshPreNarrated().catch((err) => console.error('Pre-narrated refresh error:', err));
+    res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated refresh running in background' });
   });
 
   const server = http.createServer(app);

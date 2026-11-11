@@ -32,6 +32,35 @@ export interface SmartScrollCardMetadata {
   slotIndex: number;
   narrativeGroup?: string;
   parentCategory?: string;
+  sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+}
+
+/** Header source-link labels keyed by pre-narrated sourceName. */
+const SOURCE_LABELS: Record<string, string> = {
+  apod: 'NASA',
+  dpla: 'DPLA',
+  loc: 'LOC',
+  'wiki-dyk': 'Wiki',
+};
+
+/**
+ * Derives the header source-link label from the card's provenance: prefers the
+ * server's sourceName, falls back to the sourceUrl hostname, and finally to
+ * 'Wiki' (the default Wikipedia-sourced pool).
+ */
+function deriveSourceLabel(card: SmartScrollCard): string {
+  const name = card.metadata?.sourceName;
+  if (name && SOURCE_LABELS[name]) return SOURCE_LABELS[name];
+  try {
+    const host = new URL(card.sourceUrl).hostname.replace(/^www\./, '');
+    if (host.endsWith('nasa.gov')) return 'NASA';
+    if (host.endsWith('dp.la')) return 'DPLA';
+    if (host.endsWith('loc.gov')) return 'LOC';
+    if (host.endsWith('wikipedia.org')) return 'Wiki';
+  } catch {
+    // Malformed URL — fall through to default
+  }
+  return 'Wiki';
 }
 
 export interface SmartScrollCard {
@@ -216,6 +245,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     mediaType: card.mediaType,
     youtubeVideoId: card.youtubeVideoId,
     wikipediaSlug: card.title,
+    sourceLabel: deriveSourceLabel(card),
     cards: modularizeTopicCards([hookCard, ...pacedFactCards]),
   };
 }

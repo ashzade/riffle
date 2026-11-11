@@ -57,6 +57,8 @@ export interface TopicDirectoryItem {
   mediaType?: 'video' | 'image' | 'text_dominant';
   youtubeVideoId?: string;
   wikipediaSlug: string;
+  /** Display label for the header source link (e.g. 'NASA', 'DPLA', 'Wiki') */
+  sourceLabel?: string;
   cards: FeedCard[];
 }
 

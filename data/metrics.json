@@ -3080,7 +3080,7 @@
     "createdAt": "2026-11-10T18:21:06.203Z"
   },
   "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164_part_2": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-10T18:21:17.703Z"
   },
@@ -3173,5 +3173,45 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-10T22:54:21.643Z"
+  },
+  "apod-2026-10-28_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:22:23.911Z"
+  },
+  "apod-2026-10-28_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:22:23.911Z"
+  },
+  "apod-2026-10-28_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:22:23.911Z"
+  },
+  "apod-2026-10-28_part_5": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:22:23.911Z"
+  },
+  "apod-2026-10-28_fact_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:22:23.911Z"
+  },
+  "topic_apod-2026-10-28::summary": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:22:23.911Z"
+  },
+  "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:55:48.145Z"
+  },
+  "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T13:55:48.145Z"
   }
 }
