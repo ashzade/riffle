@@ -5,7 +5,7 @@ import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { ShareButton } from '../ShareButton';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations } from '../../utils/textCleaner';
-import { getFontBracket, ensureTerminalPunctuation } from '../../utils/sentenceChunk';
+import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -33,14 +33,26 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !suppressMedia && !mediaFailed;
 
-  // Step-Based Font Sizing for Mode A (stacked layout)
-  const fontBracket = useMemo(() => getFontBracket(cleanText.length), [cleanText.length]);
+  // Dynamic typography sizing matching text-only card aesthetics - enlarged display font
+  const statementTypographyClass = useMemo(() => {
+    const len = cleanText.length;
+    if (len < 130) {
+      return 'text-2xl sm:text-3xl md:text-4xl font-display font-light text-neutral-900 leading-[1.3] tracking-tight';
+    }
+    if (len < 220) {
+      return 'text-xl sm:text-2xl md:text-3xl font-display font-light text-neutral-900 leading-[1.36] tracking-tight';
+    }
+    if (len < 360) {
+      return 'text-lg sm:text-xl md:text-2xl font-display font-light text-neutral-900 leading-[1.4] tracking-tight';
+    }
+    return 'text-base sm:text-lg md:text-xl font-display font-light text-neutral-900 leading-relaxed tracking-tight';
+  }, [cleanText.length]);
 
   // MODE A: Media Slide (Has Image/Video)
   if (isMediaMode) {
     return (
-      <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-4 sm:px-6 py-1.5 select-none overflow-hidden">
-        <div className="flex-1 flex flex-col justify-start gap-2.5 sm:gap-3 w-full z-10 overflow-hidden">
+      <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-4 sm:px-6 py-2 select-none overflow-hidden">
+        <div className="flex-1 flex flex-col justify-between w-full z-10 min-h-0 overflow-hidden">
           {/* Top container: Displays the image/video asset */}
           <div className="shrink-0 w-full">
             <SmartScrollMediaViewer
@@ -51,31 +63,23 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             />
           </div>
 
-          {/* Bottom container: Displays the text card */}
-          <div className="bg-white/95 backdrop-blur-md rounded-2xl border border-neutral-200/90 shadow-xs px-6 py-4 flex flex-col flex-1 min-h-[90px] max-h-[30dvh] overflow-y-auto no-scrollbar">
-            {/* my-auto centers content when it fits, but pins it to the top when it
-                overflows (justify-center would clip the top out of scroll reach) */}
-            <div className="my-auto">
-            {/* Requirement 3: Metadata tag strictly inside main text card header */}
-            <div className="flex items-center gap-1.5 mb-2 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
-              <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'ARCHIVAL DETAIL'}</span>
-              {topic && (
-                <div className="ml-auto">
-                  <ShareButton card={card} topic={topic} />
-                </div>
-              )}
-            </div>
+          {/* Bottom container: Vertically centered between the media and the footer bar */}
+          <div className="flex-1 min-h-0 w-full flex flex-col justify-center items-center py-2 sm:py-3">
+            <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-6 sm:px-9 sm:py-8 flex flex-col max-h-full overflow-y-auto no-scrollbar">
+              {/* Metadata tag strictly inside main text card header */}
+              <div className="flex items-center gap-1.5 mb-3 sm:mb-4 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
+                <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
+                <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'ARCHIVAL DETAIL'}</span>
+                {topic && (
+                  <div className="ml-auto">
+                    <ShareButton card={card} topic={topic} />
+                  </div>
+                )}
+              </div>
 
-            <p
-              className="text-neutral-900 font-sans tracking-normal select-text leading-relaxed break-words"
-              style={{
-                fontSize: fontBracket.fontSize,
-                lineHeight: fontBracket.lineHeight,
-              }}
-            >
-              {cleanText}
-            </p>
+              <p className={`select-text break-words ${statementTypographyClass}`}>
+                {cleanText}
+              </p>
             </div>
           </div>
         </div>

@@ -60,7 +60,7 @@ interface PreNarratedInput {
 function preNarratedCap(): number {
   const raw = process.env.PRE_NARRATED_CAP;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
-  return Number.isFinite(parsed) ? Math.max(1, Math.min(120, Math.round(parsed))) : 40;
+  return Number.isFinite(parsed) ? Math.max(1, Math.min(180, Math.round(parsed))) : 80;
 }
 
 async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: string): Promise<Response> {
@@ -260,7 +260,7 @@ export async function fetchApod(): Promise<SmartScrollCard[]> {
     const res = await fetchWithTimeout(APOD_SECTION_URL, 25000, APOD_PAGE_UA);
     if (!res.ok) return [];
     const sectionHtml = await res.text();
-    const refs = parseApodSection(sectionHtml).slice(0, 5);
+    const refs = parseApodSection(sectionHtml).slice(0, 10);
     if (refs.length === 0) return [];
 
     const pages = await Promise.allSettled(
@@ -303,14 +303,26 @@ export async function fetchApod(): Promise<SmartScrollCard[]> {
 // Source 2: DPLA (docs/more-media.md §3.2) — key-gated
 // ---------------------------------------------------------------------------
 
-interface DplaItem {
-  uuid: string;
-  title?: string;
-  description?: string;
-  dataProvider?: string;
-  related?: Array<{ id?: string; url?: string; type?: string }>;
-  objects?: Array<{ id?: string; url?: string; type?: string }>;
+interface DplaDoc {
+  id: string;
+  object?: string;
+  isShownAt?: string;
+  dataProvider?: string | { name?: string };
+  sourceResource?: {
+    title?: string | string[];
+    description?: string | string[];
+    type?: string;
+  };
 }
+
+const DPLA_HARVEST_TOPICS = [
+  'american revolution',
+  'ancient civilization',
+  'scientific expedition',
+  'renaissance art',
+  'astronomical observatory',
+  'great inventions',
+];
 
 export async function fetchDpla(): Promise<SmartScrollCard[]> {
   const apiKey = (process.env.DPLA_API_KEY || '').trim();
@@ -318,37 +330,65 @@ export async function fetchDpla(): Promise<SmartScrollCard[]> {
     return []; // source skipped — the API requires a key
   }
   try {
-    const res = await fetchWithTimeout(
-      `https://api.dp.la/v2/items?q=*&rows=15&api_key=${encodeURIComponent(apiKey)}`,
-      8000
-    );
-    if (!res.ok) {
-      console.warn(`[PreNarrated] DPLA fetch failed (${res.status}); skipping source.`);
-      return [];
-    }
-    const data = await res.json();
-    const items: DplaItem[] = data?.items || [];
     const cards: SmartScrollCard[] = [];
-    for (const item of items) {
-      if (!item?.uuid || !item.title) continue;
-      // First related/objects entry that is an image (IIIF full image).
-      const mediaEntry = [...(item.related || []), ...(item.objects || [])].find(
-        (m) => m?.url && (m.type === 'image' || /image/i.test(m.type || '') || /\.(jpe?g|png|tif|tiff|webp)/i.test(m.url))
-      );
-      if (!mediaEntry?.url) continue;
-      const card = buildPreNarratedCard({
-        id: `dpla-${item.uuid}`,
-        title: item.title,
-        sourceUrl: `https://www.dp.la/record/${item.uuid}`,
-        narrative: `${item.title}. ${item.description || ''}`,
-        group: 'HISTORICAL_MYSTERY',
-        mediaUrl: mediaEntry.url,
-        mediaSource: 'DPLA',
-        attribution: `DPLA / ${item.dataProvider || 'Digital Public Library of America'}`,
-        sourceName: 'dpla',
-        sourceLabel: 'DPLA Archive',
-      });
-      if (card) cards.push(card);
+    const seenIds = new Set<string>();
+
+    for (const topic of DPLA_HARVEST_TOPICS) {
+      if (cards.length >= 20) break;
+      try {
+        const res = await fetchWithTimeout(
+          `https://api.dp.la/v2/items?sourceResource.type=image&page_size=15&q=${encodeURIComponent(topic)}&api_key=${encodeURIComponent(apiKey)}`,
+          8000
+        );
+        if (!res.ok) {
+          console.warn(`[PreNarrated] DPLA query "${topic}" failed (${res.status}).`);
+          continue;
+        }
+        const data = await res.json();
+        const docs: DplaDoc[] = data?.docs || [];
+
+        for (const doc of docs) {
+          if (cards.length >= 20) break;
+          if (!doc?.id || seenIds.has(doc.id)) continue;
+
+          const rawTitle = Array.isArray(doc.sourceResource?.title)
+            ? doc.sourceResource.title[0]
+            : doc.sourceResource?.title;
+          const rawDesc = Array.isArray(doc.sourceResource?.description)
+            ? doc.sourceResource.description.join(' ')
+            : doc.sourceResource?.description;
+
+          if (!rawTitle || !rawDesc || rawDesc.length < 50) continue;
+          if (/legacy system|queue to be enhanced/i.test(rawDesc)) continue;
+
+          const mediaUrl = doc.object;
+          if (!mediaUrl) continue;
+
+          seenIds.add(doc.id);
+          const dataProvider = typeof doc.dataProvider === 'object' ? doc.dataProvider?.name : doc.dataProvider;
+          const group: NarrativeGroup = /astronom|observatory|scientific/i.test(topic)
+            ? 'SCIENTIFIC_PHENOMENON'
+            : /art|renaissance/i.test(topic)
+            ? 'CULTURAL_LORE'
+            : 'HISTORICAL_MYSTERY';
+
+          const card = buildPreNarratedCard({
+            id: `dpla-${doc.id}`,
+            title: rawTitle,
+            sourceUrl: doc.isShownAt || `https://dp.la/item/${doc.id}`,
+            narrative: `${rawTitle}. ${rawDesc}`,
+            group,
+            mediaUrl,
+            mediaSource: 'DPLA',
+            attribution: `DPLA / ${dataProvider || 'Digital Public Library of America'}`,
+            sourceName: 'dpla',
+            sourceLabel: 'DPLA Archive',
+          });
+          if (card) cards.push(card);
+        }
+      } catch (err: any) {
+        console.warn(`[PreNarrated] DPLA topic "${topic}" error:`, err?.message || err);
+      }
     }
     return cards;
   } catch (err: any) {
@@ -399,7 +439,7 @@ export async function fetchLoc(): Promise<SmartScrollCard[]> {
         .flatMap((g: any) => (Array.isArray(g?.items) ? g.items : []));
 
       for (const item of masonryItems) {
-        if (cards.length >= 12) break; // ~4 per category
+        if (cards.length >= 24) break; // ~8 per category
         if (!item?.title || !item?.image || !item?.alt) continue;
         const shortHash = crypto.createHash('sha256').update(`${category}:${item.link || item.title}`).digest('hex').slice(0, 10);
         const card = buildPreNarratedCard({
@@ -473,7 +513,7 @@ function parseDykEntries(mainPageHtml: string): DykEntry[] {
       articleTitle: decodeEntities(linkMatch[2]),
       articleUrl: linkMatch[1],
     });
-    if (entries.length >= 8) break;
+    if (entries.length >= 15) break;
   }
   return entries;
 }
@@ -622,18 +662,18 @@ export async function refetchPreNarratedMedia(
       if (!apiKey) return null;
       const uuid = card.id.replace(/^dpla-/, '');
       const res = await fetchWithTimeout(
-        `https://api.dp.la/v2/items?uuid=${encodeURIComponent(uuid)}&api_key=${encodeURIComponent(apiKey)}`,
+        `https://api.dp.la/v2/items/${encodeURIComponent(uuid)}?api_key=${encodeURIComponent(apiKey)}`,
         8000
       );
       if (!res.ok) return null;
       const data = await res.json();
-      const item: DplaItem | undefined = data?.items?.[0];
-      const mediaEntry = [...(item?.related || []), ...(item?.objects || [])].find(
-        (m: any) => m?.url && (m.type === 'image' || /image/i.test(m.type || '') || /\.(jpe?g|png|tif|tiff|webp)/i.test(m.url))
-      );
-      return mediaEntry?.url
-        ? { mediaUrl: mediaEntry.url, attribution: `DPLA / ${item?.dataProvider || 'Digital Public Library of America'}` }
-        : null;
+      const doc: DplaDoc | undefined = data?.docs?.[0];
+      if (!doc?.object) return null;
+      const dataProvider = typeof doc.dataProvider === 'object' ? doc.dataProvider?.name : doc.dataProvider;
+      return {
+        mediaUrl: doc.object,
+        attribution: `DPLA / ${dataProvider || 'Digital Public Library of America'}`,
+      };
     }
 
     return null; // loc / wiki-dyk: not re-queryable
