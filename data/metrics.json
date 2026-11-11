@@ -3015,12 +3015,12 @@
     "createdAt": "2026-11-10T17:55:01.752Z"
   },
   "22116ecc3b1ab20d3e81b38bb31263088c4146a11e4dca97a81e759a35697f0b": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-10T17:55:01.752Z"
   },
   "19514489d20bea93128ccb1abed0d9e916b145a3cfe38691fd0eff8d6afc5796": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-10T17:55:01.752Z"
   },
@@ -3223,5 +3223,10 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-11T14:05:17.696Z"
+  },
+  "wiki-dyk-50a3201d32d7_fact_1": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-11T14:19:37.847Z"
   }
 }
