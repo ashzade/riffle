@@ -254,8 +254,8 @@ export const SECTION_HEADER_HOOKS = [
   'origin',
 ];
 
-export const POOL_SIZE_MIN = 80;
-export const POOL_SIZE_MAX = 120;
+export const POOL_SIZE_MIN = 120;
+export const POOL_SIZE_MAX = 180;
 
 
 // In-memory pool of cached cards
@@ -788,23 +788,41 @@ export async function initContentPool(): Promise<void> {
 export async function syncCardsToDatabase(cardsToSync: SmartScrollCard[]): Promise<void> {
   try {
     for (const card of cardsToSync) {
-      const topicId = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || card.id;
+      const topicId = card.id;
+      const slugId = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+
+      const topicValues = {
+        title: card.title,
+        category: card.metadata?.narrativeGroup || 'HISTORICAL_MYSTERY',
+        extract: card.hookSection.rawText,
+        sectionTitle: card.hookSection.title,
+        wordCount: card.hookSection.rawText.split(/\s+/).length,
+        sectionCount: (card.facts?.length || 0) + 1,
+        mediaUrl: card.imageUrl || card.videoUrl || null,
+        mediaType: card.mediaType || 'image',
+        mediaSource: card.mediaSource || null,
+        metadata: card.metadata,
+      };
+
+      // 1. Primary insert with canonical card.id (used by client for bookmarks & telemetry)
       await db
         .insert(topics)
         .values({
           id: topicId,
-          title: card.title,
-          category: card.metadata?.narrativeGroup || 'HISTORICAL_MYSTERY',
-          extract: card.hookSection.rawText,
-          sectionTitle: card.hookSection.title,
-          wordCount: card.hookSection.rawText.split(/\s+/).length,
-          sectionCount: (card.facts?.length || 0) + 1,
-          mediaUrl: card.imageUrl || card.videoUrl || null,
-          mediaType: card.mediaType || 'image',
-          mediaSource: card.mediaSource || null,
-          metadata: card.metadata,
+          ...topicValues,
         })
         .onConflictDoNothing();
+
+      // 2. Secondary alias insert under slugified title if distinct (supports legacy lookups)
+      if (slugId && slugId !== topicId) {
+        await db
+          .insert(topics)
+          .values({
+            id: slugId,
+            ...topicValues,
+          })
+          .onConflictDoNothing();
+      }
 
       await db
         .insert(cards)
@@ -836,7 +854,7 @@ export async function refreshContentPool(): Promise<void> {
   console.log('[ContentPool] Starting background Wikipedia category harvest...');
 
   try {
-    // W1: Evict oldest cards down to POOL_SIZE_MIN to ensure headroom for up to 24 new cards
+    // W1: Evict oldest cards down to POOL_SIZE_MIN to ensure headroom for up to 36 new cards
     if (cardPool.length > POOL_SIZE_MIN) {
       evictOldest(POOL_SIZE_MIN);
     }
@@ -867,21 +885,21 @@ export async function refreshContentPool(): Promise<void> {
             if (card && !existingIds.has(card.id)) {
               existingIds.add(card.id);
               newCards.push(card);
-              if (newCards.length >= 24) break;
+              if (newCards.length >= 36) break;
             }
           }
         } catch (catErr) {
           console.warn(`[ContentPool] Category fetch failed for ${cat}:`, catErr);
         }
-        if (newCards.length >= 24) break;
+        if (newCards.length >= 36) break;
       }
     }
 
     // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
-    // refresh up to 24 new cards with APOD / LoC / Wikipedia-DYK items when the
-    // Wikipedia harvest came up short. trimPool() keeps the pool <= 120.
-    if (newCards.length < 24) {
-      const preNarrated = await harvestPreNarrated(existingIds, 24 - newCards.length);
+    // refresh up to 36 new cards with APOD / LoC / Wikipedia-DYK / DPLA items when the
+    // Wikipedia harvest came up short. trimPool() keeps the pool <= 180.
+    if (newCards.length < 36) {
+      const preNarrated = await harvestPreNarrated(existingIds, 36 - newCards.length);
       for (const c of preNarrated) {
         existingIds.add(c.id);
         newCards.push(c);
@@ -893,6 +911,7 @@ export async function refreshContentPool(): Promise<void> {
       trimPool();
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
+      syncCardsToDatabase(newCards).catch((err) => console.warn('[ContentPool] DB harvest sync notice:', err));
     }
 
     // Replace any pool media that died since the last pass (failure log).
@@ -1055,6 +1074,7 @@ export async function refreshPreNarrated(): Promise<void> {
       trimPool();
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Pre-narrated refresh: +${fresh.length}. Total pool: ${cardPool.length}`);
+      syncCardsToDatabase(fresh).catch((err) => console.warn('[ContentPool] DB pre-narrated sync notice:', err));
     }
   } catch (err) {
     console.error('[ContentPool] Pre-narrated refresh failed:', err);

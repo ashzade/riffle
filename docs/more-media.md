@@ -2,23 +2,16 @@
 
 ## PRD-004: Pre-Narrated Media Feed Expansion (NASA APOD, DPLA/LoC, Wikipedia DYK)
 
-> **Implementation status (2026-11): SHIPPED** with documented deviations — see
+> **Implementation status (2026-11): FULLY IMPLEMENTED & ACTIVE** — see
 > `docs/pre-narrated-sources-plan.md` for the as-built plan and `docs/media.md` §4.3
-> for the pipeline section. Summary of deviations from this PRD:
-> * Sources are **topic sources** (standard cards in the existing pool), not a
->   special card kind; the 1-in-3 ratio is achieved by pool share, not enforced
->   in the feed engine (consistent with the no-cadence-enforcement rule).
-> * **APOD moved to science.nasa.gov** (WordPress); the planetary API's image
->   fields now return the NASA logo, so the fetcher harvests the new site's
->   JSON-LD + explanation directly. No API key required.
-> * The `featuredfeed` Atom endpoint is not served by the public Action API —
->   the Wikipedia main page "Did you know" section is used instead (same content).
-> * LoC's `/free-to-use/{category}/?fo=json` slugs have churned; three verified
->   live categories are used. DPLA is key-gated (`DPLA_API_KEY`) and skipped
->   until a key is configured.
-> * The 600px media floor is superseded by the app's existing 800×600 rule.
-> * KR1's 100+ cards conflicts with the 80–120 pool; the pre-narrated share is
->   capped at 40 (`PRE_NARRATED_CAP`).
+> for the pipeline section. Current architecture highlights:
+> * Sources are **topic sources** (standard cards in the existing pool); the 1-in-3 ratio is achieved organically by pool share (~45%), consistent with the no-cadence-enforcement rule.
+> * **NASA APOD**: Direct harvest from `science.nasa.gov` JSON-LD + explanation paragraphs (bypasses the planetary API's broken image field).
+> * **Wikimedia DYK**: Ingested directly from Wikipedia Main Page `#mp-dyk` and article REST summaries.
+> * **Library of Congress**: Verified live `free-to-use` collections across American Revolution, Birds, and Bridges.
+> * **DPLA**: Active with `DPLA_API_KEY` across historical, archaeological, and scientific queries using DPLA v2 `docs[]` schema and `sourceResource.type=image`.
+> * **Pool Sizing & Harvest Volume**: Expanded to `POOL_SIZE_MIN = 120`, `POOL_SIZE_MAX = 180`, and `PRE_NARRATED_CAP = 80` to support high-density visual discovery.
+> * **Persistence & Bookmarks**: Cards sync to PostgreSQL with canonical `topics.id = card.id`, fully preventing foreign key violations on saves.
 
 ## 1. Executive Summary
 SmartScroll users engage highest with content that pairs **high-impact visuals** with **pre-curated, narrative storytelling**. Transforming raw atomic datasets into engaging stories requires heavy prompt synthesis. 

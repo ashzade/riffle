@@ -11,7 +11,14 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
-import { initContentPool, refreshContentPool, refreshPreNarrated, getPoolStats } from './server/contentPool.js';
+import {
+  initContentPool,
+  refreshContentPool,
+  refreshPreNarrated,
+  getPoolStats,
+  getCardsInPool,
+  syncCardsToDatabase,
+} from './server/contentPool.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
@@ -552,6 +559,20 @@ async function startServer() {
     }
 
     try {
+      // Ensure topic exists in topics table before bookmark insert to prevent foreign key violations
+      const existing = await db
+        .select({ id: topics.id })
+        .from(topics)
+        .where(eq(topics.id, topicId))
+        .limit(1);
+
+      if (existing.length === 0) {
+        const poolCard = getCardsInPool().find((c) => c.id === topicId);
+        if (poolCard) {
+          await syncCardsToDatabase([poolCard]);
+        }
+      }
+
       const inserted = await db
         .insert(userBookmarks)
         .values({

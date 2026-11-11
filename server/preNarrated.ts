@@ -60,7 +60,7 @@ interface PreNarratedInput {
 function preNarratedCap(): number {
   const raw = process.env.PRE_NARRATED_CAP;
   const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
-  return Number.isFinite(parsed) ? Math.max(1, Math.min(120, Math.round(parsed))) : 40;
+  return Number.isFinite(parsed) ? Math.max(1, Math.min(180, Math.round(parsed))) : 80;
 }
 
 async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: string): Promise<Response> {
@@ -260,7 +260,7 @@ export async function fetchApod(): Promise<SmartScrollCard[]> {
     const res = await fetchWithTimeout(APOD_SECTION_URL, 25000, APOD_PAGE_UA);
     if (!res.ok) return [];
     const sectionHtml = await res.text();
-    const refs = parseApodSection(sectionHtml).slice(0, 5);
+    const refs = parseApodSection(sectionHtml).slice(0, 10);
     if (refs.length === 0) return [];
 
     const pages = await Promise.allSettled(
@@ -441,7 +441,7 @@ export async function fetchLoc(): Promise<SmartScrollCard[]> {
         .flatMap((g: any) => (Array.isArray(g?.items) ? g.items : []));
 
       for (const item of masonryItems) {
-        if (cards.length >= 12) break; // ~4 per category
+        if (cards.length >= 24) break; // ~8 per category
         if (!item?.title || !item?.image || !item?.alt) continue;
         const shortHash = crypto.createHash('sha256').update(`${category}:${item.link || item.title}`).digest('hex').slice(0, 10);
         const card = buildPreNarratedCard({
@@ -515,7 +515,7 @@ function parseDykEntries(mainPageHtml: string): DykEntry[] {
       articleTitle: decodeEntities(linkMatch[2]),
       articleUrl: linkMatch[1],
     });
-    if (entries.length >= 8) break;
+    if (entries.length >= 15) break;
   }
   return entries;
 }

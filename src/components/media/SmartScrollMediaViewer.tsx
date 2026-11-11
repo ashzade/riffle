@@ -90,6 +90,8 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   const isVideoMode = (hasDirectVideo || hasYouTubeVideo) && card.mediaType !== 'image';
   const showImageMode = !isVideoMode || videoFailed;
 
+  const [videoAspectRatio, setVideoAspectRatio] = useState<number | null>(null);
+
   // License badge
   const licenseBadge = React.useMemo(() => {
     const a = (card.mediaAttribution || card.leadAttribution || '').toLowerCase();
@@ -107,6 +109,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setImageFailed(false);
     setCurrentTime(0);
     setDuration(0);
+    setVideoAspectRatio(null);
     setShowAttributionSheet(false);
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
@@ -157,6 +160,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     const onLoadedMetadata = () => {
       setDuration(video.duration || 0);
       setCurrentTime(video.currentTime || 0);
+      if (video.videoWidth && video.videoHeight) {
+        setVideoAspectRatio(video.videoWidth / video.videoHeight);
+      }
     };
 
     video.addEventListener('timeupdate', onTimeUpdate);
@@ -257,24 +263,27 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   return (
     <div className={`w-full ${className}`}>
-      {/* Requirement 4: Media Container expanding up to 55% screen height (h-[48vh] sm:h-[52vh] max-h-[55vh])
-          Requirement 3: Auto-fitting aspect ratios on subtle blurred neutral background to eliminate black sidebars */}
-      <div
-        ref={containerRef}
-        className="relative mx-auto w-full h-[46vh] sm:h-[50vh] max-h-[55vh] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
-      >
-        {/* Blurred ambient background layer of the image itself to eliminate harsh sidebars */}
-        {currentPosterSrc && (
+      {/* 1. DIRECT HTML5 VIDEO: Frame matches aspect ratio + dedicated controls bar below */}
+      {hasDirectVideo && currentVideoSrc ? (
+        <div
+          ref={containerRef}
+          className="relative mx-auto w-full rounded-2xl overflow-hidden bg-neutral-950 border border-neutral-200/90 shadow-sm flex flex-col select-none"
+        >
+          {/* Frame strictly matches the video's aspect ratio - eliminates blank space above and below */}
           <div
-            className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
-            style={{ backgroundImage: `url(${currentPosterSrc})` }}
-          />
-        )}
-        <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
-
-        {/* 1. DIRECT HTML5 VIDEO */}
-        {hasDirectVideo && currentVideoSrc && (
-          <>
+            className="relative w-full overflow-hidden flex items-center justify-center bg-black"
+            style={{
+              aspectRatio: videoAspectRatio ? `${videoAspectRatio}` : '16 / 9',
+              maxHeight: '40vh',
+            }}
+          >
+            {/* Ambient blur layer */}
+            {currentPosterSrc && (
+              <div
+                className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-30 pointer-events-none"
+                style={{ backgroundImage: `url(${currentPosterSrc})` }}
+              />
+            )}
             <video
               ref={videoRef}
               key={currentVideoSrc}
@@ -285,68 +294,122 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               preload="metadata"
               muted={isMuted}
               autoPlay={isActive}
+              onLoadedMetadata={(e) => {
+                const v = e.currentTarget;
+                if (v.videoWidth && v.videoHeight) {
+                  setVideoAspectRatio(v.videoWidth / v.videoHeight);
+                }
+              }}
               onError={handleVideoError}
               className="w-full h-full object-contain relative z-10 block pointer-events-none select-none"
             />
 
-            {/* Custom Floating Media Control Chip */}
-            <div
-              className="absolute bottom-2.5 inset-x-2.5 sm:bottom-3 sm:inset-x-3 z-30 pointer-events-auto flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-white/15 text-white shadow-md transition-opacity duration-200"
-              onClick={(e) => e.stopPropagation()}
-            >
+            {/* Info / Attribution Sheet Trigger */}
+            <div className="absolute top-2.5 right-2.5 z-30">
               <button
-                onClick={handleToggleMute}
-                className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
-                title={isMuted ? 'Unmute video audio' : 'Mute video audio'}
-                aria-label={isMuted ? 'Unmute' : 'Mute'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowAttributionSheet((prev) => !prev);
+                }}
+                className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+                title="Image licensing & attribution details"
+                aria-label="Licensing details"
               >
-                {isMuted ? (
-                  <VolumeX className="w-4 h-4 text-white/80" />
-                ) : (
-                  <Volume2 className="w-4 h-4 text-white" />
-                )}
+                {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
               </button>
 
-              <div
-                ref={scrubberTrackRef}
-                onClick={handleScrubberClick}
-                className="relative flex-1 h-3 flex items-center cursor-pointer group"
-                title="Seek video timeline"
-                role="slider"
-                aria-valuenow={currentTime}
-                aria-valuemin={0}
-                aria-valuemax={duration || 1}
-              >
-                <div className="w-full h-1.5 bg-white/30 group-hover:h-2 rounded-full overflow-hidden transition-all relative">
-                  <div
-                    className="h-full bg-white rounded-full transition-all duration-75"
-                    style={{ width: `${progressPercent}%` }}
-                  />
+              {showAttributionSheet && (
+                <div
+                  className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                      Licensing Details
+                    </span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
+                      {licenseBadge}
+                    </span>
+                  </div>
+                  <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
+                    {attributionText}
+                  </p>
+                  {card.mediaUrl && (
+                    <a
+                      href={card.mediaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
+                    >
+                      <span>View Archival Source</span>
+                      <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                  )}
                 </div>
-              </div>
-
-              <span className="text-[10px] font-mono tabular-nums text-white/80 shrink-0 select-none">
-                {formatTime(currentTime)} / {formatTime(duration)}
-              </span>
-
-              <button
-                onClick={handleFullscreenToggle}
-                className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
-                title={isFullscreen ? 'Exit fullscreen' : 'Expand to native fullscreen'}
-                aria-label="Fullscreen"
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="w-3.5 h-3.5" />
-                ) : (
-                  <Maximize2 className="w-3.5 h-3.5" />
-                )}
-              </button>
+              )}
             </div>
-          </>
-        )}
+          </div>
 
-        {/* 2. YOUTUBE CREATIVE COMMONS EMBED */}
-        {hasYouTubeVideo && card.youtubeVideoId && (
+          {/* Dedicated Media Control Bar below video: Space so controls don't overlap with the video */}
+          <div
+            className="w-full px-3 py-2 bg-neutral-950 flex items-center justify-between gap-2.5 border-t border-white/10 text-white shadow-sm z-20 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={handleToggleMute}
+              className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+              title={isMuted ? 'Unmute video audio' : 'Mute video audio'}
+              aria-label={isMuted ? 'Unmute' : 'Mute'}
+            >
+              {isMuted ? (
+                <VolumeX className="w-4 h-4 text-white/80" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-white" />
+              )}
+            </button>
+
+            <div
+              ref={scrubberTrackRef}
+              onClick={handleScrubberClick}
+              className="relative flex-1 h-3 flex items-center cursor-pointer group"
+              title="Seek video timeline"
+              role="slider"
+              aria-valuenow={currentTime}
+              aria-valuemin={0}
+              aria-valuemax={duration || 1}
+            >
+              <div className="w-full h-1.5 bg-white/30 group-hover:h-2 rounded-full overflow-hidden transition-all relative">
+                <div
+                  className="h-full bg-white rounded-full transition-all duration-75"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+            </div>
+
+            <span className="text-[10px] font-mono tabular-nums text-white/80 shrink-0 select-none">
+              {formatTime(currentTime)} / {formatTime(duration)}
+            </span>
+
+            <button
+              onClick={handleFullscreenToggle}
+              className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+              title={isFullscreen ? 'Exit fullscreen' : 'Expand to native fullscreen'}
+              aria-label="Fullscreen"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </div>
+        </div>
+      ) : hasYouTubeVideo && card.youtubeVideoId ? (
+        /* 2. YOUTUBE CREATIVE COMMONS EMBED - exact 16:9 aspect ratio */
+        <div
+          ref={containerRef}
+          className="relative mx-auto w-full aspect-video max-h-[40vh] rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+        >
           <iframe
             ref={iframeRef}
             title={card.title}
@@ -359,10 +422,55 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               setVideoFailed(true);
             }}
           />
-        )}
 
-        {/* 3. AUTO-FITTING IMAGE (Portrait & Landscape) */}
-        {(!isVideoMode || videoFailed) && (
+          <div className="absolute top-2.5 right-2.5 z-30">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAttributionSheet((prev) => !prev);
+              }}
+              className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+              title="Image licensing & attribution details"
+              aria-label="Licensing details"
+            >
+              {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
+            </button>
+
+            {showAttributionSheet && (
+              <div
+                className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                    Licensing Details
+                  </span>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
+                    {licenseBadge}
+                  </span>
+                </div>
+                <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
+                  {attributionText}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        /* 3. AUTO-FITTING IMAGE: Balanced height preserving space for text */
+        <div
+          ref={containerRef}
+          className="relative mx-auto w-full h-[28vh] sm:h-[32vh] max-h-[35vh] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+        >
+          {/* Blurred ambient background layer */}
+          {currentPosterSrc && (
+            <div
+              className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
+              style={{ backgroundImage: `url(${currentPosterSrc})` }}
+            />
+          )}
+          <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
+
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {!imageLoaded && !imageFailed && currentPosterSrc && (
               <div className="absolute inset-0 bg-neutral-900/60 animate-pulse flex items-center justify-center z-20">
@@ -387,8 +495,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 }`}
               />
             ) : (
-              /* Abstract Fallback Visual (docs/smartscroll-v2.md §3.2): light, category-tied
-                 mesh gradient with a minimalist icon — no body copy, no dark blocks */
               <div className={`relative w-full h-full flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
                 <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/60 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-white/40 rounded-full blur-3xl pointer-events-none" />
@@ -404,54 +510,53 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               </div>
             )}
           </div>
-        )}
 
-        {/* Requirement 2: Single Footer Attribution attached strictly to image container as tap-to-expand info sheet */}
-        <div className="absolute top-2.5 right-2.5 z-30">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowAttributionSheet((prev) => !prev);
-            }}
-            className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
-            title="Image licensing & attribution details"
-            aria-label="Licensing details"
-          >
-            {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
-          </button>
-
-          {/* Tap-to-expand Info Sheet */}
-          {showAttributionSheet && (
-            <div
-              className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
-              onClick={(e) => e.stopPropagation()}
+          {/* Info Sheet Button */}
+          <div className="absolute top-2.5 right-2.5 z-30">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowAttributionSheet((prev) => !prev);
+              }}
+              className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+              title="Image licensing & attribution details"
+              aria-label="Licensing details"
             >
-              <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                  Licensing Details
-                </span>
-                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
-                  {licenseBadge}
-                </span>
+              {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
+            </button>
+
+            {showAttributionSheet && (
+              <div
+                className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+                    Licensing Details
+                  </span>
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
+                    {licenseBadge}
+                  </span>
+                </div>
+                <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
+                  {attributionText}
+                </p>
+                {card.mediaUrl && (
+                  <a
+                    href={card.mediaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
+                  >
+                    <span>View Archival Source</span>
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </a>
+                )}
               </div>
-              <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
-                {attributionText}
-              </p>
-              {card.mediaUrl && (
-                <a
-                  href={card.mediaUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
-                >
-                  <span>View Archival Source</span>
-                  <ExternalLink className="w-2.5 h-2.5" />
-                </a>
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
