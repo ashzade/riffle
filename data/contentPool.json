@@ -1,301 +1,10 @@
 [
   {
-    "id": "bb486b73981316271e3ea2cc111d3794b7f4760758ad0d3a0b10c7f3d9c936e9",
-    "title": "The Antikythera Mechanism",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "Wikimedia Commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
-    "hookSection": {
-      "title": "Antikythera mechanism",
-      "rawText": "The Antikythera mechanism is an ancient Greek hand-powered orrery built in the 2nd century BC and discovered in 1901. It is the oldest known example of an analogue computer. It could be used to predict astronomical positions and eclipses decades in advance. It could also be used to track the four-year cycle of athletic games similar to an olympiad, the cycle of the ancient Olympic Games."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 1,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Ancient Engineering"
-    },
-    "facts": [
-      {
-        "id": "001e9a00455fcd42623fd6a9492a463fd44691d495aaf1299e20956f13db9837",
-        "title": "Antikythera mechanism — Discovery at Sea",
-        "text": "In 1900, sponge divers sheltering from a storm off the Greek island of Antikythera discovered an ancient Roman shipwreck filled with marble statues, amphorae, and a heavily encrusted lump of bronze.",
-        "focusTag": "UNDERWATER RECOVERY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Eph%C3%A8be_Antikythera_NAMA_%CE%A713396.jpg/960px-Eph%C3%A8be_Antikythera_NAMA_%CE%A713396.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "National Archaeological Museum Athens · CC0 · via Wikimedia Commons",
-        "mediaCaption": "Bronze statue recovered from the Antikythera shipwreck"
-      },
-      {
-        "id": "60e7444fc86a8fbef988b656da72c44ba5d931dd1f30972585ed9e6e77c1f8f6",
-        "title": "Antikythera mechanism — The Hidden Gear",
-        "text": "In May 1902, Greek archaeologist Valerios Stais examined the calcified fragments at the National Archaeological Museum in Athens and noticed an interlocking bronze gear wheel with Greek inscriptions embedded inside.",
-        "focusTag": "ARCHAEOLOGICAL GENESIS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Antikythera_Fragment_A_%28Back%29.webp/960px-Antikythera_Fragment_A_%28Back%29.webp",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Marsyas · CC BY-SA 4.0 · via Wikimedia Commons",
-        "mediaCaption": "Fragment A rear showing embedded gear trains and Greek inscriptions"
-      },
-      {
-        "id": "e1b03e859abff81944709414c23f2290c1c2d1760dd2be153876a9299d3a20ac",
-        "title": "Antikythera mechanism — The Saros Gear",
-        "text": "Consisting of over thirty intricate bronze gears housed in a wooden casing, its largest wheel measured 13 cm in diameter with 223 precision teeth, matching the Babylonian Saros cycle of lunar and solar eclipses.",
-        "focusTag": "BRONZE METROLOGY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/AntikytheraMechanismSchematic-Freeth12.png/960px-AntikytheraMechanismSchematic-Freeth12.png",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Freeth et al. · CC BY-SA 3.0 · via Wikimedia Commons",
-        "mediaCaption": "Schematic reconstruction of the Saros cycle gear train"
-      },
-      {
-        "id": "0b3a47f600054abff6f1cd443843053f0f489e0af19b0dd0969e117364119e75",
-        "title": "Antikythera mechanism — Planetary Epicycles",
-        "text": "The mechanism incorporated a revolutionary pin-and-slot epicyclic gear train that mechanically tracked the Moon's variable elliptical orbital speed, modeling Kepler's second law over 1,700 years before Kepler.",
-        "focusTag": "EPICYCLIC GEARING",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "beaab0cd6be77772f2b25c286f9fc3bb29b735a477bcbe88be3c01caa98d3996",
-        "title": "Antikythera mechanism — Olympic Calendar",
-        "text": "Dual spiral dials on the rear tracked the 235-month Metonic calendar, the 76-year Callippic cycle, and the 4-year pan-Hellenic athletic cycle including the ancient Olympic Games.",
-        "focusTag": "OLYMPIC CYCLE",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg/960px-Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Denexeitelos, CC BY 4.0, via Wikimedia Commons"
-      },
-      {
-        "id": "822647cd71f1cf0da2bca92804aca2db279728cd4b74eb92ed6d5422c5a93037",
-        "title": "Antikythera mechanism — 3D Tomography",
-        "text": "In 2005, high-resolution 3D X-ray micro-focus computed tomography unveiled 37 internal gears and deciphered 3,500 characters of explanatory Greek text concealed inside the crushed bronze casing.",
-        "focusTag": "DEEP TOMOGRAPHY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Antikythera_statue_front.jpg/960px-Antikythera_statue_front.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "National Archaeological Museum Athens · CC BY-SA 3.0 · via Wikimedia Commons",
-        "mediaCaption": "Classical bronze statue fragments recovered alongside the mechanism"
-      },
-      {
-        "id": "c458dda20800ca38d4678247fc1e6dfeda5d7a99ac98d761207910ef9cb0c3b1",
-        "title": "Antikythera mechanism — Historical Legacy",
-        "text": "The discovery definitively proved that Hellenistic mechanical engineering possessed differential gearing and computing capabilities that completely disappeared after antiquity, not reemerging until fourteenth-century Europe.",
-        "focusTag": "TECHNOLOGICAL VINDICATION",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
-    "focusTag": "HELLENISTIC ASTROPHYSICS",
-    "citationsCount": 68,
-    "globalDailyReaders": 142500,
-    "addedAt": "2026-01-01T00:00:00.000Z"
-  },
-  {
-    "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
-    "title": "Ada Lovelace & The Analytical Engine",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-    "hookSection": {
-      "title": "Ada Lovelace",
-      "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine. She was the first to recognise the machine had applications beyond pure calculation. Lovelace is often considered the first computer programmer."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 2,
-      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
-      "parentCategory": "Notable Historical Figures"
-    },
-    "facts": [
-      {
-        "id": "fd41c0b0df97beba5e98606dce56e17e87ec02a040c89cd2bb51279fbbd58dbd",
-        "title": "Ada Lovelace — Lineage",
-        "text": "Born in December 1815, Ada was the only legitimate child of Romantic poet Lord Byron and reformer Anne Isabella Milbanke, whose bitter separation left Ada without any memory of her father.",
-        "focusTag": "HISTORICAL ROOTS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/George_Gordon_Byron%2C_6th_Baron_Byron_by_Richard_Westall_%282%29.jpg/960px-George_Gordon_Byron%2C_6th_Baron_Byron_by_Richard_Westall_%282%29.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Richard Westall, Public domain, via Wikimedia Commons",
-        "mediaCaption": "Lord Byron oil portrait by Richard Westall"
-      },
-      {
-        "id": "93c9b69716289451a5001c83127d8af238a171ef6ba02c5d2e599d2d4fbc8ce9",
-        "title": "Ada Lovelace — Mathematical Upbringing",
-        "text": "Fearing Ada would inherit her father's volatile poetic temperament, her mother strictly directed her education toward geometry, astronomy, and symbolic logic from early childhood.",
-        "focusTag": "SYMBOLIC LOGIC",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Miniature_of_Ada_Byron.jpg/960px-Miniature_of_Ada_Byron.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Unknown (John Murray Publishers London), Public domain, via Wikimedia Commons",
-        "mediaCaption": "Ada Byron at age four, from a miniature in a locket sent to Lord Byron by his sister."
-      },
-      {
-        "id": "02f90cfcd0d3e6fdf2ca1a8123d589d9228d9a0f5b09761fa3b44b59a56bbf6f",
-        "title": "Ada Lovelace — Early Resilience",
-        "text": "Paralyzed by measles at age thirteen and bedridden for nearly three years, Lovelace assiduously studied mathematics and designed a mechanical flying machine based on avian anatomy.",
-        "focusTag": "EARLY INQUIRY",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "2b90143aa2187fee88cc9c6b3d9c10d17c4dff0646113cc6eb94298afe162b1d",
-        "title": "Ada Lovelace — Meeting Babbage",
-        "text": "In June 1833, at age seventeen, mentor Mary Somerville introduced Ada to Charles Babbage, where she was instantly captivated by the prototype Difference Engine and began a lifelong intellectual partnership.",
-        "focusTag": "INTELLECTUAL PARTNERSHIP",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Antoine Claudet, Public domain, via Wikimedia Commons"
-      },
-      {
-        "id": "62c6b0981e336339ff2c59517e2dcd009ee590ed14b4e3308920beae71b8d7fa",
-        "title": "Ada Lovelace — Translating Menabrea",
-        "text": "In 1842, Lovelace spent nine months translating an Italian lecture on Babbage’s planned Analytical Engine by Luigi Menabrea, adding extensive original annotations three times longer than the original text.",
-        "focusTag": "ANALYTICAL SCHOLARSHIP",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Analytical_Engine_%282290032530%29.jpg/960px-Analytical_Engine_%282290032530%29.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Science Museum London · CC BY 2.0 · via Wikimedia Commons",
-        "mediaCaption": "Trial model of Charles Babbage's Analytical Engine"
-      },
-      {
-        "id": "1bd15fd47353976431bd2235b74a4946c3c8c889216496d1bb6d1ff5da72b7b8",
-        "title": "Ada Lovelace — Note G & The First Algorithm",
-        "text": "In the famous Note G, Lovelace formulated a complete step-by-step tabular trace showing the engine calculating Bernoulli numbers, widely celebrated as the world's first published computer algorithm.",
-        "focusTag": "COMPUTER PROGRAMMING",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "8210a5d5a1e5135d599a5b5933606734cf94c21ad74ad7aeaf4e0b5fc329e1d2",
-        "title": "Ada Lovelace — Poetical Science & Legacy",
-        "text": "Lovelace foresaw that computers could compose music, weave elaborate patterns, and manipulate scientific symbols a century before digital electronics; in 1980, the US Department of Defense named the programming language Ada in her honor.",
-        "focusTag": "COMPUTATIONAL VISION",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Ada_Byron_aged_seventeen_%281832%29.jpg/960px-Ada_Byron_aged_seventeen_%281832%29.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Alfred Edward Chalon, Public domain, via Wikimedia Commons",
-        "mediaCaption": "Ada Byron at seventeen by Alfred Edward Chalon"
-      }
-    ],
-    "leadAttribution": "Via Wikipedia",
-    "focusTag": "COMPUTATIONAL HISTORY",
-    "citationsCount": 78,
-    "globalDailyReaders": 165000,
-    "addedAt": "2026-01-01T00:00:00.000Z"
-  },
-  {
-    "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
-    "title": "Hypatia of Alexandria",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
-    "mediaType": "video",
-    "mediaTier": 2,
-    "mediaSource": "NASA Scientific Visualization Studio",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
-    "hookSection": {
-      "title": "Hypatia",
-      "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire. In Alexandria, Hypatia was a prominent thinker who taught subjects including philosophy and astronomy, and in her lifetime was renowned as a great teacher and a wise counselor. Not the only fourth century Alexandrian female mathematician, Hypatia was preceded by Pandrosion. However, Hypatia is the first female mathematician whose life is reasonably well recorded. She wrote a commentary on Diophantus's thirteen-volume Arithmetica, which may survive in part, having been interpolated into Diophantus's original text, and another commentary on Apollonius of Perga's treatise on conic sections, which has not survived. Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 3,
-      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
-      "parentCategory": "Notable Historical Figures"
-    },
-    "facts": [
-      {
-        "id": "46eba9715168e58d1a4ab7873adb67f04a3271f97ea478ab7c77dce9e0342f30",
-        "title": "Hypatia — The School of Theon",
-        "text": "Educated by her father, the Alexandrian mathematician and philosopher Theon, Hypatia collaborated with him on commentaries on Euclid's Elements and edited Book III of Ptolemy’s monumental Almagest.",
-        "focusTag": "CLASSICAL MATHEMATICS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Euclid_Vat_ms_no_190_I_prop_47.jpg/960px-Euclid_Vat_ms_no_190_I_prop_47.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Vatican Library, Public domain, via Wikimedia Commons",
-        "mediaCaption": "Vatican manuscript of Euclid's Elements recension by Theon of Alexandria"
-      },
-      {
-        "id": "35e9767d6324251593c782a12df0ee852f5c7a2561e947c254e272058ec447c2",
-        "title": "Hypatia — Algebraic Commentaries",
-        "text": "Hypatia authored original mathematical commentaries on Diophantus’s thirteen-volume Arithmetica and Apollonius of Perga’s treatise on conic sections, advancing classical geometric and algebraic notation.",
-        "focusTag": "ALGEBRAIC SCHOLARSHIP",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "431a8ca2d1fe11fd0b024ca53842855a6fa22ec80e10609644c3e89e01fcbc79",
-        "title": "Hypatia — The Philosopher's Cloak",
-        "text": "Donning the traditional philosopher’s cloak (tribon), Hypatia lectured publicly in central Alexandria, attracting pagan, Jewish, and Christian aristocratic students from across the Mediterranean basin.",
-        "focusTag": "PUBLIC PHILOSOPHY",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Hypatia%2C_by_Julia_Margaret_Cameron.jpg/960px-Hypatia%2C_by_Julia_Margaret_Cameron.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Julia Margaret Cameron, Public domain, via Wikimedia Commons",
-        "mediaCaption": "Hypatia. Model is Marie Spartali. Albumen print, 335 x 246mm (13 1/4 x 9 5/8\")."
-      },
-      {
-        "id": "597c081c5672ca3932fb0cbadb56e216b4ca3b463767955a47d3f8e931838acf",
-        "title": "Hypatia — Astrolabes & Hydrometers",
-        "text": "Correspondence from her devoted student Synesius confirms Hypatia designed and constructed precision brass plane astrolabes for celestial navigation and calibrated hydrometers for liquid density analysis.",
-        "focusTag": "ASTRONOMICAL INSTRUMENTS",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Letter_of_Synesius_to_Hypatia_b2.jpg/960px-Letter_of_Synesius_to_Hypatia_b2.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Mariel García-Montes, CC0, via Wikimedia Commons",
-        "mediaCaption": "Letter of Synesius to Hypatia included in the first print edition of Synesius' works."
-      },
-      {
-        "id": "f7084e0c1df8ba262c20894c5b8a2659b35f9acc0bb62961dd3600a48b8a2b25",
-        "title": "Hypatia — The Alexandrian Feud",
-        "text": "Toward the end of her life, Hypatia served as trusted political counselor to Orestes, the Roman imperial prefect of Alexandria, placing her at the epicenter of a bitter power struggle with Bishop Cyril.",
-        "focusTag": "CIVIC INFLUENCE",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "685b10f018e85b9d172ddb53f1a496708f04981f5e40b7ef3d72eeb2369c019c",
-        "title": "Hypatia — The 415 Martyrdom & Legacy",
-        "text": "In March 415, a mob intercepted her chariot and murdered her; the tragedy shocked the Roman world and historically marked the decline of Alexandria’s classical intellectual prominence.",
-        "focusTag": "CLASSICAL EPITAPH",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Hypatia_by_Julius_Kronberg%2C_1889.jpg/960px-Hypatia_by_Julius_Kronberg%2C_1889.jpg",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Julius Kronberg, Public domain, via Wikimedia Commons",
-        "mediaCaption": "Hypatia portrayed by Swedish painter Julius Kronberg (1889)"
-      }
-    ],
-    "leadAttribution": "NASA SVS, Public Domain",
-    "focusTag": "CLASSICAL MATHEMATICS",
-    "citationsCount": 62,
-    "globalDailyReaders": 124000,
-    "addedAt": "2026-01-01T00:00:00.000Z"
-  },
-  {
     "id": "d6f4d2b6fc373b2835c342920d107081b8179b411947b8c23c338be0d195c35d",
     "title": "Ibn Battuta’s 73,000-Mile Odyssey",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
     "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
-    "mediaType": "image",
+    "mediaType": "text_dominant",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
@@ -377,7 +86,13 @@
     "focusTag": "MEDIEVAL EXPLORATION",
     "citationsCount": 69,
     "globalDailyReaders": 134000,
-    "addedAt": "2026-01-01T00:00:00.000Z"
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "takeaways": [
+      "Ibn Battuta was a Maghrebi Muslim traveller, explorer, and scholar from Tangier, Morocco.",
+      "Born in 1304 into a respected family of Islamic legal scholars from the Lawata Berber clan in Tangier, Morocco, young Ibn Battuta was thoroughly trained in.",
+      "Returning home after 29 years and 73,000 miles."
+    ],
+    "estimatedReadSeconds": 77
   },
   {
     "id": "5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
@@ -464,7 +179,13 @@
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
-    "addedAt": "2026-01-01T00:00:00.000Z"
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "takeaways": [
+      "Mansa Musa was the ninth Mansa of the Mali Empire, which reached its territorial peak during his reign.",
+      "In 1324, Mansa Musa departed for Mecca on a 4,000-mile pilgrimage with an entourage of 60,000 men, including 12,000 royal attendants in Persian silk and 80.",
+      "Returning with Andalusian architect Abu Ishaq al-Sahili, Musa erected the Djinguereber Mosque and established Timbuktu as a global center of Islamic."
+    ],
+    "estimatedReadSeconds": 70
   },
   {
     "id": "53f255d4c23e8f4578f9a13557b6348c295c5d8aef94de9ed9be31b4f7350687",
@@ -552,7 +273,13 @@
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
-    "addedAt": "2026-01-01T00:00:00.000Z"
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "takeaways": [
+      "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft).",
+      "In 1989, drilling penetrated past 12,262 meters (40,230 ft).",
+      "After repeated drill string breakages and hole collapses in the superheated malleable rock, drilling ceased in 1992."
+    ],
+    "estimatedReadSeconds": 83
   },
   {
     "id": "5b9bd998592afbf60e8b6860fe3e5f412da023de6130cfa6c86d8c22c356c751",
@@ -640,7 +367,13 @@
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,
-    "addedAt": "2026-01-01T00:00:00.000Z"
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "takeaways": [
+      "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7.",
+      "On the morning of June 30, 1908, barometers across Europe recorded pressure waves, seismographs in Irkutsk detected magnitude-5 tremors.",
+      "The absence of impact crater debris established the physics of meteor airbursts, cementing Tunguska as the foundational case study for worldwide asteroid."
+    ],
+    "estimatedReadSeconds": 114
   },
   {
     "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
@@ -732,7 +465,13 @@
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
-    "addedAt": "2026-01-01T00:00:00.000Z"
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "takeaways": [
+      "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\".",
+      "In 1912, Polish-American book dealer Wilfrid Voynich discovered the mysterious manuscript hidden in a chest of Jesuit books at the Villa Mondragone in.",
+      "Now permanently curated as MS 408 at Yale University’s Beinecke Library, the codex remains under continuous multispectral imaging and neural-network scrutiny,."
+    ],
+    "estimatedReadSeconds": 98
   },
   {
     "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
@@ -823,7 +562,13 @@
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,
-    "addedAt": "2026-01-01T00:00:00.000Z"
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "takeaways": [
+      "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors.",
+      "On March 28, 193 AD, reformist Emperor Pertinax was assassinated by mutinous palace guards, leaving Rome in the hands of the Praetorian Guard without a.",
+      "After a chaotic 66-day reign, Julianus was deserted by his bodyguards and executed in a deserted wing of the imperial palace."
+    ],
+    "estimatedReadSeconds": 76
   },
   {
     "id": "2f08cfd70ff3e44986d1dbe64d9a1dc0758dcb6679d57fbbf61abfe3549cb23e",
@@ -3420,6 +3165,148 @@
     "estimatedReadSeconds": 103
   },
   {
+    "id": "63693442fca49f526796b4de52272e3352b3817f4b9b140d4e92efce37ba956e",
+    "title": "Hermit",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Hermit",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Hermit_crabs_DR.webm/960px--Hermit_crabs_DR.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/2/27/Hermit_crabs_DR.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Hermit_crabs_DR.webm/960px--Hermit_crabs_DR.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Hermit",
+      "rawText": "A hermit, also known as an eremite or solitary, is a person who lives in seclusion. Eremitism plays a role in a variety of religions."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Hermits"
+    },
+    "facts": [
+      {
+        "id": "b1a63497ce6b6627b1c8052c61860293f6b215b8d608ef75fdacbc5067329634",
+        "title": "Hermit — Insight 1",
+        "text": "In Christianity, the term was originally applied to a Christian who lives the eremitic life out of a religious conviction, namely the Desert Theology of the Old Testament (i.e., the 40 years wandering in the desert that was meant to bring about a change of heart).",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Xuyun.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown authorUnknown author · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Xuyun (1840－1959)"
+      },
+      {
+        "id": "fad22304cc98f7cf3538ca6f731516c82f7f17f643d845742d33b5f5bf33a67e",
+        "title": "Hermit — Insight 2",
+        "text": "In the Christian tradition the eremitic life is an early form of monastic living that preceded the monastic life in the cenobium.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/St.-Jerome-In-His-Study.jpg/960px-St.-Jerome-In-His-Study.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Bartolomeo Cavarozzi · Public domain · via Wikimedia Commons",
+        "mediaCaption": "St Jerome visited by angels"
+      },
+      {
+        "id": "f17f236ef9ab8e57f4641cfc18fde1c5f443014e85efc61648c9e4cb88d52906",
+        "title": "Hermit — Insight 3",
+        "text": "In chapter 1, the Rule of St Benedict lists hermits among four kinds of monks.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f9/Serafim_and_a_bear.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons / Public domain",
+        "mediaCaption": "Serafim and a bear"
+      },
+      {
+        "id": "bf35bb9bd35a8abf52c11190506249b96c6ba5736195de980a419a6ddb246d18",
+        "title": "Hermit — Insight 4",
+        "text": "In the Roman Catholic Church, in addition to hermits who are members of religious institutes, the Canon law (canon 603) recognizes also diocesan hermits under the direction of their bishop as members of the consecrated life.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Sadu_Kathmandu_Pashupatinath_2006_Luca_Galuzzi.jpg/960px-Sadu_Kathmandu_Pashupatinath_2006_Luca_Galuzzi.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Luca Galuzzi (Lucag) · CC BY-SA 2.5 · via Wikimedia Commons",
+        "mediaCaption": "Two Sadhus, or Hindu Holy Men, near Pashupatinath temple in Kathmandu, Nepal. Usually sadhus live by themselves, on the fringes of society, "
+      },
+      {
+        "id": "8d383b2828e5158c0aade6bc4fcf39c42b72f6614d3f1589edeae846cd50dcac",
+        "title": "Hermit — Insight 5",
+        "text": "The same is true in the Evangelical-Lutheran churches, as well as many parts of the Anglican Communion, including the Episcopal Church in the United States, although in the canon law of the Episcopal Church they are referred to as \"solitaries\" rather than \"hermits\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Orlando_Furioso_3_crop.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Gustave Doré · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Gustave Doré’s illustration of Ludovico Ariosto’s “Orlando Furioso”."
+      },
+      {
+        "id": "4320e4a769f742779a4e0c99f2b415c0dddd479878f3e0af651f8c2841195c9d",
+        "title": "Hermit — Insight 6",
+        "text": "Certain monastic institutes, such as the Sisters of the Holy Spirit at Alsike Convent, allow Christians to commit a certain period of time (such as the summer period) to living as a hermit in a hermitage.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Lutherrose.svg/960px-Lutherrose.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jed · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Luther rose"
+      },
+      {
+        "id": "ecc1f64333288e65dbb195325206596dd9aa8814d93e62dac196eccdb9706f54",
+        "title": "Hermit — Insight 7",
+        "text": "Often, both in religious and secular literature, the term \"hermit\" is used loosely for any Christian living a secluded prayer-focused life, and sometimes interchangeably with anchorite/anchoress, recluse, and \"solitary\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/3/34/Kerkzomerpiep.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Broederhugo at Dutch Wikipedia · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Hermit Our Lady of the Private Garden"
+      },
+      {
+        "id": "19c37067841570095ae2db543f5972d8e8b225e7ca56b73094f5c933b9db83eb",
+        "title": "Hermit — Insight 8",
+        "text": "Other religions, including Buddhism, Hinduism, Islam ( Sufism ), and Taoism, afford examples of hermits in the form of adherents living an ascetic way of life.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Emblem_of_the_Papacy_SE.svg/960px-Emblem_of_the_Papacy_SE.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Cronholm144 created this image using a file by Hautala - Emblem of the Holy See (6).svg, who had created his file using PD art from Open Clip Art Library and uploaded on 13 July 2006. Uploaded this version on 19 January 2007. · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Emblem of the Papacy: Triple Tiara and Keys"
+      },
+      {
+        "id": "b04ca22dc2f584e2b35eee3a3a25b3b14bb9e2f5bf7437be7e76e7aac6ebc603",
+        "title": "Hermit — Insight 9",
+        "text": "In modern colloquial usage, \"hermit\" denotes anyone living apart from the rest of society, or having entirely or in part withdrawn from society, for any reason.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Cuevas_Guztarriarana_02.jpg/960px-Cuevas_Guztarriarana_02.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Basotxerri · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Eremitic caves in the Guztarriarana valley. Marquínez, Álava, Basque Country, Spain"
+      }
+    ],
+    "leadAttribution": "Fredlyfish4, CC BY-SA 3.0, via Wikimedia Commons",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 25,
+    "globalDailyReaders": 67930,
+    "addedAt": "2026-11-06T12:38:11.902Z",
+    "takeaways": [
+      "A hermit, also known as an eremite or solitary, is a person who lives in seclusion.",
+      "The same is true in the Evangelical-Lutheran churches, as well as many parts of the Anglican Communion, including the Episcopal Church in the United States,.",
+      "In modern colloquial usage, \"hermit\" denotes anyone living apart from the rest of society, or having entirely or in part withdrawn from society, for any reason."
+    ],
+    "estimatedReadSeconds": 92
+  },
+  {
     "id": "1578bcdaaadda10fd48beaa21a01b7eae266a16c31ca7ee14fbcf59938d8045d",
     "title": "Garden hermit",
     "sourceUrl": "https://en.wikipedia.org/wiki/Garden_hermit",
@@ -5632,6 +5519,347 @@
     "harvestedAt": "2026-11-09T17:28:57.667Z"
   },
   {
+    "id": "f7b9d198a4bbd8eff553454350b4e23859097ba59122781207f2d960476da799",
+    "title": "Fringe science",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Free_the_Nipple_UK%2C_Fringe_2017_video.webm/960px--Free_the_Nipple_UK%2C_Fringe_2017_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Fringe science",
+      "rawText": "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted. The chance of ideas rejected by editors and published outside the mainstream being correct is remote."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Fringe science"
+    },
+    "facts": [
+      {
+        "id": "e328cd54dd52b5bc7a60b62d235452bee9f131b754eda4499159984c7a932de8",
+        "title": "Fringe science — Insight 1",
+        "text": "When the general public does not distinguish between science and imitators, it risks exploitation, and in some cases, a \"yearning to believe or a generalized suspicion of experts is a very potent incentive to accepting some pseudoscientific claims\".",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "9273702b316768603af5962b19953145aef21ddc44d1649af973a0dc94e61bb2",
+        "title": "Fringe science — Insight 2",
+        "text": "The boundary between fringe science and pseudoscience is disputed.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "fb5578460e5539ba39202bda8ed26a252702bcbd38f51d7b94f5c4cec9dc5a9f",
+        "title": "Fringe science — Insight 3",
+        "text": "Friedlander writes that there is no widespread understanding of what separates science from nonscience or pseudoscience.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "449fe6b6303148092f2e76b51e6e0f2a529f90fd2109687a5e38fd965d1056d8",
+        "title": "Fringe science — Insight 4",
+        "text": "Pseudoscience, however, is something that is not scientific but is incorrectly characterised as science.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f3a9800b51ee72890381170f4f7d9183023c5db36ab7ac263cc11bf1012d30a1",
+        "title": "Fringe science — Insight 5",
+        "text": "The term may be considered pejorative.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5ab7323bfaaeb945d65a84f4d1f43f099c8beca2f153a3df398693327c5de35a",
+        "title": "Fringe science — Insight 6",
+        "text": "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate tectonics was accepted.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b62995f10e63cf07089dd5810ee2deb427f560b10a033a09683e7f8184a8532d",
+        "title": "Fringe science — Insight 7",
+        "text": "The confusion between science and pseudoscience, between honest scientific error and genuine scientific discovery, is not new, and it is a permanent feature of the scientific landscape....",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1ce368f4129d17bb0b424329f3ff708296d3e1fc8857e70e442a8e95375b831e",
+        "title": "Fringe science — Insight 8",
+        "text": "Acceptance of new science can come slowly.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d64dd5c844cce62ccb22625acc532dc19699ea4409ead9081ef6f43d30ee4205",
+        "title": "Fringe science — Insight 9",
+        "text": "\"Unorthodox science as a popular activity\".",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Fringe science refers to ideas whose attributes include being highly speculative or relying on premises already refuted.",
+      "Henry Jr. wrote, \"Fringe science [is] a term also suggesting kookiness.\" Continental drift was rejected for decades as lacking conclusive evidence before plate.",
+      "\"Unorthodox science as a popular activity\"."
+    ],
+    "estimatedReadSeconds": 63,
+    "leadAttribution": "This video is a work by Wikipedia and Wikimedia Commons user C.Suthorn. When reusing, credit me as described in the Licensing information below.  I would appreciate being notified (wikimail, talk page, email, Social Media) if you use my work outside Wikimedia.\nDo not copy this image illegally by ignoring the terms of the license below, as it is not in the public domain. If you would like special permission to use, license, or purchase the image please contact me to negotiate terms.\nIf you want to extract a still image from this video, you can do so, but I would prefer, if you ask me for a still, as I have the mp4-file of the original recording to extract the still from, while the video online is a transcoding to webm format with generational quality loss.\nMore of my work can be found in my personal gallery or at my Peertube channel.\n\n\n\n\nA prepared attribution especially for use in Social Media and Print (newspapers, flyers, books, murals, mousepads, mugs, posters, t-shirts) can be copied here, CC BY-SA 4.0, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 29,
+    "globalDailyReaders": 48250,
+    "addedAt": "2026-11-10T19:29:35.851Z"
+  },
+  {
+    "id": "85d2db0f85b34768617e53c21a43fd23cf9ec72e3488035bba7aeadd66cc9a54",
+    "title": "Desert kite",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Desert_kite",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Alvord_Desert_%2835486793703%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Alvord_Desert_%2835486793703%29.webm/960px--Alvord_Desert_%2835486793703%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Desert kite",
+      "rawText": "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s. There are over 6,000 known desert kites, with sizes ranging from less than a hundred metres to several kilometres."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Category:Unexplained phenomena"
+    },
+    "facts": [
+      {
+        "id": "07b3d5e2ff25083005040b040d3c563fd4e0458655bc9ff239b989a9893fc29b",
+        "title": "Desert kite — Insight 1",
+        "text": "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high, but variations exist.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg/960px-Engraved_stone_with_desert-kite_engracing_in_Jibal_al-Khashabiyeh%2C_Jordan._Dated_6930_%C2%B1_80_cal._BCE.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Engraved stone with desert-kite engracing in Jibal al-Khashabiyeh, Jordan. Dated 6930 ± 80 cal. BCE"
+      },
+      {
+        "id": "9f1c97bade903de745fb109867ed2f82c2a9740e9c527b39ae9f48621e59c666",
+        "title": "Desert kite — Insight 2",
+        "text": "Desert kites are stone structures with a convergent shape, composed of linear piles of stones.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Satellite_view_of_desert_kite%2C_with_contouring.jpg/960px-Satellite_view_of_desert_kite%2C_with_contouring.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Satellite view of desert kite, with contouring"
+      },
+      {
+        "id": "5ed363de6ee44e4bc25a20dd2465586cbc3c88cac35e27b01aba35f3a07f5a2d",
+        "title": "Desert kite — Insight 3",
+        "text": "The structures have lengths ranging from less than a hundred metres to several kilometres and heights of less than one metre, even accounting for erosion.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Distribution_and_characterization_of_desert_kites.jpg/960px-Distribution_and_characterization_of_desert_kites.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rémy Crassard ,Wael Abu-Azizeh ,Olivier Barge ,Jacques Élie Brochier,Frank Preusser,Hamida Seba,Abd Errahmane Kiouche,Emmanuelle Régagnon,Juan Antonio Sánchez Priego,Thamer Almalki,Mohammad Tarawneh, RC, OB, WAA, Globalkites Project. · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Distribution and characterization of desert kites"
+      },
+      {
+        "id": "7b96f1f29f59e3ce60a9e9ad40881d279aac0adf24db843ee6fe6a2bb77bec65",
+        "title": "Desert kite — Insight 4",
+        "text": "There often are gaps in the lines, which were presumably either purposeful (left by the builders) or the consequence of lines being formed by alignments of cairns rather than a continuous row.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Desert_kite2.jpg/960px-Desert_kite2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "galpaz · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "desert kite"
+      },
+      {
+        "id": "88008ac71716dfb47a83baf8102286a7e94fdf6bd316a89ba5debcf5607d0fbc",
+        "title": "Desert kite — Insight 8",
+        "text": "Research published in 2022 has shown that pits several metres deep often lie at the margins of enclosures, which have been interpreted as traps and killing pits.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "51fa8112f4bbd559335869deb9f24829f9f3944dea2a6c5431c3922d7cfd65de",
+        "title": "Desert kite — Insight 5",
+        "text": "There are a number of different shapes that are referred to as \"desert kites\", but common features of all such structures are the lines forming two walls (\"antennae\") that converge into an enclosure (\"head\") with attached cells.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "855a8e7aad92a53ff8b018bac70bf28ab10dec87a9baf8b4e0f12c3caf4c9f1e",
+        "title": "Desert kite — Insight 6",
+        "text": "Different regions have different prevalent kite types.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "845709fe24afc513b3cf307c4eceea2da342756da7b1a3e788275510e8266345",
+        "title": "Desert kite — Insight 7",
+        "text": "Sometimes the existence of these cells is considered essential for a desert kite to be considered as such.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b4f132c26b8dced6fecf48b0061c89aff7dc7624aa25ec574a3da523b4ff49b2",
+        "title": "Desert kite — Insight 10",
+        "text": "They are typically found in areas with elevated but flat topography or topographically complex terrain, but are rare or absent from sloping terrain, mountainous regions, or within endorheic basins, although they occur at the margins of mountains.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5d121e04cb4147d3c178209a7949f6059ebbfcaddcc40022194fa98b6e7bca75",
+        "title": "Desert kite — Insight 9",
+        "text": "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Desert kites are dry stone wall structures found in Southwest Asia, which were first discovered from the air during the 1920s.",
+      "The kites enclose surface areas with a median of 10,000 square metres (110,000 sq ft), but much larger and much smaller sizes are also known.",
+      "They typically have a kite shape formed by two convergent \"antennae\" that run towards an enclosure, all formed by walls of dry stone less than one metre high,."
+    ],
+    "estimatedReadSeconds": 90,
+    "leadAttribution": "BLM Oregon &amp; Washington, Public domain, via Wikimedia Commons",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "citationsCount": 31,
+    "globalDailyReaders": 55300,
+    "addedAt": "2026-11-10T19:29:52.912Z"
+  },
+  {
+    "id": "65f69bd0142fea20ec1589a9013e139c88c0baf5e4f781bede14ebedb17d2c7e",
+    "title": "Frank Abagnale",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Frank_Abagnale",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/330px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Frank Abagnale: Cultural legacy",
+      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors"
+    },
+    "facts": [
+      {
+        "id": "f6c11bec137ac6f77643bdca9a6a61961580a26a9904cc7d2d913159a466828e",
+        "title": "Frank Abagnale — Insight 1",
+        "text": "These claims formed the basis of his 1980 autobiography, Catch Me If You Can, co-written with Stan Redding.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "background",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Abagnale &amp; Associates (Work for Hire) · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Frank Abagnale at an event."
+      },
+      {
+        "id": "6b6d603122e2d00f5d13c06f8cafbb07b4af2777de87e3095f5d2374fb43d86a",
+        "title": "Frank Abagnale — Insight 3",
+        "text": "Steven Spielberg directed the film adaptation, Catch Me If You Can, released in December 2002, with Leonardo DiCaprio as Abagnale and Tom Hanks as fictitious FBI agent Carl Hanratty pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "background",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "04b91ff1bba4e5ea519ccb8c263213da63c0caa1f8239f30a0382a3777500de4",
+        "title": "Frank Abagnale — Insight 2",
+        "text": "The book inspired the film of the same name, directed by Steven Spielberg in 2002, in which Abagnale was portrayed by Leonardo DiCaprio, and later a Broadway musical adaptation.",
+        "focusTag": "GENESIS & BACKGROUND",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "0d7064e98889c99981ea087ab72beb6c7a5a70eed77e2f8e7c96d507bd2ea40b",
+        "title": "Frank Abagnale — Insight 6",
+        "text": "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon Theatre on April 10, 2011, and played 170 regular performances before closing on September 4, 2011.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "70c31443b911d56b8de929d19a421b4418dedef4edbc5b6760a854d02d1c1899",
+        "title": "Frank Abagnale — Insight 4",
+        "text": "Christopher Walken, who portrayed Abagnale's father, received an Academy Award nomination for Best Supporting Actor.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "af539da68f1c47f53838f91217818b3c0beac274dc5cb503d9d9dbea7a6f3933",
+        "title": "Frank Abagnale — Insight 5",
+        "text": "Abagnale appeared in a brief cameo as the French police officer who arrests DiCaprio's character.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8aec7266a4d4be1086784d5ae4172642362264a56a683adb07017a0b6dbb22e8",
+        "title": "Frank Abagnale — Insight 8",
+        "text": "It received four Tony Award nominations, including Best Musical; Butz won Best Actor in a Musical.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "event",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "2ab2c8585e22967cbc50329126198951e70154575d0692f7ccae6b3a9e9e3098",
+        "title": "Frank Abagnale — Insight 7",
+        "text": "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him.",
+        "focusTag": "NARRATIVE HOOK",
+        "arcStage": "outcome",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Frank William Abagnale Jr. is an American-French con man, convicted felon, author.",
+      "A Broadway musical adaptation, Catch Me If You Can, with a book by Terrence McNally and score by Marc Shaiman and Scott Wittman, opened at the Neil Simon.",
+      "The production starred Aaron Tveit as Abagnale and Norbert Leo Butz as the FBI agent pursuing him."
+    ],
+    "estimatedReadSeconds": 81,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 33,
+    "globalDailyReaders": 40491,
+    "addedAt": "2026-11-10T19:30:04.598Z"
+  },
+  {
     "id": "loc-4a098aa1f2",
     "title": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division",
     "sourceUrl": "https://www.loc.gov/resource/g3824p.ct000294/",
@@ -7423,5 +7651,1507 @@
     "citationsCount": 54,
     "globalDailyReaders": 31823,
     "addedAt": "2026-11-11T13:48:53.214Z"
+  },
+  {
+    "id": "loc-2cb61dc6d6",
+    "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar132600/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-13.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division",
+      "rawText": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division. Map of the city in red and its surrounding land with two blue rivers running on either side. The border of New Jersey is visible on the right side across from the Delaware River. There are labels on streets in the city, rural houses, bodies of water, and parcels of land. Above the city, there are red and white rectangles and a line with structures."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-2cb61dc6d6_fact_1",
+        "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division — Insight 1",
+        "text": "Also shows names of suburban land owners.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-2cb61dc6d6_fact_2",
+        "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division — Insight 2",
+        "text": "Map of the city in red and its surrounding land with two blue rivers running on either side.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-2cb61dc6d6_fact_3",
+        "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division — Insight 3",
+        "text": "The border of New Jersey is visible on the right side across from the Delaware River.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-2cb61dc6d6_fact_4",
+        "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division — Insight 4",
+        "text": "There are labels on streets in the city, rural houses, bodies of water, and parcels of land.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-2cb61dc6d6_fact_5",
+        "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division — Insight 5",
+        "text": "Above the city, there are red and white rectangles and a line with structures.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications.",
+      "The border of New Jersey is visible on the right side across from the Delaware River.",
+      "Above the city, there are red and white rectangles and a line with structures."
+    ],
+    "estimatedReadSeconds": 26,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-11T20:19:20.243Z"
+  },
+  {
+    "id": "loc-edc2172b62",
+    "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3881s.ar300600/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-14.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division",
+      "rawText": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division. Map of Virginia divided into 15 panels depicting colorful lines with arrows intersecting throughout the map. There is a scale showing distance in increments of one, five, ten and fifteen miles."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-edc2172b62_fact_1",
+        "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division — Insight 1",
+        "text": "Drawn by the aide-de-camp to the Marquis de Lafayette.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-edc2172b62_fact_2",
+        "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division — Insight 2",
+        "text": "Map of Virginia divided into 15 panels depicting colorful lines with arrows intersecting throughout the map.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-edc2172b62_fact_3",
+        "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division — Insight 3",
+        "text": "There is a scale showing distance in increments of one, five, ten and fifteen miles.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Military actions resulting in the American victory at Yorktown, Virginia.",
+      "Drawn by the aide-de-camp to the Marquis de Lafayette.",
+      "There is a scale showing distance in increments of one, five, ten and fifteen miles."
+    ],
+    "estimatedReadSeconds": 16,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-11T20:19:20.243Z"
+  },
+  {
+    "id": "loc-70df555295",
+    "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3850.ct004191/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-15.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division",
+      "rawText": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division. Map depicting the city plan of Washington, including the capitol building and the president's house. The Potomac River is seen at the bottom of the city, but the page is blank surrounding the river and city."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-70df555295_fact_1",
+        "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division — Insight 1",
+        "text": "Among the earliest printed maps of the United States capital city.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-70df555295_fact_2",
+        "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division — Insight 2",
+        "text": "Map depicting the city plan of Washington, including the capitol building and the president's house.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-70df555295_fact_3",
+        "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division — Insight 3",
+        "text": "The Potomac River is seen at the bottom of the city, but the page is blank surrounding the river and city.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Washington, D.C., in its infancy.",
+      "Among the earliest printed maps of the United States capital city.",
+      "The Potomac River is seen at the bottom of the city, but the page is blank surrounding the river and city."
+    ],
+    "estimatedReadSeconds": 16,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-11T20:19:20.244Z"
+  },
+  {
+    "id": "loc-483a025a7d",
+    "title": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division",
+    "sourceUrl": "https://www.loc.gov/resource/g3852l.la002234/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-16.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division",
+      "rawText": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division. Map sketched with pencil of labeled land boundaries and a note indicating where the Library of Congress would be."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-483a025a7d_fact_1",
+        "title": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division\n — Insight 1",
+        "text": "Map sketched with pencil of labeled land boundaries and a note indicating where the Library of Congress would be.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800.",
+      "Map sketched with pencil of labeled land boundaries and a note indicating where the Library of Congress would be."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-11T20:19:20.244Z"
+  },
+  {
+    "id": "loc-7942d02593",
+    "title": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division",
+    "sourceUrl": "https://www.loc.gov/resource/gtfy.01168/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-1.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division",
+      "rawText": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division. Color photo of an older woman wearing a yellow cap holding binoculars up to her eyes and standing in a woody area with skyscrapers visible in the background."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-7942d02593_fact_1",
+        "title": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division — Insight 1",
+        "text": "Color photo of an older woman wearing a yellow cap holding binoculars up to her eyes and standing in a woody area with skyscrapers visible in the background.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Photo by Bernard Gotfryd, 1970-1980.",
+      "Color photo of an older woman wearing a yellow cap holding binoculars up to her eyes and standing in a woody area with skyscrapers visible in the background."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.304Z"
+  },
+  {
+    "id": "loc-e0ff86613c",
+    "title": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division",
+    "sourceUrl": "https://www.loc.gov/resource/cph.3a49143/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-2.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division",
+      "rawText": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division. Two-pages with black-and-white artwork; the left page depicts a butterfly and underneath says \"The humming-bird so gay and bright, in flowers only takes delight\". The right page depicts a bird and underneath says \"When we hear the cuckow sing, he tells the near approach of spring.\""
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-e0ff86613c_fact_1",
+        "title": "The Humming-Bird ... ; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division — Insight 1",
+        "text": "In: Cock Robin's Death and Funeral, 1780.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-e0ff86613c_fact_2",
+        "title": "The Humming-Bird ... ; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division — Insight 2",
+        "text": "Two-pages with black-and-white artwork; the left page depicts a butterfly and underneath says \"The humming-bird so gay and bright, in flowers only takes delight\".",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-e0ff86613c_fact_3",
+        "title": "The Humming-Bird ... ; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division — Insight 3",
+        "text": "The right page depicts a bird and underneath says \"When we hear the cuckow sing, he tells the near approach of spring.\"",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The Humming-Bird...; the Cuckow.",
+      "In: Cock Robin's Death and Funeral, 1780.",
+      "The right page depicts a bird and underneath says \"When we hear the cuckow sing, he tells the near approach of spring.\""
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.304Z"
+  },
+  {
+    "id": "loc-e063cfe76a",
+    "title": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
+    "sourceUrl": "https://www.loc.gov/resource/cph.3b52232/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-3.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
+      "rawText": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division. Color artwork depicting three, small birds on a branch with leaves and berries. One is red, one is yellow and brown, and one is red and black."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-e063cfe76a_fact_1",
+        "title": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division — Insight 1",
+        "text": "Color artwork depicting three, small birds on a branch with leaves and berries.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-e063cfe76a_fact_2",
+        "title": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division — Insight 2",
+        "text": "One is red, one is yellow and brown, and one is red and black.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Havell, after drawing by John J.",
+      "Color artwork depicting three, small birds on a branch with leaves and berries.",
+      "One is red, one is yellow and brown, and one is red and black."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.305Z"
+  },
+  {
+    "id": "loc-71fbe210a4",
+    "title": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division",
+    "sourceUrl": "https://www.loc.gov/resource/jpd.02954/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-4.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division",
+      "rawText": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division. Color artwork depicting two tall, white birds with red heads and black throats in a marshy area. One is standing in the water, and one is flying above."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-71fbe210a4_fact_1",
+        "title": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division — Insight 1",
+        "text": "Color artwork depicting two tall, white birds with red heads and black throats in a marshy area.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-71fbe210a4_fact_2",
+        "title": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division — Insight 2",
+        "text": "One is standing in the water, and one is flying above.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "(Red-crowned crane) Color woodcut, 1857.",
+      "Color artwork depicting two tall, white birds with red heads and black throats in a marshy area.",
+      "One is standing in the water, and one is flying above."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.305Z"
+  },
+  {
+    "id": "loc-df5343262b",
+    "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division",
+    "sourceUrl": "https://www.loc.gov/resource/ds.10210/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-5.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division",
+      "rawText": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division. Color photo of a tall, yellow- feathered, bird-like figure with a colorful tie standing in front of a large birthday cake that says, \"Happy Birthday Library of Congress 1800-2000\". Children and adults are standing around Big Bird. People in the foreground are pointing cameras at the group."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-df5343262b_fact_1",
+        "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division — Insight 1",
+        "text": "Color photo of a tall, yellow- feathered, bird-like figure with a colorful tie standing in front of a large birthday cake that says, \"Happy Birthday Library of Congress 1800-2000\".",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-df5343262b_fact_2",
+        "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division — Insight 2",
+        "text": "Children and adults are standing around Big Bird.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-df5343262b_fact_3",
+        "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division — Insight 3",
+        "text": "People in the foreground are pointing cameras at the group.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Big Bird of Sesame Street at the Library of Congress Bicentennial.",
+      "Color photo of a tall, yellow- feathered, bird-like figure with a colorful tie standing in front of a large birthday cake that says, \"Happy Birthday Library of.",
+      "People in the foreground are pointing cameras at the group."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.305Z"
+  },
+  {
+    "id": "loc-e0b5919c15",
+    "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division",
+    "sourceUrl": "https://www.loc.gov/resource/cph.3g05259/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-6.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division",
+      "rawText": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division. Color artwork depicting seven flying white geese with a red ribbon tied amongst them. They are connected to a fox being pulled by its hind legs from the ground as they fly away. There are text bubbles around the geese and a body of water with ships in the background."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-e0b5919c15_fact_1",
+        "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division — Insight 1",
+        "text": "Color artwork depicting seven flying white geese with a red ribbon tied amongst them.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-e0b5919c15_fact_2",
+        "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division — Insight 2",
+        "text": "They are connected to a fox being pulled by its hind legs from the ground as they fly away.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-e0b5919c15_fact_3",
+        "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division — Insight 3",
+        "text": "There are text bubbles around the geese and a body of water with ships in the background.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The habeas corpus, or The wild geese flying away with Fox to America.",
+      "Color artwork depicting seven flying white geese with a red ribbon tied amongst them.",
+      "There are text bubbles around the geese and a body of water with ships in the background."
+    ],
+    "estimatedReadSeconds": 17,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.306Z"
+  },
+  {
+    "id": "loc-13eafd6170",
+    "title": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
+    "sourceUrl": "https://www.loc.gov/resource/cph.3b52391/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-7.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
+      "rawText": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division. Color artwork depicting three, small blue birds perching on thin branches with green leaves and pink and yellow flowers. At the bottom, a small, brown bird perches on a thicker branch."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-13eafd6170_fact_1",
+        "title": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division — Insight 1",
+        "text": "Color artwork depicting three, small blue birds perching on thin branches with green leaves and pink and yellow flowers.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "loc-13eafd6170_fact_2",
+        "title": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division — Insight 2",
+        "text": "At the bottom, a small, brown bird perches on a thicker branch.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Havell, after drawing by John J.",
+      "Color artwork depicting three, small blue birds perching on thin branches with green leaves and pink and yellow flowers.",
+      "At the bottom, a small, brown bird perches on a thicker branch."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.306Z"
+  },
+  {
+    "id": "loc-60566e31af",
+    "title": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
+    "sourceUrl": "https://www.loc.gov/resource/cph.3b52385/",
+    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-8.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Library of Congress",
+    "hookSection": {
+      "title": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
+      "rawText": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division. Color artwork depicting the back and side of a large brown eagle perched on a rock."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Library of Congress",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "loc"
+    },
+    "facts": [
+      {
+        "id": "loc-60566e31af_fact_1",
+        "title": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division — Insight 1",
+        "text": "Color artwork depicting the back and side of a large brown eagle perched on a rock.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Havell, after drawing by John J.",
+      "Color artwork depicting the back and side of a large brown eagle perched on a rock."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Library of Congress (Public Domain)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-11T20:19:20.306Z"
+  },
+  {
+    "id": "wiki-dyk-4c6191cbb617",
+    "title": "Earl Elser",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Earl_Elser",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/29/Earl_Elser%2C_Butler%2C_1930.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Earl Elser",
+      "rawText": "... that Earl Elser , who played 13 top-level professional football games, is not to be confused with Earl Elsey , who played 13 top-level professional football games?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-4c6191cbb617_fact_1",
+        "title": "Earl Elser — Insight 1",
+        "text": "A guard, tackle and end, he played college football for the Michigan Wolverines and Butler Bulldogs and later three seasons professionally.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-4c6191cbb617_fact_2",
+        "title": "Earl Elser — Insight 2",
+        "text": "Elser was a member of the Portsmouth Spartans, Cincinnati Reds and St. Louis Gunners in the National Football League (NFL) from 1933 to 1934, and a member of the Boston Shamrocks of the American Football League (AFL) in 1936.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Elser was a member of the Portsmouth Spartans, Cincinnati Reds and St. Louis Gunners in the National Football League (NFL) from 1933 to 1934.",
+      "A guard, tackle and end, he played college football for the Michigan Wolverines and Butler Bulldogs and later three seasons professionally."
+    ],
+    "estimatedReadSeconds": 27,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-11T20:19:21.345Z"
+  },
+  {
+    "id": "wiki-dyk-f6ba90c3d664",
+    "title": "Light Square",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Light_Square",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Light_Square%2C_Adelaide_on_23_February_2025_06.jpg/3840px-Light_Square%2C_Adelaide_on_23_February_2025_06.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Light Square",
+      "rawText": "... that Light Square (pictured) contains Adelaide 's only marked grave not located in a cemetery?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-f6ba90c3d664_fact_1",
+        "title": "Light Square — Insight 1",
+        "text": "Located in the north-western quarter of the city, it is bounded by Waymouth Street to the south, while Currie Street crosses its northern section and Morphett Street runs through the square from north to south.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-f6ba90c3d664_fact_2",
+        "title": "Light Square — Insight 2",
+        "text": "The square was included in William Light's 1837 plan for Adelaide and was named after him on 23 May 1837 by the Street Naming Committee.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-f6ba90c3d664_fact_3",
+        "title": "Light Square — Insight 3",
+        "text": "In 2003, the Adelaide City Council assigned the square the Kaurna dual name Wauwe, later standardised as Wauwi, as part of a broader recognition of Kaurna heritage and language.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The square was included in William Light's 1837 plan for Adelaide and was named after him on 23 May 1837 by the Street Naming Committee.",
+      "In 2003, the Adelaide City Council assigned the square the Kaurna dual name Wauwe, later standardised as Wauwi, as part of a broader recognition of Kaurna.",
+      "Located in the north-western quarter of the city, it is bounded by Waymouth Street to the south."
+    ],
+    "estimatedReadSeconds": 32,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T02:19:41.213Z"
+  },
+  {
+    "id": "wiki-dyk-57c2f8c6538f",
+    "title": "Russ Crandall",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Russ_Crandall",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6a/Russ_Crandall_in_2024.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Russ Crandall",
+      "rawText": "... that Russ Crandall served as a U.S. Navy translator, ran a food blog, wrote a New York Times best-selling cookbook, and is now a gaming YouTuber?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-57c2f8c6538f_fact_1",
+        "title": "Russ Crandall — Insight 1",
+        "text": "Russ Crandall became known for the gluten-free and paleo diet blog The Domestic Man, which he ran from 2010 to 2023, and later for the handheld console YouTube channel Retro Game Corps, created in 2020.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Russ Crandall became known for the gluten-free and paleo diet blog The Domestic Man."
+    ],
+    "estimatedReadSeconds": 18,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-12T02:19:41.301Z"
+  },
+  {
+    "id": "wiki-dyk-6048370c1e3e",
+    "title": "Singapore Comic Con",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Singapore_Comic_Con",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/e/ea/Logo_of_Singapore_Comic_Con.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Singapore Comic Con",
+      "rawText": "... that Singapore Comic Con hosted Marvel Comics ' first convention exhibition in Asia in 2010?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-6048370c1e3e_fact_1",
+        "title": "Singapore Comic Con — Insight 1",
+        "text": "Prior independent conventions were held in 1986 and 1987.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-6048370c1e3e_fact_2",
+        "title": "Singapore Comic Con — Insight 2",
+        "text": "The current series was first mooted in 2008 as Singapore Toy & Comic Convention, and quickly expanded into Singapore Toy, Games & Comic Convention.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-6048370c1e3e_fact_3",
+        "title": "Singapore Comic Con — Insight 3",
+        "text": "Singapore Comic Con was brought online during COVID-19 pandemic in 2020.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-6048370c1e3e_fact_4",
+        "title": "Singapore Comic Con — Insight 4",
+        "text": "Since 2019, the convention has been rebranded as Singapore Comic Con.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The current series was first mooted in 2008 as Singapore Toy & Comic Convention, and quickly expanded into Singapore Toy, Games & Comic Convention.",
+      "Since 2019, the convention has been rebranded as Singapore Comic Con.",
+      "Prior independent conventions were held in 1986 and 1987."
+    ],
+    "estimatedReadSeconds": 23,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T02:19:41.380Z"
+  },
+  {
+    "id": "wiki-dyk-59c271a78779",
+    "title": "Messiah (Handel)",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Messiah_(Handel)",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/71/Messiah-titlepage.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Messiah (Handel)",
+      "rawText": "... that Handel's Messiah was performed in the Jordanian village of Mukawir , with a background view of the ancient fortress where John the Baptist was beheaded ?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-59c271a78779_fact_1",
+        "title": "Messiah (Handel) — Insight 1",
+        "text": "The text was compiled from the King James Bible and the Coverdale Psalter by Charles Jennens.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-59c271a78779_fact_2",
+        "title": "Messiah (Handel) — Insight 2",
+        "text": "Messiah was first performed in Dublin on 13 April 1742 and received its London premiere a year later.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-59c271a78779_fact_3",
+        "title": "Messiah (Handel) — Insight 3",
+        "text": "After an initially modest public reception, the oratorio gained in popularity, eventually becoming one of the best-known and most frequently performed choral works in Western music.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The text was compiled from the King James Bible and the Coverdale Psalter by Charles Jennens.",
+      "After an initially modest public reception, the oratorio gained in popularity, eventually becoming one of the best-known and most frequently performed choral.",
+      "Messiah was first performed in Dublin on 13 April 1742 and received its London premiere a year later."
+    ],
+    "estimatedReadSeconds": 27,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T02:19:41.537Z"
+  },
+  {
+    "id": "wiki-dyk-60bfcda5bf02",
+    "title": "Duke Blue Devils football",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Duke_Blue_Devils_football",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Duke_Athletics_logo.svg/250px-Duke_Athletics_logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Duke Blue Devils football",
+      "rawText": "... that, after future Blue Devils player Nate Sheppard broke his leg during a high school football game, he hopped for 40 yards (37 m) on the other leg?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-60bfcda5bf02_fact_1",
+        "title": "Duke Blue Devils football — Insight 1",
+        "text": "The Blue Devils compete in the Football Bowl Subdivision (FBS) of the National Collegiate Athletic Association (NCAA) and the Atlantic Coast Conference (ACC).",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-60bfcda5bf02_fact_2",
+        "title": "Duke Blue Devils football — Insight 2",
+        "text": "The program has 18 conference championships, 53 All-Americans, 10 ACC Players of the Year, and have had three Pro Football Hall of Famers come through the program.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-60bfcda5bf02_fact_3",
+        "title": "Duke Blue Devils football — Insight 3",
+        "text": "The team is coached by Manny Diaz and play their home games at Wallace Wade Stadium in Durham, North Carolina.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The Blue Devils compete in the Football Bowl Subdivision (FBS) of the National Collegiate Athletic Association (NCAA) and the Atlantic Coast Conference (ACC).",
+      "The team is coached by Manny Diaz and play their home games at Wallace Wade Stadium in Durham, North Carolina.",
+      "The program has 18 conference championships, 53 All-Americans, 10 ACC Players of the Year."
+    ],
+    "estimatedReadSeconds": 30,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T02:19:41.615Z"
+  },
+  {
+    "id": "wiki-dyk-4f970075cd5c",
+    "title": "Nathan's parable",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Nathan's_parable",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Tissot_Nathan_Rebukes_David.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Nathan's parable",
+      "rawText": "... that in Nathan's parable , the prophet got King David to sentence himself by telling him about a rich man who stole a poor man's only lamb?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-4f970075cd5c_fact_1",
+        "title": "Nathan's parable — Insight 1",
+        "text": "Nathan presents it as a legal case about a rich man who takes the only lamb of his poor neighbor.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-4f970075cd5c_fact_2",
+        "title": "Nathan's parable — Insight 2",
+        "text": "When David condemns the rich man, Nathan replies \"Thou art the man\" and reveals that the story is about David's own adultery with Bathsheba and the killing of her husband, Uriah the Hittite.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "When David condemns the rich man, Nathan replies \"Thou art the man\" and reveals that the story is about David's own adultery with Bathsheba and the killing of.",
+      "Nathan presents it as a legal case about a rich man who takes the only lamb of his poor neighbor."
+    ],
+    "estimatedReadSeconds": 22,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T02:19:41.915Z"
+  },
+  {
+    "id": "apod-2026-11-12",
+    "title": "Moon, Venus and Spica Meet",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20261112.html",
+    "imageUrl": "https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/2026/november/conjunction-bubak.jpg?w=1638&h=2048&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Moon, Venus and Spica Meet",
+      "rawText": "Not all those who wander are lost. A night sky example is that planets wander, and in fact the very word \"planet\" comes from \"wandering star\" in Greek. As planets shift relative to fixed stars, they may appear from our perspective to get closer to other astronomical objects. Such meetings are called conjunctions. They don't happen by chance, but follow the precise laws of celestial mechanics. This peaceful image, captured in Poland, shows the crescent Moon above the Tatra Mountains, and bright Venus close by, a little lower in the horizon. The bright star to the left of Venus is Spica in the constellation of Virgo, the Maiden. Spica is one of the brightest stars in the sky, only about 250 light-years away. It was found in 1890 that Spica is a binary star: two massive blue stars orbiting each other every 4 days. But earlier this year it was reported that Spica, the current companion of wandering Venus, is actually a triple system. Tomorrow's picture: what's next?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-11-12_fact_1",
+        "title": "Moon, Venus and Spica Meet — Insight 1",
+        "text": "A night sky example is that planets wander, and in fact the very word \"planet\" comes from \"wandering star\" in Greek.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-12_fact_2",
+        "title": "Moon, Venus and Spica Meet — Insight 2",
+        "text": "As planets shift relative to fixed stars, they may appear from our perspective to get closer to other astronomical objects.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-12_fact_3",
+        "title": "Moon, Venus and Spica Meet — Insight 3",
+        "text": "Such meetings are called conjunctions.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-12_fact_4",
+        "title": "Moon, Venus and Spica Meet — Insight 4",
+        "text": "They don't happen by chance, but follow the precise laws of celestial mechanics.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-12_fact_5",
+        "title": "Moon, Venus and Spica Meet — Insight 5",
+        "text": "This peaceful image, captured in Poland, shows the crescent Moon above the Tatra Mountains, and bright Venus close by, a little lower in the horizon.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-11-12_fact_6",
+        "title": "Moon, Venus and Spica Meet — Insight 6",
+        "text": "The bright star to the left of Venus is Spica in the constellation of Virgo, the Maiden.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Not all those who wander are lost.",
+      "This peaceful image, captured in Poland, shows the crescent Moon above the Tatra Mountains, and bright Venus close by, a little lower in the horizon.",
+      "The bright star to the left of Venus is Spica in the constellation of Virgo, the Maiden."
+    ],
+    "estimatedReadSeconds": 32,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-12T08:26:20.444Z"
+  },
+  {
+    "id": "apod-2026-04-24",
+    "title": "Young Moon and Sister Stars",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20260424.html",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/april/GHR3777LunaPleiadi_101400.jpg?w=1500&h=990&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Young Moon and Sister Stars",
+      "rawText": "Sunlit arms of a crescent moon seem to embrace the faint lunar night side in this dramatic celestial view from planet Earth. The single telephoto exposure tracking the sky was captured on the night of April 19, when a two day old Moon was near perigee in its elliptical orbit. On that date, the young Moon was also close on the sky to the lovely Pleiades Star Cluster. With the moonlight dimmed by clouds the Pleiades sister stars gather below the Moon's bright crescent, seen through a faint but colorful lunar corona. The lunar night side is illuminated by earthshine, sunlight reflected from the Earth itself. The Moon's ashen glow, also known as the “old moon in the young moon's arms,” tends to be bright in the northern hemisphere spring. And for now, the Moon's orbit takes it near the Pleiades stars each month in planet Earth's sky, though their close conjunctions are easiest to see when the Moon is near a crescent phase."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2026-04-24_fact_1",
+        "title": "Young Moon and Sister Stars — Insight 1",
+        "text": "The single telephoto exposure tracking the sky was captured on the night of April 19, when a two day old Moon was near perigee in its elliptical orbit.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-04-24_fact_2",
+        "title": "Young Moon and Sister Stars — Insight 2",
+        "text": "On that date, the young Moon was also close on the sky to the lovely Pleiades Star Cluster.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-04-24_fact_3",
+        "title": "Young Moon and Sister Stars — Insight 3",
+        "text": "With the moonlight dimmed by clouds the Pleiades sister stars gather below the Moon's bright crescent, seen through a faint but colorful lunar corona.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-04-24_fact_4",
+        "title": "Young Moon and Sister Stars — Insight 4",
+        "text": "The lunar night side is illuminated by earthshine, sunlight reflected from the Earth itself.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-04-24_fact_5",
+        "title": "Young Moon and Sister Stars — Insight 5",
+        "text": "The Moon's ashen glow, also known as the “old moon in the young moon's arms,” tends to be bright in the northern hemisphere spring.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2026-04-24_fact_6",
+        "title": "Young Moon and Sister Stars — Insight 6",
+        "text": "And for now, the Moon's orbit takes it near the Pleiades stars each month in planet Earth's sky, though their close conjunctions are easiest to see when the Moon is near a crescent phase.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Sunlit arms of a crescent moon seem to embrace the faint lunar night side in….",
+      "And for now, the Moon's orbit takes it near the Pleiades stars each month in planet Earth's sky, though their close conjunctions are easiest to see when the.",
+      "The single telephoto exposure tracking the sky was captured on the night of April 19, when a two day old Moon was near perigee in its elliptical orbit."
+    ],
+    "estimatedReadSeconds": 44,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-12T08:26:20.444Z"
+  },
+  {
+    "id": "apod-2025-05-30",
+    "title": "Mars in the Loop",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20250530.html",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2025/may/Ma2024-5_1024.jpg?w=1024&h=683&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Mars in the Loop",
+      "rawText": "This composite of images spaced a weather-permitting 5 to 9 days apart, from 2024 September 19 (top right) through 2025 May 18 (bottom left), faithfully traces ruddy-colored Mars as it makes a clockwise loop through the constellations Gemini and Cancer in planet Earth's night sky. You can connect the dots and dates with your cursor over the image, but be sure to check out this animation of the Red Planet's 2024/25 retrograde motion. Of course Mars didn't actually reverse the direction of its orbit. Instead, the apparent backwards motion with respect to the background stars is a reflection of the orbital motion of Earth itself. Retrograde motion can be seen each time Earth overtakes and laps planets orbiting farther from the Sun, the Earth moving more rapidly through its own relatively close-in orbit. In this case Mars' apparent eastward motion began to reverse around December 8, when it seemed to linger near open star cluster M44 in Cancer. After wandering back to the west, under Gemini's bright stars Castor and Pollux, Mars returned to pose near M44 by early May. At its brightest near opposition on 2025 January 16, Mars was a mere 96 million kilometers away."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2025-05-30_fact_1",
+        "title": "Mars in the Loop — Insight 1",
+        "text": "You can connect the dots and dates with your cursor over the image, but be sure to check out this animation of the Red Planet's 2024/25 retrograde motion.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2025-05-30_fact_2",
+        "title": "Mars in the Loop — Insight 2",
+        "text": "Of course Mars didn't actually reverse the direction of its orbit.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2025-05-30_fact_3",
+        "title": "Mars in the Loop — Insight 3",
+        "text": "Instead, the apparent backwards motion with respect to the background stars is a reflection of the orbital motion of Earth itself.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2025-05-30_fact_4",
+        "title": "Mars in the Loop — Insight 4",
+        "text": "Retrograde motion can be seen each time Earth overtakes and laps planets orbiting farther from the Sun, the Earth moving more rapidly through its own relatively close-in orbit.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2025-05-30_fact_5",
+        "title": "Mars in the Loop — Insight 5",
+        "text": "In this case Mars' apparent eastward motion began to reverse around December 8, when it seemed to linger near open star cluster M44 in Cancer.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2025-05-30_fact_6",
+        "title": "Mars in the Loop — Insight 6",
+        "text": "After wandering back to the west, under Gemini's bright stars Castor and Pollux, Mars returned to pose near M44 by early May.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "This composite of images spaced a weather-permitting 5 to 9 days apart, from 2024 September….",
+      "After wandering back to the west, under Gemini's bright stars Castor and Pollux, Mars returned to pose near M44 by early May.",
+      "You can connect the dots and dates with your cursor over the image, but be sure to check out this animation of the Red Planet's 2024/25 retrograde motion."
+    ],
+    "estimatedReadSeconds": 45,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-12T08:26:20.445Z"
+  },
+  {
+    "id": "apod-2023-03-04",
+    "title": "10 Days of Venus and Jupiter",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20230304.html",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2023/march/PSX_20230302_200358.jpg?w=4000&h=2681&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "10 Days of Venus and Jupiter",
+      "rawText": "Venus and Jupiter may have caught your attention lately. The impending close conjunction of the two brightest planets visible in clear evening skies has been hard to miss. With Jupiter at the top, starting on February 21 and ending on March 2, their close approach is chronicled daily, left to right, in these panels from Dhanbad, India. Near the western horizon, the evening sky colors and exposures used for each panel depend on the local conditions near sunset. On February 22, Jupiter and Venus were joined by the young crescent Moon. The celestial pair appeared to be only the width of a full moon apart by March 2. Of course on that date the two planets were physically separated by over 600 million kilometers in their orbits around the Sun. In the coming days Jupiter will slowly settle into the glare at sunset, but Venus will continue to move farther from the Sun in the western sky to excel in its current role as the brilliant evening star. Jupiter & Venus Conjunction Gallery: Notable Submissions to APOD"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2023-03-04_fact_1",
+        "title": "10 Days of Venus and Jupiter — Insight 1",
+        "text": "The impending close conjunction of the two brightest planets visible in clear evening skies has been hard to miss.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2023-03-04_fact_2",
+        "title": "10 Days of Venus and Jupiter — Insight 2",
+        "text": "With Jupiter at the top, starting on February 21 and ending on March 2, their close approach is chronicled daily, left to right, in these panels from Dhanbad, India.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2023-03-04_fact_3",
+        "title": "10 Days of Venus and Jupiter — Insight 3",
+        "text": "Near the western horizon, the evening sky colors and exposures used for each panel depend on the local conditions near sunset.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2023-03-04_fact_4",
+        "title": "10 Days of Venus and Jupiter — Insight 4",
+        "text": "On February 22, Jupiter and Venus were joined by the young crescent Moon.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2023-03-04_fact_5",
+        "title": "10 Days of Venus and Jupiter — Insight 5",
+        "text": "The celestial pair appeared to be only the width of a full moon apart by March 2.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2023-03-04_fact_6",
+        "title": "10 Days of Venus and Jupiter — Insight 6",
+        "text": "Of course on that date the two planets were physically separated by over 600 million kilometers in their orbits around the Sun.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Venus and Jupiter may have caught your attention lately.",
+      "With Jupiter at the top, starting on February 21 and ending on March 2, their close approach is chronicled daily, left to right, in these panels from Dhanbad,.",
+      "Of course on that date the two planets were physically separated by over 600 million kilometers in their orbits around the Sun."
+    ],
+    "estimatedReadSeconds": 38,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-12T08:26:20.445Z"
+  },
+  {
+    "id": "apod-2020-12-15",
+    "title": "Great Conjunction: Saturn and Jupiter Converge",
+    "sourceUrl": "https://apod.nasa.gov/apod/ap20201215.html",
+    "imageUrl": "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2020/december/SaturnJupiter_Voltmer_1920.jpg?w=1920&h=1629&fit=clip&crop=faces%2Cfocalpoint",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "NASA APOD",
+    "hookSection": {
+      "title": "Great Conjunction: Saturn and Jupiter Converge",
+      "rawText": "It's happening. Saturn and Jupiter are moving closer and will soon appear in almost exactly the same direction. Coincidentally, on the night of the December solstice -- the longest night of the year in the north and the longest day in the south -- the long-awaited Great Conjunction will occur. Then, about six days from now, Saturn and Jupiter will be right next to each other -- as they are every 20 years. But this juxtaposition is not just any Great Conjunction -- it will be the closest since 1623 because the two planetary giants will pass only 1/10th of a degree from each other -- well less than the apparent diameter of a full moon. In the next few days a crescent moon will also pass a few degrees away from the converging planets and give a preliminary opportunity for iconic photos. The featured illustration shows the approach of Saturn and Jupiter during November and December over the French Alps. Growing Gallery: Notable images of the Great Conjunction submitted to APOD"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "NASA APOD",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "apod"
+    },
+    "facts": [
+      {
+        "id": "apod-2020-12-15_fact_1",
+        "title": "Great Conjunction: Saturn and Jupiter Converge — Insight 1",
+        "text": "Coincidentally, on the night of the December solstice -- the longest night of the year in the north and the longest day in the south -- the long-awaited Great Conjunction will occur.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2020-12-15_fact_2",
+        "title": "Great Conjunction: Saturn and Jupiter Converge — Insight 2",
+        "text": "Then, about six days from now, Saturn and Jupiter will be right next to each other -- as they are every 20 years.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2020-12-15_fact_3",
+        "title": "Great Conjunction: Saturn and Jupiter Converge — Insight 3",
+        "text": "But this juxtaposition is not just any Great Conjunction -- it will be the closest since 1623 because the two planetary giants will pass only 1/10th of a degree from each other -- well less than the apparent diameter of a full moon.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2020-12-15_fact_4",
+        "title": "Great Conjunction: Saturn and Jupiter Converge — Insight 4",
+        "text": "In the next few days a crescent moon will also pass a few degrees away from the converging planets and give a preliminary opportunity for iconic photos.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2020-12-15_fact_5",
+        "title": "Great Conjunction: Saturn and Jupiter Converge — Insight 5",
+        "text": "The featured illustration shows the approach of Saturn and Jupiter during November and December over the French Alps.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "apod-2020-12-15_fact_6",
+        "title": "Great Conjunction: Saturn and Jupiter Converge — Insight 6",
+        "text": "Growing Gallery: Notable images of the Great Conjunction submitted to APOD",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Saturn and Jupiter are moving closer and will soon appear in almost exactly the same….",
+      "The featured illustration shows the approach of Saturn and Jupiter during November and December over the French Alps.",
+      "Growing Gallery: Notable images of the Great Conjunction submitted to APOD."
+    ],
+    "estimatedReadSeconds": 48,
+    "leadAttribution": "NASA APOD (Public Domain)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-12T08:26:20.445Z"
+  },
+  {
+    "id": "wiki-dyk-6bbf7b721243",
+    "title": "Earthquake light",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Earthquake_light",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d5/Earthquake_light_at_Ebingen.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Earthquake light",
+      "rawText": "... that a factory foreman reported seeing a ball of light \"about the size of 20 suns\" during the 1911 Ebingen earthquake (drawing pictured) ?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-6bbf7b721243_fact_1",
+        "title": "Earthquake light — Insight 1",
+        "text": "Reports describe flashes, glows, luminous orbs, sheet-like lights, streamers, and other transient lights observed before, during, or after earthquakes and at varying distances from earthquake sites.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-6bbf7b721243_fact_2",
+        "title": "Earthquake light — Insight 2",
+        "text": "Experts differ on whether the reports describe a single real phenomenon, multiple unrelated phenomena, or misidentified natural and artificial light sources, and there is no consensus on a confirmed geological mechanism.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-6bbf7b721243_fact_3",
+        "title": "Earthquake light — Insight 3",
+        "text": "Some authors use the term more narrowly for lights reported close in time to seismic events, rather than for unexplained lights merely observed near faults or in earthquake-prone regions.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Reports describe flashes, glows, luminous orbs, sheet-like lights, streamers.",
+      "Some authors use the term more narrowly for lights reported close in time to seismic events, rather than for unexplained lights merely observed near faults or.",
+      "Experts differ on whether the reports describe a single real phenomenon, multiple unrelated phenomena, or misidentified natural and artificial light sources,."
+    ],
+    "estimatedReadSeconds": 38,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T14:21:00.409Z"
+  },
+  {
+    "id": "wiki-dyk-04193d3514d5",
+    "title": "Le Pas Saladin",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Le_Pas_Saladin",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/6/68/BNF_24432_f30v_-_Le_Pas_Saladin_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Le Pas Saladin",
+      "rawText": "... that a medieval ivory chest showing a fictional battle between Richard I and Saladin was found in a Brighton junk shop in 1945?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-04193d3514d5_fact_1",
+        "title": "Le Pas Saladin — Insight 1",
+        "text": "It survives in one manuscript, Bibliothèque Nationale 24432.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "It survives in one manuscript, Bibliothèque Nationale 24432."
+    ],
+    "estimatedReadSeconds": 15,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "HISTORICAL MYSTERY",
+    "addedAt": "2026-11-12T14:21:00.878Z"
+  },
+  {
+    "id": "wiki-dyk-9c5d1dc5ce8d",
+    "title": "SB19",
+    "sourceUrl": "https://en.wikipedia.org/wiki/SB19",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/SB19_at_Binibining_Pilipinas_2022_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "SB19",
+      "rawText": "... that SB19 was the first Southeast Asian group to perform at Lollapalooza ?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-9c5d1dc5ce8d_fact_1",
+        "title": "SB19 — Insight 1",
+        "text": "The band's leader, Pablo, is often involved in co-writing and co-producing the group's own material.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-9c5d1dc5ce8d_fact_2",
+        "title": "SB19 — Insight 2",
+        "text": "Their music has spanned various genres, including pop, dance-pop, hip-hop, EDM, and R&B, with lyrics centered on themes such as aspirations, resilience, and vulnerability.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-9c5d1dc5ce8d_fact_3",
+        "title": "SB19 — Insight 3",
+        "text": "The group has received many accolades, including two Asia Artist Awards, a Nickelodeon Kids' Choice Award, twenty-one Awit Awards, nine Filipino Music Awards, seventeen PMPC Star Awards for Music, and twenty-three Wish 107.5 Music Awards.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-9c5d1dc5ce8d_fact_4",
+        "title": "SB19 — Insight 4",
+        "text": "Having been named one of the leading acts in Filipino music, SB19 has been credited by the media with popularizing and paving the way for P-pop music and has been further cited as the \"Kings of P-pop\".",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-9c5d1dc5ce8d_fact_5",
+        "title": "SB19 — Insight 5",
+        "text": "Teen Vogue named SB19 one of the best boy bands of all time.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The group has received many accolades, including two Asia Artist Awards, a Nickelodeon Kids' Choice Award, twenty-one Awit Awards, nine Filipino Music Awards,.",
+      "Teen Vogue named SB19 one of the best boy bands of all time.",
+      "The band's leader, Pablo, is often involved in co-writing and co-producing the group's own material."
+    ],
+    "estimatedReadSeconds": 43,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-12T14:21:00.950Z"
+  },
+  {
+    "id": "wiki-dyk-2bbc0bdd0be8",
+    "title": "Eustorge of Montaigu",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Eustorge_of_Montaigu",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Seal_of_Eustorge_of_Montaigu.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Eustorge of Montaigu",
+      "rawText": "... that Archbishop Eustorge of Nicosia excommunicated his nephew's widow and her new husband, who were said to be \"happy to fester in their own excrement\"?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-2bbc0bdd0be8_fact_1",
+        "title": "Eustorge of Montaigu — Insight 1",
+        "text": "Eustorge of Montaigu was an energetic leader who oversaw the completion of key church infrastructure in Nicosia as well as an increase of the church's wealth.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-2bbc0bdd0be8_fact_2",
+        "title": "Eustorge of Montaigu — Insight 2",
+        "text": "Eustorge of Montaigu was involved in several crusades.",
+        "focusTag": "PRIMARY RECORD",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Eustorge of Montaigu was an energetic leader who oversaw the completion of key church infrastructure in Nicosia as well as an increase of the church's wealth.",
+      "Eustorge of Montaigu was involved in several crusades."
+    ],
+    "estimatedReadSeconds": 19,
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-12T14:21:01.653Z"
   }
 ]

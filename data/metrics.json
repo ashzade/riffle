@@ -1585,17 +1585,17 @@
     "createdAt": "2026-11-06T13:37:12.344Z"
   },
   "994b9d1fae65ccf7ece981e898dccb69c8e548844fba54fdbc9ff086775df45a": {
-    "impressions": 4,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "cce57a165ebb9f805cc85d101b93e30544ba2dd94029306f2aa756003850b3d0": {
-    "impressions": 4,
+    "impressions": 5,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
   "5b444a31204f9f00205ba43deccc567d102fb299de258312470ac3587a76e609": {
-    "impressions": 5,
+    "impressions": 6,
     "swipes": 0,
     "createdAt": "2026-11-06T13:37:27.348Z"
   },
@@ -3228,5 +3228,110 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-11T14:19:37.847Z"
+  },
+  "tung_fact_01": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:56:04.946Z"
+  },
+  "tung_fact_02": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:56:04.946Z"
+  },
+  "anti_fact_01": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:28.713Z"
+  },
+  "anti_fact_02": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:43.779Z"
+  },
+  "anti_fact_03": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:43.779Z"
+  },
+  "anti_fact_04": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:43.779Z"
+  },
+  "anti_fact_05": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "anti_fact_06": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "anti_fact_07": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "anti_fact_07_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_8": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_8_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_8_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_8_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_9": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_9_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:57.109Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_9_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:58.773Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_9_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:58:58.773Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_9_part_5": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:59:13.791Z"
+  },
+  "topic_antikythera_fact_more_1794491928859_10": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:59:13.792Z"
+  },
+  "topic_antikythera::summary": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T13:59:13.792Z"
   }
 }
