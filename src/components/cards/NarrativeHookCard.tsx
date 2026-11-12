@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowRight, Quote } from 'lucide-react';
+import { Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { ShareButton } from '../ShareButton';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
-import { ensureTerminalPunctuation, splitSentences } from '../../utils/sentenceChunk';
+import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -28,25 +28,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   }, [card.extractText]);
 
   const displayHeadline = sanitizeHeadlineHook(card.headlineHook, card.title);
-
-  // (docs/smartscroll-ux-ui-fixes.md #11) The hook must read in ~3 lines, not
-  // as a wall of text: show the first 1–2 sentences and tuck the rest behind
-  // an obvious "Read the full hook →" action.
-  const [hookExpanded, setHookExpanded] = useState(false);
-  useEffect(() => {
-    setHookExpanded(false);
-  }, [card.id]);
-
-  const hookPreview = useMemo(() => {
-    const sentences = splitSentences(displayExtract);
-    if (sentences.length <= 1) return displayExtract;
-    const two = `${sentences[0]} ${sentences[1]}`.trim();
-    // Two sentences that would still be a block → preview just the first.
-    return two.length > 220 ? sentences[0] : two;
-  }, [displayExtract]);
-
-  const hookIsLong = displayExtract.trim().length > hookPreview.trim().length;
-  const visibleExtract = hookIsLong && !hookExpanded ? hookPreview : displayExtract;
 
   // Requirement 1: Explicitly determine whether this slide is Mode A (Media) or Mode B (Text-Only)
   const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
@@ -101,16 +82,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               )}
 
               <p className={`text-neutral-800 font-sans tracking-normal select-text break-words ${textSizeClass}`}>
-                {visibleExtract}
+                {displayExtract}
               </p>
-              {hookIsLong && !hookExpanded && (
-                <button
-                  onClick={() => setHookExpanded(true)}
-                  className="mt-3 inline-flex items-center gap-1 self-start text-xs font-mono uppercase tracking-widest text-neutral-900 border-b border-neutral-300 hover:border-neutral-900 pb-0.5 transition-colors cursor-pointer shrink-0"
-                >
-                  Read the full hook <ArrowRight className="w-3 h-3" />
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -152,16 +125,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           </h1>
 
           <p className="text-lg sm:text-xl md:text-2xl font-display italic text-neutral-900 leading-[1.42] select-text break-words relative z-10">
-            "{visibleExtract}"
+            "{displayExtract}"
           </p>
-          {hookIsLong && !hookExpanded && (
-            <button
-              onClick={() => setHookExpanded(true)}
-              className="mt-4 inline-flex items-center gap-1 text-xs font-mono uppercase tracking-widest text-neutral-900 border-b border-neutral-300 hover:border-neutral-900 pb-0.5 transition-colors cursor-pointer relative z-10"
-            >
-              Read the full hook <ArrowRight className="w-3 h-3" />
-            </button>
-          )}
           </div>
         </div>
       </div>
