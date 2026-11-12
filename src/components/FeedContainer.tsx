@@ -222,11 +222,20 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const activeFactTotal = activeTopic
     ? getDeckDisplayTotal(buildTopicDeck(activeTopic).length, completedFactTopicIds?.has(activeTopic.id) ?? false)
     : 0;
-  useEffect(() => {
-    setActiveFactIndex(initialFactIndexFor?.(activeTopic?.id ?? '') ?? 0);
-    setActiveSourceUrl(activeTopic?.cards[0]?.sourceUrl);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTopicIndex]);
+
+  // (docs/smartscroll-ux-ui-fixes.md #7) The header must show the correct
+  // 1/N..N/N bar on the FIRST render of a topic — never a stale index from
+  // the previous topic, and never 0%. Reset the index during render (React's
+  // derived-state pattern) instead of in an effect: an effect lands one
+  // render late, letting the stale value flash in the bar.
+  const activeTopicId = activeTopic?.id ?? null;
+  const [lastHeaderTopicId, setLastHeaderTopicId] = useState<string | null>(null);
+  if (activeTopicId !== lastHeaderTopicId) {
+    setLastHeaderTopicId(activeTopicId);
+    const nextIndex = activeTopicId ? (initialFactIndexFor?.(activeTopicId) ?? 0) : 0;
+    if (nextIndex !== activeFactIndex) setActiveFactIndex(nextIndex);
+    if (activeTopic) setActiveSourceUrl(activeTopic.cards[0]?.sourceUrl);
+  }
 
   const handleHeaderWiki = () => {
     const url = activeSourceUrl || activeTopic?.cards[0]?.sourceUrl;
