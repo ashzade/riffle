@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles } from 'lucide-react';
+import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -79,11 +79,27 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
+  // Retry nonce (docs/smartscroll-ux-ui-fixes.md #6): bumped by the Retry
+  // button to cache-bust the poster URL after a failure.
+  const [retryNonce, setRetryNonce] = useState(0);
   const rawPoster = card.videoThumbnailUrl || card.mediaUrl;
   const [currentPosterSrc, setCurrentPosterSrc] = useState(() => {
     const proxied = getProxiedImageUrl(rawPoster);
     return proxied || null;
   });
+
+  // Poster URL actually used for rendering/preloading — includes the retry
+  // cache-buster so a Retry request cannot be served from a negative cache.
+  const effectivePosterSrc = React.useMemo(() => {
+    if (!currentPosterSrc || retryNonce === 0) return currentPosterSrc;
+    const sep = currentPosterSrc.includes('?') ? '&' : '?';
+    return `${currentPosterSrc}${sep}retry=${retryNonce}`;
+  }, [currentPosterSrc, retryNonce]);
+
+  // Whether the card is in video mode — a dead poster must be reported from
+  // the preload path there (the poster never mounts as an <img> that could
+  // fire onError); image mode reports via the <img> error handler instead.
+  const videoModeRef = useRef(false);
 
   const currentVideoSrc = React.useMemo(() => {
     if (!card.videoUrl) return null;
@@ -102,6 +118,10 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   );
   const isVideoMode = (hasDirectVideo || hasYouTubeVideo) && card.mediaType !== 'image';
   const showImageMode = !isVideoMode || videoFailed;
+
+  useEffect(() => {
+    videoModeRef.current = hasDirectVideo || hasYouTubeVideo;
+  }, [hasDirectVideo, hasYouTubeVideo]);
 
   const [videoAspectRatio, setVideoAspectRatio] = useState<number | null>(null);
 
@@ -132,14 +152,17 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setCaptionsOn(false);
     setEmbedReady(false);
     setYtMuted(true);
+    setRetryNonce(0);
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
   }, [card.id, card.videoUrl, card.youtubeVideoId, card.mediaUrl, card.videoThumbnailUrl]);
 
   // Preload the poster so we know whether it will render — a broken poster
-  // URL must fall back to the gradient + spinner, never a silent black frame.
+  // URL must fall back to the gradient + "media unavailable" state, never a
+  // silent black frame. In video mode the preload is the only failure signal
+  // (no <img> mounts), so it reports the dead URL for the server failure log.
   useEffect(() => {
-    if (!currentPosterSrc) {
+    if (!effectivePosterSrc) {
       setPosterOk(false);
       return;
     }
@@ -155,18 +178,21 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           tryLoad(rawPoster, true);
         } else {
           setPosterOk(false);
+          if (videoModeRef.current && rawPoster) {
+            reportMediaFailure(rawPoster, card.id);
+          }
         }
       };
       img.src = src;
     };
-    tryLoad(currentPosterSrc, false);
+    tryLoad(effectivePosterSrc, false);
     return () => {
       cancelled = true;
     };
-  }, [currentPosterSrc, rawPoster]);
+  }, [effectivePosterSrc, rawPoster, card.id]);
 
   useEffect(() => {
-    if (!currentPosterSrc) return;
+    if (!effectivePosterSrc) return;
     const el = imgRef.current;
     if (el?.complete && el.naturalWidth > 0) {
       setImageLoaded(true);
@@ -174,7 +200,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     }
     const t = setTimeout(() => setImageLoaded(true), 10000);
     return () => clearTimeout(t);
-  }, [currentPosterSrc]);
+  }, [effectivePosterSrc]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -302,6 +328,19 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       onMediaFailed?.();
     }
   };
+
+  // Retry after a failure (docs/smartscroll-ux-ui-fixes.md #6): clear the
+  // failed state and cache-bust the URL so the request is genuinely re-made.
+  const handleRetryMedia = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      setImageFailed(false);
+      setImageLoaded(false);
+      setPosterOk(false);
+      setRetryNonce((n) => n + 1);
+    },
+    []
+  );
 
   const handleToggleMute = useCallback(
     (e?: React.MouseEvent) => {
@@ -452,10 +491,10 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
           >
             {/* Ambient blur layer (only when the poster is known-good) */}
-            {posterOk && currentPosterSrc && (
+            {posterOk && effectivePosterSrc && (
               <div
                 className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-30 pointer-events-none"
-                style={{ backgroundImage: `url(${currentPosterSrc})` }}
+                style={{ backgroundImage: `url(${effectivePosterSrc})` }}
               />
             )}
             {/* Gradient fallback: the frame is never an unexplained black box */}
@@ -468,7 +507,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               ref={videoRef}
               key={currentVideoSrc}
               src={currentVideoSrc}
-              poster={posterOk ? currentPosterSrc || undefined : undefined}
+              poster={posterOk ? effectivePosterSrc || undefined : undefined}
               playsInline
               loop
               preload="metadata"
@@ -485,9 +524,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             />
 
             {/* Poster image until the first frame renders */}
-            {!videoStarted && posterOk && currentPosterSrc && (
+            {!videoStarted && posterOk && effectivePosterSrc && (
               <img
-                src={currentPosterSrc}
+                src={effectivePosterSrc}
                 alt=""
                 aria-hidden
                 className="absolute inset-0 w-full h-full object-contain z-20 pointer-events-none"
@@ -618,9 +657,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           className="relative mx-auto w-full aspect-video max-h-[40vh] rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
         >
           {/* Poster behind the iframe until the player reports ready */}
-          {posterOk && currentPosterSrc && (
+          {posterOk && effectivePosterSrc && (
             <img
-              src={currentPosterSrc}
+              src={effectivePosterSrc}
               alt=""
               aria-hidden
               className="absolute inset-0 w-full h-full object-cover z-10 pointer-events-none"
@@ -670,16 +709,16 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           className="relative mx-auto w-full h-[28vh] sm:h-[32vh] max-h-[35vh] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
         >
           {/* Blurred ambient background layer */}
-          {currentPosterSrc && (
+          {effectivePosterSrc && (
             <div
               className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
-              style={{ backgroundImage: `url(${currentPosterSrc})` }}
+              style={{ backgroundImage: `url(${effectivePosterSrc})` }}
             />
           )}
           <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
 
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-            {!imageLoaded && !imageFailed && currentPosterSrc && (
+            {!imageLoaded && !imageFailed && effectivePosterSrc && (
               <div className="absolute inset-0 bg-neutral-900/60 animate-pulse flex items-center justify-center z-20">
                 <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
                   Loading Archive Record...
@@ -687,11 +726,11 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               </div>
             )}
 
-            {!imageFailed && currentPosterSrc ? (
+            {!imageFailed && effectivePosterSrc ? (
               <img
-                key={currentPosterSrc}
+                key={effectivePosterSrc}
                 ref={imgRef}
-                src={currentPosterSrc}
+                src={effectivePosterSrc}
                 alt={card.title}
                 loading="eager"
                 decoding="async"
@@ -702,6 +741,8 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 }`}
               />
             ) : (
+              /* Media unavailable fallback (docs/smartscroll-ux-ui-fixes.md #6):
+                 explained state + retry — never an unexplained blank box */
               <div className={`relative w-full h-full flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
                 <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/60 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-white/40 rounded-full blur-3xl pointer-events-none" />
@@ -711,8 +752,21 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                     <ImageIcon className="w-6 h-6 text-neutral-400 stroke-1" />
                   </div>
                   <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-neutral-500">
-                    Archival Record
+                    Media Unavailable
                   </span>
+                  <p className="mt-2 text-xs font-sans text-neutral-500">
+                    Reading the text instead.
+                  </p>
+                  {rawPoster && (
+                    <button
+                      onClick={handleRetryMedia}
+                      className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/80 border border-neutral-200 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 hover:border-neutral-300 transition-all cursor-pointer active:scale-95 shadow-xs"
+                      title="Retry loading the media"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Retry Media
+                    </button>
+                  )}
                 </div>
               </div>
             )}

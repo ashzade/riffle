@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { SmartScrollMediaType, SmartScrollMediaTier } from './types.js';
+import { getFailedUrls } from './mediaFailureLog.js';
 
 const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
 
@@ -844,6 +845,12 @@ export async function resolveMediaForCard(
   fallbackImageUrl?: string,
   topicContext?: string
 ): Promise<ResolvedMedia> {
+  // Media-failure log (docs/smartscroll-ux-ui-fixes.md #6): URLs that failed
+  // definitively (upstream 404/410 or client-reported) are excluded from
+  // future resolutions so the cascade never re-issues a known-dead asset.
+  const deadUrls = getFailedUrls();
+  const isDead = (u?: string | null): boolean => Boolean(u && deadUrls.has(u));
+
   // 1. Text-dominant pacing card (15% rhythm breaker)
   if (isTextDominant) {
     return {
@@ -852,7 +859,7 @@ export async function resolveMediaForCard(
       // The background wash is the topic's own Wikipedia lead image — attribute it
       // to its actual source, never to an invented "archive".
       mediaSource: 'Wikipedia',
-      mediaUrl: fallbackImageUrl,
+      mediaUrl: isDead(fallbackImageUrl) ? undefined : fallbackImageUrl,
       attribution: 'Via Wikipedia',
       caption: title,
     };
@@ -863,6 +870,7 @@ export async function resolveMediaForCard(
   // 2. High-confidence verified topic match
   for (const item of Object.values(VERIFIED_TOPIC_VIDEOS)) {
     if (item.keywords.some((kw) => lowerTitle.includes(kw))) {
+      if (isDead(item.thumbnailUrl) || isDead(item.videoUrl)) continue;
       return {
         mediaType: 'video',
         mediaTier: item.tier,
@@ -878,32 +886,36 @@ export async function resolveMediaForCard(
 
   // 3. Search Wikimedia Commons for an exact video matching this title
   const wikiVideo = await searchWikimediaVideo(title);
-  if (wikiVideo) return wikiVideo;
+  if (wikiVideo && !isDead(wikiVideo.mediaUrl) && !isDead(wikiVideo.videoUrl) && !isDead(wikiVideo.videoThumbnailUrl)) {
+    return wikiVideo;
+  }
 
   // 4. If space or astrophysics topic, search NASA library for topic-specific video
   if (/(astronomy|astrophysics|cosmic|telescope|supernova|nebula|galaxy|apollo|lunar|mars|jupiter|saturn|asteroid|comet|solar)/i.test(category + ' ' + title)) {
     const nasaVideo = await searchNasaVideo(title);
-    if (nasaVideo) return nasaVideo;
+    if (nasaVideo && !isDead(nasaVideo.mediaUrl) && !isDead(nasaVideo.videoUrl) && !isDead(nasaVideo.videoThumbnailUrl)) {
+      return nasaVideo;
+    }
   }
 
   // 5. Fallback to YouTube Data API v3 (Creative Commons Explainer <= 10 minutes)
   const ytVideo = await searchYouTubeCreativeCommons(title, topicContext);
-  if (ytVideo) return ytVideo;
+  if (ytVideo && !isDead(ytVideo.mediaUrl)) return ytVideo;
 
   // 6. Search Smithsonian Open Access (CC0) for authentic museum artifacts and photography
   const smithsonianMedia = await searchSmithsonianMedia(title);
-  if (smithsonianMedia) return smithsonianMedia;
+  if (smithsonianMedia && !isDead(smithsonianMedia.mediaUrl)) return smithsonianMedia;
 
   // 7. Strict Fallback: No relevant video or Smithsonian artifact found -> Render authentic high-resolution imagery.
   //    The license of a Wikipedia page's lead image is not verified here, so the
   //    attribution says exactly what is known: the image came via Wikipedia.
-  let imageUrl = fallbackImageUrl;
+  let imageUrl = isDead(fallbackImageUrl) ? undefined : fallbackImageUrl;
   let attribution = 'Via Wikipedia';
   let mediaSource = 'Wikipedia';
 
   if (!imageUrl) {
     const commonsImg = await searchWikimediaImage(title);
-    if (commonsImg) {
+    if (commonsImg && !isDead(commonsImg.url)) {
       imageUrl = commonsImg.url;
       attribution = commonsImg.attribution;
       mediaSource = 'Wikimedia Commons Archive';
