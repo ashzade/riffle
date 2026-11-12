@@ -245,6 +245,14 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         />
       )}
 
+      {/*
+        Vertical topic feed (docs/smartscroll-ux-ui-fixes.md #5): rows stack in
+        feed order (intro on top, next topic below), so the platform-native
+        gesture mapping is swipe UP = next topic, swipe DOWN = previous —
+        matching TikTok / Reels / Shorts. The mapping is configured in
+        src/utils/gestureConfig.ts; all instructional copy derives from it.
+        (Keyboard keeps standard list semantics: ↓/j = next, ↑/k = previous.)
+      */}
       <div
         ref={verticalContainerRef}
         className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#FBFBFB]"

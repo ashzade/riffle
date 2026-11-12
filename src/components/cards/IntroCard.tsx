@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, Pointer, RefreshCw, UserRound } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pointer, RefreshCw, UserRound } from 'lucide-react';
+import { NEXT_TOPIC_SWIPE, NEXT_TOPIC_SWIPE_LABEL } from '../../utils/gestureConfig';
 
 interface IntroCardProps {
   /** Jump down to the first topic in the feed */
@@ -41,19 +42,24 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
 
               {/* How-to steps */}
               <ol className="space-y-3 mb-6">
-                {/* 1 — Discover Topics */}
+                {/* 1 — Discover Topics (docs/smartscroll-ux-ui-fixes.md #5: swipe
+                    direction is a single config constant — up = next topic) */}
                 <li className="flex items-start gap-3.5 p-3.5 sm:p-4 rounded-2xl border border-neutral-200 bg-white/70">
                   <span className="relative shrink-0 mt-0.5 inline-flex items-center justify-center" aria-hidden="true">
                     <Pointer className="w-7 h-7 text-amber-500/90" />
-                    <ArrowDown className="w-4 h-4 absolute -top-1.5 -left-1.5 text-amber-600" />
+                    {NEXT_TOPIC_SWIPE === 'up' ? (
+                      <ArrowUp className="w-4 h-4 absolute -top-2 -left-1.5 text-amber-600" />
+                    ) : (
+                      <ArrowDown className="w-4 h-4 absolute -bottom-2 -left-1.5 text-amber-600" />
+                    )}
                   </span>
                   <div className="min-w-0">
                     <h2 className="text-base sm:text-lg font-display font-bold text-neutral-950 mb-1">
                       1. Discover Topics
                     </h2>
                     <p className="text-sm sm:text-[15px] text-neutral-600 leading-relaxed">
-                      Swipe <strong className="text-neutral-900 font-semibold">Down</strong> for a new topic. Find what
-                      hooks you and skip what doesn't.
+                      Swipe <strong className="text-neutral-900 font-semibold">{NEXT_TOPIC_SWIPE_LABEL}</strong> for a
+                      new topic. Find what hooks you and skip what doesn't.
                     </p>
                   </div>
                 </li>
