@@ -22,7 +22,9 @@ export default function App() {
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
-  const [loadingFactTopicIds, setLoadingFactTopicIds] = useState<Set<string>>(new Set());
+  // Topic IDs whose additional-facts fetch returned nothing new: their deck
+  // will not grow, so the UI settles on the real (uncapped) deck size.
+  const [completedFactTopicIds, setCompletedFactTopicIds] = useState<Set<string>>(new Set());
 
   // Topic progress state manager (docs/smartscroll-v2.md §4.2): per-topic
   // deck position persisted in localStorage for seamless resume.
@@ -209,6 +211,11 @@ export default function App() {
   const loadingFactTopicIdsRef = useRef<Set<string>>(new Set());
   const completedFactTopicIdsRef = useRef<Set<string>>(new Set());
 
+  const markFactsCompleted = useCallback((topicId: string) => {
+    completedFactTopicIdsRef.current.add(topicId);
+    setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
+  }, []);
+
   const handleLoadMoreFactsForTopic = useCallback(async (topicId: string) => {
     if (loadingFactTopicIdsRef.current.has(topicId) || completedFactTopicIdsRef.current.has(topicId)) {
       return;
@@ -218,7 +225,6 @@ export default function App() {
     if (!targetTopic) return;
 
     loadingFactTopicIdsRef.current.add(topicId);
-    setLoadingFactTopicIds((prev) => new Set([...prev, topicId]));
 
     try {
       const extraFacts = await fetchAdditionalFacts(targetTopic);
@@ -236,7 +242,7 @@ export default function App() {
               });
 
               if (uniqueExtra.length === 0) {
-                completedFactTopicIdsRef.current.add(topicId);
+                markFactsCompleted(topicId);
                 return t;
               }
 
@@ -249,17 +255,12 @@ export default function App() {
           })
         );
       } else {
-        completedFactTopicIdsRef.current.add(topicId);
+        markFactsCompleted(topicId);
       }
     } finally {
       loadingFactTopicIdsRef.current.delete(topicId);
-      setLoadingFactTopicIds((prev) => {
-        const next = new Set(prev);
-        next.delete(topicId);
-        return next;
-      });
     }
-  }, [topics]);
+  }, [topics, markFactsCompleted]);
 
   // Deck progress reporting (v2 §4.2): persist per-topic slide index.
   // recordFactIndex returns the same reference when unchanged, so repeated
@@ -285,7 +286,7 @@ export default function App() {
           onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
           onActiveTopicChange={setActiveTopic}
           isLoadingMoreTopics={isLoadingMoreTopics}
-          loadingFactTopicIds={loadingFactTopicIds}
+          completedFactTopicIds={completedFactTopicIds}
           onActiveFactIndexChange={handleFactIndexChange}
           initialFactIndexFor={handleFactIndexFor}
         />

@@ -13,6 +13,20 @@ import { modularizeTopicCards } from './sentenceChunk';
 /** Deck cap: hook + facts, before the summary card is appended. */
 export const MAX_FACT_CARDS = 19;
 
+/** Final deck size: capped facts + the summary card. */
+export const DECK_CAP = MAX_FACT_CARDS + 1;
+
+/**
+ * The total a UI surface (counter, dots, progress bar) should display for a
+ * deck of `deckLength` real cards. While the deck is still below the cap and
+ * the topic's facts have not been exhausted, the final (capped) size is shown
+ * so the total never changes while the user is engaged with the topic —
+ * streamed-in facts fill the reserved slots instead of growing the count.
+ */
+export function getDeckDisplayTotal(deckLength: number, factsExhausted: boolean): number {
+  return deckLength >= DECK_CAP || factsExhausted ? deckLength : DECK_CAP;
+}
+
 /**
  * Builds the Key Takeaways / Summary card (v2 §2.1) that closes every deck.
  * Seed topics may lack takeaways; SummaryCard renders a fallback, so the

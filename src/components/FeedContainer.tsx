@@ -3,7 +3,7 @@ import { TopicDirectoryItem, FeedCard } from '../types';
 import { TopicRow } from './TopicRow';
 import { TopicHeader } from './TopicHeader';
 import { IntroCard } from './cards/IntroCard';
-import { buildTopicDeck } from '../utils/topicDeck';
+import { buildTopicDeck, getDeckDisplayTotal } from '../utils/topicDeck';
 
 // Row layout inside the vertical snap container:
 //   children[0]            → IntroCard (onboarding)
@@ -20,7 +20,8 @@ interface FeedContainerProps {
   onLoadMoreFactsForTopic?: (topicId: string) => void;
   onActiveTopicChange: (topic: TopicDirectoryItem) => void;
   isLoadingMoreTopics?: boolean;
-  loadingFactTopicIds?: Set<string>;
+  /** Topic IDs whose facts fetch returned nothing new (deck will not grow) */
+  completedFactTopicIds?: Set<string>;
   /** Reports horizontal deck progress (v2 §4.2 state persistence) */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
   /** Saved slide index for a topic (resume support, v2 §4.2) */
@@ -35,7 +36,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onLoadMoreFactsForTopic,
   onActiveTopicChange,
   isLoadingMoreTopics = false,
-  loadingFactTopicIds,
+  completedFactTopicIds,
   onActiveFactIndexChange,
   initialFactIndexFor,
 }) => {
@@ -214,10 +215,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   }, [scrollToTopic]);
 
   // Keep the persistent header in sync when the active topic changes.
-  // Deck total comes from the shared deck builder (docs/smartscroll-ux-ui-fixes.md #1)
-  // so the header progress bar always matches the footer counter and dots.
+  // Deck total comes from the shared deck builder + display-total rule
+  // (docs/smartscroll-ux-ui-fixes.md #1) so the header progress bar always
+  // matches the footer counter and dots, including reserved slots.
   const activeTopic = topics[activeTopicIndex];
-  const activeFactTotal = activeTopic ? buildTopicDeck(activeTopic).length : 0;
+  const activeFactTotal = activeTopic
+    ? getDeckDisplayTotal(buildTopicDeck(activeTopic).length, completedFactTopicIds?.has(activeTopic.id) ?? false)
+    : 0;
   useEffect(() => {
     setActiveFactIndex(initialFactIndexFor?.(activeTopic?.id ?? '') ?? 0);
     setActiveSourceUrl(activeTopic?.cards[0]?.sourceUrl);
@@ -260,10 +264,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             isActiveTopic={idx === activeTopicIndex}
             onScrollNextTopic={() => scrollToTopic(idx + 1)}
             onLoadMoreFacts={onLoadMoreFactsForTopic}
-            isLoadingMoreFacts={Boolean(loadingFactTopicIds?.has(topic.id))}
             isLoadingNextTopic={isLastTopic && (isLoadingMoreTopics || isWaitingForNextTopic)}
             nextTopic={topics[idx + 1]}
             initialFactIndex={initialFactIndexFor?.(topic.id)}
+            factsExhausted={completedFactTopicIds?.has(topic.id) ?? false}
             onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
               if (topicId === activeTopic?.id) {
                 setActiveFactIndex(index);

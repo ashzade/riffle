@@ -6,7 +6,7 @@ import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
-import { buildTopicDeck } from '../utils/topicDeck';
+import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -14,31 +14,60 @@ interface TopicRowProps {
   isActiveTopic: boolean;
   onScrollNextTopic: () => void;
   onLoadMoreFacts?: (topicId: string) => void;
-  isLoadingMoreFacts?: boolean;
   isLoadingNextTopic?: boolean;
   /** Next topic in the feed — teaser on the summary card (v2 §4.2) */
   nextTopic?: TopicDirectoryItem;
   /** Resume at a saved slide index (v2 §4.2 state persistence) */
   initialFactIndex?: number;
+  /** True once a facts fetch returned nothing new — the deck will not grow further */
+  factsExhausted?: boolean;
   /** Reports horizontal progress for the persistent header + state manager */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
 }
+
+/**
+ * Reserved-slot loading slide (docs/smartscroll-ux-ui-fixes.md #1):
+ * placeholder carousel slide shown while the deck is still below its final
+ * size. Keeps the displayed total (counter, dots, bar) stable at the deck
+ * cap while facts stream in.
+ */
+const PlaceholderSlide: React.FC = () => (
+  <div
+    className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#FBFBFB] select-none text-center relative overflow-hidden"
+    role="status"
+    aria-live="polite"
+  >
+    <div className="relative z-10 flex flex-col items-center max-w-xs">
+      <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
+        <div className="absolute inset-0 rounded-full border-2 border-dashed border-neutral-300 animate-[spin_4s_linear_infinite]" />
+        <div className="w-2.5 h-2.5 rounded-full bg-neutral-900 animate-pulse" />
+      </div>
+      <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-1">
+        Deepening Chronicle
+      </span>
+      <p className="text-sm font-serif text-neutral-800 font-medium">
+        Unfolding deeper archival evidence…
+      </p>
+    </div>
+  </div>
+);
 
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
   isActiveTopic,
   onScrollNextTopic,
   onLoadMoreFacts,
-  isLoadingMoreFacts = false,
   isLoadingNextTopic = false,
   nextTopic,
   initialFactIndex,
+  factsExhausted = false,
   onActiveFactIndexChange,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const cardStartTimestampRef = useRef<number>(Date.now());
   const activeFactIndexRef = useRef(0);
+  const activeCardIdRef = useRef<string | null>(null);
   const hasSwipedRef = useRef(false);
   const didInitialResumeRef = useRef(false);
   // Keep the latest reporting callback in a ref so effect deps never churn on
@@ -50,10 +79,26 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
   // Single source of truth for the deck (docs/smartscroll-ux-ui-fixes.md #1):
-  // hook + facts (capped) + Key Takeaways summary card. The footer counter,
-  // segmented dots, and header progress bar all derive from this list.
-  const cards = useMemo(() => buildTopicDeck(topic), [topic]);
-  const factCardCount = Math.max(0, cards.length - 1);
+  // hook + facts (capped) + Key Takeaways summary card.
+  const realCards = useMemo(() => buildTopicDeck(topic), [topic]);
+
+  // Reserved slots (docs/smartscroll-ux-ui-fixes.md #1): while the deck is
+  // below its final size and the topic's facts are not exhausted, placeholder
+  // slides are reserved so the displayed total equals the final deck size from
+  // card 1. Streamed-in facts fill the slots in place; the total never changes
+  // mid-engagement. The summary card always stays the final slide.
+  const placeholderCount =
+    realCards.length < DECK_CAP && !factsExhausted ? DECK_CAP - realCards.length : 0;
+  const slides = useMemo<Array<FeedCard | null>>(() => {
+    if (placeholderCount === 0) return realCards;
+    const summary = realCards[realCards.length - 1];
+    return [
+      ...realCards.slice(0, -1),
+      ...Array<FeedCard | null>(placeholderCount).fill(null),
+      summary,
+    ];
+  }, [realCards, placeholderCount]);
+  const totalSlides = slides.length;
 
   // Identity of a card's media payload, used to keep fact cards from repeating
   // media already shown by the topic card or an earlier fact card.
@@ -64,6 +109,32 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     activeFactIndexRef.current = activeFactIndex;
   }, [activeFactIndex]);
 
+  // Track which card the user is currently viewing (by id) so a deck rebuild
+  // can re-center on it (see the position-preservation effect below).
+  useEffect(() => {
+    const current = slides[activeFactIndexRef.current];
+    activeCardIdRef.current = current?.id ?? null;
+  }, [slides, activeFactIndex]);
+
+  // Preserve the user's position when the deck is rebuilt (docs/smartscroll-ux-ui-fixes.md #1):
+  // streamed-in facts are appended before the summary, which shifts the summary's
+  // index. If the card the user is viewing moved, re-center on it by id.
+  useEffect(() => {
+    const id = activeCardIdRef.current;
+    if (!id) return;
+    const newIdx = slides.findIndex((s) => s?.id === id);
+    if (newIdx !== -1 && newIdx !== activeFactIndexRef.current) {
+      const container = horizontalContainerRef.current;
+      if (container) {
+        const target = container.children[newIdx] as HTMLElement;
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+        }
+      }
+      setActiveFactIndex(newIdx);
+    }
+  }, [slides]);
+
   // Resume at the saved slide index (v2 §4.2): instant jump, no smooth animation
   useEffect(() => {
     if (didInitialResumeRef.current) return;
@@ -71,7 +142,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     if (!initialFactIndex || initialFactIndex <= 0) return;
     const container = horizontalContainerRef.current;
     if (!container) return;
-    const bounded = Math.max(0, Math.min(initialFactIndex, cards.length - 1));
+    const bounded = Math.max(0, Math.min(initialFactIndex, slides.length - 1));
     if (bounded > 0) {
       container.scrollTo({ left: bounded * container.clientWidth, behavior: 'auto' });
       setActiveFactIndex(bounded);
@@ -81,46 +152,48 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   // Track vertical card impression in the recommendation metrics store
   useEffect(() => {
-    if (isActiveTopic && cards[0]) {
-      sendMetricEvent(cards[0].id, 'impression');
+    if (isActiveTopic && slides[0]) {
+      sendMetricEvent(slides[0].id, 'impression');
     }
-  }, [isActiveTopic, cards]);
+  }, [isActiveTopic, slides]);
 
-  // Report horizontal progress to the persistent header + state manager (v2 §4.2)
+  // Report horizontal progress to the persistent header + state manager (v2 §4.2).
+  // The reported total includes reserved slots so the header bar matches the
+  // footer counter (docs/smartscroll-ux-ui-fixes.md #1).
   useEffect(() => {
-    const current = cards[activeFactIndex];
-    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndex, cards.length, current?.sourceUrl);
-  }, [activeFactIndex, cards, topic.id]);
+    const current = slides[activeFactIndex];
+    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndex, totalSlides, current?.sourceUrl);
+  }, [activeFactIndex, slides, totalSlides, topic.id]);
 
   // Re-report when this row becomes the active topic (header accuracy)
   useEffect(() => {
     if (!isActiveTopic) return;
-    const current = cards[activeFactIndexRef.current];
-    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndexRef.current, cards.length, current?.sourceUrl);
+    const current = slides[activeFactIndexRef.current];
+    onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndexRef.current, totalSlides, current?.sourceUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActiveTopic]);
 
   // Handle Dwell Time when switching horizontal facts
   const recordDwell = useCallback(() => {
     const elapsedSeconds = (Date.now() - cardStartTimestampRef.current) / 1000;
-    const currentCard = cards[activeFactIndexRef.current];
+    const currentCard = slides[activeFactIndexRef.current];
     if (currentCard && elapsedSeconds > 0.5) {
       telemetryQueue.recordDwellTime(currentCard.id, elapsedSeconds);
     }
     cardStartTimestampRef.current = Date.now();
-  }, [cards]);
+  }, [slides]);
 
-  // Smooth horizontal scroll to card
+  // Smooth horizontal scroll to slide
   const scrollToCard = useCallback(
     (index: number) => {
       if (!horizontalContainerRef.current) return;
-      const bounded = Math.max(0, Math.min(index, cards.length - 1));
+      const bounded = Math.max(0, Math.min(index, slides.length - 1));
       const targetElement = horizontalContainerRef.current.children[bounded] as HTMLElement;
       if (targetElement) {
         targetElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
       }
     },
-    [cards.length]
+    [slides.length]
   );
 
   // Track active horizontal card via scroll events
@@ -137,22 +210,22 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         const width = container.clientWidth || window.innerWidth;
         const newIndex = Math.round(scrollLeft / width);
 
-        if (newIndex !== activeFactIndexRef.current && newIndex >= 0 && newIndex < cards.length) {
+        if (newIndex !== activeFactIndexRef.current && newIndex >= 0 && newIndex < slides.length) {
           recordDwell();
           setActiveFactIndex(newIndex);
-          const activeCard = cards[newIndex];
+          const activeCard = slides[newIndex];
           if (activeCard) {
             telemetryQueue.recordImpression(activeCard.id);
           }
 
           // If user swiped into fact cards (index > 0), record swipe event in recommendation engine
-          if (newIndex > 0 && !hasSwipedRef.current && cards[0]) {
+          if (newIndex > 0 && !hasSwipedRef.current && slides[0]) {
             hasSwipedRef.current = true;
-            sendMetricEvent(cards[0].id, 'swipe');
+            sendMetricEvent(slides[0].id, 'swipe');
           }
 
-          // If within 2 cards of the right edge, proactively request more facts
-          if (newIndex >= Math.max(0, cards.length - 2) && onLoadMoreFacts) {
+          // If within 2 slides of the right edge, proactively request more facts
+          if (!factsExhausted && newIndex >= Math.max(0, slides.length - 2) && onLoadMoreFacts) {
             onLoadMoreFacts(topic.id);
           }
         }
@@ -164,25 +237,24 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       container.removeEventListener('scroll', handleScroll);
       clearTimeout(timeoutId);
     };
-  }, [cards, onLoadMoreFacts, recordDwell, topic.id]);
+  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, topic.id]);
 
-  // Proactively fetch additional facts when topic becomes active if it has fewer than 5 facts
+  // Proactively fetch additional facts when the topic becomes active while its
+  // deck is still below the final size (reserved slots are being shown).
   useEffect(() => {
-    if (isActiveTopic && onLoadMoreFacts && factCardCount < 5) {
+    if (isActiveTopic && onLoadMoreFacts && !factsExhausted && realCards.length < DECK_CAP) {
       onLoadMoreFacts(topic.id);
     }
-  }, [isActiveTopic, onLoadMoreFacts, topic.id, factCardCount]);
-
-  const activeCard = cards[activeFactIndex] ?? cards[0];
+  }, [isActiveTopic, onLoadMoreFacts, factsExhausted, topic.id, realCards.length]);
 
   const handleFooterNextFact = () => {
-    if (!hasSwipedRef.current && cards[0]) {
+    if (!hasSwipedRef.current && slides[0]) {
       hasSwipedRef.current = true;
-      sendMetricEvent(cards[0].id, 'swipe');
+      sendMetricEvent(slides[0].id, 'swipe');
     }
     const nextIdx = activeFactIndex + 1;
     scrollToCard(nextIdx);
-    if (nextIdx >= cards.length - 2 && onLoadMoreFacts) {
+    if (!factsExhausted && nextIdx >= totalSlides - 2 && onLoadMoreFacts) {
       onLoadMoreFacts(topic.id);
     }
   };
@@ -195,11 +267,16 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         className="flex-1 min-h-0 w-full flex overflow-x-scroll snap-x snap-mandatory scroll-smooth no-scrollbar select-none"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
-        {cards.map((card, idx) => {
+        {slides.map((card, idx) => {
+          // Reserved slot: facts for this position are still streaming in
+          if (!card) {
+            return <PlaceholderSlide key={`placeholder-${idx}`} />;
+          }
+
           const isNarrativeHook = idx === 0 && card.cardType === 'narrative';
           const isSummary = card.cardType === 'summary';
 
-          const prevCard = idx > 0 ? cards[idx - 1] : null;
+          const prevCard = idx > 0 ? slides[idx - 1] : null;
           const prevMediaKey = prevCard ? getMediaKey(prevCard) : null;
           const suppressMedia =
             Boolean(prevMediaKey) &&
@@ -215,7 +292,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                 <NarrativeHookCard
                   card={card}
                   topic={topic}
-                  isActive={isActiveTopic && activeFactIndex === 0}
+                  isActive={isActiveTopic && activeFactIndex === idx}
                 />
               ) : isSummary ? (
                 <SummaryCard
@@ -236,37 +313,15 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             </div>
           );
         })}
-
-        {/* Loading slide displayed when extra facts are being fetched for this topic */}
-        {isLoadingMoreFacts && (
-          <div
-            className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#FBFBFB] select-none text-center relative overflow-hidden"
-            role="status"
-            aria-live="polite"
-          >
-            <div className="relative z-10 flex flex-col items-center max-w-xs">
-              <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-2 border-dashed border-neutral-300 animate-[spin_4s_linear_infinite]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-neutral-900 animate-pulse" />
-              </div>
-              <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-1">
-                Deepening Chronicle
-              </span>
-              <p className="text-sm font-serif text-neutral-800 font-medium">
-                Unfolding deeper archival evidence…
-              </p>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Option 2) */}
       <div className="shrink-0 w-full z-30">
         <TopicCardFooter
           currentIndex={activeFactIndex}
-          totalCards={cards.length}
+          totalCards={totalSlides}
           onPrevFact={() => scrollToCard(activeFactIndex - 1)}
-          onNextFact={activeFactIndex < cards.length - 1 ? handleFooterNextFact : undefined}
+          onNextFact={activeFactIndex < totalSlides - 1 ? handleFooterNextFact : undefined}
           onScrollNextTopic={onScrollNextTopic}
           onSelectCardIndex={(idx) => scrollToCard(idx)}
           isLoadingNextTopic={isLoadingNextTopic}
