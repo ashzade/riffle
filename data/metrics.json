@@ -1080,7 +1080,7 @@
     "createdAt": "2026-11-06T02:47:29.860Z"
   },
   "tung_01": {
-    "impressions": 15,
+    "impressions": 16,
     "swipes": 0,
     "createdAt": "2026-11-06T02:50:55.124Z"
   },
@@ -3230,12 +3230,12 @@
     "createdAt": "2026-11-11T14:19:37.847Z"
   },
   "tung_fact_01": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T13:56:04.946Z"
   },
   "tung_fact_02": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:56:04.946Z"
   },
@@ -3453,5 +3453,90 @@
     "impressions": 1,
     "swipes": 0,
     "createdAt": "2026-11-12T15:46:29.705Z"
+  },
+  "tung_fact_03": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:21.727Z"
+  },
+  "tung_fact_04": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:21.727Z"
+  },
+  "tung_fact_05": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "tung_fact_06": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_7": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_8": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_8_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_9": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_9_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:36.731Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_9_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_9_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_10": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_10_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_10_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_11": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska_fact_more_1794500109075_11_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
+  },
+  "topic_tunguska::summary": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T16:15:51.728Z"
   }
 }
