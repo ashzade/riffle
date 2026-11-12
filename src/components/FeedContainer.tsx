@@ -3,6 +3,7 @@ import { TopicDirectoryItem, FeedCard } from '../types';
 import { TopicRow } from './TopicRow';
 import { TopicHeader } from './TopicHeader';
 import { IntroCard } from './cards/IntroCard';
+import { buildTopicDeck } from '../utils/topicDeck';
 
 // Row layout inside the vertical snap container:
 //   children[0]            → IntroCard (onboarding)
@@ -46,7 +47,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const [isWaitingForNextTopic, setIsWaitingForNextTopic] = useState(false);
   // Persistent header state (v2 §4.1): active deck position + source URL
   const [activeFactIndex, setActiveFactIndex] = useState(0);
-  const [activeFactTotal, setActiveFactTotal] = useState(0);
   const [activeSourceUrl, setActiveSourceUrl] = useState<string | undefined>(undefined);
 
   const onActiveTopicChangeRef = useRef(onActiveTopicChange);
@@ -213,12 +213,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [scrollToTopic]);
 
-  // Keep the persistent header in sync when the active topic changes
+  // Keep the persistent header in sync when the active topic changes.
+  // Deck total comes from the shared deck builder (docs/smartscroll-ux-ui-fixes.md #1)
+  // so the header progress bar always matches the footer counter and dots.
   const activeTopic = topics[activeTopicIndex];
+  const activeFactTotal = activeTopic ? buildTopicDeck(activeTopic).length : 0;
   useEffect(() => {
     setActiveFactIndex(initialFactIndexFor?.(activeTopic?.id ?? '') ?? 0);
-    // Fallback until the active TopicRow reports its modularized deck length
-    setActiveFactTotal(0);
     setActiveSourceUrl(activeTopic?.cards[0]?.sourceUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTopicIndex]);
@@ -235,7 +236,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         <TopicHeader
           topic={activeTopic}
           factIndex={activeFactIndex}
-          factTotal={activeFactTotal || activeTopic.cards.length}
+          factTotal={activeFactTotal}
           onWikiClick={handleHeaderWiki}
         />
       )}
@@ -266,7 +267,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
               if (topicId === activeTopic?.id) {
                 setActiveFactIndex(index);
-                setActiveFactTotal(total);
                 if (sourceUrl) setActiveSourceUrl(sourceUrl);
               }
               onActiveFactIndexChange?.(topicId, index, total, sourceUrl);

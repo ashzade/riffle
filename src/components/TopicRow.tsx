@@ -6,7 +6,7 @@ import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
-import { modularizeTopicCards } from '../utils/sentenceChunk';
+import { buildTopicDeck } from '../utils/topicDeck';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -49,60 +49,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   }, [onActiveFactIndexChange]);
 
   // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
-  // Deck is capped at 20 cards (hook + facts + summary) — overflow facts are
-  // dropped from the tail so the deck stays scannable.
-  const factCards = useMemo(() => modularizeTopicCards(topic.cards).slice(0, 19), [topic.cards]);
-
-  // Key Takeaway / Summary Card (v2 §2.1): injected as the final card (N+1)
-  // of every topic deck. Seed topics may lack takeaways; SummaryCard renders
-  // a fallback in that case, so the recap is never omitted.
-  const summaryCard = useMemo<FeedCard | null>(() => {
-    const base = factCards[factCards.length - 1];
-    return {
-      ...(base ?? {
-        id: `${topic.id}::summary`,
-        topicId: topic.id,
-        topicSlug: topic.slug,
-        topicDisplayName: topic.displayName,
-        cardType: 'statement' as const,
-        title: topic.displayName,
-        focusTag: 'KEY TAKEAWAYS',
-        extractText: '',
-        sourceUrl: '',
-        citationsCount: 0,
-        historicalRevisions: 0,
-        globalDailyReaders: 0,
-        wikipediaClicks: 0,
-        citationClicks: 0,
-        dwellTimeSeconds: 0,
-        attentionVelocity: 0,
-        articleWordCount: 0,
-        internalLinksDegree: 0,
-      }),
-      id: `${topic.id}::summary`,
-      cardType: 'summary' as const,
-      title: `${topic.displayName} — Key Takeaways`,
-      focusTag: 'KEY TAKEAWAYS',
-      extractText: '',
-      boldEmphasisPhrase: undefined,
-      // The summary card renders its own category gradient — strip media
-      mediaUrl: undefined,
-      mediaType: 'text_dominant' as const,
-      mediaTier: undefined,
-      mediaSource: undefined,
-      videoUrl: undefined,
-      videoThumbnailUrl: undefined,
-      youtubeVideoId: undefined,
-      mediaAttribution: undefined,
-      mediaCaption: undefined,
-    };
-  }, [topic, factCards]);
-
-  // Full deck: hook + facts + summary (N+1)
-  const cards = useMemo(
-    () => (summaryCard ? [...factCards, summaryCard] : factCards),
-    [factCards, summaryCard]
-  );
+  // Single source of truth for the deck (docs/smartscroll-ux-ui-fixes.md #1):
+  // hook + facts (capped) + Key Takeaways summary card. The footer counter,
+  // segmented dots, and header progress bar all derive from this list.
+  const cards = useMemo(() => buildTopicDeck(topic), [topic]);
+  const factCardCount = Math.max(0, cards.length - 1);
 
   // Identity of a card's media payload, used to keep fact cards from repeating
   // media already shown by the topic card or an earlier fact card.
@@ -217,10 +168,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   // Proactively fetch additional facts when topic becomes active if it has fewer than 5 facts
   useEffect(() => {
-    if (isActiveTopic && onLoadMoreFacts && factCards.length < 5) {
+    if (isActiveTopic && onLoadMoreFacts && factCardCount < 5) {
       onLoadMoreFacts(topic.id);
     }
-  }, [isActiveTopic, onLoadMoreFacts, topic.id, factCards.length]);
+  }, [isActiveTopic, onLoadMoreFacts, topic.id, factCardCount]);
 
   const activeCard = cards[activeFactIndex] ?? cards[0];
 
