@@ -17,7 +17,7 @@ This document covers product and system-level improvements, as opposed to screen
 The feed adapts to deep dives, but users cannot see or steer it. That undermines the third pillar of the pitch.
 
 **1.1 Lightweight feedback controls**
-- Add per-topic actions: **Save**, **More like this**, **Less like this**.
+- Add per-topic actions: **More like this**, **Less like this**.
 - Place them on the end-of-topic screen, and make them reachable from a card overflow menu.
 - Store them as explicit signals, distinct from implicit signals (dwell time, Go Deeper, completion).
 
@@ -47,59 +47,26 @@ The pitch says deep dives "promote the best stories". Define the quality signal 
 - Add a cold-start strategy for new topics: a guaranteed small exposure budget, so new content can be evaluated without being buried.
 - Add basic anti-gaming protections (rate limits, dedupe by user and session).
 - Log ranking inputs and outcomes so results can be audited.
-- **Decision needed:** whether promotion is global, cohort-based, or personal-only. Default: blend personal signals with a global quality prior.
+- Blend personal signals with a global quality prior.
 
 ---
 
-## 3. Protect the "No AI Summarization" promise
-This promise is the product's differentiator, so it needs enforcement beyond a line of marketing copy.
-
-- **Provenance on every text card:** store and display the source (document, page, author, URL). Every fact card should link to where it came from.
-- Prefer **short quotes and tightly sourced paraphrases** with a citation over unsourced restatement. Add a content field for the exact source passage, and a visible "See source" action.
-- **Editorial checks in the content pipeline:**
-  - Flag absolute or unhedged claims ("definitively proved", "completely disappeared", "first ever", "only") for human review.
-  - Flag cards with no source link.
-  - Check for truncated sentences and mismatched counts before publishing.
-- Add a review status per card (draft, verified, flagged) and only serve verified content by default.
-- If any generative tooling is used internally in content production, the product copy must be accurate about it. **Decision needed:** align the marketing claim with actual practice.
-
----
-
-## 4. Media licensing and attribution system
-- Store structured license data per asset: creator, license type and version, source URL, and the date it was verified.
-- Validate on ingest. Reject assets with missing or incompatible licenses (for example, treat NC or ND variants according to your intended use and make that policy explicit).
-- Generate the attribution string from the structured data so the UI cannot drift from it.
-- Add a periodic link-check job that detects dead source URLs and flags those assets.
-- Provide a "Report an issue" action on media for licensing or accuracy problems.
-
----
-
-## 5. Topic structure and content design
+## 3. Topic structure and content design
 - Standardize the topic format: a hook card, a small number of fact cards, optional media cards, then takeaways. Make card counts consistent within a topic and ensure the **declared total always matches** the actual card list.
-- Set content guidelines for bite-size: one idea per card, an upper word limit for body text (for example ~45 words), and a clip-length cap for videos with a "watch full" link.
-- **Go Deeper** should have a defined structure: 3 to 6 deeper cards per topic, each sourced, with a clear way back to the main track. Track deep dive depth as a ranking signal.
+- Set content guidelines for bite-size: one idea per card, an upper word limit for body text (for example ~45 words)
+- **Go Deeper** should have a defined structure: 3 to 10 deeper cards per topic, each sourced, with a clear way back to the main track. Track deep dive depth as a ranking signal.
 - Give each topic a small set of related topics so "Up Next" and Go Deeper recommendations can draw on a graph of related topics, not only popularity.
 
 ---
 
-## 6. Sessions, pacing, and "guilt-free" design
-The positioning invites features that make scrolling feel intentional.
-
-- Add an optional **session summary** when the user leaves: topics explored, deep dives, and what they saved.
-- Add a gentle **natural stopping point** (for example after ~10 topics: "You've explored 10 topics. Keep going or save for later?"). Never use manipulative retention patterns.
-- Add a **Saved / Library** area for returning to topics, with a simple way to share a topic as a link.
-- Optionally add a "daily odd topic" for habit formation without streak pressure. **Decision needed.**
-
----
-
-## 7. Sharing and growth
+## 4. Sharing and growth
 - Make each topic and each card shareable by URL, with proper link previews (title, hook sentence, image).
-- Sharing a card should deep-link into the topic at that card for people who have no account.
+- Sharing a card should deep-link into the topic at that card.
 - Keep share previews free of tracking parameters that identify the sharer unless the user opts in.
 
 ---
 
-## 8. Analytics and measurement
+## 5. Analytics and measurement
 Track these events, and keep personally identifying data minimal:
 
 - topic_view, card_view, card_dwell, topic_complete, go_deeper_open, go_deeper_complete
@@ -114,13 +81,6 @@ Dashboards and metrics to define:
 
 ---
 
-## 9. Privacy and transparency
-- Explain in plain language what the feed learns from and how to reset it.
-- Support anonymous use, with an optional account for syncing saves and preferences.
-- Avoid collecting more than the ranking and analytics above need.
-
----
-
 ## Suggested sequencing
 1. **Foundation:** content data model (provenance, license, review status, consistent card counts) and event tracking.
 2. **Trust:** editorial checks, attribution generation, and link-checking.
@@ -128,9 +88,3 @@ Dashboards and metrics to define:
 4. **Ranking:** quality score, cold-start budget, and exploration slots.
 5. **Retention features:** Saved/Library, session summary, natural stopping points.
 6. **Growth:** sharing with link previews.
-
-## Definition of done
-- Each section has a short written implementation plan or design note, with open decisions listed explicitly.
-- New data fields have migrations and backward-compatible defaults for existing content.
-- Ranking changes are behind a feature flag, with logging to compare against the current behavior.
-- The PR description lists what was implemented, what was deferred, and every **Decision needed** item with the default chosen.
