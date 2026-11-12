@@ -58,6 +58,13 @@ export interface SmartScrollCard {
   // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
   takeaways?: string[]; // 3 extracted key takeaways (deterministic, no LLM)
   estimatedReadSeconds?: number;
+  // Standardized topic structure (docs/smartscroll-improvements.md §3):
+  // declared total slides (hook + facts + takeaways), computed from the actual
+  // fact list at harvest so the declared total always matches the real deck.
+  declaredCardCount?: number;
+  // Related-topics graph (docs/smartscroll-improvements.md §3): titles of
+  // related Wikipedia pages for Up Next / Go Deeper recommendations.
+  relatedTopics?: string[];
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;

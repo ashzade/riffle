@@ -1,5 +1,6 @@
 import { TopicDirectoryItem } from '../types';
 import { buildTakeaways, estimateReadSeconds } from '../utils/takeaways';
+import { buildTopicDeck } from '../utils/topicDeck';
 
 const SEED_TOPICS_RAW: TopicDirectoryItem[] = [
   {
@@ -1817,5 +1818,9 @@ export const SEED_TOPICS: TopicDirectoryItem[] = SEED_TOPICS_RAW.map((topic) => 
     ...topic,
     takeaways: buildTakeaways(hookCard?.extractText ?? '', factTexts),
     estimatedReadSeconds: estimateReadSeconds(hookCard?.extractText ?? '', factTexts),
+    // Declared total integrity (docs/smartscroll-improvements.md §3): seeds are
+    // static hand-curated data, so the declared total is the built deck length
+    // — the displayed total always matches the real card list.
+    declaredCardCount: buildTopicDeck(topic).length,
   };
 });

@@ -10,11 +10,50 @@ import { modularizeTopicCards } from './sentenceChunk';
  * they can never disagree.
  */
 
-/** Deck cap: hook + facts, before the summary card is appended. */
-export const MAX_FACT_CARDS = 19;
+/**
+ * Maximum fact cards per topic (docs/smartscroll-improvements.md §3): the
+ * standardized structure is 1 hook + 5–10 facts + 1 takeaways card, so the
+ * deck never exceeds hook + 10 facts. (Previously 19 to absorb streamed
+ * growth; the harvest now standardizes the fact list, so the deck is static.)
+ */
+export const MAX_FACT_CARDS = 11;
 
 /** Final deck size: capped facts + the summary card. */
 export const DECK_CAP = MAX_FACT_CARDS + 1;
+
+/**
+ * Declared final deck size for a topic (docs/smartscroll-improvements.md §3):
+ * the harvest's `declaredCardCount` when present, otherwise the built deck
+ * length (legacy/live topics without a declared total).
+ */
+export function getDeclaredDeckTotal(topic: TopicDirectoryItem): number {
+  return topic.declaredCardCount ?? buildTopicDeck(topic).length;
+}
+
+/**
+ * Dev-time guardrail (docs/smartscroll-improvements.md §3): warns when the
+ * built deck disagrees with the declared total — the displayed total must
+ * always match the real card list.
+ */
+export function assertDeckIntegrity(topic: TopicDirectoryItem): void {
+  const declared = topic.declaredCardCount;
+  if (!declared) return;
+  const actual = buildTopicDeck(topic).length;
+  if (actual !== declared) {
+    console.warn(`[topicDeck] Deck integrity: "${topic.displayName}" declared ${declared} cards but built ${actual}`);
+  }
+}
+
+/**
+ * True when the deck has reached its declared size (or the cap) — no further
+ * fact streaming is expected, so the deck total is final and the reserved
+ * placeholder slots never render.
+ */
+export function isDeckComplete(topic: TopicDirectoryItem): boolean {
+  const deck = buildTopicDeck(topic).length;
+  const target = topic.declaredCardCount ? Math.min(topic.declaredCardCount, DECK_CAP) : DECK_CAP;
+  return deck >= target;
+}
 
 /**
  * The total a UI surface (counter, dots, progress bar) should display for a

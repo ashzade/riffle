@@ -151,6 +151,55 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
   return [ensureTerminalPunctuation(clean)];
 }
 
+/** Counts whitespace-separated words. */
+export function countWords(text: string): number {
+  return (text || '').split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Bite-size word cap (docs/smartscroll-improvements.md §3): one idea per card,
+ * ~45 words max body text. Splits an over-cap card at sentence boundaries;
+ * a single sentence over the cap falls back to word-boundary grouping (never
+ * mid-word). The 160–220 char target above already keeps most cards under the
+ * cap — this is the backstop for punctuation-poor runs.
+ */
+export function boundByWordCap(text: string, maxWords = 45): string[] {
+  if (countWords(text) <= maxWords) return [text];
+
+  const pieces: string[] = [];
+  let buffer = '';
+  for (const sentence of splitSentences(text)) {
+    if (buffer && countWords(`${buffer} ${sentence}`) > maxWords) {
+      pieces.push(buffer);
+      buffer = '';
+    }
+    buffer = buffer ? `${buffer} ${sentence}` : sentence;
+    // A single sentence far over the cap is flushed whole rather than held
+    // until the buffer becomes a page of text.
+    if (countWords(buffer) > maxWords * 2) {
+      pieces.push(buffer);
+      buffer = '';
+    }
+  }
+  if (buffer) pieces.push(buffer);
+
+  const bounded: string[] = [];
+  for (const piece of pieces) {
+    if (countWords(piece) <= maxWords) {
+      bounded.push(ensureTerminalPunctuation(piece));
+      continue;
+    }
+    // Last resort: group at word boundaries (mid-clause breaks are preferable
+    // to an unbounded card; each group is capitalized + terminated).
+    const words = piece.split(/\s+/).filter(Boolean);
+    for (let i = 0; i < words.length; i += maxWords) {
+      const group = words.slice(i, i + maxWords).join(' ');
+      bounded.push(ensureTerminalPunctuation(capitalizeFirst(group)));
+    }
+  }
+  return bounded;
+}
+
 /**
  * Dev-time guardrail (docs/smartscroll-v2.md §1.1): warns when a card exceeds
  * the 220-character maximum. Purely diagnostic — never mutates content.
@@ -158,6 +207,9 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
 export function assertCardBounds(text: string, maxChars = 220): void {
   if (text.length > maxChars) {
     console.warn(`[sentenceChunk] Card exceeds ${maxChars}-char bound (${text.length} chars):`, text.slice(0, 80) + '…');
+  }
+  if (countWords(text) > 45) {
+    console.warn(`[sentenceChunk] Card exceeds ~45-word bound (${countWords(text)} words):`, text.slice(0, 80) + '…');
   }
 }
 
@@ -246,17 +298,18 @@ export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetM
 
   // Hard cap: punctuation-free runs can survive the passes above arbitrarily
   // long (a single "sentence" with no . ! ? and no safe comma/semicolon).
-  // Split any card still beyond 2x the bound so card height stays bounded.
+  // Split any card still beyond 2x the char bound so card height stays
+  // bounded, then enforce the ~45-word bite-size cap (docs/smartscroll-improvements.md §3).
   const hardMax = targetMax * 2;
   const bounded: string[] = [];
   for (const card of cards) {
     if (card.length <= hardMax) {
-      bounded.push(card);
+      bounded.push(...boundByWordCap(card));
       continue;
     }
     // -1 so parts stay within hardMax even after ensureTerminalPunctuation appends a period
     hardSplit(card, hardMax - 1).forEach((part) => {
-      if (part) bounded.push(ensureTerminalPunctuation(capitalizeFirst(part)));
+      if (part) bounded.push(...boundByWordCap(ensureTerminalPunctuation(capitalizeFirst(part))));
     });
   }
 

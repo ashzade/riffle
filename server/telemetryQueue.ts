@@ -7,7 +7,15 @@ export interface RawTelemetryEvent {
   deviceId: string;
   cardId?: string;
   topicId?: string;
-  eventType: 'IMPRESSION' | 'SWIPE' | 'DWELL' | 'DEEP_DIVE_EXPAND' | 'CITATION_CLICK' | 'TOPIC_SAVE';
+  eventType:
+    | 'IMPRESSION'
+    | 'SWIPE'
+    | 'DWELL'
+    | 'DEEP_DIVE_EXPAND'
+    | 'CITATION_CLICK'
+    | 'TOPIC_SAVE'
+    | 'GO_DEEPER_OPEN'
+    | 'GO_DEEPER_COMPLETE';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;

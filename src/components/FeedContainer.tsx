@@ -26,6 +26,11 @@ interface FeedContainerProps {
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
   /** Saved slide index for a topic (resume support, v2 §4.2) */
   initialFactIndexFor?: (topicId: string) => number;
+  /**
+   * Related-topics graph (docs/smartscroll-improvements.md §3): resolves a
+   * related title (from the summary card's related chips) into a live topic.
+   */
+  onRelatedTopicClick?: (title: string) => void;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -39,6 +44,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   completedFactTopicIds,
   onActiveFactIndexChange,
   initialFactIndexFor,
+  onRelatedTopicClick,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(INTRO_ROW_INDEX);
@@ -285,6 +291,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             nextTopic={topics[idx + 1]}
             initialFactIndex={initialFactIndexFor?.(topic.id)}
             factsExhausted={completedFactTopicIds?.has(topic.id) ?? false}
+            onRelatedTopicClick={onRelatedTopicClick}
             onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
               if (topicId === activeTopic?.id) {
                 setActiveFactIndex(index);

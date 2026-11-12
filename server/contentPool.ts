@@ -19,6 +19,9 @@ export {
   hasOverviewOverlap,
   resolveLeadingPronouns,
   normalizeTopicKey,
+  standardizeFacts,
+  MIN_FACTS,
+  MAX_FACTS,
 } from './textUtils.js';
 import {
   sanitizeText,
@@ -27,6 +30,9 @@ import {
   hasOverviewOverlap,
   resolveLeadingPronouns,
   normalizeTopicKey,
+  standardizeFacts,
+  MAX_FACTS,
+  MIN_FACTS,
 } from './textUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -402,7 +408,8 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
         addedAt: '2026-01-01T00:00:00.000Z',
       };
 
-      return card;
+      // Standardized 5–10 fact structure + declared total (docs/smartscroll-improvements.md §3)
+      return standardizeFacts(card);
     })
   );
 }
@@ -410,6 +417,57 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
 /**
  * Parses article sections and extracts the best matching hook section
  */
+/**
+ * Related-topics graph (docs/smartscroll-improvements.md §3): the most
+ * frequently linked articles in the page body.
+ *
+ * The parse `prop=links` endpoint is dominated by reference redlinks (source
+ * names that have no article), so instead we fetch the page wikitext, strip
+ * `<ref>` and `{{template}}` blocks, and count the remaining `[[...]]` body
+ * links. The top-N by frequency are the genuinely related articles.
+ *
+ * Returns [] on any failure — related topics are a nice-to-have and must
+ * never fail the harvest.
+ */
+async function fetchRelatedTopics(pageTitle: string, canonicalTitle: string): Promise<string[]> {
+  try {
+    const url = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=wikitext&format=json&origin=*`;
+    const res = await fetch(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    if (!res.ok) return [];
+    const data = await res.json();
+    let wikitext: string = data?.parse?.wikitext?.['*'] || '';
+    if (!wikitext) return [];
+
+    // Strip reference markup and template/navbox expansions — their links are
+    // sources & boilerplate, not related content.
+    wikitext = wikitext.replace(/<ref\b[^>]*\/>/g, '').replace(/<ref\b[\s\S]*?<\/ref>/g, '').replace(/\{\{[\s\S]*?\}\}/g, '');
+
+    const canonical = canonicalTitle.toLowerCase();
+    const counts = new Map<string, { title: string; count: number }>();
+    const linkRe = /\[\[([^\]|#]+)(?:\|[^\]]+)?\]\]/g;
+    let m: RegExpExecArray | null;
+    while ((m = linkRe.exec(wikitext)) !== null) {
+      const title = m[1].trim();
+      // Skip namespace-prefixed links (File:, Category:, Template:, …) and
+      // self-links. Only a specific prefix list, so legitimate "Title:
+      // Subtitle" articles are kept.
+      if (!title || title.toLowerCase() === canonical) continue;
+      if (/^(file|image|category|template|help|wikipedia|portal|wikiuser|wikinews|wiktionary|wikisource|wikibooks|wikidata|wikivoyage|media|user|property|schema|draft):/i.test(title)) continue;
+      const key = title.toLowerCase();
+      const entry = counts.get(key);
+      if (entry) entry.count += 1;
+      else counts.set(key, { title, count: 1 });
+    }
+
+    return [...counts.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8)
+      .map((e) => e.title);
+  } catch {
+    return [];
+  }
+}
+
 export async function fetchWikipediaCard(
   pageTitle: string,
   narrativeGroup: NarrativeGroup,
@@ -581,10 +639,11 @@ export async function fetchWikipediaCard(
       }
     }
 
-    // Stage 3: If still under 5 facts, supplement remaining sentences from summary
-    if (facts.length < 5 && summarySentences.length > 0) {
+    // Stage 3: If still under the 5-fact standard (docs/smartscroll-improvements.md §3),
+    // supplement remaining sentences from summary
+    if (facts.length < MIN_FACTS && summarySentences.length > 0) {
       for (let sIdx = 0; sIdx < summarySentences.length; sIdx++) {
-        if (facts.length >= 6) break;
+        if (facts.length >= MIN_FACTS) break;
         addFactCandidate(summarySentences[sIdx], 'HISTORICAL RECORD', 200 + sIdx);
       }
     }
@@ -597,6 +656,12 @@ export async function fetchWikipediaCard(
     // Background -> Key Event -> Outcome arc ordering before media binding.
     const orderedFacts = orderFactsChronologically(facts);
     const factsWithMedia = assignFactMedia(orderedFacts, gallery);
+
+    // Related-topics graph (docs/smartscroll-improvements.md §3): the most
+    // frequently linked articles in the page body, for Up Next / Go Deeper
+    // recommendations. Fetched in parallel with the card build so it never
+    // adds to the critical path, and never fails the harvest.
+    const relatedTopicsPromise = fetchRelatedTopics(pageTitle, summaryData.title || pageTitle);
 
     const cardId = generateCardId(pageTitle, chosenSectionIndex);
 
@@ -611,7 +676,7 @@ export async function fetchWikipediaCard(
       rawSummaryText
     );
 
-    return {
+    const card: SmartScrollCard = {
       id: cardId,
       title: summaryData.title || pageTitle,
       sourceUrl,
@@ -641,6 +706,17 @@ export async function fetchWikipediaCard(
       citationsCount: Math.floor(Math.random() * 45) + 15,
       globalDailyReaders: Math.floor(Math.random() * 60000) + 10000,
       addedAt: new Date().toISOString(),
+      relatedTopics: await relatedTopicsPromise,
+    };
+
+    // Standardized 5–10 fact structure + declared total (docs/smartscroll-improvements.md §3).
+    // Takeaways / read time are recomputed from the standardized facts so the
+    // summary card always reflects the facts the user actually sees.
+    const standardized = standardizeFacts(card);
+    return {
+      ...standardized,
+      takeaways: buildTakeaways(hookSnippet, standardized.facts),
+      estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
     };
   } catch (err) {
     return null;
@@ -678,8 +754,40 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
   const seenFactFingerprints = new Set<string>();
   const seenFactMedia = new Set<string>();
 
+  const cleanedFacts = (c.facts || [])
+    .map((f) => {
+      // Per-fact media passes through, but no two facts may ship the same URL
+      // (that would re-create the duplicate-media defect); a duplicated fact
+      // degrades to a text-dominant pacing card.
+      const mediaUrl = f.mediaUrl && !seenFactMedia.has(f.mediaUrl) ? f.mediaUrl : undefined;
+      if (mediaUrl) seenFactMedia.add(mediaUrl);
+      return {
+        ...f,
+        title: sanitizeText(f.title),
+        text: sanitizeText(f.text),
+        mediaUrl,
+        mediaType: mediaUrl ? (f.mediaType ?? 'image') : f.mediaType === 'video' ? 'video' : 'text_dominant',
+      };
+    })
+    .filter((f) => f.text.length > 30 && !/cite error|is a stub|missing information|^\^|doi:\s*10\./i.test(f.text))
+    .filter((f) => {
+      if (hasOverviewOverlap(f.text, hookText)) return false;
+
+      const fingerprint = normalizeContentFingerprint(f.text).slice(0, 80);
+      if (!fingerprint || seenFactFingerprints.has(fingerprint)) return false;
+
+      seenFactFingerprints.add(fingerprint);
+      return true;
+    });
+
+  // Standardized 5–10 fact structure + declared total
+  // (docs/smartscroll-improvements.md §3): splits over-long facts with the same
+  // chunker the client uses, re-dedupes, trims to MAX_FACTS, and computes
+  // declaredCardCount from the actual list.
+  const standardized = standardizeFacts({ ...c, facts: cleanedFacts });
+
   return {
-    ...c,
+    ...standardized,
     mediaType,
     mediaTier,
     mediaSource,
@@ -689,31 +797,6 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
       title: hookTitle,
       rawText: hookText,
     },
-    facts: (c.facts || [])
-      .map((f) => {
-        // Per-fact media passes through, but no two facts may ship the same URL
-        // (that would re-create the duplicate-media defect); a duplicated fact
-        // degrades to a text-dominant pacing card.
-        const mediaUrl = f.mediaUrl && !seenFactMedia.has(f.mediaUrl) ? f.mediaUrl : undefined;
-        if (mediaUrl) seenFactMedia.add(mediaUrl);
-        return {
-          ...f,
-          title: sanitizeText(f.title),
-          text: sanitizeText(f.text),
-          mediaUrl,
-          mediaType: mediaUrl ? (f.mediaType ?? 'image') : f.mediaType === 'video' ? 'video' : 'text_dominant',
-        };
-      })
-      .filter((f) => f.text.length > 30 && !/cite error|is a stub|missing information|^\^|doi:\s*10\./i.test(f.text))
-      .filter((f) => {
-        if (hasOverviewOverlap(f.text, hookText)) return false;
-
-        const fingerprint = normalizeContentFingerprint(f.text).slice(0, 80);
-        if (!fingerprint || seenFactFingerprints.has(fingerprint)) return false;
-
-        seenFactFingerprints.add(fingerprint);
-        return true;
-      }),
   };
 }
 
@@ -809,6 +892,7 @@ export async function syncCardsToDatabase(cardsToSync: SmartScrollCard[]): Promi
         mediaUrl: card.imageUrl || card.videoUrl || null,
         mediaType: card.mediaType || 'image',
         mediaSource: card.mediaSource || null,
+        relatedTopicIds: card.relatedTopics?.length ? card.relatedTopics : null,
         metadata: card.metadata,
       };
 

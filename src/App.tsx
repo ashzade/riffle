@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
+import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';
 import {
   getOrCreateUserSession,
@@ -14,6 +14,7 @@ import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
 import { loadProgress, recordFactIndex, resumeIndexFor, ProgressMap } from './services/topicProgress';
 import { normalizeTopicKey } from './utils/textCleaner';
+import { isDeckComplete } from './utils/topicDeck';
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
@@ -24,7 +25,12 @@ export default function App() {
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
   // Topic IDs whose additional-facts fetch returned nothing new: their deck
   // will not grow, so the UI settles on the real (uncapped) deck size.
-  const [completedFactTopicIds, setCompletedFactTopicIds] = useState<Set<string>>(new Set());
+  // Seed decks are static (declaredCardCount derived from the built deck,
+  // docs/smartscroll-improvements.md §3) — start them as fact-complete so the
+  // reserved placeholder slots never render for them.
+  const [completedFactTopicIds, setCompletedFactTopicIds] = useState<Set<string>>(
+    () => new Set(SEED_TOPICS.map((t) => t.id))
+  );
 
   // Topic progress state manager (docs/smartscroll-v2.md §4.2): per-topic
   // deck position persisted in localStorage for seamless resume.
@@ -60,6 +66,13 @@ export default function App() {
         t.cards.forEach((c) => {
           if (c.id) seenCardIdsRef.current.add(c.id);
         });
+      }
+      // Standardized decks (docs/smartscroll-improvements.md §3): pool topics
+      // carry a declaredCardCount from the harvest; once the deck has reached
+      // it, no fact streaming is expected, so mark the deck complete up front
+      // (the reserved placeholder slots never render).
+      if (isDeckComplete(t)) {
+        setCompletedFactTopicIds((prev) => (prev.has(t.id) ? prev : new Set(prev).add(t.id)));
       }
     });
   }, []);
@@ -274,6 +287,20 @@ export default function App() {
     [progressMap]
   );
 
+  // Related-topics graph (docs/smartscroll-improvements.md §3): resolve a
+  // related title (summary card chip) into a scrollable live topic.
+  const handleRelatedTopicClick = useCallback(async (title: string) => {
+    const key = normalizeTopicKey(title);
+    if (seenTopicKeysRef.current.has(key)) return;
+    const related = await fetchRelatedTopic(title);
+    if (!related) return;
+    const rKey = normalizeTopicKey(related.displayName);
+    const rSlugKey = normalizeTopicKey(related.slug);
+    if (seenTopicKeysRef.current.has(rKey) || seenTopicKeysRef.current.has(rSlugKey)) return;
+    markTopicsSeen([related]);
+    setTopics((prev) => [...prev, related]);
+  }, [markTopicsSeen]);
+
   return (
     <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
       {/* Centered Feed Column with Desktop Breathing Room */}
@@ -289,6 +316,7 @@ export default function App() {
           completedFactTopicIds={completedFactTopicIds}
           onActiveFactIndexChange={handleFactIndexChange}
           initialFactIndexFor={handleFactIndexFor}
+          onRelatedTopicClick={handleRelatedTopicClick}
         />
       </div>
     </main>

@@ -604,6 +604,23 @@ export async function fetchDiscoveryTopics(count: number = 4): Promise<TopicDire
   return discovered;
 }
 
+/**
+ * Builds a live topic from a related-topics graph entry
+ * (docs/smartscroll-improvements.md §3): the SummaryCard's related chips and
+ * the Up Next teaser resolve a related title into a scrollable live topic.
+ * Returns null when the title cannot be resolved (the caller silently skips).
+ */
+export async function fetchRelatedTopic(title: string, category?: string): Promise<TopicDirectoryItem | null> {
+  try {
+    const summary = await fetchSummary(title);
+    if (!summary.extract || summary.extract.length < 80) return null;
+    const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title).replace(/%20/g, '_')}`;
+    return await buildLiveTopic(title, summary.extract, summary.thumbnail, sourceUrl, category || 'Historical Archive');
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<FeedCard[]> {
   try {
     const parseUrl = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(topic.wikipediaSlug)}&prop=sections|text&format=json&origin=*`;

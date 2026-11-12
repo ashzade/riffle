@@ -7,6 +7,73 @@
  * these to preserve its public surface.
  */
 
+import { SmartScrollCard, SmartScrollFact } from './types.js';
+import { splitIntoTargetBoundCards } from '../src/utils/sentenceChunk.js';
+
+/**
+ * Standardized deck size (docs/smartscroll-improvements.md §3): 5–10 fact
+ * cards per topic. The 5 is a best-effort target set at harvest; the 10 is a
+ * hard cap enforced here.
+ */
+export const MIN_FACTS = 5;
+export const MAX_FACTS = 10;
+
+/**
+ * Standardizes a card's fact list to the 5–10 card structure
+ * (docs/smartscroll-improvements.md §3):
+ *  - facts longer than the 160–220 char target are split at sentence
+ *    boundaries into multiple facts (one idea per card) using the exact same
+ *    chunker the client applies, so the deck the client builds can never grow
+ *    beyond the declared total,
+ *  - duplicates (content fingerprint) and hook-overlapping facts are dropped,
+ *  - the list is trimmed to MAX_FACTS,
+ *  - `declaredCardCount` is (re)computed from the actual list: hook + facts +
+ *    takeaways, so the declared total always matches the real card list.
+ *
+ * Idempotent: facts already within the target bounds pass through unchanged
+ * (a trailing period may be normalized).
+ */
+export function standardizeFacts(card: SmartScrollCard): SmartScrollCard {
+  const hookText = card.hookSection?.rawText || '';
+
+  const expanded: SmartScrollFact[] = [];
+  for (const fact of card.facts || []) {
+    const chunks = splitIntoTargetBoundCards(fact.text, 160, 220);
+    chunks.forEach((chunk, i) => {
+      expanded.push({
+        ...fact,
+        id: i === 0 ? fact.id : `${fact.id}_part_${i + 1}`,
+        text: chunk,
+        // Only the first part keeps the fact's media; continuation parts are
+        // text-dominant pacing cards (mirrors the client's modularization).
+        mediaUrl: i === 0 ? fact.mediaUrl : undefined,
+        mediaType: i === 0 ? fact.mediaType : 'text_dominant',
+        videoUrl: i === 0 ? fact.videoUrl : undefined,
+        videoThumbnailUrl: i === 0 ? fact.videoThumbnailUrl : undefined,
+        youtubeVideoId: i === 0 ? fact.youtubeVideoId : undefined,
+      });
+    });
+  }
+
+  const seenFingerprints = new Set<string>();
+  const facts = expanded
+    .filter((f) => f.text.length > 30)
+    .filter((f) => {
+      const fingerprint = normalizeContentFingerprint(f.text).slice(0, 80);
+      if (!fingerprint || seenFingerprints.has(fingerprint)) return false;
+      seenFingerprints.add(fingerprint);
+      if (hookText && hasOverviewOverlap(f.text, hookText)) return false;
+      return true;
+    })
+    .slice(0, MAX_FACTS);
+
+  return {
+    ...card,
+    facts,
+    declaredCardCount: 1 + facts.length + 1, // hook + facts + takeaways
+  };
+}
+
 /**
  * Normalizes a topic title, slug, or search term into a canonical alphanumeric key
  * for strict deduplication across feeds, seeds, and recommendation endpoints.

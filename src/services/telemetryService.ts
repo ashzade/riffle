@@ -127,7 +127,15 @@ export interface ClientQueuedEvent {
   deviceId: string;
   cardId?: string;
   topicId?: string;
-  eventType: 'IMPRESSION' | 'SWIPE' | 'DWELL' | 'DEEP_DIVE_EXPAND' | 'CITATION_CLICK' | 'TOPIC_SAVE';
+  eventType:
+    | 'IMPRESSION'
+    | 'SWIPE'
+    | 'DWELL'
+    | 'DEEP_DIVE_EXPAND'
+    | 'CITATION_CLICK'
+    | 'TOPIC_SAVE'
+    | 'GO_DEEPER_OPEN'
+    | 'GO_DEEPER_COMPLETE';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
@@ -191,6 +199,23 @@ class TelemetryClientQueue {
 
   recordTopicSave(cardId: string, topicId?: string) {
     this.enqueue({ cardId, topicId, eventType: 'TOPIC_SAVE' });
+  }
+
+  /**
+   * Go Deeper open (docs/smartscroll-improvements.md §3): the first horizontal
+   * swipe into the fact track — the deep dive begins.
+   */
+  recordGoDeeperOpen(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'GO_DEEPER_OPEN' });
+  }
+
+  /**
+   * Go Deeper complete (docs/smartscroll-improvements.md §3): the user reached
+   * the takeaways card. `depth` is the furthest slide index reached
+   * (0 = hook, so depth equals the number of fact slides traversed).
+   */
+  recordGoDeeperComplete(cardId: string, topicId: string | undefined, depth: number) {
+    this.enqueue({ cardId, topicId, eventType: 'GO_DEEPER_COMPLETE', metadata: { depth } });
   }
 
   async flush(): Promise<void> {

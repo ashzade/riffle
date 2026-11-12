@@ -2,6 +2,7 @@ import { FeedCard, TopicDirectoryItem } from '../types';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
+import { assertDeckIntegrity } from '../utils/topicDeck';
 
 export interface SmartScrollHookSection {
   title: string;
@@ -80,6 +81,9 @@ export interface SmartScrollCard {
   facts: SmartScrollFact[];
   takeaways?: string[];
   estimatedReadSeconds?: number;
+  // Standardized topic structure (docs/smartscroll-improvements.md §3)
+  declaredCardCount?: number;
+  relatedTopics?: string[];
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;
@@ -226,7 +230,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
-  return {
+  const topic: TopicDirectoryItem = {
     id: `topic_${card.id}`,
     slug,
     displayName: card.title,
@@ -239,6 +243,8 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     featuredQuote: verbatimExcerpt(card.hookSection.rawText, 120),
     takeaways: card.takeaways,
     estimatedReadSeconds: card.estimatedReadSeconds,
+    declaredCardCount: card.declaredCardCount,
+    relatedTopics: card.relatedTopics,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -248,6 +254,12 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     sourceLabel: deriveSourceLabel(card),
     cards: modularizeTopicCards([hookCard, ...pacedFactCards]),
   };
+
+  // Dev-time guardrail (docs/smartscroll-improvements.md §3): the built deck
+  // must match the harvest's declared total.
+  assertDeckIntegrity(topic);
+
+  return topic;
 }
 
 /**

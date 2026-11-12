@@ -51,6 +51,12 @@ export interface TopicDirectoryItem {
   // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
   takeaways?: string[];
   estimatedReadSeconds?: number;
+  // Standardized topic structure (docs/smartscroll-improvements.md §3):
+  // declared total slides (hook + facts + takeaways) from the harvest — the
+  // displayed deck total must always match it.
+  declaredCardCount?: number;
+  // Related-topics graph (docs/smartscroll-improvements.md §3)
+  relatedTopics?: string[];
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;

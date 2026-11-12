@@ -21,6 +21,8 @@ export const topics = pgTable('topics', {
   mediaUrl: text('media_url'),
   mediaType: text('media_type'),
   mediaSource: text('media_source'),
+  // Related-topics graph (docs/smartscroll-improvements.md §3)
+  relatedTopicIds: text('related_topic_ids').array(),
   metadata: jsonb('metadata'),
   createdAt: timestamp('created_at').defaultNow(),
 });

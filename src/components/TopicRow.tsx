@@ -23,6 +23,11 @@ interface TopicRowProps {
   factsExhausted?: boolean;
   /** Reports horizontal progress for the persistent header + state manager */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
+  /**
+   * Related-topics graph (docs/smartscroll-improvements.md §3): forwarded to
+   * the summary card's related chips.
+   */
+  onRelatedTopicClick?: (title: string) => void;
 }
 
 /**
@@ -67,6 +72,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   initialFactIndex,
   factsExhausted = false,
   onActiveFactIndexChange,
+  onRelatedTopicClick,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -74,6 +80,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const activeFactIndexRef = useRef(0);
   const activeCardIdRef = useRef<string | null>(null);
   const hasSwipedRef = useRef(false);
+  // Go Deeper depth tracking (docs/smartscroll-improvements.md §3): the
+  // horizontal fact track IS the deep dive — no new UI, telemetry only.
+  const maxDeepDiveIndexRef = useRef(0);
+  const reportedDeepDiveCompleteRef = useRef(false);
   const didInitialResumeRef = useRef(false);
   // Keep the latest reporting callback in a ref so effect deps never churn on
   // callback identity (FeedContainer passes an inline arrow each render).
@@ -178,6 +188,23 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActiveTopic]);
 
+  // Go Deeper depth tracking (docs/smartscroll-improvements.md §3): the first
+  // swipe into the fact track opens the deep dive; reaching the takeaways card
+  // completes it. `index` is the slide index (0 = hook, so it equals the
+  // number of fact slides traversed).
+  const reportDeepDiveProgress = useCallback((index: number) => {
+    if (index <= 0) return;
+    maxDeepDiveIndexRef.current = Math.max(maxDeepDiveIndexRef.current, index);
+    if (!hasSwipedRef.current) {
+      hasSwipedRef.current = true;
+      telemetryQueue.recordGoDeeperOpen(slides[0]?.id ?? '', topic.id);
+    }
+    if (slides[index]?.cardType === 'summary' && !reportedDeepDiveCompleteRef.current) {
+      reportedDeepDiveCompleteRef.current = true;
+      telemetryQueue.recordGoDeeperComplete(slides[0]?.id ?? '', topic.id, maxDeepDiveIndexRef.current);
+    }
+  }, [slides, topic.id]);
+
   // Handle Dwell Time when switching horizontal facts
   const recordDwell = useCallback(() => {
     const elapsedSeconds = (Date.now() - cardStartTimestampRef.current) / 1000;
@@ -228,6 +255,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             hasSwipedRef.current = true;
             sendMetricEvent(slides[0].id, 'swipe');
           }
+          reportDeepDiveProgress(newIndex);
 
           // If within 2 slides of the right edge, proactively request more facts
           if (!factsExhausted && newIndex >= Math.max(0, slides.length - 2) && onLoadMoreFacts) {
@@ -242,7 +270,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       container.removeEventListener('scroll', handleScroll);
       clearTimeout(timeoutId);
     };
-  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, topic.id]);
+  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id]);
 
   // Proactively fetch additional facts when the topic becomes active while its
   // deck is still below the final size (reserved slots are being shown).
@@ -259,6 +287,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
     const nextIdx = activeFactIndex + 1;
     scrollToCard(nextIdx);
+    reportDeepDiveProgress(nextIdx);
     if (!factsExhausted && nextIdx >= totalSlides - 2 && onLoadMoreFacts) {
       onLoadMoreFacts(topic.id);
     }
@@ -306,6 +335,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isActive={isActiveTopic && activeFactIndex === idx}
                   onScrollNextTopic={onScrollNextTopic}
                   nextTopic={nextTopic}
+                  onRelatedTopicClick={onRelatedTopicClick}
                 />
               ) : (
                 <StatementTwistCard

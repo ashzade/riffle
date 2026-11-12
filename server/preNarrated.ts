@@ -29,6 +29,7 @@ import {
   normalizeContentFingerprint,
   hasOverviewOverlap,
   resolveLeadingPronouns,
+  standardizeFacts,
 } from './textUtils.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
@@ -135,7 +136,10 @@ export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard |
     sourceName: input.sourceName,
   };
 
-  return {
+  // Standardized 5–10 fact structure + declared total
+  // (docs/smartscroll-improvements.md §3): pre-narrated narratives can carry
+  // long sentences; split them with the same chunker the client applies.
+  const standardized = standardizeFacts({
     id: input.id,
     title: sanitizeText(input.title) || input.title,
     sourceUrl: input.sourceUrl,
@@ -149,11 +153,16 @@ export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard |
     },
     metadata,
     facts,
-    takeaways: buildTakeaways(hook, facts),
-    estimatedReadSeconds: estimateReadSeconds(hook, facts),
     leadAttribution: input.attribution,
     focusTag: input.group.replace('_', ' '),
     addedAt: new Date().toISOString(),
+  });
+  if (standardized.facts.length === 0) return null;
+
+  return {
+    ...standardized,
+    takeaways: buildTakeaways(hook, standardized.facts),
+    estimatedReadSeconds: estimateReadSeconds(hook, standardized.facts),
   };
 }
 

@@ -11,6 +11,12 @@ interface SummaryCardProps {
   onScrollNextTopic: () => void;
   /** Next topic in the feed — rendered as an up-next teaser (v2 §4.2) */
   nextTopic?: TopicDirectoryItem;
+  /**
+   * Related-topics graph (docs/smartscroll-improvements.md §3): resolves a
+   * related title into a scrollable live topic. When absent, the related
+   * chips are not rendered.
+   */
+  onRelatedTopicClick?: (title: string) => void;
 }
 
 /**
@@ -24,6 +30,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   isActive = true,
   onScrollNextTopic,
   nextTopic,
+  onRelatedTopicClick,
 }) => {
   const takeaways = topic.takeaways || [];
   const readSeconds = topic.estimatedReadSeconds;
@@ -112,6 +119,23 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                   {nextTopic.category}
                 </div>
               </div>
+            </div>
+          )}
+
+          {/* Related-topics graph (docs/smartscroll-improvements.md §3):
+              related titles from the harvest, tappable to open a live topic. */}
+          {topic.relatedTopics && topic.relatedTopics.length > 0 && onRelatedTopicClick && (
+            <div className="mt-4 flex flex-wrap items-center gap-1.5 relative z-10">
+              <span className="text-[9px] font-mono uppercase tracking-[0.25em] text-neutral-400">Related</span>
+              {topic.relatedTopics.slice(0, 3).map((title) => (
+                <button
+                  key={title}
+                  onClick={() => onRelatedTopicClick(title)}
+                  className="px-2.5 py-1.5 rounded-full border border-neutral-200 bg-white/70 text-[11px] text-neutral-700 hover:border-neutral-900 hover:text-neutral-950 transition-colors active:scale-95 cursor-pointer"
+                >
+                  {title}
+                </button>
+              ))}
             </div>
           )}
           </div>
