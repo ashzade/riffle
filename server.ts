@@ -54,6 +54,10 @@ process.on('SIGINT', () => {
   console.log('\n[Server] SIGINT received, shutting down...');
   process.exit(0);
 });
+process.on('SIGTERM', () => {
+  console.log('\n[Server] SIGTERM received, shutting down...');
+  process.exit(0);
+});
 
 async function startServer() {
   const app = express();
@@ -401,6 +405,7 @@ async function startServer() {
       const feedResult = generateFeed({
         curationType: req.body?.curationType || 'automatic',
         seenIds: Array.isArray(req.body?.seenIds) ? req.body.seenIds : [],
+        seenTitles: Array.isArray(req.body?.seenTitles) ? req.body.seenTitles : [],
         limit: Number(req.body?.limit) || 10,
       });
 

@@ -3,6 +3,20 @@
  * (e.g., [1], [3, 4], [note 1]) and editorial cleanup tags (e.g., [better source needed], [citation needed]).
  */
 
+/**
+ * Normalizes a topic title, slug, or search term into a canonical alphanumeric key
+ * for strict deduplication across feeds, seeds, and recommendation endpoints.
+ * Strips leading articles ("the", "a", "an") and all non-alphanumeric characters.
+ */
+export function normalizeTopicKey(raw: string): string {
+  if (!raw) return '';
+  return raw
+    .toLowerCase()
+    .trim()
+    .replace(/^(the|a|an)\s+/i, '')
+    .replace(/[^a-z0-9]/g, '');
+}
+
 export function stripCitations(raw: string): string {
   if (!raw) return '';
   return raw

@@ -16,8 +16,6 @@ interface FeedContainerProps {
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
   /** Saved slide index for a topic (resume support, v2 §4.2) */
   initialFactIndexFor?: (topicId: string) => number;
-  /** Topic to scroll to on load for resume support */
-  resumeTopicId?: string | null;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -31,7 +29,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   loadingFactTopicIds,
   onActiveFactIndexChange,
   initialFactIndexFor,
-  resumeTopicId,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(0);
@@ -43,6 +40,22 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const [activeFactTotal, setActiveFactTotal] = useState(0);
   const [activeSourceUrl, setActiveSourceUrl] = useState<string | undefined>(undefined);
+
+  const onActiveTopicChangeRef = useRef(onActiveTopicChange);
+  const onLoadMoreTopicsRef = useRef(onLoadMoreTopics);
+  const topicsLengthRef = useRef(topics.length);
+
+  useEffect(() => {
+    onActiveTopicChangeRef.current = onActiveTopicChange;
+  }, [onActiveTopicChange]);
+
+  useEffect(() => {
+    onLoadMoreTopicsRef.current = onLoadMoreTopics;
+  }, [onLoadMoreTopics]);
+
+  useEffect(() => {
+    topicsLengthRef.current = topics.length;
+  }, [topics.length]);
 
   useEffect(() => {
     activeTopicIndexRef.current = activeTopicIndex;
@@ -73,7 +86,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, [topics.length, onLoadMoreTopics]);
 
-  // Automatically scroll to newly fetched topic once added to the feed
+  // Automatically scroll to newly fetched topic only if user was waiting at the loader
   useEffect(() => {
     const prevLen = prevTopicsLengthRef.current;
     prevTopicsLengthRef.current = topics.length;
@@ -82,21 +95,23 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       pendingAutoAdvanceRef.current = false;
       setIsWaitingForNextTopic(false);
 
-      // Scroll to the first newly arrived topic (index = prevLen)
-      const targetIndex = prevLen;
-      const timer = setTimeout(() => {
-        if (!verticalContainerRef.current) return;
-        const targetRow = verticalContainerRef.current.children[targetIndex] as HTMLElement;
-        if (targetRow) {
-          targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          setActiveTopicIndex(targetIndex);
-          if (topics[targetIndex]) {
-            onActiveTopicChange(topics[targetIndex]);
+      // Only advance if user was positioned at or past the end of the previous list
+      if (activeTopicIndexRef.current >= prevLen - 1) {
+        const targetIndex = prevLen;
+        const timer = setTimeout(() => {
+          if (!verticalContainerRef.current) return;
+          const targetRow = verticalContainerRef.current.children[targetIndex] as HTMLElement;
+          if (targetRow) {
+            targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            setActiveTopicIndex(targetIndex);
+            if (topics[targetIndex]) {
+              onActiveTopicChange(topics[targetIndex]);
+            }
           }
-        }
-      }, 70);
+        }, 50);
 
-      return () => clearTimeout(timer);
+        return () => clearTimeout(timer);
+      }
     }
   }, [topics, isWaitingForNextTopic, onActiveTopicChange]);
 
@@ -113,25 +128,32 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         const scrollTop = container.scrollTop;
         const height = container.clientHeight || window.innerHeight;
         const newIndex = Math.round(scrollTop / height);
+        const currentLength = topicsLengthRef.current;
 
         // User scrolled directly onto the terminal loading slide
-        if (newIndex >= topics.length) {
+        if (newIndex >= currentLength) {
           pendingAutoAdvanceRef.current = true;
           setIsWaitingForNextTopic(true);
-          onLoadMoreTopics();
+          onLoadMoreTopicsRef.current();
           return;
         }
 
-        if (newIndex !== activeTopicIndexRef.current && newIndex >= 0 && newIndex < topics.length) {
+        // If user scrolls back up into regular topics, cancel any pending auto-advance
+        if (newIndex < currentLength) {
+          pendingAutoAdvanceRef.current = false;
+          setIsWaitingForNextTopic(false);
+        }
+
+        if (newIndex !== activeTopicIndexRef.current && newIndex >= 0 && newIndex < currentLength) {
           setActiveTopicIndex(newIndex);
           const activeTopic = topics[newIndex];
           if (activeTopic) {
-            onActiveTopicChange(activeTopic);
+            onActiveTopicChangeRef.current(activeTopic);
           }
 
           // Prefetch check: When within 2 topics of bottom, load more topics
-          if (newIndex >= topics.length - 2) {
-            onLoadMoreTopics();
+          if (newIndex >= currentLength - 2) {
+            onLoadMoreTopicsRef.current();
           }
         }
       }, 50);
@@ -142,7 +164,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       container.removeEventListener('scroll', handleScroll);
       clearTimeout(timeoutId);
     };
-  }, [onActiveTopicChange, onLoadMoreTopics, topics]);
+  }, [topics]);
 
   // Keyboard navigation for vertical and horizontal movement
   useEffect(() => {
@@ -163,21 +185,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [scrollToTopic]);
-
-  // Resume support (v2 §4.2): scroll to the saved topic on load.
-  // One-shot: the effect re-runs whenever topics.length changes (every
-  // load-more), which used to yank the user back to the resume topic
-  // mid-session. Only scroll the first time the resume topic is present.
-  const resumeAppliedRef = useRef(false);
-  useEffect(() => {
-    if (!resumeTopicId || resumeAppliedRef.current) return;
-    const idx = topics.findIndex((t) => t.id === resumeTopicId);
-    if (idx > 0) {
-      resumeAppliedRef.current = true;
-      scrollToTopic(idx);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resumeTopicId, topics.length]);
 
   // Keep the persistent header in sync when the active topic changes
   const activeTopic = topics[activeTopicIndex];
@@ -212,20 +219,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
       {topics.map((topic, idx) => {
-        // DOM recycling: keep +/- 2 topic rows fully active
-        const isNearViewport = Math.abs(idx - activeTopicIndex) <= 2;
         const isLastTopic = idx === topics.length - 1;
-
-        if (!isNearViewport) {
-          return (
-            <div
-              key={topic.id}
-              className="w-full h-full snap-start bg-[#FBFBFB] flex items-center justify-center text-xs font-mono text-neutral-300"
-            >
-              Topic #{idx + 1}: {topic.displayName}
-            </div>
-          );
-        }
 
         return (
           <TopicRow

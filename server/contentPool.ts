@@ -18,6 +18,7 @@ export {
   normalizeContentFingerprint,
   hasOverviewOverlap,
   resolveLeadingPronouns,
+  normalizeTopicKey,
 } from './textUtils.js';
 import {
   sanitizeText,
@@ -25,6 +26,7 @@ import {
   normalizeContentFingerprint,
   hasOverviewOverlap,
   resolveLeadingPronouns,
+  normalizeTopicKey,
 } from './textUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -726,7 +728,11 @@ export async function initContentPool(): Promise<void> {
 
     const seedCards = (await buildSeedCards()).map(cleanCard);
     const existingById = new Map<string, SmartScrollCard>();
-    seedCards.forEach((c) => existingById.set(c.id, c));
+    const existingByTitle = new Map<string, SmartScrollCard>();
+    seedCards.forEach((c) => {
+      existingById.set(c.id, c);
+      existingByTitle.set(normalizeTopicKey(c.title), c);
+    });
 
     if (fs.existsSync(CONTENT_POOL_FILE)) {
       const raw = await fs.promises.readFile(CONTENT_POOL_FILE, 'utf-8');
@@ -734,9 +740,10 @@ export async function initContentPool(): Promise<void> {
       if (Array.isArray(loaded)) {
         loaded.forEach((c) => {
           const cleaned = cleanCard(c);
-          if (existingById.has(c.id)) {
+          const titleKey = normalizeTopicKey(cleaned.title);
+          if (existingById.has(c.id) || existingByTitle.has(titleKey)) {
             // Preserve user-customized media/video overrides on seed cards
-            const seedCard = existingById.get(c.id)!;
+            const seedCard = existingById.get(c.id) || existingByTitle.get(titleKey)!;
             if (c.youtubeVideoId && !seedCard.youtubeVideoId) {
               seedCard.youtubeVideoId = c.youtubeVideoId;
               if (c.mediaType === 'video') seedCard.mediaType = 'video';
@@ -750,14 +757,15 @@ export async function initContentPool(): Promise<void> {
             }
           } else if (isValidCard(cleaned) && (!cleaned.metadata?.slotIndex || cleaned.metadata.slotIndex === 0)) {
             existingById.set(c.id, cleaned);
+            existingByTitle.set(titleKey, cleaned);
           }
         });
       }
     }
 
-    cardPool = Array.from(existingById.values());
+    cardPool = Array.from(existingByTitle.values());
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-    console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid cards.`);
+    console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid unique cards.`);
 
     // Sync cards to PostgreSQL in background
     syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB sync warning:', err));
@@ -860,6 +868,7 @@ export async function refreshContentPool(): Promise<void> {
     }
 
     const existingIds = new Set(cardPool.map((c) => c.id));
+    const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
     const newCards: SmartScrollCard[] = [];
 
     for (const group of NARRATIVE_GROUPS) {
@@ -881,9 +890,13 @@ export async function refreshContentPool(): Promise<void> {
 
           for (const m of members) {
             if (!m.title || m.title.startsWith('List of')) continue;
+            const titleKey = normalizeTopicKey(m.title);
+            if (existingTitles.has(titleKey)) continue;
+
             const card = await fetchWikipediaCard(m.title, group, cat);
-            if (card && !existingIds.has(card.id)) {
+            if (card && !existingIds.has(card.id) && !existingTitles.has(normalizeTopicKey(card.title))) {
               existingIds.add(card.id);
+              existingTitles.add(normalizeTopicKey(card.title));
               newCards.push(card);
               if (newCards.length >= 36) break;
             }
@@ -901,8 +914,12 @@ export async function refreshContentPool(): Promise<void> {
     if (newCards.length < 36) {
       const preNarrated = await harvestPreNarrated(existingIds, 36 - newCards.length);
       for (const c of preNarrated) {
-        existingIds.add(c.id);
-        newCards.push(c);
+        const titleKey = normalizeTopicKey(c.title);
+        if (!existingIds.has(c.id) && !existingTitles.has(titleKey)) {
+          existingIds.add(c.id);
+          existingTitles.add(titleKey);
+          newCards.push(c);
+        }
       }
     }
 
@@ -1068,7 +1085,13 @@ export async function refreshPreNarrated(): Promise<void> {
   isRefreshingPreNarrated = true;
   try {
     const existingIds = new Set(cardPool.map((c) => c.id));
-    const fresh = await harvestPreNarrated(existingIds);
+    const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
+    const fresh = (await harvestPreNarrated(existingIds)).filter((c) => {
+      const key = normalizeTopicKey(c.title);
+      if (existingTitles.has(key)) return false;
+      existingTitles.add(key);
+      return true;
+    });
     if (fresh.length > 0) {
       cardPool = [...cardPool, ...fresh];
       trimPool();

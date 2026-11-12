@@ -2,7 +2,8 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
 import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics } from './services/wikipediaService';
-import { shuffleDiscoveryFeed } from './services/curationEngine';import {
+import { shuffleDiscoveryFeed } from './services/curationEngine';
+import {
   getOrCreateUserSession,
   saveUserSession,
   initDeviceHandshake,
@@ -12,6 +13,7 @@ import { shuffleDiscoveryFeed } from './services/curationEngine';import {
 import { fetchRecommendationFeed } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
 import { loadProgress, recordFactIndex, resumeIndexFor, ProgressMap } from './services/topicProgress';
+import { normalizeTopicKey } from './utils/textCleaner';
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
@@ -25,19 +27,37 @@ export default function App() {
   // Topic progress state manager (docs/smartscroll-v2.md §4.2): per-topic
   // deck position persisted in localStorage for seamless resume.
   const [progressMap, setProgressMap] = useState<ProgressMap>(loadProgress);
-  const [resumeTopicId, setResumeTopicId] = useState<string | null>(null);
 
   const isFetchingMoreRef = useRef(false);
 
-  // Card IDs tracked locally for recommendation engine deduplication (seenIds in docs/feed.md §3.4)
-  const seenCardIdsRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.cards[0]?.id || t.id)));
+  // Card IDs and topic keys tracked locally for recommendation engine deduplication
+  const seenCardIdsRef = useRef<Set<string>>(
+    new Set(
+      SEED_TOPICS.flatMap((t) => [t.id, ...(t.cards || []).map((c) => c.id)])
+    )
+  );
   const seenTopicSlugsRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.slug)));
+  const seenTopicKeysRef = useRef<Set<string>>(
+    new Set(
+      SEED_TOPICS.flatMap((t) => [
+        normalizeTopicKey(t.displayName),
+        normalizeTopicKey(t.slug),
+      ])
+    )
+  );
+  const seenTitlesRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.displayName)));
 
   const markTopicsSeen = useCallback((newTopics: TopicDirectoryItem[]) => {
     newTopics.forEach((t) => {
+      seenTitlesRef.current.add(t.displayName);
+      seenTopicKeysRef.current.add(normalizeTopicKey(t.displayName));
+      seenTopicKeysRef.current.add(normalizeTopicKey(t.slug));
       seenTopicSlugsRef.current.add(t.slug);
-      if (t.cards[0]?.id) {
-        seenCardIdsRef.current.add(t.cards[0].id);
+      seenCardIdsRef.current.add(t.id);
+      if (t.cards && t.cards.length > 0) {
+        t.cards.forEach((c) => {
+          if (c.id) seenCardIdsRef.current.add(c.id);
+        });
       }
     });
   }, []);
@@ -68,35 +88,34 @@ export default function App() {
   }, []);
 
   // Initial load from the persistent recommendation feed engine (/api/feed)
-  // Populates Slots 1-5 (The Hook Zone) & Slot 6+ (Discovery Zone multiplexing)
+  // Appends fresh recommended topics to the feed without resetting or jumping active view
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const { topics: feedTopics } = await fetchRecommendationFeed([], 10);
+        const seenIdsList = Array.from(seenCardIdsRef.current);
+        const seenTitlesList = Array.from(seenTitlesRef.current);
+        const { topics: feedTopics } = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', seenTitlesList);
         if (cancelled || feedTopics.length === 0) return;
 
-        // Populate seen set with newly received recommendation card IDs
-        feedTopics.forEach((t) => {
-          seenTopicSlugsRef.current.add(t.slug);
-          if (t.cards[0]?.id) seenCardIdsRef.current.add(t.cards[0].id);
+        const unseen = feedTopics.filter((t) => {
+          const key = normalizeTopicKey(t.displayName);
+          const slugKey = normalizeTopicKey(t.slug);
+          return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
         });
 
-        // Resume support (v2 §4.2): jump to the first previously-viewed,
-        // incomplete topic so the user continues where they left off.
-        const resume = feedTopics.find((t) => resumeIndexFor(t.id, progressMap) > 0);
-        if (resume) setResumeTopicId(resume.id);
-
-        setTopics(feedTopics);
-        setActiveTopic(feedTopics[0]);
+        if (unseen.length > 0) {
+          markTopicsSeen(unseen);
+          setTopics((prev) => [...prev, ...unseen]);
+        }
       } catch (err) {
-        console.warn('Recommendation feed initial fetch failed, using seed baseline:', err);
+        console.warn('Initial recommendation feed prefetch notice:', err);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [markTopicsSeen]);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -129,7 +148,7 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: calls backend /api/feed passing seenIds to receive
+  // Vertical progressive loader: calls backend /api/feed passing seenIds and seenTitles to receive
   // deduplicated recommendation items matching the 5-slot matrix & category multiplexing
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
@@ -138,9 +157,14 @@ export default function App() {
 
     try {
       const seenIdsList = Array.from(seenCardIdsRef.current);
-      const { topics: newFeedTopics } = await fetchRecommendationFeed(seenIdsList, 8);
+      const seenTitlesList = Array.from(seenTitlesRef.current);
+      const { topics: newFeedTopics } = await fetchRecommendationFeed(seenIdsList, 8, 'automatic', seenTitlesList);
 
-      const unseen = newFeedTopics.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
+      const unseen = newFeedTopics.filter((t) => {
+        const key = normalizeTopicKey(t.displayName);
+        const slugKey = normalizeTopicKey(t.slug);
+        return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
+      });
 
       if (unseen.length > 0) {
         markTopicsSeen(unseen);
@@ -150,7 +174,11 @@ export default function App() {
 
       // Fallback: if server pool has no unseen topics, query live discovery categories
       const discovered = await fetchDiscoveryTopics(6);
-      const unseenDiscovered = discovered.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
+      const unseenDiscovered = discovered.filter((t) => {
+        const key = normalizeTopicKey(t.displayName);
+        const slugKey = normalizeTopicKey(t.slug);
+        return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
+      });
       if (unseenDiscovered.length > 0) {
         markTopicsSeen(unseenDiscovered);
         setTopics((prev) => [...prev, ...unseenDiscovered]);
@@ -159,23 +187,16 @@ export default function App() {
 
       // Secondary fallback to random historical topics
       const randomTopics = await fetchRandomHistoricalTopics(4);
-      const unseenRandom = randomTopics.filter((t) => !seenTopicSlugsRef.current.has(t.slug));
+      const unseenRandom = randomTopics.filter((t) => {
+        const key = normalizeTopicKey(t.displayName);
+        const slugKey = normalizeTopicKey(t.slug);
+        return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
+      });
       if (unseenRandom.length > 0) {
         markTopicsSeen(unseenRandom);
         setTopics((prev) => [...prev, ...unseenRandom]);
         return;
       }
-
-      // If all candidate pools are seen, recycle and reshuffle topics with fresh session keys
-      const recycled = shuffleDiscoveryFeed(SEED_TOPICS).map((t, i) => ({
-        ...t,
-        id: `${t.id}_rec_${Date.now()}_${i}`,
-        cards: t.cards.map((c, ci) => ({
-          ...c,
-          id: `${c.id}_rec_${Date.now()}_${ci}`,
-        })),
-      }));
-      setTopics((prev) => [...prev, ...recycled]);
     } catch (err) {
       console.warn('Error loading more recommended topics:', err);
     } finally {
@@ -267,7 +288,6 @@ export default function App() {
           loadingFactTopicIds={loadingFactTopicIds}
           onActiveFactIndexChange={handleFactIndexChange}
           initialFactIndexFor={handleFactIndexFor}
-          resumeTopicId={resumeTopicId}
         />
       </div>
     </main>

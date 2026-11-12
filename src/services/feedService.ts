@@ -256,7 +256,8 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
 export async function fetchRecommendationFeed(
   seenIds: string[],
   limit = 10,
-  curationType: 'automatic' | 'user_theme' = 'automatic'
+  curationType: 'automatic' | 'user_theme' = 'automatic',
+  seenTitles: string[] = []
 ): Promise<{ topics: TopicDirectoryItem[]; rawCards: SmartScrollCard[] }> {
   try {
     const res = await fetch('/api/feed', {
@@ -265,6 +266,7 @@ export async function fetchRecommendationFeed(
       body: JSON.stringify({
         curationType,
         seenIds,
+        seenTitles,
         limit,
       }),
     });

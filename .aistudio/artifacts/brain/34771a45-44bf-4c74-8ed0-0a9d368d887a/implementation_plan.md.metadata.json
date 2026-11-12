@@ -1,6 +1,0 @@
-{
-  "summary":  "Implementation plan for expanding the Pre-Narrated Media Feed (PRD-004), integrating the verified DPLA API key, adjusting pool and harvest sizing, and resolving database bookmark sync foreign key constraints.",
-  "updatedAt":  "2026-11-11T13:15:20.643547896Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}

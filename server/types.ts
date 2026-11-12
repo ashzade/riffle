@@ -74,6 +74,7 @@ export interface CardMetricRecord {
 export interface FeedRequest {
   curationType?: 'automatic' | 'user_theme';
   seenIds?: string[];
+  seenTitles?: string[];
   limit?: number;
 }
 

@@ -1,7 +1,8 @@
 import { SmartScrollCard, FeedRequest, FeedResponse } from './types.js';
-import { getCardsInPool, NARRATIVE_GROUPS, NarrativeGroup } from './contentPool.js';
+import { getCardsInPool, refreshContentPool, NARRATIVE_GROUPS, NarrativeGroup } from './contentPool.js';
 import { getMetricRecord, calculateFinalRankScore } from './metricsStore.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
+import { normalizeTopicKey } from './textUtils.js';
 
 /**
  * Backfill (docs/smartscroll-v2.md §2.1): pool entries harvested before the
@@ -38,20 +39,50 @@ function sampleFromSlice<T>(array: T[], startIndex: number, endIndex: number): T
  * Core dynamic recommendation feed generator matching docs/feed.md
  */
 export function generateFeed(request: FeedRequest): FeedResponse {
-  const { curationType = 'automatic', seenIds = [], limit = 10 } = request;
+  const { curationType = 'automatic', seenIds = [], seenTitles = [], limit = 10 } = request;
   const pool = getCardsInPool();
   backfillTakeaways(pool);
   const seenSet = new Set(seenIds);
 
-  // 1. Client-Side Local Deduplication: drop seen items
-  let eligibleCards = pool.filter((card) => !seenSet.has(card.id));
+  const seenTitleKeys = new Set(
+    seenTitles.map((t) => normalizeTopicKey(t)).filter(Boolean)
+  );
 
-  // Safety valve: if unseen pool is exhausted or smaller than requested limit,
-  // cycle in cards not in the most recent 10 seen cards so infinite scroll never hangs
-  if (eligibleCards.length < limit) {
-    const recentSeenSet = new Set(seenIds.slice(-10));
-    const recycled = pool.filter((c) => !recentSeenSet.has(c.id));
-    eligibleCards = Array.from(new Set([...eligibleCards, ...recycled]));
+  // Collect titles of any seen cards in the pool
+  pool.forEach((c) => {
+    if (seenSet.has(c.id)) {
+      seenTitleKeys.add(normalizeTopicKey(c.title));
+    }
+  });
+
+  // Internally deduplicate pool: keep only unique topics by normalized key
+  const poolByTitleKey = new Map<string, SmartScrollCard>();
+  pool.forEach((card) => {
+    const key = normalizeTopicKey(card.title);
+    if (!poolByTitleKey.has(key)) {
+      poolByTitleKey.set(key, card);
+    }
+  });
+  const uniquePool = Array.from(poolByTitleKey.values());
+
+  // 1. Client-Side Local Deduplication: drop seen items by ID or normalized title key
+  const eligibleCards = uniquePool.filter(
+    (card) => !seenSet.has(card.id) && !seenTitleKeys.has(normalizeTopicKey(card.title))
+  );
+
+  // If pool has cards but all were seen, trigger background refresh to ingest new topics,
+  // and do NOT recycle old cards so topics never repeat in the user's feed
+  if (eligibleCards.length === 0) {
+    refreshContentPool().catch((err) => console.warn('[FeedEngine] Pool replenish notice:', err));
+    return {
+      cards: [],
+      stats: {
+        totalPoolSize: uniquePool.length,
+        trendingCount: 0,
+        controlCount: 0,
+        returnedCount: 0,
+      },
+    };
   }
 
   // 2. Score and partition eligible cards into Trending Pool vs Control Pool
@@ -86,10 +117,14 @@ export function generateFeed(request: FeedRequest): FeedResponse {
 
   const selectedCards: SmartScrollCard[] = [];
   const selectedIds = new Set<string>();
+  const selectedTitleKeys = new Set<string>();
 
   const pickCard = (card: SmartScrollCard | null): boolean => {
     if (!card || selectedIds.has(card.id)) return false;
+    const titleKey = normalizeTopicKey(card.title);
+    if (selectedTitleKeys.has(titleKey)) return false;
     selectedIds.add(card.id);
+    selectedTitleKeys.add(titleKey);
     selectedCards.push({
       ...card,
       metadata: {
