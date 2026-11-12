@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink } from 'lucide-react';
+import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -60,6 +60,19 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   const [duration, setDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  // Playback lifecycle (docs/smartscroll-ux-ui-fixes.md #4): the frame must
+  // never be an unexplained black box — poster until the first frame, spinner
+  // while buffering, explicit play overlay when paused, "tap to unmute" hint.
+  const [videoStarted, setVideoStarted] = useState(false);
+  const [isBuffering, setIsBuffering] = useState(true);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [posterOk, setPosterOk] = useState(false);
+  const [hasCaptions, setHasCaptions] = useState(false);
+  const [captionsOn, setCaptionsOn] = useState(false);
+  // YouTube embed: stays hidden (poster shown) until the player reports ready
+  const [embedReady, setEmbedReady] = useState(false);
+  const [ytMuted, setYtMuted] = useState(true);
+
   // Single Info / Attribution Sheet State (Requirement 2)
   const [showAttributionSheet, setShowAttributionSheet] = useState(false);
 
@@ -111,9 +124,46 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setDuration(0);
     setVideoAspectRatio(null);
     setShowAttributionSheet(false);
+    setVideoStarted(false);
+    setIsBuffering(true);
+    setIsPlaying(false);
+    setPosterOk(false);
+    setHasCaptions(false);
+    setCaptionsOn(false);
+    setEmbedReady(false);
+    setYtMuted(true);
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
   }, [card.id, card.videoUrl, card.youtubeVideoId, card.mediaUrl, card.videoThumbnailUrl]);
+
+  // Preload the poster so we know whether it will render — a broken poster
+  // URL must fall back to the gradient + spinner, never a silent black frame.
+  useEffect(() => {
+    if (!currentPosterSrc) {
+      setPosterOk(false);
+      return;
+    }
+    let cancelled = false;
+    const tryLoad = (src: string, isFallback: boolean) => {
+      const img = new Image();
+      img.onload = () => {
+        if (!cancelled) setPosterOk(true);
+      };
+      img.onerror = () => {
+        if (cancelled) return;
+        if (!isFallback && rawPoster && src !== rawPoster) {
+          tryLoad(rawPoster, true);
+        } else {
+          setPosterOk(false);
+        }
+      };
+      img.src = src;
+    };
+    tryLoad(currentPosterSrc, false);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPosterSrc, rawPoster]);
 
   useEffect(() => {
     if (!currentPosterSrc) return;
@@ -163,16 +213,38 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       if (video.videoWidth && video.videoHeight) {
         setVideoAspectRatio(video.videoWidth / video.videoHeight);
       }
+      setHasCaptions(video.textTracks.length > 0);
     };
+    const onLoadedData = () => {
+      setVideoStarted(true);
+      setIsBuffering(false);
+    };
+    const onWaiting = () => setIsBuffering(true);
+    const onPlaying = () => {
+      setIsBuffering(false);
+      setVideoStarted(true);
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
 
     video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('durationchange', onDurationChange);
     video.addEventListener('loadedmetadata', onLoadedMetadata);
+    video.addEventListener('loadeddata', onLoadedData);
+    video.addEventListener('waiting', onWaiting);
+    video.addEventListener('playing', onPlaying);
+    video.addEventListener('play', onPlay);
+    video.addEventListener('pause', onPause);
 
     return () => {
       video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('durationchange', onDurationChange);
       video.removeEventListener('loadedmetadata', onLoadedMetadata);
+      video.removeEventListener('loadeddata', onLoadedData);
+      video.removeEventListener('waiting', onWaiting);
+      video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('play', onPlay);
+      video.removeEventListener('pause', onPause);
     };
   }, [hasDirectVideo, currentVideoSrc]);
 
@@ -183,6 +255,23 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
+
+  // YouTube: reveal the iframe only once the player reports ready (or after a
+  // fallback timeout) so the poster covers the pre-load black frame.
+  useEffect(() => {
+    if (!hasYouTubeVideo) return;
+    const onMessage = (e: MessageEvent) => {
+      if (typeof e.data === 'string' && e.data.includes('"onReady"')) {
+        setEmbedReady(true);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    const t = setTimeout(() => setEmbedReady(true), 8000);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearTimeout(t);
+    };
+  }, [hasYouTubeVideo, card.youtubeVideoId]);
 
   useEffect(() => {
     const iframe = iframeRef.current;
@@ -214,13 +303,48 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     }
   };
 
-  const handleToggleMute = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleToggleMute = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      const video = videoRef.current;
+      if (!video) return;
+      const next = !video.muted;
+      video.muted = next;
+      setIsMuted(next);
+    },
+    []
+  );
+
+  // Single tap on the frame toggles playback (docs #4: "playable with one tap")
+  const handleFrameTap = useCallback(() => {
     const video = videoRef.current;
-    if (!video) return;
-    const next = !video.muted;
-    video.muted = next;
-    setIsMuted(next);
+    if (!video || !hasDirectVideo || !videoStarted) return;
+    if (video.paused) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [hasDirectVideo, videoStarted]);
+
+  const handleCaptionsToggle = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      const video = videoRef.current;
+      if (!video || !hasCaptions || !video.textTracks?.length) return;
+      const next = !captionsOn;
+      video.textTracks[0].mode = next ? 'showing' : 'hidden';
+      setCaptionsOn(next);
+    },
+    [hasCaptions, captionsOn]
+  );
+
+  const handleYtUnmute = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    iframeRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: 'unMute', args: [] }),
+      '*'
+    );
+    setYtMuted(false);
   }, []);
 
   const handleScrubberClick = useCallback(
@@ -261,6 +385,53 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
   const attributionText = card.mediaAttribution || card.leadAttribution || card.mediaSource || 'Public Domain Archive';
 
+  // Shared "Licensing Details" sheet trigger (info button + dropdown)
+  const attributionSheet = (
+    <div className="absolute top-2.5 right-2.5 z-40">
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowAttributionSheet((prev) => !prev);
+        }}
+        className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+        title="Image licensing & attribution details"
+        aria-label="Licensing details"
+      >
+        {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
+      </button>
+
+      {showAttributionSheet && (
+        <div
+          className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+              Licensing Details
+            </span>
+            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
+              {licenseBadge}
+            </span>
+          </div>
+          <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
+            {attributionText}
+          </p>
+          {card.mediaUrl && (
+            <a
+              href={card.mediaUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
+            >
+              <span>View Archival Source</span>
+              <ExternalLink className="w-2.5 h-2.5" />
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className={`w-full ${className}`}>
       {/* 1. DIRECT HTML5 VIDEO: Frame matches aspect ratio + dedicated controls bar below */}
@@ -271,24 +442,33 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         >
           {/* Frame strictly matches the video's aspect ratio - eliminates blank space above and below */}
           <div
-            className="relative w-full overflow-hidden flex items-center justify-center bg-black"
+            className="relative w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer"
             style={{
               aspectRatio: videoAspectRatio ? `${videoAspectRatio}` : '16 / 9',
               maxHeight: '40vh',
             }}
+            onClick={handleFrameTap}
+            role="button"
+            aria-label={isPlaying ? 'Pause video' : 'Play video'}
           >
-            {/* Ambient blur layer */}
-            {currentPosterSrc && (
+            {/* Ambient blur layer (only when the poster is known-good) */}
+            {posterOk && currentPosterSrc && (
               <div
                 className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-30 pointer-events-none"
                 style={{ backgroundImage: `url(${currentPosterSrc})` }}
               />
             )}
+            {/* Gradient fallback: the frame is never an unexplained black box */}
+            {!posterOk && (
+              <div className={`absolute inset-0 ${getCategoryGradient(category)} pointer-events-none`} />
+            )}
+            <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
+
             <video
               ref={videoRef}
               key={currentVideoSrc}
               src={currentVideoSrc}
-              poster={currentPosterSrc || undefined}
+              poster={posterOk ? currentPosterSrc || undefined : undefined}
               playsInline
               loop
               preload="metadata"
@@ -304,57 +484,64 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               className="w-full h-full object-contain relative z-10 block pointer-events-none select-none"
             />
 
-            {/* Info / Attribution Sheet Trigger */}
-            <div className="absolute top-2.5 right-2.5 z-30">
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowAttributionSheet((prev) => !prev);
-                }}
-                className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
-                title="Image licensing & attribution details"
-                aria-label="Licensing details"
-              >
-                {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
-              </button>
+            {/* Poster image until the first frame renders */}
+            {!videoStarted && posterOk && currentPosterSrc && (
+              <img
+                src={currentPosterSrc}
+                alt=""
+                aria-hidden
+                className="absolute inset-0 w-full h-full object-contain z-20 pointer-events-none"
+              />
+            )}
 
-              {showAttributionSheet && (
-                <div
-                  className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
-                    <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                      Licensing Details
-                    </span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
-                      {licenseBadge}
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
-                    {attributionText}
-                  </p>
-                  {card.mediaUrl && (
-                    <a
-                      href={card.mediaUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
-                    >
-                      <span>View Archival Source</span>
-                      <ExternalLink className="w-2.5 h-2.5" />
-                    </a>
-                  )}
+            {/* Loading spinner while buffering / before the first frame */}
+            {(isBuffering || !videoStarted) && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+                <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-label="Loading video" />
+              </div>
+            )}
+
+            {/* Explicit play overlay when paused */}
+            {videoStarted && !isPlaying && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/30 pointer-events-none">
+                <div className="w-14 h-14 rounded-full bg-black/60 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-xl">
+                  <Play fill="white" className="w-6 h-6 text-white ml-0.5" />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
+
+            {/* Visible "tap to unmute" hint while muted */}
+            {videoStarted && isMuted && (
+              <button
+                onClick={handleToggleMute}
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+              >
+                <VolumeX className="w-3.5 h-3.5" />
+                Tap to unmute
+              </button>
+            )}
+
+            {attributionSheet}
           </div>
 
           {/* Dedicated Media Control Bar below video: Space so controls don't overlap with the video */}
           <div
-            className="w-full px-3 py-2 bg-neutral-950 flex items-center justify-between gap-2.5 border-t border-white/10 text-white shadow-sm z-20 shrink-0"
+            className="w-full px-3 py-2 bg-neutral-950 flex items-center justify-between gap-2 border-t border-white/10 text-white shadow-sm z-20 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
+            <button
+              onClick={handleFrameTap}
+              className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+              title={isPlaying ? 'Pause' : 'Play'}
+              aria-label={isPlaying ? 'Pause' : 'Play'}
+            >
+              {isPlaying ? (
+                <Pause className="w-4 h-4 text-white" />
+              ) : (
+                <Play className="w-4 h-4 text-white" />
+              )}
+            </button>
+
             <button
               onClick={handleToggleMute}
               className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
@@ -367,6 +554,19 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 <Volume2 className="w-4 h-4 text-white" />
               )}
             </button>
+
+            {hasCaptions && (
+              <button
+                onClick={handleCaptionsToggle}
+                className={`p-1 rounded hover:bg-white/20 active:scale-95 transition cursor-pointer shrink-0 ${
+                  captionsOn ? 'text-emerald-400' : 'text-white/60'
+                }`}
+                title={captionsOn ? 'Hide captions' : 'Show captions'}
+                aria-label={captionsOn ? 'Hide captions' : 'Show captions'}
+              >
+                <Subtitles className="w-4 h-4" />
+              </button>
+            )}
 
             <div
               ref={scrubberTrackRef}
@@ -403,6 +603,13 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               )}
             </button>
           </div>
+
+          {/* Source credit (docs #4: "the source is credited") */}
+          <div className="w-full px-3 py-1 bg-neutral-950 border-t border-white/5 shrink-0">
+            <p className="text-[9px] font-mono text-neutral-500 truncate text-center">
+              Source: {attributionText}
+            </p>
+          </div>
         </div>
       ) : hasYouTubeVideo && card.youtubeVideoId ? (
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - exact 16:9 aspect ratio */
@@ -410,51 +617,51 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           ref={containerRef}
           className="relative mx-auto w-full aspect-video max-h-[40vh] rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
         >
+          {/* Poster behind the iframe until the player reports ready */}
+          {posterOk && currentPosterSrc && (
+            <img
+              src={currentPosterSrc}
+              alt=""
+              aria-hidden
+              className="absolute inset-0 w-full h-full object-cover z-10 pointer-events-none"
+            />
+          )}
+          {!posterOk && <div className={`absolute inset-0 ${getCategoryGradient(category)} z-10 pointer-events-none`} />}
+
           <iframe
             ref={iframeRef}
             title={card.title}
             src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
-            className="w-full h-full border-0 block relative z-10"
+            className={`w-full h-full border-0 block relative z-20 transition-opacity duration-300 ${
+              embedReady ? 'opacity-100' : 'opacity-0'
+            }`}
             onError={() => {
               if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
               setVideoFailed(true);
             }}
           />
 
-          <div className="absolute top-2.5 right-2.5 z-30">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowAttributionSheet((prev) => !prev);
-              }}
-              className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
-              title="Image licensing & attribution details"
-              aria-label="Licensing details"
-            >
-              {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
-            </button>
+          {/* Loading spinner until the embed is ready */}
+          {!embedReady && (
+            <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
+              <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-label="Loading video" />
+            </div>
+          )}
 
-            {showAttributionSheet && (
-              <div
-                className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                    Licensing Details
-                  </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
-                    {licenseBadge}
-                  </span>
-                </div>
-                <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
-                  {attributionText}
-                </p>
-              </div>
-            )}
-          </div>
+          {/* Visible "tap to unmute" hint while the embed is muted */}
+          {embedReady && ytMuted && (
+            <button
+              onClick={handleYtUnmute}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+            >
+              <VolumeX className="w-3.5 h-3.5" />
+              Tap to unmute
+            </button>
+          )}
+
+          {attributionSheet}
         </div>
       ) : (
         /* 3. AUTO-FITTING IMAGE: Balanced height preserving space for text */
@@ -511,50 +718,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
             )}
           </div>
 
-          {/* Info Sheet Button */}
-          <div className="absolute top-2.5 right-2.5 z-30">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowAttributionSheet((prev) => !prev);
-              }}
-              className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
-              title="Image licensing & attribution details"
-              aria-label="Licensing details"
-            >
-              {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
-            </button>
-
-            {showAttributionSheet && (
-              <div
-                className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-40 text-left animate-in fade-in zoom-in-95 duration-150"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
-                    Licensing Details
-                  </span>
-                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
-                    {licenseBadge}
-                  </span>
-                </div>
-                <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
-                  {attributionText}
-                </p>
-                {card.mediaUrl && (
-                  <a
-                    href={card.mediaUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
-                  >
-                    <span>View Archival Source</span>
-                    <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
+          {attributionSheet}
         </div>
       )}
     </div>
