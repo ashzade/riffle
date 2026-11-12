@@ -33,19 +33,21 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !suppressMedia && !mediaFailed;
 
-  // Dynamic typography sizing matching text-only card aesthetics - enlarged display font
+  // Dynamic typography sizing matching text-only card aesthetics - enlarged display font.
+  // (docs/smartscroll-ux-ui-fixes.md #19) Mobile steps one notch smaller in media
+  // mode so the text fits the reduced space below the media; sm: and up unchanged.
   const statementTypographyClass = useMemo(() => {
     const len = cleanText.length;
     if (len < 130) {
-      return 'text-2xl sm:text-3xl md:text-4xl font-display font-light text-neutral-900 leading-[1.3] tracking-tight';
+      return 'text-xl sm:text-3xl md:text-4xl font-display font-light text-neutral-900 leading-[1.3] tracking-tight';
     }
     if (len < 220) {
-      return 'text-xl sm:text-2xl md:text-3xl font-display font-light text-neutral-900 leading-[1.36] tracking-tight';
+      return 'text-lg sm:text-2xl md:text-3xl font-display font-light text-neutral-900 leading-[1.36] tracking-tight';
     }
     if (len < 360) {
-      return 'text-lg sm:text-xl md:text-2xl font-display font-light text-neutral-900 leading-[1.4] tracking-tight';
+      return 'text-base sm:text-xl md:text-2xl font-display font-light text-neutral-900 leading-[1.4] tracking-tight';
     }
-    return 'text-base sm:text-lg md:text-xl font-display font-light text-neutral-900 leading-relaxed tracking-tight';
+    return 'text-[15px] sm:text-lg md:text-xl font-display font-light text-neutral-900 leading-relaxed tracking-tight';
   }, [cleanText.length]);
 
   // MODE A: Media Slide (Has Image/Video)
@@ -65,7 +67,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
           {/* Bottom container: Vertically centered between the media and the footer bar */}
           <div className="flex-1 min-h-0 w-full flex flex-col justify-center items-center py-2 sm:py-3">
-            <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-6 sm:px-9 sm:py-8 flex flex-col max-h-full overflow-y-auto no-scrollbar">
+            <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-6 py-4 sm:px-9 sm:py-8 flex flex-col max-h-full overflow-y-auto no-scrollbar">
               {/* Metadata tag strictly inside main text card header */}
               <div className="flex items-center gap-1.5 mb-3 sm:mb-4 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
                 <Quote className="w-3.5 h-3.5 text-amber-600/80" />

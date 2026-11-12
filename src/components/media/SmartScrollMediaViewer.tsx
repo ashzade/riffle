@@ -510,12 +510,13 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           ref={containerRef}
           className="relative mx-auto w-full rounded-2xl overflow-hidden bg-neutral-950 border border-neutral-200/90 shadow-sm flex flex-col select-none"
         >
-          {/* Frame strictly matches the video's aspect ratio - eliminates blank space above and below */}
+          {/* Frame strictly matches the video's aspect ratio - eliminates blank space above and below.
+              (docs/smartscroll-ux-ui-fixes.md #19) Capped lower on small phones so the
+              text card below keeps enough room to read without internal scrolling. */}
           <div
-            className="relative w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer"
+            className="relative w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer max-h-[34vh] sm:max-h-[40vh]"
             style={{
               aspectRatio: videoAspectRatio ? `${videoAspectRatio}` : '16 / 9',
-              maxHeight: '40vh',
             }}
             onClick={handleFrameTap}
             role="button"
@@ -685,7 +686,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - exact 16:9 aspect ratio */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full aspect-video max-h-[40vh] rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+          className="relative mx-auto w-full aspect-video max-h-[34vh] sm:max-h-[40vh] rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
         >
           {/* Poster behind the iframe until the player reports ready */}
           {posterOk && effectivePosterSrc && (

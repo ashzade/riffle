@@ -33,13 +33,16 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !mediaFailed;
 
-  // Dynamic typography sizing based on extract length - enlarged display hierarchy
+  // Dynamic typography sizing based on extract length - enlarged display hierarchy.
+  // (docs/smartscroll-ux-ui-fixes.md #19) Mobile steps are one notch smaller in
+  // media mode so the text fits the reduced space below the media; sm: and up
+  // keep the larger hierarchy.
   const textSizeClass = useMemo(() => {
     const len = displayExtract.length;
-    if (len < 180) return 'text-lg sm:text-xl md:text-2xl leading-relaxed';
-    if (len < 360) return 'text-base sm:text-lg md:text-xl leading-relaxed';
-    if (len < 580) return 'text-[15px] sm:text-base md:text-lg leading-relaxed';
-    return 'text-[14px] sm:text-[15px] md:text-base leading-relaxed';
+    if (len < 180) return 'text-base sm:text-xl md:text-2xl leading-relaxed';
+    if (len < 360) return 'text-[15px] sm:text-lg md:text-xl leading-relaxed';
+    if (len < 580) return 'text-sm sm:text-base md:text-lg leading-relaxed';
+    return 'text-[13px] sm:text-[15px] md:text-base leading-relaxed';
   }, [displayExtract.length]);
 
   // MODE A: Media Slide (Has Image/Video)
@@ -59,7 +62,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
           {/* Bottom container: Vertically centered between the media and the footer bar */}
           <div className="flex-1 min-h-0 w-full flex flex-col justify-center items-center py-2 sm:py-3">
-            <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-6 sm:px-9 sm:py-7 flex flex-col max-h-full overflow-y-auto no-scrollbar">
+            <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-6 py-4 sm:px-9 sm:py-7 flex flex-col max-h-full overflow-y-auto no-scrollbar">
               {/* Requirement 3: Single metadata tag strictly inside main text card header */}
               <div className="flex items-center gap-1.5 mb-2 sm:mb-2.5 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
                 <Quote className="w-3.5 h-3.5 text-amber-600/80" />
