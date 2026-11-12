@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
+import { ChevronDown, Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -134,6 +134,21 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     return 'Public Domain';
   }, [card.mediaAttribution, card.leadAttribution]);
 
+  // (docs/smartscroll-ux-ui-fixes.md #16) License names are opaque — lead with
+  // one plain-language line so the license is understood at a glance.
+  const licensePlain = React.useMemo(() => {
+    switch (licenseBadge) {
+      case 'CC BY-SA':
+        return 'Free to share and adapt with credit — new works must use the same license.';
+      case 'CC-BY':
+        return 'Free to share and adapt, as long as the source is credited.';
+      default:
+        return 'Free to use for anything — no restrictions.';
+    }
+  }, [licenseBadge]);
+
+  const [showLicenseDetails, setShowLicenseDetails] = useState(false);
+
   // Reset state on card switch
   useEffect(() => {
     setVideoFailed(Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId)));
@@ -144,6 +159,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setDuration(0);
     setVideoAspectRatio(null);
     setShowAttributionSheet(false);
+    setShowLicenseDetails(false);
     setVideoStarted(false);
     setIsBuffering(true);
     setIsPlaying(false);
@@ -452,19 +468,34 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               {licenseBadge}
             </span>
           </div>
-          <p className="text-[11px] font-sans text-neutral-300 leading-snug mb-2">
-            {attributionText}
+          {/* Plain-language license first (docs/smartscroll-ux-ui-fixes.md #16) */}
+          <p className="text-[12px] font-sans text-neutral-200 leading-snug mb-2">
+            {licensePlain}
           </p>
-          {card.mediaUrl && (
-            <a
-              href={card.mediaUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
-            >
-              <span>View Archival Source</span>
-              <ExternalLink className="w-2.5 h-2.5" />
-            </a>
+          <button
+            onClick={() => setShowLicenseDetails((prev) => !prev)}
+            className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer"
+          >
+            {showLicenseDetails ? 'Hide details' : 'Details'}
+            <ChevronDown className={`w-3 h-3 transition-transform ${showLicenseDetails ? 'rotate-180' : ''}`} />
+          </button>
+          {showLicenseDetails && (
+            <>
+              <p className="text-[11px] font-sans text-neutral-300 leading-snug mt-2 mb-2">
+                {attributionText}
+              </p>
+              {card.mediaUrl && (
+                <a
+                  href={card.mediaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
+                >
+                  <span>View Archival Source</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
+            </>
           )}
         </div>
       )}
