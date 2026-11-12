@@ -2,6 +2,14 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { TopicRow } from './TopicRow';
 import { TopicHeader } from './TopicHeader';
+import { IntroCard } from './cards/IntroCard';
+
+// Row layout inside the vertical snap container:
+//   children[0]            → IntroCard (onboarding)
+//   children[i + 1]        → topic i
+//   children[topics.length + 1] → terminal loading slide
+// activeTopicIndex === -1 means the intro card is the active row.
+const INTRO_ROW_INDEX = -1;
 
 interface FeedContainerProps {
   topics: TopicDirectoryItem[];
@@ -31,7 +39,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   initialFactIndexFor,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
-  const [activeTopicIndex, setActiveTopicIndex] = useState(0);
+  const [activeTopicIndex, setActiveTopicIndex] = useState(INTRO_ROW_INDEX);
   const activeTopicIndexRef = useRef(0);
   const pendingAutoAdvanceRef = useRef(false);
   const prevTopicsLengthRef = useRef(topics.length);
@@ -61,9 +69,18 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     activeTopicIndexRef.current = activeTopicIndex;
   }, [activeTopicIndex]);
 
-  // Scroll vertically to specific topic index smoothly
+  // Scroll vertically to specific topic index smoothly (offset by the intro row)
   const scrollToTopic = useCallback((index: number) => {
     if (!verticalContainerRef.current) return;
+
+    // Negative index → scroll back up to the intro card
+    if (index < 0) {
+      const introRow = verticalContainerRef.current.children[0] as HTMLElement;
+      if (introRow) {
+        introRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      return;
+    }
 
     // When requesting beyond prefetched topics (clicking "Next Topic" on the last topic)
     if (index >= topics.length) {
@@ -71,8 +88,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       setIsWaitingForNextTopic(true);
       onLoadMoreTopics();
 
-      // Immediately scroll down to the terminal loading animation slide (children[topics.length])
-      const loaderCard = verticalContainerRef.current.children[topics.length] as HTMLElement;
+      // Immediately scroll down to the terminal loading animation slide (children[topics.length + 1])
+      const loaderCard = verticalContainerRef.current.children[topics.length + 1] as HTMLElement;
       if (loaderCard) {
         loaderCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
@@ -80,7 +97,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
 
     const bounded = Math.max(0, Math.min(index, topics.length - 1));
-    const targetRow = verticalContainerRef.current.children[bounded] as HTMLElement;
+    const targetRow = verticalContainerRef.current.children[bounded + 1] as HTMLElement;
     if (targetRow) {
       targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -97,15 +114,15 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
       // Only advance if user was positioned at or past the end of the previous list
       if (activeTopicIndexRef.current >= prevLen - 1) {
-        const targetIndex = prevLen;
+        const targetTopicIndex = prevLen;
         const timer = setTimeout(() => {
           if (!verticalContainerRef.current) return;
-          const targetRow = verticalContainerRef.current.children[targetIndex] as HTMLElement;
+          const targetRow = verticalContainerRef.current.children[targetTopicIndex + 1] as HTMLElement;
           if (targetRow) {
             targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            setActiveTopicIndex(targetIndex);
-            if (topics[targetIndex]) {
-              onActiveTopicChange(topics[targetIndex]);
+            setActiveTopicIndex(targetTopicIndex);
+            if (topics[targetTopicIndex]) {
+              onActiveTopicChange(topics[targetTopicIndex]);
             }
           }
         }, 50);
@@ -127,32 +144,42 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       timeoutId = setTimeout(() => {
         const scrollTop = container.scrollTop;
         const height = container.clientHeight || window.innerHeight;
-        const newIndex = Math.round(scrollTop / height);
+        const childIndex = Math.round(scrollTop / height);
         const currentLength = topicsLengthRef.current;
 
-        // User scrolled directly onto the terminal loading slide
-        if (newIndex >= currentLength) {
+        // User scrolled directly onto the terminal loading slide (children[topics.length + 1])
+        if (childIndex >= currentLength + 1) {
           pendingAutoAdvanceRef.current = true;
           setIsWaitingForNextTopic(true);
           onLoadMoreTopicsRef.current();
           return;
         }
 
-        // If user scrolls back up into regular topics, cancel any pending auto-advance
-        if (newIndex < currentLength) {
+        // If user scrolls back up into regular rows, cancel any pending auto-advance
+        if (childIndex < currentLength + 1) {
           pendingAutoAdvanceRef.current = false;
           setIsWaitingForNextTopic(false);
         }
 
-        if (newIndex !== activeTopicIndexRef.current && newIndex >= 0 && newIndex < currentLength) {
-          setActiveTopicIndex(newIndex);
-          const activeTopic = topics[newIndex];
+        // childIndex 0 is the intro card (activeTopicIndex === -1)
+        if (childIndex === 0) {
+          if (activeTopicIndexRef.current !== INTRO_ROW_INDEX) {
+            setActiveTopicIndex(INTRO_ROW_INDEX);
+          }
+          return;
+        }
+
+        const topicIndex = childIndex - 1;
+
+        if (topicIndex !== activeTopicIndexRef.current && topicIndex >= 0 && topicIndex < currentLength) {
+          setActiveTopicIndex(topicIndex);
+          const activeTopic = topics[topicIndex];
           if (activeTopic) {
             onActiveTopicChangeRef.current(activeTopic);
           }
 
           // Prefetch check: When within 2 topics of bottom, load more topics
-          if (newIndex >= currentLength - 2) {
+          if (topicIndex >= currentLength - 2) {
             onLoadMoreTopicsRef.current();
           }
         }
@@ -218,6 +245,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#FBFBFB]"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
+      {/* Onboarding Intro Card — always the first row of the feed */}
+      <IntroCard onStartExploring={() => scrollToTopic(0)} />
+
       {topics.map((topic, idx) => {
         const isLastTopic = idx === topics.length - 1;
 
