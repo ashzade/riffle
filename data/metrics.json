@@ -1080,7 +1080,7 @@
     "createdAt": "2026-11-06T02:47:29.860Z"
   },
   "tung_01": {
-    "impressions": 14,
+    "impressions": 15,
     "swipes": 0,
     "createdAt": "2026-11-06T02:50:55.124Z"
   },
@@ -3230,7 +3230,7 @@
     "createdAt": "2026-11-11T14:19:37.847Z"
   },
   "tung_fact_01": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:56:04.946Z"
   },
@@ -3240,42 +3240,42 @@
     "createdAt": "2026-11-12T13:56:04.946Z"
   },
   "anti_fact_01": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:28.713Z"
   },
   "anti_fact_02": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:43.779Z"
   },
   "anti_fact_03": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:43.779Z"
   },
   "anti_fact_04": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:43.779Z"
   },
   "anti_fact_05": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:57.109Z"
   },
   "anti_fact_06": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:57.109Z"
   },
   "anti_fact_07": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:57.109Z"
   },
   "anti_fact_07_part_2": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:58:57.109Z"
   },
@@ -3330,8 +3330,93 @@
     "createdAt": "2026-11-12T13:59:13.792Z"
   },
   "topic_antikythera::summary": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T13:59:13.792Z"
+  },
+  "musa_fact_01": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:00.784Z"
+  },
+  "musa_fact_02": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:15.783Z"
+  },
+  "musa_fact_03": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:15.783Z"
+  },
+  "musa_fact_04": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:15.783Z"
+  },
+  "musa_fact_05": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:15.783Z"
+  },
+  "musa_fact_06": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:15.783Z"
+  },
+  "topic_mansa_musa_fact_more_1794495370763_7": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T14:56:15.783Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_8": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:30.281Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_8_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:30.281Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_8_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:30.281Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_8_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:30.281Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_9": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:30.281Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_9_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:30.281Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_9_part_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:32.490Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_9_part_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:32.491Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_9_part_5": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:32.491Z"
+  },
+  "topic_antikythera_fact_more_1794497302899_10": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-12T15:28:32.491Z"
   }
 }
