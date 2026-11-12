@@ -1,8 +1,8 @@
 {
   "https://upload.wikimedia.org/wikipedia/commons/3/3b/Have_you_met_the_Florida_Gator?_He_is_the_champion_negro_hater.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled": {
-    "count": 21,
+    "count": 23,
     "firstAt": "2026-11-09T16:03:45.389Z",
-    "lastAt": "2026-11-10T17:30:26.495Z",
+    "lastAt": "2026-11-12T18:09:18.643Z",
     "sources": [
       "proxy"
     ]
@@ -27,6 +27,22 @@
     "count": 2,
     "firstAt": "2026-11-12T14:41:01.024Z",
     "lastAt": "2026-11-12T18:03:10.471Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/1/12/Coyote_solitario_(2359483236).jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled": {
+    "count": 1,
+    "firstAt": "2026-11-12T18:05:14.045Z",
+    "lastAt": "2026-11-12T18:05:14.045Z",
+    "sources": [
+      "proxy"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/1/12/Coyote_solitario_%282359483236%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled": {
+    "count": 1,
+    "firstAt": "2026-11-12T18:05:14.223Z",
+    "lastAt": "2026-11-12T18:05:14.223Z",
     "sources": [
       "client"
     ]
