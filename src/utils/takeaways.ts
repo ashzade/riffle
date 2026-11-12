@@ -17,18 +17,39 @@ function densityScore(text: string): number {
   return proper * 2 + years * 3 + numbers;
 }
 
-/** Clamps a takeaway to <= 160 chars at a semantic boundary (never mid-word ellipses). */
+/**
+ * Boundaries that leave a COMPLETE first clause when a takeaway is split:
+ * a semicolon, a colon that is not part of a time ("7:14"), or a comma
+ * introducing a relative/adverbial clause ("..., which ...", "..., because ...").
+ * Dashes are excluded (a parenthetical "X—Y—Z" leaves a dangling "X"), as are
+ * coordinating lists (", and") and bare commas — they routinely leave dangling
+ * fragments ("…philosopher, astronomer.", "Returning home after 29 years.")
+ * which read as mid-thought endings.
+ */
+const TAKEAWAY_BOUNDARY =
+  /;|:(?!\d)|,\s+(?:which|where|while|that|although|because|whereas|however|yet|so)\s+/gi;
+
+/**
+ * Clamps a takeaway to a complete thought (docs/smartscroll-ux-ui-fixes.md #3).
+ * Sentences <= 160 chars are kept as-is. Longer sentences are cut at the first
+ * safe boundary (>= 40 chars in) so the kept part is a complete clause. When
+ * no safe boundary exists, the whole sentence is kept: a takeaway slightly
+ * over the 160-char target is acceptable; a mid-thought fragment is not
+ * ("…noticed an interlocking." must never be emitted).
+ */
 function clampTakeaway(sentence: string): string {
   const s = sentence.trim();
   if (!s) return '';
   if (s.length <= 160) return ensureTerminalPunctuation(s);
 
-  const m = s.match(/[;:—–]|,\s+(?:and|but|which|where|while|that)\s+/i);
-  if (m && (m.index ?? 0) > 40 && (m.index ?? 0) < 150) {
-    return ensureTerminalPunctuation(s.slice(0, m.index));
+  for (const m of s.matchAll(TAKEAWAY_BOUNDARY)) {
+    const idx = m.index ?? -1;
+    if (idx >= 40) {
+      return ensureTerminalPunctuation(s.slice(0, idx));
+    }
   }
-  const wordCut = s.lastIndexOf(' ', 159);
-  return ensureTerminalPunctuation(s.slice(0, wordCut > 60 ? wordCut : 160));
+
+  return ensureTerminalPunctuation(s);
 }
 
 /**
