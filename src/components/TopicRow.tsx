@@ -48,6 +48,11 @@ const PlaceholderSlide: React.FC = () => (
       <p className="text-sm font-serif text-neutral-800 font-medium">
         Unfolding deeper archival evidence…
       </p>
+      {/* (docs/smartscroll-ux-ui-fixes.md #9) Explain what is happening so the
+          slide reads as "the app is working", not "the app is stuck". */}
+      <p className="mt-2 text-xs text-neutral-500">
+        Fetching deeper sources for this topic — your progress is saved.
+      </p>
     </div>
   </div>
 );
