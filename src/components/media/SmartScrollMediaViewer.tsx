@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Sparkles, Info, X, ExternalLink } from 'lucide-react';
+import { Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';

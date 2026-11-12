@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Clock, Sparkles } from 'lucide-react';
+import { ArrowRight, Clock, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { ShareButton } from '../ShareButton';
@@ -47,7 +47,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           <div className="my-auto relative z-10">
           {/* Header: metadata + read time + share */}
           <div className="flex items-center gap-2 mb-5 shrink-0 relative z-10">
-            <Sparkles className="w-4 h-4 text-amber-500/80" />
+            <Quote className="w-4 h-4 text-amber-600/80" />
             <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-400">
               Key Takeaways
             </span>

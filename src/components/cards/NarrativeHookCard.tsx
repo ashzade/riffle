@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { ShareButton } from '../ShareButton';
@@ -62,7 +62,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-6 sm:px-9 sm:py-7 flex flex-col max-h-full overflow-y-auto no-scrollbar">
               {/* Requirement 3: Single metadata tag strictly inside main text card header */}
               <div className="flex items-center gap-1.5 mb-2 sm:mb-2.5 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-amber-500/80" />
+                <Quote className="w-3.5 h-3.5 text-amber-600/80" />
                 <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
                 {topic && (
                   <div className="ml-auto">
@@ -111,7 +111,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <div className="my-auto relative z-10">
           {/* Requirement 3: Single metadata tag strictly inside main text card header */}
           <div className="flex items-center gap-2 mb-3 text-[11px] font-mono uppercase tracking-widest text-neutral-400 shrink-0 relative z-10">
-            <Sparkles className="w-4 h-4 text-amber-500/80" />
+            <Quote className="w-4 h-4 text-amber-600/80" />
             <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
             {topic && (
               <div className="ml-auto">
