@@ -123,8 +123,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     videoModeRef.current = hasDirectVideo || hasYouTubeVideo;
   }, [hasDirectVideo, hasYouTubeVideo]);
 
-  const [videoAspectRatio, setVideoAspectRatio] = useState<number | null>(null);
-
   // License badge
   const licenseBadge = React.useMemo(() => {
     const a = (card.mediaAttribution || card.leadAttribution || '').toLowerCase();
@@ -157,7 +155,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setImageFailed(false);
     setCurrentTime(0);
     setDuration(0);
-    setVideoAspectRatio(null);
     setShowAttributionSheet(false);
     setShowLicenseDetails(false);
     setVideoStarted(false);
@@ -252,9 +249,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     const onLoadedMetadata = () => {
       setDuration(video.duration || 0);
       setCurrentTime(video.currentTime || 0);
-      if (video.videoWidth && video.videoHeight) {
-        setVideoAspectRatio(video.videoWidth / video.videoHeight);
-      }
       setHasCaptions(video.textTracks.length > 0);
     };
     const onLoadedData = () => {
@@ -503,21 +497,18 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   );
 
   return (
-    <div className={`w-full ${className}`}>
+    <div className={`w-full h-full ${className}`}>
       {/* 1. DIRECT HTML5 VIDEO: Frame matches aspect ratio + dedicated controls bar below */}
       {hasDirectVideo && currentVideoSrc ? (
         <div
           ref={containerRef}
-          className="relative mx-auto w-full rounded-2xl overflow-hidden bg-neutral-950 border border-neutral-200/90 shadow-sm flex flex-col select-none"
+          className="relative mx-auto w-full h-full rounded-2xl overflow-hidden bg-neutral-950 border border-neutral-200/90 shadow-sm flex flex-col select-none"
         >
-          {/* Frame strictly matches the video's aspect ratio - eliminates blank space above and below.
-              (docs/smartscroll-ux-ui-fixes.md #19) Capped lower on small phones so the
-              text card below keeps enough room to read without internal scrolling. */}
+          {/* Frame claims all the space left after the control bar (docs/smartscroll-ux-ui-fixes.md
+              #19 + user direction): the media is as large as the viewport allows, and the
+              object-contain video/poster letterbox inside it instead of the frame wasting room. */}
           <div
-            className="relative w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer max-h-[34vh] sm:max-h-[40vh]"
-            style={{
-              aspectRatio: videoAspectRatio ? `${videoAspectRatio}` : '16 / 9',
-            }}
+            className="relative flex-1 min-h-0 w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer"
             onClick={handleFrameTap}
             role="button"
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
@@ -545,12 +536,6 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               preload="metadata"
               muted={isMuted}
               autoPlay={isActive}
-              onLoadedMetadata={(e) => {
-                const v = e.currentTarget;
-                if (v.videoWidth && v.videoHeight) {
-                  setVideoAspectRatio(v.videoWidth / v.videoHeight);
-                }
-              }}
               onError={handleVideoError}
               className="w-full h-full object-contain relative z-10 block pointer-events-none select-none"
             />
@@ -686,7 +671,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - exact 16:9 aspect ratio */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full aspect-video max-h-[34vh] sm:max-h-[40vh] rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+          className="relative mx-auto w-full h-full rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
         >
           {/* Poster behind the iframe until the player reports ready */}
           {posterOk && effectivePosterSrc && (
@@ -738,7 +723,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
         /* 3. AUTO-FITTING IMAGE: Balanced height preserving space for text */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-[28vh] sm:h-[32vh] max-h-[35vh] rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+          className="relative mx-auto w-full h-full rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
         >
           {/* Blurred ambient background layer */}
           {effectivePosterSrc && (

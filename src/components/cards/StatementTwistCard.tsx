@@ -54,9 +54,11 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   if (isMediaMode) {
     return (
       <article className="relative w-full h-full bg-transparent flex flex-col justify-between px-4 sm:px-6 py-2 select-none overflow-hidden">
-        <div className="flex-1 flex flex-col justify-between w-full z-10 min-h-0 overflow-hidden">
-          {/* Top container: Displays the image/video asset */}
-          <div className="shrink-0 w-full">
+        <div className="flex-1 flex flex-col w-full z-10 min-h-0 overflow-hidden">
+          {/* Top container: the media claims ALL remaining vertical space
+              (docs/smartscroll-ux-ui-fixes.md #19 + user direction) — no dead
+              space between the media and the text card. */}
+          <div className="flex-1 min-h-0 w-full">
             <SmartScrollMediaViewer
               card={card}
               isActive={isActive}
@@ -65,8 +67,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             />
           </div>
 
-          {/* Bottom container: Vertically centered between the media and the footer bar */}
-          <div className="flex-1 min-h-0 w-full flex flex-col justify-center items-center py-2 sm:py-3">
+          {/* Bottom container: the text card keeps its natural size; the 45% cap
+              + internal scroll is only a guard for pathologically long text. */}
+          <div className="shrink-0 w-full flex flex-col justify-end items-center py-2 sm:py-3 max-h-[45%] overflow-y-auto no-scrollbar">
             <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-6 py-4 sm:px-9 sm:py-8 flex flex-col max-h-full overflow-y-auto no-scrollbar">
               {/* Metadata tag strictly inside main text card header */}
               <div className="flex items-center gap-1.5 mb-3 sm:mb-4 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
