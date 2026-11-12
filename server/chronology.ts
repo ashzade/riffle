@@ -118,9 +118,9 @@ export function orderFactsChronologically(facts: SmartScrollFact[]): SmartScroll
 // ---------------------------------------------------------------------------
 
 /**
- * Extracts exactly up to 3 key takeaways:
- * (a) the hook sentence, (b) the highest-density fact sentence,
- * (c) the final fact (the outcome). Fills from remaining facts if short.
+ * Extracts up to 3 key takeaways: the most interesting source sentences,
+ * ranked by specificity (numbers, dates, percentages, named entities) and
+ * kept verbatim (docs/smartscroll-ux-ui-fixes.md #13).
  * Delegates to the shared implementation in src/utils/takeaways.ts.
  */
 export function buildTakeaways(hookText: string, facts: SmartScrollFact[]): string[] {
