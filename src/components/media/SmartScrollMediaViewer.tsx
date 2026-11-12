@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { ChevronDown, Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, Flag, Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -147,6 +147,9 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   const [showLicenseDetails, setShowLicenseDetails] = useState(false);
 
+  // (docs/smartscroll-ux-ui-fixes.md #20) User-initiated report of broken media.
+  const [mediaReported, setMediaReported] = useState(false);
+
   // Reset state on card switch
   useEffect(() => {
     setVideoFailed(Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId)));
@@ -157,6 +160,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     setDuration(0);
     setShowAttributionSheet(false);
     setShowLicenseDetails(false);
+    setMediaReported(false);
     setVideoStarted(false);
     setIsBuffering(true);
     setIsPlaying(false);
@@ -350,6 +354,20 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
       setRetryNonce((n) => n + 1);
     },
     []
+  );
+
+  // Report broken media (docs/smartscroll-ux-ui-fixes.md #20): the user confirms
+  // what the auto-detection can't — the asset is wrong or broken. Reports the
+  // canonical source URL so the server marks it known-dead (never re-issued)
+  // and re-resolves the card's media from the pool.
+  const handleReportMedia = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (mediaReported) return;
+      reportMediaFailure(rawPoster || effectivePosterSrc, card.id);
+      setMediaReported(true);
+    },
+    [mediaReported, rawPoster, effectivePosterSrc, card.id]
   );
 
   const handleToggleMute = useCallback(
@@ -774,16 +792,31 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                   <p className="mt-2 text-xs font-sans text-neutral-500">
                     Reading the text instead.
                   </p>
-                  {rawPoster && (
+                  <div className="mt-4 flex items-center gap-2">
+                    {rawPoster && (
+                      <button
+                        onClick={handleRetryMedia}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/80 border border-neutral-200 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 hover:border-neutral-300 transition-all cursor-pointer active:scale-95 shadow-xs"
+                        title="Retry loading the media"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        Retry Media
+                      </button>
+                    )}
                     <button
-                      onClick={handleRetryMedia}
-                      className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/80 border border-neutral-200 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 hover:border-neutral-300 transition-all cursor-pointer active:scale-95 shadow-xs"
-                      title="Retry loading the media"
+                      onClick={handleReportMedia}
+                      disabled={mediaReported}
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-mono font-medium transition-all active:scale-95 shadow-xs ${
+                        mediaReported
+                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700 cursor-default'
+                          : 'bg-white/80 border-neutral-200 text-neutral-700 hover:text-neutral-950 hover:border-neutral-300 cursor-pointer'
+                      }`}
+                      title={mediaReported ? 'Reported — the source will be replaced' : 'Report this media as broken'}
                     >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Retry Media
+                      {mediaReported ? <Check className="w-3.5 h-3.5" /> : <Flag className="w-3.5 h-3.5" />}
+                      {mediaReported ? 'Reported' : 'Report'}
                     </button>
-                  )}
+                  </div>
                 </div>
               </div>
             )}

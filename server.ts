@@ -18,6 +18,7 @@ import {
   getPoolStats,
   getCardsInPool,
   syncCardsToDatabase,
+  reresolveFailedMedia,
 } from './server/contentPool.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { generateFeed } from './server/feedEngine.js';
@@ -241,12 +242,16 @@ async function startServer() {
   });
 
   // API Route: client-reported media failure. The media viewer fires this when
-  // BOTH the proxied and the direct URL fail, i.e. the file is definitively
-  // dead. Queued for replacement by the pool's re-resolution pass.
+  // BOTH the proxied and the direct URL fail, or when the user taps "Report"
+  // on the unavailable fallback. Records the URL as known-dead (the resolver
+  // will never re-issue it) and kicks the pool's re-resolution pass so the
+  // cached card gets a live replacement promptly instead of waiting for the
+  // 24h rotation.
   app.post('/api/media/failure', (req, res) => {
     const url = typeof req.body?.url === 'string' ? req.body.url : '';
     const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId : undefined;
     recordMediaFailure(url, 'client');
+    reresolveFailedMedia().catch((err) => console.error('[MediaFailure] Re-resolution error:', err));
     res.json({ ok: true, cardId: cardId || null });
   });
 
