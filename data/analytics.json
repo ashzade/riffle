@@ -1,29 +1,29 @@
 {
   "eventCounts": {
-    "topic_view": 97,
-    "card_view": 320,
-    "card_dwell": 107,
-    "topic_complete": 9,
-    "go_deeper_open": 0,
-    "go_deeper_complete": 9,
+    "topic_view": 233,
+    "card_view": 880,
+    "card_dwell": 321,
+    "topic_complete": 14,
+    "go_deeper_open": 7,
+    "go_deeper_complete": 16,
     "save": 0,
-    "more_like_this": 12,
-    "less_like_this": 8,
+    "more_like_this": 20,
+    "less_like_this": 13,
     "feedback_clear": 0,
     "share": 2,
     "wiki_click": 1,
     "source_click": 0,
-    "feed_reason_shown": 10,
+    "feed_reason_shown": 46,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 5,
-    "gesture_used": 217,
+    "onboarding_completed": 8,
+    "gesture_used": 572,
     "gesture_error": 0
   },
   "gestureBreakdown": {
-    "up": 3,
-    "down": 1,
-    "left": 110,
-    "button": 103
+    "up": 8,
+    "down": 3,
+    "left": 314,
+    "button": 247
   },
   "devices": {
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
@@ -32,8 +32,8 @@
         "2026-11-13"
       ],
       "usedFeedback": true,
-      "topicsViewed": 97,
-      "topicsCompleted": 9,
+      "topicsViewed": 233,
+      "topicsCompleted": 14,
       "saves": 0
     }
   },
@@ -63,13 +63,13 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794591769457,
-      "lastEventAt": 1794591774590,
-      "topicsViewed": 2,
-      "topicsCompleted": 0,
+      "lastEventAt": 1794595902046,
+      "topicsViewed": 138,
+      "topicsCompleted": 5,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_american-academy-of-anti-aging-medicine"
+      "lastTopicId": "topic_2f08cfd70ff3e44986d1dbe64d9a1dc0758dcb6679d57fbbf61abfe3549cb23e"
     }
   ]
 }

@@ -8,6 +8,7 @@ import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 import { telemetryQueue } from '../../services/telemetryService';
+import { ReplacementMedia } from '../../services/mediaSuppression';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -15,6 +16,10 @@ interface NarrativeHookCardProps {
   isActive?: boolean;
   cardIndex?: number;
   canonicalCardId?: string;
+  /** User tapped REPORT in the info sheet (docs/media-reporting.md) */
+  onMediaReported?: () => void;
+  /** Server cascade resolved a replacement asset for a reported card */
+  onMediaReplaced?: (media: ReplacementMedia) => void;
 }
 
 function describeReasonDetail(reason: string): string {
@@ -30,6 +35,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   isActive = true,
   cardIndex,
   canonicalCardId,
+  onMediaReported,
+  onMediaReplaced,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
   const [reasonExpanded, setReasonExpanded] = useState(false);
@@ -122,6 +129,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             isActive={isActive}
             category={topic?.category}
             onMediaFailed={() => setMediaFailed(true)}
+            onMediaReported={onMediaReported}
+            onMediaReplaced={onMediaReplaced}
           />
         </div>
 

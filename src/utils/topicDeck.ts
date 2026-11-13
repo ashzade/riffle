@@ -1,6 +1,7 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { modularizeTopicCards } from './sentenceChunk';
 import { buildTakeaways, estimateReadSeconds } from './takeaways';
+import { stripSuppressedMedia } from '../services/mediaSuppression';
 
 /**
  * Single source of truth for a topic's card deck (docs/riffle-ux-ui-fixes.md #1).
@@ -164,9 +165,18 @@ export function getDeckReadSeconds(topic: Pick<TopicDirectoryItem, 'cards' | 'fe
 /**
  * Builds the full deck for a topic: modularized fact cards (capped at
  * MAX_FACT_CARDS) + the summary card, in display order.
+ *
+ * User-reported media (docs/media-reporting.md §5.1): any card whose
+ * canonical media id is in this device's suppression list is stripped to
+ * text-dominant here — the single choke point every topic origin renders
+ * through (pool feed, discovery, random, deep-link, warm-start) — so a
+ * reported asset never re-appears on any topic, on refresh or in
+ * already-prefetched decks. Card COUNTS are unchanged (media is stripped,
+ * cards are kept), so the 5-fact floor, deck totals, and reserved-slot
+ * logic are all unaffected.
  */
 export function buildTopicDeck(topic: TopicDirectoryItem): FeedCard[] {
-  const factCards = getDeckContentCards(topic);
+  const factCards = getDeckContentCards(topic).map((c) => stripSuppressedMedia(c));
   return [...factCards, buildSummaryCard(topic, factCards[factCards.length - 1])];
 }
 

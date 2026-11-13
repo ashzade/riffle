@@ -4,6 +4,14 @@ import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { telemetryQueue } from '../../services/telemetryService';
+import {
+  canonicalMediaId,
+  suppressMedia,
+  reportMediaToServer,
+  fetchReplacementMedia,
+  isReplacementUsable,
+  ReplacementMedia,
+} from '../../services/mediaSuppression';
 
 export interface RiffleMediaViewerProps {
   card: FeedCard;
@@ -12,6 +20,18 @@ export interface RiffleMediaViewerProps {
   onMediaFailed?: () => void;
   /** Topic category — selects the light abstract fallback gradient (§3.2) */
   category?: string;
+  /**
+   * Fired after the user taps REPORT in the info sheet (docs/media-reporting.md).
+   * Suppression + the server report have already executed; the parent uses
+   * this to advance the deck off the reported card.
+   */
+  onMediaReported?: () => void;
+  /**
+   * Fired when the server cascade resolves a replacement asset for a
+   * reported card, so the parent can patch the deck (the reported card
+   * should not stay blank).
+   */
+  onMediaReplaced?: (media: ReplacementMedia) => void;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
@@ -43,6 +63,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   className = '',
   onMediaFailed,
   category,
+  onMediaReported,
+  onMediaReplaced,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -371,6 +393,35 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     [mediaReported, rawPoster, effectivePosterSrc, card.id]
   );
 
+  // One-tap report from the Licensing Details sheet (docs/media-reporting.md
+  // §4.2): no confirmation, no reason picker. Executes in order —
+  //   1. close the sheet,
+  //   2. suppress the canonical media id in localStorage (sync, survives
+  //      offline; the deck rebuilds the card as text-dominant),
+  //   3. fire the admin report to /api/report (fire-and-forget),
+  //   4. advance the deck off the reported card (parent callback), and
+  //   5. ask the server cascade for a replacement asset so the card is not
+  //      blank when the user swipes back.
+  const handleSheetReport = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (mediaReported) return;
+      const mediaId = canonicalMediaId(card);
+      if (!mediaId) return;
+      setMediaReported(true);
+      setShowAttributionSheet(false);
+      suppressMedia(mediaId);
+      reportMediaToServer(card);
+      onMediaReported?.();
+      void fetchReplacementMedia(card.title, category ?? '', card.extractText).then((r) => {
+        if (r && isReplacementUsable(r, mediaId)) {
+          onMediaReplaced?.(r);
+        }
+      });
+    },
+    [mediaReported, card, category, onMediaReported, onMediaReplaced]
+  );
+
   const handleToggleMute = useCallback(
     (e?: React.MouseEvent) => {
       e?.stopPropagation();
@@ -486,16 +537,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           <p className="text-[12px] font-sans font-normal text-[#F7F5EE]/90 leading-snug mb-2">
             {licensePlain}
           </p>
-          <button
-            onClick={() => setShowLicenseDetails((prev) => !prev)}
-            className="inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80 hover:text-[#F7F5EE] transition-colors cursor-pointer"
-          >
-            {showLicenseDetails ? 'Hide details' : 'Details'}
-            <ChevronDown className={`w-3 h-3 transition-transform ${showLicenseDetails ? 'rotate-180' : ''}`} />
-          </button>
           {showLicenseDetails && (
             <>
-              <p className="text-[11px] font-sans font-normal text-[#F7F5EE]/80 leading-snug mt-2 mb-2">
+              <p className="text-[11px] font-sans font-normal text-[#F7F5EE]/80 leading-snug mb-2">
                 {attributionText}
               </p>
               {card.mediaUrl && (
@@ -512,6 +556,31 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               )}
             </>
           )}
+          {/* Footer (docs/media-reporting.md §4.1): DETAILS left, REPORT
+              bottom-right. Muted at rest, coral on hover. */}
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10">
+            <button
+              onClick={() => setShowLicenseDetails((prev) => !prev)}
+              className="inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80 hover:text-[#F7F5EE] transition-colors cursor-pointer"
+            >
+              {showLicenseDetails ? 'Hide details' : 'Details'}
+              <ChevronDown className={`w-3 h-3 transition-transform ${showLicenseDetails ? 'rotate-180' : ''}`} />
+            </button>
+            <button
+              onClick={handleSheetReport}
+              disabled={mediaReported}
+              className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] transition-colors ${
+                mediaReported
+                  ? 'text-[#CFE8D5]/40 cursor-default'
+                  : 'text-[#CFE8D5]/70 hover:text-[#F28C6B] cursor-pointer'
+              }`}
+              title={mediaReported ? 'Reported — hidden from your feed' : 'Report this media — it will be hidden from your feed'}
+              aria-label="Report this media"
+            >
+              {mediaReported ? <Check className="w-3 h-3" /> : <Flag className="w-3 h-3" />}
+              {mediaReported ? 'Reported' : 'Report'}
+            </button>
+          </div>
         </div>
       )}
     </div>

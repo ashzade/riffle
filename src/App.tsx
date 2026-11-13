@@ -22,6 +22,7 @@ import {
 } from './services/topicProgress';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
+import { ReplacementMedia } from './services/mediaSuppression';
 
 /**
  * Parse a shared deep-link from the URL (docs/riffle-improvements.md §4):
@@ -408,6 +409,47 @@ export default function App() {
     recordRecentTopicTitle(topic.displayName);
   }, []);
 
+  // Replacement media for a reported card (docs/media-reporting.md): the
+  // server cascade resolved a new asset for a card the user reported. Merge
+  // it into topics state so the deck rebuilds with live media instead of
+  // staying text-dominant. `cardId` is the DECK card id — modularized fact
+  // continuations carry a `_part_N` suffix, so map back to the source card.
+  const handleMediaReplaced = useCallback((topicId: string, cardId: string, media: ReplacementMedia) => {
+    const sourceId = cardId.replace(/_part_\d+$/, '');
+    setTopics((prev) =>
+      prev.map((t) => {
+        if (t.id !== topicId) return t;
+        const sourceIdx = t.cards.findIndex((c) => c.id === sourceId);
+        if (sourceIdx === -1) return t;
+        const source = t.cards[sourceIdx];
+        const updated: FeedCard = {
+          ...source,
+          mediaType: media.mediaType,
+          mediaTier: media.mediaTier,
+          mediaSource: media.mediaSource,
+          mediaUrl: media.mediaUrl,
+          videoUrl: media.videoUrl,
+          videoThumbnailUrl: media.videoThumbnailUrl || media.mediaUrl,
+          youtubeVideoId: media.youtubeVideoId,
+          mediaAttribution: media.attribution || source.mediaAttribution,
+          mediaCaption: media.caption,
+        };
+        const cards = t.cards.map((c) => (c.id === sourceId ? updated : c));
+        const next: TopicDirectoryItem = { ...t, cards };
+        // Hook card media IS the topic's lead asset — keep header fields in
+        // sync (mirrors wikipediaService.resolveTopicMediaInPlace).
+        if (source.cardType === 'narrative') {
+          next.leadImage = updated.mediaUrl || next.leadImage;
+          next.leadAttribution = updated.mediaAttribution || next.leadAttribution;
+          next.videoUrl = updated.videoUrl;
+          next.mediaType = updated.mediaType;
+          next.youtubeVideoId = updated.youtubeVideoId;
+        }
+        return next;
+      })
+    );
+  }, []);
+
   return (
     <main className="relative w-full h-[100dvh] bg-[#F7F5EE] flex items-center justify-center overflow-hidden">
       {deepLinkLoading ? (
@@ -435,6 +477,7 @@ export default function App() {
             initialFactIndexFor={handleFactIndexFor}
             onRelatedTopicClick={handleRelatedTopicClick}
             initialTopicId={deepLinkTopicId ?? undefined}
+            onMediaReplaced={handleMediaReplaced}
           />
         </div>
       )}

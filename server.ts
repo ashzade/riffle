@@ -28,6 +28,7 @@ import {
 } from './server/contentPool.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
+import { logMediaReport } from './server/mediaReportLog.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
 import {
@@ -264,6 +265,38 @@ async function startServer() {
     recordMediaFailure(url, 'client');
     reresolveFailedMedia().catch((err) => console.error('[MediaFailure] Re-resolution error:', err));
     res.json({ ok: true, cardId: cardId || null });
+  });
+
+  // API Route: one-tap user media report (docs/media-reporting.md §4.2 & §7).
+  // Fired fire-and-forget from the info overlay's REPORT button AFTER the
+  // client has already suppressed the asset in localStorage, so this endpoint
+  // is purely for the admin record + the global fix. It:
+  //   1. appends one timestamped line to logs/reported_media.log, and
+  //   2. records the asset URL as known-dead (resolver never re-issues it)
+  //      and kicks the pool's re-resolution pass, so EVERY user gets a live
+  //      replacement — not just the reporting device.
+  app.post('/api/report', (req, res) => {
+    const mediaId = typeof req.body?.mediaId === 'string' ? req.body.mediaId.trim() : '';
+    if (!mediaId) {
+      res.status(400).json({ error: 'Missing mediaId' });
+      return;
+    }
+    const topicId = typeof req.body?.topicId === 'string' ? req.body.topicId : undefined;
+    const sourceUrl = typeof req.body?.sourceUrl === 'string' ? req.body.sourceUrl : undefined;
+    const deviceId = typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined;
+    // Only real asset URLs go to the failure log — `yt:<id>` canonical ids
+    // and the Wikipedia sourceUrl are not media files.
+    const mediaUrl =
+      typeof req.body?.mediaUrl === 'string' && /^https?:\/\//.test(req.body.mediaUrl)
+        ? req.body.mediaUrl
+        : undefined;
+
+    logMediaReport({ mediaId, mediaUrl, topicId, sourceUrl, deviceId });
+    if (mediaUrl) {
+      recordMediaFailure(mediaUrl, 'client');
+      reresolveFailedMedia().catch((err) => console.error('[MediaReport] Re-resolution error:', err));
+    }
+    res.json({ ok: true });
   });
 
   // API Route: Video streaming proxy supporting HTTP Range requests (HTTP 206 Partial Content)

@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
@@ -7,6 +7,7 @@ import { TopicCardFooter } from './TopicCardFooter';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
+import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -28,6 +29,11 @@ interface TopicRowProps {
    * the summary card's related chips.
    */
   onRelatedTopicClick?: (title: string) => void;
+  /**
+   * Replacement media for a reported card (docs/media-reporting.md): the
+   * server cascade resolved a new asset; App merges it into topics state.
+   */
+  onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
 }
 
 /**
@@ -71,6 +77,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   factsExhausted = false,
   onActiveFactIndexChange,
   onRelatedTopicClick,
+  onMediaReplaced,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -97,7 +104,14 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
   // Single source of truth for the deck (docs/riffle-ux-ui-fixes.md #1):
   // hook + facts (capped) + Key Takeaways summary card.
-  const realCards = useMemo(() => buildTopicDeck(topic), [topic]);
+  //
+  // suppressionVersion (docs/media-reporting.md §5.1): rebuild the deck when
+  // the user reports media so the reported card re-renders text-dominant
+  // immediately (buildTopicDeck strips suppressed media; card counts are
+  // unchanged, so the position-preservation effect below keeps the user
+  // centered on the same slide).
+  const suppressionVersion = useSyncExternalStore(subscribeToSuppressionChanges, getSuppressionVersion);
+  const realCards = useMemo(() => buildTopicDeck(topic), [topic, suppressionVersion]);
 
   // Reserved slots (docs/riffle-ux-ui-fixes.md #1): while the deck is
   // below its final size and the topic's facts are not exhausted, placeholder
@@ -363,6 +377,25 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   };
 
+  // One-tap report (docs/media-reporting.md §4.2): the viewer has already
+  // suppressed the asset + fired the server report; this just moves the user
+  // off the reported card to the next slide (no gesture telemetry — this is
+  // a report action, not navigation intent).
+  const handleMediaReportAdvance = useCallback(
+    (idx: number) => {
+      recordDwell();
+      const nextIdx = idx + 1;
+      if (nextIdx >= slides.length) return; // reported card is last — stay
+      buttonTriggeredScrollAtRef.current = Date.now();
+      scrollToCard(nextIdx);
+      reportDeepDiveProgress(nextIdx);
+      if (!factsExhausted && nextIdx >= totalSlides - 2 && onLoadMoreFacts) {
+        onLoadMoreFacts(topic.id);
+      }
+    },
+    [slides.length, totalSlides, factsExhausted, onLoadMoreFacts, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
+  );
+
   return (
     <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col justify-between">
       {/* Horizontal Snap Scroll Carousel */}
@@ -399,6 +432,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isActive={isActiveTopic && activeFactIndex === idx}
                   cardIndex={idx}
                   canonicalCardId={canonicalCardId}
+                  onMediaReported={() => handleMediaReportAdvance(idx)}
+                  onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                 />
               ) : isSummary ? (
                 <SummaryCard
@@ -419,6 +454,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   suppressMedia={suppressMedia}
                   cardIndex={idx}
                   canonicalCardId={canonicalCardId}
+                  onMediaReported={() => handleMediaReportAdvance(idx)}
+                  onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                 />
               )}
             </div>

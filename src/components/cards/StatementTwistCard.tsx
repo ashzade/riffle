@@ -8,6 +8,7 @@ import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 import { telemetryQueue } from '../../services/telemetryService';
+import { ReplacementMedia } from '../../services/mediaSuppression';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -16,6 +17,10 @@ interface StatementTwistCardProps {
   suppressMedia?: boolean;
   cardIndex?: number;
   canonicalCardId?: string;
+  /** User tapped REPORT in the info sheet (docs/media-reporting.md) */
+  onMediaReported?: () => void;
+  /** Server cascade resolved a replacement asset for a reported card */
+  onMediaReplaced?: (media: ReplacementMedia) => void;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -25,6 +30,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   suppressMedia = false,
   cardIndex,
   canonicalCardId,
+  onMediaReported,
+  onMediaReplaced,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
@@ -82,6 +89,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             isActive={isActive}
             category={topic?.category}
             onMediaFailed={() => setMediaFailed(true)}
+            onMediaReported={onMediaReported}
+            onMediaReplaced={onMediaReplaced}
           />
         </div>
 

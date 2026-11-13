@@ -1,9 +1,11 @@
 import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import { FeedCard } from '../types';
 import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
 import { RiffleLogo } from './RiffleLogo';
 import { telemetryQueue } from '../services/telemetryService';
+import { ReplacementMedia } from '../services/mediaSuppression';
 
 // Row layout inside the vertical snap container:
 //   children[0]            → IntroCard (onboarding)
@@ -40,6 +42,11 @@ interface FeedContainerProps {
    * is opened.
    */
   initialTopicId?: string;
+  /**
+   * Replacement media for a reported card (docs/media-reporting.md): the
+   * server cascade resolved a new asset; App merges it into topics state.
+   */
+  onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -55,6 +62,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   initialFactIndexFor,
   onRelatedTopicClick,
   initialTopicId,
+  onMediaReplaced,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(INTRO_ROW_INDEX);
@@ -374,6 +382,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
               onActiveFactIndexChange?.(topicId, index, total, sourceUrl);
             }}
+            onMediaReplaced={onMediaReplaced}
           />
         );
       })}
