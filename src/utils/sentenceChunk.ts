@@ -406,6 +406,102 @@ export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetM
   return bounded;
 }
 
+/**
+ * Generic function words dropped before content-overlap comparison. These carry
+ * no topic-specific meaning, so counting them would make two unrelated facts
+ * about the same subject look similar (and would let a shared topic name alone
+ * push a Jaccard score over threshold).
+ */
+const OVERLAP_STOPWORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'of', 'for', 'with', 'from', 'by',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'has', 'have', 'had', 'do', 'does', 'did',
+  'that', 'this', 'which', 'who', 'whom', 'whose', 'it', 'its', 'as', 'he', 'she', 'they', 'them',
+  'his', 'her', 'their', 'our', 'your', 'my', 'we', 'you', 'i', 'than', 'then', 'when', 'where',
+  'while', 'during', 'over', 'under', 'into', 'out', 'up', 'down', 'not', 'no', 'nor', 'such',
+  'most', 'other', 'some', 'any', 'all', 'each', 'every', 'one', 'two', 'three', 'also', 'however',
+  'there', 'these', 'those', 'only', 'very', 'much', 'many', 'more', 'first', 'second', 'third',
+  'known', 'called', 'named', 'described', 'considered', 'believed', 'reported', 'noted', 'used',
+]);
+
+/**
+ * Content tokens for overlap comparison: lowercase, non-alphanumeric stripped,
+ * stopwords and sub-3-char tokens removed. Kept in order so phrase (n-gram)
+ * matching can run on the same array.
+ */
+function contentTokens(text: string): string[] {
+  return (text || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !OVERLAP_STOPWORDS.has(w));
+}
+
+/**
+ * Removes the subject's title (a proper noun) from `text` so a shared topic
+ * name alone never registers as content overlap. Matches the full title and a
+ * leading-article-stripped variant, case-insensitively.
+ */
+function stripSubject(text: string, subject?: string): string {
+  if (!subject) return text;
+  let out = text;
+  for (const variant of [subject, subject.replace(/^the\s+/i, '')]) {
+    if (!variant) continue;
+    const re = new RegExp(variant.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    out = out.replace(re, ' ');
+  }
+  return out;
+}
+
+/** True when `a` and `b` share at least `minN` consecutive content words. */
+function sharesPhrase(a: string[], b: string[], minN = 6): boolean {
+  const max = Math.min(a.length, b.length);
+  if (max < minN) return false;
+  for (let n = max; n >= minN; n--) {
+    const grams = new Set<string>();
+    for (let i = 0; i + n <= b.length; i++) grams.add(b.slice(i, i + n).join(' '));
+    for (let i = 0; i + n <= a.length; i++) {
+      if (grams.has(a.slice(i, i + n).join(' '))) return true;
+    }
+  }
+  return false;
+}
+
+/** Jaccard similarity over the two content-token sets (0..1). */
+function tokenJaccard(a: string[], b: string[]): number {
+  const A = new Set(a);
+  const B = new Set(b);
+  if (!A.size || !B.size) return 0;
+  let inter = 0;
+  for (const w of A) if (B.has(w)) inter++;
+  return inter / (A.size + B.size - inter);
+}
+
+/**
+ * Robust content-overlap detection (docs/riffle-improvements.md §3).
+ *
+ * Replaces naive substring matching, which had two failure modes the user sees
+ * as "repetition within a topic":
+ *  - it missed *phrase-level* restatement — a fact reusing a key phrase from the
+ *    hook ("ranging from less than a hundred metres to several kilometres")
+ *    while differing in the surrounding words, so it slipped past the hook,
+ *  - it false-positived on a shared *topic name* (a long proper noun present in
+ *    both the hook and a distinct fact), which the substring rule could not tell
+ *    apart from real overlap.
+ *
+ * Strategy: strip the subject title from both texts, tokenize to content words,
+ * then flag overlap when the token-set Jaccard is high (paraphrase / reorder)
+ * OR the texts share a >= 5-word phrase (a restated specific claim). Both
+ * conditions are deliberately conservative so distinct facts about the same
+ * subject are kept (the 5-fact floor depends on it).
+ */
+export function hasContentOverlap(a: string, b: string, subject?: string): boolean {
+  const ta = contentTokens(stripSubject(a, subject));
+  const tb = contentTokens(stripSubject(b, subject));
+  if (!ta.length || !tb.length) return false;
+  if (tokenJaccard(ta, tb) >= 0.5) return true;
+  return sharesPhrase(ta, tb, 5);
+}
+
 export interface FontBracket {
   fontSize: string;
   lineHeight: string;

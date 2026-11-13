@@ -51,15 +51,17 @@ export function getDeclaredDeckTotal(topic: TopicDirectoryItem): number {
 }
 
 /**
- * Dev-time guardrail (docs/riffle-improvements.md §3): warns when the
- * built deck disagrees with the declared total — the displayed total must
- * always match the real card list.
+ * Dev-time guardrail (docs/riffle-improvements.md §3): warns when the built
+ * deck *exceeds* the declared total — the displayed total must never be smaller
+ * than the real card list. A deck that is *smaller* than declared is expected
+ * (client-side dedup can shrink it below the harvest's declared total, and the
+ * reserved-slot UI grows it back via swipe-to-load-more), so it is not warned.
  */
 export function assertDeckIntegrity(topic: TopicDirectoryItem): void {
   const declared = topic.declaredCardCount;
   if (!declared) return;
   const actual = buildTopicDeck(topic).length;
-  if (actual !== declared) {
+  if (actual > declared) {
     console.warn(`[topicDeck] Deck integrity: "${topic.displayName}" declared ${declared} cards but built ${actual}`);
   }
 }

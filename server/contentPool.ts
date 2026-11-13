@@ -609,7 +609,7 @@ export async function fetchWikipediaCard(
       if (
         resolved.length >= 35 &&
         !seenFactSnippets.has(snippet) &&
-        !hasOverviewOverlap(resolved, overviewText)
+        !hasOverviewOverlap(resolved, overviewText, summaryData.title || pageTitle)
       ) {
         seenFactSnippets.add(snippet);
         facts.push({
@@ -742,8 +742,9 @@ export async function fetchWikipediaCard(
         if (resolved.length < 35 || /^[a-z]/.test(resolved)) continue;
         const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
         if (!fingerprint || seenStdFingerprints.has(fingerprint)) continue;
-        if (hasOverviewOverlap(resolved, hookSnippet)) continue;
-        if (standardized.facts.some((f) => hasOverviewOverlap(resolved, f.text))) continue;
+        if (hasOverviewOverlap(resolved, hookSnippet, summaryData.title || pageTitle)) continue;
+        if (standardized.facts.some((f) => hasOverviewOverlap(resolved, f.text, summaryData.title || pageTitle))) continue;
+        if (extra.some((f) => hasOverviewOverlap(resolved, f.text, summaryData.title || pageTitle))) continue;
         seenStdFingerprints.add(fingerprint);
         extra.push({
           id: generateCardId(pageTitle, 900 + extra.length),
@@ -800,6 +801,7 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
   const hookText = boundHookText(sanitizeText(c.hookSection.rawText));
   const seenFactFingerprints = new Set<string>();
   const seenFactMedia = new Set<string>();
+  const keptFactTexts: string[] = [];
 
   const cleanedFacts = (c.facts || [])
     .map((f) => {
@@ -818,12 +820,17 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
     })
     .filter((f) => f.text.length > 30 && !/cite error|is a stub|missing information|^\^|doi:\s*10\./i.test(f.text))
     .filter((f) => {
-      if (hasOverviewOverlap(f.text, hookText)) return false;
+      // No repetition within a topic: drop facts that restate the hook or an
+      // already-kept fact (robust phrase/similarity match, not just substring).
+      if (hasOverviewOverlap(f.text, hookText, c.title)) return false;
 
       const fingerprint = normalizeContentFingerprint(f.text).slice(0, 80);
       if (!fingerprint || seenFactFingerprints.has(fingerprint)) return false;
 
+      if (keptFactTexts.some((kept) => hasOverviewOverlap(f.text, kept, c.title))) return false;
+
       seenFactFingerprints.add(fingerprint);
+      keptFactTexts.push(f.text);
       return true;
     });
 
@@ -843,15 +850,15 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
       }
       const remainder = extractHookRemainder(cleanT, hookText);
       const candidate = remainder ?? cleanT;
-      if (!remainder && hasOverviewOverlap(candidate, hookText)) continue;
+      if (!remainder && hasOverviewOverlap(candidate, hookText, c.title)) continue;
 
       const resolved = resolveLeadingPronouns(candidate, c.title);
       if (/^[a-z]/.test(resolved) || resolved.length <= 30) continue;
-      if (hasOverviewOverlap(resolved, hookText)) continue;
+      if (hasOverviewOverlap(resolved, hookText, c.title)) continue;
 
       const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
       if (!fingerprint || seenFactFingerprints.has(fingerprint)) continue;
-      if (cleanedFacts.some((f) => hasOverviewOverlap(resolved, f.text))) continue;
+      if (cleanedFacts.some((f) => hasOverviewOverlap(resolved, f.text, c.title))) continue;
 
       seenFactFingerprints.add(fingerprint);
       recoveredIdx += 1;

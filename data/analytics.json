@@ -1,29 +1,29 @@
 {
   "eventCounts": {
-    "topic_view": 233,
-    "card_view": 880,
-    "card_dwell": 321,
+    "topic_view": 329,
+    "card_view": 1072,
+    "card_dwell": 372,
     "topic_complete": 14,
-    "go_deeper_open": 7,
+    "go_deeper_open": 16,
     "go_deeper_complete": 16,
     "save": 0,
-    "more_like_this": 20,
-    "less_like_this": 13,
+    "more_like_this": 22,
+    "less_like_this": 16,
     "feedback_clear": 0,
     "share": 2,
     "wiki_click": 1,
     "source_click": 0,
-    "feed_reason_shown": 46,
+    "feed_reason_shown": 108,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 8,
-    "gesture_used": 572,
+    "onboarding_completed": 10,
+    "gesture_used": 698,
     "gesture_error": 0
   },
   "gestureBreakdown": {
-    "up": 8,
+    "up": 9,
     "down": 3,
-    "left": 314,
-    "button": 247
+    "left": 338,
+    "button": 348
   },
   "devices": {
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
@@ -32,7 +32,7 @@
         "2026-11-13"
       ],
       "usedFeedback": true,
-      "topicsViewed": 233,
+      "topicsViewed": 329,
       "topicsCompleted": 14,
       "saves": 0
     }
@@ -63,13 +63,24 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794591769457,
-      "lastEventAt": 1794595902046,
-      "topicsViewed": 138,
+      "lastEventAt": 1794597099314,
+      "topicsViewed": 229,
       "topicsCompleted": 5,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_2f08cfd70ff3e44986d1dbe64d9a1dc0758dcb6679d57fbbf61abfe3549cb23e"
+      "lastTopicId": "topic_1167cd55249afd3686279f7ebd66dae343be8762ff67b00f6f422dd315a21acb"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794599003691,
+      "lastEventAt": 1794599867644,
+      "topicsViewed": 5,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_ibn_battuta"
     }
   ]
 }

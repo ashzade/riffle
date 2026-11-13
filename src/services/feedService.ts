@@ -2,7 +2,7 @@ import { FeedCard, TopicDirectoryItem } from '../types';
 import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
-import { modularizeTopicCards } from '../utils/sentenceChunk';
+import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards } from '../utils/topicDeck';
 
 export interface RiffleHookSection {
@@ -108,19 +108,8 @@ function normalizeContentFingerprint(text: string): string {
   return stripCitations(text).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function overlapsOverview(factText: string, overviewText: string): boolean {
-  const normalizedFact = normalizeContentFingerprint(factText);
-  const normalizedOverview = normalizeContentFingerprint(overviewText);
-
-  if (!normalizedFact || !normalizedOverview) return false;
-  if (normalizedFact === normalizedOverview) return true;
-
-  const minComparableLength = 40;
-  if (normalizedFact.length < minComparableLength || normalizedOverview.length < minComparableLength) {
-    return normalizedFact === normalizedOverview;
-  }
-
-  return normalizedOverview.includes(normalizedFact) || normalizedFact.includes(normalizedOverview);
+function overlapsOverview(factText: string, overviewText: string, subject?: string): boolean {
+  return hasContentOverlap(factText, overviewText, subject);
 }
 
 /**
@@ -177,6 +166,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   // is what forced every fact card into duplicate-suppression (text-only).
   // Facts without their own media become text-dominant pacing cards.
   const seenFactFingerprints = new Set<string>();
+  const keptFactTexts: string[] = [];
   const factCards: FeedCard[] = (card.facts || [])
     .map((fact, idx) => {
       const cleanFactText = stripCitations(fact.text);
@@ -215,12 +205,20 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
       };
     })
     .filter((factCard) => {
-      if (overlapsOverview(factCard.extractText, cleanExtract)) return false;
+      // No repetition within a topic: drop any fact that restates the hook
+      // (robust phrase/similarity match, not just substring) or any fact
+      // already kept — so the same idea never appears twice in the deck.
+      if (overlapsOverview(factCard.extractText, cleanExtract, card.title)) return false;
 
       const fingerprint = normalizeContentFingerprint(factCard.extractText).slice(0, 80);
       if (!fingerprint || seenFactFingerprints.has(fingerprint)) return false;
 
+      if (keptFactTexts.some((kept) => overlapsOverview(factCard.extractText, kept, card.title))) {
+        return false;
+      }
+
       seenFactFingerprints.add(fingerprint);
+      keptFactTexts.push(factCard.extractText);
       return true;
     });
 

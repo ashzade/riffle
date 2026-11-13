@@ -111,9 +111,10 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
       const resolved = resolveLeadingPronouns(sentence, input.title);
       if (/^[a-z]/.test(resolved)) continue; // split artifact
       if (resolved.length < 35) continue;
-      if (hasOverviewOverlap(resolved, hookText)) continue;
+      if (hasOverviewOverlap(resolved, hookText, input.title)) continue;
       const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
       if (!fingerprint || seenFingerprints.has(fingerprint)) continue;
+      if (out.some((f) => hasOverviewOverlap(resolved, f.text, input.title))) continue;
       seenFingerprints.add(fingerprint);
       out.push({
         id: `${input.id}_fact_${out.length + 1}`,

@@ -3,7 +3,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPr
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, DISCOVERY_TARGETS, SECTION_HEADER_HOOKS } from './curationSources';
-import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
+import { modularizeTopicCards, boundHookText, hasContentOverlap } from '../utils/sentenceChunk';
 import { getDeckTakeaways, getDeckReadSeconds, MIN_FACT_CARDS } from '../utils/topicDeck';
 
 /**
@@ -371,16 +371,17 @@ async function buildLiveTopic(
   // body (same harvest as "load more facts"); a page that still cannot reach
   // the floor is rejected so discovery moves on to the next candidate.
   if (factCards.length < MIN_FACT_CARDS) {
+    const existingTexts = [cleanedSummary, ...factCards.map((f) => f.extractText)];
     const existingSnippets = new Set(
-      [cleanedSummary, ...factCards.map((f) => f.extractText)]
-        .map((t) => t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
+      existingTexts.map((t) => t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
     );
     const bodyFacts = await harvestBodyFactCards(
       title,
       title,
       existingSnippets,
       factCards.length,
-      MIN_FACT_CARDS - factCards.length
+      MIN_FACT_CARDS - factCards.length,
+      existingTexts
     );
     factCards.push(...bodyFacts);
   }
@@ -583,16 +584,17 @@ export async function fetchRandomHistoricalTopics(
           // summaries are often 1–3 sentences. Top up from the article body;
           // reject the candidate if it still cannot reach the floor.
           if (factCards.length < MIN_FACT_CARDS) {
+            const existingTexts = [data.extract, ...factCards.map((f) => f.extractText)];
             const existingSnippets = new Set(
-              [data.extract, ...factCards.map((f) => f.extractText)]
-                .map((t) => t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
+              existingTexts.map((t) => t.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
             );
             const bodyFacts = await harvestBodyFactCards(
               data.title,
               data.title,
               existingSnippets,
               factCards.length,
-              MIN_FACT_CARDS - factCards.length
+              MIN_FACT_CARDS - factCards.length,
+              existingTexts
             );
             factCards.push(...bodyFacts);
           }
@@ -803,7 +805,8 @@ async function harvestBodyFactCards(
   displayName: string,
   existingSnippets: Set<string>,
   startIndex: number,
-  maxFacts: number
+  maxFacts: number,
+  existingTexts: string[] = []
 ): Promise<FeedCard[]> {
   try {
     const parseUrl =
@@ -845,6 +848,12 @@ async function harvestBodyFactCards(
       ) {
         const cleaned = resolveLeadingPronouns(rawCleaned, displayName);
         if (!isDuplicate(cleaned)) {
+          // No repetition within a topic: the 50-char snippet prefix above only
+          // catches near-verbatim repeats. Also reject a paragraph that restates
+          // a hook or already-shown fact in different words (phrase/similarity).
+          if (existingTexts.some((t) => hasContentOverlap(cleaned, t, displayName))) {
+            continue;
+          }
           // Detect if preceded by a narrative hook heading
           let isHook = false;
           let prev: Element | null = p.previousElementSibling;
@@ -893,8 +902,9 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
     const MAX_FACTS_PER_FETCH = 12; // Generous batch of verified facts fitting PRD criteria
 
     // Collect normalized snippets of ALL already presented cards in this topic to strictly prevent duplicates
+    const existingTexts = topic.cards.map((c) => c.extractText);
     const existingTextSnippets = new Set(
-      topic.cards.map((c) => c.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
+      existingTexts.map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
     );
 
     const newCards = await harvestBodyFactCards(
@@ -902,7 +912,8 @@ export async function fetchAdditionalFacts(topic: TopicDirectoryItem): Promise<F
       topic.displayName,
       existingTextSnippets,
       topic.cards.length,
-      MAX_FACTS_PER_FETCH
+      MAX_FACTS_PER_FETCH,
+      existingTexts
     );
     if (newCards.length === 0) return [];
 

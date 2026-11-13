@@ -8,7 +8,7 @@
  */
 
 import { RiffleCard, RiffleFact } from './types.js';
-import { splitIntoTargetBoundCards } from '../src/utils/sentenceChunk.js';
+import { splitIntoTargetBoundCards, hasContentOverlap } from '../src/utils/sentenceChunk.js';
 
 /**
  * Standardized deck size (docs/riffle-improvements.md §3): 5–10 fact
@@ -71,13 +71,18 @@ export function standardizeFacts(card: RiffleCard): RiffleCard {
   }
 
   const seenFingerprints = new Set<string>();
+  const keptTexts: string[] = [];
   const facts = expanded
     .filter((f) => f.text.length > 30)
     .filter((f) => {
       const fingerprint = normalizeContentFingerprint(f.text).slice(0, 80);
       if (!fingerprint || seenFingerprints.has(fingerprint)) return false;
+      // No repetition within a topic: drop facts that restate the hook or an
+      // already-kept fact (robust phrase/similarity match, not just substring).
+      if (hookText && hasOverviewOverlap(f.text, hookText, card.title)) return false;
+      if (keptTexts.some((kept) => hasOverviewOverlap(f.text, kept, card.title))) return false;
       seenFingerprints.add(fingerprint);
-      if (hookText && hasOverviewOverlap(f.text, hookText)) return false;
+      keptTexts.push(f.text);
       return true;
     })
     .slice(0, MAX_FACTS);
@@ -220,19 +225,8 @@ export function normalizeContentFingerprint(text: string): string {
   return sanitizeText(text).toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-export function hasOverviewOverlap(candidate: string, overview: string): boolean {
-  const normalizedCandidate = normalizeContentFingerprint(candidate);
-  const normalizedOverview = normalizeContentFingerprint(overview);
-
-  if (!normalizedCandidate || !normalizedOverview) return false;
-  if (normalizedCandidate === normalizedOverview) return true;
-
-  const minComparableLength = 40;
-  if (normalizedCandidate.length < minComparableLength || normalizedOverview.length < minComparableLength) {
-    return normalizedCandidate === normalizedOverview;
-  }
-
-  return normalizedOverview.includes(normalizedCandidate) || normalizedCandidate.includes(normalizedOverview);
+export function hasOverviewOverlap(candidate: string, overview: string, subject?: string): boolean {
+  return hasContentOverlap(candidate, overview, subject);
 }
 
 /**
