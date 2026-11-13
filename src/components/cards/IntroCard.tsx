@@ -23,7 +23,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
           'radial-gradient(ellipse 95% 42% at 50% 0%, rgba(207, 232, 213, 0.78) 0%, rgba(207, 232, 213, 0.25) 55%, rgba(247, 245, 238, 0) 100%)',
       }}
     >
-      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between px-6 sm:px-8 pt-[max(1.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] max-w-md mx-auto w-full">
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between px-6 sm:px-8 pt-[max(1.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] max-w-xl mx-auto w-full">
         {/* Top Hero: Fanned Deck + Wordmark + Definition */}
         <div className="flex flex-col items-center text-center pt-1 sm:pt-3">
           {/* Fanned 4-Card Deck Illustration */}
@@ -96,7 +96,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
           </p>
 
           {/* Tagline / Definition */}
-          <p className="mt-3.5 text-[15.5px] sm:text-[16.5px] font-sans font-normal text-[#10231A] leading-[1.55] max-w-[335px]">
+          <p className="mt-3.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.55] max-w-[360px]">
             To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
           </p>
         </div>

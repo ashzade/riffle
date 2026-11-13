@@ -1,8 +1,8 @@
 {
   "eventCounts": {
-    "topic_view": 329,
-    "card_view": 1072,
-    "card_dwell": 372,
+    "topic_view": 331,
+    "card_view": 1082,
+    "card_dwell": 375,
     "topic_complete": 14,
     "go_deeper_open": 16,
     "go_deeper_complete": 16,
@@ -15,15 +15,15 @@
     "source_click": 0,
     "feed_reason_shown": 108,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 10,
-    "gesture_used": 698,
+    "onboarding_completed": 11,
+    "gesture_used": 703,
     "gesture_error": 0
   },
   "gestureBreakdown": {
     "up": 9,
     "down": 3,
     "left": 338,
-    "button": 348
+    "button": 353
   },
   "devices": {
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
@@ -34,6 +34,16 @@
       "usedFeedback": true,
       "topicsViewed": 329,
       "topicsCompleted": 14,
+      "saves": 0
+    },
+    "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f": {
+      "firstSeenDay": "2026-11-13",
+      "activeDays": [
+        "2026-11-13"
+      ],
+      "usedFeedback": false,
+      "topicsViewed": 2,
+      "topicsCompleted": 0,
       "saves": 0
     }
   },
@@ -81,6 +91,17 @@
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "lastTopicId": "topic_ibn_battuta"
+    },
+    {
+      "deviceId": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f",
+      "startedAt": 1794600218194,
+      "lastEventAt": 1794600223405,
+      "topicsViewed": 2,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_voynich"
     }
   ]
 }
