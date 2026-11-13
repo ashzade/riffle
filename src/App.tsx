@@ -12,7 +12,14 @@ import {
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
-import { loadProgress, recordFactIndex, resumeIndexFor, ProgressMap } from './services/topicProgress';
+import {
+  loadProgress,
+  recordFactIndex,
+  resumeIndexFor,
+  loadRecentTopicTitles,
+  recordRecentTopicTitle,
+  ProgressMap,
+} from './services/topicProgress';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete } from './utils/topicDeck';
 import { buildTakeaways, estimateReadSeconds } from './utils/takeaways';
@@ -32,12 +39,26 @@ function parseDeepLink(): { cardId: string | null; cardIndex: number } {
   return { cardId: cardId ? cardId : null, cardIndex };
 }
 
+function pickWarmStartTopics(recentTitles: string[]): TopicDirectoryItem[] {
+  const recentKeys = new Set(recentTitles.map((t) => normalizeTopicKey(t)).filter(Boolean));
+  const unseenSeeds = SEED_TOPICS.filter(
+    (t) => !recentKeys.has(normalizeTopicKey(t.displayName)) && !recentKeys.has(normalizeTopicKey(t.slug))
+  );
+  const candidates =
+    unseenSeeds.length >= 2
+      ? shuffleDiscoveryFeed(unseenSeeds)
+      : [...shuffleDiscoveryFeed(unseenSeeds), ...shuffleDiscoveryFeed(SEED_TOPICS.filter((t) => !unseenSeeds.includes(t)))];
+  return candidates.slice(0, 2);
+}
+
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
 
-  // Initialize with a freshly shuffled discovery feed baseline
-  const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
-  const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
+  const initialRecentTitles = useMemo(() => loadRecentTopicTitles(), []);
+  // Warm-start with 2 rotated seed topics for instant first paint; /api/feed fills the rest
+  const initialWarmTopics = useMemo(() => pickWarmStartTopics(initialRecentTitles), [initialRecentTitles]);
+  const [topics, setTopics] = useState<TopicDirectoryItem[]>(initialWarmTopics);
+  const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   // Shared deep-link (docs/riffle-improvements.md §4): parsed once from the
   // URL. When present we resolve the topic, land on it, and show a loader until
   // it is ready so the user opens directly on the shared content.
@@ -61,21 +82,25 @@ export default function App() {
   const isFetchingMoreRef = useRef(false);
 
   // Card IDs and topic keys tracked locally for recommendation engine deduplication
+  // Seeded with the warm-start topics plus rolling cross-session recent history.
   const seenCardIdsRef = useRef<Set<string>>(
     new Set(
-      SEED_TOPICS.flatMap((t) => [t.id, ...(t.cards || []).map((c) => c.id)])
+      initialWarmTopics.flatMap((t) => [t.id, ...(t.cards || []).map((c) => c.id)])
     )
   );
-  const seenTopicSlugsRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.slug)));
+  const seenTopicSlugsRef = useRef<Set<string>>(new Set(initialWarmTopics.map((t) => t.slug)));
   const seenTopicKeysRef = useRef<Set<string>>(
-    new Set(
-      SEED_TOPICS.flatMap((t) => [
+    new Set([
+      ...initialWarmTopics.flatMap((t) => [
         normalizeTopicKey(t.displayName),
         normalizeTopicKey(t.slug),
-      ])
-    )
+      ]),
+      ...initialRecentTitles.map((t) => normalizeTopicKey(t)).filter(Boolean),
+    ])
   );
-  const seenTitlesRef = useRef<Set<string>>(new Set(SEED_TOPICS.map((t) => t.displayName)));
+  const seenTitlesRef = useRef<Set<string>>(
+    new Set([...initialWarmTopics.map((t) => t.displayName), ...initialRecentTitles])
+  );
 
   const markTopicsSeen = useCallback((newTopics: TopicDirectoryItem[]) => {
     newTopics.forEach((t) => {
@@ -99,37 +124,34 @@ export default function App() {
     });
   }, []);
 
-  // Initialize auto-authentication layer (PRD § 2 & § 3.1) and load server-synced bookmarks
-  useEffect(() => {
-    (async () => {
-      try {
-        const { deviceId } = await initDeviceHandshake();
-        if (deviceId) {
-          const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
-          if (res.ok) {
-            const serverBookmarks: Array<{ topicId: string }> = await res.json();
-            if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
-              setUserSession((prev) => {
-                const merged = Array.from(new Set([...prev.savedCards, ...serverBookmarks.map((b) => b.topicId)]));
-                const updated = { ...prev, savedCards: merged };
-                saveUserSession(updated);
-                return updated;
-              });
-            }
-          }
-        }
-      } catch (err) {
-        console.warn('Auto-auth handshake initialization notice:', err);
-      }
-    })();
-  }, []);
-
-  // Initial load from the persistent recommendation feed engine (/api/feed)
-  // Appends fresh recommended topics to the feed without resetting or jumping active view
+  // Initialize auto-authentication layer (PRD § 2 & § 3.1), sync bookmarks,
+  // and fetch the initial personalized/randomized feed batch.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
+        try {
+          const { deviceId } = await initDeviceHandshake();
+          if (!cancelled && deviceId) {
+            const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
+            if (!cancelled && res.ok) {
+              const serverBookmarks: Array<{ topicId: string }> = await res.json();
+              if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
+                setUserSession((prev) => {
+                  const merged = Array.from(new Set([...prev.savedCards, ...serverBookmarks.map((b) => b.topicId)]));
+                  const updated = { ...prev, savedCards: merged };
+                  saveUserSession(updated);
+                  return updated;
+                });
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Auto-auth handshake initialization notice:', err);
+        }
+
+        if (cancelled) return;
+
         // Deep link (docs/riffle-improvements.md §4): if opened from a shared
         // `/?t=<cardId>` link, resolve that topic first, land on it, then release
         // the loader. Mark it seen so the rec feed below dedupes it.
@@ -152,8 +174,23 @@ export default function App() {
 
         const seenIdsList = Array.from(seenCardIdsRef.current);
         const seenTitlesList = Array.from(seenTitlesRef.current);
-        const { topics: feedTopics } = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', seenTitlesList);
-        if (cancelled || feedTopics.length === 0) return;
+        let { topics: feedTopics } = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', seenTitlesList);
+        if (cancelled) return;
+
+        // If cross-session recent history filtered out the entire pool, retry
+        // deduplicating only against topics currently in this session's feed.
+        if (feedTopics.length === 0 && initialRecentTitles.length > 0) {
+          const sessionOnlyTitles = initialWarmTopics.map((t) => t.displayName);
+          const retry = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', sessionOnlyTitles);
+          if (cancelled) return;
+          feedTopics = retry.topics;
+          seenTopicKeysRef.current = new Set(
+            initialWarmTopics.flatMap((t) => [normalizeTopicKey(t.displayName), normalizeTopicKey(t.slug)])
+          );
+          seenTitlesRef.current = new Set(sessionOnlyTitles);
+        }
+
+        if (feedTopics.length === 0) return;
 
         const unseen = feedTopics.filter((t) => {
           const key = normalizeTopicKey(t.displayName);
@@ -173,7 +210,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [markTopicsSeen, deepLink.cardId]);
+  }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics]);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -372,6 +409,11 @@ export default function App() {
     setTopics((prev) => [...prev, related]);
   }, [markTopicsSeen]);
 
+  const handleActiveTopicChange = useCallback((topic: TopicDirectoryItem) => {
+    setActiveTopic(topic);
+    recordRecentTopicTitle(topic.displayName);
+  }, []);
+
   return (
     <main className="relative w-full h-[100dvh] bg-[#F7F5EE] flex items-center justify-center overflow-hidden">
       {deepLinkLoading ? (
@@ -392,7 +434,7 @@ export default function App() {
             onSaveToggle={handleSaveToggle}
             onLoadMoreTopics={handleLoadMoreTopics}
             onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
-            onActiveTopicChange={setActiveTopic}
+            onActiveTopicChange={handleActiveTopicChange}
             isLoadingMoreTopics={isLoadingMoreTopics}
             completedFactTopicIds={completedFactTopicIds}
             onActiveFactIndexChange={handleFactIndexChange}

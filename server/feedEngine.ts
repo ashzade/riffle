@@ -61,43 +61,77 @@ function formatCategoryLabel(card: RiffleCard): string {
 }
 
 /**
- * Pick up to `count` cards from `pool` using category multiplexing: among the
- * highest-scored candidates, prefer the least-recently-chosen narrative group
- * so no single category dominates a contiguous run of the feed (preserves the
- * "discover odd topics" promise). Falls back to any remaining card to avoid
- * stalling. Mutates `alreadyPicked` and returns the chosen cards in pick order.
+ * In-place Fisher-Yates shuffle so equal-score candidates (such as cold-start
+ * cards) never stay pinned to their static pool insertion order.
+ */
+function shuffleInPlace<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+/**
+ * Pick up to `count` cards from `pool` using stochastic category multiplexing:
+ * pre-shuffles ties, perturbs each candidate's ordering score within a bounded
+ * band (~±28% by default) so sessions vary without burying top content, and
+ * samples among the top category-diverse candidates in the look-ahead window
+ * so no single category dominates a contiguous run. Does not mutate
+ * `sc.finalScore` — honest scores and reasons remain intact for audit logging.
  */
 function pickCategoryDiverse(
   pool: ScoredCard[],
   count: number,
-  alreadyPicked: Set<string>
+  alreadyPicked: Set<string>,
+  jitterRatio = 0.28
 ): ScoredCard[] {
   const chosen: ScoredCard[] = [];
   const remaining = pool.filter((sc) => !alreadyPicked.has(sc.card.id));
   if (remaining.length === 0 || count <= 0) return chosen;
 
-  // Sort descending by final score; we draw with a bounded look-ahead that
-  // prefers the least-used category, tie-breaking by score.
-  const byScore = [...remaining].sort((a, b) => b.finalScore - a.finalScore);
+  // Shuffle first so tied scores are broken randomly every request.
+  shuffleInPlace(remaining);
+
+  const byScore = remaining
+    .map((sc) => {
+      const factor =
+        jitterRatio > 0 ? 1 - jitterRatio + Math.random() * (jitterRatio * 2) : 1;
+      return {
+        sc,
+        sortScore: sc.finalScore * factor + Math.random() * 1e-6,
+      };
+    })
+    .sort((a, b) => b.sortScore - a.sortScore)
+    .map((entry) => entry.sc);
+
   const groupCursor: Record<string, number> = {};
   const used = new Set<string>();
+  const LOOKAHEAD = 16;
 
   while (chosen.length < count) {
-    let best: ScoredCard | null = null;
-    let bestKey = Infinity;
-    let scannedUnused = 0;
-    for (let i = 0; i < byScore.length && scannedUnused < 12; i++) {
+    const windowCandidates: Array<{ sc: ScoredCard; cursor: number }> = [];
+    let minCursor = Infinity;
+
+    for (let i = 0; i < byScore.length && windowCandidates.length < LOOKAHEAD; i++) {
       const sc = byScore[i];
       if (used.has(sc.card.id)) continue;
-      scannedUnused += 1;
       const group = sc.card.metadata.narrativeGroup || 'UNKNOWN';
-      const key = groupCursor[group] || 0;
-      if (key < bestKey) {
-        best = sc;
-        bestKey = key;
-      }
+      const cursor = groupCursor[group] || 0;
+      windowCandidates.push({ sc, cursor });
+      if (cursor < minCursor) minCursor = cursor;
     }
-    if (!best) break;
+
+    if (windowCandidates.length === 0) break;
+
+    // Sample randomly among the top few candidates tied for the least-used group
+    // so even Slot 1 rotates naturally across sessions.
+    const topDiverse = windowCandidates
+      .filter((c) => c.cursor === minCursor)
+      .slice(0, 3);
+    const pickedEntry = topDiverse[Math.floor(Math.random() * topDiverse.length)];
+    const best = pickedEntry.sc;
+
     const group = best.card.metadata.narrativeGroup || 'UNKNOWN';
     groupCursor[group] = (groupCursor[group] || 0) + 1;
     used.add(best.card.id);
@@ -282,7 +316,9 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     const explorationPool =
       outsideInterests.length >= wildcardBudget
         ? outsideInterests
-        : [...scoredCards].sort((a, b) => a.personalRelevance - b.personalRelevance).slice(0, Math.max(wildcardBudget * 2, outsideInterests.length));
+        : shuffleInPlace([...scoredCards])
+            .sort((a, b) => a.personalRelevance - b.personalRelevance)
+            .slice(0, Math.max(wildcardBudget * 3, outsideInterests.length));
 
     const chosenWildcards = pickCategoryDiverse(explorationPool, wildcardBudget, picked);
     for (const wc of chosenWildcards) {
@@ -297,22 +333,94 @@ export function generateFeed(request: FeedRequest): FeedResponse {
   // Reserve a fraction of the remaining slots for new / low-traffic cards so
   // new content can be evaluated without being buried (brief: cold-start strategy).
   const remainingTarget = Math.max(0, limit - wildcardSelected.length);
-  const coldBudget = remainingTarget > 0 ? Math.min(remainingTarget, Math.max(1, Math.floor(limit * cfg.coldStartFraction))) : 0;
+  const coldBudget =
+    remainingTarget > 0
+      ? Math.min(remainingTarget, Math.max(1, Math.floor(limit * cfg.coldStartFraction)))
+      : 0;
 
+  const coldSelected = pickCategoryDiverse(coldStartPool, coldBudget, picked);
+  const establishedTarget = Math.max(0, remainingTarget - coldSelected.length);
+
+  const establishedSelected: ScoredCard[] = [];
+  if (establishedPool.length >= 6 && establishedTarget > 0) {
+    // Top-tier Slot 1 anchor sampled randomly from the top ~20% bracket (docs/feed.md §3.2)
+    const rankedEstablished = shuffleInPlace([...establishedPool]).sort(
+      (a, b) => b.finalScore - a.finalScore
+    );
+    const topBracketSize = Math.min(
+      rankedEstablished.length,
+      Math.max(3, Math.ceil(rankedEstablished.length * 0.2))
+    );
+    const topBracket = rankedEstablished.slice(0, topBracketSize);
+    establishedSelected.push(...pickCategoryDiverse(topBracket, 1, picked));
+    if (establishedTarget > establishedSelected.length) {
+      establishedSelected.push(
+        ...pickCategoryDiverse(
+          establishedPool,
+          establishedTarget - establishedSelected.length,
+          picked
+        )
+      );
+    }
+  } else if (establishedPool.length > 0 && establishedTarget > 0) {
+    // When only a handful of established cards exist, sample at most half per
+    // request so those same few cards aren't pinned into every session.
+    const cappedQuota = Math.min(
+      establishedTarget,
+      Math.max(1, Math.ceil(establishedPool.length * 0.5))
+    );
+    establishedSelected.push(...pickCategoryDiverse(establishedPool, cappedQuota, picked));
+  }
+
+  // Interleave cold-start cards into the established track (slots 3, 5, ...)
+  // when a healthy established pool exists; when establishedPool is tiny (<6),
+  // build mainSelected from cold-start + backfill first and insert established
+  // picks at a varied position so Slot 1 rotates freely.
   const mainSelected: ScoredCard[] = [];
-  mainSelected.push(...pickCategoryDiverse(coldStartPool, coldBudget, picked));
-  mainSelected.push(...pickCategoryDiverse(establishedPool, remainingTarget - mainSelected.length, picked));
+  if (establishedPool.length >= 6) {
+    mainSelected.push(...establishedSelected);
+    if (coldSelected.length > 0) {
+      const stride =
+        mainSelected.length > 0
+          ? Math.max(2, Math.floor((mainSelected.length + coldSelected.length) / (coldSelected.length + 1)))
+          : 1;
+      coldSelected.forEach((cs, i) => {
+        const insertAt = Math.min(mainSelected.length, (i + 1) * stride + i);
+        mainSelected.splice(insertAt, 0, cs);
+      });
+    }
+  } else {
+    mainSelected.push(...coldSelected);
+  }
 
-  // Backfill: if a partition was short, top up from the rest so the feed is full.
-  if (wildcardSelected.length + mainSelected.length < limit) {
+  // Backfill: if partitions came up short, top up stochastically from the rest.
+  const reservedForTinyEstablished = establishedPool.length < 6 ? establishedSelected.length : 0;
+  const targetBeforeTinyEstablished = Math.max(0, limit - wildcardSelected.length - reservedForTinyEstablished);
+  if (mainSelected.length < targetBeforeTinyEstablished) {
     const remaining = scoredCards.filter((sc) => !picked.has(sc.card.id));
-    mainSelected.push(...pickCategoryDiverse(remaining, limit - wildcardSelected.length - mainSelected.length, picked));
+    mainSelected.push(
+      ...pickCategoryDiverse(
+        remaining,
+        targetBeforeTinyEstablished - mainSelected.length,
+        picked
+      )
+    );
+  }
+
+  if (establishedPool.length < 6 && establishedSelected.length > 0) {
+    for (const est of establishedSelected) {
+      const insertAt = Math.floor(Math.random() * (mainSelected.length + 1));
+      mainSelected.splice(insertAt, 0, est);
+    }
   }
 
   // Interleave Wildcard cards naturally into the feed (never clumped at slot 0).
   const selected: ScoredCard[] = [...mainSelected];
   if (wildcardSelected.length > 0) {
-    const stride = Math.max(2, Math.floor((mainSelected.length + wildcardSelected.length) / (wildcardSelected.length + 1)));
+    const stride = Math.max(
+      2,
+      Math.floor((mainSelected.length + wildcardSelected.length) / (wildcardSelected.length + 1))
+    );
     wildcardSelected.forEach((wc, i) => {
       const insertAt = Math.min(selected.length, (i + 1) * stride + i);
       selected.splice(insertAt, 0, wc);

@@ -75,3 +75,36 @@ export function resumeIndexFor(topicId: string, map: ProgressMap): number {
   if (!p || p.completed || p.lastIndex <= 0) return 0;
   return p.lastIndex;
 }
+
+const RECENT_TOPICS_KEY = 'riffle:recent_topics';
+const MAX_RECENT_TOPICS = 45;
+
+/**
+ * Rolling list of recently viewed topic titles across sessions so page reloads
+ * surface fresh topics instead of repeating the same lead items.
+ */
+export function loadRecentTopicTitles(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_TOPICS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+export function recordRecentTopicTitle(title: string): void {
+  const clean = (title || '').trim();
+  if (!clean) return;
+  try {
+    const existing = loadRecentTopicTitles().filter(
+      (t) => t.toLowerCase() !== clean.toLowerCase()
+    );
+    const updated = [clean, ...existing].slice(0, MAX_RECENT_TOPICS);
+    localStorage.setItem(RECENT_TOPICS_KEY, JSON.stringify(updated));
+  } catch {
+    // Storage unavailable — session-only
+  }
+}
