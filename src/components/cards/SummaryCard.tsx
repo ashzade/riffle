@@ -83,14 +83,14 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
   return (
     <article
-      className={`relative w-full h-full flex flex-col justify-end select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
+      className={`relative w-full h-full flex flex-col items-center justify-center p-4 sm:p-8 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
-      <div className="mt-auto relative z-10 w-full min-h-[78%] max-h-[92%] bg-[#F7F5EE] rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-6 sm:pt-7 pb-4 flex flex-col">
+      <div className="relative z-10 w-full max-w-xl max-h-full bg-[#F7F5EE] rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
+        <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-8 py-6 sm:py-8 flex flex-col">
           {/* Zone 1: Topic Title + source link (inline, right side) */}
-          <div className="flex items-start justify-between gap-2 mb-2.5 shrink-0">
+          <div className="flex items-start justify-between gap-3 mb-2.5 shrink-0">
             <h1
-              className="flex-1 min-w-0 font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
+              className="flex-1 min-w-0 font-display font-semibold text-[#10231A] leading-[1.12] text-xl sm:text-2xl tracking-tight text-balance"
               title={topic.displayName}
             >
               {topic.displayName}
@@ -112,9 +112,9 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </div>
 
           {/* Zone 2: Metadata Row */}
-          <div className="flex items-center justify-between gap-2 mb-4 shrink-0 flex-wrap">
+          <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
             <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-              <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
+              <Quote className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" />
               <span className="truncate">Key Takeaways</span>
               {readSeconds ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-mono normal-case tracking-normal text-[#5B6B61] ml-1 shrink-0 whitespace-nowrap tabular-nums">
@@ -129,6 +129,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>
           </div>
+
+          <hr className="border-0 border-t border-[#10231A]/10 my-4 sm:my-5 shrink-0" />
 
           {/* Zone 3: 3 extracted key takeaways + Up Next + Related */}
           {takeaways.length > 0 ? (
