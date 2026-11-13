@@ -36,17 +36,26 @@ export function splitSentences(text: string): string[] {
     .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'))
     .replace(/\b([A-Z])\.([A-Z])\./g, '$1§DOT§$2§DOT§');
 
-  const parts = protectedText
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
+  // Split on terminal punctuation, allowing closing quotes/brackets between
+  // the punctuation and the following whitespace ("…children." The next…").
+  // The capturing group keeps each boundary attached to the sentence that
+  // ends with it, so closing quotes stay with their sentence. A decimal like
+  // "3.5" never matches (no whitespace follows the dot), same as before.
+  const raw = protectedText.split(/([.!?]+["'’”)\]]*\s+)/);
+  const parts: string[] = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const segment = (raw[i] ?? '') + (raw[i + 1] ?? '');
+    const s = segment.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim();
+    if (s) parts.push(s);
+  }
 
   return parts.length > 0 ? parts : [text.trim()];
 }
 
-/** True when the text ends with terminal punctuation (. ? !). */
+/** True when the text ends with terminal punctuation (. ? !), optionally
+ * followed by closing quotes/brackets ("…children."). */
 export function endsWithTerminalPunctuation(text: string): boolean {
-  return /[.!?]["')\]]*$/.test(text.trim());
+  return /[.!?]["'’”)\]]*$/.test(text.trim());
 }
 
 /**
@@ -58,7 +67,7 @@ export function ensureTerminalPunctuation(text: string): string {
   const trimmed = text.trim();
   if (!trimmed) return '';
   if (endsWithTerminalPunctuation(trimmed)) return trimmed;
-  const dashOrColon = trimmed.match(/([;:—–])\s*$/);
+  const dashOrColon = trimmed.match(/([;:—–]["'’”)\]]*)\s*$/);
   if (dashOrColon) {
     return trimmed.slice(0, dashOrColon.index) + '.';
   }
@@ -270,13 +279,27 @@ export function boundHookText(text: string, maxWords = 45, maxChars = 260): stri
 /**
  * Dev-time guardrail (docs/riffle-v2.md §1.1): warns when a card exceeds
  * the 220-character maximum. Purely diagnostic — never mutates content.
+ * Each distinct over-bound text warns only once: a topic's cards are
+ * modularized by several consumers (takeaways, read time, deck, row), and
+ * the same card must not spam the console four times.
  */
+const warnedOverBound = new Set<string>();
+
 export function assertCardBounds(text: string, maxChars = 220): void {
   if (text.length > maxChars) {
-    console.warn(`[sentenceChunk] Card exceeds ${maxChars}-char bound (${text.length} chars):`, text.slice(0, 80) + '…');
+    if (!warnedOverBound.has(text)) {
+      if (warnedOverBound.size > 500) warnedOverBound.clear();
+      warnedOverBound.add(text);
+      console.warn(`[sentenceChunk] Card exceeds ${maxChars}-char bound (${text.length} chars):`, text.slice(0, 80) + '…');
+    }
   }
   if (countWords(text) > 45) {
-    console.warn(`[sentenceChunk] Card exceeds ~45-word bound (${countWords(text)} words):`, text.slice(0, 80) + '…');
+    const key = `words:${text}`;
+    if (!warnedOverBound.has(key)) {
+      if (warnedOverBound.size > 500) warnedOverBound.clear();
+      warnedOverBound.add(key);
+      console.warn(`[sentenceChunk] Card exceeds ~45-word bound (${countWords(text)} words):`, text.slice(0, 80) + '…');
+    }
   }
 }
 

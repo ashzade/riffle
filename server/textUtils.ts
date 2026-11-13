@@ -202,10 +202,18 @@ export function splitProtectedSentences(text: string): string[] {
   const protectedText = (text || '')
     .replace(/\b(Jr\.|Sr\.|Dr\.|St\.|vs\.|etc\.|e\.g\.|i\.e\.|U\.S\.|Mr\.|Mrs\.|Ms\.|Prof\.|Gen\.|Col\.|Capt\.|No\.)\s/g, (m) => m.replace(/\./g, '§DOT§') + ' ')
     .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'));
-  return protectedText
-    .split(/(?<=[.!?])\s+/)
-    .map((s: string) => s.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
+  // Split on terminal punctuation, allowing closing quotes/brackets between
+  // the punctuation and the following whitespace ("…children." The next…").
+  // The capturing group keeps each boundary attached to the sentence that
+  // ends with it. Decimals ("3.5") never match — no whitespace follows.
+  const raw = protectedText.split(/([.!?]+["'’”)\]]*\s+)/);
+  const parts: string[] = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const segment = (raw[i] ?? '') + (raw[i + 1] ?? '');
+    const s = segment.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim();
+    if (s) parts.push(s);
+  }
+  return parts;
 }
 
 export function normalizeContentFingerprint(text: string): string {
