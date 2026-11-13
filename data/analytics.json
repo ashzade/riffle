@@ -1,0 +1,64 @@
+{
+  "eventCounts": {
+    "topic_view": 9,
+    "card_view": 23,
+    "card_dwell": 3,
+    "topic_complete": 1,
+    "go_deeper_open": 0,
+    "go_deeper_complete": 1,
+    "save": 0,
+    "more_like_this": 0,
+    "less_like_this": 0,
+    "feedback_clear": 0,
+    "share": 2,
+    "wiki_click": 1,
+    "source_click": 0,
+    "feed_reason_shown": 4,
+    "feed_reason_clicked": 1,
+    "onboarding_completed": 3,
+    "gesture_used": 17,
+    "gesture_error": 0
+  },
+  "gestureBreakdown": {
+    "up": 0,
+    "down": 0,
+    "left": 0,
+    "button": 17
+  },
+  "devices": {
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
+      "firstSeenDay": "2026-11-13",
+      "activeDays": [
+        "2026-11-13"
+      ],
+      "usedFeedback": false,
+      "topicsViewed": 9,
+      "topicsCompleted": 1,
+      "saves": 0
+    }
+  },
+  "sessions": [
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794581343832,
+      "lastEventAt": 1794581982550,
+      "topicsViewed": 2,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_ada_lovelace"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794588254416,
+      "lastEventAt": 1794588269228,
+      "topicsViewed": 7,
+      "topicsCompleted": 1,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_cbc7283ac5d9e8cfc465a46fa9d0745c4420f81fed3fb02c964a868fa5a88dae"
+    }
+  ]
+}

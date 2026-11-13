@@ -3,7 +3,7 @@ import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
-import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds } from '../utils/topicDeck';
+import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards } from '../utils/topicDeck';
 
 export interface RiffleHookSection {
   title: string;
@@ -302,7 +302,10 @@ export async function fetchRecommendationFeed(
 
     const data: FeedResponse = await res.json();
     const rawCards = data.cards || [];
-    const topics = rawCards.map(transformCardToTopic);
+    // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
+    // and share endpoints; this client-side filter is the final backstop so a
+    // sub-5 topic can never render from any source.
+    const topics = rawCards.map(transformCardToTopic).filter((t) => meetsMinFactCards(t));
 
     return { topics, rawCards };
   } catch (err) {
@@ -324,7 +327,8 @@ export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryIt
     if (!res.ok) return null;
     const data: { card?: RiffleCard } = await res.json();
     if (!data.card) return null;
-    return transformCardToTopic(data.card);
+    const topic = transformCardToTopic(data.card);
+    return meetsMinFactCards(topic) ? topic : null;
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
     return null;

@@ -23,6 +23,7 @@ export {
   standardizeFacts,
   MIN_FACTS,
   MAX_FACTS,
+  meetsMinFacts,
 } from './textUtils.js';
 import {
   sanitizeText,
@@ -35,6 +36,7 @@ import {
   extractHookRemainder,
   MAX_FACTS,
   MIN_FACTS,
+  meetsMinFacts,
 } from './textUtils.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -632,10 +634,13 @@ export async function fetchWikipediaCard(
     }
 
     // Stage 2: Deep Section Evidence / Mechanism / Breakthrough (from section prose in natural order)
+    const sectionSentences: string[] = [];
     if (sectionText && sectionText !== rawSummaryText) {
-      const sectionSentences = splitProtectedSentences(sectionText)
-        .map((s: string) => sanitizeText(s))
-        .filter((s: string) => s.length > 35 && !/cite error|is a stub/i.test(s));
+      sectionSentences.push(
+        ...splitProtectedSentences(sectionText)
+          .map((s: string) => sanitizeText(s))
+          .filter((s: string) => s.length > 35 && !/cite error|is a stub/i.test(s))
+      );
 
       for (let f = 0; f < sectionSentences.length; f++) {
         if (facts.length >= 10) break; // Uncapped up to 10 rich cards
@@ -718,9 +723,42 @@ export async function fetchWikipediaCard(
     };
 
     // Standardized 5–10 fact structure + declared total (docs/riffle-improvements.md §3).
+    let standardized = standardizeFacts(card);
+
+    // Hard 5-fact floor (docs/riffle-improvements.md §3): standardizeFacts can
+    // only shrink the list (dedupe / hook-overlap / length filters), so a card
+    // that ends up short is topped up from any remaining source sentences that
+    // pass the same filters. A topic that still cannot reach MIN_FACTS is
+    // rejected — it is better absent from the pool than published with a
+    // broken deck.
+    if (standardized.facts.length < MIN_FACTS) {
+      const seenStdFingerprints = new Set(
+        standardized.facts.map((f) => normalizeContentFingerprint(f.text).slice(0, 80))
+      );
+      const extra: RiffleFact[] = [];
+      for (const sentence of [...summarySentences, ...sectionSentences]) {
+        if (standardized.facts.length + extra.length >= MIN_FACTS) break;
+        const resolved = resolveLeadingPronouns(sanitizeText(sentence), summaryData.title || pageTitle);
+        if (resolved.length < 35 || /^[a-z]/.test(resolved)) continue;
+        const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
+        if (!fingerprint || seenStdFingerprints.has(fingerprint)) continue;
+        if (hasOverviewOverlap(resolved, hookSnippet)) continue;
+        if (standardized.facts.some((f) => hasOverviewOverlap(resolved, f.text))) continue;
+        seenStdFingerprints.add(fingerprint);
+        extra.push({
+          id: generateCardId(pageTitle, 900 + extra.length),
+          title: `${summaryData.title || pageTitle} — Insight ${standardized.facts.length + extra.length + 1}`,
+          text: resolved,
+          focusTag: 'HISTORICAL RECORD',
+        });
+      }
+      if (standardized.facts.length + extra.length < MIN_FACTS) return null;
+      standardized = standardizeFacts({ ...card, facts: [...standardized.facts, ...extra] });
+      if (standardized.facts.length < MIN_FACTS) return null;
+    }
+
     // Takeaways / read time are recomputed from the standardized facts so the
     // summary card always reflects the facts the user actually sees.
-    const standardized = standardizeFacts(card);
     return {
       ...standardized,
       takeaways: buildTakeaways(hookSnippet, standardized.facts),
@@ -743,7 +781,7 @@ function isValidCard(c: RiffleCard): boolean {
 
 const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|description|background|biography|early life|personal life|works|reception|legacy|etymology|origin|origins|summary|details|general|life|formation|features|classification|taxonomy|behavior|structure|distribution|development|folklore, legends, and mythology|folklore|legends|mythology)$/i;
 
-function cleanCard(c: RiffleCard): RiffleCard {
+export function cleanCard(c: RiffleCard): RiffleCard | null {
   let hookTitle = sanitizeText(c.hookSection.title);
   if (!hookTitle || GENERIC_TITLES.test(hookTitle.trim()) || hookTitle.length < 5) {
     hookTitle = c.title;
@@ -792,7 +830,7 @@ function cleanCard(c: RiffleCard): RiffleCard {
   // Recover valid narrative sentences from legacy takeaways when a card's
   // facts list was left sparse/empty (e.g. older APOD harvests where facts were
   // dropped against an unbounded hook), skipping reference/archive artifacts.
-  if (cleanedFacts.length < 3 && Array.isArray(c.takeaways) && c.takeaways.length > 0) {
+  if (cleanedFacts.length < MIN_FACTS && Array.isArray(c.takeaways) && c.takeaways.length > 0) {
     let recoveredIdx = 0;
     for (const rawTakeaway of c.takeaways) {
       if (cleanedFacts.length >= MIN_FACTS) break;
@@ -838,6 +876,12 @@ function cleanCard(c: RiffleCard): RiffleCard {
     facts: cleanedFacts,
   });
 
+  // Hard 5-fact floor (docs/riffle-improvements.md §3): cleaning can only
+  // remove facts (dedupe / hook-overlap / length), and takeaways recovery
+  // above is the only additional source text available. A card that still
+  // cannot reach MIN_FACTS is rejected rather than published short.
+  if (standardized.facts.length < MIN_FACTS) return null;
+
   // Always recompute takeaways and read time from the final standardized hook +
   // facts so Key Takeaways never cites facts omitted from the card deck.
   const takeaways = buildTakeaways(hookText, standardized.facts);
@@ -868,7 +912,7 @@ export async function initContentPool(): Promise<void> {
       await fs.promises.mkdir(DATA_DIR, { recursive: true });
     }
 
-    const seedCards = (await buildSeedCards()).map(cleanCard);
+    const seedCards = (await buildSeedCards()).map(cleanCard).filter((c): c is RiffleCard => c !== null);
     const existingById = new Map<string, RiffleCard>();
     const existingByTitle = new Map<string, RiffleCard>();
     seedCards.forEach((c) => {
@@ -882,6 +926,7 @@ export async function initContentPool(): Promise<void> {
       if (Array.isArray(loaded)) {
         loaded.forEach((c) => {
           const cleaned = cleanCard(c);
+          if (!cleaned) return; // sub-5-fact card — rejected by the 5-fact floor
           const titleKey = normalizeTopicKey(cleaned.title);
           if (existingById.has(c.id) || existingByTitle.has(titleKey)) {
             // Preserve user-customized media/video overrides on seed cards

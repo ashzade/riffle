@@ -12,11 +12,22 @@ import { splitIntoTargetBoundCards } from '../src/utils/sentenceChunk.js';
 
 /**
  * Standardized deck size (docs/riffle-improvements.md §3): 5–10 fact
- * cards per topic. The 5 is a best-effort target set at harvest; the 10 is a
- * hard cap enforced here.
+ * cards per topic. The 10 is a hard cap enforced in `standardizeFacts`;
+ * the 5 is a hard floor enforced at every card build site (harvest
+ * top-up + rejection, `cleanCard`, pre-narrated builder, feed/share gates)
+ * — a topic that cannot reach 5 facts is never published.
  */
 export const MIN_FACTS = 5;
 export const MAX_FACTS = 10;
+
+/**
+ * True when a card meets the 5-fact floor (docs/riffle-improvements.md §3).
+ * Used by the feed and share gates so a sub-5 topic can never be served,
+ * regardless of how it entered the pool.
+ */
+export function meetsMinFacts(card: { facts?: RiffleFact[] }): boolean {
+  return (card.facts?.length ?? 0) >= MIN_FACTS;
+}
 
 /**
  * Standardizes a card's fact list to the 5–10 card structure
@@ -26,9 +37,13 @@ export const MAX_FACTS = 10;
  *    chunker the client applies, so the deck the client builds can never grow
  *    beyond the declared total,
  *  - duplicates (content fingerprint) and hook-overlapping facts are dropped,
- *  - the list is trimmed to MAX_FACTS,
+ *  - the list is trimmed to MAX_FACTS (hard cap),
  *  - `declaredCardCount` is (re)computed from the actual list: hook + facts +
  *    takeaways, so the declared total always matches the real card list.
+ *
+ * Note: this function can only shrink or split the fact list — it cannot
+ * create content — so the MIN_FACTS floor is enforced by the callers (top-up
+ * + rejection), not here.
  *
  * Idempotent: facts already within the target bounds pass through unchanged
  * (a trailing period may be normalized).

@@ -11,7 +11,7 @@ import {
 import { countDeviceSignals, getEngagedCardIds, getCategoryAffinity } from './userSignals.js';
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
-import { normalizeTopicKey } from './textUtils.js';
+import { normalizeTopicKey, meetsMinFacts } from './textUtils.js';
 
 /**
  * Backfill (docs/riffle-v2.md §2.1): pool entries harvested before the
@@ -207,9 +207,15 @@ export function generateFeed(request: FeedRequest): FeedResponse {
   });
   const uniquePool = Array.from(poolByTitleKey.values());
 
-  // 1. Client-Side Local Deduplication: drop seen items by ID or normalized title key
+  // 1. Client-Side Local Deduplication: drop seen items by ID or normalized title key.
+  // Also enforce the 5-fact floor (docs/riffle-improvements.md §3): a topic
+  // whose fact list shrank below MIN_FACTS (legacy pool entries) is never
+  // served, regardless of how it entered the pool.
   const eligibleCards = uniquePool.filter(
-    (card) => !seenSet.has(card.id) && !seenTitleKeys.has(normalizeTopicKey(card.title))
+    (card) =>
+      meetsMinFacts(card) &&
+      !seenSet.has(card.id) &&
+      !seenTitleKeys.has(normalizeTopicKey(card.title))
   );
 
   // Proactively replenish the pool in the background before it runs dry.

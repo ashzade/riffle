@@ -18,6 +18,7 @@ import fs from 'fs';
 import type { Request, Response, NextFunction } from 'express';
 import type { RiffleCard } from './types.js';
 import { getCardById } from './contentPool.js';
+import { meetsMinFacts } from './textUtils.js';
 
 /** Escape a string for safe use inside an HTML double-quoted attribute. */
 function escapeAttr(s: string): string {
@@ -119,7 +120,7 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     if (!accept.includes('text/html')) return next();
 
     const card = getCardById(cardId);
-    if (!card) return next(); // unresolvable link → serve the normal app
+    if (!card || !meetsMinFacts(card)) return next(); // unresolvable or sub-5-fact link → serve the normal app
 
     const base = loadBase();
     if (!base) return next();

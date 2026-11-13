@@ -1,6 +1,6 @@
 {
   "kola_01": {
-    "impressions": 20,
+    "impressions": 22,
     "swipes": 2,
     "completions": 0,
     "goDeeper": 0,
@@ -8,7 +8,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 2,
     "returnVisitors": 0,
     "createdAt": "2026-11-04T20:18:10.232Z"
   },
@@ -1612,7 +1612,7 @@
     "createdAt": "2026-11-05T19:20:30.075Z"
   },
   "anti_01": {
-    "impressions": 16,
+    "impressions": 18,
     "swipes": 0,
     "completions": 2,
     "goDeeper": 0,
@@ -1620,7 +1620,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 2,
     "returnVisitors": 0,
     "createdAt": "2026-11-05T23:26:41.055Z"
   },
@@ -1950,7 +1950,7 @@
     "createdAt": "2026-11-05T23:30:50.834Z"
   },
   "voy_01": {
-    "impressions": 14,
+    "impressions": 17,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -1958,7 +1958,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 3,
     "returnVisitors": 0,
     "createdAt": "2026-11-05T23:32:36.017Z"
   },
@@ -2132,7 +2132,7 @@
     "createdAt": "2026-11-05T23:34:05.960Z"
   },
   "hyp_01": {
-    "impressions": 19,
+    "impressions": 21,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -2140,7 +2140,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 1,
+    "visitors": 3,
     "returnVisitors": 0,
     "createdAt": "2026-11-06T00:35:25.542Z"
   },
@@ -2184,16 +2184,16 @@
     "createdAt": "2026-11-06T01:16:36.945Z"
   },
   "musa_01": {
-    "impressions": 26,
+    "impressions": 29,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
     "saves": 0,
-    "shares": 0,
+    "shares": 1,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
-    "returnVisitors": 0,
+    "visitors": 2,
+    "returnVisitors": 1,
     "createdAt": "2026-11-06T01:26:31.949Z"
   },
   "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff": {
@@ -2795,29 +2795,29 @@
     "createdAt": "2026-11-06T02:34:39.903Z"
   },
   "ibn_01": {
-    "impressions": 8,
+    "impressions": 13,
     "swipes": 0,
-    "completions": 0,
+    "completions": 1,
     "goDeeper": 0,
     "saves": 0,
-    "shares": 0,
+    "shares": 1,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
-    "returnVisitors": 0,
+    "visitors": 4,
+    "returnVisitors": 1,
     "createdAt": "2026-11-06T02:47:29.860Z"
   },
   "tung_01": {
-    "impressions": 16,
+    "impressions": 22,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
     "saves": 0,
-    "shares": 0,
+    "shares": 2,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
-    "returnVisitors": 0,
+    "visitors": 5,
+    "returnVisitors": 1,
     "createdAt": "2026-11-06T02:50:55.124Z"
   },
   "422f0f7d7c9759e13d3477c06da4807be5afd87ca5d09095f893559a96ea72ca": {
@@ -2847,15 +2847,15 @@
     "createdAt": "2026-11-06T02:54:23.634Z"
   },
   "ada_01": {
-    "impressions": 12,
+    "impressions": 13,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
     "saves": 0,
-    "shares": 0,
+    "shares": 1,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-06T03:09:42.595Z"
   },
@@ -7982,7 +7982,7 @@
     "createdAt": "2026-11-10T17:55:01.752Z"
   },
   "praet_01": {
-    "impressions": 4,
+    "impressions": 6,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -7990,7 +7990,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 2,
     "returnVisitors": 0,
     "createdAt": "2026-11-10T18:14:25.303Z"
   },
@@ -8892,15 +8892,15 @@
     "createdAt": "2026-11-12T15:28:32.491Z"
   },
   "praet_fact_01": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
     "saves": 0,
-    "shares": 0,
+    "shares": 1,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T15:46:29.705Z"
   },
@@ -9373,7 +9373,7 @@
     "createdAt": "2026-11-12T17:15:48.456Z"
   },
   "ibn_fact_01": {
-    "impressions": 4,
+    "impressions": 5,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -9381,7 +9381,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T17:53:33.328Z"
   },
@@ -10517,7 +10517,7 @@
     "createdAt": "2026-11-12T19:57:10.750Z"
   },
   "ibn_fact_02": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -10525,12 +10525,12 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_03": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -10538,12 +10538,12 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_04": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -10551,12 +10551,12 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_05": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -10564,12 +10564,12 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_06": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -10577,7 +10577,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
@@ -11193,7 +11193,7 @@
     "createdAt": "2026-11-12T22:19:50.042Z"
   },
   "topic_ibn_battuta::summary": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -11201,7 +11201,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T22:20:20.049Z"
   },

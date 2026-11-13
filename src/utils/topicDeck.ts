@@ -19,6 +19,24 @@ import { buildTakeaways, estimateReadSeconds } from './takeaways';
  */
 export const MAX_FACT_CARDS = 11;
 
+/**
+ * Minimum fact cards per topic (docs/riffle-improvements.md §3): the
+ * standardized structure is 1 hook + 5–10 facts + 1 takeaways card. The
+ * server enforces this at harvest/clean/feed/share; this is the client-side
+ * backstop so a sub-5 topic can never render, regardless of its origin.
+ */
+export const MIN_FACT_CARDS = 5;
+
+/**
+ * True when the deck's fact cards (content cards minus the narrative hook)
+ * meet the 5-fact floor. Modularization can only *add* cards (long facts
+ * split into several), so this is a reliable client-side check.
+ */
+export function meetsMinFactCards(topic: Pick<TopicDirectoryItem, 'cards'>): boolean {
+  const factCards = getDeckContentCards(topic).filter((c) => c.cardType !== 'narrative');
+  return factCards.length >= MIN_FACT_CARDS;
+}
+
 /** Final deck size: capped facts + the summary card. */
 export const DECK_CAP = MAX_FACT_CARDS + 1;
 

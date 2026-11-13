@@ -30,6 +30,7 @@ import {
   resolveLeadingPronouns,
   standardizeFacts,
   extractHookRemainder,
+  MIN_FACTS,
 } from './textUtils.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
@@ -130,13 +131,13 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
 
   if (input.hookOverride) {
     hook = boundHookText(sanitizeText(input.hookOverride), maxHookWords, 260);
-    facts = collectFacts(hook, sentences.slice(0, 7));
+    facts = collectFacts(hook, sentences);
   } else {
     hook = boundHookText(clean, maxHookWords, 260);
     const openingRemainder = extractHookRemainder(sentences[0], hook);
     const primaryCandidates = [
       ...(openingRemainder ? [openingRemainder] : []),
-      ...sentences.slice(1, 7),
+      ...sentences.slice(1),
     ];
     facts = collectFacts(hook, primaryCandidates);
 
@@ -147,7 +148,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
       const singleRemainder = extractHookRemainder(sentences[0], hook);
       facts = collectFacts(hook, [
         ...(singleRemainder ? [singleRemainder] : []),
-        ...sentences.slice(1, 7),
+        ...sentences.slice(1),
       ]);
     }
   }
@@ -184,7 +185,11 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     focusTag: input.group.replace('_', ' '),
     addedAt: new Date().toISOString(),
   });
-  if (standardized.facts.length === 0) return null;
+  // Hard 5-fact floor (docs/riffle-improvements.md §3): short narratives
+  // (common for APOD / DPLA / DYK) that cannot yield MIN_FACTS distinct fact
+  // cards are rejected — the source degrades, the topic is never published
+  // with a broken deck.
+  if (standardized.facts.length < MIN_FACTS) return null;
 
   return {
     ...standardized,

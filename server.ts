@@ -24,6 +24,7 @@ import {
   getCardById,
   syncCardsToDatabase,
   reresolveFailedMedia,
+  meetsMinFacts,
 } from './server/contentPool.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
@@ -680,7 +681,7 @@ async function startServer() {
       return;
     }
     const card = getCardById(cardId);
-    if (!card) {
+    if (!card || !meetsMinFacts(card)) {
       res.status(404).json({ error: 'Topic not found', cardId });
       return;
     }
