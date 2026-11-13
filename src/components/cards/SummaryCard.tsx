@@ -87,13 +87,29 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     >
       <div className="mt-auto relative z-10 w-full min-h-[78%] max-h-[92%] bg-[#FAFAFA] rounded-t-[28px] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-6 sm:pt-7 pb-4 flex flex-col">
-          {/* Zone 1: Topic Title */}
-          <h1
-            className="font-display font-bold text-[#1A1A1A] leading-[1.2] text-xl sm:text-2xl tracking-tight mb-2.5 shrink-0 line-clamp-2 text-balance"
-            title={topic.displayName}
-          >
-            {topic.displayName}
-          </h1>
+          {/* Zone 1: Topic Title + source link (inline, right side) */}
+          <div className="flex items-start justify-between gap-2 mb-2.5 shrink-0">
+            <h1
+              className="flex-1 min-w-0 font-display font-bold text-[#1A1A1A] leading-[1.2] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
+              title={topic.displayName}
+            >
+              {topic.displayName}
+            </h1>
+            {sourceUrl && (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleWikiClick}
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#E2E2E2] hover:border-neutral-900 bg-white text-[10px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+                title={`Read full article on ${sourceLabel}`}
+                aria-label={`Read full article on ${sourceLabel}`}
+              >
+                <span>{sourceLabel}</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
 
           {/* Zone 2: Metadata Row */}
           <div className="flex items-center justify-between gap-2 mb-4 shrink-0 flex-wrap">
@@ -110,20 +126,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
               <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
-              {sourceUrl && (
-                <a
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleWikiClick}
-                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#E2E2E2] hover:border-neutral-900 bg-white text-[10px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
-                  title={`Read full article on ${sourceLabel}`}
-                  aria-label={`Read full article on ${sourceLabel}`}
-                >
-                  <span>{sourceLabel}</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>
           </div>

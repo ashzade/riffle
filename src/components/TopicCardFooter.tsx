@@ -54,18 +54,8 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   return (
     <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#FAFAFA]">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
-        {/* Left: Secondary navigation action (Topic ↓) + compact Back button when on slide > 0 */}
+        {/* Left: Compact Back button pinned to the far left (shown on slide > 0) */}
         <div className="flex items-center justify-start gap-1.5 min-w-0">
-          <button
-            type="button"
-            onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#E5E5E5] bg-white hover:bg-neutral-100 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
-            title="Jump down to next topic in feed"
-          >
-            <span>Topic</span>
-            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-neutral-500 animate-soft-bounce" />
-          </button>
-
           {hasPrev && (
             <button
               type="button"
@@ -79,8 +69,19 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           )}
         </div>
 
-        {/* Center: Progress dot bar indicator + 1/N monospace counter */}
-        <div className="flex items-center justify-center gap-1.5 shrink-0" role="tablist" aria-label="Topic slides">
+        {/* Center: Topic ↓ + progress dot bar indicator + 1/N monospace counter */}
+        <div className="flex items-center justify-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onScrollNextTopic}
+            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#E5E5E5] bg-white hover:bg-neutral-100 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+            title="Jump down to next topic in feed"
+          >
+            <span>Topic</span>
+            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-neutral-500 animate-soft-bounce" />
+          </button>
+
+          <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Topic slides">
           {totalCards <= 7 ? (
             <div className="flex items-center gap-1.5 shrink-0">
               {Array.from({ length: totalCards }).map((_, i) => (
@@ -117,6 +118,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <span className="text-[11px] font-mono text-neutral-500 tabular-nums ml-0.5 select-none">
             {currentIndex + 1}/{totalCards}
           </span>
+          </div>
         </div>
 
         {/* Right: Primary CTA pill button (Next → / Done ✓) */}

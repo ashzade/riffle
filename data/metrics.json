@@ -8398,6 +8398,19 @@
     "createdAt": "2026-11-11T14:19:37.847Z"
   },
   "tung_fact_01": {
+    "impressions": 6,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-12T13:56:04.946Z"
+  },
+  "tung_fact_02": {
     "impressions": 5,
     "swipes": 0,
     "completions": 0,
@@ -8406,20 +8419,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
-    "returnVisitors": 0,
-    "createdAt": "2026-11-12T13:56:04.946Z"
-  },
-  "tung_fact_02": {
-    "impressions": 4,
-    "swipes": 0,
-    "completions": 0,
-    "goDeeper": 0,
-    "saves": 0,
-    "shares": 0,
-    "positiveFeedback": 0,
-    "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T13:56:04.946Z"
   },
@@ -8983,7 +8983,7 @@
     "createdAt": "2026-11-12T15:46:29.705Z"
   },
   "tung_fact_03": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -8991,7 +8991,7 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 0,
+    "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-12T16:15:21.727Z"
   },
