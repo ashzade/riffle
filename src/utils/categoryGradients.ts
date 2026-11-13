@@ -1,5 +1,5 @@
 /**
- * Abstract Fallback Generator (docs/smartscroll-v2.md §3.2).
+ * Abstract Fallback Generator (docs/riffle-v2.md §3.2).
  *
  * Light, category-tied mesh gradients used when high-relevance media is
  * missing or fails. All palettes stay in the light editorial posture

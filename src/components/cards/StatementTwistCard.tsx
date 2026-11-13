@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ExternalLink, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
-import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
+import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { ShareButton } from '../ShareButton';
 import { FeedbackButtons } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -77,7 +77,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
       <article className="relative w-full h-full bg-neutral-950 flex flex-col justify-end select-none overflow-hidden">
         {/* Background Media Layer (z-0): edge-to-edge, tucks 28px behind sheet corners */}
         <div className="flex-1 min-h-[42%] w-full relative z-0 -mb-7 overflow-hidden">
-          <SmartScrollMediaViewer
+          <RiffleMediaViewer
             card={card}
             isActive={isActive}
             category={topic?.category}

@@ -1,6 +1,6 @@
-# SmartScroll: 2D Spatial Topic & Fact Exploration Plan
+# Riffle: 2D Spatial Topic & Fact Exploration Plan
 
-This plan restructures SmartScroll into an intuitive **2-Axis Cartesian Navigation Matrix**:
+This plan restructures Riffle into an intuitive **2-Axis Cartesian Navigation Matrix**:
 - **Vertical Axis (Y-Axis / Scroll Up & Down)**: Introduces distinct historical and scientific **Topics** (Topic 1, Topic 2, Topic 3...).
 - **Horizontal Axis (X-Axis / Swipe Left & Right)**: Deep-dives into the current topic, beginning with the **Topic Hook** (Image + Narrative Blurb) followed by an endless carousel of **High-Impact Fact Cards** (Fact 1, Fact 2, Fact 3...).
 - **Progressive Loading in Both Dimensions**: Scrolling down continuously fetches new topics; swiping right continuously generates/loads further verified facts on the active topic.
@@ -93,7 +93,7 @@ Instead of a single 1D vertical feed where formats mix unpredictably, each topic
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                        SmartScroll Matrix (App.tsx)                    │
+│                        Riffle Matrix (App.tsx)                    │
 ├────────────────────────────────────────────────────────────────────────┤
 │                                                                        │
 │  ┌──────────────────────────────────────────────────────────────────┐  │

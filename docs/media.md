@@ -1,10 +1,10 @@
 # Media Architecture: Tiered Resolution Pipeline
 
-This document describes how SmartScroll cards get their media payload: the content
+This document describes how Riffle cards get their media payload: the content
 pool, the four-tier resolution pipeline, feed-engine behavior that touches media,
 and the client playback rules. Every claim here is traceable to
 `server/contentPool.ts`, `server/mediaResolver.ts`, `server/feedEngine.ts`,
-`server/metricsStore.ts`, or `src/components/media/SmartScrollMediaViewer.tsx`.
+`server/metricsStore.ts`, or `src/components/media/RiffleMediaViewer.tsx`.
 
 It supersedes the older PRD text (fixed 20-card ratio matrix, cadence rules,
 Wikidata P18/P10 + Smithsonian tiers). See `docs/media-audit.md` for why that
@@ -99,7 +99,7 @@ All retained entries strictly verify that the footage depicts the actual topic. 
 
 ### 4.2 Client Playback
 
-| `mediaTier` | Rendering (`SmartScrollMediaViewer.tsx`) |
+| `mediaTier` | Rendering (`RiffleMediaViewer.tsx`) |
 | :--- | :--- |
 | 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline` with native player controls (`controls`; state synced via `onPlay`/`onPause`/`onVolumeChange`) |
 | 3b (YouTube) | iframe embed with `enablejsapi=1`; cross-origin `postMessage` listener captures `onError` (codes 100, 101, 150) |

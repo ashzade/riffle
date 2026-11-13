@@ -9321,7 +9321,7 @@
     "createdAt": "2026-11-12T17:15:33.448Z"
   },
   "hyp_fact_01": {
-    "impressions": 5,
+    "impressions": 6,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -9330,7 +9330,7 @@
     "positiveFeedback": 0,
     "negativeFeedback": 0,
     "visitors": 1,
-    "returnVisitors": 0,
+    "returnVisitors": 1,
     "createdAt": "2026-11-12T17:15:33.448Z"
   },
   "hyp_fact_02": {

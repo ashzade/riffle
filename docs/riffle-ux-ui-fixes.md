@@ -1,7 +1,7 @@
-# SmartScroll: UX/UI Fixes and Improvements
+# Riffle: UX/UI Fixes and Improvements
 
 ## Context for the agent
-SmartScroll is a mobile-first web app for "guilt-free scrolling" through bite-sized, interesting facts on odd topics. Each topic is a short sequence of cards mixing video, images, and text. Core promises: **no AI summarization** (original source material only) and **all media is Creative Commons** with links to the origin.
+Riffle is a mobile-first web app for "guilt-free scrolling" through bite-sized, interesting facts on odd topics. Each topic is a short sequence of cards mixing video, images, and text. Core promises: **no AI summarization** (original source material only) and **all media is Creative Commons** with links to the origin.
 
 Navigation model today: swipe down = next topic, swipe left = "Go Deeper", Next/Back buttons step through cards within a topic.
 

@@ -7,17 +7,17 @@ Ordered by dependency. Each item lists the file(s) and the concrete change.
 ## 1. Data model — per-fact media fields ✅
 
 ### `server/types.ts`
-Extend `SmartScrollFact` (currently only `id/title/text/focusTag`):
+Extend `RiffleFact` (currently only `id/title/text/focusTag`):
 
 ```ts
-export interface SmartScrollFact {
+export interface RiffleFact {
   id: string;
   title: string;
   text: string;
   focusTag?: string;
   mediaUrl?: string;
-  mediaType?: SmartScrollMediaType;   // 'video' | 'image' | 'text_dominant'
-  mediaTier?: SmartScrollMediaTier;
+  mediaType?: RiffleMediaType;   // 'video' | 'image' | 'text_dominant'
+  mediaTier?: RiffleMediaTier;
   mediaSource?: string;
   videoUrl?: string;
   videoThumbnailUrl?: string;
@@ -29,7 +29,7 @@ export interface SmartScrollFact {
 ```
 
 ### `src/services/feedService.ts`
-Mirror the same fields on the client-side `SmartScrollFact` interface (it duplicates the server type today).
+Mirror the same fields on the client-side `RiffleFact` interface (it duplicates the server type today).
 
 ### `src/types/index.ts`
 No change — `FeedCard` already has every media field needed.
@@ -136,17 +136,17 @@ const suppressMedia =
 *Implemented the viewer cap as `maxWidth: min(100%, calc(42dvh * 16 / 9))` on the wrapper (preserves 16:9 while capping height at 42dvh). No `isTextOnly` logic change was needed.*
 
 - No logic change required: `isTextOnly = mediaType === 'text_dominant' || suppressMedia || !hasOwnMedia` already does the right thing once facts carry distinct media.
-- One layout guard worth adding: when the 16:9 `SmartScrollMediaViewer` is shown, it consumes ~56% of a phone viewport's height, leaving little for the statement text. Cap the viewer (e.g. `max-h-[42dvh]` on the wrapper in `StatementTwistCard`) or shrink it for fact cards so the fit-text binary search (22–86 px) doesn't bottom out at the minimum on short screens. The 16:9 aspect + native/YouTube controls (verification §4.3) remain intact.
+- One layout guard worth adding: when the 16:9 `RiffleMediaViewer` is shown, it consumes ~56% of a phone viewport's height, leaving little for the statement text. Cap the viewer (e.g. `max-h-[42dvh]` on the wrapper in `StatementTwistCard`) or shrink it for fact cards so the fit-text binary search (22–86 px) doesn't bottom out at the minimum on short screens. The 16:9 aspect + native/YouTube controls (verification §4.3) remain intact.
 - `text_dominant` pacing cards: the existing background-wash path (`currentBgSrc`) already renders a subtle backdrop; confirm the cadence-marked cards show the atmospheric wash (they will, since they keep `mediaUrl` as a low-opacity bg only if we choose — decision: keep `mediaUrl` set but `mediaType: 'text_dominant'` so the wash uses the fact's own image at 40% opacity; the viewer is omitted by `isTextOnly`).
 
 ## 9. No changes needed ✅
 
-*Confirmed: `SmartScrollMediaViewer.tsx`, `server/mediaResolver.ts`, `src/App.tsx`, and the `server.ts` routes all work unchanged. The `/api/wikimedia` proxy allowlist covers `en.wikipedia.org`, so `prop=images|imageinfo` routes through it without changes.*
+*Confirmed: `RiffleMediaViewer.tsx`, `server/mediaResolver.ts`, `src/App.tsx`, and the `server.ts` routes all work unchanged. The `/api/wikimedia` proxy allowlist covers `en.wikipedia.org`, so `prop=images|imageinfo` routes through it without changes.*
 
-- `src/components/media/SmartScrollMediaViewer.tsx` — already handles direct video, YouTube embed, image, proxy fallback, and 16:9 clearance.
+- `src/components/media/RiffleMediaViewer.tsx` — already handles direct video, YouTube embed, image, proxy fallback, and 16:9 clearance.
 - `server/mediaResolver.ts` — card-0 tiered cascade stays as-is.
 - `src/App.tsx` — `handleLoadMoreTopics` / `handleLoadMoreFactsForTopic` plumbing is already correct; new fact cards flow through the existing dedupe in `setTopics`.
-- `server.ts` routes — `/api/feed` passes `SmartScrollCard` through; the extended fact fields serialize automatically. (Confirm the `/api/wikimedia` proxy allowlist covers `action=query&prop=images|imageinfo` — it proxies the whole Action API, so it should.)
+- `server.ts` routes — `/api/feed` passes `RiffleCard` through; the extended fact fields serialize automatically. (Confirm the `/api/wikimedia` proxy allowlist covers `action=query&prop=images|imageinfo` — it proxies the whole Action API, so it should.)
 
 ## 10. Verification (maps to doc §4) — RESULTS
 

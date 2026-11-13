@@ -1,8 +1,8 @@
-import { SmartScrollFact } from './types.js';
+import { RiffleFact } from './types.js';
 import { buildTakeaways as buildTakeawaysFromTexts, estimateReadSeconds as estimateReadSecondsFromTexts } from '../src/utils/takeaways.js';
 
 /**
- * Chronology & Logic Engine (docs/smartscroll-v2.md §1.1).
+ * Chronology & Logic Engine (docs/riffle-v2.md §1.1).
  *
  * Deterministic, LLM-free narrative structuring:
  * 1. Temporal entity extraction (years, relative chronological keywords).
@@ -91,7 +91,7 @@ export function classifyArcStage(sentence: string, positionalHint: ArcStage): Ar
  * Stable sort guarantees facts with no temporal signal keep their original
  * relative order (Wikipedia prose is already roughly chronological).
  */
-export function orderFactsChronologically(facts: SmartScrollFact[]): SmartScrollFact[] {
+export function orderFactsChronologically(facts: RiffleFact[]): RiffleFact[] {
   const staged = facts.map((fact, index) => {
     const stage = classifyArcStage(fact.text, positionalStage(index, facts.length));
     return {
@@ -113,21 +113,21 @@ export function orderFactsChronologically(facts: SmartScrollFact[]): SmartScroll
 }
 
 // ---------------------------------------------------------------------------
-// Key takeaways (docs/smartscroll-v2.md §2.1) — deterministic extraction,
+// Key takeaways (docs/riffle-v2.md §2.1) — deterministic extraction,
 // never LLM-generated.
 // ---------------------------------------------------------------------------
 
 /**
  * Extracts up to 3 key takeaways: the most interesting source sentences,
  * ranked by specificity (numbers, dates, percentages, named entities) and
- * kept verbatim (docs/smartscroll-ux-ui-fixes.md #13).
+ * kept verbatim (docs/riffle-ux-ui-fixes.md #13).
  * Delegates to the shared implementation in src/utils/takeaways.ts.
  */
-export function buildTakeaways(hookText: string, facts: SmartScrollFact[]): string[] {
+export function buildTakeaways(hookText: string, facts: RiffleFact[]): string[] {
   return buildTakeawaysFromTexts(hookText, facts.map((f) => f.text));
 }
 
 /** Estimated read time: ~200 wpm ≈ 20 chars/sec. */
-export function estimateReadSeconds(hookText: string, facts: SmartScrollFact[]): number {
+export function estimateReadSeconds(hookText: string, facts: RiffleFact[]): number {
   return estimateReadSecondsFromTexts(hookText, facts.map((f) => f.text));
 }

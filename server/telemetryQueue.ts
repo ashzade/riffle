@@ -20,7 +20,7 @@ export interface RawTelemetryEvent {
     | 'TOPIC_SAVE'
     | 'GO_DEEPER_OPEN'
     | 'GO_DEEPER_COMPLETE'
-    // Section 1, 4, & 5 events (docs/smartscroll-improvements.md)
+    // Section 1, 4, & 5 events (docs/riffle-improvements.md)
     | 'SHARE'
     | 'MORE_LIKE_THIS'
     | 'LESS_LIKE_THIS'

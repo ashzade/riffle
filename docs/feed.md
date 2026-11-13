@@ -2,7 +2,7 @@
 
 ## 1. Introduction & Core Philosophy
 ### 1.1 Purpose
-This document specifies the algorithmic, data, and behavioral requirements for the content curation and recommendation engine powering **SmartScroll**, a B2C educational web application. The platform hijacks infinite scrolling loops ("doomscrolling") and redirects them toward low-friction, high-intrigue micro-learning.
+This document specifies the algorithmic, data, and behavioral requirements for the content curation and recommendation engine powering **Riffle**, a B2C educational web application. The platform hijacks infinite scrolling loops ("doomscrolling") and redirects them toward low-friction, high-intrigue micro-learning.
 
 ### 1.2 Algorithmic Constraints
 * **No AI/LLM Text Generation:** Content consists exclusively of unmodified text blocks extracted directly from Wikipedia sections.
@@ -17,7 +17,7 @@ The system acts as a middleware engine communicating with external APIs and a lo
 
 ```
        +-----------------------------------------------------------+
-       |                  SmartScroll Middleware                   |
+       |                  Riffle Middleware                   |
        +-----------------------------------------------------------+
                                |     |     |
         +----------------------+     |     +----------------------+
@@ -87,7 +87,7 @@ The client application tracks card item IDs that have been scrolled past inside 
 
 ### 4.2 Output Payload: Unified Feed Card
 ```typescript
-interface SmartScrollCard {
+interface RiffleCard {
   id: string;            // SHA-256 hash of (Wikipedia Page Title + Section Index)
   title: string;         // Clean plain-text article title
   sourceUrl: string;     // URL linking back to the source Wikipedia page

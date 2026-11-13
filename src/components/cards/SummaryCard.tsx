@@ -14,7 +14,7 @@ interface SummaryCardProps {
   /** Next topic in the feed — rendered as an up-next teaser (v2 §4.2) */
   nextTopic?: TopicDirectoryItem;
   /**
-   * Related-topics graph (docs/smartscroll-improvements.md §3): resolves a
+   * Related-topics graph (docs/riffle-improvements.md §3): resolves a
    * related title into a scrollable live topic. When absent, the related
    * chips are not rendered.
    */
@@ -30,7 +30,7 @@ interface SummaryCardProps {
 }
 
 /**
- * Key Takeaway / Summary Card (docs/smartscroll-v2.md §2.1):
+ * Key Takeaway / Summary Card (docs/riffle-v2.md §2.1):
  * injected as the final card (N+1) of every topic deck. 3 extracted
  * takeaways + estimated read time + `Next Topic →` trigger + up-next teaser.
  */

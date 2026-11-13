@@ -1,4 +1,4 @@
-# SmartScroll Implementation Plan
+# Riffle Implementation Plan
 
 ## Technical Architecture Overview
 
@@ -48,18 +48,18 @@
 * **Canvas Renderer:** Utilize `html2canvas` or `@vercel/og` to render a clean, high-resolution 9:16 portrait image containing:
   * Selected card text block.
   * Contextual background media or branded gradient.
-  * SmartScroll watermark logo and quick-link QR code.
+  * Riffle watermark logo and quick-link QR code.
 * **Native Web Share API Integration:**
   ```javascript
   async function shareStoryCard(cardElement) {
     const blob = await generateImageBlob(cardElement);
-    const file = new File([blob], 'smartscroll-story.png', { type: 'image/png' });
+    const file = new File([blob], 'riffle-story.png', { type: 'image/png' });
     
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
         files: [file],
-        title: 'SmartScroll Story',
-        text: 'Check out this takeaway on SmartScroll!'
+        title: 'Riffle Story',
+        text: 'Check out this takeaway on Riffle!'
       });
     }
   }

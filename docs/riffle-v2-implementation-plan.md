@@ -1,4 +1,4 @@
-# SmartScroll v2 — Implementation Plan
+# Riffle v2 — Implementation Plan
 
 **Status: ✅ Implemented & verified** — `tsc --noEmit` clean, production build passes, fresh
 harvest shows `arcStage` (background→event→outcome), `takeaways[]`, `estimatedReadSeconds`,
@@ -6,7 +6,7 @@ keyword-bound media; client smoke tests confirm 160–220 bounds, category gradi
 progress persistence. (Note: the persisted `data/contentPool.json` pool predates this change;
 new fields populate as cards are re-harvested or the pool refreshes.)
 
-Implements `docs/smartscroll-v2.md` (4 tasks). Each work item lists the gap found in
+Implements `docs/riffle-v2.md` (4 tasks). Each work item lists the gap found in
 the current code, the concrete change, target files, and acceptance criteria.
 
 **Hard constraint (from `docs/prd.md` §1.2):** No LLM/`@google/genai` text generation.
@@ -26,7 +26,7 @@ sentence selection). Never call a model to produce card text.
 | 2.2 Share engine | None (no `html2canvas`/QR deps) | Full build |
 | 3.1 Keyword→media mapping | `assignFactMedia(facts, gallery)` pairs facts to article gallery | Not keyword-mapped (positional) |
 | 3.1 800×600 quality filter | `iiurlwidth=960` request only; no dimension validation | Add `size` to `imageinfo` + reject |
-| 3.2 Abstract gradient fallback | Dark mesh gradient in `SmartScrollMediaViewer.tsx` (~L386) | Must be light, category-tied |
+| 3.2 Abstract gradient fallback | Dark mesh gradient in `RiffleMediaViewer.tsx` (~L386) | Must be light, category-tied |
 | 4.1 Persistent top header | Footer dock only (`TopicCardFooter.tsx`) | Full build |
 | 4.2 Progress persistence | `savedCards` only (localStorage + `/api/bookmarks`) | No `last_index`/`completed` resume |
 | 4.2 Up-next teaser | Terminal loading slide exists | No next-topic teaser card |
@@ -52,7 +52,7 @@ sentence selection). Never call a model to produce card text.
   `orderFactsChronologically(facts)`: stable sort by (arcStage rank, first year
   ascending, original index). Facts with no temporal signal keep original order
   (stable sort guarantees determinism).
-- Tag each `SmartScrollFact` with `arcStage` (new optional field in `server/types.ts`
+- Tag each `RiffleFact` with `arcStage` (new optional field in `server/types.ts`
   and `src/types/index.ts` `FeedCard`) so the UI can render a subtle stage label
   (e.g., `ORIGIN` / `TURNING POINT` / `LEGACY`) on the statement card — optional,
   keep the light editorial look.
@@ -75,7 +75,7 @@ across two refreshes of the same pool.
 
 ### W2.1 — Key Takeaway / Summary Card (card N+1)
 **Backend (`server/types.ts`, `server/contentPool.ts`):**
-- Add to `SmartScrollCard`:
+- Add to `RiffleCard`:
   ```ts
   takeaways?: string[];        // exactly 3, each ≤ 160 chars, full sentences
   estimatedReadSeconds?: number;
@@ -100,7 +100,7 @@ across two refreshes of the same pool.
   - `generateStoryCardImage(card, topic, mediaUrl?): Promise<Blob>` — offscreen
     1080×1920 (9:16) canvas: card text block, background = card media (drawn with
     `html2canvas` on a hidden 9:16 DOM node, or `Image` + cover-crop for direct
-    URLs) else the category gradient (W3.2), SmartScroll wordmark bottom-left,
+    URLs) else the category gradient (W3.2), Riffle wordmark bottom-left,
     QR code (via `qrcode` → dataURL) bottom-right encoding `topic.sourceUrl`.
   - Cross-origin note: media URLs are proxied through `src/utils/imageProxy.ts` —
     draw via the proxy to avoid canvas tainting; if taint still occurs, fall back
@@ -127,7 +127,7 @@ media is a text-dominant pacing card.
   candidate in the tier before falling to the next tier.
 - Contrast/legibility: skip pixel analysis server-side (cost). Instead: reject
   Commons files whose `extmetadata` flags indicate a placeholder/icon
-  (`File:QuestionMark…`, `NoImage`), and on the client, `SmartScrollMediaViewer`
+  (`File:QuestionMark…`, `NoImage`), and on the client, `RiffleMediaViewer`
   already swaps to the fallback on `onError` — that is the legibility shield.
   Log rejections to the existing `mediaFailureLog.ts` with reason `low_resolution`.
 
@@ -144,7 +144,7 @@ media is a text-dominant pacing card.
   → light mesh-gradient palettes (e.g., History → warm alabaster/bronze,
   Science → cool slate/ice, Pop Culture → soft rose/cream). All light-mode,
   matching the `#FBFBFB`/`#FAFAF9` posture.
-- `SmartScrollMediaViewer.tsx` (~L386): replace the dark
+- `RiffleMediaViewer.tsx` (~L386): replace the dark
   `from-neutral-900 via-stone-900` gradient with `categoryGradients[category]`
   (neutral light palette as default).
 
@@ -173,7 +173,7 @@ year/entity gets the matching gallery image when one exists.
   interface TopicProgress { lastIndex: number; completed: boolean; updatedAt: string; }
   type ProgressMap = Record<string, TopicProgress>; // key = topic id
   ```
-  Persisted to `localStorage['smartscroll:topic_history']` (cap at 100 entries,
+  Persisted to `localStorage['riffle:topic_history']` (cap at 100 entries,
   evict oldest `updatedAt`).
 - `TopicRow` reports `activeFactIndex` changes (debounced 500ms) and
   `completed = true` when the SummaryCard is reached; `FeedContainer` reports
@@ -203,7 +203,7 @@ a deck and returning later shows the topic as completed (skip or resume-from-top
 | :--- | :--- | :--- |
 | 1 — Chronology | none | `server/chronology.ts` (new), `server/contentPool.ts`, `server/types.ts`, `src/utils/sentenceChunk.ts` |
 | 2 — Retention loops | Phase 1 (takeaways need ordered facts) | `server/contentPool.ts`, `server/types.ts`, `SummaryCard.tsx` (new), `TopicRow.tsx`, `TopicCardFooter.tsx`, `storyCardRenderer.ts` + `share.ts` (new), 2 new deps |
-| 3 — Media quality | none (independent) | `server/mediaResolver.ts`, `server/contentPool.ts`, `wikipediaService.ts` (gallery), `SmartScrollMediaViewer.tsx`, `categoryGradients.ts` (new) |
+| 3 — Media quality | none (independent) | `server/mediaResolver.ts`, `server/contentPool.ts`, `wikipediaService.ts` (gallery), `RiffleMediaViewer.tsx`, `categoryGradients.ts` (new) |
 | 4 — Header + state | Phase 2 (summary card hosts the teaser) | `TopicHeader.tsx` (new), `topicProgress.ts` (new), `FeedContainer.tsx`, `TopicRow.tsx`, `App.tsx` |
 
 Run phases 1+3 in parallel (disjoint files except `contentPool.ts` — do 3.2's

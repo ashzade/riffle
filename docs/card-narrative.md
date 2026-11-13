@@ -1,6 +1,6 @@
 # Structured Narrative Progression for Fact Cards
 
-Establishes an organic, chronological, and causal narrative arc for horizontal fact cards across every topic in SmartScroll. Every topic begins with a compelling high-impact hook overview, followed by a dynamic, flexible progression tailored to its genre (Biographical, Historical Event, Scientific Phenomenon, or Cultural/Artifact Lore). Topics are not constrained to a fixed 5-card count; they expand dynamically to include multiple cards per stage (e.g., multiple genesis moments, detailed evidence steps, multiple turning points, and layered legacy aftermath) whenever rich content exists, completely free of cluttering tags.
+Establishes an organic, chronological, and causal narrative arc for horizontal fact cards across every topic in Riffle. Every topic begins with a compelling high-impact hook overview, followed by a dynamic, flexible progression tailored to its genre (Biographical, Historical Event, Scientific Phenomenon, or Cultural/Artifact Lore). Topics are not constrained to a fixed 5-card count; they expand dynamically to include multiple cards per stage (e.g., multiple genesis moments, detailed evidence steps, multiple turning points, and layered legacy aftermath) whenever rich content exists, completely free of cluttering tags.
 
 ---
 
@@ -208,7 +208,7 @@ The upgraded **Intelligent Narrative Segmenter** will operate without arbitrary 
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                           SMARTSCROLL CLIENT                                │
+│                           RIFFLE CLIENT                                │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │  App.tsx                                                                    │
 │   ├── FeedContainer                                                         │
@@ -239,7 +239,7 @@ The upgraded **Intelligent Narrative Segmenter** will operate without arbitrary 
 ```
 
 ### Data Model Updates
-In `types.ts`, `FeedCard` and `SmartScrollFact` will support optional narrative stage sequencing metadata:
+In `types.ts`, `FeedCard` and `RiffleFact` will support optional narrative stage sequencing metadata:
 ```ts
 export type NarrativeStage = 'hook' | 'genesis' | 'crucible' | 'anatomy' | 'conflict' | 'legacy';
 

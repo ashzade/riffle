@@ -10,7 +10,7 @@ const DATA_DIR = path.resolve(__dirname, '../data');
 const SIGNALS_FILE = path.resolve(DATA_DIR, 'userSignals.json');
 
 /**
- * Per-device engagement signals (docs/smartscroll-improvements.md §2).
+ * Per-device engagement signals (docs/riffle-improvements.md §2).
  *
  * Source of truth for personalization: `Map<deviceId, Map<cardId, UserSignalRecord>>`.
  * Persisted to data/userSignals.json with the same debounced-atomic-write

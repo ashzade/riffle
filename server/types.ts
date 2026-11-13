@@ -1,20 +1,20 @@
-export interface SmartScrollHookSection {
+export interface RiffleHookSection {
   title: string;
   rawText: string;
 }
 
-export interface SmartScrollFact {
+export interface RiffleFact {
   id: string;
   title: string;
   text: string;
   focusTag?: string;
-  // Chronology engine (docs/smartscroll-v2.md §1.1): narrative arc stage
+  // Chronology engine (docs/riffle-v2.md §1.1): narrative arc stage
   arcStage?: ArcStage;
   // Per-fact mixed media (docs/mixed-media.md §3.1): each fact carries its own
   // distinct archival image/video so fact cards are never text-only by default.
   mediaUrl?: string;
-  mediaType?: SmartScrollMediaType;
-  mediaTier?: SmartScrollMediaTier;
+  mediaType?: RiffleMediaType;
+  mediaTier?: RiffleMediaTier;
   mediaSource?: string;
   videoUrl?: string;
   videoThumbnailUrl?: string;
@@ -24,7 +24,7 @@ export interface SmartScrollFact {
   mediaCaption?: string;
 }
 
-export interface SmartScrollCardMetadata {
+export interface RiffleCardMetadata {
   curationType: 'automatic' | 'user_theme';
   slotIndex: number;
   narrativeGroup?: string;
@@ -34,40 +34,40 @@ export interface SmartScrollCardMetadata {
   // source instead of burning the YouTube/Smithsonian cascade.
   sourceOrigin?: 'pre_narrated';
   sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
-  // Ranking transparency (docs/smartscroll-improvements.md §2): the blended
+  // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason, surfaced for the "why you're
   // seeing this" UI (item 1) and audit.
   rankScore?: number;
   feedReason?: string | null;
 }
 
-export type SmartScrollMediaType = 'video' | 'image' | 'text_dominant';
-export type SmartScrollMediaTier = 1 | 2 | 3 | 4;
+export type RiffleMediaType = 'video' | 'image' | 'text_dominant';
+export type RiffleMediaTier = 1 | 2 | 3 | 4;
 export type ArcStage = 'background' | 'event' | 'outcome';
 
-export interface SmartScrollCard {
+export interface RiffleCard {
   id: string;            // SHA-256 hash of (Wikipedia Page Title + Section Index)
   title: string;         // Clean plain-text article title
   sourceUrl: string;     // URL linking back to the source Wikipedia page
   imageUrl?: string;     // Main preview image URL metadata (if available)
-  mediaType: SmartScrollMediaType; // 'video' | 'image' | 'text_dominant'
-  mediaTier?: SmartScrollMediaTier; // Tier 1: Wikimedia, Tier 2: NASA, Tier 3: YouTube CC, Tier 4: Image
+  mediaType: RiffleMediaType; // 'video' | 'image' | 'text_dominant'
+  mediaTier?: RiffleMediaTier; // Tier 1: Wikimedia, Tier 2: NASA, Tier 3: YouTube CC, Tier 4: Image
   mediaSource?: string;  // e.g. 'Wikimedia Commons', 'NASA Image & Video Library', 'YouTube (Creative Commons)'
   videoUrl?: string;     // Direct .mp4 or .webm stream URL for native inline loop (Tiers 1 & 2)
   videoThumbnailUrl?: string; // Poster / preview frame
   youtubeVideoId?: string; // Creative Commons YouTube fallback video ID (Tier 3)
   aspectRatio?: string;  // e.g. '16/9', '16/10'
-  hookSection: SmartScrollHookSection;
-  metadata: SmartScrollCardMetadata;
-  facts: SmartScrollFact[]; // Structured fact extractions for horizontal swipe
-  // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
+  hookSection: RiffleHookSection;
+  metadata: RiffleCardMetadata;
+  facts: RiffleFact[]; // Structured fact extractions for horizontal swipe
+  // Engagement loops (docs/riffle-v2.md §2.1): end-of-deck summary card
   takeaways?: string[]; // 3 extracted key takeaways (deterministic, no LLM)
   estimatedReadSeconds?: number;
-  // Standardized topic structure (docs/smartscroll-improvements.md §3):
+  // Standardized topic structure (docs/riffle-improvements.md §3):
   // declared total slides (hook + facts + takeaways), computed from the actual
   // fact list at harvest so the declared total always matches the real deck.
   declaredCardCount?: number;
-  // Related-topics graph (docs/smartscroll-improvements.md §3): titles of
+  // Related-topics graph (docs/riffle-improvements.md §3): titles of
   // related Wikipedia pages for Up Next / Go Deeper recommendations.
   relatedTopics?: string[];
   leadAttribution?: string;
@@ -78,7 +78,7 @@ export interface SmartScrollCard {
 }
 
 // Global per-card engagement counters. Every quality-signal input
-// (docs/smartscroll-improvements.md §2) is tracked so the quality score can
+// (docs/riffle-improvements.md §2) is tracked so the quality score can
 // be computed from real, auditable counts rather than a single swipe ratio.
 export interface CardMetricRecord {
   impressions: number;
@@ -159,13 +159,13 @@ export interface FeedRequest {
   seenIds?: string[];
   seenTitles?: string[];
   limit?: number;
-  // Device identity for personalization (docs/smartscroll-improvements.md §2).
+  // Device identity for personalization (docs/riffle-improvements.md §2).
   // Optional: when absent, the feed falls back to the global quality prior.
   deviceId?: string;
 }
 
 export interface FeedResponse {
-  cards: SmartScrollCard[];
+  cards: RiffleCard[];
   stats: {
     totalPoolSize: number;
     trendingCount: number;

@@ -19,8 +19,8 @@ document is the original proposal and is kept for traceability.
    yields 0 cards until one is added.
 
 **Goal:** ingest NASA APOD, DPLA / Library of Congress, and Wikimedia "Did You Know"
-as **additional topic sources** for the existing SmartScroll pool. Each source item
-becomes a standard `SmartScrollCard` (hook card + fact cards + media) and flows
+as **additional topic sources** for the existing Riffle pool. Each source item
+becomes a standard `RiffleCard` (hook card + fact cards + media) and flows
 through the *same* pipeline, rules, and UI as Wikipedia-harvested cards. No new
 card types, no new UI components, no feed-engine changes.
 
@@ -37,7 +37,7 @@ with Wikipedia cards.
 
 ## 1. Source → Card Mapping
 
-All four sources map onto the existing `SmartScrollCard` shape (`server/types.ts`).
+All four sources map onto the existing `RiffleCard` shape (`server/types.ts`).
 `metadata.narrativeGroup` must be one of the 4 existing groups or the feed engine's
 multiplexing/fallback will bucket it into `HISTORICAL_MYSTERY` — so each source declares
 a group explicitly.
@@ -61,7 +61,7 @@ So: the hook card carries the source image; facts carry no `mediaUrl` and render
 text-dominant pacing cards (same as any fact without its own media). The 75/25 cadence
 and the client's media viewer handle rendering — no client changes.
 
-**Attribution chip (PRD §6):** already covered. `SmartScrollMediaViewer` renders
+**Attribution chip (PRD §6):** already covered. `RiffleMediaViewer` renders
 `card.mediaAttribution || card.leadAttribution || card.mediaSource`. Setting
 `leadAttribution`/`mediaSource` per the table above produces the "Source: NASA APOD"
 chip with zero client work.
@@ -113,7 +113,7 @@ buildPreNarratedCard({ id, title, sourceUrl, narrative, group, mediaUrl, attribu
    rule wins). Unknown dimensions pass through (client error shield is the backstop,
    same as today).
 
-### 2.2 Fetchers (each returns `SmartScrollCard[]`, all failures degrade to `[]`)
+### 2.2 Fetchers (each returns `RiffleCard[]`, all failures degrade to `[]`)
 
 All fetches: 4 s `AbortController` timeout, `WIKIMEDIA_USER_AGENT` for Wikimedia
 hosts, per-source error logging, never throw.
@@ -142,7 +142,7 @@ hosts, per-source error logging, never throw.
 ### 2.3 Harvest entry point
 
 ```
-harvestPreNarrated(existingIds: Set<string>, cap = PRE_NARRATED_CAP): Promise<SmartScrollCard[]>
+harvestPreNarrated(existingIds: Set<string>, cap = PRE_NARRATED_CAP): Promise<RiffleCard[]>
 ```
 
 Runs the four fetchers with `Promise.allSettled`, concatenates, dedupes against
@@ -211,8 +211,8 @@ without burning YouTube quota on them (the re-resolution pass only calls
 - `server/feedEngine.ts` — untouched. Trending/control split, slotting, and 4-group
   multiplexing are media- and source-agnostic; pre-narrated cards participate as any
   other pool card. No 1-in-3 ratio enforcement (consistent with media.md §2).
-- `src/**` — untouched. `transformCardToTopic` is generic over `SmartScrollCard`;
-  `SmartScrollMediaViewer` renders the attribution chip from `leadAttribution`;
+- `src/**` — untouched. `transformCardToTopic` is generic over `RiffleCard`;
+  `RiffleMediaViewer` renders the attribution chip from `leadAttribution`;
   `TopicRow`'s media-key dedupe is a no-op for text-dominant facts; the image proxy
   already streams NASA/DPLA/LoC/Wikimedia hosts.
 - `resolveMediaForCard` cascade — untouched (pre-narrated cards carry their own

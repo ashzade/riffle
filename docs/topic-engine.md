@@ -1,6 +1,6 @@
-# SmartScroll: Dynamic Feed Freshness, Notable Biographies & Multi-Archive Sourcing Plan
+# Riffle: Dynamic Feed Freshness, Notable Biographies & Multi-Archive Sourcing Plan
 
-This plan expands SmartScroll's curation engine to ensure a dynamic, fresh experience on every visit. It replaces static ordering with a **Shuffled Discovery Algorithm**, integrates **notable historical biographies**, lifts overly prescriptive domain constraints, and sources imagery across **all major public domain institutions** (Smithsonian, Met Museum, NASA, and Wikimedia Commons).
+This plan expands Riffle's curation engine to ensure a dynamic, fresh experience on every visit. It replaces static ordering with a **Shuffled Discovery Algorithm**, integrates **notable historical biographies**, lifts overly prescriptive domain constraints, and sources imagery across **all major public domain institutions** (Smithsonian, Met Museum, NASA, and Wikimedia Commons).
 
 ---
 
@@ -31,7 +31,7 @@ History is shaped by remarkable thinkers, polymaths, and explorers. Rather than 
 ## 2. Dynamic Discovery Architecture & Image Sourcing
 
 ### Multi-Archive Public Domain Media Pipeline
-SmartScroll expands image resolution and attribution across multiple institutional public domain APIs:
+Riffle expands image resolution and attribution across multiple institutional public domain APIs:
 1. **Wikimedia Commons**: Global historical archives, manuscript folios, and archaeological artifacts.
 2. **Smithsonian Open Access (CC0)**: Natural history specimens, early flight engineering, and anthropological relics.
 3. **The Metropolitan Museum of Art Open Access (CC0)**: Ancient classical antiquities, Renaissance maps, and medieval arms.

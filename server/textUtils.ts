@@ -7,11 +7,11 @@
  * these to preserve its public surface.
  */
 
-import { SmartScrollCard, SmartScrollFact } from './types.js';
+import { RiffleCard, RiffleFact } from './types.js';
 import { splitIntoTargetBoundCards } from '../src/utils/sentenceChunk.js';
 
 /**
- * Standardized deck size (docs/smartscroll-improvements.md §3): 5–10 fact
+ * Standardized deck size (docs/riffle-improvements.md §3): 5–10 fact
  * cards per topic. The 5 is a best-effort target set at harvest; the 10 is a
  * hard cap enforced here.
  */
@@ -20,7 +20,7 @@ export const MAX_FACTS = 10;
 
 /**
  * Standardizes a card's fact list to the 5–10 card structure
- * (docs/smartscroll-improvements.md §3):
+ * (docs/riffle-improvements.md §3):
  *  - facts longer than the 160–220 char target are split at sentence
  *    boundaries into multiple facts (one idea per card) using the exact same
  *    chunker the client applies, so the deck the client builds can never grow
@@ -33,10 +33,10 @@ export const MAX_FACTS = 10;
  * Idempotent: facts already within the target bounds pass through unchanged
  * (a trailing period may be normalized).
  */
-export function standardizeFacts(card: SmartScrollCard): SmartScrollCard {
+export function standardizeFacts(card: RiffleCard): RiffleCard {
   const hookText = card.hookSection?.rawText || '';
 
-  const expanded: SmartScrollFact[] = [];
+  const expanded: RiffleFact[] = [];
   for (const fact of card.facts || []) {
     const chunks = splitIntoTargetBoundCards(fact.text, 160, 220);
     chunks.forEach((chunk, i) => {

@@ -4,7 +4,7 @@ import { db } from '../src/db/index.ts';
 import { users } from '../src/db/schema.ts';
 import { eq } from 'drizzle-orm';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'smartscroll_device_secret_salt_2026';
+const JWT_SECRET = process.env.JWT_SECRET || 'riffle_device_secret_salt_2026';
 
 export interface DeviceTokenPayload {
   deviceId: string;

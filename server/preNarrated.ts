@@ -6,7 +6,7 @@
  * science.nasa.gov; the planetary API's image fields broke in the 2026 site
  * migration), DPLA, Library of Congress "Free to Use" collections, and the
  * Wikipedia main page "Did you know" section — are harvested into standard
- * `SmartScrollCard`s. Each card runs
+ * `RiffleCard`s. Each card runs
  * through the exact same text rules as the Wikipedia pipeline (sanitizeText,
  * protected sentence splitting, pronoun resolution, fingerprint dedupe,
  * 800x600 quality threshold) and enters the pool via `refreshContentPool`,
@@ -21,7 +21,7 @@
  */
 
 import crypto from 'crypto';
-import { SmartScrollCard, SmartScrollFact, SmartScrollCardMetadata } from './types.js';
+import { RiffleCard, RiffleFact, RiffleCardMetadata } from './types.js';
 import { NarrativeGroup } from './contentPool.js';
 import {
   sanitizeText,
@@ -34,7 +34,7 @@ import {
 import { meetsQualityThreshold } from './mediaResolver.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 
-const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
 /** Which upstream produced a card — used by the dead-media re-resolution pass. */
 export type PreNarratedSourceName = 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
@@ -82,7 +82,7 @@ async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: strin
  *  - media present and (when dimensions are known) >= 800x600
  * Returns null when the item fails any rule — the source degrades, never crashes.
  */
-export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard | null {
+export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null {
   const clean = sanitizeText(input.narrative);
   if (clean.length < 50) return null;
 
@@ -106,7 +106,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard |
     }
   }
 
-  const facts: SmartScrollFact[] = [];
+  const facts: RiffleFact[] = [];
   const seenFingerprints = new Set<string>();
   for (const sentence of sentences.slice(1, 7)) {
     if (facts.length >= 6) break;
@@ -127,7 +127,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard |
   }
   if (facts.length === 0) return null;
 
-  const metadata: SmartScrollCardMetadata = {
+  const metadata: RiffleCardMetadata = {
     curationType: 'automatic',
     slotIndex: 0,
     narrativeGroup: input.group,
@@ -137,7 +137,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): SmartScrollCard |
   };
 
   // Standardized 5–10 fact structure + declared total
-  // (docs/smartscroll-improvements.md §3): pre-narrated narratives can carry
+  // (docs/riffle-improvements.md §3): pre-narrated narratives can carry
   // long sentences; split them with the same chunker the client applies.
   const standardized = standardizeFacts({
     id: input.id,
@@ -264,7 +264,7 @@ function parseApodPage(html: string, fallbackDate: string): {
   return { title, date, explanation, imageUrl, width, height };
 }
 
-export async function fetchApod(): Promise<SmartScrollCard[]> {
+export async function fetchApod(): Promise<RiffleCard[]> {
   try {
     const res = await fetchWithTimeout(APOD_SECTION_URL, 25000, APOD_PAGE_UA);
     if (!res.ok) return [];
@@ -280,7 +280,7 @@ export async function fetchApod(): Promise<SmartScrollCard[]> {
       })
     );
 
-    const cards: SmartScrollCard[] = [];
+    const cards: RiffleCard[] = [];
     for (const p of pages) {
       if (p.status !== 'fulfilled' || !p.value) continue;
       const { title, date, explanation, imageUrl, width, height } = p.value;
@@ -360,12 +360,12 @@ function dplaIsThumbnail(url: string): boolean {
   return /\/clip\/\d+x\d+\/|getthumbnail|\/thumb\/|thumbnail/i.test(url);
 }
 
-export async function fetchDpla(): Promise<SmartScrollCard[]> {
+export async function fetchDpla(): Promise<RiffleCard[]> {
   const apiKey = (process.env.DPLA_API_KEY || '').trim();
   if (!apiKey) {
     return []; // source skipped — the API requires a key
   }
-  const cards: SmartScrollCard[] = [];
+  const cards: RiffleCard[] = [];
   const TARGET = 10;
   for (const { q, group } of DPLA_QUERIES) {
     if (cards.length >= TARGET) break;
@@ -424,8 +424,8 @@ interface LocMasonryItem {
   link?: string;
 }
 
-export async function fetchLoc(): Promise<SmartScrollCard[]> {
-  const cards: SmartScrollCard[] = [];
+export async function fetchLoc(): Promise<RiffleCard[]> {
+  const cards: RiffleCard[] = [];
   for (const category of LOC_CATEGORIES) {
     try {
       // loc.gov intermittently truncates large JSON bodies — retry once on parse failure.
@@ -544,7 +544,7 @@ function groupForDyk(title: string, summary: string): NarrativeGroup {
   return 'CULTURAL_LORE';
 }
 
-export async function fetchDyk(): Promise<SmartScrollCard[]> {
+export async function fetchDyk(): Promise<RiffleCard[]> {
   try {
     const res = await fetchWithTimeout(
       'https://en.wikipedia.org/wiki/Main_Page',
@@ -556,7 +556,7 @@ export async function fetchDyk(): Promise<SmartScrollCard[]> {
     const entries = parseDykEntries(html);
     if (entries.length === 0) return [];
 
-    const cards: SmartScrollCard[] = [];
+    const cards: RiffleCard[] = [];
     for (const entry of entries) {
       try {
         const summaryRes = await fetchWithTimeout(
@@ -616,9 +616,9 @@ export async function fetchDyk(): Promise<SmartScrollCard[]> {
 export async function harvestPreNarrated(
   existingIds: Set<string>,
   cap: number = preNarratedCap()
-): Promise<SmartScrollCard[]> {
+): Promise<RiffleCard[]> {
   const results = await Promise.allSettled([fetchApod(), fetchDpla(), fetchLoc(), fetchDyk()]);
-  const cards: SmartScrollCard[] = [];
+  const cards: RiffleCard[] = [];
   const seen = new Set(existingIds);
   for (const r of results) {
     if (r.status !== 'fulfilled') continue;
@@ -646,7 +646,7 @@ export async function harvestPreNarrated(
  * a text-dominant pacing card.
  */
 export async function refetchPreNarratedMedia(
-  card: SmartScrollCard
+  card: RiffleCard
 ): Promise<{ mediaUrl: string; attribution: string } | null> {
   const sourceName = card.metadata?.sourceName;
   try {

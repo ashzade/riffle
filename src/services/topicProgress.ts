@@ -1,5 +1,5 @@
 /**
- * Topic progress state manager (docs/smartscroll-v2.md §4.2).
+ * Topic progress state manager (docs/riffle-v2.md §4.2).
  *
  * Persists per-topic deck progress in localStorage so returning users resume
  * at their exact saved slide index:
@@ -17,7 +17,7 @@ export interface TopicProgress {
 
 export type ProgressMap = Record<string, TopicProgress>;
 
-const STORAGE_KEY = 'smartscroll:topic_history';
+const STORAGE_KEY = 'riffle:topic_history';
 const MAX_ENTRIES = 100;
 
 export function loadProgress(): ProgressMap {

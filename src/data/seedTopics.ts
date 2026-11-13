@@ -1805,7 +1805,7 @@ const SEED_TOPICS_RAW: TopicDirectoryItem[] = [
 ];
 
 /**
- * Key Takeaway / Summary Card (docs/smartscroll-v2.md §2.1): seed topics are
+ * Key Takeaway / Summary Card (docs/riffle-v2.md §2.1): seed topics are
  * static data with no backend pass, so derive takeaways + read time from the
  * deck's own cards with the same deterministic extraction the server uses.
  */
@@ -1818,7 +1818,7 @@ export const SEED_TOPICS: TopicDirectoryItem[] = SEED_TOPICS_RAW.map((topic) => 
     ...topic,
     takeaways: buildTakeaways(hookCard?.extractText ?? '', factTexts),
     estimatedReadSeconds: estimateReadSeconds(hookCard?.extractText ?? '', factTexts),
-    // Declared total integrity (docs/smartscroll-improvements.md §3): seeds are
+    // Declared total integrity (docs/riffle-improvements.md §3): seeds are
     // static hand-curated data, so the declared total is the built deck length
     // — the displayed total always matches the real card list.
     declaredCardCount: buildTopicDeck(topic).length,

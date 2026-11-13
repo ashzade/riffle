@@ -1,4 +1,4 @@
-import { SmartScrollCard, FeedRequest, FeedResponse, FeedDecisionRecord } from './types.js';
+import { RiffleCard, FeedRequest, FeedResponse, FeedDecisionRecord } from './types.js';
 import { getCardsInPool, refreshContentPool } from './contentPool.js';
 import { getMetricRecord } from './metricsStore.js';
 import {
@@ -14,12 +14,12 @@ import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
 import { normalizeTopicKey } from './textUtils.js';
 
 /**
- * Backfill (docs/smartscroll-v2.md §2.1): pool entries harvested before the
+ * Backfill (docs/riffle-v2.md §2.1): pool entries harvested before the
  * summary card existed carry no takeaways. Derive them on the fly with the
  * same deterministic extraction used at harvest time and write them back into
  * the in-memory pool so each card is only computed once per process.
  */
-function backfillTakeaways(pool: SmartScrollCard[]): void {
+function backfillTakeaways(pool: RiffleCard[]): void {
   for (const card of pool) {
     if (card.takeaways?.length && card.estimatedReadSeconds) continue;
     const factTexts = card.facts.map((f) => f.text);
@@ -34,10 +34,10 @@ function backfillTakeaways(pool: SmartScrollCard[]): void {
 
 /**
  * A scored candidate card carrying every input the audit trail and reason
- * generator need (docs/smartscroll-improvements.md §2).
+ * generator need (docs/riffle-improvements.md §2).
  */
 interface ScoredCard {
-  card: SmartScrollCard;
+  card: RiffleCard;
   globalQuality: number;
   personalRelevance: number;
   finalScore: number;
@@ -48,7 +48,7 @@ interface ScoredCard {
   impressions: number;
 }
 
-function formatCategoryLabel(card: SmartScrollCard): string {
+function formatCategoryLabel(card: RiffleCard): string {
   const parent = card.metadata.parentCategory?.replace(/^Category:\s*/i, '').trim();
   if (parent) return parent;
   const group = card.metadata.narrativeGroup || '';
@@ -108,7 +108,7 @@ function pickCategoryDiverse(
 
 /**
  * Derive a deterministic, honest selection reason from the real ranking inputs
- * (docs/smartscroll-improvements.md §1.2, §1.3, §2). Zero AI summarization or
+ * (docs/riffle-improvements.md §1.2, §1.3, §2). Zero AI summarization or
  * rephrasing — strictly template strings from real matched signals. Returns
  * null when no honest reason exists — the UI then shows nothing.
  */
@@ -135,7 +135,7 @@ function deriveReason(
 }
 
 /**
- * Core dynamic recommendation feed generator (docs/smartscroll-improvements.md §2).
+ * Core dynamic recommendation feed generator (docs/riffle-improvements.md §2).
  *
  * Ranks each eligible card by a blended score — the global quality prior
  * (completion, Go Deeper, saves, shares, feedback, return visits, freshness)
@@ -163,7 +163,7 @@ export function generateFeed(request: FeedRequest): FeedResponse {
   });
 
   // Internally deduplicate pool: keep only unique topics by normalized key
-  const poolByTitleKey = new Map<string, SmartScrollCard>();
+  const poolByTitleKey = new Map<string, RiffleCard>();
   pool.forEach((card) => {
     const key = normalizeTopicKey(card.title);
     if (!poolByTitleKey.has(key)) {
@@ -333,10 +333,10 @@ export function generateFeed(request: FeedRequest): FeedResponse {
   const nowIso = new Date().toISOString();
   const decisions: FeedDecisionRecord[] = [];
 
-  const selectedCards: SmartScrollCard[] = finalSelected.map((sc, idx) => {
+  const selectedCards: RiffleCard[] = finalSelected.map((sc, idx) => {
     const isTopGlobal = !sc.isColdStart && !sc.isWildcard && sc.globalQuality >= topGlobalQuality * 0.99;
     const reason = deriveReason(sc, alphaEff, isTopGlobal, cfg.personalReasonThreshold);
-    const out: SmartScrollCard = {
+    const out: RiffleCard = {
       ...sc.card,
       metadata: {
         ...sc.card.metadata,

@@ -21,7 +21,7 @@ export const topics = pgTable('topics', {
   mediaUrl: text('media_url'),
   mediaType: text('media_type'),
   mediaSource: text('media_source'),
-  // Related-topics graph (docs/smartscroll-improvements.md §3)
+  // Related-topics graph (docs/riffle-improvements.md §3)
   relatedTopicIds: text('related_topic_ids').array(),
   metadata: jsonb('metadata'),
   createdAt: timestamp('created_at').defaultNow(),
@@ -64,7 +64,7 @@ export const userBookmarks = pgTable('user_bookmarks', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
-// Ranking audit trail (docs/smartscroll-improvements.md §2): one row per
+// Ranking audit trail (docs/riffle-improvements.md §2): one row per
 // returned feed card capturing the score components and selection reason so
 // ranking outcomes can be audited and dashboarded.
 export const feedDecisions = pgTable('feed_decisions', {

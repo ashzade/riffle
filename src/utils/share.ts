@@ -1,11 +1,11 @@
 /**
- * Shareable Story Card Engine (docs/smartscroll-v2.md §2.2).
+ * Shareable Story Card Engine (docs/riffle-v2.md §2.2).
  *
  * Renders the active card as a clean, high-resolution 9:16 portrait image:
  *   - selected card text block
  *   - contextual background media (via same-origin proxy to avoid canvas
  *     tainting) or the category's light gradient
- *   - SmartScroll watermark + quick-link QR code to the source article
+ *   - Riffle watermark + quick-link QR code to the source article
  * Then shares via the Native Web Share API (with file), falling back to a
  * direct download when file sharing is unsupported.
  */
@@ -101,7 +101,7 @@ export async function generateStoryCardImage(
       el(
         'div',
         'font-family:monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#737373;margin-bottom:8px;',
-        topic.category || 'SmartScroll'
+        topic.category || 'Riffle'
       )
     );
 
@@ -162,7 +162,7 @@ export async function generateStoryCardImage(
       el(
         'div',
         'font-family:Outfit,sans-serif;font-size:12px;font-weight:bold;letter-spacing:1px;color:#111111;',
-        'SmartScroll'
+        'Riffle'
       )
     );
 
@@ -209,7 +209,7 @@ export async function generateStoryCardImage(
  * sharing is supported; otherwise triggers a direct PNG download.
  *
  * The share carries the image, a short text blurb, and a link back to the
- * app (docs/smartscroll-improvements.md §4). `options.url` is the deep-link
+ * app (docs/riffle-improvements.md §4). `options.url` is the deep-link
  * for this topic/card; it defaults to the app origin when not provided.
  */
 export async function shareStoryCard(
@@ -218,7 +218,7 @@ export async function shareStoryCard(
   options?: { url?: string }
 ): Promise<void> {
   const blob = await generateStoryCardImage(card, topic);
-  const file = new File([blob], 'smartscroll-story.png', { type: 'image/png' });
+  const file = new File([blob], 'riffle-story.png', { type: 'image/png' });
 
   // Deep link back to the app for this topic/card (falls back to the origin).
   const url =
@@ -233,7 +233,7 @@ export async function shareStoryCard(
       : `Check out this takeaway on ${topic.displayName}!`;
 
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    const shareData: ShareData = { files: [file], title: 'SmartScroll Story', text: shareText };
+    const shareData: ShareData = { files: [file], title: 'Riffle Story', text: shareText };
     if (url) shareData.url = url;
     await navigator.share(shareData);
     return;
@@ -244,7 +244,7 @@ export async function shareStoryCard(
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = objectUrl;
-  a.download = 'smartscroll-story.png';
+  a.download = 'riffle-story.png';
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -26,12 +26,12 @@ interface FeedContainerProps {
   /** Saved slide index for a topic (resume support, v2 §4.2) */
   initialFactIndexFor?: (topicId: string) => number;
   /**
-   * Related-topics graph (docs/smartscroll-improvements.md §3): resolves a
+   * Related-topics graph (docs/riffle-improvements.md §3): resolves a
    * related title (from the summary card's related chips) into a live topic.
    */
   onRelatedTopicClick?: (title: string) => void;
   /**
-   * Deep-link target (docs/smartscroll-improvements.md §4): the id of the topic
+   * Deep-link target (docs/riffle-improvements.md §4): the id of the topic
    * to land on immediately (skipping the intro row) when a shared `/?t=` link
    * is opened.
    */
@@ -84,7 +84,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     activeTopicIndexRef.current = activeTopicIndex;
   }, [activeTopicIndex]);
 
-  // Deep-link landing (docs/smartscroll-improvements.md §4): when opened from a
+  // Deep-link landing (docs/riffle-improvements.md §4): when opened from a
   // shared `/?t=<cardId>` link, land directly on that topic (skipping the intro
   // row). Runs in a layout effect so the jump happens before paint (no intro
   // flash). One-shot on mount.
@@ -324,7 +324,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   return (
     <div className="w-full h-[100dvh] flex flex-col">
       {/*
-        Vertical topic feed (docs/smartscroll-ux-ui-fixes.md #5): rows stack in
+        Vertical topic feed (docs/riffle-ux-ui-fixes.md #5): rows stack in
         feed order (intro on top, next topic below), so the platform-native
         gesture mapping is swipe UP = next topic, swipe DOWN = previous —
         matching TikTok / Reels / Shorts. The mapping is configured in

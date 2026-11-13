@@ -9,7 +9,7 @@ interface IntroCardProps {
 
 /**
  * Onboarding / Intro Card: rendered as the first slide of the feed.
- * Explains what SmartScroll is and how the swipe gestures work.
+ * Explains what Riffle is and how the swipe gestures work.
  * Reuses the standard card chrome (white/95 rounded-3xl, mesh gradients,
  * mono labels, display type) so it reads as part of the same system.
  */
@@ -22,13 +22,13 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-6 sm:pt-8 pb-3">
             {/* Wordmark */}
             <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#1A1A1A] text-center leading-[1.1] mb-3">
-              SmartScroll
+              Riffle
             </h1>
 
             {/* Tagline */}
             <p className="text-[15px] sm:text-base text-[#333333] leading-[1.55] text-center max-w-md mx-auto mb-5">
-              Guilt-free scrolling through interesting, odd topics—where your deep dives dynamically promote the best
-              stories to the top of a living feed.
+              (v.) To browse or flip quickly through pages and topics. Guilt-free schooling where your deep dives
+              dynamically promote the best stories to the top of a living feed.
             </p>
 
             {/* How-to steps */}
@@ -64,7 +64,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
                   <h2 className="text-base font-display font-bold text-[#1A1A1A] mb-0.5">2. Go Deeper</h2>
                   <p className="text-sm text-[#333333] leading-[1.5]">
                     Swipe <strong className="text-[#1A1A1A] font-semibold">Left</strong> on any topic to explore
-                    deeper facts and dive further.
+                    sub-topics and dive deeper.
                   </p>
                 </div>
               </li>
@@ -80,7 +80,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
                     3. You Shape Your Feed
                   </h2>
                   <p className="text-sm text-[#333333] leading-[1.5]">
-                    Your deep dives train SmartScroll to show you and others the most genuine, user-promoted content.
+                    Your deep dives train Riffle to show you and others the most genuine, user-promoted content.
                   </p>
                 </div>
               </li>

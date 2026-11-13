@@ -4,8 +4,8 @@ import { telemetryQueue } from '../services/telemetryService';
 
 type Vote = 'up' | 'down' | null;
 
-const FEEDBACK_STORAGE_KEY = 'smartscroll_feedback';
-const FEEDBACK_SYNC_EVENT = 'smartscroll:feedback-sync';
+const FEEDBACK_STORAGE_KEY = 'riffle_feedback';
+const FEEDBACK_SYNC_EVENT = 'riffle:feedback-sync';
 
 /**
  * Load the device's persisted votes, keyed by canonical card id.
@@ -46,7 +46,7 @@ interface FeedbackButtonsProps {
 }
 
 /**
- * Explicit feedback control (docs/smartscroll-improvements.md §1.1 & §2):
+ * Explicit feedback control (docs/riffle-improvements.md §1.1 & §2):
  * always-visible thumbs-up ("more like this") and thumbs-down ("less like this")
  * pair. Clicking a thumb records the vote to the telemetry queue and syncs across
  * all cards in the same topic; clicking the active thumb again clears it.

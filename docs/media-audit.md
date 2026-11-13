@@ -33,8 +33,8 @@
                                                                                         
  3. Media tier system matches the doc, with one notable difference in the tier names    
      - The doc's tiers: 1 (Wikimedia video), 2 (NASA), 3 (YouTube CC iframe), 4         
-       (high-res image + text cards). The code's SmartScrollMediaTier = 1|2|3|4 matches 
-       exactly, and the SmartScrollMediaViewer component's comments literally map to    
+       (high-res image + text cards). The code's RiffleMediaTier = 1|2|3|4 matches 
+       exactly, and the RiffleMediaViewer component's comments literally map to    
        tiers 1/2/3/4 as documented.                                                     
      - Client UI badges: Tier 1 "Commons Video", Tier 2 "NASA Footage", Tier 3 "YouTube 
        CC Explainer", Tier 4 "Public Domain Archive".                                   
@@ -43,7 +43,7 @@
      - resolveMediaForCard prefers verified topic videos → direct search on Wikimedia   
        Commons → direct NASA mp4 → YouTube CC (only if YOUTUBE_API_KEY is set) → image  
        fallback.                                                                        
-     - SmartScrollMediaViewer renders <video> for Tiers 1/2 (with a server-side         
+     - RiffleMediaViewer renders <video> for Tiers 1/2 (with a server-side         
        /api/proxy-video fallback), and uses <iframe> only for Tier 3.                   
      - One caveat: Tier 3 YouTube cards can never be a "short video" (≤60s) per the doc 
        — the YouTube search uses videoDuration=short (under 4 minutes), not ≤60s. Minor 

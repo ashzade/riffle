@@ -52,16 +52,16 @@ export interface TopicDirectoryItem {
   isBiography: boolean;
   rollingAttentionVelocity: number;
   featuredQuote: string;
-  // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
+  // Engagement loops (docs/riffle-v2.md §2.1): end-of-deck summary card
   takeaways?: string[];
   estimatedReadSeconds?: number;
-  // Standardized topic structure (docs/smartscroll-improvements.md §3):
+  // Standardized topic structure (docs/riffle-improvements.md §3):
   // declared total slides (hook + facts + takeaways) from the harvest — the
   // displayed deck total must always match it.
   declaredCardCount?: number;
-  // Related-topics graph (docs/smartscroll-improvements.md §3)
+  // Related-topics graph (docs/riffle-improvements.md §3)
   relatedTopics?: string[];
-  // Ranking transparency (docs/smartscroll-improvements.md §2): the honest
+  // Ranking transparency (docs/riffle-improvements.md §2): the honest
   // reason this topic was selected and its blended rank score. Rendered by the
   // "why you're seeing this" UI (item 1); null = no honest reason, show nothing.
   feedReason?: string | null;

@@ -1,6 +1,6 @@
-# SmartScroll: Implementation Plan (Light NASA Editorial Architecture)
+# Riffle: Implementation Plan (Light NASA Editorial Architecture)
 
-SmartScroll is an educational web application designed to hijack doomscrolling and redirect it into effortless, high-retention learning. Adapting the visual language of modern aerospace editorial design (inspired by the NASA Mars Helicopter interface reference), SmartScroll translates full-screen vertical snapping into a **light, airy, and crisp high-contrast** experience.
+Riffle is an educational web application designed to hijack doomscrolling and redirect it into effortless, high-retention learning. Adapting the visual language of modern aerospace editorial design (inspired by the NASA Mars Helicopter interface reference), Riffle translates full-screen vertical snapping into a **light, airy, and crisp high-contrast** experience.
 
 ---
 
@@ -20,7 +20,7 @@ SmartScroll is an educational web application designed to hijack doomscrolling a
 ## 1. Overview & Core Concept
 
 ### What It Does
-SmartScroll presents an endless vertical feed of fascinating non-biographical historical and scientific topics. Every upward swipe snaps cleanly into a new revelation—from forgotten Roman administrative auctions to deep ocean trenches and cosmic anomalies. Users can explore verbatim primary extracts, tap inline rabbit holes to pivot topics, and monitor real-time attention velocity metrics.
+Riffle presents an endless vertical feed of fascinating non-biographical historical and scientific topics. Every upward swipe snaps cleanly into a new revelation—from forgotten Roman administrative auctions to deep ocean trenches and cosmic anomalies. Users can explore verbatim primary extracts, tap inline rabbit holes to pivot topics, and monitor real-time attention velocity metrics.
 
 ### Key Value & Experience
 - **Dopamine Redirection**: Replaces aimless social media scrolling with structured, bite-sized historical and scientific breakthroughs.
@@ -108,7 +108,7 @@ SmartScroll presents an endless vertical feed of fascinating non-biographical hi
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│                 SmartScroll Application Shell (App.tsx)                │
+│                 Riffle Application Shell (App.tsx)                │
 ├────────────────────────────────────────────────────────────────────────┤
 │                                                                        │
 │  ┌───────────────────────┐  ┌──────────────────────────────────────┐   │

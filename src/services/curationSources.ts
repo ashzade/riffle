@@ -1,5 +1,5 @@
 /**
- * Curation Sources — single source of truth for the SmartScroll topic-selection
+ * Curation Sources — single source of truth for the Riffle topic-selection
  * engine, driven by `docs/mixed-topics.md`.
  *
  * Two content paths:

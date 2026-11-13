@@ -11,7 +11,7 @@ const DATA_DIR = path.resolve(__dirname, '../data');
 const AUDIT_FILE = path.resolve(DATA_DIR, 'feedDecisions.json');
 
 /**
- * Ranking audit trail (docs/smartscroll-improvements.md §2: "Log ranking
+ * Ranking audit trail (docs/riffle-improvements.md §2: "Log ranking
  * inputs and outcomes so results can be audited").
  *
  * Every feed decision (which cards were returned, at which slot, with what

@@ -14,12 +14,12 @@ interface ShareButtonProps {
 }
 
 /**
- * Share action for the shareable story card engine (docs/smartscroll-v2.md §2.2).
+ * Share action for the shareable story card engine (docs/riffle-v2.md §2.2).
  *
  * Bakes a 9:16 portrait PNG of the card and shares it via the Web Share API
  * (or downloads as a fallback). The share carries the image, a short text
  * blurb, and a link back to the app at this topic/card
- * (docs/smartscroll-improvements.md §4).
+ * (docs/riffle-improvements.md §4).
  */
 export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex, className = '' }) => {
   const [busy, setBusy] = useState(false);

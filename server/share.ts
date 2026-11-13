@@ -1,5 +1,5 @@
 /**
- * Sharing & growth (docs/smartscroll-improvements.md §4).
+ * Sharing & growth (docs/riffle-improvements.md §4).
  *
  * - `buildShareUrl` — a clean, tracking-free URL that deep-links into a topic
  *   (and, optionally, a specific card within it).
@@ -16,7 +16,7 @@
  */
 import fs from 'fs';
 import type { Request, Response, NextFunction } from 'express';
-import type { SmartScrollCard } from './types.js';
+import type { RiffleCard } from './types.js';
 import { getCardById } from './contentPool.js';
 
 /** Escape a string for safe use inside an HTML double-quoted attribute. */
@@ -42,14 +42,14 @@ function clampText(s: string, max: number): string {
  * topic-level share (`c=0`) stays as a short `?t=` link.
  */
 export function buildShareUrl(cardId: string, cardIndex?: number, base = ''): string {
-  const origin = base || 'https://smartscroll.app';
+  const origin = base || 'https://riffle.app';
   let url = `${origin}/?t=${encodeURIComponent(cardId)}`;
   if (cardIndex && cardIndex > 0) url += `&c=${cardIndex}`;
   return url;
 }
 
 /** Best absolute preview image for a card (crawlers need an absolute URL). */
-function ogImageFor(card: SmartScrollCard): string {
+function ogImageFor(card: RiffleCard): string {
   return card.imageUrl || card.videoThumbnailUrl || '';
 }
 
@@ -67,7 +67,7 @@ function upsertMeta(html: string, matchRegex: RegExp, newTag: string): string {
  * Render per-topic Open Graph + Twitter meta tags into the base index.html.
  * The result is a fully-formed preview document for the shared link.
  */
-export function injectOgTags(baseHtml: string, card: SmartScrollCard, shareUrl: string): string {
+export function injectOgTags(baseHtml: string, card: RiffleCard, shareUrl: string): string {
   const title = escapeAttr(card.title);
   const hook = escapeAttr(clampText(card.hookSection?.rawText || card.title, 200));
   const image = ogImageFor(card);

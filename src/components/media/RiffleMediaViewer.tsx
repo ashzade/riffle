@@ -5,7 +5,7 @@ import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { telemetryQueue } from '../../services/telemetryService';
 
-export interface SmartScrollMediaViewerProps {
+export interface RiffleMediaViewerProps {
   card: FeedCard;
   isActive?: boolean;
   className?: string;
@@ -37,7 +37,7 @@ function reportMediaFailure(url: string | null | undefined, cardId?: string): vo
   }
 }
 
-export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
+export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   card,
   isActive = true,
   className = '',
@@ -61,7 +61,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   const [duration, setDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Playback lifecycle (docs/smartscroll-ux-ui-fixes.md #4): the frame must
+  // Playback lifecycle (docs/riffle-ux-ui-fixes.md #4): the frame must
   // never be an unexplained black box — poster until the first frame, spinner
   // while buffering, explicit play overlay when paused, "tap to unmute" hint.
   const [videoStarted, setVideoStarted] = useState(false);
@@ -80,7 +80,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  // Retry nonce (docs/smartscroll-ux-ui-fixes.md #6): bumped by the Retry
+  // Retry nonce (docs/riffle-ux-ui-fixes.md #6): bumped by the Retry
   // button to cache-bust the poster URL after a failure.
   const [retryNonce, setRetryNonce] = useState(0);
   const rawPoster = card.videoThumbnailUrl || card.mediaUrl;
@@ -133,7 +133,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     return 'Public Domain';
   }, [card.mediaAttribution, card.leadAttribution]);
 
-  // (docs/smartscroll-ux-ui-fixes.md #16) License names are opaque — lead with
+  // (docs/riffle-ux-ui-fixes.md #16) License names are opaque — lead with
   // one plain-language line so the license is understood at a glance.
   const licensePlain = React.useMemo(() => {
     switch (licenseBadge) {
@@ -148,7 +148,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   const [showLicenseDetails, setShowLicenseDetails] = useState(false);
 
-  // (docs/smartscroll-ux-ui-fixes.md #20) User-initiated report of broken media.
+  // (docs/riffle-ux-ui-fixes.md #20) User-initiated report of broken media.
   const [mediaReported, setMediaReported] = useState(false);
 
   // Reset state on card switch
@@ -344,7 +344,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     }
   };
 
-  // Retry after a failure (docs/smartscroll-ux-ui-fixes.md #6): clear the
+  // Retry after a failure (docs/riffle-ux-ui-fixes.md #6): clear the
   // failed state and cache-bust the URL so the request is genuinely re-made.
   const handleRetryMedia = useCallback(
     (e: React.MouseEvent) => {
@@ -357,7 +357,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
     []
   );
 
-  // Report broken media (docs/smartscroll-ux-ui-fixes.md #20): the user confirms
+  // Report broken media (docs/riffle-ux-ui-fixes.md #20): the user confirms
   // what the auto-detection can't — the asset is wrong or broken. Reports the
   // canonical source URL so the server marks it known-dead (never re-issued)
   // and re-resolves the card's media from the pool.
@@ -482,7 +482,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               {licenseBadge}
             </span>
           </div>
-          {/* Plain-language license first (docs/smartscroll-ux-ui-fixes.md #16) */}
+          {/* Plain-language license first (docs/riffle-ux-ui-fixes.md #16) */}
           <p className="text-[12px] font-sans text-neutral-200 leading-snug mb-2">
             {licensePlain}
           </p>
@@ -778,7 +778,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 }`}
               />
             ) : (
-              /* Media unavailable fallback (docs/smartscroll-ux-ui-fixes.md #6):
+              /* Media unavailable fallback (docs/riffle-ux-ui-fixes.md #6):
                  explained state + retry — never an unexplained blank box */
               <div className={`relative w-full h-full pb-7 flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
                 <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/60 rounded-full blur-3xl pointer-events-none" />

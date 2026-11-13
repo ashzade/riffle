@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { SmartScrollCard, SmartScrollFact } from './types.js';
+import { RiffleCard, RiffleFact } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from './chronology.js';
@@ -40,7 +40,7 @@ const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, '../data');
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
-const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -108,7 +108,7 @@ export async function fetchPageGallery(
       const url: string | undefined = ii.thumburl || ii.url;
       if (!url || url === excludeUrl) continue;
 
-      // Quality threshold (docs/smartscroll-v2.md §3.1): reject assets whose
+      // Quality threshold (docs/riffle-v2.md §3.1): reject assets whose
       // original dimensions fall below 800x600 (unknown dims pass through —
       // the client error shield is the final legibility backstop).
       const w = Number(ii.width) || 0;
@@ -137,7 +137,7 @@ export async function fetchPageGallery(
 
 /**
  * Pairs each fact with a distinct gallery image (docs/mixed-media.md §3.1),
- * now with sentence-level keyword relevance mapping (docs/smartscroll-v2.md
+ * now with sentence-level keyword relevance mapping (docs/riffle-v2.md
  * §3.1): each fact is scored against every unused gallery image by token
  * overlap between the fact text and the image's filename + caption. A match
  * needs >= 2 overlapping tokens; otherwise the previous positional pairing
@@ -153,7 +153,7 @@ function tokenizeForMatching(text: string): Set<string> {
   );
 }
 
-export function assignFactMedia(facts: SmartScrollFact[], gallery: GalleryImage[]): SmartScrollFact[] {
+export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): RiffleFact[] {
   const used = new Set<number>();
   const assigned = facts.map((fact, i) => {
     // 1. Keyword-relevant image: score unused gallery images against the fact text
@@ -267,7 +267,7 @@ export const POOL_SIZE_MAX = 180;
 
 
 // In-memory pool of cached cards
-let cardPool: SmartScrollCard[] = [];
+let cardPool: RiffleCard[] = [];
 let isRefreshing = false;
 
 /**
@@ -323,7 +323,7 @@ function getAttributionForTopic(_title: string, _group: string): string {
  * discovery pipeline) is rendered text-dominant; no specific topic is
  * hardcoded to a media type.
  */
-async function buildSeedCards(): Promise<SmartScrollCard[]> {
+async function buildSeedCards(): Promise<RiffleCard[]> {
   const categoryToGroup: Record<string, NarrativeGroup> = {
     'Ancient Engineering': 'HISTORICAL_MYSTERY',
     'Historical Enigmas': 'HISTORICAL_MYSTERY',
@@ -353,7 +353,7 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
 
       const cardId = generateCardId(topic.displayName, 1);
 
-      const facts: SmartScrollFact[] = factCards.map((fc, idx) => ({
+      const facts: RiffleFact[] = factCards.map((fc, idx) => ({
         id: generateCardId(topic.displayName, idx + 2),
         title: fc.title || `Fact #${idx + 1}`,
         text: sanitizeText(fc.extractText),
@@ -379,7 +379,7 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
         topic.cards[0]?.extractText || topic.featuredQuote
       );
 
-      const card: SmartScrollCard = {
+      const card: RiffleCard = {
         id: cardId,
         title: topic.displayName,
         sourceUrl: card0?.sourceUrl || `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug || topic.displayName)}`,
@@ -408,7 +408,7 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
         addedAt: '2026-01-01T00:00:00.000Z',
       };
 
-      // Standardized 5–10 fact structure + declared total (docs/smartscroll-improvements.md §3)
+      // Standardized 5–10 fact structure + declared total (docs/riffle-improvements.md §3)
       return standardizeFacts(card);
     })
   );
@@ -418,7 +418,7 @@ async function buildSeedCards(): Promise<SmartScrollCard[]> {
  * Parses article sections and extracts the best matching hook section
  */
 /**
- * Related-topics graph (docs/smartscroll-improvements.md §3): the most
+ * Related-topics graph (docs/riffle-improvements.md §3): the most
  * frequently linked articles in the page body.
  *
  * The parse `prop=links` endpoint is dominated by reference redlinks (source
@@ -472,7 +472,7 @@ export async function fetchWikipediaCard(
   pageTitle: string,
   narrativeGroup: NarrativeGroup,
   parentCategory: string
-): Promise<SmartScrollCard | null> {
+): Promise<RiffleCard | null> {
   try {
     // 1. Fetch Summary for image & base extract
     const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`;
@@ -593,7 +593,7 @@ export async function fetchWikipediaCard(
       : rawSummaryText.slice(0, 280);
 
     const overviewText = hookSnippet;
-    const facts: SmartScrollFact[] = [];
+    const facts: RiffleFact[] = [];
     const seenFactSnippets = new Set<string>();
 
     const addFactCandidate = (rawSentence: string, tag: string, sourceIdx: number) => {
@@ -639,7 +639,7 @@ export async function fetchWikipediaCard(
       }
     }
 
-    // Stage 3: If still under the 5-fact standard (docs/smartscroll-improvements.md §3),
+    // Stage 3: If still under the 5-fact standard (docs/riffle-improvements.md §3),
     // supplement remaining sentences from summary
     if (facts.length < MIN_FACTS && summarySentences.length > 0) {
       for (let sIdx = 0; sIdx < summarySentences.length; sIdx++) {
@@ -652,12 +652,12 @@ export async function fetchWikipediaCard(
     // distinct archival image from the article's gallery. Image-only by design —
     // the full video/YouTube/NASA cascade stays reserved for the hook card.
     const gallery = await fetchPageGallery(pageTitle, imageUrl);
-    // Chronology engine (docs/smartscroll-v2.md §1.1): deterministic
+    // Chronology engine (docs/riffle-v2.md §1.1): deterministic
     // Background -> Key Event -> Outcome arc ordering before media binding.
     const orderedFacts = orderFactsChronologically(facts);
     const factsWithMedia = assignFactMedia(orderedFacts, gallery);
 
-    // Related-topics graph (docs/smartscroll-improvements.md §3): the most
+    // Related-topics graph (docs/riffle-improvements.md §3): the most
     // frequently linked articles in the page body, for Up Next / Go Deeper
     // recommendations. Fetched in parallel with the card build so it never
     // adds to the critical path, and never fails the harvest.
@@ -676,7 +676,7 @@ export async function fetchWikipediaCard(
       rawSummaryText
     );
 
-    const card: SmartScrollCard = {
+    const card: RiffleCard = {
       id: cardId,
       title: summaryData.title || pageTitle,
       sourceUrl,
@@ -698,7 +698,7 @@ export async function fetchWikipediaCard(
         parentCategory,
       },
       facts: factsWithMedia,
-      // Engagement loops (docs/smartscroll-v2.md §2.1): end-of-deck summary card
+      // Engagement loops (docs/riffle-v2.md §2.1): end-of-deck summary card
       takeaways: buildTakeaways(hookSnippet, factsWithMedia),
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, factsWithMedia),
       leadAttribution: resolvedMedia.attribution || getAttributionForTopic(pageTitle, narrativeGroup),
@@ -709,7 +709,7 @@ export async function fetchWikipediaCard(
       relatedTopics: await relatedTopicsPromise,
     };
 
-    // Standardized 5–10 fact structure + declared total (docs/smartscroll-improvements.md §3).
+    // Standardized 5–10 fact structure + declared total (docs/riffle-improvements.md §3).
     // Takeaways / read time are recomputed from the standardized facts so the
     // summary card always reflects the facts the user actually sees.
     const standardized = standardizeFacts(card);
@@ -723,7 +723,7 @@ export async function fetchWikipediaCard(
   }
 }
 
-function isValidCard(c: SmartScrollCard): boolean {
+function isValidCard(c: RiffleCard): boolean {
   const raw = c.hookSection.rawText.toLowerCase();
   const title = (c.hookSection.title || '').toLowerCase();
   if (/references|see also|external links|sources|notes/i.test(title)) return false;
@@ -734,7 +734,7 @@ function isValidCard(c: SmartScrollCard): boolean {
 
 const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|description|background|biography|early life|personal life|works|reception|legacy|etymology|origin|origins|summary|details|general|life|formation|features|classification|taxonomy|behavior|structure|distribution|development|folklore, legends, and mythology|folklore|legends|mythology)$/i;
 
-function cleanCard(c: SmartScrollCard): SmartScrollCard {
+function cleanCard(c: RiffleCard): RiffleCard {
   let hookTitle = sanitizeText(c.hookSection.title);
   if (!hookTitle || GENERIC_TITLES.test(hookTitle.trim()) || hookTitle.length < 5) {
     hookTitle = c.title;
@@ -781,7 +781,7 @@ function cleanCard(c: SmartScrollCard): SmartScrollCard {
     });
 
   // Standardized 5–10 fact structure + declared total
-  // (docs/smartscroll-improvements.md §3): splits over-long facts with the same
+  // (docs/riffle-improvements.md §3): splits over-long facts with the same
   // chunker the client uses, re-dedupes, trims to MAX_FACTS, and computes
   // declaredCardCount from the actual list.
   const standardized = standardizeFacts({ ...c, facts: cleanedFacts });
@@ -810,8 +810,8 @@ export async function initContentPool(): Promise<void> {
     }
 
     const seedCards = (await buildSeedCards()).map(cleanCard);
-    const existingById = new Map<string, SmartScrollCard>();
-    const existingByTitle = new Map<string, SmartScrollCard>();
+    const existingById = new Map<string, RiffleCard>();
+    const existingByTitle = new Map<string, RiffleCard>();
     seedCards.forEach((c) => {
       existingById.set(c.id, c);
       existingByTitle.set(normalizeTopicKey(c.title), c);
@@ -819,7 +819,7 @@ export async function initContentPool(): Promise<void> {
 
     if (fs.existsSync(CONTENT_POOL_FILE)) {
       const raw = await fs.promises.readFile(CONTENT_POOL_FILE, 'utf-8');
-      const loaded: SmartScrollCard[] = JSON.parse(raw);
+      const loaded: RiffleCard[] = JSON.parse(raw);
       if (Array.isArray(loaded)) {
         loaded.forEach((c) => {
           const cleaned = cleanCard(c);
@@ -876,7 +876,7 @@ export async function initContentPool(): Promise<void> {
 /**
  * Upserts content pool cards and topics into PostgreSQL
  */
-export async function syncCardsToDatabase(cardsToSync: SmartScrollCard[]): Promise<void> {
+export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<void> {
   try {
     for (const card of cardsToSync) {
       const topicId = card.id;
@@ -953,7 +953,7 @@ export async function refreshContentPool(): Promise<void> {
 
     const existingIds = new Set(cardPool.map((c) => c.id));
     const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
-    const newCards: SmartScrollCard[] = [];
+    const newCards: RiffleCard[] = [];
 
     for (const group of NARRATIVE_GROUPS) {
       const categories = DISCOVERY_CATEGORIES[group];
@@ -1062,7 +1062,7 @@ export async function reresolveFailedMedia(): Promise<void> {
       return Boolean(primary) && (old.includes(primary) || failedUrls.has(primary));
     };
 
-    const applyToCard = (card: SmartScrollCard, r: ResolvedMedia, old: string[]): void => {
+    const applyToCard = (card: RiffleCard, r: ResolvedMedia, old: string[]): void => {
       card.mediaType = r.mediaType;
       card.mediaTier = r.mediaTier;
       card.mediaSource = r.mediaSource;
@@ -1075,7 +1075,7 @@ export async function reresolveFailedMedia(): Promise<void> {
       old.forEach((u) => replacedUrls.add(u));
     };
 
-    const applyToFact = (fact: SmartScrollFact, r: ResolvedMedia, old: string[]): void => {
+    const applyToFact = (fact: RiffleFact, r: ResolvedMedia, old: string[]): void => {
       fact.mediaType = r.mediaType;
       fact.mediaTier = r.mediaTier;
       fact.mediaSource = r.mediaSource;
@@ -1193,17 +1193,17 @@ export async function refreshPreNarrated(): Promise<void> {
 /**
  * Returns all cards currently in the content pool
  */
-export function getCardsInPool(): SmartScrollCard[] {
+export function getCardsInPool(): RiffleCard[] {
   return cardPool;
 }
 
 /**
- * Look up a single card by its canonical id (docs/smartscroll-improvements.md
+ * Look up a single card by its canonical id (docs/riffle-improvements.md
  * §4). Used to resolve shared deep-links (`/?t=<cardId>`) back to content and
  * to build link previews. Returns undefined if the card is not (currently) in
  * the pool — e.g. it was evicted by rotation.
  */
-export function getCardById(cardId: string): SmartScrollCard | undefined {
+export function getCardById(cardId: string): RiffleCard | undefined {
   if (!cardId) return undefined;
   return cardPool.find((c) => c.id === cardId);
 }

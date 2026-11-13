@@ -2,7 +2,7 @@ import { FeedCard, TopicDirectoryItem } from '../types';
 import { modularizeTopicCards } from './sentenceChunk';
 
 /**
- * Single source of truth for a topic's card deck (docs/smartscroll-ux-ui-fixes.md #1).
+ * Single source of truth for a topic's card deck (docs/riffle-ux-ui-fixes.md #1).
  *
  * Deck = modularized fact cards (capped) + the Key Takeaways summary card.
  * Every consumer of deck length — the footer counter, the segmented dots,
@@ -11,7 +11,7 @@ import { modularizeTopicCards } from './sentenceChunk';
  */
 
 /**
- * Maximum fact cards per topic (docs/smartscroll-improvements.md §3): the
+ * Maximum fact cards per topic (docs/riffle-improvements.md §3): the
  * standardized structure is 1 hook + 5–10 facts + 1 takeaways card, so the
  * deck never exceeds hook + 10 facts. (Previously 19 to absorb streamed
  * growth; the harvest now standardizes the fact list, so the deck is static.)
@@ -22,7 +22,7 @@ export const MAX_FACT_CARDS = 11;
 export const DECK_CAP = MAX_FACT_CARDS + 1;
 
 /**
- * Declared final deck size for a topic (docs/smartscroll-improvements.md §3):
+ * Declared final deck size for a topic (docs/riffle-improvements.md §3):
  * the harvest's `declaredCardCount` when present, otherwise the built deck
  * length (legacy/live topics without a declared total).
  */
@@ -31,7 +31,7 @@ export function getDeclaredDeckTotal(topic: TopicDirectoryItem): number {
 }
 
 /**
- * Dev-time guardrail (docs/smartscroll-improvements.md §3): warns when the
+ * Dev-time guardrail (docs/riffle-improvements.md §3): warns when the
  * built deck disagrees with the declared total — the displayed total must
  * always match the real card list.
  */

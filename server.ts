@@ -107,7 +107,7 @@ async function startServer() {
   app.use(express.text({ type: ['application/sparql-query', 'text/plain'] }));
 
   // Identifiable User-Agent required by Wikimedia API policy for all outbound requests
-  const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+  const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
   const fetchWarningTimestamps = new Map<string, number>();
 
   function formatFetchError(err: unknown): string {
@@ -414,7 +414,7 @@ async function startServer() {
 
   // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md)
   // Accepts: { curationType?: 'automatic' | 'user_theme', seenIds?: string[], limit?: number }
-  // Returns: SmartScrollCard[] with assigned slotIndexes and narrative category balancing
+  // Returns: RiffleCard[] with assigned slotIndexes and narrative category balancing
   app.post('/api/feed', (req, res) => {
     try {
       const feedResult = generateFeed({
@@ -669,7 +669,7 @@ async function startServer() {
     res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated refresh running in background' });
   });
 
-  // API Route: Resolve a shared deep-link back to its card (docs/smartscroll-
+  // API Route: Resolve a shared deep-link back to its card (docs/riffle-
   // improvements.md §4). The client uses this to reconstruct a topic from a
   // shared `?t=<cardId>` URL. Returns the card, or 404 if it is not (currently)
   // in the pool (e.g. evicted by rotation) so the client can degrade gracefully.
@@ -693,7 +693,7 @@ async function startServer() {
     console.error(`[Server] HTTP server error:`, err);
   });
 
-  // Sharing & growth (docs/smartscroll-improvements.md §4): serve per-topic Open
+  // Sharing & growth (docs/riffle-improvements.md §4): serve per-topic Open
   // Graph previews for shared `/?t=<cardId>` links. Registered before the static
   // / Vite handlers so it can intercept document requests. No-op in development.
   app.use(sharePreviewMiddleware(path.resolve(__dirname, 'dist', 'index.html'), isProduction));

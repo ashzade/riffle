@@ -1,4 +1,4 @@
-# SmartScroll — Product Requirements Document (PRD)
+# Riffle — Product Requirements Document (PRD)
 
 > **Status:** This document describes the product **as implemented** in this repository (v2).
 > It supersedes the original PRD, which described an earlier design (Redis telemetry queue,
@@ -7,7 +7,7 @@
 
 ## 1. Executive Summary
 
-**SmartScroll** is a B2C educational web application that redirects the dopamine loop of
+**Riffle** is a B2C educational web application that redirects the dopamine loop of
 infinite scrolling toward light, frictionless, verbatim-sourced learning. Users scroll a
 full-screen, vertically snapping feed of **topics** (historical mysteries, scientific
 phenomena, biographical intrigue, cultural lore). Each topic is a horizontally swipable
@@ -112,7 +112,7 @@ message broker**: the telemetry buffer is an in-memory queue inside the server p
 
 | Endpoint | Purpose |
 |---|---|
-| `POST /api/feed` | Recommendation feed. Body: `{ curationType, seenIds, seenTitles, limit }`. Returns `SmartScrollCard[]` with slot indices. |
+| `POST /api/feed` | Recommendation feed. Body: `{ curationType, seenIds, seenTitles, limit }`. Returns `RiffleCard[]` with slot indices. |
 | `POST /api/auth/device-handshake` | Mints/refreshes the 365-day anonymous device JWT; upserts the `users` row. |
 | `POST /api/telemetry/event` / `POST /api/telemetry/batch` | Enqueue events into the in-memory buffer (flushed to Postgres every 60s or at 150 events). |
 | `GET /api/telemetry/dcr` | North-star Depth Conversion Rate stats. |
@@ -336,7 +336,7 @@ CREATE TABLE cards (
     id                TEXT PRIMARY KEY,
     topic_id          TEXT NOT NULL REFERENCES topics(id),
     card_type         TEXT NOT NULL,         -- 'statement_twist', ...
-    content           JSONB NOT NULL,        -- full SmartScrollCard
+    content           JSONB NOT NULL,        -- full RiffleCard
     total_impressions INT NOT NULL DEFAULT 0,
     total_swipes      INT NOT NULL DEFAULT 0,
     engagement_score  REAL NOT NULL DEFAULT 0.5,

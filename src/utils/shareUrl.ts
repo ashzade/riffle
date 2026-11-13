@@ -1,7 +1,7 @@
 import { TopicDirectoryItem } from '../types';
 
 /**
- * Build a share URL for a topic (docs/smartscroll-improvements.md §4).
+ * Build a share URL for a topic (docs/riffle-improvements.md §4).
  *
  * The URL deep-links into the topic at an optional card index:
  *   - topic-level:  `<origin>/?t=<cardId>`

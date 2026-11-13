@@ -1,7 +1,7 @@
 /**
  * Sentence-boundary helpers and micro-content modularization utilities.
  *
- * Rules (docs/smartscroll-v2.md §1.1):
+ * Rules (docs/riffle-v2.md §1.1):
  * 1. Strict Semantic Boundaries: Card split logic must break only at sentence-ending
  *    punctuation (., !, ?). Never truncate mid-phrase or append ellipses (...).
  * 2. Sentence Target Bounds: Enforce a hard target of 160–220 characters per card.
@@ -157,7 +157,7 @@ export function countWords(text: string): number {
 }
 
 /**
- * Bite-size word cap (docs/smartscroll-improvements.md §3): one idea per card,
+ * Bite-size word cap (docs/riffle-improvements.md §3): one idea per card,
  * ~45 words max body text. Splits an over-cap card at sentence boundaries;
  * a single sentence over the cap falls back to word-boundary grouping (never
  * mid-word). The 160–220 char target above already keeps most cards under the
@@ -201,7 +201,7 @@ export function boundByWordCap(text: string, maxWords = 45): string[] {
 }
 
 /**
- * Dev-time guardrail (docs/smartscroll-v2.md §1.1): warns when a card exceeds
+ * Dev-time guardrail (docs/riffle-v2.md §1.1): warns when a card exceeds
  * the 220-character maximum. Purely diagnostic — never mutates content.
  */
 export function assertCardBounds(text: string, maxChars = 220): void {
@@ -299,7 +299,7 @@ export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetM
   // Hard cap: punctuation-free runs can survive the passes above arbitrarily
   // long (a single "sentence" with no . ! ? and no safe comma/semicolon).
   // Split any card still beyond 2x the char bound so card height stays
-  // bounded, then enforce the ~45-word bite-size cap (docs/smartscroll-improvements.md §3).
+  // bounded, then enforce the ~45-word bite-size cap (docs/riffle-improvements.md §3).
   const hardMax = targetMax * 2;
   const bounded: string[] = [];
   for (const card of cards) {

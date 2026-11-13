@@ -2,7 +2,7 @@
 The system operates as a stateless middleware engine interacting with public Wikimedia APIs. All outbound requests must comply with the Wikimedia API policy by declaring an identifiable `User-Agent` string.
 
 +-----------------------------------------------------------+
-|                  SmartScroll Middleware                   |
+|                  Riffle Middleware                   |
 +-----------------------------------------------------------+
 |     |     |
 +----------------------+     |     +----------------------+

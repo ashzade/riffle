@@ -1,5 +1,5 @@
 /**
- * Gesture direction config (docs/smartscroll-ux-ui-fixes.md #5).
+ * Gesture direction config (docs/riffle-ux-ui-fixes.md #5).
  *
  * The feed is a standard vertical stack — the next topic renders BELOW the
  * current one — so the platform-native mapping (same as TikTok / Reels /

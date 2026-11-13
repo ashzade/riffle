@@ -1,4 +1,4 @@
-# Media Implementation Plan — SmartScroll
+# Media Implementation Plan — Riffle
 
 **Status: IMPLEMENTED** — all work items shipped in commits `4159778` (media pipeline +
 refresh logic) and `949d1ca` (media implementation update), plus the attribution plumbing
@@ -22,7 +22,7 @@ the `mediaTier`, `mediaUrl`/`videoUrl`, and `attribution` fields.
 | `server/mediaResolver.ts` (all 4 tiers + verified table) | `server/feedEngine.ts` slotting logic (media-agnostic) |
 | `server/contentPool.ts` `refreshContentPool` + `evictOldest`/`trimPool` | `src/components/cards/*` visual design |
 | Root `server.ts` (rotation timer) | Per-chunk media ratios / cadence rules (deliberately not enforced — see `docs/media.md` §2) |
-| `src/components/media/SmartScrollMediaViewer.tsx` (error shield) | Audio tier (`.ogg`) — remains deferred |
+| `src/components/media/RiffleMediaViewer.tsx` (error shield) | Audio tier (`.ogg`) — remains deferred |
 | `src/components/cards/StatementTwistCard.tsx` mixed-media rendering (W7) | `src/components/cards/*` visual design beyond W7 |
 | `docs/media.md` (retire stale §6 gaps) | |
 | `.env.example` | |
@@ -113,7 +113,7 @@ updated.
 
 ---
 
-## W4 — Client Embed Error Shield (`src/components/media/SmartScrollMediaViewer.tsx`)
+## W4 — Client Embed Error Shield (`src/components/media/RiffleMediaViewer.tsx`)
 
 **Fixes:** `docs/media.md` §6.7 (no client-side takedown handling).
 
@@ -194,7 +194,7 @@ media (video or image) was never shown.
 * Fact cards form a mix of **text-only, video, and image** cards:
   * `mediaType === 'text_dominant'` (15% pacing cards) → text-only.
   * Card with its own resolved media (direct video, YouTube embed, or image) →
-    renders the shared `SmartScrollMediaViewer` above the statement text (video with
+    renders the shared `RiffleMediaViewer` above the statement text (video with
     native player controls, or high-res image).
   * Card with no media → text-only.
 * **No content repeats:** a fact card never falls back to the topic card's media.

@@ -149,7 +149,7 @@ function isDisallowedContemporary(text: string): boolean {
 }
 
 /**
- * Routes a Wikimedia/Wikidata request through the SmartScroll middleware
+ * Routes a Wikimedia/Wikidata request through the Riffle middleware
  * (server.ts) so the browser never contacts Wikipedia directly and every
  * outbound call carries the policy-required User-Agent.
  *
@@ -606,7 +606,7 @@ export async function fetchDiscoveryTopics(count: number = 4): Promise<TopicDire
 
 /**
  * Builds a live topic from a related-topics graph entry
- * (docs/smartscroll-improvements.md §3): the SummaryCard's related chips and
+ * (docs/riffle-improvements.md §3): the SummaryCard's related chips and
  * the Up Next teaser resolve a related title into a scrollable live topic.
  * Returns null when the title cannot be resolved (the caller silently skips).
  */

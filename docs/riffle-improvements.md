@@ -1,7 +1,7 @@
-# SmartScroll: Overall Product Improvements
+# Riffle: Overall Product Improvements
 
 ## Context for the agent
-SmartScroll is a mobile-first app for "guilt-free scrolling" through bite-sized, interesting facts on odd topics, using mixed media (video, images, text). Its pitch has three parts:
+Riffle is a mobile-first app for "guilt-free scrolling" through bite-sized, interesting facts on odd topics, using mixed media (video, images, text). Its pitch has three parts:
 
 1. **Discover:** move between topics quickly and skip what doesn't hook you.
 2. **Go Deeper:** swipe left on any topic for deeper facts.

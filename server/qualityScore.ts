@@ -1,7 +1,7 @@
 import { CardMetricRecord, QualityWeights, UserSignalRecord } from './types.js';
 
 /**
- * Ranking configuration (docs/smartscroll-improvements.md §2).
+ * Ranking configuration (docs/riffle-improvements.md §2).
  *
  * Every knob is overridable at runtime via `configureRanking()` and via
  * environment variables (read in `applyEnvOverrides()`), so product can tune
@@ -35,10 +35,10 @@ export interface RankingConfig {
   // relatedWeight·relatedOverlap (both normalized to [0,1]).
   relevance: { categoryWeight: number; relatedWeight: number };
   // Minimum personal relevance for the "because you explored similar topics"
-  // reason to be shown (docs/smartscroll-improvements.md §1.2). Below this the
+  // reason to be shown (docs/riffle-improvements.md §1.2). Below this the
   // match is too weak to claim honestly.
   personalReasonThreshold: number;
-  // Anti-gaming (docs/smartscroll-improvements.md §2).
+  // Anti-gaming (docs/riffle-improvements.md §2).
   antiGaming: {
     // One-shot events (completion/save/share/feedback) are ignored if repeated
     // within this window for the same (device, card).
@@ -271,7 +271,7 @@ export type OneShotEvent = 'completion' | 'goDeeper' | 'save' | 'share' | 'feedb
 
 /**
  * Decide whether a signal event should be counted, applying anti-gaming
- * protections (docs/smartscroll-improvements.md §2):
+ * protections (docs/riffle-improvements.md §2):
  *  - one-shot events (completion/save/share/feedback) are deduped within a
  *    window per (device, card) so a user cannot spam-tap to inflate a card;
  *  - per-calendar-day caps stop a single device from dominating a card's

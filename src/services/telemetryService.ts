@@ -1,8 +1,8 @@
 import { FeedCard, UserSession } from '../types';
 
-const STORAGE_KEY_USER = 'smartscroll_user_session';
-const STORAGE_KEY_TOKEN = 'smartscroll_device_jwt';
-const STORAGE_KEY_DEVICE_ID = 'smartscroll_device_id';
+const STORAGE_KEY_USER = 'riffle_user_session';
+const STORAGE_KEY_TOKEN = 'riffle_device_jwt';
+const STORAGE_KEY_DEVICE_ID = 'riffle_device_id';
 
 let cachedToken: string | null = null;
 let cachedDeviceId: string | null = null;
@@ -307,7 +307,7 @@ class TelemetryClientQueue {
   }
 
   /**
-   * Go Deeper open (docs/smartscroll-improvements.md §3): the first horizontal
+   * Go Deeper open (docs/riffle-improvements.md §3): the first horizontal
    * swipe into the fact track — the deep dive begins.
    */
   recordGoDeeperOpen(cardId: string, topicId?: string) {
@@ -315,7 +315,7 @@ class TelemetryClientQueue {
   }
 
   /**
-   * Go Deeper complete (docs/smartscroll-improvements.md §3): the user reached
+   * Go Deeper complete (docs/riffle-improvements.md §3): the user reached
    * the takeaways card. `depth` is the furthest slide index reached
    * (0 = hook, so depth equals the number of fact slides traversed).
    */
@@ -324,7 +324,7 @@ class TelemetryClientQueue {
   }
 
   /**
-   * Explicit feedback (docs/smartscroll-improvements.md §2): thumbs up =
+   * Explicit feedback (docs/riffle-improvements.md §2): thumbs up =
    * "more like this", thumbs down = "less like this". A deliberate, high-weight
    * quality signal that also drives personalization. `helpful` is true for a
    * thumbs-up, false for a thumbs-down.

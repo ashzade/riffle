@@ -1,11 +1,11 @@
-# SmartScroll - Product Requirement Document (PRD)
+# Riffle - Product Requirement Document (PRD)
 
 ## 1. Executive Summary & Core Philosophy
 
-**SmartScroll** is a B2C educational web application designed to hijack the dopamine loops of infinite scrolling ("doomscrolling") and redirect them toward low-friction, high-intrigue micro-learning. By replacing low-quality social media content with high-context, authentic historical and scientific narratives, SmartScroll turns idle screen time into a guilt-free habit.
+**Riffle** is a B2C educational web application designed to hijack the dopamine loops of infinite scrolling ("doomscrolling") and redirect them toward low-friction, high-intrigue micro-learning. By replacing low-quality social media content with high-context, authentic historical and scientific narratives, Riffle turns idle screen time into a guilt-free habit.
 
 ### 1.1 Strategic Vision: Frictionless Gateway Learning
-SmartScroll is explicitly positioned as **"Frictionless Gateway Learning."** The product goal extends beyond merely maintaining user swipe time; it actively aims to translate passive curiosity into active depth. 
+Riffle is explicitly positioned as **"Frictionless Gateway Learning."** The product goal extends beyond merely maintaining user swipe time; it actively aims to translate passive curiosity into active depth. 
 
 * **Primary Success Metric — Depth Conversions:** While session duration measures basic retention, the primary North Star metric is **Depth Conversion Rate (DCR)**—defined as the percentage of scroll sessions where a user transitions from passive swiping to active exploration (e.g., expanding a topic deep-dive, tapping a citation verification link, or saving/exporting a topic to an offline collection).
 
@@ -31,11 +31,11 @@ SmartScroll is explicitly positioned as **"Frictionless Gateway Learning."** The
 
 ## 3. System Architecture & High-Throughput Data Flow
 
-To deliver high-frequency infinite scroll payloads while handling real-time interaction telemetry without creating database bottlenecks, SmartScroll utilizes an in-memory Redis Telemetry Queue alongside a dedicated Middleware Core Routing Matrix.
+To deliver high-frequency infinite scroll payloads while handling real-time interaction telemetry without creating database bottlenecks, Riffle utilizes an in-memory Redis Telemetry Queue alongside a dedicated Middleware Core Routing Matrix.
 
 ```
        +-----------------------------------------------------------+
-       |                  SmartScroll Middleware                   |
+       |                  Riffle Middleware                   |
        +-----------------------------------------------------------+
                                |     |     |
         +----------------------+     |     +----------------------+
@@ -62,7 +62,7 @@ To deliver high-frequency infinite scroll payloads while handling real-time inte
 +-----------------------+                           v
 |  REDIS TELEMETRY QUEUE|         +-------------------------------------+
 |-----------------------|         |          CLIENT INTERFACE           |
-| * Dwell Times         |<--------|        (SmartScroll App UX)         |
+| * Dwell Times         |<--------|        (Riffle App UX)         |
 | * Wikipedia Clicks    |  Events |-------------------------------------|
 | * Citation Clicks     |  (JSON) | * TikTok-Style Infinite Snap Scroll |
 | * Card Impressions    |         | * Format Shuffling & Custom Feeds   |

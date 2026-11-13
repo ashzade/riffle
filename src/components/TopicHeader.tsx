@@ -12,7 +12,7 @@ interface TopicHeaderProps {
 }
 
 /**
- * Persistent top header (docs/smartscroll-v2.md §4.1):
+ * Persistent top header (docs/riffle-v2.md §4.1):
  * category tag pill + topic title + save/bookmark toggle + deck progress bar.
  * Docked above the snap feed; content cross-fades on topic change with zero
  * layout shift.

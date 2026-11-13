@@ -17,7 +17,7 @@ import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete } from './utils/topicDeck';
 
 /**
- * Parse a shared deep-link from the URL (docs/smartscroll-improvements.md §4):
+ * Parse a shared deep-link from the URL (docs/riffle-improvements.md §4):
  *   `/?t=<cardId>&c=<cardIndex>`
  * `t` is the canonical content id; `c` is an optional card index within the
  * topic deck. No tracking parameters are read or retained.
@@ -37,7 +37,7 @@ export default function App() {
   // Initialize with a freshly shuffled discovery feed baseline
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
-  // Shared deep-link (docs/smartscroll-improvements.md §4): parsed once from the
+  // Shared deep-link (docs/riffle-improvements.md §4): parsed once from the
   // URL. When present we resolve the topic, land on it, and show a loader until
   // it is ready so the user opens directly on the shared content.
   const deepLink = useMemo(() => parseDeepLink(), []);
@@ -47,13 +47,13 @@ export default function App() {
   // Topic IDs whose additional-facts fetch returned nothing new: their deck
   // will not grow, so the UI settles on the real (uncapped) deck size.
   // Seed decks are static (declaredCardCount derived from the built deck,
-  // docs/smartscroll-improvements.md §3) — start them as fact-complete so the
+  // docs/riffle-improvements.md §3) — start them as fact-complete so the
   // reserved placeholder slots never render for them.
   const [completedFactTopicIds, setCompletedFactTopicIds] = useState<Set<string>>(
     () => new Set(SEED_TOPICS.map((t) => t.id))
   );
 
-  // Topic progress state manager (docs/smartscroll-v2.md §4.2): per-topic
+  // Topic progress state manager (docs/riffle-v2.md §4.2): per-topic
   // deck position persisted in localStorage for seamless resume.
   const [progressMap, setProgressMap] = useState<ProgressMap>(loadProgress);
 
@@ -88,7 +88,7 @@ export default function App() {
           if (c.id) seenCardIdsRef.current.add(c.id);
         });
       }
-      // Standardized decks (docs/smartscroll-improvements.md §3): pool topics
+      // Standardized decks (docs/riffle-improvements.md §3): pool topics
       // carry a declaredCardCount from the harvest; once the deck has reached
       // it, no fact streaming is expected, so mark the deck complete up front
       // (the reserved placeholder slots never render).
@@ -129,7 +129,7 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
-        // Deep link (docs/smartscroll-improvements.md §4): if opened from a shared
+        // Deep link (docs/riffle-improvements.md §4): if opened from a shared
         // `/?t=<cardId>` link, resolve that topic first, land on it, then release
         // the loader. Mark it seen so the rec feed below dedupes it.
         if (deepLink.cardId) {
@@ -326,14 +326,14 @@ export default function App() {
 
   const handleFactIndexFor = useCallback(
     (topicId: string) => {
-      // Deep link (docs/smartscroll-improvements.md §4): land on the shared card.
+      // Deep link (docs/riffle-improvements.md §4): land on the shared card.
       if (deepLinkTopicId && topicId === deepLinkTopicId) return deepLink.cardIndex;
       return resumeIndexFor(topicId, progressMap);
     },
     [deepLinkTopicId, deepLink, progressMap]
   );
 
-  // Related-topics graph (docs/smartscroll-improvements.md §3): resolve a
+  // Related-topics graph (docs/riffle-improvements.md §3): resolve a
   // related title (summary card chip) into a scrollable live topic.
   const handleRelatedTopicClick = useCallback(async (title: string) => {
     const key = normalizeTopicKey(title);

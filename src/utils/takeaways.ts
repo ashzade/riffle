@@ -1,16 +1,16 @@
 import { splitSentences, ensureTerminalPunctuation } from './sentenceChunk';
 
 /**
- * Key takeaways (docs/smartscroll-v2.md §2.1) — deterministic extraction,
+ * Key takeaways (docs/riffle-v2.md §2.1) — deterministic extraction,
  * never LLM-generated. Shared by the server (server/chronology.ts) and the
  * seed feed (src/data/seedTopics.ts) so both produce identical results.
  *
- * Operates on plain strings so it can be fed from either SmartScrollFact
+ * Operates on plain strings so it can be fed from either RiffleFact
  * (server) or FeedCard (frontend) sources.
  */
 
 /**
- * Interest ranking (docs/smartscroll-ux-ui-fixes.md #13): a takeaway is
+ * Interest ranking (docs/riffle-ux-ui-fixes.md #13): a takeaway is
  * "interesting" when it carries concrete specifics — measurements, dates,
  * percentages, named entities. Encyclopedia filler openers ("This article…",
  * "It was…") are penalized: they are the most generic sentences in a source.
@@ -63,7 +63,7 @@ const TAKEAWAY_BOUNDARY =
   /;|:(?!\d)|,\s+(?:which|where|while|that|although|because|whereas|however|yet|so)\s+/gi;
 
 /**
- * Clamps a takeaway to a complete thought (docs/smartscroll-ux-ui-fixes.md #3).
+ * Clamps a takeaway to a complete thought (docs/riffle-ux-ui-fixes.md #3).
  * Sentences <= 160 chars are kept as-is. Longer sentences are cut at the first
  * safe boundary (>= 40 chars in) so the kept part is a complete clause. When
  * no safe boundary exists, the whole sentence is kept: a takeaway slightly
@@ -86,7 +86,7 @@ function clampTakeaway(sentence: string): string {
 }
 
 /**
- * Extracts exactly up to 3 key takeaways (docs/smartscroll-ux-ui-fixes.md #13):
+ * Extracts exactly up to 3 key takeaways (docs/riffle-ux-ui-fixes.md #13):
  * the most interesting sentences in the source, kept VERBATIM. Every candidate
  * (hook + fact sentences) is ranked by specificity — numbers, dates,
  * percentages, named entities — and the top distinct sentences win. No

@@ -1,14 +1,14 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { SmartScrollMediaType, SmartScrollMediaTier } from './types.js';
+import { RiffleMediaType, RiffleMediaTier } from './types.js';
 import { getFailedUrls } from './mediaFailureLog.js';
 
-const WIKIMEDIA_USER_AGENT = 'SmartScroll/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@smartscroll.local)';
+const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
 export interface ResolvedMedia {
-  mediaType: SmartScrollMediaType;
-  mediaTier: SmartScrollMediaTier;
+  mediaType: RiffleMediaType;
+  mediaTier: RiffleMediaTier;
   mediaSource: string;
   mediaUrl?: string; // Image or poster
   videoUrl?: string; // Direct stream .mp4 / .webm (Tier 1 & 2)
@@ -21,7 +21,7 @@ export interface ResolvedMedia {
 const PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?/i;
 export const YOUTUBE_MAX_DURATION_SEC = 600; // 10 minutes max per user specification
 
-// Resolution & quality threshold (docs/smartscroll-v2.md §3.1): reject image
+// Resolution & quality threshold (docs/riffle-v2.md §3.1): reject image
 // and video assets whose original dimensions fall below 800x600. Tunable via
 // env; assets with unknown dimensions pass through (the client error shield
 // is the final legibility backstop).
@@ -225,7 +225,7 @@ const VERIFIED_TOPIC_VIDEOS: Record<string, {
   source: string;
   attribution: string;
   caption?: string;
-  tier: SmartScrollMediaTier;
+  tier: RiffleMediaTier;
 }> = {
   antikythera: {
     keywords: ['antikythera'],
@@ -298,7 +298,7 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
       const isVideoExt = /\.(webm|mp4|ogv|ogg)$/i.test(cleanFileUrl);
 
       if (isVideoMime || isVideoExt) {
-        // Quality threshold (docs/smartscroll-v2.md §3.1): reject sub-800x600 footage
+        // Quality threshold (docs/riffle-v2.md §3.1): reject sub-800x600 footage
         if (!meetsQualityThreshold(info)) continue;
         const attribution = lic.permissive === true
           ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)
@@ -351,7 +351,7 @@ export async function searchWikimediaImage(title: string): Promise<{ url: string
       if (!info) continue;
       const lic = commonsLicense(page);
       if (lic.permissive === false) continue;
-      // Quality threshold (docs/smartscroll-v2.md §3.1): reject sub-800x600 imagery
+      // Quality threshold (docs/riffle-v2.md §3.1): reject sub-800x600 imagery
       if (!meetsQualityThreshold(info)) continue;
 
       const attr = lic.permissive === true
@@ -845,7 +845,7 @@ export async function resolveMediaForCard(
   fallbackImageUrl?: string,
   topicContext?: string
 ): Promise<ResolvedMedia> {
-  // Media-failure log (docs/smartscroll-ux-ui-fixes.md #6): URLs that failed
+  // Media-failure log (docs/riffle-ux-ui-fixes.md #6): URLs that failed
   // definitively (upstream 404/410 or client-reported) are excluded from
   // future resolutions so the cascade never re-issues a known-dead asset.
   const deadUrls = getFailedUrls();

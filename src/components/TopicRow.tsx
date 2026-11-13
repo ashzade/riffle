@@ -24,14 +24,14 @@ interface TopicRowProps {
   /** Reports horizontal progress for the persistent header + state manager */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
   /**
-   * Related-topics graph (docs/smartscroll-improvements.md §3): forwarded to
+   * Related-topics graph (docs/riffle-improvements.md §3): forwarded to
    * the summary card's related chips.
    */
   onRelatedTopicClick?: (title: string) => void;
 }
 
 /**
- * Reserved-slot loading slide (docs/smartscroll-ux-ui-fixes.md #1):
+ * Reserved-slot loading slide (docs/riffle-ux-ui-fixes.md #1):
  * placeholder carousel slide shown while the deck is still below its final
  * size. Keeps the displayed total (counter, dots, bar) stable at the deck
  * cap while facts stream in.
@@ -53,7 +53,7 @@ const PlaceholderSlide: React.FC = () => (
       <p className="text-sm font-serif text-neutral-800 font-medium">
         Unfolding deeper archival evidence…
       </p>
-      {/* (docs/smartscroll-ux-ui-fixes.md #9) Explain what is happening so the
+      {/* (docs/riffle-ux-ui-fixes.md #9) Explain what is happening so the
           slide reads as "the app is working", not "the app is stuck". */}
       <p className="mt-2 text-xs text-neutral-500">
         Fetching deeper sources for this topic — your progress is saved.
@@ -80,7 +80,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const activeFactIndexRef = useRef(0);
   const activeCardIdRef = useRef<string | null>(null);
   const hasSwipedRef = useRef(false);
-  // Go Deeper depth tracking (docs/smartscroll-improvements.md §3): the
+  // Go Deeper depth tracking (docs/riffle-improvements.md §3): the
   // horizontal fact track IS the deep dive — no new UI, telemetry only.
   const maxDeepDiveIndexRef = useRef(0);
   const reportedDeepDiveCompleteRef = useRef(false);
@@ -97,11 +97,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   }, [onActiveFactIndexChange]);
 
   // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
-  // Single source of truth for the deck (docs/smartscroll-ux-ui-fixes.md #1):
+  // Single source of truth for the deck (docs/riffle-ux-ui-fixes.md #1):
   // hook + facts (capped) + Key Takeaways summary card.
   const realCards = useMemo(() => buildTopicDeck(topic), [topic]);
 
-  // Reserved slots (docs/smartscroll-ux-ui-fixes.md #1): while the deck is
+  // Reserved slots (docs/riffle-ux-ui-fixes.md #1): while the deck is
   // below its final size and the topic's facts are not exhausted, placeholder
   // slides are reserved so the displayed total equals the final deck size from
   // card 1. Streamed-in facts fill the slots in place; the total never changes
@@ -135,7 +135,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     activeCardIdRef.current = current?.id ?? null;
   }, [slides, activeFactIndex]);
 
-  // Preserve the user's position when the deck is rebuilt (docs/smartscroll-ux-ui-fixes.md #1):
+  // Preserve the user's position when the deck is rebuilt (docs/riffle-ux-ui-fixes.md #1):
   // streamed-in facts are appended before the summary, which shifts the summary's
   // index. If the card the user is viewing moved, re-center on it by id.
   useEffect(() => {
@@ -178,7 +178,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   // Report horizontal progress to the persistent header + state manager (v2 §4.2).
   // The reported total includes reserved slots so the header bar matches the
-  // footer counter (docs/smartscroll-ux-ui-fixes.md #1).
+  // footer counter (docs/riffle-ux-ui-fixes.md #1).
   useEffect(() => {
     const current = slides[activeFactIndex];
     onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndex, totalSlides, current?.sourceUrl);
@@ -212,7 +212,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [isActiveTopic, activeFactIndex, slides, topic.id, canonicalCardId]);
 
-  // Go Deeper depth tracking (docs/smartscroll-improvements.md §3): the first
+  // Go Deeper depth tracking (docs/riffle-improvements.md §3): the first
   // swipe into the fact track opens the deep dive; reaching the takeaways card
   // completes it. `index` is the slide index (0 = hook, so it equals the
   // number of fact slides traversed).

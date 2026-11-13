@@ -14,9 +14,9 @@
 > * **Persistence & Bookmarks**: Cards sync to PostgreSQL with canonical `topics.id = card.id`, fully preventing foreign key violations on saves.
 
 ## 1. Executive Summary
-SmartScroll users engage highest with content that pairs **high-impact visuals** with **pre-curated, narrative storytelling**. Transforming raw atomic datasets into engaging stories requires heavy prompt synthesis. 
+Riffle users engage highest with content that pairs **high-impact visuals** with **pre-curated, narrative storytelling**. Transforming raw atomic datasets into engaging stories requires heavy prompt synthesis. 
 
-This project expands the SmartScroll media feed by integrating three pre-narrated, high-authority open APIs (NASA APOD, DPLA / Library of Congress, and Wikimedia DYK/On-This-Day). These feeds supply human-written editorial narratives out-of-the-box, significantly reducing processing complexity while elevating visual and narrative content quality.
+This project expands the Riffle media feed by integrating three pre-narrated, high-authority open APIs (NASA APOD, DPLA / Library of Congress, and Wikimedia DYK/On-This-Day). These feeds supply human-written editorial narratives out-of-the-box, significantly reducing processing complexity while elevating visual and narrative content quality.
 
 ---
 
@@ -84,7 +84,7 @@ This project expands the SmartScroll media feed by integrating three pre-narrate
 
 ```
 [ NASA APOD API ]      ──┐
-[ DPLA / LoC API ]     ──┼──> [ Ingestion Pipeline ] ──> [ Normalizer & Validator ] ──> [ SmartScroll Feed DB ]
+[ DPLA / LoC API ]     ──┼──> [ Ingestion Pipeline ] ──> [ Normalizer & Validator ] ──> [ Riffle Feed DB ]
 [ Wikimedia DYK Feed ] ──┘
 ```
 
@@ -101,7 +101,7 @@ This project expands the SmartScroll media feed by integrating three pre-narrate
 
 * **Visual Card Layout:** Media (`media.url`) renders prominently at the top or background of the card.
 * **Attribution Chip:** Display a subtle metadata chip at the bottom (e.g., `"Source: NASA APOD"` or `"Source: Library of Congress"`).
-* **Infinite Scroll Injection:** Ratio of **1 Pre-Narrated Media Card** every **3 cards** in the main SmartScroll feed.
+* **Infinite Scroll Injection:** Ratio of **1 Pre-Narrated Media Card** every **3 cards** in the main Riffle feed.
 
 ---
 

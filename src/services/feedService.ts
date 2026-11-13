@@ -5,12 +5,12 @@ import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
 import { assertDeckIntegrity } from '../utils/topicDeck';
 
-export interface SmartScrollHookSection {
+export interface RiffleHookSection {
   title: string;
   rawText: string;
 }
 
-export interface SmartScrollFact {
+export interface RiffleFact {
   id: string;
   title: string;
   text: string;
@@ -29,13 +29,13 @@ export interface SmartScrollFact {
   mediaCaption?: string;
 }
 
-export interface SmartScrollCardMetadata {
+export interface RiffleCardMetadata {
   curationType: 'automatic' | 'user_theme';
   slotIndex: number;
   narrativeGroup?: string;
   parentCategory?: string;
   sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
-  // Ranking transparency (docs/smartscroll-improvements.md §2): the blended
+  // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
   feedReason?: string | null;
@@ -54,7 +54,7 @@ const SOURCE_LABELS: Record<string, string> = {
  * server's sourceName, falls back to the sourceUrl hostname, and finally to
  * 'Wiki' (the default Wikipedia-sourced pool).
  */
-function deriveSourceLabel(card: SmartScrollCard): string {
+function deriveSourceLabel(card: RiffleCard): string {
   const name = card.metadata?.sourceName;
   if (name && SOURCE_LABELS[name]) return SOURCE_LABELS[name];
   try {
@@ -69,7 +69,7 @@ function deriveSourceLabel(card: SmartScrollCard): string {
   return 'Wiki';
 }
 
-export interface SmartScrollCard {
+export interface RiffleCard {
   id: string;
   title: string;
   sourceUrl: string;
@@ -81,12 +81,12 @@ export interface SmartScrollCard {
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
   aspectRatio?: string;
-  hookSection: SmartScrollHookSection;
-  metadata: SmartScrollCardMetadata;
-  facts: SmartScrollFact[];
+  hookSection: RiffleHookSection;
+  metadata: RiffleCardMetadata;
+  facts: RiffleFact[];
   takeaways?: string[];
   estimatedReadSeconds?: number;
-  // Standardized topic structure (docs/smartscroll-improvements.md §3)
+  // Standardized topic structure (docs/riffle-improvements.md §3)
   declaredCardCount?: number;
   relatedTopics?: string[];
   leadAttribution?: string;
@@ -97,7 +97,7 @@ export interface SmartScrollCard {
 }
 
 export interface FeedResponse {
-  cards: SmartScrollCard[];
+  cards: RiffleCard[];
   stats: {
     totalPoolSize: number;
     trendingCount: number;
@@ -126,10 +126,10 @@ function overlapsOverview(factText: string, overviewText: string): boolean {
 }
 
 /**
- * Transforms a SmartScrollCard from the recommendation engine into a TopicDirectoryItem
+ * Transforms a RiffleCard from the recommendation engine into a TopicDirectoryItem
  * with narrative hook card at index 0 and statement twist cards at index 1..N
  */
-export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem {
+export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   const slug = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   // Strip the raw Wikipedia "Category:" prefix so the header pill reads cleanly
   const narrativeCategory =
@@ -251,7 +251,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     estimatedReadSeconds: card.estimatedReadSeconds,
     declaredCardCount: card.declaredCardCount,
     relatedTopics: card.relatedTopics,
-    // Ranking transparency (docs/smartscroll-improvements.md §2): surfaced for
+    // Ranking transparency (docs/riffle-improvements.md §2): surfaced for
     // the "why you're seeing this" UI (item 1) — data only, not rendered yet.
     feedReason: card.metadata.feedReason ?? null,
     rankScore: card.metadata.rankScore,
@@ -265,7 +265,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     cards: modularizeTopicCards([hookCard, ...pacedFactCards]),
   };
 
-  // Dev-time guardrail (docs/smartscroll-improvements.md §3): the built deck
+  // Dev-time guardrail (docs/riffle-improvements.md §3): the built deck
   // must match the harvest's declared total.
   assertDeckIntegrity(topic);
 
@@ -280,7 +280,7 @@ export async function fetchRecommendationFeed(
   limit = 10,
   curationType: 'automatic' | 'user_theme' = 'automatic',
   seenTitles: string[] = []
-): Promise<{ topics: TopicDirectoryItem[]; rawCards: SmartScrollCard[] }> {
+): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> {
   try {
     const res = await fetch('/api/feed', {
       method: 'POST',
@@ -290,7 +290,7 @@ export async function fetchRecommendationFeed(
         seenIds,
         seenTitles,
         limit,
-        // Device identity for personalization (docs/smartscroll-improvements.md §2).
+        // Device identity for personalization (docs/riffle-improvements.md §2).
         deviceId: getDeviceId(),
       }),
     });
@@ -311,7 +311,7 @@ export async function fetchRecommendationFeed(
 }
 
 /**
- * Resolve a shared deep-link back to a topic (docs/smartscroll-improvements.md §4).
+ * Resolve a shared deep-link back to a topic (docs/riffle-improvements.md §4).
  * Fetches a single card by its canonical id and transforms it into a topic.
  * Returns `null` if the card cannot be resolved (e.g. evicted from the pool) so
  * the caller can fall back to the normal feed.
@@ -321,7 +321,7 @@ export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryIt
   try {
     const res = await fetch(`/api/share/topic?cardId=${encodeURIComponent(cardId)}`);
     if (!res.ok) return null;
-    const data: { card?: SmartScrollCard } = await res.json();
+    const data: { card?: RiffleCard } = await res.json();
     if (!data.card) return null;
     return transformCardToTopic(data.card);
   } catch (err) {
