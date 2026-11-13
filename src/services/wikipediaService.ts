@@ -3,7 +3,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPr
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, SECTION_HEADER_HOOKS } from './curationSources';
-import { modularizeTopicCards } from '../utils/sentenceChunk';
+import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -278,7 +278,7 @@ async function buildLiveTopic(
     title: title,
     headlineHook: title,
     focusTag: 'HISTORICAL ARCHIVE',
-    extractText: cleanedSummary,
+    extractText: boundHookText(cleanedSummary),
     mediaUrl: imageUrl,
     mediaAttribution: attribution,
     sourceUrl: sourceUrl,
@@ -435,7 +435,7 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
         title: data.title,
         headlineHook: data.title,
         focusTag: 'DISCOVERY FEED',
-        extractText: data.extract,
+        extractText: boundHookText(stripCitations(data.extract)),
         mediaUrl: data.thumbnail?.source || data.originalimage?.source,
         mediaAttribution: attribution,
         mediaCaption: data.description,

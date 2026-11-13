@@ -9,6 +9,7 @@ import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from '
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyMediaCadence } from '../src/utils/mediaCadence.js';
+import { boundHookText } from '../src/utils/sentenceChunk.js';
 // Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
 // sanitization/sentence rules as the Wikipedia harvest, now reusable by the
 // pre-narrated source fetchers. Re-exported to preserve this module's surface.
@@ -392,7 +393,7 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         youtubeVideoId: resolvedMedia.youtubeVideoId,
         hookSection: {
           title: card0?.headlineHook || topic.displayName,
-          rawText: sanitizeText(card0?.extractText || topic.featuredQuote),
+          rawText: boundHookText(sanitizeText(card0?.extractText || topic.featuredQuote)),
         },
         metadata: {
           curationType: 'automatic',
@@ -587,10 +588,10 @@ export async function fetchWikipediaCard(
       .map((s: string) => sanitizeText(s))
       .filter((s: string) => s.length > 30 && !/cite error|is a stub/i.test(s));
 
-    // Card 0 hook snippet takes the first 1-2 summary sentences as high-impact overview
-    const hookSnippet = summarySentences.length > 0
-      ? summarySentences.slice(0, Math.min(2, summarySentences.length)).join(' ')
-      : rawSummaryText.slice(0, 280);
+    // Card 0 hook snippet takes up to ~45 words / 260 chars at strict sentence boundaries
+    const hookSnippet = boundHookText(
+      summarySentences.length > 0 ? summarySentences.join(' ') : rawSummaryText
+    );
 
     const overviewText = hookSnippet;
     const facts: RiffleFact[] = [];
@@ -750,7 +751,7 @@ function cleanCard(c: RiffleCard): RiffleCard {
   const videoUrl = c.videoUrl;
   const videoThumbnailUrl = c.videoThumbnailUrl;
 
-  const hookText = sanitizeText(c.hookSection.rawText);
+  const hookText = boundHookText(sanitizeText(c.hookSection.rawText));
   const seenFactFingerprints = new Set<string>();
   const seenFactMedia = new Set<string>();
 
@@ -784,7 +785,11 @@ function cleanCard(c: RiffleCard): RiffleCard {
   // (docs/riffle-improvements.md §3): splits over-long facts with the same
   // chunker the client uses, re-dedupes, trims to MAX_FACTS, and computes
   // declaredCardCount from the actual list.
-  const standardized = standardizeFacts({ ...c, facts: cleanedFacts });
+  const standardized = standardizeFacts({
+    ...c,
+    hookSection: { title: hookTitle, rawText: hookText },
+    facts: cleanedFacts,
+  });
 
   return {
     ...standardized,

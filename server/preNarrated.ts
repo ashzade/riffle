@@ -31,6 +31,7 @@ import {
   resolveLeadingPronouns,
   standardizeFacts,
 } from './textUtils.js';
+import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 
@@ -98,13 +99,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     if (!meetsQualityThreshold({ width: input.mediaWidth, height: input.mediaHeight })) return null;
   }
 
-  let hook = sentences[0];
-  if (input.hookMaxWords) {
-    const words = hook.split(/\s+/);
-    if (words.length > input.hookMaxWords) {
-      hook = `${words.slice(0, input.hookMaxWords).join(' ')}…`;
-    }
-  }
+  const hook = boundHookText(clean, input.hookMaxWords ?? 45, 260);
 
   const facts: RiffleFact[] = [];
   const seenFingerprints = new Set<string>();
@@ -149,7 +144,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     mediaSource: input.mediaSource,
     hookSection: {
       title: sanitizeText(input.title),
-      rawText: clean,
+      rawText: hook,
     },
     metadata,
     facts,
@@ -297,7 +292,6 @@ export async function fetchApod(): Promise<RiffleCard[]> {
         attribution: 'NASA APOD (Public Domain)',
         sourceName: 'apod',
         sourceLabel: 'NASA APOD',
-        hookMaxWords: 15,
       });
       if (card) cards.push(card);
     }
@@ -588,9 +582,10 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
         if (card) {
           // The hook is the curated "Did you know" statement (PRD §3.3), not
           // the first summary sentence the builder derived.
-          card.hookSection.rawText = hook;
-          card.takeaways = buildTakeaways(hook, card.facts);
-          card.estimatedReadSeconds = estimateReadSeconds(hook, card.facts);
+          const boundedHook = boundHookText(hook);
+          card.hookSection.rawText = boundedHook;
+          card.takeaways = buildTakeaways(boundedHook, card.facts);
+          card.estimatedReadSeconds = estimateReadSeconds(boundedHook, card.facts);
           cards.push(card);
         }
       } catch {

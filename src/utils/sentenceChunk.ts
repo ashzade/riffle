@@ -201,6 +201,73 @@ export function boundByWordCap(text: string, maxWords = 45): string[] {
 }
 
 /**
+ * Enforces the bite-size word/char cap (~45 words / ~260 chars) on Card 0
+ * (narrative hook) without splitting Card 0 into multiple slides and without
+ * appending ellipses. Accumulates complete sentences from the start; if even
+ * the opening sentence exceeds the cap, tries a clean clause boundary via
+ * `rewriteLongSentence`, falling back to `boundByWordCap` as a last resort.
+ */
+export function boundHookText(text: string, maxWords = 45, maxChars = 260): string {
+  const clean = (text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+
+  if (countWords(clean) <= maxWords && clean.length <= maxChars) {
+    return ensureTerminalPunctuation(clean);
+  }
+
+  const sentences = splitSentences(clean);
+  let buffer = '';
+
+  for (const rawSentence of sentences) {
+    const sentence = ensureTerminalPunctuation(rawSentence);
+    const candidate = buffer ? `${buffer} ${sentence}` : sentence;
+    if (countWords(candidate) <= maxWords && candidate.length <= maxChars) {
+      buffer = candidate;
+    } else {
+      break;
+    }
+  }
+
+  if (buffer) {
+    return ensureTerminalPunctuation(buffer);
+  }
+
+  const first = sentences[0] || clean;
+  const rewritten = rewriteLongSentence(first, maxChars);
+  if (rewritten.length > 0) {
+    let clauseBuf = '';
+    for (const part of rewritten) {
+      const candidate = clauseBuf ? `${clauseBuf} ${part}` : part;
+      if (countWords(candidate) <= maxWords && candidate.length <= maxChars) {
+        clauseBuf = candidate;
+      } else {
+        break;
+      }
+    }
+    if (clauseBuf) {
+      return ensureTerminalPunctuation(clauseBuf);
+    }
+    if (countWords(rewritten[0]) <= maxWords && rewritten[0].length <= maxChars * 1.15) {
+      return ensureTerminalPunctuation(rewritten[0]);
+    }
+  }
+
+  const bounded = boundByWordCap(first, maxWords);
+  const firstBounded = bounded[0] || first;
+  if (firstBounded.length <= maxChars) {
+    return ensureTerminalPunctuation(firstBounded);
+  }
+  const words = firstBounded.split(/\s+/).filter(Boolean);
+  let out = '';
+  for (const w of words) {
+    const next = out ? `${out} ${w}` : w;
+    if (next.length > maxChars - 1 && out) break;
+    out = next;
+  }
+  return ensureTerminalPunctuation(out || words[0] || '');
+}
+
+/**
  * Dev-time guardrail (docs/riffle-v2.md §1.1): warns when a card exceeds
  * the 220-character maximum. Purely diagnostic — never mutates content.
  */
@@ -365,10 +432,16 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
   const modularized: FeedCard[] = [];
 
   rawCards.forEach((card) => {
-    // Card 0 (Narrative Hook) protection: Never split Card 0 into multiple slides.
-    // Card 0 serves as the primary topic hook overview containing the headline and lead media.
+    // Card 0 (Narrative Hook) protection: Never split Card 0 into multiple slides,
+    // but still enforce the bite-size cap (~45 words / ~260 chars) so hook cards
+    // never overflow the bottom sheet with multi-paragraph Wikipedia leads.
     if (card.cardType === 'narrative') {
-      modularized.push(card);
+      const bounded = boundHookText(card.extractText || '');
+      modularized.push(
+        bounded && bounded !== card.extractText
+          ? { ...card, extractText: bounded }
+          : card
+      );
       return;
     }
 
