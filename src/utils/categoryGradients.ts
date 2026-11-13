@@ -6,8 +6,8 @@
  * (#FBFBFB / #FAFAF9 / ink-black type) — no heavy dark blocks.
  */
 
-const DEFAULT_GRADIENT_CLASS = 'bg-gradient-to-br from-stone-100 via-neutral-50 to-stone-200';
-const DEFAULT_GRADIENT_CSS = 'linear-gradient(135deg, #f5f5f4, #fafaf9 55%, #e7e5e4)';
+const DEFAULT_GRADIENT_CLASS = 'bg-gradient-to-br from-[#CFE8D5] via-[#E8EFE6] to-[#F7F5EE]';
+const DEFAULT_GRADIENT_CSS = 'linear-gradient(135deg, #cfe8d5, #e8efe6 55%, #f7f5ee)';
 
 interface Palette {
   match: RegExp;
@@ -16,29 +16,29 @@ interface Palette {
 }
 
 const CATEGORY_PALETTES: Palette[] = [
-  // History / archaeology: warm alabaster + bronze
+  // History / archaeology: warm paper + soft marigold tint
   {
     match: /histor|ancient|archaeo|empire|war|roman|greek|medieval|civilization|engineering|shipwreck|artifact/i,
-    className: 'bg-gradient-to-br from-amber-50 via-orange-100/70 to-stone-200',
-    css: 'linear-gradient(135deg, #fffbeb, #ffedd5 55%, #e7e5e4)',
+    className: 'bg-gradient-to-br from-[#F4E6C3] via-[#F7F5EE] to-[#E5EBDF]',
+    css: 'linear-gradient(135deg, #f4e6c3, #f7f5ee 55%, #e5ebdf)',
   },
-  // Science / space / ocean: cool ice + slate
+  // Science / space / ocean: mint + cool sage
   {
     match: /science|phenomenon|space|cosmic|astronomy|physics|biology|ocean|deep sea|trench|volcano|fossil|dinosaur/i,
-    className: 'bg-gradient-to-br from-sky-50 via-slate-100 to-indigo-100',
-    css: 'linear-gradient(135deg, #f0f9ff, #f1f5f9 55%, #e0e7ff)',
+    className: 'bg-gradient-to-br from-[#CFE8D5] via-[#E4F0E9] to-[#F7F5EE]',
+    css: 'linear-gradient(135deg, #cfe8d5, #e4f0e9 55%, #f7f5ee)',
   },
-  // Culture / pop / myth: soft rose + cream
+  // Culture / pop / myth: warm cream + pale mint
   {
     match: /culture|pop|music|film|myth|lore|hoax|legend|religion|art|literature/i,
-    className: 'bg-gradient-to-br from-rose-50 via-amber-50 to-orange-100/60',
-    css: 'linear-gradient(135deg, #fff1f2, #fffbeb 55%, #ffedd5)',
+    className: 'bg-gradient-to-br from-[#F2E9D5] via-[#F7F5EE] to-[#CFE8D5]',
+    css: 'linear-gradient(135deg, #f2e9d5, #f7f5ee 55%, #cfe8d5)',
   },
-  // Biography / people: muted violet + alabaster
+  // Biography / people: sage mist + paper
   {
     match: /biograph|death|person|impostor|hermit|disappear|figure/i,
-    className: 'bg-gradient-to-br from-violet-50 via-stone-100 to-fuchsia-100/60',
-    css: 'linear-gradient(135deg, #f5f3ff, #f5f5f4 55%, #fae8ff)',
+    className: 'bg-gradient-to-br from-[#DCE8DF] via-[#F7F5EE] to-[#EDE9DC]',
+    css: 'linear-gradient(135deg, #dce8df, #f7f5ee 55%, #ede9dc)',
   },
 ];
 

@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from
 import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
+import { RiffleLogo } from './RiffleLogo';
 import { telemetryQueue } from '../services/telemetryService';
 
 // Row layout inside the vertical snap container:
@@ -333,7 +334,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       */}
       <div
         ref={verticalContainerRef}
-        className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#FBFBFB]"
+        className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#F7F5EE]"
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
       {/* Onboarding Intro Card — always the first row of the feed */}
@@ -362,38 +363,36 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         );
       })}
 
-      {/* Terminal Loading Slide: Always available at children[topics.length] so clicking
-          "Next Topic" at the bottom or scrolling down immediately displays the celestial
-          loading animation, and automatically scrolls to the new topic when fetched. */}
+      {/* Terminal Loading Slide */}
       <div
-        className="w-full h-full snap-start bg-[#FBFBFB] flex flex-col items-center justify-center p-6 md:p-12 text-center select-none relative overflow-hidden"
+        className="w-full h-full snap-start bg-[#F7F5EE] flex flex-col items-center justify-center p-6 md:p-12 text-center select-none relative overflow-hidden"
         role="status"
         aria-live="polite"
       >
-        {/* Subtle ambient gradient backdrop */}
-        <div className="absolute inset-0 bg-radial from-neutral-200/50 via-transparent to-transparent pointer-events-none" />
+        {/* Subtle Mint ambient backdrop */}
+        <div className="absolute inset-0 bg-radial from-[#CFE8D5]/45 via-transparent to-transparent pointer-events-none" />
 
         <div className="relative z-10 flex flex-col items-center max-w-sm">
-          {/* Spinning Historical Orrery / Celestial Rings Loader */}
-          <div className="relative w-16 h-16 mb-6 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full border-2 border-dashed border-neutral-300 animate-[spin_8s_linear_infinite]" />
-            <div className="absolute inset-2 rounded-full border border-neutral-400/50 animate-[spin_4s_linear_infinite_reverse]" />
-            <div className="w-3 h-3 rounded-full bg-neutral-900 animate-pulse" />
+          {/* Spinning Orbital Rings with Riffle in-app icon */}
+          <div className="relative w-18 h-18 mb-6 flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_8s_linear_infinite]" />
+            <div className="absolute inset-1.5 rounded-full border border-[#1F7A4D]/35 animate-[spin_4s_linear_infinite_reverse]" />
+            <RiffleLogo variant="in-app" size={38} className="shadow-sm" />
           </div>
 
-          <span className="text-[11px] font-mono uppercase tracking-[0.3em] text-neutral-400 mb-2">
+          <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-2">
             Archival Stream
           </span>
-          <h3 className="text-xl font-serif text-neutral-900 font-medium tracking-tight mb-2">
+          <h3 className="text-2xl font-display font-medium text-[#10231A] leading-[1.15] tracking-tight mb-2 text-balance">
             Unearthing New Narratives
           </h3>
-          <p className="text-xs text-neutral-500 font-sans leading-relaxed max-w-xs">
+          <p className="text-sm text-[#5B6B61] font-sans font-normal leading-[1.6] max-w-xs">
             Synthesizing the next verified historical arcs, scientific anomalies, and archival discoveries…
           </p>
 
-          {/* Pulsing linear track */}
-          <div className="w-36 h-1 bg-neutral-200 rounded-full mt-6 overflow-hidden">
-            <div className="w-full h-full bg-neutral-800 rounded-full animate-pulse" />
+          {/* Riffle Green + Mint linear progress track */}
+          <div className="w-36 h-1.5 bg-[#CFE8D5] rounded-full mt-6 overflow-hidden">
+            <div className="w-full h-full bg-[#1F7A4D] rounded-full animate-pulse" />
           </div>
         </div>
       </div>

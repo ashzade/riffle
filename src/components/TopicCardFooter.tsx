@@ -52,7 +52,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   const hasNext = currentIndex < totalCards - 1;
 
   return (
-    <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#FAFAFA]">
+    <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#F7F5EE] border-t border-[#10231A]/8">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
         {/* Left: Compact Back button pinned to the far left (shown on slide > 0) */}
         <div className="flex items-center justify-start gap-1.5 min-w-0">
@@ -60,7 +60,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             <button
               type="button"
               onClick={onPrevFact}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#E5E5E5] bg-white hover:bg-neutral-100 text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
               title="Go to previous slide"
               aria-label="Go to previous slide"
             >
@@ -70,15 +70,15 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
         </div>
 
         {/* Center: Topic ↓ + progress dot bar indicator + 1/N monospace counter */}
-        <div className="flex items-center justify-center gap-2 shrink-0">
+        <div className="flex items-center justify-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#E5E5E5] bg-white hover:bg-neutral-100 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
             title="Jump down to next topic in feed"
           >
             <span>Topic</span>
-            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-neutral-500 animate-soft-bounce" />
+            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#1F7A4D] animate-soft-bounce" />
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Topic slides">
@@ -92,8 +92,8 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
                   aria-label={`Slide ${i + 1} of ${totalCards}`}
                   className={`block rounded-full transition-all duration-200 cursor-pointer ${
                     i === currentIndex
-                      ? 'w-4 h-1.5 bg-[#141414]'
-                      : 'w-1.5 h-1.5 bg-neutral-300 hover:bg-neutral-500'
+                      ? 'w-4 h-1.5 bg-[#1F7A4D]'
+                      : 'w-1.5 h-1.5 bg-[#CFE8D5] hover:bg-[#5B6B61]'
                   }`}
                 />
               ))}
@@ -108,29 +108,29 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
                   aria-label={`Slide ${index + 1} of ${totalCards}`}
                   className={`block rounded-full transition-all duration-200 cursor-pointer ${scaleClass} ${opacityClass} ${
                     index === currentIndex
-                      ? 'w-4 h-1.5 bg-[#141414]'
-                      : 'w-1.5 h-1.5 bg-neutral-300 hover:bg-neutral-500'
+                      ? 'w-4 h-1.5 bg-[#1F7A4D]'
+                      : 'w-1.5 h-1.5 bg-[#CFE8D5] hover:bg-[#5B6B61]'
                   }`}
                 />
               ))}
             </div>
           )}
-          <span className="text-[11px] font-mono text-neutral-500 tabular-nums ml-0.5 select-none">
+          <span className="text-[12px] font-mono font-medium text-[#5B6B61] tabular-nums ml-0.5 select-none">
             {currentIndex + 1}/{totalCards}
           </span>
           </div>
         </div>
 
-        {/* Right: Primary CTA pill button (Next → / Done ✓) */}
+        {/* Right: Primary CTA pill button (Next → / Done ✓) in Riffle Green */}
         <div className="flex items-center justify-end shrink-0">
           <button
             type="button"
             onClick={hasNext ? onNextFact : onScrollNextTopic}
-            className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium transition-all cursor-pointer active:scale-95 bg-[#141414] text-white hover:bg-neutral-800 shrink-0"
+            className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
             title={hasNext ? 'Advance to next slide' : 'Finished topic — jump to next topic'}
           >
             {isLoadingNextTopic && !hasNext ? (
-              <div className="w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+              <div className="w-3.5 h-3.5 rounded-full border-2 border-[#F7F5EE] border-t-transparent animate-spin shrink-0" />
             ) : hasNext ? (
               <>
                 <span>Next</span>
@@ -139,7 +139,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             ) : (
               <>
                 <span>Done</span>
-                <Check className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 shrink-0 text-[#C6F04A]" />
               </>
             )}
           </button>

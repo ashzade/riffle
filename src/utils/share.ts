@@ -61,7 +61,7 @@ export async function generateStoryCardImage(
   topic: TopicDirectoryItem
 ): Promise<Blob> {
   const host = document.createElement('div');
-  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${CARD_W}px;height:${CARD_H}px;overflow:hidden;background:#fafaf9;`;
+  host.style.cssText = `position:fixed;left:-10000px;top:0;width:${CARD_W}px;height:${CARD_H}px;overflow:hidden;background:#F7F5EE;`;
   document.body.appendChild(host);
 
   try {
@@ -79,11 +79,11 @@ export async function generateStoryCardImage(
       bg.src = mediaSrc;
       bg.style.cssText = `position:absolute;left:${(CARD_W - w) / 2}px;top:${(CARD_H - h) / 2}px;width:${w}px;height:${h}px;object-fit:cover;`;
       host.appendChild(bg);
-      // Light scrim for legibility
+      // Warm Paper scrim for legibility
       host.appendChild(
         el(
           'div',
-          'position:absolute;inset:0;background:linear-gradient(to bottom, rgba(250,250,249,0.5), rgba(250,250,249,0.88) 45%, rgba(250,250,249,0.96));'
+          'position:absolute;inset:0;background:linear-gradient(to bottom, rgba(247,245,238,0.45), rgba(247,245,238,0.88) 45%, rgba(247,245,238,0.97));'
         )
       );
     } else {
@@ -100,7 +100,7 @@ export async function generateStoryCardImage(
     content.appendChild(
       el(
         'div',
-        'font-family:monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:#737373;margin-bottom:8px;',
+        'font-family:"JetBrains Mono",monospace;font-weight:500;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#5B6B61;margin-bottom:8px;',
         topic.category || 'Riffle'
       )
     );
@@ -109,7 +109,7 @@ export async function generateStoryCardImage(
     content.appendChild(
       el(
         'div',
-        'font-family:Outfit,sans-serif;font-size:20px;font-weight:bold;line-height:1.2;color:#111111;margin-bottom:12px;',
+        'font-family:Outfit,sans-serif;font-size:20px;font-weight:600;line-height:1.1;color:#10231A;margin-bottom:12px;',
         topic.displayName
       )
     );
@@ -120,7 +120,7 @@ export async function generateStoryCardImage(
       content.appendChild(
         el(
           'div',
-          'font-family:monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#737373;margin-bottom:8px;',
+          'font-family:"JetBrains Mono",monospace;font-weight:500;font-size:9px;letter-spacing:1.4px;text-transform:uppercase;color:#5B6B61;margin-bottom:8px;',
           'Key Takeaways'
         )
       );
@@ -131,12 +131,12 @@ export async function generateStoryCardImage(
       takeaways.slice(0, 3).forEach((t, i) => {
         const row = el('div', 'display:flex;gap:8px;align-items:flex-start;');
         row.appendChild(
-          el('span', 'font-family:monospace;font-size:9px;color:#a3a3a3;line-height:1.45;flex-shrink:0;', String(i + 1))
+          el('span', 'font-family:"JetBrains Mono",monospace;font-weight:500;font-size:9px;color:#1F7A4D;line-height:1.45;flex-shrink:0;', String(i + 1))
         );
         row.appendChild(
           el(
             'span',
-            'font-family:"Plus Jakarta Sans",sans-serif;font-size:11px;line-height:1.45;color:#1a1a1a;',
+            'font-family:"DM Sans",sans-serif;font-weight:400;font-size:11px;line-height:1.55;color:#10231A;',
             clampForShare(t)
           )
         );
@@ -147,7 +147,7 @@ export async function generateStoryCardImage(
       content.appendChild(
         el(
           'div',
-          'font-family:"Plus Jakarta Sans",sans-serif;font-size:13.5px;line-height:1.55;color:#1a1a1a;margin-bottom:20px;',
+          'font-family:"DM Sans",sans-serif;font-weight:400;font-size:13.5px;line-height:1.6;color:#10231A;margin-bottom:20px;',
           card.extractText || card.title
         )
       );
@@ -158,19 +158,29 @@ export async function generateStoryCardImage(
       'div',
       'display:flex;align-items:center;justify-content:space-between;margin-top:auto;'
     );
-    footer.appendChild(
+    const brandLockup = el('div', 'display:flex;flex-direction:column;gap:2px;');
+    brandLockup.appendChild(
       el(
         'div',
-        'font-family:Outfit,sans-serif;font-size:12px;font-weight:bold;letter-spacing:1px;color:#111111;',
+        'font-family:Outfit,sans-serif;font-size:14px;font-weight:600;letter-spacing:-0.2px;color:#1F7A4D;',
         'Riffle'
       )
     );
+    brandLockup.appendChild(
+      el(
+        'div',
+        'font-family:"DM Sans",sans-serif;font-size:8px;font-weight:400;color:#5B6B61;',
+        'Flip through the odd and wonderful.'
+      )
+    );
+    footer.appendChild(brandLockup);
 
-    const qrWrap = el('div', 'background:#ffffff;padding:6px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,0.15);');
+    const qrWrap = el('div', 'background:#F7F5EE;padding:6px;border-radius:8px;border:1px solid rgba(16,35,26,0.12);box-shadow:0 1px 4px rgba(16,35,26,0.1);');
     try {
       const qrDataUrl = await QRCode.toDataURL(card.sourceUrl || topic.leadImage || 'https://en.wikipedia.org', {
         width: 116,
         margin: 1,
+        color: { dark: '#10231A', light: '#F7F5EE' },
         errorCorrectionLevel: 'M',
       });
       const qrImg = document.createElement('img');

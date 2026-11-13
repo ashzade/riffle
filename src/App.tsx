@@ -348,19 +348,19 @@ export default function App() {
   }, [markTopicsSeen]);
 
   return (
-    <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
+    <main className="relative w-full h-[100dvh] bg-[#F7F5EE] flex items-center justify-center overflow-hidden">
       {deepLinkLoading ? (
         // Resolving a shared `/?t=` link — show a lightweight loader so the user
         // lands directly on the shared topic (no intro / seed-topic flash).
-        <div className="w-full h-full max-w-2xl bg-white md:shadow-2xl md:border-x md:border-neutral-200/90 relative flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3 text-neutral-400">
-            <div className="w-8 h-8 border-2 border-neutral-200 border-t-neutral-800 rounded-full animate-spin" />
-            <span className="text-[11px] font-mono uppercase tracking-widest">Loading…</span>
+        <div className="w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3 text-[#5B6B61]">
+            <div className="w-8 h-8 border-2 border-[#CFE8D5] border-t-[#1F7A4D] rounded-full animate-spin" />
+            <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em]">Loading…</span>
           </div>
         </div>
       ) : (
         /* Centered Feed Column with Desktop Breathing Room */
-        <div className="w-full h-full max-w-2xl bg-white md:shadow-2xl md:border-x md:border-neutral-200/90 relative">
+        <div className="w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative">
           <FeedContainer
             topics={topics}
             savedCardIds={savedCardIds}

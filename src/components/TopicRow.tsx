@@ -38,24 +38,22 @@ interface TopicRowProps {
  */
 const PlaceholderSlide: React.FC = () => (
   <div
-    className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#FAFAFA] select-none text-center relative overflow-hidden"
+    className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#F7F5EE] select-none text-center relative overflow-hidden"
     role="status"
     aria-live="polite"
   >
     <div className="relative z-10 flex flex-col items-center max-w-xs">
       <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-dashed border-neutral-300 animate-[spin_4s_linear_infinite]" />
-        <div className="w-2.5 h-2.5 rounded-full bg-neutral-900 animate-pulse" />
+        <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_4s_linear_infinite]" />
+        <div className="w-2.5 h-2.5 rounded-full bg-[#1F7A4D] animate-pulse" />
       </div>
-      <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-1">
+      <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-1.5">
         Deepening Chronicle
       </span>
-      <p className="text-sm font-serif text-neutral-800 font-medium">
+      <p className="text-base font-display font-medium text-[#10231A] leading-[1.15]">
         Unfolding deeper archival evidence…
       </p>
-      {/* (docs/riffle-ux-ui-fixes.md #9) Explain what is happening so the
-          slide reads as "the app is working", not "the app is stuck". */}
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-2 text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
         Fetching deeper sources for this topic — your progress is saved.
       </p>
     </div>
@@ -366,7 +364,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   };
 
   return (
-    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#FAFAFA] flex flex-col justify-between">
+    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col justify-between">
       {/* Horizontal Snap Scroll Carousel */}
       <div
         ref={horizontalContainerRef}

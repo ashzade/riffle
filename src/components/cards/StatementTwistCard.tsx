@@ -57,8 +57,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   const metadataRow = (
     <div className="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
-      <div className="inline-flex items-center gap-1.5 min-w-0 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
-        <Quote className="w-3.5 h-3.5 text-amber-600/80 shrink-0" />
+      <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+        <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
         <span className="truncate">{categoryLabel}</span>
       </div>
 
@@ -74,7 +74,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   // MODE A: Full-Bleed Media + Overlapping Bottom Sheet
   if (isMediaMode) {
     return (
-      <article className="relative w-full h-full bg-neutral-950 flex flex-col justify-end select-none overflow-hidden">
+      <article className="relative w-full h-full bg-[#10231A] flex flex-col justify-end select-none overflow-hidden">
         {/* Background Media Layer (z-0): edge-to-edge, tucks 28px behind sheet corners */}
         <div className="flex-1 min-h-[42%] w-full relative z-0 -mb-7 overflow-hidden">
           <RiffleMediaViewer
@@ -86,12 +86,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         </div>
 
         {/* Bottom Overlay Content Sheet (z-10) */}
-        <div className="relative z-10 shrink-0 w-full min-h-[34%] max-h-[58%] bg-[#FAFAFA] rounded-t-[28px] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden">
+        <div className="relative z-10 shrink-0 w-full min-h-[34%] max-h-[58%] bg-[#F7F5EE] rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-col">
             {/* Zone 1: Topic Title + source link (inline, right side) */}
             <div className="flex items-start justify-between gap-2 mb-2.5 shrink-0">
               <h1
-                className="flex-1 min-w-0 font-display font-bold text-[#1A1A1A] leading-[1.2] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
+                className="flex-1 min-w-0 font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
                 title={topicTitle}
               >
                 {topicTitle}
@@ -102,7 +102,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleWikiClick}
-                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#E2E2E2] hover:border-neutral-900 bg-white text-[10px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#10231A]/15 hover:border-[#1F7A4D] bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 active:scale-95"
                   title={`Read full article on ${sourceLabel}`}
                   aria-label={`Read full article on ${sourceLabel}`}
                 >
@@ -115,8 +115,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             {/* Zone 2: Metadata Row */}
             {metadataRow}
 
-            {/* Zone 3: Fact / Blurb Body */}
-            <p className="text-[15px] sm:text-base leading-[1.55] text-[#333333] font-sans select-text break-words">
+            {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
+            <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
               {cleanText}
             </p>
           </div>
@@ -128,12 +128,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   // MODE B: Text-Only Slide over Category Gradient Backdrop
   return (
     <article className={`relative w-full h-full ${getCategoryGradient(topic?.category)} flex flex-col justify-end select-none overflow-hidden`}>
-      <div className="mt-auto relative z-10 w-full min-h-[72%] max-h-[88%] bg-[#FAFAFA] rounded-t-[28px] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden">
+      <div className="mt-auto relative z-10 w-full min-h-[72%] max-h-[88%] bg-[#F7F5EE] rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-6 sm:pt-7 pb-4 flex flex-col">
           {/* Zone 1: Topic Title + source link (inline, right side) */}
           <div className="flex items-start justify-between gap-2 mb-3 shrink-0">
             <h1
-              className="flex-1 min-w-0 font-display font-bold text-[#1A1A1A] leading-[1.2] text-2xl sm:text-3xl tracking-tight text-balance"
+              className="flex-1 min-w-0 font-display font-semibold text-[#10231A] leading-[1.08] text-2xl sm:text-3xl tracking-tight text-balance"
               title={topicTitle}
             >
               {topicTitle}
@@ -144,7 +144,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={handleWikiClick}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#E2E2E2] hover:border-neutral-900 bg-white text-[10px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#10231A]/15 hover:border-[#1F7A4D] bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 active:scale-95"
                 title={`Read full article on ${sourceLabel}`}
                 aria-label={`Read full article on ${sourceLabel}`}
               >
@@ -157,9 +157,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           {/* Zone 2: Metadata Row */}
           {metadataRow}
 
-          {/* Zone 3: Editorial Statement Body */}
+          {/* Zone 3: Editorial Statement Body (DM Sans Regular, never light) */}
           <div className="my-auto py-2">
-            <p className="text-lg sm:text-xl md:text-2xl font-display font-light text-[#333333] leading-[1.45] tracking-tight select-text break-words">
+            <p className="text-[19px] sm:text-[21px] font-sans font-normal text-[#10231A] leading-[1.6] select-text break-words">
               {cleanText}
             </p>
           </div>

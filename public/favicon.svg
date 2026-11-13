@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <rect width="100" height="100" rx="22" fill="#10231A" />
+  <g transform="translate(50 78)">
+    <g transform="rotate(-24)">
+      <rect x="-15" y="-54" width="30" height="44" rx="5.5" fill="#1F7A4D" />
+    </g>
+    <g transform="rotate(-10)">
+      <rect x="-15" y="-54" width="30" height="44" rx="5.5" fill="#CFE8D5" />
+    </g>
+    <g transform="rotate(4)">
+      <rect x="-15" y="-54" width="30" height="44" rx="5.5" fill="#C6F04A" />
+    </g>
+    <g transform="rotate(18)">
+      <rect x="-15" y="-54" width="30" height="44" rx="5.5" fill="#F7F5EE" />
+    </g>
+  </g>
+</svg>

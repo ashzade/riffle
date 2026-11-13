@@ -1,16 +1,38 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --color-riffle-green: #1F7A4D;
+  --color-forest-ink: #10231A;
+  --color-paper: #F7F5EE;
+  --color-mint: #CFE8D5;
+  --color-lime: #C6F04A;
+  --color-marigold: #F2B138;
+  --color-moss: #5B6B61;
+}
+
 @layer base {
   :root {
     --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+    --riffle-green: #1F7A4D;
+    --riffle-green-hover: #18623D;
+    --forest-ink: #10231A;
+    --paper: #F7F5EE;
+    --mint: #CFE8D5;
+    --lime: #C6F04A;
+    --marigold: #F2B138;
+    --moss-grey: #5B6B61;
   }
 
   body {
     font-family: var(--font-body);
-    background-color: #FBFBFB;
-    color: #111111;
+    font-weight: 400;
+    background-color: var(--paper);
+    color: var(--forest-ink);
     touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
   }

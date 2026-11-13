@@ -471,31 +471,31 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
       {showAttributionSheet && (
         <div
-          className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-neutral-950/95 backdrop-blur-lg border border-neutral-700/80 text-white shadow-2xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-[#10231A]/95 backdrop-blur-lg border border-[#CFE8D5]/20 text-[#F7F5EE] shadow-2xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-neutral-800">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+          <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-white/10">
+            <span className="text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80">
               Licensing Details
             </span>
-            <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-emerald-400 font-medium">
+            <span className="text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-[#1F7A4D]/40 text-[#C6F04A]">
               {licenseBadge}
             </span>
           </div>
           {/* Plain-language license first (docs/riffle-ux-ui-fixes.md #16) */}
-          <p className="text-[12px] font-sans text-neutral-200 leading-snug mb-2">
+          <p className="text-[12px] font-sans font-normal text-[#F7F5EE]/90 leading-snug mb-2">
             {licensePlain}
           </p>
           <button
             onClick={() => setShowLicenseDetails((prev) => !prev)}
-            className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-wider text-neutral-400 hover:text-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80 hover:text-[#F7F5EE] transition-colors cursor-pointer"
           >
             {showLicenseDetails ? 'Hide details' : 'Details'}
             <ChevronDown className={`w-3 h-3 transition-transform ${showLicenseDetails ? 'rotate-180' : ''}`} />
           </button>
           {showLicenseDetails && (
             <>
-              <p className="text-[11px] font-sans text-neutral-300 leading-snug mt-2 mb-2">
+              <p className="text-[11px] font-sans font-normal text-[#F7F5EE]/80 leading-snug mt-2 mb-2">
                 {attributionText}
               </p>
               {card.mediaUrl && (
@@ -504,7 +504,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => telemetryQueue.recordSourceClick(card.id, card.topicId)}
-                  className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
+                  className="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-[#C6F04A] hover:underline underline-offset-2"
                 >
                   <span>View Archival Source</span>
                   <ExternalLink className="w-2.5 h-2.5" />
@@ -523,11 +523,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       {hasDirectVideo && currentVideoSrc ? (
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full overflow-hidden bg-neutral-950 flex flex-col select-none pb-7"
+          className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex flex-col select-none pb-7"
         >
           {/* Frame claims all the space left after the control bar */}
           <div
-            className="relative flex-1 min-h-0 w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer"
+            className="relative flex-1 min-h-0 w-full overflow-hidden flex items-center justify-center bg-[#10231A] cursor-pointer"
             onClick={handleFrameTap}
             role="button"
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
@@ -543,7 +543,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             {!posterOk && (
               <div className={`absolute inset-0 ${getCategoryGradient(category)} pointer-events-none`} />
             )}
-            <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
+            <div className="absolute inset-0 bg-[#10231A]/25 pointer-events-none" />
 
             <video
               ref={videoRef}
@@ -599,42 +599,42 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             {attributionSheet}
           </div>
 
-          {/* Dedicated Media Control Bar below video: Space so controls don't overlap with the video */}
+          {/* Dedicated Media Control Bar below video: Forest Ink surface */}
           <div
-            className="w-full px-3 py-2 bg-neutral-950 flex items-center justify-between gap-2 border-t border-white/10 text-white shadow-sm z-20 shrink-0"
+            className="w-full px-3 py-2 bg-[#10231A] flex items-center justify-between gap-2 border-t border-white/10 text-[#F7F5EE] shadow-sm z-20 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={handleFrameTap}
-              className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+              className="p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
               title={isPlaying ? 'Pause' : 'Play'}
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
               {isPlaying ? (
-                <Pause className="w-4 h-4 text-white" />
+                <Pause className="w-4 h-4 text-[#F7F5EE]" />
               ) : (
-                <Play className="w-4 h-4 text-white" />
+                <Play className="w-4 h-4 text-[#F7F5EE]" />
               )}
             </button>
 
             <button
               onClick={handleToggleMute}
-              className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+              className="p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
               title={isMuted ? 'Unmute video audio' : 'Mute video audio'}
               aria-label={isMuted ? 'Unmute' : 'Mute'}
             >
               {isMuted ? (
-                <VolumeX className="w-4 h-4 text-white/80" />
+                <VolumeX className="w-4 h-4 text-[#F7F5EE]/80" />
               ) : (
-                <Volume2 className="w-4 h-4 text-white" />
+                <Volume2 className="w-4 h-4 text-[#F7F5EE]" />
               )}
             </button>
 
             {hasCaptions && (
               <button
                 onClick={handleCaptionsToggle}
-                className={`p-1 rounded hover:bg-white/20 active:scale-95 transition cursor-pointer shrink-0 ${
-                  captionsOn ? 'text-emerald-400' : 'text-white/60'
+                className={`p-1 rounded hover:bg-white/15 active:scale-95 transition cursor-pointer shrink-0 ${
+                  captionsOn ? 'text-[#C6F04A]' : 'text-[#F7F5EE]/60'
                 }`}
                 title={captionsOn ? 'Hide captions' : 'Show captions'}
                 aria-label={captionsOn ? 'Hide captions' : 'Show captions'}
@@ -653,21 +653,21 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               aria-valuemin={0}
               aria-valuemax={duration || 1}
             >
-              <div className="w-full h-1.5 bg-white/30 group-hover:h-2 rounded-full overflow-hidden transition-all relative">
+              <div className="w-full h-1.5 bg-white/25 group-hover:h-2 rounded-full overflow-hidden transition-all relative">
                 <div
-                  className="h-full bg-white rounded-full transition-all duration-75"
+                  className="h-full bg-[#C6F04A] rounded-full transition-all duration-75"
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
             </div>
 
-            <span className="text-[10px] font-mono tabular-nums text-white/80 shrink-0 select-none">
+            <span className="text-[10px] font-mono font-medium tabular-nums text-[#CFE8D5]/85 shrink-0 select-none">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
 
             <button
               onClick={handleFullscreenToggle}
-              className="p-1 rounded hover:bg-white/20 active:scale-95 text-white/90 hover:text-white transition cursor-pointer shrink-0"
+              className="p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
               title={isFullscreen ? 'Exit fullscreen' : 'Expand to native fullscreen'}
               aria-label="Fullscreen"
             >
@@ -679,9 +679,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             </button>
           </div>
 
-          {/* Source credit (docs #4: "the source is credited") */}
-          <div className="w-full px-3 py-1 bg-neutral-950 border-t border-white/5 shrink-0">
-            <p className="text-[9px] font-mono text-neutral-500 truncate text-center">
+          {/* Source credit */}
+          <div className="w-full px-3 py-1 bg-[#10231A] border-t border-white/5 shrink-0">
+            <p className="text-[9px] font-mono text-[#CFE8D5]/60 truncate text-center">
               Source: {attributionText}
             </p>
           </div>
@@ -690,7 +690,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - full-bleed with bottom overlap clearance */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full overflow-hidden bg-black flex items-center justify-center select-none pb-7"
+          className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none pb-7"
         >
           {/* Poster behind the iframe until the player reports ready */}
           {posterOk && effectivePosterSrc && (
@@ -742,7 +742,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         /* 3. FULL-BLEED IMAGE: object-cover with center 20% focal protection */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full overflow-hidden bg-neutral-900 flex items-center justify-center select-none"
+          className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none"
         >
           {/* Blurred ambient background layer */}
           {effectivePosterSrc && (
@@ -751,12 +751,12 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               style={{ backgroundImage: `url(${effectivePosterSrc})` }}
             />
           )}
-          <div className="absolute inset-0 bg-neutral-950/25 pointer-events-none" />
+          <div className="absolute inset-0 bg-[#10231A]/25 pointer-events-none" />
 
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {!imageLoaded && !imageFailed && effectivePosterSrc && (
-              <div className="absolute inset-0 bg-neutral-900/60 animate-pulse flex items-center justify-center z-20">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-400">
+              <div className="absolute inset-0 bg-[#10231A]/70 animate-pulse flex items-center justify-center z-20">
+                <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
                   Loading Archive Record...
                 </span>
               </div>
@@ -778,27 +778,26 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 }`}
               />
             ) : (
-              /* Media unavailable fallback (docs/riffle-ux-ui-fixes.md #6):
-                 explained state + retry — never an unexplained blank box */
-              <div className={`relative w-full h-full pb-7 flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
-                <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/60 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-white/40 rounded-full blur-3xl pointer-events-none" />
+              /* Media unavailable fallback: explained state + retry */
+              <div className={`relative w-full h-full pb-7 flex flex-col items-center justify-center text-[#5B6B61] z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
+                <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#F7F5EE]/70 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#CFE8D5]/60 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-white/70 border border-neutral-200 flex items-center justify-center mb-3 shadow-inner">
-                    <ImageIcon className="w-6 h-6 text-neutral-400 stroke-1" />
+                  <div className="w-12 h-12 rounded-2xl bg-[#F7F5EE]/85 border border-[#10231A]/10 flex items-center justify-center mb-3 shadow-xs">
+                    <ImageIcon className="w-6 h-6 text-[#5B6B61] stroke-1" />
                   </div>
-                  <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-neutral-500">
+                  <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
                     Media Unavailable
                   </span>
-                  <p className="mt-2 text-xs font-sans text-neutral-500">
+                  <p className="mt-2 text-xs font-sans font-normal text-[#5B6B61]">
                     Reading the text instead.
                   </p>
                   <div className="mt-4 flex items-center gap-2">
                     {rawPoster && (
                       <button
                         onClick={handleRetryMedia}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/80 border border-neutral-200 text-xs font-mono font-medium text-neutral-700 hover:text-neutral-950 hover:border-neutral-300 transition-all cursor-pointer active:scale-95 shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F7F5EE] border border-[#10231A]/15 text-xs font-mono font-medium text-[#10231A] hover:border-[#1F7A4D] hover:text-[#1F7A4D] transition-all cursor-pointer active:scale-95 shadow-xs"
                         title="Retry loading the media"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
@@ -808,10 +807,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                     <button
                       onClick={handleReportMedia}
                       disabled={mediaReported}
-                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-mono font-medium transition-all active:scale-95 shadow-xs ${
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-mono font-medium transition-all active:scale-95 shadow-xs ${
                         mediaReported
-                          ? 'bg-emerald-50 border-emerald-200 text-emerald-700 cursor-default'
-                          : 'bg-white/80 border-neutral-200 text-neutral-700 hover:text-neutral-950 hover:border-neutral-300 cursor-pointer'
+                          ? 'bg-[#CFE8D5]/70 border-[#1F7A4D]/30 text-[#1F7A4D] cursor-default'
+                          : 'bg-[#F7F5EE] border-[#10231A]/15 text-[#10231A] hover:border-[#1F7A4D] hover:text-[#1F7A4D] cursor-pointer'
                       }`}
                       title={mediaReported ? 'Reported — the source will be replaced' : 'Report this media as broken'}
                     >
