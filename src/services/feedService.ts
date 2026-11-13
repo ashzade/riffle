@@ -34,7 +34,7 @@ export interface RiffleCardMetadata {
   slotIndex: number;
   narrativeGroup?: string;
   parentCategory?: string;
-  sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+  sourceName?: 'apod' | 'dpla' | 'wiki-dyk';
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
@@ -45,7 +45,6 @@ export interface RiffleCardMetadata {
 const SOURCE_LABELS: Record<string, string> = {
   apod: 'NASA',
   dpla: 'DPLA',
-  loc: 'LOC',
   'wiki-dyk': 'Wiki',
 };
 
@@ -61,7 +60,6 @@ function deriveSourceLabel(card: RiffleCard): string {
     const host = new URL(card.sourceUrl).hostname.replace(/^www\./, '');
     if (host.endsWith('nasa.gov')) return 'NASA';
     if (host.endsWith('dp.la')) return 'DPLA';
-    if (host.endsWith('loc.gov')) return 'LOC';
     if (host.endsWith('wikipedia.org')) return 'Wiki';
   } catch {
     // Malformed URL — fall through to default

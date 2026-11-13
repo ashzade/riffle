@@ -2,11 +2,10 @@
  * Pre-narrated media sources (docs/more-media.md, plan:
  * docs/pre-narrated-sources-plan.md).
  *
- * Four open, editorially-narrated feeds — NASA APOD (harvested from
+ * Three open, editorially-narrated feeds — NASA APOD (harvested from
  * science.nasa.gov; the planetary API's image fields broke in the 2026 site
- * migration), DPLA, Library of Congress "Free to Use" collections, and the
- * Wikipedia main page "Did you know" section — are harvested into standard
- * `RiffleCard`s. Each card runs
+ * migration), DPLA, and the Wikipedia main page "Did you know" section — are
+ * harvested into standard `RiffleCard`s. Each card runs
  * through the exact same text rules as the Wikipedia pipeline (sanitizeText,
  * protected sentence splitting, pronoun resolution, fingerprint dedupe,
  * 800x600 quality threshold) and enters the pool via `refreshContentPool`,
@@ -38,7 +37,7 @@ import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
 /** Which upstream produced a card — used by the dead-media re-resolution pass. */
-export type PreNarratedSourceName = 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+export type PreNarratedSourceName = 'apod' | 'dpla' | 'wiki-dyk';
 
 interface PreNarratedInput {
   id: string;
@@ -403,73 +402,7 @@ export async function fetchDpla(): Promise<RiffleCard[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Source 3: Library of Congress "Free to Use" collections (docs/more-media.md §3.2)
-// ---------------------------------------------------------------------------
-
-// The PRD's `/free-to-use/{category}/?fo=json` category slugs have churned;
-// these are verified live. Each category page's masonry items carry an
-// editorial `alt` description + static public-domain image + resource link.
-const LOC_CATEGORIES = ['american-revolution', 'birds', 'bridges'];
-
-interface LocMasonryItem {
-  title?: string;
-  alt?: string;
-  image?: string;
-  link?: string;
-}
-
-export async function fetchLoc(): Promise<RiffleCard[]> {
-  const cards: RiffleCard[] = [];
-  for (const category of LOC_CATEGORIES) {
-    try {
-      // loc.gov intermittently truncates large JSON bodies — retry once on parse failure.
-      let data: any = null;
-      for (let attempt = 0; attempt < 2 && !data; attempt++) {
-        const res = await fetchWithTimeout(
-          `https://www.loc.gov/free-to-use/${category}/?fo=json`,
-          30000,
-          WIKIMEDIA_USER_AGENT
-        );
-        if (!res.ok) break;
-        try {
-          data = await res.json();
-        } catch {
-          data = null; // truncated body — retry
-        }
-      }
-      if (!data) continue;
-
-      const masonryItems: LocMasonryItem[] = (data?.content?.components || [])
-        .flatMap((c: any) => (Array.isArray(c?.masonry_gallery) ? c.masonry_gallery : []))
-        .flatMap((g: any) => (Array.isArray(g?.items) ? g.items : []));
-
-      for (const item of masonryItems) {
-        if (cards.length >= 24) break; // ~8 per category
-        if (!item?.title || !item?.image || !item?.alt) continue;
-        const shortHash = crypto.createHash('sha256').update(`${category}:${item.link || item.title}`).digest('hex').slice(0, 10);
-        const card = buildPreNarratedCard({
-          id: `loc-${shortHash}`,
-          title: item.title,
-          sourceUrl: `https://www.loc.gov${item.link || ''}`,
-          narrative: `${item.title}. ${item.alt}`,
-          group: category === 'american-revolution' ? 'HISTORICAL_MYSTERY' : 'CULTURAL_LORE',
-          mediaUrl: item.image.startsWith('http') ? item.image : `https://www.loc.gov${item.image}`,
-          mediaSource: 'Library of Congress',
-          attribution: 'Library of Congress (Public Domain)',
-          sourceName: 'loc',
-          sourceLabel: 'Library of Congress',
-        });
-        if (card) cards.push(card);
-      }
-    } catch (err: any) {
-      console.warn(`[PreNarrated] LoC ${category} fetch error:`, err?.message || err);
-    }
-  }
-  return cards;
-}
-
-// ---------------------------------------------------------------------------
-// Source 4: Wikipedia main page "Did you know" (docs/more-media.md §3.3)
+// Source 3: Wikipedia main page "Did you know" (docs/more-media.md §3.3)
 // ---------------------------------------------------------------------------
 // The PRD's `action=featuredfeed&feed=dyk` Atom endpoint is not served by the
 // public Action API (it returns ApiHelp HTML), and the api.wikimedia.org feed
@@ -612,7 +545,7 @@ export async function harvestPreNarrated(
   existingIds: Set<string>,
   cap: number = preNarratedCap()
 ): Promise<RiffleCard[]> {
-  const results = await Promise.allSettled([fetchApod(), fetchDpla(), fetchLoc(), fetchDyk()]);
+  const results = await Promise.allSettled([fetchApod(), fetchDpla(), fetchDyk()]);
   const cards: RiffleCard[] = [];
   const seen = new Set(existingIds);
   for (const r of results) {
@@ -636,7 +569,7 @@ export async function harvestPreNarrated(
 
 /**
  * Re-fetches the source media for a pre-narrated card whose media URL died.
- * APOD and DPLA items are re-queryable by id; LoC/DYK items are not (daily
+ * APOD and DPLA items are re-queryable by id; DYK items are not (daily
  * rotating content), so those return null and the caller degrades the card to
  * a text-dominant pacing card.
  */
@@ -680,7 +613,7 @@ export async function refetchPreNarratedMedia(
         : null;
     }
 
-    return null; // loc / wiki-dyk: not re-queryable
+    return null; // wiki-dyk: not re-queryable
   } catch {
     return null;
   }

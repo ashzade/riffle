@@ -93,7 +93,7 @@ async function startServer() {
   }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
   rotationTimer.unref();
 
-  // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD / LoC /
+  // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
   // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
   // Wikipedia harvest.
   const PRE_NARRATED_REFRESH_HOURS = Math.max(1, Number(process.env.PRE_NARRATED_REFRESH_HOURS ?? 6));
@@ -175,7 +175,7 @@ async function startServer() {
   ]);
 
   // API Route: Image proxy to reliably stream public-domain images
-  // (Wikimedia Commons, NASA, Met Museum, Library of Congress, etc.)
+  // (Wikimedia Commons, NASA, Met Museum, etc.)
   // bypassing iframe referrer restrictions, CORS blocks, and CDN rate limits.
   app.get('/api/proxy-image', async (req, res) => {
     const rawUrl = req.query.url as string;

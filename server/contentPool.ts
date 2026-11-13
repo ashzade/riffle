@@ -725,6 +725,7 @@ export async function fetchWikipediaCard(
 }
 
 function isValidCard(c: RiffleCard): boolean {
+  if ((c.metadata?.sourceName as string) === 'loc' || c.id.startsWith('loc-') || c.mediaSource === 'Library of Congress') return false;
   const raw = c.hookSection.rawText.toLowerCase();
   const title = (c.hookSection.title || '').toLowerCase();
   if (/references|see also|external links|sources|notes/i.test(title)) return false;
@@ -998,7 +999,7 @@ export async function refreshContentPool(): Promise<void> {
     }
 
     // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
-    // refresh up to 36 new cards with APOD / LoC / Wikipedia-DYK / DPLA items when the
+    // refresh up to 36 new cards with APOD / Wikipedia-DYK / DPLA items when the
     // Wikipedia harvest came up short. trimPool() keeps the pool <= 180.
     if (newCards.length < 36) {
       const preNarrated = await harvestPreNarrated(existingIds, 36 - newCards.length);
@@ -1106,7 +1107,7 @@ export async function reresolveFailedMedia(): Promise<void> {
           // Pre-narrated sources (docs/pre-narrated-sources-plan.md §4): the
           // card's media IS the source's editorial asset, so re-fetch from the
           // originating source (APOD by date, DPLA by uuid) instead of burning
-          // the YouTube/Smithsonian cascade on a different asset. LoC/DYK items
+          // the YouTube/Smithsonian cascade on a different asset. DYK items
           // aren't re-queryable — degrade to a text-dominant pacing card and
           // clear the dead URL so the pass doesn't retry it forever.
           const refetched = await refetchPreNarratedMedia(card);
@@ -1163,7 +1164,7 @@ export async function reresolveFailedMedia(): Promise<void> {
 
 /**
  * Pre-narrated-only refresh (docs/pre-narrated-sources-plan.md §5): the 6h
- * timer in server.ts calls this so APOD / LoC / DYK content rotates on the
+ * timer in server.ts calls this so APOD / DYK content rotates on the
  * PRD's cadence without re-running the full Wikipedia harvest. Dedupes
  * against the pool, trims to POOL_SIZE_MAX, and persists.
  */

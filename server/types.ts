@@ -33,7 +33,7 @@ export interface RiffleCardMetadata {
   // lets the dead-media re-resolution pass re-fetch from the originating
   // source instead of burning the YouTube/Smithsonian cascade.
   sourceOrigin?: 'pre_narrated';
-  sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+  sourceName?: 'apod' | 'dpla' | 'wiki-dyk';
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason, surfaced for the "why you're
   // seeing this" UI (item 1) and audit.

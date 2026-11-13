@@ -11,7 +11,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
     "hookSection": {
       "title": "Antikythera mechanism",
-      "rawText": "The Antikythera mechanism is an ancient Greek hand-powered orrery built in the 2nd century BC and discovered in 1901. It is the oldest known example of an analogue computer. It could be used to predict astronomical positions and eclipses decades in advance. It could also be used to track the four-year cycle of athletic games similar to an olympiad, the cycle of the ancient Olympic Games."
+      "rawText": "The Antikythera mechanism is an ancient Greek hand-powered orrery built in the 2nd century BC and discovered in 1901. It is the oldest known example of an analogue computer. It could be used to predict astronomical positions and eclipses decades in advance."
     },
     "metadata": {
       "curationType": "automatic",
@@ -120,7 +120,7 @@
     "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
-      "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine. She was the first to recognise the machine had applications beyond pure calculation. Lovelace is often considered the first computer programmer."
+      "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine."
     },
     "metadata": {
       "curationType": "automatic",
@@ -225,15 +225,15 @@
     "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "mediaType": "video",
-    "mediaTier": 2,
-    "mediaSource": "NASA Scientific Visualization Studio",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "hookSection": {
       "title": "Hypatia",
-      "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire. In Alexandria, Hypatia was a prominent thinker who taught subjects including philosophy and astronomy, and in her lifetime was renowned as a great teacher and a wise counselor. Not the only fourth century Alexandrian female mathematician, Hypatia was preceded by Pandrosion. However, Hypatia is the first female mathematician whose life is reasonably well recorded. She wrote a commentary on Diophantus's thirteen-volume Arithmetica, which may survive in part, having been interpolated into Diophantus's original text, and another commentary on Apollonius of Perga's treatise on conic sections, which has not survived. Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
+      "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire."
     },
     "metadata": {
       "curationType": "automatic",
@@ -305,7 +305,7 @@
         "mediaCaption": "Hypatia portrayed by Swedish painter Julius Kronberg (1889)"
       }
     ],
-    "leadAttribution": "NASA SVS, Public Domain",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -323,7 +323,7 @@
     "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
     "hookSection": {
       "title": "Ibn Battuta",
-      "rawText": "Ibn Battuta was a Maghrebi Muslim traveller, explorer, and scholar from Tangier, Morocco. Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula. Near the end of his life, Ibn Battuta dictated an account of his journeys, titled A Gift to Those Who Contemplate the Wonders of Cities and the Marvels of Travelling, commonly known as The Rihla."
+      "rawText": "Ibn Battuta was a Maghrebi Muslim traveller, explorer, and scholar from Tangier, Morocco. Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula."
     },
     "metadata": {
       "curationType": "automatic",
@@ -503,7 +503,7 @@
     "youtubeVideoId": "yBiGTg9S404",
     "hookSection": {
       "title": "Kola Superdeep Borehole",
-      "rawText": "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989. It is the result of a scientific drilling effort to penetrate as deeply as possible into the Earth's crust conducted by the Soviet Union in the Pechengsky District of the Kola Peninsula, near the Russian border with Norway."
+      "rawText": "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989."
     },
     "metadata": {
       "curationType": "automatic",
@@ -604,7 +604,7 @@
     "youtubeVideoId": "F7PX51IeMbU",
     "hookSection": {
       "title": "Tunguska event",
-      "rawText": "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire. The cataclysm occurred in a remote and sparsely populated region of the taiga, near the Podkamennaya Tunguska River after which it is named. The shock wave knocked several witnesses to the ground, killed at least three people as well as numerous animals, and shattered windows within a 200 km (120 mi) radius. The blast was recorded by various Russian and German seismological stations with a magnitude close to 5 on the Richter scale, while atmospheric waves generated by the shock wave were detected worldwide. From 30 June to 3 July, intense bright nights were observed across western Eurasia over an area of about 12,000,000 km2 (4,600,000 sq mi). Although the Siberian press and various correspondents reported the blast in the following days, it was not until 1921 that a first scientific expedition was organized under the direction of Leonid Kulik, who discovered the site of the epicenter only in 1927."
+      "rawText": "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire."
     },
     "metadata": {
       "curationType": "automatic",
@@ -694,7 +694,7 @@
     "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
-      "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438). Stylistic analysis has indicated the manuscript may have been composed in Italy during the Italian Renaissance. The origins, authorship, and purpose of the manuscript are still debated, but currently scholars lack the translation and context needed to either properly entertain or eliminate any of the possibilities. Hypotheses range from a script for a natural language or constructed language, an unreadable code, cipher, or other form of cryptography, or perhaps a hoax, reference work, glossolalia, or work of fiction."
+      "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438)."
     },
     "metadata": {
       "curationType": "automatic",
@@ -798,7 +798,7 @@
     "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
-      "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard. His reign is a common delineation in the decline and fall of the Roman Empire."
+      "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1031,7 +1031,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "American Academy of Anti-Aging Medicine: Human growth hormone controversy",
-      "rawText": "The American Academy of Anti-Aging Medicine (A4M) is a United States 501(c)(3) nonprofit organization, that promotes the field of anti-aging medicine, and the organization trains and certifies physicians in this specialty. As of 2011, approximately 26,000 practitioners had been given A4M certificates."
+      "rawText": "The American Academy of Anti-Aging Medicine (A4M) is a United States 501(c)(3) nonprofit organization, that promotes the field of anti-aging medicine, and the organization trains and certifies physicians in this specialty."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1139,7 +1139,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Aquatic ape hypothesis",
-      "rawText": "The aquatic ape hypothesis (AAH), also referred to as aquatic ape theory (AAT) or the waterside hypothesis of human evolution, postulates that the ancestors of modern humans took a divergent evolutionary pathway from the other great apes by becoming adapted to a more aquatic habitat. While the hypothesis has some popularity with the lay public, it is generally ignored or classified as pseudoscience by anthropologists."
+      "rawText": "The aquatic ape hypothesis (AAH), also referred to as aquatic ape theory (AAT) or the waterside hypothesis of human evolution."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1288,7 +1288,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Aromatherapy",
-      "rawText": "Aromatherapy is a practice based on the use of aromatic materials, including essential oils and other aroma compounds, with claims for improving psychological well-being. It is used as a complementary therapy or as a form of alternative medicine, and typically is used via inhalation and not by ingestion."
+      "rawText": "Aromatherapy is a practice based on the use of aromatic materials, including essential oils and other aroma compounds, with claims for improving psychological well-being."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1514,7 +1514,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Ashen light",
-      "rawText": "Ashen light is a subtle glow that has been claimed to be seen on the night side of the planet Venus. The phenomenon has not been scientifically confirmed, and theories as to the observed phenomenon's cause are numerous, such as emission of light by Venus, or optical phenomena within the observing telescope itself."
+      "rawText": "Ashen light is a subtle glow that has been claimed to be seen on the night side of the planet Venus."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1632,7 +1632,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Ball lightning",
-      "rawText": "Ball lightning is a rare and unexplained phenomenon described as luminescent spherical objects that vary from pea-sized to several meters (yards) in diameter. Though usually associated with thunderstorms, the observed phenomenon is reported to last considerably longer than the split-second flash of a lightning bolt and is distinct from St."
+      "rawText": "Ball lightning is a rare and unexplained phenomenon described as luminescent spherical objects that vary from pea-sized to several meters (yards) in diameter."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1778,7 +1778,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Baltic Sea anomaly",
-      "rawText": "The Baltic Sea anomaly is a feature visible on an indistinct sonar image taken by Peter Lindberg, Dennis Åsberg and their Swedish OceanX diving team while treasure hunting on the floor of the northern Baltic Sea at the center of the Gulf of Bothnia in June 2011. The team suggested their sonar image showed an object with unusual features of seemingly non-natural origin, prompting speculation published in tabloid newspapers that the object was a sunken UFO."
+      "rawText": "The Baltic Sea anomaly is a feature visible on an indistinct sonar image taken by Peter Lindberg."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1881,7 +1881,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Beeston bananas",
-      "rawText": "The Beeston bananas are a plate of peeled bananas that appeared on a street corner in Beeston, Nottinghamshire every month for over a year, as of January 2025. Until March 2025, the plate appeared at the junction of Abbey Road and Wensor Avenue, opposite a church."
+      "rawText": "The Beeston bananas are a plate of peeled bananas that appeared on a street corner in Beeston, Nottinghamshire every month for over a year, as of January 2025."
     },
     "metadata": {
       "curationType": "automatic",
@@ -1991,7 +1991,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Bell_Island_-_2nd_position_-_Winners_of_Wiki_Loves_Earth_2018.webm/960px--Bell_Island_-_2nd_position_-_Winners_of_Wiki_Loves_Earth_2018.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Bell Island (Newfoundland and Labrador)",
-      "rawText": "Bell Island is an island that is part of Newfoundland and Labrador, Canada's easternmost province. With an area of 34 square kilometres (13 sq mi), it is by far the largest island in Conception Bay, a large bay in the southeast of the island of Newfoundland."
+      "rawText": "Bell Island is an island that is part of Newfoundland and Labrador, Canada's easternmost province."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2096,7 +2096,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Birthday effect",
-      "rawText": "The birthday effect is a statistical phenomenon where an individual's likelihood of death appears to increase on or close to their birthday. The birthday effect has been seen in studies of general populations in England and Wales, Switzerland, Ukraine, and the United States, as well as in smaller populations such as Major League Baseball players."
+      "rawText": "The birthday effect is a statistical phenomenon where an individual's likelihood of death appears to increase on or close to their birthday."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2212,7 +2212,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Altamaha-ha",
-      "rawText": "In Georgia folklore, the Altamaha-ha is a legendary creature, alleged to inhabit the myriad small streams and abandoned rice fields near the mouth of the Altamaha River in southeastern Georgia. Sightings are particularly reported around Darien and elsewhere in McIntosh County."
+      "rawText": "In Georgia folklore, the Altamaha-ha is a legendary creature, alleged to inhabit the myriad small streams and abandoned rice fields near the mouth of the Altamaha River in southeastern Georgia."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2297,7 +2297,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Alyoshenka: Discovery",
-      "rawText": "Alyoshenka or the Kyshtym Dwarf is an infant whose unusual mummified remains were discovered in the village of Kaolinovy, near Kyshtym, Chelyabinsk Oblast, Russia in mid-1996. The remains were medically examined and identified by investigators as representing the body of a prematurely born female baby with various congenital anomalies, although some medical examiners disputed this initial determination."
+      "rawText": "Alyoshenka or the Kyshtym Dwarf is an infant whose unusual mummified remains were discovered in the village of Kaolinovy, near Kyshtym, Chelyabinsk Oblast, Russia in mid-1996."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2400,7 +2400,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Bigfoot: Hoaxes",
-      "rawText": "Bigfoot, or Sasquatch, is a large, hairy, mythical humanoid creature said to inhabit forests in North America, particularly in the Pacific Northwest. Bigfoot is featured in both American and Canadian folklore, and since the mid-20th century has become a cultural icon, permeating popular culture and becoming the subject of its own distinct subculture."
+      "rawText": "Bigfoot, or Sasquatch, is a large, hairy, mythical humanoid creature said to inhabit forests in North America, particularly in the Pacific Northwest."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2469,7 +2469,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Black-eyed children",
-      "rawText": "Black-eyed children are legendary paranormal creatures originating in modern American folklore, which superficially resemble human children or teenagers between the ages of 6 to 16 with pale skin and pitch-black eyes. They are reportedly seen begging or hitchhiking, or are encountered on doorsteps of residential homes."
+      "rawText": "Black-eyed children are legendary paranormal creatures originating in modern American folklore, which superficially resemble human children or teenagers between the ages of 6 to 16 with pale skin and pitch-black eyes."
     },
     "metadata": {
       "curationType": "automatic",
@@ -2914,7 +2914,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Kitty Kallen",
-      "rawText": "Katie \"Kitty\" Kallen was an American singer whose career spanned from the 1930s to the 1960s, including the Swing era of the Big Band years, the post-World War II pop scene, and the early years of rock 'n roll. Kallen performed with popular big band leaders of the 1940s, including Jimmy Dorsey and Harry James, before establishing a solo career."
+      "rawText": "Katie \"Kitty\" Kallen was an American singer whose career spanned from the 1930s to the 1960s, including the Swing era of the Big Band years, the post-World War II pop scene, and the early years of rock 'n roll."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3085,7 +3085,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Alexander of Abonoteichus",
-      "rawText": "Alexander of Abonoteichus, also called Alexander the Paphlagonian, was a Greek mystic and oracle, and the founder of the Glycon cult that briefly achieved wide popularity in the Roman world. The contemporary writer Lucian reports that he was an utter fraud – the god Glycon was supposedly made up of a live snake with an artificial head."
+      "rawText": "Alexander of Abonoteichus, also called Alexander the Paphlagonian, was a Greek mystic and oracle, and the founder of the Glycon cult that briefly achieved wide popularity in the Roman world."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3421,7 +3421,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/President_Trump_Makes_Remarks_at_the_Hermitage.webm/960px--President_Trump_Makes_Remarks_at_the_Hermitage.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Hermitage (religious retreat)",
-      "rawText": "A hermitage is a place where a hermit lives in seclusion from the world, or a building or settlement where a person or a group of people live religiously, in seclusion. Particularly, as a name or part of the name of properties its meaning is often imprecise, harking to a distant period of local history, components of the building material, or recalling any former sanctuary or holy place."
+      "rawText": "A hermitage is a place where a hermit lives in seclusion from the world, or a building or settlement where a person or a group of people live religiously, in seclusion."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3572,7 +3572,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Garden hermit",
-      "rawText": "Garden hermits or ornamental hermits were people encouraged to live alone in purpose-built hermitages, follies, grottoes, or rockeries on the estates of wealthy landowners, primarily during the 18th century. Such hermits would be encouraged to remain permanently on site, where they could be fed, cared for, and consulted for advice, or viewed for entertainment."
+      "rawText": "Garden hermits or ornamental hermits were people encouraged to live alone in purpose-built hermitages, follies, grottoes, or rockeries on the estates of wealthy landowners, primarily during the 18th century."
     },
     "metadata": {
       "curationType": "automatic",
@@ -3700,7 +3700,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Al-Ma'arri",
-      "rawText": "Abu al-Ala al-Ma'arri, also known by his Latin name Abulola Moarrensis, was an Arab philosopher, poet, and writer from Ma'arrat al-Nu'man, Emirate of Aleppo. Al-Ma'arri's religious beliefs and philosophical worldview have been the subject of extensive historical and modern academic debate."
+      "rawText": "Abu al-Ala al-Ma'arri, also known by his Latin name Abulola Moarrensis, was an Arab philosopher, poet, and writer from Ma'arrat al-Nu'man, Emirate of Aleppo."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4259,7 +4259,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Benben",
-      "rawText": "In the creation myth of the Heliopolitan form of ancient Egyptian religion, Benben was the mound that arose from the primordial waters (Nu), and upon which the creator deity Atum settled. The Benben stone is associated with the top stone of a pyramid, which is called a pyramid's pyramidion."
+      "rawText": "In the creation myth of the Heliopolitan form of ancient Egyptian religion, Benben was the mound that arose from the primordial waters (Nu), and upon which the creator deity Atum settled."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4472,7 +4472,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Torokul_Dzhanuzakov_and_Turar_Ryskulov_at_the_Congress_of_the_Peoples_of_the_East_%28Turkestan_ASSR_delegation%29.webm/500px--Torokul_Dzhanuzakov_and_Turar_Ryskulov_at_the_Congress_of_the_Peoples_of_the_East_%28Turkestan_ASSR_delegation%29.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Book of Life and Death: Historical origins",
-      "rawText": "The Book of Life and Death, or Registry of Life and Death is a mythical registry in Chinese mythology and folk religion that records the lifespans, birth times, and exact times of death for all living beings across the Three Realms. According to legend, it is kept in the Underworld (Diyu) and serves as the absolute authority dictating the cycle of life and death."
+      "rawText": "The Book of Life and Death, or Registry of Life and Death is a mythical registry in Chinese mythology and folk religion that records the lifespans, birth times, and exact times of death for all living beings across the Three Realms."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4540,7 +4540,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Charter Stones",
-      "rawText": "Charter Stones are large stone monuments that date back to ancient times when such stones were granted to individuals or communities in lieu of written charters to signify the granting of land by the crown, feudal overlords or other individuals. They were used to record ownership of land before written documents came into general use."
+      "rawText": "Charter Stones are large stone monuments that date back to ancient times when such stones were granted to individuals or communities in lieu of written charters to signify the granting of land by the crown, feudal overlords or other individuals."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4654,7 +4654,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm/960px--Acupuntura_Urbana-_Os_Cavaletes_de_Lina_Bo_Bardi_do_MASP_-_Teatro_Oficina.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Urban legend: Relation to mythology",
-      "rawText": "An urban legend is a form of folklore consisting of unusual, humorous, or frightening stories that circulate as true accounts but are typically unverified or apocryphal. These narratives are often shared through word of mouth, social media, or news-like sources and typically involve shocking, mysterious, or cautionary themes."
+      "rawText": "An urban legend is a form of folklore consisting of unusual, humorous, or frightening stories that circulate as true accounts but are typically unverified or apocryphal."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4776,7 +4776,7 @@
     "videoThumbnailUrl": "https://i.ytimg.com/vi/X5DOeWlf3Hc/hqdefault.jpg",
     "hookSection": {
       "title": "2012 phenomenon",
-      "rawText": "The 2012 phenomenon was a range of eschatological beliefs that cataclysmic or transformative events would occur on or around 21 December 2012. This date was regarded as the end-date of a 5,126-year-long cycle in the Mesoamerican Long Count calendar, and festivities took place on 21 December 2012 to commemorate the event in the countries that were part of the Maya civilization, with main events at Chichén Itzá in Mexico and Tikal in Guatemala."
+      "rawText": "The 2012 phenomenon was a range of eschatological beliefs that cataclysmic or transformative events would occur on or around 21 December 2012."
     },
     "metadata": {
       "curationType": "automatic",
@@ -4931,7 +4931,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/03/MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm/500px--MARS_RED_SKY_-_Friendly_Fire_%28Demons_Unleashed%21%29_-_Official_2016_music_video.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "2016 clown sightings",
-      "rawText": "In 2016, there were reports of people disguised as evil clowns in incongruous settings, such as near forests, schools and neighborhoods. The incidents were reported in the United States, Canada, Australia, Ireland, New Zealand, the United Kingdom and subsequently in other countries and territories, starting in Green Bay, Wisconsin, on August 1, 2016, and continuing in other countries for the rest of August 2016."
+      "rawText": "In 2016, there were reports of people disguised as evil clowns in incongruous settings, such as near forests, schools and neighborhoods."
     },
     "metadata": {
       "curationType": "automatic",
@@ -5046,7 +5046,7 @@
     "youtubeVideoId": "66uje4BOvt4",
     "hookSection": {
       "title": "The Adventure of the German Student",
-      "rawText": "\"The Adventure of the German Student\" is a short story by Washington Irving, which was published in 1824 in his collection of essays Tales of a Traveller. The story was inspired by a French tale of unknown origin, and several variations of the story have since appeared in print."
+      "rawText": "\"The Adventure of the German Student\" is a short story by Washington Irving, which was published in 1824 in his collection of essays Tales of a Traveller."
     },
     "metadata": {
       "curationType": "automatic",
@@ -5116,7 +5116,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "Carl Meredith Allen",
-      "rawText": "Carl Meredith Allen was an American merchant mariner who claimed that during World War II he witnessed the \"Philadelphia Experiment,\" a supposed paranormal event where the United States Navy made a ship invisible and accidentally teleported it through space. The story is widely considered to be a hoax perpetrated by Allen, something he confessed to several times over the years, then recanted, then confessed to again."
+      "rawText": "Carl Meredith Allen was an American merchant mariner who claimed that during World War II he witnessed the \"Philadelphia Experiment,\" a supposed paranormal event where the United States Navy made a ship invisible and accidentally teleported it through space."
     },
     "metadata": {
       "curationType": "automatic",
@@ -5221,7 +5221,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Macrochelys_temminckii_baiting.webm/960px--Macrochelys_temminckii_baiting.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Alligator bait",
-      "rawText": "Depicting African-American children or infants as alligator bait was a common trope in American popular culture in the 19th and 20th centuries. Images of African-American children or infants being hunted by or used to lure alligators (\"gators\") was widespread in North American white popular culture during the 19th and 20th centuries."
+      "rawText": "Depicting African-American children or infants as alligator bait was a common trope in American popular culture in the 19th and 20th centuries."
     },
     "metadata": {
       "curationType": "automatic",
@@ -5625,7 +5625,7 @@
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm/960px--Trump_and_Kim_Impersonators_Meet_Again_Before_Summit.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
     "hookSection": {
       "title": "Impersonator",
-      "rawText": "An impersonator is someone who imitates or copies the behavior or actions of another. There are many reasons for impersonating someone:Living history: After close study of some historical figure, a performer may dress and speak \"as\" that person for an audience."
+      "rawText": "An impersonator is someone who imitates or copies the behavior or actions of another."
     },
     "metadata": {
       "curationType": "automatic",
@@ -5764,7 +5764,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Frank Abagnale: Cultural legacy",
-      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses. He later became famous for claiming that, while still a teenager, he impersonated a Pan American World Airways pilot, physician, lawyer, and university professor while traveling internationally and passing millions of dollars in fraudulent checks."
+      "rawText": "Frank William Abagnale Jr. is an American-French con man, convicted felon, author, and security consultant whose documented crimes consist primarily of cheque fraud and petty theft targeting individuals and small businesses."
     },
     "metadata": {
       "curationType": "automatic",
@@ -5864,411 +5864,6 @@
     "addedAt": "2026-11-09T17:28:57.666Z",
     "harvestedAt": "2026-11-09T17:28:57.667Z",
     "declaredCardCount": 11
-  },
-  {
-    "id": "loc-4a098aa1f2",
-    "title": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3824p.ct000294/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-1.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division",
-      "rawText": "1752. Pre-Revolutionary view of the Statehouse in Philadelphia, which became Independence Hall. Engraved map. Geography & Map Division. Map of Philadelphia surrounded by roads, rivers, and individual houses labeled with their owner's last names. There is a scale showing distance in feet, furlongs, and miles and a reference table showing distances from the Philadelphia Statehouse. The top of the page depicts an illustration of the front of the statehouse with two text blocks describing the building and other public buildings."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1752."
-    ],
-    "estimatedReadSeconds": 25,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.790Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-8aae556919",
-    "title": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3850.ct002167r/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-2.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division",
-      "rawText": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division. Map of Washington, D.C., showing the layout of streets, buildings, and the Potomac River. The map is oriented with north to the right. The map includes a scale in feet and a reference table showing distances from the Capitol. The top of the page depicts an illustration of the Capitol building with two text blocks describing the building and other public buildings."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-8aae556919_fact_2",
-        "title": "1791. Known as “The L’Enfant Plan,” this map serves as the blueprint for where the United States government would be permanently situated. Manuscript map. Geography & Map Division — Insight 2",
-        "text": "The map is oriented with north to the right.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "1791.",
-      "The map is oriented with north to the right."
-    ],
-    "estimatedReadSeconds": 25,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.790Z",
-    "declaredCardCount": 3
-  },
-  {
-    "id": "loc-7fff97d7a2",
-    "title": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3700.np000151/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-3.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division",
-      "rawText": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division. Map of the eastern half of North America extending from the Rocky Mountains to the East Coast. Mexico is visible in the bottom left corner. There is a profile illustration of an eagle with its wings up drawn over the map using the East Coast outline as the eagle's head, breast, and abdomen. The eagle's feet are positioned over Florida, and its head extends up to Maine. There are individual and detailed feathers along with a red eye, a black beak, and black feet."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-7fff97d7a2_fact_2",
-        "title": "1833. Eagle map of the United States created for “Rudiments of National Knowledge.” Engraved map. Geography & Map Division — Insight 2",
-        "text": "Mexico is visible in the bottom left corner.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "1833.",
-      "Mexico is visible in the bottom left corner."
-    ],
-    "estimatedReadSeconds": 28,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.791Z",
-    "declaredCardCount": 3
-  },
-  {
-    "id": "loc-a193b2dd46",
-    "title": "1870. Boston on Independence morning. Panoramic map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3764b.pm002730/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-4.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1870. Boston on Independence morning. Panoramic map. Geography & Map Division",
-      "rawText": "1870. Boston on Independence morning. Panoramic map. Geography & Map Division. Black-and-white map of the city and the harbors that surround it showing a bird's-eye view of the city in the forefront along with a harbor. Past the city is open water and small islands with buildings on them. There are no labels, but individual structures, including bridges, train tracks, ships in the water, and factory buildings emitting smoke, are very detailed."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1870."
-    ],
-    "estimatedReadSeconds": 20,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.791Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-6d1c693e06",
-    "title": "1775. Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels. Published in London in 1776. Engraved map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3764b.ar093200/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-5.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1775. Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels. Published in London in 1776. Engraved map. Geography & Map Division",
-      "rawText": "1775. Boston during the Revolutionary War showing the location of His Majesty’s army and the rebels. Published in London in 1776. Engraved map. Geography & Map Division. Map using green, black, and red to differentiate water, land, and buildings. Places, houses, bunkers, bodies of water, and roads are drawn and named. There is a scale showing distance in yards and half miles and a reference key for specific locations."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1775."
-    ],
-    "estimatedReadSeconds": 18,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.791Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-838802cc72",
-    "title": "1775. Boston with the entrenchments of His Majesty’s forces during the Revolutionary War. Published in London in 1777. Engraved map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3764b.ar093400/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-6.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1775. Boston with the entrenchments of His Majesty’s forces during the Revolutionary War. Published in London in 1777. Engraved map. Geography & Map Division",
-      "rawText": "1775. Boston with the entrenchments of His Majesty’s forces during the Revolutionary War. Published in London in 1777. Engraved map. Geography & Map Division. Map depicting Boston as an island with notes about the surrounding areas being dry at low tide. There are labels on roads, features, and places, and rectangles with red and black ink placed around the city. There is a scale showing distance in yards and half miles and a reference key for specific figures and places."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1775."
-    ],
-    "estimatedReadSeconds": 20,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.792Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-ac6a296507",
-    "title": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3764b.ct000070/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-7.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division",
-      "rawText": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division. Map of the city and its surrounding harbor, islands, and land that uses green to represent where the water begins, black for the outlining and labeling, and red to represent buildings. There are numbers ranging from one to eleven in the water. There is a scale showing distances in miles."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-ac6a296507_fact_3",
-        "title": "1775. Boston environs and Boston Harbor map showing rebel troop movements during the Revolutionary War. Geography & Map Division — Insight 3",
-        "text": "There is a scale showing distances in miles.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "1775.",
-      "There is a scale showing distances in miles."
-    ],
-    "estimatedReadSeconds": 20,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.792Z",
-    "declaredCardCount": 3
-  },
-  {
-    "id": "loc-6df49a462a",
-    "title": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3764b.ar093100/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-8.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division",
-      "rawText": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division. Map of Boston, its harbor, and surrounding land and islands. There are some labels, but the map is unfinished."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-6df49a462a_fact_2",
-        "title": "1776. Rough draft of Boston and Boston Harbor. Manuscript map. Geography & Map Division — Insight 2",
-        "text": "There are some labels, but the map is unfinished.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "1776.",
-      "There are some labels, but the map is unfinished."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.792Z",
-    "declaredCardCount": 3
-  },
-  {
-    "id": "loc-f7e8fd9090",
-    "title": "1777-1778. Defenses in Philadelphia during the Revolutionary War. Depicting the siege of Mud Island on the River Delaware. Manuscript map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar132400/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-9.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1777-1778. Defenses in Philadelphia during the Revolutionary War. Depicting the siege of Mud Island on the River Delaware. Manuscript map. Geography & Map Division",
-      "rawText": "1777-1778. Defenses in Philadelphia during the Revolutionary War. Depicting the siege of Mud Island on the River Delaware. Manuscript map. Geography & Map Division. Map using blue to represent water and red to represent buildings depicting the city, the Delaware River to the right, New Jersey to the right of the river, and an island with a military fort in the river."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1777-1778."
-    ],
-    "estimatedReadSeconds": 16,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.792Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-5a87ac9f82",
-    "title": "1777. Philadelphia on the border of the Delaware River during the Revolution. Manuscript map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar131600/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-10.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1777. Philadelphia on the border of the Delaware River during the Revolution. Manuscript map. Geography & Map Division",
-      "rawText": "1777. Philadelphia on the border of the Delaware River during the Revolution. Manuscript map. Geography & Map Division. Map of the city neatly planned into a grid system with labeled roads and places, and the Delaware River at the bottom. There is a reference key showing the names of streets that were labeled a through z and one through seventeen."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1777."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.792Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-5a74fe9a30",
-    "title": "1777. Philadelphia showing the names of land owners and the boundaries of their properties. Engraved map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar132000/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-11.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1777. Philadelphia showing the names of land owners and the boundaries of their properties. Engraved map. Geography & Map Division",
-      "rawText": "1777. Philadelphia showing the names of land owners and the boundaries of their properties. Engraved map. Geography & Map Division. Map of the city, the land to the left of it, the Delaware River to the right, and the bordering corner of New Jersey. The rivers are blue and the city buildings are red. The map depicts rural houses labeled with their owner's last names, labeled rivers, a scale showing distances in miles, and a reference table showing distances from the courthouse. There is an illustration of the frontside of the Statehouse at the bottom."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1777."
-    ],
-    "estimatedReadSeconds": 26,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.793Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-6f9c0f5f3e",
-    "title": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3824c.ar302800/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-12.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division",
-      "rawText": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division. Map depicting vegetation and roads or rivers. There are some dotted lines and various curved shapes, as well as shading throughout the map. The map is concentrated on the right side of the page, so the left half has almost no illustrations. There are no labels and the scale has no measurements."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-6f9c0f5f3e_fact_1",
-        "title": "1777. Battle of Brandywine, Pennsylvania, during the Revolutionary War. Unfinished watercolor sketch map. Geography & Map Division — Insight 1",
-        "text": "Map depicting vegetation and roads or rivers.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "1777.",
-      "Map depicting vegetation and roads or rivers."
-    ],
-    "estimatedReadSeconds": 18,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-10T19:33:36.793Z",
-    "declaredCardCount": 3
   },
   {
     "id": "wiki-dyk-97a9c7ce8beb",
@@ -7313,7 +6908,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "NGC 4449: Small Galaxy, Big Impact",
-      "rawText": "Don’t judge a galaxy by its size. Our home galaxy, the Milky Way, is about 100,000 light years across. This huge expanse of space contains hundreds of billions of stars! The smallest galaxies, called dwarf galaxies, are about 1/10th the size of the Milky Way and only contain a few billion stars. They are also the most common type of galaxy in the whole universe. Today’s image shows one such dwarf galaxy, NGC 4449, captured by the Hubble Space Telescope. NGC 4449 and similar dwarf galaxies are missing more oxygen than models predict. This suggests their stellar winds and supernovae are surprisingly effective at blowing away oxygen and other heavy elements. Turns out these tiny galaxies may play a big role in spreading heavy elements — the building blocks of stars, planets, and life — throughout the universe! Tomorrow's picture: a date in Poland"
+      "rawText": "Don’t judge a galaxy by its size. Our home galaxy, the Milky Way, is about 100,000 light years across. This huge expanse of space contains hundreds of billions of stars!"
     },
     "metadata": {
       "curationType": "automatic",
@@ -7343,7 +6938,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "Saturn Behind the Moon",
-      "rawText": "Sometimes Saturn disappears. It doesn't really go away, of course -- it just disappears from our view when Earth's Moon moves in front. Such a Saturn ian eclipse, more formally called an occultation, was visible in early 2025 along a small swath of Earth -- from Greenland through central Europe and into northern Africa. The featured image is a digital fusion of three images, the first of just Saturn before it disappeared, and then two more of the Moon with different exposure lengths. The images were taken from Sardinia, Italy, after sunset. The bright dot near Saturn is not a moon of Saturn, but rather the star 85 Aquarii, which is further behind Saturn than Saturn is behind the Moon. The next time the Moon moves in front of Saturn, as visible from some place on Earth, will be in 2031. Tomorrow's picture: small but mighty"
+      "rawText": "Sometimes Saturn disappears. It doesn't really go away, of course -- it just disappears from our view when Earth's Moon moves in front."
     },
     "metadata": {
       "curationType": "automatic",
@@ -7382,7 +6977,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "NGC 4449: Close up of a Small Galaxy",
-      "rawText": "Grand spiral galaxies often seem to get all the glory. Their young, blue star clusters and pink star forming regions along sweeping spiral arms are guaranteed to attract attention. But small irregular galaxies form stars too, like NGC 4449, about 12 million light-years distant. Less than 20,000 light-years across, the small island universe is similar in size, and often compared to our Milky Way's satellite galaxy, the Large Magellanic Cloud (LMC). This remarkable Hubble Space Telescope close-up of the well-studied galaxy was reprocessed to highlight the telltale reddish glow of hydrogen gas. The glow traces NGC 4449's widespread star forming regions, some even larger than those in the LMC, with enormous interstellar arcs and bubbles blown by short-lived, massive stars. NGC 4449 is a member of a group of galaxies found in the constellation Canes Venatici. It also holds the distinction of being the first dwarf galaxy with an identified tidal star stream."
+      "rawText": "Grand spiral galaxies often seem to get all the glory. Their young, blue star clusters and pink star forming regions along sweeping spiral arms are guaranteed to attract attention."
     },
     "metadata": {
       "curationType": "automatic",
@@ -7412,7 +7007,7 @@
     "mediaSource": "DPLA",
     "hookSection": {
       "title": "Moon Moon",
-      "rawText": "Moon Moon. Framed water color by Dorthea Morgan. Abstract water colors of greens, blues and purples with caligraphy. Phrases in various colors all relate to the moon. For example the one at the top is \"Turning from watching the moon, my comfortable old shadow led me home.\" and the one on the bottom is \"You are the white line of road in the moonlight, drawing me into the trees. White matting. Names: Morgan, Dorthea; Morgan, Dorthea Ammann Pares"
+      "rawText": "Moon Moon. Framed water color by Dorthea Morgan. Abstract water colors of greens, blues and purples with caligraphy. Phrases in various colors all relate to the moon."
     },
     "metadata": {
       "curationType": "automatic",
@@ -7471,7 +7066,7 @@
     "mediaSource": "Wikimedia Commons Archive",
     "hookSection": {
       "title": "21 grams experiment",
-      "rawText": "The 21 grams experiment refers to a study published in 1907 by Duncan MacDougall, a physician from Haverhill, Massachusetts. MacDougall hypothesized that souls have physical weight, and attempted to measure the mass lost by a human when the soul departed the body."
+      "rawText": "The 21 grams experiment refers to a study published in 1907 by Duncan MacDougall, a physician from Haverhill, Massachusetts."
     },
     "metadata": {
       "curationType": "automatic",
@@ -7693,7 +7288,7 @@
     "mediaSource": "Wikipedia",
     "hookSection": {
       "title": "Lists of unusual deaths",
-      "rawText": "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple sources.List of unusual animal deaths List of unusual deaths in antiquity List of unusual deaths in the Middle Ages List of unusual deaths in the Renaissance List of unusual deaths in the early modern period List of unusual deaths in the 19th century List of unusual deaths in the 20th century List of unusual deaths in the 21st century"
+      "rawText": "These lists of unusual deaths consist of unique or extremely rare circumstances of death recorded throughout history and noted as being unusual by multiple sources.List of unusual animal deaths List of unusual deaths in antiquity List of unusual deaths in the."
     },
     "metadata": {
       "curationType": "automatic",
@@ -7711,403 +7306,6 @@
     "citationsCount": 54,
     "globalDailyReaders": 31823,
     "addedAt": "2026-11-11T13:48:53.214Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-2cb61dc6d6",
-    "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3824p.ar132600/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-13.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division",
-      "rawText": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division. Map of the city in red and its surrounding land with two blue rivers running on either side. The border of New Jersey is visible on the right side across from the Delaware River. There are labels on streets in the city, rural houses, bodies of water, and parcels of land. Above the city, there are red and white rectangles and a line with structures."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-2cb61dc6d6_fact_1",
-        "title": "1778. Line of defense and troops between the Schuylkill and Delaware Rivers north of the city, and other fortifications. Also shows names of suburban land owners. Manuscript map. Geography & Map Division — Insight 1",
-        "text": "Also shows names of suburban land owners.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "1778.",
-      "The border of New Jersey is visible on the right side across from the Delaware River.",
-      "Above the city, there are red and white rectangles and a line with structures."
-    ],
-    "estimatedReadSeconds": 26,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-11T20:19:20.243Z",
-    "declaredCardCount": 3
-  },
-  {
-    "id": "loc-edc2172b62",
-    "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3881s.ar300600/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-14.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division",
-      "rawText": "1781. Military actions resulting in the American victory at Yorktown, Virginia. Drawn by the aide-de-camp to the Marquis de Lafayette. Manuscript map. Geography & Map Division. Map of Virginia divided into 15 panels depicting colorful lines with arrows intersecting throughout the map. There is a scale showing distance in increments of one, five, ten and fifteen miles."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1781.",
-      "Drawn by the aide-de-camp to the Marquis de Lafayette.",
-      "There is a scale showing distance in increments of one, five, ten and fifteen miles."
-    ],
-    "estimatedReadSeconds": 16,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-11T20:19:20.243Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-70df555295",
-    "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3850.ct004191/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-15.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division",
-      "rawText": "1794. Washington, D.C., in its infancy. Among the earliest printed maps of the United States capital city. Geography & Map Division. Map depicting the city plan of Washington, including the capitol building and the president's house. The Potomac River is seen at the bottom of the city, but the page is blank surrounding the river and city."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1794.",
-      "Among the earliest printed maps of the United States capital city.",
-      "The Potomac River is seen at the bottom of the city, but the page is blank surrounding the river and city."
-    ],
-    "estimatedReadSeconds": 16,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-11T20:19:20.244Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-483a025a7d",
-    "title": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division",
-    "sourceUrl": "https://www.loc.gov/resource/g3852l.la002234/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/american-revolution/revolution-founding-16.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division",
-      "rawText": "1800. The \"x\" on a pre-1790 map captures the boundaries and owners of land that would become the Library of Congress in 1800. Geography & Map Division. Map sketched with pencil of labeled land boundaries and a note indicating where the Library of Congress would be."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "HISTORICAL_MYSTERY",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "1800.",
-      "Map sketched with pencil of labeled land boundaries and a note indicating where the Library of Congress would be."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "HISTORICAL MYSTERY",
-    "addedAt": "2026-11-11T20:19:20.244Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-7942d02593",
-    "title": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division",
-    "sourceUrl": "https://www.loc.gov/resource/gtfy.01168/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-1.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division",
-      "rawText": "Bird watcher, Central Park. Photo by Bernard Gotfryd, 1970-1980. Prints & Photographs Division. Color photo of an older woman wearing a yellow cap holding binoculars up to her eyes and standing in a woody area with skyscrapers visible in the background."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "Bird watcher, Central Park.",
-      "Color photo of an older woman wearing a yellow cap holding binoculars up to her eyes and standing in a woody area with skyscrapers visible in the background."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.304Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-e0ff86613c",
-    "title": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division",
-    "sourceUrl": "https://www.loc.gov/resource/cph.3a49143/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-2.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division",
-      "rawText": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division. Two-pages with black-and-white artwork; the left page depicts a butterfly and underneath says \"The humming-bird so gay and bright, in flowers only takes delight\". The right page depicts a bird and underneath says \"When we hear the cuckow sing, he tells the near approach of spring.\""
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [
-      {
-        "id": "loc-e0ff86613c_fact_1",
-        "title": "The Humming-Bird...; the Cuckow. In: Cock Robin's Death and Funeral, 1780. Rare Book Division — Insight 1",
-        "text": "In: Cock Robin's Death and Funeral, 1780.",
-        "focusTag": "PRIMARY RECORD",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "The Humming-Bird...; the Cuckow.",
-      "In: Cock Robin's Death and Funeral, 1780.",
-      "The right page depicts a bird and underneath says \"When we hear the cuckow sing, he tells the near approach of spring.\""
-    ],
-    "estimatedReadSeconds": 18,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.304Z",
-    "declaredCardCount": 3
-  },
-  {
-    "id": "loc-e063cfe76a",
-    "title": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
-    "sourceUrl": "https://www.loc.gov/resource/cph.3b52232/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-3.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
-      "rawText": "Summer red bird. Tanager. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division. Color artwork depicting three, small birds on a branch with leaves and berries. One is red, one is yellow and brown, and one is red and black."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "Summer red bird.",
-      "Color artwork depicting three, small birds on a branch with leaves and berries.",
-      "One is red, one is yellow and brown, and one is red and black."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.305Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-71fbe210a4",
-    "title": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division",
-    "sourceUrl": "https://www.loc.gov/resource/jpd.02954/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-4.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division",
-      "rawText": "Minowa kanasugi mikawashima. (Red-crowned crane) Color woodcut, 1857. Prints & Photographs Division. Color artwork depicting two tall, white birds with red heads and black throats in a marshy area. One is standing in the water, and one is flying above."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "Minowa kanasugi mikawashima.",
-      "Color artwork depicting two tall, white birds with red heads and black throats in a marshy area.",
-      "One is standing in the water, and one is flying above."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.305Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-df5343262b",
-    "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division",
-    "sourceUrl": "https://www.loc.gov/resource/ds.10210/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-5.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division",
-      "rawText": "Big Bird of Sesame Street at the Library of Congress Bicentennial. Photo, 2000. Prints & Photographs Division. Color photo of a tall, yellow- feathered, bird-like figure with a colorful tie standing in front of a large birthday cake that says, \"Happy Birthday Library of Congress 1800-2000\". Children and adults are standing around Big Bird. People in the foreground are pointing cameras at the group."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "Big Bird of Sesame Street at the Library of Congress Bicentennial.",
-      "Color photo of a tall, yellow- feathered, bird-like figure with a colorful tie standing in front of a large birthday cake that says, \"Happy Birthday Library of Congress 1800-2000\".",
-      "People in the foreground are pointing cameras at the group."
-    ],
-    "estimatedReadSeconds": 18,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.305Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-e0b5919c15",
-    "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division",
-    "sourceUrl": "https://www.loc.gov/resource/cph.3g05259/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-6.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division",
-      "rawText": "The habeas corpus, or The wild geese flying away with Fox to America. British political cartoon, 1782. Prints & Photographs Division. Color artwork depicting seven flying white geese with a red ribbon tied amongst them. They are connected to a fox being pulled by its hind legs from the ground as they fly away. There are text bubbles around the geese and a body of water with ships in the background."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "The habeas corpus, or The wild geese flying away with Fox to America.",
-      "Color artwork depicting seven flying white geese with a red ribbon tied amongst them.",
-      "There are text bubbles around the geese and a body of water with ships in the background."
-    ],
-    "estimatedReadSeconds": 17,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.306Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-13eafd6170",
-    "title": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
-    "sourceUrl": "https://www.loc.gov/resource/cph.3b52391/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-7.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
-      "rawText": "Indigo Bird. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division. Color artwork depicting three, small blue birds perching on thin branches with green leaves and pink and yellow flowers. At the bottom, a small, brown bird perches on a thicker branch."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "Indigo Bird.",
-      "Color artwork depicting three, small blue birds perching on thin branches with green leaves and pink and yellow flowers.",
-      "At the bottom, a small, brown bird perches on a thicker branch."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.306Z",
-    "declaredCardCount": 2
-  },
-  {
-    "id": "loc-60566e31af",
-    "title": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
-    "sourceUrl": "https://www.loc.gov/resource/cph.3b52385/",
-    "imageUrl": "https://www.loc.gov/static/portals/free-to-use/public-domain/birds/birds-8.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Library of Congress",
-    "hookSection": {
-      "title": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division",
-      "rawText": "Bird of Washington. Color engraving by R. Havell, after drawing by John J. Audubon. Elephant folio, 1827-1838. Rare Book Division. Color artwork depicting the back and side of a large brown eagle perched on a rock."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Library of Congress",
-      "sourceOrigin": "pre_narrated",
-      "sourceName": "loc"
-    },
-    "facts": [],
-    "takeaways": [
-      "Bird of Washington.",
-      "Color artwork depicting the back and side of a large brown eagle perched on a rock."
-    ],
-    "estimatedReadSeconds": 15,
-    "leadAttribution": "Library of Congress (Public Domain)",
-    "focusTag": "CULTURAL LORE",
-    "addedAt": "2026-11-11T20:19:20.306Z",
     "declaredCardCount": 2
   },
   {
@@ -8480,7 +7678,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "Moon, Venus and Spica Meet",
-      "rawText": "Not all those who wander are lost. A night sky example is that planets wander, and in fact the very word \"planet\" comes from \"wandering star\" in Greek. As planets shift relative to fixed stars, they may appear from our perspective to get closer to other astronomical objects. Such meetings are called conjunctions. They don't happen by chance, but follow the precise laws of celestial mechanics. This peaceful image, captured in Poland, shows the crescent Moon above the Tatra Mountains, and bright Venus close by, a little lower in the horizon. The bright star to the left of Venus is Spica in the constellation of Virgo, the Maiden. Spica is one of the brightest stars in the sky, only about 250 light-years away. It was found in 1890 that Spica is a binary star: two massive blue stars orbiting each other every 4 days. But earlier this year it was reported that Spica, the current companion of wandering Venus, is actually a triple system. Tomorrow's picture: what's next?"
+      "rawText": "Not all those who wander are lost. A night sky example is that planets wander, and in fact the very word \"planet\" comes from \"wandering star\" in Greek."
     },
     "metadata": {
       "curationType": "automatic",
@@ -8520,7 +7718,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "Young Moon and Sister Stars",
-      "rawText": "Sunlit arms of a crescent moon seem to embrace the faint lunar night side in this dramatic celestial view from planet Earth. The single telephoto exposure tracking the sky was captured on the night of April 19, when a two day old Moon was near perigee in its elliptical orbit. On that date, the young Moon was also close on the sky to the lovely Pleiades Star Cluster. With the moonlight dimmed by clouds the Pleiades sister stars gather below the Moon's bright crescent, seen through a faint but colorful lunar corona. The lunar night side is illuminated by earthshine, sunlight reflected from the Earth itself. The Moon's ashen glow, also known as the “old moon in the young moon's arms,” tends to be bright in the northern hemisphere spring. And for now, the Moon's orbit takes it near the Pleiades stars each month in planet Earth's sky, though their close conjunctions are easiest to see when the Moon is near a crescent phase."
+      "rawText": "Sunlit arms of a crescent moon seem to embrace the faint lunar night side in this dramatic celestial view from planet Earth."
     },
     "metadata": {
       "curationType": "automatic",
@@ -8552,7 +7750,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "Mars in the Loop",
-      "rawText": "This composite of images spaced a weather-permitting 5 to 9 days apart, from 2024 September 19 (top right) through 2025 May 18 (bottom left), faithfully traces ruddy-colored Mars as it makes a clockwise loop through the constellations Gemini and Cancer in planet Earth's night sky. You can connect the dots and dates with your cursor over the image, but be sure to check out this animation of the Red Planet's 2024/25 retrograde motion. Of course Mars didn't actually reverse the direction of its orbit. Instead, the apparent backwards motion with respect to the background stars is a reflection of the orbital motion of Earth itself. Retrograde motion can be seen each time Earth overtakes and laps planets orbiting farther from the Sun, the Earth moving more rapidly through its own relatively close-in orbit. In this case Mars' apparent eastward motion began to reverse around December 8, when it seemed to linger near open star cluster M44 in Cancer. After wandering back to the west, under Gemini's bright stars Castor and Pollux, Mars returned to pose near M44 by early May. At its brightest near opposition on 2025 January 16, Mars was a mere 96 million kilometers away."
+      "rawText": "This composite of images spaced a weather-permitting 5 to 9 days apart, from 2024 September 19 (top right) through 2025 May 18 (bottom left)."
     },
     "metadata": {
       "curationType": "automatic",
@@ -8584,7 +7782,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "10 Days of Venus and Jupiter",
-      "rawText": "Venus and Jupiter may have caught your attention lately. The impending close conjunction of the two brightest planets visible in clear evening skies has been hard to miss. With Jupiter at the top, starting on February 21 and ending on March 2, their close approach is chronicled daily, left to right, in these panels from Dhanbad, India. Near the western horizon, the evening sky colors and exposures used for each panel depend on the local conditions near sunset. On February 22, Jupiter and Venus were joined by the young crescent Moon. The celestial pair appeared to be only the width of a full moon apart by March 2. Of course on that date the two planets were physically separated by over 600 million kilometers in their orbits around the Sun. In the coming days Jupiter will slowly settle into the glare at sunset, but Venus will continue to move farther from the Sun in the western sky to excel in its current role as the brilliant evening star. Jupiter & Venus Conjunction Gallery: Notable Submissions to APOD"
+      "rawText": "Venus and Jupiter may have caught your attention lately. The impending close conjunction of the two brightest planets visible in clear evening skies has been hard to miss."
     },
     "metadata": {
       "curationType": "automatic",
@@ -8616,7 +7814,7 @@
     "mediaSource": "NASA APOD",
     "hookSection": {
       "title": "Great Conjunction: Saturn and Jupiter Converge",
-      "rawText": "It's happening. Saturn and Jupiter are moving closer and will soon appear in almost exactly the same direction. Coincidentally, on the night of the December solstice -- the longest night of the year in the north and the longest day in the south -- the long-awaited Great Conjunction will occur. Then, about six days from now, Saturn and Jupiter will be right next to each other -- as they are every 20 years. But this juxtaposition is not just any Great Conjunction -- it will be the closest since 1623 because the two planetary giants will pass only 1/10th of a degree from each other -- well less than the apparent diameter of a full moon. In the next few days a crescent moon will also pass a few degrees away from the converging planets and give a preliminary opportunity for iconic photos. The featured illustration shows the approach of Saturn and Jupiter during November and December over the French Alps. Growing Gallery: Notable images of the Great Conjunction submitted to APOD"
+      "rawText": "It's happening. Saturn and Jupiter are moving closer and will soon appear in almost exactly the same direction."
     },
     "metadata": {
       "curationType": "automatic",
