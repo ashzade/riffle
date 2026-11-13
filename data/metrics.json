@@ -9373,7 +9373,7 @@
     "createdAt": "2026-11-12T17:15:48.456Z"
   },
   "ibn_fact_01": {
-    "impressions": 5,
+    "impressions": 6,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -9382,7 +9382,7 @@
     "positiveFeedback": 0,
     "negativeFeedback": 0,
     "visitors": 1,
-    "returnVisitors": 0,
+    "returnVisitors": 1,
     "createdAt": "2026-11-12T17:53:33.328Z"
   },
   "topic_dpla-05915dfdddc5b24120dcef01ac0f9790_fact_more_1794506595994_1": {
@@ -10517,7 +10517,7 @@
     "createdAt": "2026-11-12T19:57:10.750Z"
   },
   "ibn_fact_02": {
-    "impressions": 4,
+    "impressions": 5,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -10526,7 +10526,7 @@
     "positiveFeedback": 0,
     "negativeFeedback": 0,
     "visitors": 1,
-    "returnVisitors": 0,
+    "returnVisitors": 1,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_03": {
@@ -12816,5 +12816,83 @@
     "visitors": 0,
     "returnVisitors": 0,
     "createdAt": "2026-11-13T17:01:30.442Z"
+  },
+  "live_auld-lang-gone_fact_1": {
+    "impressions": 2,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 1,
+    "createdAt": "2026-11-13T17:04:30.603Z"
+  },
+  "live_auld-lang-gone_fact_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T17:04:45.606Z"
+  },
+  "live_auld-lang-gone_fact_3": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T17:04:45.606Z"
+  },
+  "live_auld-lang-gone_fact_4": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T17:04:45.606Z"
+  },
+  "live_auld-lang-gone_fact_4_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T17:04:45.606Z"
+  },
+  "live_auld-lang-gone_00": {
+    "impressions": 0,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 1,
+    "negativeFeedback": 0,
+    "visitors": 0,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T17:04:45.606Z"
   }
 }
