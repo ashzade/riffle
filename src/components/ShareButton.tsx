@@ -3,6 +3,7 @@ import { Share2, Check, Loader2, Image as ImageIcon, Link2 } from 'lucide-react'
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { shareStoryCard } from '../utils/share';
 import { buildShareUrl } from '../utils/shareUrl';
+import { telemetryQueue } from '../services/telemetryService';
 
 interface ShareButtonProps {
   card: FeedCard;
@@ -27,6 +28,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
   const shareUrl = buildShareUrl(topic, cardIndex);
   const shareText =
     topic.takeaways?.[0] || topic.featuredQuote || `Check out ${topic.displayName} on SmartScroll`;
+  const canonicalCardId = topic.cardId || card.id;
 
   const handleShareUrl = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -37,6 +39,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
       if (typeof navigator.share === 'function') {
         try {
           await navigator.share({ title: topic.displayName, text: shareText, url: shareUrl });
+          telemetryQueue.recordShare(canonicalCardId, topic.id, 'url');
           setUrlDone(true);
           setTimeout(() => setUrlDone(false), 2000);
           return;
@@ -51,6 +54,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
         // Clipboard blocked (e.g. non-secure context) — open the link instead.
         window.open(shareUrl, '_blank', 'noopener');
       }
+      telemetryQueue.recordShare(canonicalCardId, topic.id, 'url');
       setUrlDone(true);
       setTimeout(() => setUrlDone(false), 2000);
     } finally {
@@ -64,6 +68,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
     setImgBusy(true);
     try {
       await shareStoryCard(card, topic);
+      telemetryQueue.recordShare(canonicalCardId, topic.id, 'image');
     } catch (err) {
       console.warn('[Share] Story card image failed:', err);
     } finally {

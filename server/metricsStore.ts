@@ -153,6 +153,26 @@ export function recordMetricEvent(
 }
 
 /**
+ * Adjust global feedback counters by explicit deltas (supports vote switches
+ * and vote clearing without dropping below zero).
+ */
+export function adjustFeedbackCount(
+  cardId: string,
+  posDelta: number,
+  negDelta: number
+): void {
+  if (!cardId || (posDelta === 0 && negDelta === 0)) return;
+  let record = metricsMap.get(cardId);
+  if (!record) {
+    record = emptyMetricRecord();
+    metricsMap.set(cardId, record);
+  }
+  record.positiveFeedback = Math.max(0, record.positiveFeedback + posDelta);
+  record.negativeFeedback = Math.max(0, record.negativeFeedback + negDelta);
+  schedulePersist();
+}
+
+/**
  * Retrieves metric record for a single card (empty record if unseen).
  */
 export function getMetricRecord(cardId: string): CardMetricRecord {

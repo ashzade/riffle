@@ -124,7 +124,7 @@ export function recordUserSignal(
   event: 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share',
   now: number = Date.now()
 ): UserSignalRecord | null {
-  if (!deviceId || !cardId || deviceId === 'anonymous_device') return null;
+  if (!deviceId || !cardId || deviceId === 'anonymous_device' || deviceId === 'anonymous_client') return null;
   const rec = getOrCreate(deviceId, cardId, now);
 
   const counted = shouldCountEvent(rec, event === 'visit' ? 'impression' : event, now, getRankingConfig());
@@ -162,23 +162,110 @@ export function recordUserSignal(
   return rec;
 }
 
+export interface FeedbackUpdateResult {
+  rec: UserSignalRecord | null;
+  posDelta: number;
+  negDelta: number;
+}
+
 /**
- * Record an explicit feedback signal (more_like_this / less_like_this) with a
- * direction. Anti-gaming applies (window dedupe + per-day cap).
+ * Record or update an explicit feedback signal (more_like_this / less_like_this / clear).
+ * Supports instant vote clearing and switching directions (e.g. accidental tap
+ * correction) without being blocked by the 5-minute same-action dedupe window,
+ * while still enforcing daily rate caps.
  */
 export function recordUserFeedback(
   deviceId: string,
   cardId: string,
-  positive: boolean,
+  action: 'up' | 'down' | 'clear',
   now: number = Date.now()
-): UserSignalRecord | null {
-  if (!deviceId || !cardId || deviceId === 'anonymous_device') return null;
+): FeedbackUpdateResult {
+  if (!deviceId || !cardId || deviceId === 'anonymous_device' || deviceId === 'anonymous_client') {
+    return { rec: null, posDelta: 0, negDelta: 0 };
+  }
   const rec = getOrCreate(deviceId, cardId, now);
-  if (!shouldCountEvent(rec, 'feedback', now, getRankingConfig())) return null;
-  if (positive) rec.positiveFeedback += 1;
-  else rec.negativeFeedback += 1;
+  const prevVote = rec.lastFeedbackVote ?? null;
+
+  if (action === 'clear') {
+    if (!prevVote) return { rec: null, posDelta: 0, negDelta: 0 };
+    let posDelta = 0;
+    let negDelta = 0;
+    if (prevVote === 'up' && rec.positiveFeedback > 0) {
+      rec.positiveFeedback -= 1;
+      posDelta = -1;
+    } else if (prevVote === 'down' && rec.negativeFeedback > 0) {
+      rec.negativeFeedback -= 1;
+      negDelta = -1;
+    }
+    rec.lastFeedbackVote = null;
+    schedulePersist();
+    return { rec, posDelta, negDelta };
+  }
+
+  // Idempotent if voting the same direction already active.
+  if (prevVote === action) {
+    return { rec: null, posDelta: 0, negDelta: 0 };
+  }
+
+  const cfg = getRankingConfig();
+  // Switching direction (up -> down or down -> up) bypasses the same-type dedupe
+  // window so users can immediately correct a tap, while still respecting the daily cap.
+  if (prevVote !== null) {
+    const today = dayKey(now);
+    if (rec.dayKey !== today) {
+      rec.dayKey = today;
+      rec.dayCompletions = 0;
+      rec.dayGoDeeper = 0;
+      rec.daySaves = 0;
+      rec.dayShares = 0;
+      rec.dayFeedback = 0;
+      rec.dayImpressions = 0;
+      rec.daySwipes = 0;
+    }
+    if (rec.dayFeedback >= cfg.antiGaming.maxPerDay.feedback) {
+      return { rec: null, posDelta: 0, negDelta: 0 };
+    }
+    rec.dayFeedback += 1;
+    rec.lastOneShot.feedback = now;
+
+    let posDelta = 0;
+    let negDelta = 0;
+    if (prevVote === 'up') {
+      if (rec.positiveFeedback > 0) {
+        rec.positiveFeedback -= 1;
+        posDelta = -1;
+      }
+      rec.negativeFeedback += 1;
+      negDelta = 1;
+    } else {
+      if (rec.negativeFeedback > 0) {
+        rec.negativeFeedback -= 1;
+        negDelta = -1;
+      }
+      rec.positiveFeedback += 1;
+      posDelta = 1;
+    }
+    rec.lastFeedbackVote = action;
+    schedulePersist();
+    return { rec, posDelta, negDelta };
+  }
+
+  // Fresh vote (no prior active vote) — apply full anti-gaming dedupe + daily cap.
+  if (!shouldCountEvent(rec, 'feedback', now, cfg)) {
+    return { rec: null, posDelta: 0, negDelta: 0 };
+  }
+  let posDelta = 0;
+  let negDelta = 0;
+  if (action === 'up') {
+    rec.positiveFeedback += 1;
+    posDelta = 1;
+  } else {
+    rec.negativeFeedback += 1;
+    negDelta = 1;
+  }
+  rec.lastFeedbackVote = action;
   schedulePersist();
-  return rec;
+  return { rec, posDelta, negDelta };
 }
 
 /** All signal records for a device (empty map if none). */
@@ -199,15 +286,15 @@ export function countDeviceSignals(deviceId: string): number {
 }
 
 /**
- * The set of card/topic titles a device has meaningfully engaged (deliberate
- * signal), for related-topics overlap. Uses the card's title as the graph key
- * (relatedTopics are titles).
+ * The set of card/topic ids a device has positively engaged (deliberate
+ * signal), for related-topics overlap. Excludes cards down-voted with Less like this.
  */
 export function getEngagedCardIds(deviceId: string): Set<string> {
   const inner = signalsMap.get(deviceId);
   const engaged = new Set<string>();
   if (!inner) return engaged;
   for (const [cardId, rec] of inner.entries()) {
+    if (rec.lastFeedbackVote === 'down' || rec.negativeFeedback > rec.positiveFeedback) continue;
     if (rec.completions + rec.goDeeper + rec.saves + rec.shares + rec.positiveFeedback > 0) {
       engaged.add(cardId);
     }
@@ -215,24 +302,42 @@ export function getEngagedCardIds(deviceId: string): Set<string> {
   return engaged;
 }
 
-/** Per-narrative-group share of a device's deliberate signals, in [0,1]. */
+/**
+ * Per-narrative-group share of a device's net deliberate signals, in [0,1].
+ * Negative feedback ("Less like this") subtracts weight from that group
+ * (clamped at 0) so disliking a category dampens it within the same session.
+ */
 export function getCategoryAffinity(
   deviceId: string,
   groupOfCard: (cardId: string) => string | undefined
 ): Map<string, number> {
   const inner = signalsMap.get(deviceId);
   const byGroup = new Map<string, number>();
-  let total = 0;
   if (!inner) return byGroup;
   for (const [cardId, rec] of inner.entries()) {
-    const weight = rec.completions + rec.goDeeper * 2 + rec.saves + rec.shares + rec.positiveFeedback * 2;
-    if (weight <= 0) continue;
+    const netWeight =
+      rec.completions +
+      rec.goDeeper * 2 +
+      rec.saves +
+      rec.shares +
+      rec.positiveFeedback * 2 -
+      rec.negativeFeedback * 2;
+    if (netWeight === 0) continue;
     const group = groupOfCard(cardId);
     if (!group) continue;
-    byGroup.set(group, (byGroup.get(group) || 0) + weight);
-    total += weight;
+    byGroup.set(group, (byGroup.get(group) || 0) + netWeight);
   }
-  if (total <= 0) return byGroup;
+  let total = 0;
+  for (const [g, w] of byGroup.entries()) {
+    const clamped = Math.max(0, w);
+    if (clamped <= 0) {
+      byGroup.delete(g);
+    } else {
+      byGroup.set(g, clamped);
+      total += clamped;
+    }
+  }
+  if (total <= 0) return new Map();
   for (const [g, w] of byGroup.entries()) byGroup.set(g, w / total);
   return byGroup;
 }

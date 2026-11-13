@@ -13,6 +13,7 @@ import crypto from 'crypto';
 import { initMetricsStore, getMetricRecord, getMetricsStats } from './server/metricsStore.js';
 import { initUserSignalsStore } from './server/userSignals.js';
 import { initAuditLog } from './server/auditLog.js';
+import { initAnalyticsStore, getAnalyticsDashboardMetrics } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
 import {
   initContentPool,
@@ -79,6 +80,7 @@ async function startServer() {
   await initMetricsStore();
   await initUserSignalsStore();
   await initAuditLog();
+  await initAnalyticsStore();
   await initContentPool();
   initTelemetryQueue();
 
@@ -539,6 +541,11 @@ async function startServer() {
   // API Route: Depth Conversion Rate (DCR) North Star Metric (PRD § 1.1)
   app.get('/api/telemetry/dcr', (_req, res) => {
     res.json(getDepthConversionRate());
+  });
+
+  // API Route: Section 5 Analytics & Measurement Diagnostics
+  app.get('/api/telemetry/metrics', (_req, res) => {
+    res.json(getAnalyticsDashboardMetrics());
   });
 
   // API Route: User Bookmarks / Saved Depth Collections

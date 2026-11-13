@@ -3,6 +3,7 @@ import { Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { ShareButton } from '../ShareButton';
+import { FeedbackButtons } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
@@ -13,6 +14,7 @@ interface StatementTwistCardProps {
   isActive?: boolean;
   suppressMedia?: boolean;
   cardIndex?: number;
+  canonicalCardId?: string;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -21,11 +23,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   isActive = true,
   suppressMedia = false,
   cardIndex,
+  canonicalCardId,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
     setMediaFailed(false);
   }, [card.id]);
+
+  const effectiveCardId = canonicalCardId ?? topic?.cardId ?? card.id;
 
   const cleanText = useMemo(() => {
     return ensureTerminalPunctuation(stripCitations(card.extractText));
@@ -73,12 +78,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               + internal scroll is only a guard for pathologically long text. */}
           <div className="shrink-0 w-full flex flex-col justify-end items-center py-2 sm:py-3 max-h-[45%] overflow-y-auto no-scrollbar">
             <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-6 py-4 sm:px-9 sm:py-8 flex flex-col max-h-full overflow-y-auto no-scrollbar">
-              {/* Metadata tag strictly inside main text card header */}
+              {/* Metadata tag strictly inside main text card header + always-visible Feedback & Share */}
               <div className="flex items-center gap-1.5 mb-3 sm:mb-4 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
-                <Quote className="w-3.5 h-3.5 text-amber-600/80" />
-                <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'ARCHIVAL DETAIL'}</span>
+                <Quote className="w-3.5 h-3.5 text-amber-600/80 shrink-0" />
+                <span className="min-w-0 truncate">{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'ARCHIVAL DETAIL'}</span>
                 {topic && (
-                  <div className="ml-auto">
+                  <div className="ml-auto flex items-center gap-1.5 shrink-0">
+                    <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
                     <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
                   </div>
                 )}
@@ -112,12 +118,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           {/* my-auto centers content when it fits, but pins it to the top when it
               overflows (justify-center would clip the top out of scroll reach) */}
           <div className="my-auto relative z-10">
-          {/* Requirement 3: Single Source of Truth for Metadata strictly in text card header */}
+          {/* Single Source of Truth for Metadata strictly in text card header + always-visible Feedback & Share */}
           <div className="flex items-center gap-2 mb-4 text-[11px] font-mono uppercase tracking-widest text-neutral-400 shrink-0 relative z-10">
-            <Quote className="w-4 h-4 text-amber-600/80" />
-            <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'SCIENTIFIC PHENOMENON'}</span>
+            <Quote className="w-4 h-4 text-amber-600/80 shrink-0" />
+            <span className="min-w-0 truncate">{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'SCIENTIFIC PHENOMENON'}</span>
             {topic && (
-              <div className="ml-auto">
+              <div className="ml-auto flex items-center gap-1.5 shrink-0">
+                <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>
             )}

@@ -42,7 +42,22 @@ interface ScoredCard {
   personalRelevance: number;
   finalScore: number;
   isColdStart: boolean;
+  isWildcard: boolean;
+  matchedCategoryLabel: string | null;
+  matchedRelatedTitle: string | null;
   impressions: number;
+}
+
+function formatCategoryLabel(card: SmartScrollCard): string {
+  const parent = card.metadata.parentCategory?.replace(/^Category:\s*/i, '').trim();
+  if (parent) return parent;
+  const group = card.metadata.narrativeGroup || '';
+  if (!group) return '';
+  return group
+    .toLowerCase()
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
 }
 
 /**
@@ -92,15 +107,27 @@ function pickCategoryDiverse(
 }
 
 /**
- * Derive an honest selection reason from the real ranking inputs
- * (docs/smartscroll-improvements.md §2 + §1.2). Returns null when no honest
- * reason exists — the UI then shows nothing rather than inventing one.
+ * Derive a deterministic, honest selection reason from the real ranking inputs
+ * (docs/smartscroll-improvements.md §1.2, §1.3, §2). Zero AI summarization or
+ * rephrasing — strictly template strings from real matched signals. Returns
+ * null when no honest reason exists — the UI then shows nothing.
  */
-function deriveReason(sc: ScoredCard, alphaEff: number, isTopGlobal: boolean, threshold: number): string | null {
-  // Personal match first (most informative; the "you shape your feed" pillar).
-  // Requires the user to have enough signal (α ramped) and a genuine match.
+function deriveReason(
+  sc: ScoredCard,
+  alphaEff: number,
+  isTopGlobal: boolean,
+  threshold: number
+): string | null {
+  if (sc.isWildcard) {
+    return 'Wildcard';
+  }
   if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
-    return 'Because you explored similar topics';
+    if (sc.matchedRelatedTitle) {
+      return `Related to ${sc.matchedRelatedTitle}`;
+    }
+    if (sc.matchedCategoryLabel) {
+      return `Because you explored ${sc.matchedCategoryLabel}`;
+    }
   }
   if (sc.isColdStart) return 'New topic';
   if (isTopGlobal) return 'Popular with readers';
@@ -114,8 +141,9 @@ function deriveReason(sc: ScoredCard, alphaEff: number, isTopGlobal: boolean, th
  * (completion, Go Deeper, saves, shares, feedback, return visits, freshness)
  * scaled by the requesting device's personal relevance (category affinity +
  * related-topics overlap). Reserves a cold-start exposure budget for new /
- * low-traffic cards, keeps the feed category-diverse, derives an honest
- * reason per card, and writes the full decision to the audit trail.
+ * low-traffic cards AND a ~20% Wildcard exploration budget for topics outside
+ * the user's inferred interests, keeps the feed category-diverse, derives an
+ * honest reason per card, and writes the full decision to the audit trail.
  */
 export function generateFeed(request: FeedRequest): FeedResponse {
   const { curationType = 'automatic', seenIds = [], seenTitles = [], limit = 10 } = request;
@@ -159,6 +187,7 @@ export function generateFeed(request: FeedRequest): FeedResponse {
         totalPoolSize: uniquePool.length,
         trendingCount: 0,
         controlCount: 0,
+        wildcardCount: 0,
         returnedCount: 0,
       },
     };
@@ -199,43 +228,91 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     const isColdStart = metric.impressions < cfg.coldStartThreshold;
 
     let personalRelevance = 0;
+    let matchedCategoryLabel: string | null = null;
+    let matchedRelatedTitle: string | null = null;
+
     if (alphaEff > 0) {
       const group = card.metadata.narrativeGroup || 'UNKNOWN';
       const categoryAffinity = affinityMap.get(group) || 0;
+      if (categoryAffinity > 0) {
+        matchedCategoryLabel = formatCategoryLabel(card);
+      }
       const related = card.relatedTopics || [];
       let overlap = 0;
       if (related.length > 0 && engagedTitles.size > 0) {
         let hits = 0;
-        for (const rt of related) if (engagedTitles.has(rt)) hits += 1;
+        for (const rt of related) {
+          if (engagedTitles.has(rt)) {
+            hits += 1;
+            if (!matchedRelatedTitle) matchedRelatedTitle = rt;
+          }
+        }
         overlap = hits / related.length;
       }
       personalRelevance = calculatePersonalRelevance(categoryAffinity, overlap, cfg);
     }
 
     const finalScore = calculateFinalScore(globalQuality, personalRelevance, alphaEff);
-    return { card, globalQuality, personalRelevance, finalScore, isColdStart, impressions: metric.impressions };
+    return {
+      card,
+      globalQuality,
+      personalRelevance,
+      finalScore,
+      isColdStart,
+      isWildcard: false,
+      matchedCategoryLabel,
+      matchedRelatedTitle,
+      impressions: metric.impressions,
+    };
   });
 
-  // 3. Partition into cold-start (guaranteed exposure budget) and established.
-  const coldStartPool = scoredCards.filter((sc) => sc.isColdStart);
-  const establishedPool = scoredCards.filter((sc) => !sc.isColdStart);
-
-  // Reserve a fraction of the feed for new / low-traffic cards so new content
-  // can be evaluated without being buried (brief: cold-start strategy).
-  const coldBudget = Math.max(1, Math.floor(limit * cfg.coldStartFraction));
-
+  // 3. Partition into Wildcard exploration slots (§1.3), cold-start (§2), and established.
   const picked = new Set<string>();
-  const selected: ScoredCard[] = [];
+  const wildcardSelected: ScoredCard[] = [];
 
-  // Draw cold-start cards first (category-diverse), then established cards.
-  selected.push(...pickCategoryDiverse(coldStartPool, coldBudget, picked));
-  selected.push(...pickCategoryDiverse(establishedPool, limit - selected.length, picked));
+  const hasInferredInterests = alphaEff > 0.05 && (affinityMap.size > 0 || engagedTitles.size > 0);
+  if (hasInferredInterests && cfg.explorationFraction > 0 && limit >= 2) {
+    const wildcardBudget = Math.max(1, Math.floor(limit * cfg.explorationFraction));
+    // Candidates strictly outside the user's inferred interests first (0 personalRelevance).
+    const outsideInterests = scoredCards.filter((sc) => sc.personalRelevance <= 0.01);
+    const explorationPool =
+      outsideInterests.length >= wildcardBudget
+        ? outsideInterests
+        : [...scoredCards].sort((a, b) => a.personalRelevance - b.personalRelevance).slice(0, Math.max(wildcardBudget * 2, outsideInterests.length));
 
-  // Backfill: if a partition was short, top up from the rest so the feed is
-  // full (still category-diverse).
-  if (selected.length < limit) {
+    const chosenWildcards = pickCategoryDiverse(explorationPool, wildcardBudget, picked);
+    for (const wc of chosenWildcards) {
+      wc.isWildcard = true;
+      wildcardSelected.push(wc);
+    }
+  }
+
+  const coldStartPool = scoredCards.filter((sc) => !picked.has(sc.card.id) && sc.isColdStart);
+  const establishedPool = scoredCards.filter((sc) => !picked.has(sc.card.id) && !sc.isColdStart);
+
+  // Reserve a fraction of the remaining slots for new / low-traffic cards so
+  // new content can be evaluated without being buried (brief: cold-start strategy).
+  const remainingTarget = Math.max(0, limit - wildcardSelected.length);
+  const coldBudget = remainingTarget > 0 ? Math.min(remainingTarget, Math.max(1, Math.floor(limit * cfg.coldStartFraction))) : 0;
+
+  const mainSelected: ScoredCard[] = [];
+  mainSelected.push(...pickCategoryDiverse(coldStartPool, coldBudget, picked));
+  mainSelected.push(...pickCategoryDiverse(establishedPool, remainingTarget - mainSelected.length, picked));
+
+  // Backfill: if a partition was short, top up from the rest so the feed is full.
+  if (wildcardSelected.length + mainSelected.length < limit) {
     const remaining = scoredCards.filter((sc) => !picked.has(sc.card.id));
-    selected.push(...pickCategoryDiverse(remaining, limit - selected.length, picked));
+    mainSelected.push(...pickCategoryDiverse(remaining, limit - wildcardSelected.length - mainSelected.length, picked));
+  }
+
+  // Interleave Wildcard cards naturally into the feed (never clumped at slot 0).
+  const selected: ScoredCard[] = [...mainSelected];
+  if (wildcardSelected.length > 0) {
+    const stride = Math.max(2, Math.floor((mainSelected.length + wildcardSelected.length) / (wildcardSelected.length + 1)));
+    wildcardSelected.forEach((wc, i) => {
+      const insertAt = Math.min(selected.length, (i + 1) * stride + i);
+      selected.splice(insertAt, 0, wc);
+    });
   }
 
   // 4. Finalize: dedup by title key, derive honest reasons, attach score /
@@ -257,7 +334,7 @@ export function generateFeed(request: FeedRequest): FeedResponse {
   const decisions: FeedDecisionRecord[] = [];
 
   const selectedCards: SmartScrollCard[] = finalSelected.map((sc, idx) => {
-    const isTopGlobal = !sc.isColdStart && sc.globalQuality >= topGlobalQuality * 0.99;
+    const isTopGlobal = !sc.isColdStart && !sc.isWildcard && sc.globalQuality >= topGlobalQuality * 0.99;
     const reason = deriveReason(sc, alphaEff, isTopGlobal, cfg.personalReasonThreshold);
     const out: SmartScrollCard = {
       ...sc.card,
@@ -279,6 +356,7 @@ export function generateFeed(request: FeedRequest): FeedResponse {
       finalScore: Number(sc.finalScore.toFixed(4)),
       reason,
       coldStart: sc.isColdStart,
+      wildcard: sc.isWildcard,
       createdAt: nowIso,
     });
     return out;
@@ -294,6 +372,7 @@ export function generateFeed(request: FeedRequest): FeedResponse {
       totalPoolSize: pool.length,
       trendingCount: establishedPool.length,
       controlCount: coldStartPool.length,
+      wildcardCount: finalSelected.filter((sc) => sc.isWildcard).length,
       returnedCount: selectedCards.length,
     },
   };

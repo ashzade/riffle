@@ -3,6 +3,7 @@ import { Check, ChevronDown, Flag, Film, Image as ImageIcon, Volume2, VolumeX, M
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
+import { telemetryQueue } from '../../services/telemetryService';
 
 export interface SmartScrollMediaViewerProps {
   card: FeedCard;
@@ -501,6 +502,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                   href={card.mediaUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => telemetryQueue.recordSourceClick(card.id, card.topicId)}
                   className="inline-flex items-center gap-1 text-[10px] font-mono text-sky-400 hover:text-sky-300 underline underline-offset-2"
                 >
                   <span>View Archival Source</span>

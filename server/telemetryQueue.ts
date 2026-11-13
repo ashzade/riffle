@@ -1,8 +1,9 @@
 import { db } from '../src/db/index.ts';
 import { telemetryEvents, cards, topics } from '../src/db/schema.ts';
 import { sql, eq } from 'drizzle-orm';
-import { recordMetricEvent, calculateEngagementScore, calculateFinalRankScore, getMetricRecord, MetricEvent } from './metricsStore.js';
+import { recordMetricEvent, adjustFeedbackCount, calculateEngagementScore, calculateFinalRankScore, getMetricRecord, MetricEvent } from './metricsStore.js';
 import { recordUserSignal, recordUserFeedback, getDeviceSignals } from './userSignals.js';
+import { recordAnalyticsEvent } from './analyticsStore.js';
 
 type UserSignalEvent = 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback';
 
@@ -19,10 +20,21 @@ export interface RawTelemetryEvent {
     | 'TOPIC_SAVE'
     | 'GO_DEEPER_OPEN'
     | 'GO_DEEPER_COMPLETE'
-    // Forward-compatible (docs/smartscroll-improvements.md §4 / §1):
+    // Section 1, 4, & 5 events (docs/smartscroll-improvements.md)
     | 'SHARE'
     | 'MORE_LIKE_THIS'
-    | 'LESS_LIKE_THIS';
+    | 'LESS_LIKE_THIS'
+    | 'FEEDBACK_CLEAR'
+    | 'TOPIC_VIEW'
+    | 'CARD_VIEW'
+    | 'TOPIC_COMPLETE'
+    | 'WIKI_CLICK'
+    | 'SOURCE_CLICK'
+    | 'FEED_REASON_SHOWN'
+    | 'FEED_REASON_CLICKED'
+    | 'ONBOARDING_COMPLETED'
+    | 'GESTURE_USED'
+    | 'GESTURE_ERROR';
   dwellMs?: number;
   metadata?: Record<string, any>;
   // Direction for feedback events (MORE_LIKE_THIS = true, LESS_LIKE_THIS = false).
@@ -31,7 +43,7 @@ export interface RawTelemetryEvent {
 }
 
 // Telemetry event types that carry no real device identity (legacy / anon).
-const ANON_DEVICE_IDS = new Set(['', 'anonymous_device', 'anonymous_legacy', 'anonymous_unknown']);
+const ANON_DEVICE_IDS = new Set(['', 'anonymous_device', 'anonymous_legacy', 'anonymous_unknown', 'anonymous_client']);
 
 /** Map a telemetry event to the global quality-signal it contributes. */
 function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEvent | null {
@@ -43,6 +55,7 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
     case 'DEEP_DIVE_EXPAND':
     case 'GO_DEEPER_OPEN':
       return 'goDeeper';
+    case 'TOPIC_COMPLETE':
     case 'GO_DEEPER_COMPLETE':
       return 'completion';
     case 'TOPIC_SAVE':
@@ -53,8 +66,8 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
       return 'positiveFeedback';
     case 'LESS_LIKE_THIS':
       return 'negativeFeedback';
-    // DWELL (passive, weight 0) and CITATION_CLICK (source click) are tracked
-    // for analytics (item 5) but are not quality inputs.
+    // DWELL (passive, weight 0) and analytical-only events are tracked in
+    // analyticsStore but are not quality inputs.
     default:
       return null;
   }
@@ -70,6 +83,7 @@ function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEv
     case 'DEEP_DIVE_EXPAND':
     case 'GO_DEEPER_OPEN':
       return 'goDeeper';
+    case 'TOPIC_COMPLETE':
     case 'GO_DEEPER_COMPLETE':
       return 'completion';
     case 'TOPIC_SAVE':
@@ -78,6 +92,7 @@ function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEv
       return 'share';
     case 'MORE_LIKE_THIS':
     case 'LESS_LIKE_THIS':
+    case 'FEEDBACK_CLEAR':
       return 'feedback';
     default:
       return null;
@@ -108,19 +123,30 @@ function applyEventToStores(event: RawTelemetryEvent): void {
     else if (prevVisits === 1) isReturnVisit = true;
   }
 
+  // Feedback votes (including vote switches and vote clearing) use delta updates
+  // so both per-device affinity and global counters stay accurate.
+  if (eventType === 'MORE_LIKE_THIS' || eventType === 'LESS_LIKE_THIS' || eventType === 'FEEDBACK_CLEAR') {
+    const action: 'up' | 'down' | 'clear' =
+      eventType === 'FEEDBACK_CLEAR'
+        ? 'clear'
+        : event.positive ?? eventType === 'MORE_LIKE_THIS'
+        ? 'up'
+        : 'down';
+    if (hasDevice) {
+      const { posDelta, negDelta } = recordUserFeedback(deviceId, cardId, action);
+      adjustFeedbackCount(cardId, posDelta, negDelta);
+    } else if (action !== 'clear') {
+      recordMetricEvent(cardId, action === 'up' ? 'positiveFeedback' : 'negativeFeedback');
+    }
+    return;
+  }
+
   // 1. Per-device signal (anti-gaming applied internally).
   let countedByUser = false;
   if (hasDevice) {
     const userEvent = mapToUserEvent(eventType);
-    if (userEvent) {
-      // Feedback direction: prefer an explicit `positive` field, else derive it
-      // from the event type (the client encodes direction in MORE/LESS, not in
-      // `positive`). Defaulting a LESS_LIKE_THIS to positive would be a bug.
-      const positive = event.positive ?? eventType === 'MORE_LIKE_THIS';
-      const rec =
-        userEvent === 'feedback'
-          ? recordUserFeedback(deviceId, cardId, positive)
-          : recordUserSignal(deviceId, cardId, userEvent);
+    if (userEvent && userEvent !== 'feedback') {
+      const rec = recordUserSignal(deviceId, cardId, userEvent);
       countedByUser = rec !== null;
     }
   }
@@ -145,16 +171,20 @@ const depthConvertedSessions = new Set<string>();
  * Enqueue an event into the high-throughput 60-second in-memory buffer
  */
 export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
-  eventQueue.push({
+  const stamped: RawTelemetryEvent = {
     ...event,
     timestamp: event.timestamp || new Date().toISOString(),
-  });
+  };
+  eventQueue.push(stamped);
 
   if (event.deviceId) {
     activeSessions.add(event.deviceId);
     if (
       event.eventType === 'DEEP_DIVE_EXPAND' ||
+      event.eventType === 'GO_DEEPER_OPEN' ||
       event.eventType === 'CITATION_CLICK' ||
+      event.eventType === 'WIKI_CLICK' ||
+      event.eventType === 'SOURCE_CLICK' ||
       event.eventType === 'TOPIC_SAVE'
     ) {
       depthConvertedSessions.add(event.deviceId);
@@ -163,7 +193,10 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
 
   // Fast in-memory reflection for active recommendation scoring (global
   // quality store + per-device personalization store, anti-gaming applied).
-  applyEventToStores(event);
+  applyEventToStores(stamped);
+
+  // Analytics rollup for Section 5 metrics & retention diagnostics.
+  recordAnalyticsEvent(stamped);
 
   // Trigger flush early if buffer exceeds 150 items
   if (eventQueue.length >= 150 && !isFlushing) {

@@ -4,6 +4,7 @@ import { TopicRow } from './TopicRow';
 import { TopicHeader } from './TopicHeader';
 import { IntroCard } from './cards/IntroCard';
 import { buildTopicDeck, getDeckDisplayTotal } from '../utils/topicDeck';
+import { telemetryQueue } from '../services/telemetryService';
 
 // Row layout inside the vertical snap container:
 //   children[0]            → IntroCard (onboarding)
@@ -55,13 +56,18 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(INTRO_ROW_INDEX);
-  const activeTopicIndexRef = useRef(0);
+  const activeTopicIndexRef = useRef(INTRO_ROW_INDEX);
   const pendingAutoAdvanceRef = useRef(false);
   const prevTopicsLengthRef = useRef(topics.length);
   const [isWaitingForNextTopic, setIsWaitingForNextTopic] = useState(false);
   // Persistent header state (v2 §4.1): active deck position + source URL
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const [activeSourceUrl, setActiveSourceUrl] = useState<string | undefined>(undefined);
+
+  const onboardingCompletedRef = useRef(Boolean(initialTopicId));
+  const lastViewedTopicIdRef = useRef<string | null>(null);
+  const buttonTriggeredVerticalAtRef = useRef<number>(0);
+  const verticalTouchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const onActiveTopicChangeRef = useRef(onActiveTopicChange);
   const onLoadMoreTopicsRef = useRef(onLoadMoreTopics);
@@ -102,6 +108,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const scrollToTopic = useCallback((index: number) => {
     if (!verticalContainerRef.current) return;
 
+    buttonTriggeredVerticalAtRef.current = Date.now();
+    const currentTopic =
+      activeTopicIndexRef.current >= 0 ? topics[activeTopicIndexRef.current] : undefined;
+    const currentCardId =
+      currentTopic?.cardId ?? currentTopic?.cards[0]?.id ?? currentTopic?.id;
+    telemetryQueue.recordGestureUsed('button', currentCardId, currentTopic?.id);
+
     // Negative index → scroll back up to the intro card
     if (index < 0) {
       const introRow = verticalContainerRef.current.children[0] as HTMLElement;
@@ -130,7 +143,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     if (targetRow) {
       targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [topics.length, onLoadMoreTopics]);
+  }, [topics, onLoadMoreTopics]);
 
   // Automatically scroll to newly fetched topic only if user was waiting at the loader
   useEffect(() => {
@@ -193,6 +206,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         // childIndex 0 is the intro card (activeTopicIndex === -1)
         if (childIndex === 0) {
           if (activeTopicIndexRef.current !== INTRO_ROW_INDEX) {
+            const wasButton = Date.now() - buttonTriggeredVerticalAtRef.current < 900;
+            if (!wasButton) {
+              telemetryQueue.recordGestureUsed('down');
+            }
             setActiveTopicIndex(INTRO_ROW_INDEX);
           }
           return;
@@ -201,8 +218,26 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         const topicIndex = childIndex - 1;
 
         if (topicIndex !== activeTopicIndexRef.current && topicIndex >= 0 && topicIndex < currentLength) {
+          const prevTopicIndex = activeTopicIndexRef.current;
+          const wasButton = Date.now() - buttonTriggeredVerticalAtRef.current < 900;
           setActiveTopicIndex(topicIndex);
           const activeTopic = topics[topicIndex];
+          const activeCardId =
+            activeTopic?.cardId ?? activeTopic?.cards[0]?.id ?? activeTopic?.id;
+
+          if (!onboardingCompletedRef.current && !wasButton) {
+            onboardingCompletedRef.current = true;
+            telemetryQueue.recordOnboardingCompleted('swipe');
+          }
+
+          if (!wasButton) {
+            telemetryQueue.recordGestureUsed(
+              topicIndex > prevTopicIndex ? 'up' : 'down',
+              activeCardId,
+              activeTopic?.id
+            );
+          }
+
           if (activeTopic) {
             onActiveTopicChangeRef.current(activeTopic);
           }
@@ -215,9 +250,39 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       }, 50);
     };
 
+    const handleTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      verticalTouchStartRef.current = { x: t.clientX, y: t.clientY };
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      const start = verticalTouchStartRef.current;
+      verticalTouchStartRef.current = null;
+      const t = e.changedTouches[0];
+      if (!start || !t) return;
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Math.abs(dy) <= 45 || Math.abs(dy) <= Math.abs(dx) * 1.4) return;
+
+      const idx = activeTopicIndexRef.current;
+      if (dy > 45 && idx === INTRO_ROW_INDEX) {
+        telemetryQueue.recordGestureError('down');
+      } else if (
+        dy < -45 &&
+        container.scrollTop + container.clientHeight >= container.scrollHeight - 6
+      ) {
+        telemetryQueue.recordGestureError('up');
+      }
+    };
+
     container.addEventListener('scroll', handleScroll, { passive: true });
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
     return () => {
       container.removeEventListener('scroll', handleScroll);
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchend', handleTouchEnd);
       clearTimeout(timeoutId);
     };
   }, [topics]);
@@ -251,6 +316,15 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     ? getDeckDisplayTotal(buildTopicDeck(activeTopic).length, completedFactTopicIds?.has(activeTopic.id) ?? false)
     : 0;
 
+  // Record TOPIC_VIEW (§5 analytics) whenever a topic becomes active
+  useEffect(() => {
+    if (!activeTopic) return;
+    if (lastViewedTopicIdRef.current === activeTopic.id) return;
+    lastViewedTopicIdRef.current = activeTopic.id;
+    const cardId = activeTopic.cardId ?? activeTopic.cards[0]?.id ?? activeTopic.id;
+    telemetryQueue.recordTopicView(cardId, activeTopic.id);
+  }, [activeTopic]);
+
   // (docs/smartscroll-ux-ui-fixes.md #7) The header must show the correct
   // 1/N..N/N bar on the FIRST render of a topic — never a stale index from
   // the previous topic, and never 0%. Reset the index during render (React's
@@ -267,7 +341,19 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
   const handleHeaderWiki = () => {
     const url = activeSourceUrl || activeTopic?.cards[0]?.sourceUrl;
+    if (activeTopic) {
+      const cardId = activeTopic.cardId ?? activeTopic.cards[0]?.id ?? activeTopic.id;
+      telemetryQueue.recordWikiClick(cardId, activeTopic.id);
+    }
     if (url) window.open(url, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleStartExploring = () => {
+    if (!onboardingCompletedRef.current) {
+      onboardingCompletedRef.current = true;
+      telemetryQueue.recordOnboardingCompleted('button');
+    }
+    scrollToTopic(0);
   };
 
   return (
@@ -296,7 +382,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
       {/* Onboarding Intro Card — always the first row of the feed */}
-      <IntroCard onStartExploring={() => scrollToTopic(0)} />
+      <IntroCard onStartExploring={handleStartExploring} />
 
       {topics.map((topic, idx) => {
         const isLastTopic = idx === topics.length - 1;

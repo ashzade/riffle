@@ -120,6 +120,8 @@ export interface UserSignalRecord {
   // can perform distinct actions (go-deeper then save) close together, but
   // cannot spam the *same* action (e.g. double-tap save) to inflate a card.
   lastOneShot: Record<string, number>;
+  // Active explicit vote direction for accurate switching / clearing.
+  lastFeedbackVote?: 'up' | 'down' | null;
 }
 
 // One row of the ranking audit trail: why a card was placed where it was.
@@ -133,6 +135,7 @@ export interface FeedDecisionRecord {
   finalScore: number;
   reason: string | null;
   coldStart: boolean;
+  wildcard?: boolean;
   createdAt: string; // ISO 8601
 }
 
@@ -167,6 +170,7 @@ export interface FeedResponse {
     totalPoolSize: number;
     trendingCount: number;
     controlCount: number;
+    wildcardCount?: number;
     returnedCount: number;
   };
 }

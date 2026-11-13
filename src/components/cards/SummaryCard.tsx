@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ArrowRight, Clock, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { ShareButton } from '../ShareButton';
 import { FeedbackButtons } from '../FeedbackButtons';
+import { telemetryQueue } from '../../services/telemetryService';
 
 interface SummaryCardProps {
   card: FeedCard;
@@ -45,6 +46,32 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 }) => {
   const takeaways = topic.takeaways || [];
   const readSeconds = topic.estimatedReadSeconds;
+  const shownUpNextReasonRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isActive || !nextTopic?.feedReason) return;
+    const key = `${topic.id}:${nextTopic.id}:${nextTopic.feedReason}`;
+    if (shownUpNextReasonRef.current === key) return;
+    shownUpNextReasonRef.current = key;
+    telemetryQueue.recordFeedReasonShown(
+      nextTopic.cardId ?? nextTopic.id,
+      nextTopic.id,
+      nextTopic.feedReason,
+      'up_next'
+    );
+  }, [isActive, nextTopic, topic.id]);
+
+  const handleUpNextClick = () => {
+    if (nextTopic?.feedReason) {
+      telemetryQueue.recordFeedReasonClicked(
+        nextTopic.cardId ?? nextTopic.id,
+        nextTopic.id,
+        nextTopic.feedReason,
+        'up_next'
+      );
+    }
+    onScrollNextTopic();
+  };
 
   return (
     <article
@@ -63,19 +90,19 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           {/* my-auto centers content when it fits, but pins it to the top when it
               overflows (justify-center would clip the top out of scroll reach) */}
           <div className="my-auto relative z-10">
-          {/* Header: metadata + read time + share */}
+          {/* Header: metadata + read time + always-visible Feedback & Share */}
           <div className="flex items-center gap-2 mb-5 shrink-0 relative z-10">
-            <Quote className="w-4 h-4 text-amber-600/80" />
-            <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-400">
+            <Quote className="w-4 h-4 text-amber-600/80 shrink-0" />
+            <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-400 truncate">
               Key Takeaways
             </span>
             {readSeconds ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-neutral-500 ml-1">
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-neutral-500 ml-1 shrink-0 whitespace-nowrap">
                 <Clock className="w-3 h-3" />
                 {readSeconds} sec read
               </span>
             ) : null}
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex items-center gap-1.5 shrink-0">
               <FeedbackButtons cardId={canonicalCardId ?? ''} topicId={topic.id} />
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>
@@ -110,19 +137,32 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
-          {/* Up-next teaser (v2 §4.2): preview of the next recommended topic */}
+          {/* Up-next teaser (v2 §4.2 + §1.2 honest feed reason) */}
           {nextTopic && (
-            <div className="mt-6 flex items-center gap-3 p-3 rounded-2xl border border-neutral-200 bg-white/70 relative z-10">
+            <button
+              type="button"
+              onClick={handleUpNextClick}
+              className="mt-6 w-full text-left flex items-center gap-3 p-3 rounded-2xl border border-neutral-200 hover:border-neutral-400 bg-white/70 transition-colors cursor-pointer relative z-10"
+            >
               {nextTopic.leadImage ? (
                 <img
                   src={nextTopic.leadImage}
                   alt=""
+                  referrerPolicy="no-referrer"
                   className="w-12 h-12 rounded-xl object-cover border border-neutral-200 shrink-0"
                 />
               ) : null}
               <div className="min-w-0 flex-1">
-                <div className="text-[9px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-0.5">
-                  Up Next
+                <div className="flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-0.5 truncate">
+                  <span>Up Next</span>
+                  {nextTopic.feedReason ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="normal-case tracking-normal text-[10px] font-sans font-medium text-amber-800/90 truncate">
+                        {nextTopic.feedReason}
+                      </span>
+                    </>
+                  ) : null}
                 </div>
                 <div className="truncate text-sm font-display text-neutral-900">
                   {nextTopic.displayName}
@@ -131,7 +171,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                   {nextTopic.category}
                 </div>
               </div>
-            </div>
+              <ArrowRight className="w-4 h-4 text-neutral-400 shrink-0" />
+            </button>
           )}
 
           {/* Related-topics graph (docs/smartscroll-improvements.md §3):

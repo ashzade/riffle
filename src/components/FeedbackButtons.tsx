@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import { telemetryQueue } from '../services/telemetryService';
 
 type Vote = 'up' | 'down' | null;
 
 const FEEDBACK_STORAGE_KEY = 'smartscroll_feedback';
+const FEEDBACK_SYNC_EVENT = 'smartscroll:feedback-sync';
 
 /**
  * Load the device's persisted votes, keyed by canonical card id.
@@ -31,6 +32,9 @@ function persistVote(cardId: string, vote: Vote) {
   } catch {
     // localStorage unavailable — the vote still fires to the backend.
   }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FEEDBACK_SYNC_EVENT, { detail: { cardId, vote } }));
+  }
 }
 
 interface FeedbackButtonsProps {
@@ -42,13 +46,26 @@ interface FeedbackButtonsProps {
 }
 
 /**
- * Explicit feedback control (docs/smartscroll-improvements.md §2): a thumbs-up
- * ("more like this") and thumbs-down ("less like this") pair. Clicking a thumb
- * records the vote to the telemetry queue (which feeds the quality score and
- * personalization); clicking the active thumb again clears it.
+ * Explicit feedback control (docs/smartscroll-improvements.md §1.1 & §2):
+ * always-visible thumbs-up ("more like this") and thumbs-down ("less like this")
+ * pair. Clicking a thumb records the vote to the telemetry queue and syncs across
+ * all cards in the same topic; clicking the active thumb again clears it.
  */
 export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicId, className = '' }) => {
   const [vote, setVote] = useState<Vote>(() => (cardId ? loadVotes()[cardId] ?? null : null));
+
+  useEffect(() => {
+    setVote(cardId ? loadVotes()[cardId] ?? null : null);
+    if (!cardId || typeof window === 'undefined') return;
+    const onSync = (e: Event) => {
+      const detail = (e as CustomEvent<{ cardId: string; vote: Vote }>).detail;
+      if (detail?.cardId === cardId) {
+        setVote(detail.vote);
+      }
+    };
+    window.addEventListener(FEEDBACK_SYNC_EVENT, onSync);
+    return () => window.removeEventListener(FEEDBACK_SYNC_EVENT, onSync);
+  }, [cardId]);
 
   const handleVote = (target: Exclude<Vote, null>) => (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -58,6 +75,7 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicI
     if (!cardId) return;
     if (next === 'up') telemetryQueue.recordFeedback(cardId, topicId, true);
     else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false);
+    else telemetryQueue.clearFeedback(cardId, topicId);
     persistVote(cardId, next);
   };
 
@@ -68,13 +86,13 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicI
   const downActive = 'border-rose-500 bg-rose-50 text-rose-600';
 
   return (
-    <div className={`inline-flex items-center gap-1 ${className}`} role="group" aria-label="Rate this topic">
+    <div className={`inline-flex items-center gap-1 shrink-0 ${className}`} role="group" aria-label="Rate this topic">
       <button
         type="button"
         onClick={handleVote('up')}
         className={`${base} ${vote === 'up' ? upActive : idle}`}
         aria-pressed={vote === 'up'}
-        aria-label="Helpful — show me more like this"
+        aria-label="More like this"
         title="More like this"
       >
         <ThumbsUp className="w-3.5 h-3.5" />
@@ -84,7 +102,7 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicI
         onClick={handleVote('down')}
         className={`${base} ${vote === 'down' ? downActive : idle}`}
         aria-pressed={vote === 'down'}
-        aria-label="Not helpful — show me less like this"
+        aria-label="Less like this"
         title="Less like this"
       >
         <ThumbsDown className="w-3.5 h-3.5" />

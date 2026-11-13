@@ -106,23 +106,17 @@
     "citationsCount": 68,
     "globalDailyReaders": 142500,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 10,
-    "takeaways": [
-      "Dual spiral dials on the rear tracked the 235-month Metonic calendar, the 76-year Callippic cycle, and the 4-year pan-Hellenic athletic cycle including the ancient Olympic Games.",
-      "In 2005, high-resolution 3D X-ray micro-focus computed tomography unveiled 37 internal gears and deciphered 3,500 characters of explanatory Greek text concealed inside the crushed bronze casing.",
-      "In May 1902, Greek archaeologist Valerios Stais examined the calcified fragments at the National Archaeological Museum in Athens and noticed an interlocking bronze gear wheel with Greek inscriptions embedded inside."
-    ],
-    "estimatedReadSeconds": 91
+    "declaredCardCount": 10
   },
   {
     "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/dWDQdwlK1GM/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
     "youtubeVideoId": "dWDQdwlK1GM",
     "hookSection": {
       "title": "Ada Lovelace",
@@ -220,18 +214,12 @@
         "mediaCaption": "Ada Byron at seventeen by Alfred Edward Chalon"
       }
     ],
-    "leadAttribution": "internet-class (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 10,
-    "takeaways": [
-      "Born in December 1815, Ada was the only legitimate child of Romantic poet Lord Byron and reformer Anne Isabella Milbanke, whose bitter separation left Ada without any memory of her father.",
-      "In June 1833, at age seventeen, mentor Mary Somerville introduced Ada to Charles Babbage.",
-      "In 1842, Lovelace spent nine months translating an Italian lecture on Babbage’s planned Analytical Engine by Luigi Menabrea, adding extensive original annotations three times longer than the original text."
-    ],
-    "estimatedReadSeconds": 88
+    "declaredCardCount": 10
   },
   {
     "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
@@ -322,13 +310,7 @@
     "citationsCount": 62,
     "globalDailyReaders": 124000,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 8,
-    "takeaways": [
-      "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire.",
-      "She wrote a commentary on Diophantus's thirteen-volume Arithmetica.",
-      "Many modern scholars also believe that Hypatia may have edited the surviving text of Ptolemy's Almagest, based on the title of her father Theon's commentary on Book III of the Almagest."
-    ],
-    "estimatedReadSeconds": 109
+    "declaredCardCount": 8
   },
   {
     "id": "d6f4d2b6fc373b2835c342920d107081b8179b411947b8c23c338be0d195c35d",
@@ -418,23 +400,17 @@
     "citationsCount": 69,
     "globalDailyReaders": 134000,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 8,
-    "takeaways": [
-      "Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula.",
-      "Returning home after 29 years and 73,000 miles—surpassing Marco Polo threefold—he dictated his memoirs to scribe Ibn Juzayy, creating The Rihla, medieval Afro-Eurasia's most expansive eyewitness travelogue.",
-      "Born in 1304 into a respected family of Islamic legal scholars from the Lawata Berber clan in Tangier, Morocco, young Ibn Battuta was thoroughly trained in Sunni Maliki jurisprudence."
-    ],
-    "estimatedReadSeconds": 77
+    "declaredCardCount": 8
   },
   {
     "id": "5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/cNhvpHQNBCk/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "youtubeVideoId": "cNhvpHQNBCk",
     "hookSection": {
       "title": "Mansa Musa",
@@ -508,28 +484,22 @@
         "mediaCaption": "Mansa Musa depicted on the 1339 nautical chart by Angelino Dulcert"
       }
     ],
-    "leadAttribution": "দশমিক - Doshomik (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 8,
-    "takeaways": [
-      "In 1324, Mansa Musa departed for Mecca on a 4,000-mile pilgrimage with an entourage of 60,000 men, including 12,000 royal attendants in Persian silk and 80 camels each laden with 300 pounds of gold.",
-      "Word of Mali's wealth astonished Europe, inspiring Majorcan cartographer Abraham Cresques in 1375 to depict Musa crowned in gold on the Catalan Atlas, holding a golden nugget and scepter.",
-      "Passing through Cairo, Musa gifted and spent gold so lavishly that chronicler al-Umari recorded regional gold value crashed by 20%, depressing the Egyptian economy for twelve years."
-    ],
-    "estimatedReadSeconds": 70
+    "declaredCardCount": 8
   },
   {
     "id": "53f255d4c23e8f4578f9a13557b6348c295c5d8aef94de9ed9be31b4f7350687",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://i.ytimg.com/vi/yBiGTg9S404/hqdefault.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/yBiGTg9S404/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
     "youtubeVideoId": "yBiGTg9S404",
     "hookSection": {
       "title": "Kola Superdeep Borehole",
@@ -615,28 +585,22 @@
         "mediaCaption": "The welded and bolted metal cap sealing the 12,262m borehole entrance"
       }
     ],
-    "leadAttribution": "Illuminating Bytes (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 9,
-    "takeaways": [
-      "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989.",
-      "In 1989, drilling penetrated past 12,262 meters (40,230 ft).",
-      "In May 1970, Soviet scientists launched the SG-3 drilling project on the remote Kola Peninsula to rival the American Project Mohole, attempting to drill through the continental crust to the Mohorovičić mantle boundary."
-    ],
-    "estimatedReadSeconds": 83
+    "declaredCardCount": 9
   },
   {
     "id": "5b9bd998592afbf60e8b6860fe3e5f412da023de6130cfa6c86d8c22c356c751",
     "title": "The 1908 Tunguska Event",
     "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
-    "imageUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/F7PX51IeMbU/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
     "youtubeVideoId": "F7PX51IeMbU",
     "hookSection": {
       "title": "Tunguska event",
@@ -711,28 +675,22 @@
         "mediaCaption": "Thin section of a fragment of \"John's stone\" from the epicenter of the Tunguska event."
       }
     ],
-    "leadAttribution": "Atlas Obscura (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ATMOSPHERIC ASTROPHYSICS",
     "citationsCount": 74,
     "globalDailyReaders": 138000,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 8,
-    "takeaways": [
-      "From 30 June to 3 July, intense bright nights were observed across western Eurasia over an area of about 12,000,000 km2 (4,600,000 sq mi).",
-      "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire.",
-      "On the morning of June 30, 1908, barometers across Europe recorded pressure waves, seismographs in Irkutsk detected magnitude-5 tremors, and midnight skies across Eurasia glowed bright enough to read outdoors."
-    ],
-    "estimatedReadSeconds": 114
+    "declaredCardCount": 8
   },
   {
     "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
@@ -821,28 +779,22 @@
         "mediaAttribution": "Yale Beinecke Library · Public Domain"
       }
     ],
-    "leadAttribution": "WHISPERING OWL (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 9,
-    "takeaways": [
-      "In 2009, accelerated mass spectrometry radiocarbon dating conducted by the University of Arizona firmly dated the vellum pages between 1404 and 1438, placing its creation in the early Italian Renaissance.",
-      "In 1912, Polish-American book dealer Wilfrid Voynich discovered the mysterious manuscript hidden in a chest of Jesuit books at the Villa Mondragone in Frascati, Italy.",
-      "The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438)."
-    ],
-    "estimatedReadSeconds": 98
+    "declaredCardCount": 9
   },
   {
     "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
@@ -929,18 +881,12 @@
         "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
       }
     ],
-    "leadAttribution": "DaileyHistory (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,
     "addedAt": "2026-01-01T00:00:00.000Z",
-    "declaredCardCount": 9,
-    "takeaways": [
-      "On March 28, 193 AD, reformist Emperor Pertinax was assassinated by mutinous palace guards, leaving Rome in the hands of the Praetorian Guard without a recognized successor.",
-      "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors.",
-      "Senator Didius Julianus hurried to the camp gates to enter a bidding war against Pertinax’s father-in-law, ultimately triumphing by promising 25,000 sesterces per guardsman—equivalent to five years of military salary."
-    ],
-    "estimatedReadSeconds": 76
+    "declaredCardCount": 9
   },
   {
     "id": "2f08cfd70ff3e44986d1dbe64d9a1dc0758dcb6679d57fbbf61abfe3549cb23e",
@@ -1217,7 +1163,18 @@
       {
         "id": "2fb7d99853f48bf3865cdf7e7be3c80f3a8dc42f2eb576b999aaf97808b3e4ba_part_2",
         "title": "Aquatic ape hypothesis — Insight 1",
-        "text": "1957) discussed various human characteristics ( hairlessness, subcutaneous fat, the regression of the olfactory organ, webbed fingers, direction of the body hair etc.) that could have derived from an aquatic past, quoting several other authors who had made similar speculations.",
+        "text": "1957) discussed various human characteristics ( hairlessness, subcutaneous fat, the regression of the olfactory organ, webbed fingers.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Brocken Inaglory · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Sea Storm in Pacifica, w:California"
+      },
+      {
+        "id": "2fb7d99853f48bf3865cdf7e7be3c80f3a8dc42f2eb576b999aaf97808b3e4ba_part_2_part_2",
+        "title": "Aquatic ape hypothesis — Insight 1",
+        "text": "Direction of the body hair etc.) that could have derived from an aquatic past, quoting several other authors who had made similar speculations.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant",
         "mediaTier": 4,
@@ -1306,18 +1263,6 @@
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Betty x1138 · CC BY-SA 2.0 · via Wikimedia Commons",
         "mediaCaption": "Fishing in the Maldives"
-      },
-      {
-        "id": "bf22565dd381dadd250c72e58363d3c72090ae7084e7a15814f9219ba7845d15",
-        "title": "Aquatic ape hypothesis — Insight 7",
-        "text": "Several national newspapers reported sensational presentations of Hardy's ideas, which he countered by explaining them more fully in an article in New Scientist on 17 March 1960.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Evidence_as_to_Man%27s_Place_in_Naturep2.jpg/960px-Evidence_as_to_Man%27s_Place_in_Naturep2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Huxley, Thomas Henry, 1825-1895 · Public domain · via Wikimedia Commons",
-        "mediaCaption": "SKELETONS OF THE Gibbon. Orang. Chimpanzee. Gorilla. Man."
       }
     ],
     "leadAttribution": "燃灯, CC BY-SA 4.0, via Wikimedia Commons",
@@ -2226,7 +2171,14 @@
       {
         "id": "75b16e3bdcfd8f21b10eb5a27d93fbbe9a8574304aab21c66e9d7a4db078bf00_part_2",
         "title": "Birthday effect — Insight 6",
-        "text": "People born on February 29, there was a significant increase in deaths in the week before the individual's birthday for men, and in the week after the birthday for women—in both cases, mortality did not peak on the birthday, but close to it.",
+        "text": "People born on February 29, there was a significant increase in deaths in the week before the individual's birthday for men, and in the week after the birthday for women.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "75b16e3bdcfd8f21b10eb5a27d93fbbe9a8574304aab21c66e9d7a4db078bf00_part_2_part_2",
+        "title": "Birthday effect — Insight 6",
+        "text": "In both cases, mortality did not peak on the birthday, but close to it.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       },
@@ -2234,13 +2186,6 @@
         "id": "f0c0e69cd5b30c2f277e0353714ecbfd01eeae58406acb0e0b5c9d9f13c76c72",
         "title": "Birthday effect — Insight 7",
         "text": "This effect was consistent across age and race cohorts.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "961d7acb55db556f789028251fbf5302dbe164ca4ad3ea158170eb0026ebabd1",
-        "title": "Birthday effect — Insight 8",
-        "text": "A similar study among 12,275,033 Swiss found the highest mortality on the actual birthday (17% greater than the expected value), and the effect was largest for those over 80.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       }
@@ -2587,7 +2532,14 @@
       {
         "id": "471154232ba884c45bfbb7ce1d6d97403550a27b9b88435e953fd31220f1b073_part_2",
         "title": "Black-eyed children — Insight 3",
-        "text": "His stories gained such popularity that he published a FAQ \"just to keep up with demand for more info about the new urban legend.\" In 2012, Brian Bethel told his story on reality TV series Monsters and Mysteries in America.",
+        "text": "His stories gained such popularity that he published a FAQ \"just to keep up with demand for more info about the new urban legend.\" In 2012.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "471154232ba884c45bfbb7ce1d6d97403550a27b9b88435e953fd31220f1b073_part_2_part_2",
+        "title": "Black-eyed children — Insight 3",
+        "text": "Brian Bethel told his story on reality TV series Monsters and Mysteries in America.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       },
@@ -2602,13 +2554,6 @@
         "id": "ad8c7e708e9022701dbd480082a546de728255ddf7606a7c4189bf3b3d165d12",
         "title": "Black-eyed children — Insight 5",
         "text": "In 2012, the horror film Black Eyed Kids was produced with Kickstarter funding.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "ad8c7e708e9022701dbd480082a546de728255ddf7606a7c4189bf3b3d165d12_part_2",
-        "title": "Black-eyed children — Insight 5",
-        "text": "Its director commenting that the creepy children were \"an urban legend that's been floating around on the Internet for years now; I always thought it was fascinating.\" A 2013 episode of MSN 's Weekly Strange that featured reports of black-eyed children is thought to have.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       }
@@ -4279,7 +4224,14 @@
       {
         "id": "ae9b4681abe135190e62caca5191d41203890e164bad52aafd876f943d6ece1b_part_2",
         "title": "Alatyr (mythology) — Insight 7",
-        "text": "The most precious and miraculous stone (stone for all stones) of Russian folklore, \"alatyr\" or \"latir\" is undoubtedly an alternation of the word \"latygor\" (derived from Latgalia ) and means a Latvian stone, which is to say, amber.",
+        "text": "The most precious and miraculous stone (stone for all stones) of Russian folklore.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ae9b4681abe135190e62caca5191d41203890e164bad52aafd876f943d6ece1b_part_2_part_2",
+        "title": "Alatyr (mythology) — Insight 7",
+        "text": "\"alatyr\" or \"latir\" is undoubtedly an alternation of the word \"latygor\" (derived from Latgalia ) and means a Latvian stone, which is to say, amber.",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant"
       }
@@ -4295,7 +4247,7 @@
       "Although the name Alatyr appears only in East Slavic sources, the awareness of the existence of such a stone exists in various parts of the Slavdom."
     ],
     "estimatedReadSeconds": 67,
-    "declaredCardCount": 10
+    "declaredCardCount": 11
   },
   {
     "id": "4f6885fe23d6ded329f4c0dcfd42f410268e211234fea52c4b8e0cbd483ef3bd",
@@ -4726,7 +4678,18 @@
       {
         "id": "2ff68dcfd5330389c4015bbb808e4202db88d8aa14fd41f6377ee1337a0b7cec_part_2",
         "title": "Urban legend — Insight 1",
-        "text": "Their tellers regarded the stories as true accounts, and the device of the FOAF (acronym for \"Friend of a Friend\" invented by English writer and folklorist Rodney Dale in 1976) was a spurious but significant effort at authentication.",
+        "text": "Their tellers regarded the stories as true accounts.",
+        "focusTag": "NARRATIVE HOOK",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
+      },
+      {
+        "id": "2ff68dcfd5330389c4015bbb808e4202db88d8aa14fd41f6377ee1337a0b7cec_part_2_part_2",
+        "title": "Urban legend — Insight 1",
+        "text": "The device of the FOAF (acronym for \"Friend of a Friend\" invented by English writer and folklorist Rodney Dale in 1976) was a spurious but significant effort at authentication.",
         "focusTag": "NARRATIVE HOOK",
         "mediaType": "text_dominant",
         "mediaTier": 4,
@@ -4785,13 +4748,6 @@
         "id": "671060df5f55d8f5f12af62d71a2f66664f7d565e7472d7e0508a5a2f61b22ec",
         "title": "Urban legend — Insight 6",
         "text": "The authors make an explicit connection between urban legends and popular folklore, such as Grimm's Fairy Tales, where similar themes and motifs arise.",
-        "focusTag": "NARRATIVE HOOK",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "4e6a02d0570643a95cc6004b677b6d7b453f76c59334906fdb25860f5ed29c79",
-        "title": "Urban legend — Insight 7",
-        "text": "For that reason, it is characteristic of groups within which a given narrative circulates to vehemently reject claims or demonstrations of non-factuality.",
         "focusTag": "NARRATIVE HOOK",
         "mediaType": "text_dominant"
       }
@@ -5360,7 +5316,18 @@
       {
         "id": "abc7a53db117858cfe8f71094e9a9c97e0038ea151e469d7619787d5ac428a67_part_3",
         "title": "Alligator bait — Insight 6",
-        "text": "Filthy, unlovable, unkempt, \"unsupervised and dispensable.\" In 19th and 20th century American popular media, stereotyped depictions of Black children were common: [Black children in popular media had] wide toothy grins, rolling white eyes, shiny dark faces, and uncontrollably kinky hair...",
+        "text": "Filthy, unlovable, unkempt, \"unsupervised and dispensable.\" In 19th and 20th century American popular media, stereotyped depictions of Black children were common.",
+        "focusTag": "ARCHIVAL DETAIL",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Detroit Journal editorial cartoonist May · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Alligator bait United States Haiti January 1909"
+      },
+      {
+        "id": "abc7a53db117858cfe8f71094e9a9c97e0038ea151e469d7619787d5ac428a67_part_3_part_2",
+        "title": "Alligator bait — Insight 6",
+        "text": "[Black children in popular media had] wide toothy grins, rolling white eyes, shiny dark faces, and uncontrollably kinky hair...",
         "focusTag": "ARCHIVAL DETAIL",
         "mediaType": "text_dominant",
         "mediaTier": 4,
@@ -5379,18 +5346,6 @@
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Franklin B. McCrary · Public domain · via Wikimedia Commons",
         "mediaCaption": "Alligator bait photograph collage lithograph 1897 McCrary &amp; Branson Knoxville Tennessee"
-      },
-      {
-        "id": "4588375a1aac2b2207cb3925021d00231fd289b68ca0e1b885e9e7789e1f864d",
-        "title": "Alligator bait — Insight 8",
-        "text": "The more vicious scenes devalued Black children's lives to the extent that entrepreneurs claimed they were 'dainty morsel,' 'free lunches' or 'gator bait' for carnivorous reptiles.",
-        "focusTag": "ARCHIVAL DETAIL",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Alligator_bait_1878_Cox_Palmer_That_Stanley.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "text_dominant",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Palmer Cox · Public domain · via Wikimedia Commons",
-        "mediaCaption": "Alligator bait 1878 Cox Palmer That Stanley"
       }
     ],
     "leadAttribution": "Poecilotheria36, CC0, via Wikimedia Commons",

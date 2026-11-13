@@ -137,7 +137,19 @@ export interface ClientQueuedEvent {
     | 'GO_DEEPER_OPEN'
     | 'GO_DEEPER_COMPLETE'
     | 'MORE_LIKE_THIS'
-    | 'LESS_LIKE_THIS';
+    | 'LESS_LIKE_THIS'
+    | 'FEEDBACK_CLEAR'
+    | 'SHARE'
+    | 'TOPIC_VIEW'
+    | 'CARD_VIEW'
+    | 'TOPIC_COMPLETE'
+    | 'WIKI_CLICK'
+    | 'SOURCE_CLICK'
+    | 'FEED_REASON_SHOWN'
+    | 'FEED_REASON_CLICKED'
+    | 'ONBOARDING_COMPLETED'
+    | 'GESTURE_USED'
+    | 'GESTURE_ERROR';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
@@ -196,11 +208,102 @@ class TelemetryClientQueue {
   }
 
   recordWikiClick(cardId: string, topicId?: string) {
-    this.recordCitationClick(cardId, topicId);
+    this.enqueue({ cardId, topicId, eventType: 'WIKI_CLICK' });
+  }
+
+  recordSourceClick(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'SOURCE_CLICK' });
   }
 
   recordTopicSave(cardId: string, topicId?: string) {
     this.enqueue({ cardId, topicId, eventType: 'TOPIC_SAVE' });
+  }
+
+  recordTopicView(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'TOPIC_VIEW' });
+  }
+
+  recordCardView(cardId: string, topicId?: string, cardIndex?: number) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'CARD_VIEW',
+      metadata: cardIndex !== undefined ? { cardIndex } : undefined,
+    });
+  }
+
+  recordTopicComplete(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'TOPIC_COMPLETE' });
+  }
+
+  recordShare(cardId: string, topicId?: string, channel?: 'url' | 'image') {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'SHARE',
+      metadata: channel ? { channel } : undefined,
+    });
+  }
+
+  recordFeedReasonShown(
+    cardId: string,
+    topicId: string | undefined,
+    reason: string,
+    surface: 'hook' | 'up_next'
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'FEED_REASON_SHOWN',
+      metadata: { reason, surface },
+    });
+  }
+
+  recordFeedReasonClicked(
+    cardId: string,
+    topicId: string | undefined,
+    reason: string,
+    surface: 'hook' | 'up_next'
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'FEED_REASON_CLICKED',
+      metadata: { reason, surface },
+    });
+  }
+
+  recordOnboardingCompleted(method: 'button' | 'swipe') {
+    this.enqueue({
+      eventType: 'ONBOARDING_COMPLETED',
+      metadata: { method },
+    });
+  }
+
+  recordGestureUsed(
+    gesture: 'up' | 'down' | 'left' | 'button',
+    cardId?: string,
+    topicId?: string
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'GESTURE_USED',
+      metadata: { gesture },
+    });
+  }
+
+  recordGestureError(
+    direction: 'up' | 'down' | 'left' | 'right',
+    cardId?: string,
+    topicId?: string
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'GESTURE_ERROR',
+      metadata: { direction },
+    });
   }
 
   /**
@@ -231,6 +334,14 @@ class TelemetryClientQueue {
       cardId,
       topicId,
       eventType: helpful ? 'MORE_LIKE_THIS' : 'LESS_LIKE_THIS',
+    });
+  }
+
+  clearFeedback(cardId: string, topicId?: string) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'FEEDBACK_CLEAR',
     });
   }
 

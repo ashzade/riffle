@@ -27,6 +27,8 @@ export interface RankingConfig {
   coldStartThreshold: number;
   // Fraction of each feed reserved for cold-start cards.
   coldStartFraction: number;
+  // Fraction of each personalized feed reserved for out-of-interest Wildcard topics (§1.3).
+  explorationFraction: number;
   // Freshness decay: finalQuality = quality / (daysSinceAdded + 1)^exponent.
   decayExponent: number;
   // Relevance blend: relevance = categoryWeight·categoryAffinity +
@@ -70,6 +72,7 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   personalizationK: 15,
   coldStartThreshold: 30,
   coldStartFraction: 0.2,
+  explorationFraction: 0.2,
   decayExponent: 1.2,
   relevance: { categoryWeight: 0.6, relatedWeight: 0.4 },
   personalReasonThreshold: 0.4,
@@ -119,6 +122,9 @@ export function applyEnvOverrides(): void {
   }
   if (env.RANK_COLD_START_FRACTION) {
     overrides.coldStartFraction = clamp01(Number(env.RANK_COLD_START_FRACTION));
+  }
+  if (env.RANK_EXPLORATION_FRACTION) {
+    overrides.explorationFraction = clamp01(Number(env.RANK_EXPLORATION_FRACTION));
   }
   if (env.RANK_COLD_START_THRESHOLD) {
     overrides.coldStartThreshold = Math.max(0, Number(env.RANK_COLD_START_THRESHOLD));

@@ -84,6 +84,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // horizontal fact track IS the deep dive — no new UI, telemetry only.
   const maxDeepDiveIndexRef = useRef(0);
   const reportedDeepDiveCompleteRef = useRef(false);
+  const reportedTopicCompleteRef = useRef(false);
+  const lastReportedCardViewRef = useRef<string | null>(null);
+  const buttonTriggeredScrollAtRef = useRef<number>(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const didInitialResumeRef = useRef(false);
   // Keep the latest reporting callback in a ref so effect deps never churn on
   // callback identity (FeedContainer passes an inline arrow each render).
@@ -188,6 +192,26 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActiveTopic]);
 
+  const canonicalCardId = slides[0]?.id ?? topic.cardId ?? topic.id;
+
+  // Record CARD_VIEW and TOPIC_COMPLETE (§5 analytics) when viewing an active slide
+  useEffect(() => {
+    if (!isActiveTopic) return;
+    const current = slides[activeFactIndex];
+    if (!current) return;
+
+    const viewKey = `${topic.id}:${activeFactIndex}:${current.id}`;
+    if (lastReportedCardViewRef.current !== viewKey) {
+      lastReportedCardViewRef.current = viewKey;
+      telemetryQueue.recordCardView(current.id, topic.id, activeFactIndex);
+    }
+
+    if (current.cardType === 'summary' && !reportedTopicCompleteRef.current) {
+      reportedTopicCompleteRef.current = true;
+      telemetryQueue.recordTopicComplete(canonicalCardId, topic.id);
+    }
+  }, [isActiveTopic, activeFactIndex, slides, topic.id, canonicalCardId]);
+
   // Go Deeper depth tracking (docs/smartscroll-improvements.md §3): the first
   // swipe into the fact track opens the deep dive; reaching the takeaways card
   // completes it. `index` is the slide index (0 = hook, so it equals the
@@ -243,11 +267,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         const newIndex = Math.round(scrollLeft / width);
 
         if (newIndex !== activeFactIndexRef.current && newIndex >= 0 && newIndex < slides.length) {
+          const prevIndex = activeFactIndexRef.current;
+          const wasButtonTriggered = Date.now() - buttonTriggeredScrollAtRef.current < 900;
           recordDwell();
           setActiveFactIndex(newIndex);
           const activeCard = slides[newIndex];
           if (activeCard) {
             telemetryQueue.recordImpression(activeCard.id);
+          }
+
+          if (!wasButtonTriggered && newIndex > prevIndex) {
+            telemetryQueue.recordGestureUsed('left', activeCard?.id ?? canonicalCardId, topic.id);
           }
 
           // If user swiped into fact cards (index > 0), record swipe event in recommendation engine
@@ -265,12 +295,40 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       }, 50);
     };
 
+    const handleTouchStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (!t) return;
+      touchStartRef.current = { x: t.clientX, y: t.clientY };
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      const start = touchStartRef.current;
+      touchStartRef.current = null;
+      const t = e.changedTouches[0];
+      if (!start || !t) return;
+      const dx = t.clientX - start.x;
+      const dy = t.clientY - start.y;
+      if (Math.abs(dx) <= 45 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+
+      const idx = activeFactIndexRef.current;
+      const currentCardId = slides[idx]?.id ?? canonicalCardId;
+      if (dx < -45 && idx >= slides.length - 1) {
+        telemetryQueue.recordGestureError('left', currentCardId, topic.id);
+      } else if (dx > 45 && idx <= 0) {
+        telemetryQueue.recordGestureError('right', currentCardId, topic.id);
+      }
+    };
+
     container.addEventListener('scroll', handleScroll, { passive: true });
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
     return () => {
       container.removeEventListener('scroll', handleScroll);
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchend', handleTouchEnd);
       clearTimeout(timeoutId);
     };
-  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id]);
+  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
 
   // Proactively fetch additional facts when the topic becomes active while its
   // deck is still below the final size (reserved slots are being shown).
@@ -280,7 +338,21 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [isActiveTopic, onLoadMoreFacts, factsExhausted, topic.id, realCards.length]);
 
+  const handleFooterPrevFact = () => {
+    buttonTriggeredScrollAtRef.current = Date.now();
+    telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
+    scrollToCard(activeFactIndex - 1);
+  };
+
+  const handleFooterSelectCardIndex = (idx: number) => {
+    buttonTriggeredScrollAtRef.current = Date.now();
+    telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
+    scrollToCard(idx);
+  };
+
   const handleFooterNextFact = () => {
+    buttonTriggeredScrollAtRef.current = Date.now();
+    telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
     if (!hasSwipedRef.current && slides[0]) {
       hasSwipedRef.current = true;
       sendMetricEvent(slides[0].id, 'swipe');
@@ -328,6 +400,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   topic={topic}
                   isActive={isActiveTopic && activeFactIndex === idx}
                   cardIndex={idx}
+                  canonicalCardId={canonicalCardId}
                 />
               ) : isSummary ? (
                 <SummaryCard
@@ -337,7 +410,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onScrollNextTopic={onScrollNextTopic}
                   nextTopic={nextTopic}
                   onRelatedTopicClick={onRelatedTopicClick}
-                  canonicalCardId={slides[0]?.id ?? topic.id}
+                  canonicalCardId={canonicalCardId}
                   cardIndex={idx}
                 />
               ) : (
@@ -347,6 +420,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isActive={isActiveTopic && activeFactIndex === idx}
                   suppressMedia={suppressMedia}
                   cardIndex={idx}
+                  canonicalCardId={canonicalCardId}
                 />
               )}
             </div>
@@ -359,10 +433,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         <TopicCardFooter
           currentIndex={activeFactIndex}
           totalCards={totalSlides}
-          onPrevFact={() => scrollToCard(activeFactIndex - 1)}
+          onPrevFact={handleFooterPrevFact}
           onNextFact={activeFactIndex < totalSlides - 1 ? handleFooterNextFact : undefined}
           onScrollNextTopic={onScrollNextTopic}
-          onSelectCardIndex={(idx) => scrollToCard(idx)}
+          onSelectCardIndex={handleFooterSelectCardIndex}
           isLoadingNextTopic={isLoadingNextTopic}
         />
       </div>

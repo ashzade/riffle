@@ -1,17 +1,27 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { SmartScrollMediaViewer } from '../media/SmartScrollMediaViewer';
 import { ShareButton } from '../ShareButton';
+import { FeedbackButtons } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
+import { telemetryQueue } from '../../services/telemetryService';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
   topic?: TopicDirectoryItem;
   isActive?: boolean;
   cardIndex?: number;
+  canonicalCardId?: string;
+}
+
+function describeReasonDetail(reason: string): string {
+  if (reason === 'Wildcard') return 'Selected outside your usual topics to keep discovery fresh.';
+  if (reason === 'New topic') return 'Recently added topic receiving initial reader evaluation.';
+  if (reason === 'Popular with readers') return 'Top-ranked globally from reader deep dives and saves.';
+  return 'Matched deterministically from your recent topic activity.';
 }
 
 export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
@@ -19,11 +29,34 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   topic,
   isActive = true,
   cardIndex,
+  canonicalCardId,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
+  const [reasonExpanded, setReasonExpanded] = useState(false);
+  const shownReasonForRef = useRef<string | null>(null);
+
   useEffect(() => {
     setMediaFailed(false);
+    setReasonExpanded(false);
   }, [card.id]);
+
+  const effectiveCardId = canonicalCardId ?? topic?.cardId ?? card.id;
+  const feedReason = topic?.feedReason ?? null;
+
+  useEffect(() => {
+    if (!isActive || !feedReason || !topic) return;
+    const key = `${topic.id}:${feedReason}`;
+    if (shownReasonForRef.current === key) return;
+    shownReasonForRef.current = key;
+    telemetryQueue.recordFeedReasonShown(effectiveCardId, topic.id, feedReason, 'hook');
+  }, [isActive, feedReason, topic, effectiveCardId]);
+
+  const handleReasonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!feedReason || !topic) return;
+    telemetryQueue.recordFeedReasonClicked(effectiveCardId, topic.id, feedReason, 'hook');
+    setReasonExpanded((prev) => !prev);
+  };
 
   const displayExtract = useMemo(() => {
     return ensureTerminalPunctuation(stripCitations(card.extractText));
@@ -36,7 +69,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !mediaFailed;
 
   // Dynamic typography sizing based on extract length - enlarged display hierarchy.
-  // (docs/smartscroll-ux-ui-fixes.md #19) Mobile steps are one notch smaller in
+  // (docs/smartscroll-ux-ui-fixes.md #19) Mobile steps one notch smaller in
   // media mode so the text fits the reduced space below the media; sm: and up
   // keep the larger hierarchy.
   const textSizeClass = useMemo(() => {
@@ -46,6 +79,23 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     if (len < 580) return 'text-sm sm:text-base md:text-lg leading-relaxed';
     return 'text-[13px] sm:text-[15px] md:text-base leading-relaxed';
   }, [displayExtract.length]);
+
+  const reasonBlock = feedReason ? (
+    <div className="mb-2 shrink-0 relative z-10">
+      <button
+        type="button"
+        onClick={handleReasonClick}
+        className="text-left text-[11px] font-sans text-amber-800/90 hover:text-amber-950 transition-colors cursor-pointer"
+      >
+        <span>{feedReason}</span>
+      </button>
+      {reasonExpanded && (
+        <p className="mt-0.5 text-[11px] text-neutral-500 leading-snug">
+          {describeReasonDetail(feedReason)}
+        </p>
+      )}
+    </div>
+  ) : null;
 
   // MODE A: Media Slide (Has Image/Video)
   if (isMediaMode) {
@@ -68,16 +118,19 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               + internal scroll is only a guard for pathologically long text. */}
           <div className="shrink-0 w-full flex flex-col justify-end items-center py-2 sm:py-3 max-h-[45%] overflow-y-auto no-scrollbar">
             <div className="w-full bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-6 py-4 sm:px-9 sm:py-7 flex flex-col max-h-full overflow-y-auto no-scrollbar">
-              {/* Requirement 3: Single metadata tag strictly inside main text card header */}
+              {/* Header row: metadata + always-visible Feedback & Share */}
               <div className="flex items-center gap-1.5 mb-2 sm:mb-2.5 text-[10px] font-mono uppercase tracking-widest text-neutral-400 shrink-0">
-                <Quote className="w-3.5 h-3.5 text-amber-600/80" />
-                <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
+                <Quote className="w-3.5 h-3.5 text-amber-600/80 shrink-0" />
+                <span className="min-w-0 truncate">{card.focusTag || 'PRIMARY OVERVIEW'}</span>
                 {topic && (
-                  <div className="ml-auto">
+                  <div className="ml-auto flex items-center gap-1.5 shrink-0">
+                    <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
                     <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
                   </div>
                 )}
               </div>
+
+              {reasonBlock}
 
               {/* Topic title: Clean header styling with prominent display */}
               {topic && (
@@ -117,16 +170,19 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {/* my-auto centers content when it fits, but pins it to the top when it
               overflows (justify-center would clip the top out of scroll reach) */}
           <div className="my-auto relative z-10">
-          {/* Requirement 3: Single metadata tag strictly inside main text card header */}
+          {/* Header row: metadata + always-visible Feedback & Share */}
           <div className="flex items-center gap-2 mb-3 text-[11px] font-mono uppercase tracking-widest text-neutral-400 shrink-0 relative z-10">
-            <Quote className="w-4 h-4 text-amber-600/80" />
-            <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
+            <Quote className="w-4 h-4 text-amber-600/80 shrink-0" />
+            <span className="min-w-0 truncate">{card.focusTag || 'PRIMARY OVERVIEW'}</span>
             {topic && (
-              <div className="ml-auto">
+              <div className="ml-auto flex items-center gap-1.5 shrink-0">
+                <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>
             )}
           </div>
+
+          {reasonBlock}
 
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold tracking-tight text-neutral-950 leading-[1.2] mb-4 break-words relative z-10">
             {displayHeadline}
