@@ -101,51 +101,53 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
           </p>
         </div>
 
-        {/* Middle: 3 Core Mechanics */}
-        <ul className="my-5 sm:my-6 space-y-4 sm:space-y-4.5">
-          {/* 1 — Swipe up */}
-          <li className="flex items-center gap-4">
-            <span
-              className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
-              aria-hidden="true"
-            >
-              {NEXT_TOPIC_SWIPE === 'up' ? (
-                <ArrowUp className="w-5 h-5 stroke-[2.2]" />
-              ) : (
-                <ArrowDown className="w-5 h-5 stroke-[2.2]" />
-              )}
-            </span>
-            <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-              <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
-            </p>
-          </li>
+        {/* Middle: 3 Core Mechanics in a Card */}
+        <div className="my-5 sm:my-6 rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-5 sm:py-6">
+          <ul className="space-y-4 sm:space-y-4.5">
+            {/* 1 — Swipe up */}
+            <li className="flex items-center gap-4">
+              <span
+                className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
+                aria-hidden="true"
+              >
+                {NEXT_TOPIC_SWIPE === 'up' ? (
+                  <ArrowUp className="w-5 h-5 stroke-[2.2]" />
+                ) : (
+                  <ArrowDown className="w-5 h-5 stroke-[2.2]" />
+                )}
+              </span>
+              <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+                <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+              </p>
+            </li>
 
-          {/* 2 — Swipe left */}
-          <li className="flex items-center gap-4">
-            <span
-              className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
-              aria-hidden="true"
-            >
-              <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
-            </span>
-            <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-              <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
-            </p>
-          </li>
+            {/* 2 — Swipe left */}
+            <li className="flex items-center gap-4">
+              <span
+                className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
+                aria-hidden="true"
+              >
+                <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+              </span>
+              <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+                <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
+              </p>
+            </li>
 
-          {/* 3 — Your feed learns */}
-          <li className="flex items-center gap-4">
-            <span
-              className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
-              aria-hidden="true"
-            >
-              <RotateCw className="w-5 h-5 stroke-[2.2]" />
-            </span>
-            <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-              <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
-            </p>
-          </li>
-        </ul>
+            {/* 3 — Your feed learns */}
+            <li className="flex items-center gap-4">
+              <span
+                className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
+                aria-hidden="true"
+              >
+                <RotateCw className="w-5 h-5 stroke-[2.2]" />
+              </span>
+              <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+                <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+              </p>
+            </li>
+          </ul>
+        </div>
 
         {/* Bottom: Principle Chips + Full-Width Primary CTA */}
         <div className="flex flex-col items-center gap-3.5 pt-2">
