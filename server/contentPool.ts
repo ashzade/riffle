@@ -942,6 +942,10 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
 }
 
 
+// Track MediaWiki cmcontinue tokens per category so repeated refreshes walk
+// deeper into each category instead of re-fetching the same first 8 pages.
+const serverCategoryContinue = new Map<string, string | null>();
+
 /**
  * Background auto-refresh: walks categories across all 4 narrative groups,
  * pulls new member articles, and merges them into the pool
@@ -960,49 +964,73 @@ export async function refreshContentPool(): Promise<void> {
     const existingIds = new Set(cardPool.map((c) => c.id));
     const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
     const newCards: RiffleCard[] = [];
+    const TARGET_NEW_CARDS = 36;
+    const PER_GROUP_CAP = 9;
 
     for (const group of NARRATIVE_GROUPS) {
+      if (newCards.length >= TARGET_NEW_CARDS) break;
+      let groupAdded = 0;
       const categories = DISCOVERY_CATEGORIES[group];
       for (const cat of categories) {
+        if (newCards.length >= TARGET_NEW_CARDS || groupAdded >= PER_GROUP_CAP) break;
         try {
-          const membersUrl =
-            `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
-            `&cmtitle=${encodeURIComponent(cat)}` +
-            `&cmlimit=8&cmtype=page&format=json&origin=*`;
-
-          const res = await fetch(membersUrl, {
-            headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-          });
-
-          if (!res.ok) continue;
-          const data = await res.json();
-          const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
-
-          for (const m of members) {
-            if (!m.title || m.title.startsWith('List of')) continue;
-            const titleKey = normalizeTopicKey(m.title);
-            if (existingTitles.has(titleKey)) continue;
-
-            const card = await fetchWikipediaCard(m.title, group, cat);
-            if (card && !existingIds.has(card.id) && !existingTitles.has(normalizeTopicKey(card.title))) {
-              existingIds.add(card.id);
-              existingTitles.add(normalizeTopicKey(card.title));
-              newCards.push(card);
-              if (newCards.length >= 36) break;
+          let pagesWalked = 0;
+          while (pagesWalked < 3 && newCards.length < TARGET_NEW_CARDS && groupAdded < PER_GROUP_CAP) {
+            const continueToken = serverCategoryContinue.get(cat);
+            if (continueToken === null) {
+              // Category reached the end; wrap around next refresh
+              serverCategoryContinue.delete(cat);
+              break;
             }
+
+            const membersUrl =
+              `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
+              `&cmtitle=${encodeURIComponent(cat)}` +
+              `&cmlimit=50&cmtype=page&format=json&origin=*` +
+              (continueToken ? `&cmcontinue=${encodeURIComponent(continueToken)}` : '');
+
+            const res = await fetch(membersUrl, {
+              headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+            });
+
+            if (!res.ok) break;
+            const data = await res.json();
+            const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
+            const nextContinue: string | null = data?.continue?.cmcontinue || null;
+            serverCategoryContinue.set(cat, nextContinue);
+            pagesWalked += 1;
+
+            let addedFromPage = 0;
+            for (const m of members) {
+              if (!m.title || m.title.startsWith('List of')) continue;
+              const titleKey = normalizeTopicKey(m.title);
+              if (existingTitles.has(titleKey)) continue;
+
+              const card = await fetchWikipediaCard(m.title, group, cat);
+              if (card && !existingIds.has(card.id) && !existingTitles.has(normalizeTopicKey(card.title))) {
+                existingIds.add(card.id);
+                existingTitles.add(normalizeTopicKey(card.title));
+                newCards.push(card);
+                groupAdded += 1;
+                addedFromPage += 1;
+                if (newCards.length >= TARGET_NEW_CARDS || groupAdded >= PER_GROUP_CAP || addedFromPage >= 4) break;
+              }
+            }
+
+            // Stop paging this category once we harvested fresh cards from it
+            if (addedFromPage > 0 || !nextContinue) break;
           }
         } catch (catErr) {
           console.warn(`[ContentPool] Category fetch failed for ${cat}:`, catErr);
         }
-        if (newCards.length >= 36) break;
       }
     }
 
     // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
     // refresh up to 36 new cards with APOD / Wikipedia-DYK / DPLA items when the
     // Wikipedia harvest came up short. trimPool() keeps the pool <= 180.
-    if (newCards.length < 36) {
-      const preNarrated = await harvestPreNarrated(existingIds, 36 - newCards.length);
+    if (newCards.length < TARGET_NEW_CARDS) {
+      const preNarrated = await harvestPreNarrated(existingIds, TARGET_NEW_CARDS - newCards.length);
       for (const c of preNarrated) {
         const titleKey = normalizeTopicKey(c.title);
         if (!existingIds.has(c.id) && !existingTitles.has(titleKey)) {

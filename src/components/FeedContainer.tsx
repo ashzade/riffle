@@ -11,6 +11,9 @@ import { telemetryQueue } from '../services/telemetryService';
 //   children[topics.length + 1] → terminal loading slide
 // activeTopicIndex === -1 means the intro card is the active row.
 const INTRO_ROW_INDEX = -1;
+// Start prefetching the next batch when the user is within this many topics
+// of the end so topics arrive before reaching the terminal loading slide.
+const PREFETCH_THRESHOLD = 5;
 
 interface FeedContainerProps {
   topics: TopicDirectoryItem[];
@@ -170,6 +173,18 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, [topics, isWaitingForNextTopic, onActiveTopicChange]);
 
+  // Trigger prefetch whenever the user advances within PREFETCH_THRESHOLD topics
+  // of the bottom (covers scroll, keyboard, button nav, and auto-advance from loader).
+  useEffect(() => {
+    if (
+      activeTopicIndex >= 0 &&
+      topics.length > 0 &&
+      activeTopicIndex >= topics.length - PREFETCH_THRESHOLD
+    ) {
+      onLoadMoreTopicsRef.current();
+    }
+  }, [activeTopicIndex, topics.length]);
+
   // Track active topic via vertical scroll events
   useEffect(() => {
     const container = verticalContainerRef.current;
@@ -238,8 +253,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onActiveTopicChangeRef.current(activeTopic);
           }
 
-          // Prefetch check: When within 2 topics of bottom, load more topics
-          if (topicIndex >= currentLength - 2) {
+          // Prefetch check: When within PREFETCH_THRESHOLD topics of bottom, load more topics
+          if (topicIndex >= currentLength - PREFETCH_THRESHOLD) {
             onLoadMoreTopicsRef.current();
           }
         }

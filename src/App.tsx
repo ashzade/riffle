@@ -205,54 +205,69 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: calls backend /api/feed passing seenIds and seenTitles to receive
-  // deduplicated recommendation items matching the 5-slot matrix & category multiplexing
+  // Vertical progressive loader: pulls a full batch (TARGET_BATCH_SIZE) of unseen topics,
+  // topping up across /api/feed -> curated discovery categories -> random historical topics
+  // so the user never gets stuck receiving only 1-3 topics between loading screens.
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
     isFetchingMoreRef.current = true;
     setIsLoadingMoreTopics(true);
 
+    const TARGET_BATCH_SIZE = 10;
+
     try {
-      const seenIdsList = Array.from(seenCardIdsRef.current);
-      const seenTitlesList = Array.from(seenTitlesRef.current);
-      const { topics: newFeedTopics } = await fetchRecommendationFeed(seenIdsList, 8, 'automatic', seenTitlesList);
+      const collected: TopicDirectoryItem[] = [];
+      const batchSeenKeys = new Set<string>(seenTopicKeysRef.current);
+      const batchSeenTitles = new Set<string>(seenTitlesRef.current);
+      const batchSeenIds = new Set<string>(seenCardIdsRef.current);
 
-      const unseen = newFeedTopics.filter((t) => {
-        const key = normalizeTopicKey(t.displayName);
-        const slugKey = normalizeTopicKey(t.slug);
-        return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
-      });
+      const acceptUnseen = (candidates: TopicDirectoryItem[]) => {
+        for (const t of candidates) {
+          if (collected.length >= TARGET_BATCH_SIZE) break;
+          const key = normalizeTopicKey(t.displayName);
+          const slugKey = normalizeTopicKey(t.slug);
+          if (!key || batchSeenKeys.has(key) || (slugKey && batchSeenKeys.has(slugKey))) {
+            continue;
+          }
+          batchSeenKeys.add(key);
+          if (slugKey) batchSeenKeys.add(slugKey);
+          batchSeenTitles.add(t.displayName);
+          batchSeenIds.add(t.id);
+          if (t.cards) {
+            t.cards.forEach((c) => {
+              if (c.id) batchSeenIds.add(c.id);
+            });
+          }
+          collected.push(t);
+        }
+      };
 
-      if (unseen.length > 0) {
-        markTopicsSeen(unseen);
-        setTopics((prev) => [...prev, ...unseen]);
-        return;
+      // 1. Primary: server recommendation feed pool
+      const { topics: newFeedTopics } = await fetchRecommendationFeed(
+        Array.from(batchSeenIds),
+        TARGET_BATCH_SIZE,
+        'automatic',
+        Array.from(batchSeenTitles)
+      );
+      acceptUnseen(newFeedTopics);
+
+      // 2. Top up from live Wikipedia discovery categories if pool returned fewer than target
+      if (collected.length < TARGET_BATCH_SIZE) {
+        const needed = TARGET_BATCH_SIZE - collected.length;
+        const discovered = await fetchDiscoveryTopics(needed, batchSeenKeys);
+        acceptUnseen(discovered);
       }
 
-      // Fallback: if server pool has no unseen topics, query live discovery categories
-      const discovered = await fetchDiscoveryTopics(6);
-      const unseenDiscovered = discovered.filter((t) => {
-        const key = normalizeTopicKey(t.displayName);
-        const slugKey = normalizeTopicKey(t.slug);
-        return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
-      });
-      if (unseenDiscovered.length > 0) {
-        markTopicsSeen(unseenDiscovered);
-        setTopics((prev) => [...prev, ...unseenDiscovered]);
-        return;
+      // 3. Secondary top up from random historical Wikipedia topics if still short
+      if (collected.length < TARGET_BATCH_SIZE) {
+        const needed = TARGET_BATCH_SIZE - collected.length;
+        const randomTopics = await fetchRandomHistoricalTopics(needed, batchSeenKeys);
+        acceptUnseen(randomTopics);
       }
 
-      // Secondary fallback to random historical topics
-      const randomTopics = await fetchRandomHistoricalTopics(4);
-      const unseenRandom = randomTopics.filter((t) => {
-        const key = normalizeTopicKey(t.displayName);
-        const slugKey = normalizeTopicKey(t.slug);
-        return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
-      });
-      if (unseenRandom.length > 0) {
-        markTopicsSeen(unseenRandom);
-        setTopics((prev) => [...prev, ...unseenRandom]);
-        return;
+      if (collected.length > 0) {
+        markTopicsSeen(collected);
+        setTopics((prev) => [...prev, ...collected]);
       }
     } catch (err) {
       console.warn('Error loading more recommended topics:', err);

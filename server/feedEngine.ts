@@ -85,10 +85,11 @@ function pickCategoryDiverse(
   while (chosen.length < count) {
     let best: ScoredCard | null = null;
     let bestKey = Infinity;
-    const lookAhead = Math.min(byScore.length, 12);
-    for (let i = 0; i < lookAhead; i++) {
+    let scannedUnused = 0;
+    for (let i = 0; i < byScore.length && scannedUnused < 12; i++) {
       const sc = byScore[i];
       if (used.has(sc.card.id)) continue;
+      scannedUnused += 1;
       const group = sc.card.metadata.narrativeGroup || 'UNKNOWN';
       const key = groupCursor[group] || 0;
       if (key < bestKey) {
@@ -177,10 +178,13 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     (card) => !seenSet.has(card.id) && !seenTitleKeys.has(normalizeTopicKey(card.title))
   );
 
-  // If pool has cards but all were seen, trigger background refresh to ingest new topics,
-  // and do NOT recycle old cards so topics never repeat in the user's feed
-  if (eligibleCards.length === 0) {
+  // Proactively replenish the pool in the background before it runs dry.
+  if (eligibleCards.length <= limit * 2) {
     refreshContentPool().catch((err) => console.warn('[FeedEngine] Pool replenish notice:', err));
+  }
+
+  // If pool has cards but all were seen, do NOT recycle old cards so topics never repeat
+  if (eligibleCards.length === 0) {
     return {
       cards: [],
       stats: {

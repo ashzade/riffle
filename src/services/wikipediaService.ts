@@ -1,8 +1,8 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
-import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPronouns } from '../utils/textCleaner';
+import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt, resolveLeadingPronouns, normalizeTopicKey } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
-import { nextDiscoveryTarget, SECTION_HEADER_HOOKS } from './curationSources';
+import { nextDiscoveryTarget, DISCOVERY_TARGETS, SECTION_HEADER_HOOKS } from './curationSources';
 import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
 
 /**
@@ -406,133 +406,181 @@ async function fetchSummary(title: string): Promise<{ extract?: string; thumbnai
   return {};
 }
 
+// Per-category buffered member titles and pagination cursors so repeated
+// discovery fetches walk deeper into each Wikipedia category instead of
+// re-reading the same first few alphabetical articles.
+const categoryMemberQueue = new Map<string, string[]>();
+const categoryContinueTokens = new Map<string, string | null>();
+
+function isTopicSeen(title: string, seenKeys?: Set<string>, batchKeys?: Set<string>): boolean {
+  const key = normalizeTopicKey(title);
+  if (!key) return true;
+  if (seenKeys?.has(key)) return true;
+  if (batchKeys?.has(key)) return true;
+  const slugKey = normalizeTopicKey(title.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+  if (seenKeys?.has(slugKey) || batchKeys?.has(slugKey)) return true;
+  return false;
+}
+
+function markBatchKey(title: string, batchKeys: Set<string>): void {
+  const key = normalizeTopicKey(title);
+  if (key) batchKeys.add(key);
+  const slugKey = normalizeTopicKey(title.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+  if (slugKey) batchKeys.add(slugKey);
+}
+
 /**
  * Fetches fresh random historical/scientific topics from Wikipedia's random summary endpoint
  * to ensure the feed never feels static and progressively discovers new topics.
+ * Retries in small parallel batches until `count` qualifying, unseen topics are collected
+ * (or the trial budget is exhausted).
  */
-export async function fetchRandomHistoricalTopics(count: number = 3): Promise<TopicDirectoryItem[]> {
+export async function fetchRandomHistoricalTopics(
+  count: number = 10,
+  seenKeys?: Set<string>
+): Promise<TopicDirectoryItem[]> {
+  if (count <= 0) return [];
   const discovered: TopicDirectoryItem[] = [];
+  const batchKeys = new Set<string>();
+  const maxAttempts = Math.max(count * 5, 25);
+  let attempts = 0;
 
-  for (let i = 0; i < count; i++) {
-    try {
-      const res = await wikimediaFetch('https://en.wikipedia.org/api/rest_v1/page/random/summary');
-      if (!res.ok) continue;
-      const data = await res.json();
+  while (discovered.length < count && attempts < maxAttempts) {
+    const remainingNeeded = count - discovered.length;
+    const trialCount = Math.min(Math.max(remainingNeeded + 2, 4), 6, maxAttempts - attempts);
+    attempts += trialCount;
 
-      // Qualification checks
-      if (!data.title || !data.extract || data.extract.length < 120) continue;
-      if (isDisallowedContemporary(data.extract) || isDisallowedContemporary(data.title)) continue;
+    const batchResults = await Promise.all(
+      Array.from({ length: trialCount }, async () => {
+        try {
+          const res = await wikimediaFetch('https://en.wikipedia.org/api/rest_v1/page/random/summary');
+          if (!res.ok) return null;
+          const data = await res.json();
 
-      const slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-      const attribution = getPublicDomainAttribution(data.title, data.description || 'History');
+          // Qualification checks
+          if (!data.title || !data.extract || data.extract.length < 120) return null;
+          if (isDisallowedContemporary(data.extract) || isDisallowedContemporary(data.title)) return null;
+          if (isTopicSeen(data.title, seenKeys, batchKeys)) return null;
 
-      const card0: FeedCard = {
-        id: `random_${slug}_00_${Date.now()}`,
-        topicId: `topic_random_${slug}`,
-        topicSlug: slug,
-        topicDisplayName: data.title,
-        cardType: 'narrative',
-        title: data.title,
-        headlineHook: data.title,
-        focusTag: 'DISCOVERY FEED',
-        extractText: boundHookText(stripCitations(data.extract)),
-        mediaUrl: data.thumbnail?.source || data.originalimage?.source,
-        mediaAttribution: attribution,
-        mediaCaption: data.description,
-        sourceUrl: data.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(data.title)}`,
-        citationsCount: Math.floor(Math.random() * 50) + 20,
-        historicalRevisions: Math.floor(Math.random() * 2500) + 600,
-        globalDailyReaders: Math.floor(Math.random() * 70000) + 15000,
-        wikipediaClicks: 420,
-        citationClicks: 280,
-        dwellTimeSeconds: 1.7,
-        attentionVelocity: Number((3.8 + Math.random() * 1.1).toFixed(2)),
-        articleWordCount: 3800,
-        internalLinksDegree: 48,
-      };
+          const slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const attribution = getPublicDomainAttribution(data.title, data.description || 'History');
 
-      const sentences = data.extract.split(/(?<=[.?!])\s+/).filter((s: string) => s.length > 25);
-      const factCards: FeedCard[] = [];
-
-      for (let sIdx = 0; sIdx < sentences.length; sIdx++) {
-        const text = resolveLeadingPronouns(stripCitations(sentences[sIdx]), data.title);
-        if (text.length >= 25) {
-          factCards.push({
-            id: `random_${slug}_fact_${sIdx + 1}_${Date.now()}`,
+          const card0: FeedCard = {
+            id: `random_${slug}_00_${Date.now()}`,
             topicId: `topic_random_${slug}`,
             topicSlug: slug,
             topicDisplayName: data.title,
-            cardType: 'statement',
-            title: sIdx === 0 ? `Key Discovery: ${data.title}` : `${data.title} — Finding ${sIdx + 1}`,
-            focusTag: sIdx === 0 ? 'VERIFIED FINDING' : 'ARCHIVAL DETAIL',
-            extractText: text,
-            boldEmphasisPhrase: text.slice(0, Math.min(85, text.length)),
-            sourceUrl: card0.sourceUrl,
-            citationsCount: card0.citationsCount,
-            historicalRevisions: card0.historicalRevisions,
-            globalDailyReaders: card0.globalDailyReaders,
-            wikipediaClicks: 380,
-            citationClicks: 210,
-            dwellTimeSeconds: 1.65,
-            attentionVelocity: card0.attentionVelocity,
+            cardType: 'narrative',
+            title: data.title,
+            headlineHook: data.title,
+            focusTag: 'DISCOVERY FEED',
+            extractText: boundHookText(stripCitations(data.extract)),
+            mediaUrl: data.thumbnail?.source || data.originalimage?.source,
+            mediaAttribution: attribution,
+            mediaCaption: data.description,
+            sourceUrl: data.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(data.title)}`,
+            citationsCount: Math.floor(Math.random() * 50) + 20,
+            historicalRevisions: Math.floor(Math.random() * 2500) + 600,
+            globalDailyReaders: Math.floor(Math.random() * 70000) + 15000,
+            wikipediaClicks: 420,
+            citationClicks: 280,
+            dwellTimeSeconds: 1.7,
+            attentionVelocity: Number((3.8 + Math.random() * 1.1).toFixed(2)),
             articleWordCount: 3800,
             internalLinksDegree: 48,
-          });
+          };
+
+          const sentences = data.extract.split(/(?<=[.?!])\s+/).filter((s: string) => s.length > 25);
+          const factCards: FeedCard[] = [];
+
+          for (let sIdx = 0; sIdx < sentences.length; sIdx++) {
+            const text = resolveLeadingPronouns(stripCitations(sentences[sIdx]), data.title);
+            if (text.length >= 25) {
+              factCards.push({
+                id: `random_${slug}_fact_${sIdx + 1}_${Date.now()}`,
+                topicId: `topic_random_${slug}`,
+                topicSlug: slug,
+                topicDisplayName: data.title,
+                cardType: 'statement',
+                title: sIdx === 0 ? `Key Discovery: ${data.title}` : `${data.title} — Finding ${sIdx + 1}`,
+                focusTag: sIdx === 0 ? 'VERIFIED FINDING' : 'ARCHIVAL DETAIL',
+                extractText: text,
+                boldEmphasisPhrase: text.slice(0, Math.min(85, text.length)),
+                sourceUrl: card0.sourceUrl,
+                citationsCount: card0.citationsCount,
+                historicalRevisions: card0.historicalRevisions,
+                globalDailyReaders: card0.globalDailyReaders,
+                wikipediaClicks: 380,
+                citationClicks: 210,
+                dwellTimeSeconds: 1.65,
+                attentionVelocity: card0.attentionVelocity,
+                articleWordCount: 3800,
+                internalLinksDegree: 48,
+              });
+            }
+          }
+
+          if (factCards.length === 0) {
+            factCards.push({
+              id: `random_${slug}_fact_01_${Date.now()}`,
+              topicId: `topic_random_${slug}`,
+              topicSlug: slug,
+              topicDisplayName: data.title,
+              cardType: 'statement',
+              title: `Key Discovery: ${data.title}`,
+              focusTag: 'VERIFIED FINDING',
+              extractText: stripCitations(data.extract),
+              boldEmphasisPhrase: stripCitations(data.extract).slice(0, 85),
+              sourceUrl: card0.sourceUrl,
+              citationsCount: card0.citationsCount,
+              historicalRevisions: card0.historicalRevisions,
+              globalDailyReaders: card0.globalDailyReaders,
+              wikipediaClicks: 380,
+              citationClicks: 210,
+              dwellTimeSeconds: 1.65,
+              attentionVelocity: card0.attentionVelocity,
+              articleWordCount: 3800,
+              internalLinksDegree: 48,
+            });
+          }
+
+          // Mixed media (docs/mixed-media.md §3.1): distinct gallery image per fact
+          // + pacing cadence; never inherits card 0's image.
+          const gallery = await fetchPageImages(data.title, card0.mediaUrl);
+          const usedUrls = new Set<string>(
+            [card0.mediaUrl, card0.videoThumbnailUrl, ...factCards.map((f) => f.mediaUrl)].filter(
+              (u): u is string => Boolean(u)
+            )
+          );
+          const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
+
+          return {
+            id: `topic_random_${slug}`,
+            slug,
+            displayName: data.title,
+            category: 'Historical Discovery',
+            searchQueries: [data.title.toLowerCase()],
+            articleWordCount: 3800,
+            internalLinksDegree: 48,
+            isBiography: false,
+            rollingAttentionVelocity: card0.attentionVelocity,
+            featuredQuote: verbatimExcerpt(data.extract, 100),
+            leadImage: card0.mediaUrl || '',
+            leadAttribution: attribution,
+            wikipediaSlug: data.title,
+            cards: modularizeTopicCards([card0, ...factCardsWithMedia]),
+          } as TopicDirectoryItem;
+        } catch {
+          return null;
         }
-      }
+      })
+    );
 
-      if (factCards.length === 0) {
-        factCards.push({
-          id: `random_${slug}_fact_01_${Date.now()}`,
-          topicId: `topic_random_${slug}`,
-          topicSlug: slug,
-          topicDisplayName: data.title,
-          cardType: 'statement',
-          title: `Key Discovery: ${data.title}`,
-          focusTag: 'VERIFIED FINDING',
-          extractText: stripCitations(data.extract),
-          boldEmphasisPhrase: stripCitations(data.extract).slice(0, 85),
-          sourceUrl: card0.sourceUrl,
-          citationsCount: card0.citationsCount,
-          historicalRevisions: card0.historicalRevisions,
-          globalDailyReaders: card0.globalDailyReaders,
-          wikipediaClicks: 380,
-          citationClicks: 210,
-          dwellTimeSeconds: 1.65,
-          attentionVelocity: card0.attentionVelocity,
-          articleWordCount: 3800,
-          internalLinksDegree: 48,
-        });
-      }
-
-      // Mixed media (docs/mixed-media.md §3.1): distinct gallery image per fact
-      // + pacing cadence; never inherits card 0's image.
-      const gallery = await fetchPageImages(data.title, card0.mediaUrl);
-      const usedUrls = new Set<string>(
-        [card0.mediaUrl, card0.videoThumbnailUrl, ...factCards.map((f) => f.mediaUrl)].filter(
-          (u): u is string => Boolean(u)
-        )
-      );
-      const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
-
-      discovered.push({
-        id: `topic_random_${slug}`,
-        slug,
-        displayName: data.title,
-        category: 'Historical Discovery',
-        searchQueries: [data.title.toLowerCase()],
-        articleWordCount: 3800,
-        internalLinksDegree: 48,
-        isBiography: false,
-        rollingAttentionVelocity: card0.attentionVelocity,
-        featuredQuote: verbatimExcerpt(data.extract, 100),
-        leadImage: card0.mediaUrl || '',
-        leadAttribution: attribution,
-        wikipediaSlug: data.title,
-        cards: modularizeTopicCards([card0, ...factCardsWithMedia]),
-      });
-    } catch {
-      // Continue next random trial
+    for (const topic of batchResults) {
+      if (!topic || discovered.length >= count) continue;
+      if (isTopicSeen(topic.displayName, seenKeys, batchKeys)) continue;
+      markBatchKey(topic.displayName, batchKeys);
+      discovered.push(topic);
     }
   }
 
@@ -544,54 +592,106 @@ export async function fetchRandomHistoricalTopics(count: number = 3): Promise<To
 }
 
 /**
+ * Pulls the next batch of unseen page titles from a discovery category,
+ * buffering 50 titles per MediaWiki request and tracking `cmcontinue` tokens
+ * so repeated visits keep advancing deeper into the category.
+ */
+async function refillCategoryQueue(category: string): Promise<string[]> {
+  const existingQueue = categoryMemberQueue.get(category);
+  if (existingQueue && existingQueue.length > 0) return existingQueue;
+
+  const continueToken = categoryContinueTokens.get(category);
+  if (continueToken === null) {
+    // Category completely walked
+    return [];
+  }
+
+  const membersUrl =
+    `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
+    `&cmtitle=${encodeURIComponent(category)}` +
+    `&cmlimit=50&cmtype=page&format=json&formatversion=2&origin=*` +
+    (continueToken ? `&cmcontinue=${encodeURIComponent(continueToken)}` : '');
+
+  const res = await wikimediaFetch(membersUrl);
+  if (!res.ok) return [];
+  const data = await res.json();
+  const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
+  const nextContinue: string | null = data?.continue?.cmcontinue || null;
+  categoryContinueTokens.set(category, nextContinue);
+
+  const titles = members
+    .map((m) => m.title)
+    .filter((t): t is string => Boolean(t))
+    .filter((title) => !/(^List of|_\(disambiguation\)$|_\(disambiguation\)\b)/.test(title))
+    .filter((title) => !isDisallowedContemporary(title));
+
+  categoryMemberQueue.set(category, titles);
+  return titles;
+}
+
+/**
  * Discovers live topics by walking the curated MediaWiki categories from
  * `docs/mixed-topics.md` §3.2 (1). The rotation cursor in
  * `curationSources.ts` cycles across the 16 categories (and their four
- * narrative groups); within a batch, empty categories are skipped
- * transparently by advancing to the next one until `count` topics are found.
- *
- * Each member page is enriched via the REST summary endpoint and turned
- * into a standard 3-card live topic (narrative hook + 2 statement facts).
+ * narrative groups); seen titles are filtered before fetching summaries,
+ * and pagination cursors advance through categories so every batch delivers
+ * fresh topics up to `count`.
  */
-export async function fetchDiscoveryTopics(count: number = 4): Promise<TopicDirectoryItem[]> {
+export async function fetchDiscoveryTopics(
+  count: number = 10,
+  seenKeys?: Set<string>
+): Promise<TopicDirectoryItem[]> {
+  if (count <= 0) return [];
   const discovered: TopicDirectoryItem[] = [];
-  // Some curated categories resolve to no page members (list-only or empty),
-  // so we advance through successive categories until the batch is filled.
-  // Cap the category hops to bound outbound requests per batch.
-  const maxCategoryHops = count + 4;
+  const batchKeys = new Set<string>();
+  const maxCategoryHops = DISCOVERY_TARGETS.length * 2;
+  let emptyHops = 0;
 
   for (let hops = 0; hops < maxCategoryHops && discovered.length < count; hops++) {
     const target = nextDiscoveryTarget();
 
     try {
-      const membersUrl =
-        `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
-        `&cmtitle=${encodeURIComponent(target.category)}` +
-        `&cmlimit=12&cmtype=page&format=json&formatversion=2&origin=*`;
-      const res = await wikimediaFetch(membersUrl);
-      if (!res.ok) continue;
-      const data = await res.json();
-      const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
+      let queue = await refillCategoryQueue(target.category);
+      // Drop any titles already seen before hitting summary endpoints
+      while (queue.length > 0 && queue.every((t) => isTopicSeen(t, seenKeys, batchKeys))) {
+        queue.length = 0;
+        if (categoryContinueTokens.get(target.category) === null) break;
+        queue = await refillCategoryQueue(target.category);
+      }
 
-      for (const member of members) {
-        if (discovered.length >= count) break;
-        const title = member.title;
+      if (queue.length === 0) {
+        emptyHops += 1;
+        if (emptyHops >= DISCOVERY_TARGETS.length) break;
+        continue;
+      }
+      emptyHops = 0;
+
+      // Take a small batch of unseen candidates from this category and enrich in parallel
+      const candidates: string[] = [];
+      while (queue.length > 0 && candidates.length < Math.min(4, count - discovered.length + 1)) {
+        const title = queue.shift();
         if (!title) continue;
+        if (isTopicSeen(title, seenKeys, batchKeys)) continue;
+        markBatchKey(title, batchKeys);
+        candidates.push(title);
+      }
 
-        // Drop disambiguation / list / redirect stubs that make poor feed topics
-        if (/(^List of|_\(disambiguation\)$|_\(disambiguation\)\b)/.test(title)) continue;
-        if (isDisallowedContemporary(title)) continue;
+      const built = await Promise.all(
+        candidates.map(async (title) => {
+          const summary = await fetchSummary(title);
+          const summaryText = summary.extract || '';
+          if (summaryText.length < 120) return null;
+          if (isDisallowedContemporary(summaryText)) return null;
 
-        const summary = await fetchSummary(title);
-        const summaryText = summary.extract || '';
-        // Qualification: require a real extract (≈ depth validation)
-        if (summaryText.length < 120) continue;
-        if (isDisallowedContemporary(summaryText)) continue;
+          const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
+          return buildLiveTopic(title, summaryText, summary.thumbnail, sourceUrl, target.group);
+        })
+      );
 
-        const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`;
-        discovered.push(
-          await buildLiveTopic(title, summaryText, summary.thumbnail, sourceUrl, target.group)
-        );
+      for (const topic of built) {
+        if (topic && discovered.length < count) {
+          discovered.push(topic);
+        }
       }
     } catch (err) {
       console.warn(`Discovery fetch failed for ${target.category}:`, err);
