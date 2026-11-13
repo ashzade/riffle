@@ -126,6 +126,20 @@ export function buildTakeaways(hookText: string, factTexts: string[]): string[] 
     push(s);
   }
 
+  if (candidates.length === 0) {
+    const shorter = [
+      ...splitSentences(hookText || ''),
+      ...factTexts.flatMap((t) => splitSentences(t || '')),
+    ]
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 25)
+      .sort((a, b) => interestScore(b) - interestScore(a));
+    for (const s of shorter) {
+      if (candidates.length >= 3) break;
+      push(s);
+    }
+  }
+
   return candidates;
 }
 

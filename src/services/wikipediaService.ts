@@ -4,6 +4,7 @@ import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, DISCOVERY_TARGETS, SECTION_HEADER_HOOKS } from './curationSources';
 import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
+import { buildTakeaways, estimateReadSeconds } from '../utils/takeaways';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -368,6 +369,9 @@ async function buildLiveTopic(
   const usedUrls = new Set<string>([imageUrl, ...factCards.map((f) => f.mediaUrl)].filter((u): u is string => Boolean(u)));
   const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
 
+  const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
+  const factTexts = factCardsWithMedia.map((f) => f.extractText);
+
   return {
     id: `topic_${slug}`,
     slug,
@@ -379,10 +383,12 @@ async function buildLiveTopic(
     isBiography: category === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: card0.attentionVelocity,
     featuredQuote: verbatimExcerpt(summaryText, 100),
+    takeaways: buildTakeaways(card0.extractText, factTexts),
+    estimatedReadSeconds: estimateReadSeconds(card0.extractText, factTexts),
     leadImage: imageUrl || '',
     leadAttribution: attribution,
     wikipediaSlug: title,
-    cards: modularizeTopicCards([card0, ...factCardsWithMedia]),
+    cards,
   };
 }
 
@@ -554,6 +560,9 @@ export async function fetchRandomHistoricalTopics(
           );
           const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
 
+          const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
+          const factTexts = factCardsWithMedia.map((f) => f.extractText);
+
           return {
             id: `topic_random_${slug}`,
             slug,
@@ -565,10 +574,12 @@ export async function fetchRandomHistoricalTopics(
             isBiography: false,
             rollingAttentionVelocity: card0.attentionVelocity,
             featuredQuote: verbatimExcerpt(data.extract, 100),
+            takeaways: buildTakeaways(card0.extractText, factTexts),
+            estimatedReadSeconds: estimateReadSeconds(card0.extractText, factTexts),
             leadImage: card0.mediaUrl || '',
             leadAttribution: attribution,
             wikipediaSlug: data.title,
-            cards: modularizeTopicCards([card0, ...factCardsWithMedia]),
+            cards,
           } as TopicDirectoryItem;
         } catch {
           return null;

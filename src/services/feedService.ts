@@ -4,6 +4,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
 import { assertDeckIntegrity } from '../utils/topicDeck';
+import { buildTakeaways, estimateReadSeconds } from '../utils/takeaways';
 
 export interface RiffleHookSection {
   title: string;
@@ -245,8 +246,19 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
     featuredQuote: verbatimExcerpt(card.hookSection.rawText, 120),
-    takeaways: card.takeaways,
-    estimatedReadSeconds: card.estimatedReadSeconds,
+    takeaways:
+      card.takeaways && card.takeaways.length > 0
+        ? card.takeaways
+        : buildTakeaways(
+            cleanExtract,
+            pacedFactCards.map((f) => f.extractText)
+          ),
+    estimatedReadSeconds:
+      card.estimatedReadSeconds ||
+      estimateReadSeconds(
+        cleanExtract,
+        pacedFactCards.map((f) => f.extractText)
+      ),
     declaredCardCount: card.declaredCardCount,
     relatedTopics: card.relatedTopics,
     // Ranking transparency (docs/riffle-improvements.md §2): surfaced for
