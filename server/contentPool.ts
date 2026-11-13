@@ -32,6 +32,7 @@ import {
   resolveLeadingPronouns,
   normalizeTopicKey,
   standardizeFacts,
+  extractHookRemainder,
   MAX_FACTS,
   MIN_FACTS,
 } from './textUtils.js';
@@ -618,8 +619,14 @@ export async function fetchWikipediaCard(
       }
     };
 
-    // Stage 1: Genesis / Foundational Background (from subsequent summary sentences, ensuring chronological start)
-    for (let sIdx = 2; sIdx < summarySentences.length; sIdx++) {
+    // Stage 1: Genesis / Foundational Background (from summary sentences not already in hook)
+    if (summarySentences.length > 0) {
+      const openingRemainder = extractHookRemainder(summarySentences[0], hookSnippet);
+      if (openingRemainder) {
+        addFactCandidate(openingRemainder, 'GENESIS & BACKGROUND', 9);
+      }
+    }
+    for (let sIdx = 1; sIdx < summarySentences.length; sIdx++) {
       if (facts.length >= 3) break;
       addFactCandidate(summarySentences[sIdx], 'GENESIS & BACKGROUND', 10 + sIdx);
     }
@@ -782,6 +789,45 @@ function cleanCard(c: RiffleCard): RiffleCard {
       return true;
     });
 
+  // Recover valid narrative sentences from legacy takeaways when a card's
+  // facts list was left sparse/empty (e.g. older APOD harvests where facts were
+  // dropped against an unbounded hook), skipping reference/archive artifacts.
+  if (cleanedFacts.length < 3 && Array.isArray(c.takeaways) && c.takeaways.length > 0) {
+    let recoveredIdx = 0;
+    for (const rawTakeaway of c.takeaways) {
+      if (cleanedFacts.length >= MIN_FACTS) break;
+      const cleanT = sanitizeText(rawTakeaway);
+      if (
+        cleanT.length < 35 ||
+        /\barchived\b|wayback machine|\^\s*[A-Z]|doi:\s*10\.|isbn\b|cite error|is a stub|missing information/i.test(cleanT)
+      ) {
+        continue;
+      }
+      const remainder = extractHookRemainder(cleanT, hookText);
+      const candidate = remainder ?? cleanT;
+      if (!remainder && hasOverviewOverlap(candidate, hookText)) continue;
+
+      const resolved = resolveLeadingPronouns(candidate, c.title);
+      if (/^[a-z]/.test(resolved) || resolved.length <= 30) continue;
+      if (hasOverviewOverlap(resolved, hookText)) continue;
+
+      const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
+      if (!fingerprint || seenFactFingerprints.has(fingerprint)) continue;
+      if (cleanedFacts.some((f) => hasOverviewOverlap(resolved, f.text))) continue;
+
+      seenFactFingerprints.add(fingerprint);
+      recoveredIdx += 1;
+      cleanedFacts.push({
+        id: `${c.id}_fact_recovered_${recoveredIdx}`,
+        title: `${c.title} — Insight ${cleanedFacts.length + 1}`,
+        text: resolved,
+        focusTag: 'PRIMARY RECORD',
+        mediaUrl: undefined,
+        mediaType: 'text_dominant',
+      });
+    }
+  }
+
   // Standardized 5–10 fact structure + declared total
   // (docs/riffle-improvements.md §3): splits over-long facts with the same
   // chunker the client uses, re-dedupes, trims to MAX_FACTS, and computes
@@ -791,6 +837,11 @@ function cleanCard(c: RiffleCard): RiffleCard {
     hookSection: { title: hookTitle, rawText: hookText },
     facts: cleanedFacts,
   });
+
+  // Always recompute takeaways and read time from the final standardized hook +
+  // facts so Key Takeaways never cites facts omitted from the card deck.
+  const takeaways = buildTakeaways(hookText, standardized.facts);
+  const estimatedReadSeconds = estimateReadSeconds(hookText, standardized.facts);
 
   return {
     ...standardized,
@@ -803,6 +854,8 @@ function cleanCard(c: RiffleCard): RiffleCard {
       title: hookTitle,
       rawText: hookText,
     },
+    takeaways,
+    estimatedReadSeconds,
   };
 }
 

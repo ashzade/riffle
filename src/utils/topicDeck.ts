@@ -1,5 +1,6 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { modularizeTopicCards } from './sentenceChunk';
+import { buildTakeaways, estimateReadSeconds } from './takeaways';
 
 /**
  * Single source of truth for a topic's card deck (docs/riffle-ux-ui-fixes.md #1).
@@ -113,10 +114,41 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
 }
 
 /**
+ * Returns the exact non-summary cards rendered in this topic's deck (hook +
+ * modularized fact cards capped at MAX_FACT_CARDS).
+ */
+export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards'>): FeedCard[] {
+  return modularizeTopicCards(topic.cards).slice(0, MAX_FACT_CARDS);
+}
+
+/**
+ * Derives Key Takeaways strictly from the actual content cards present in
+ * the topic's deck, ensuring no takeaway references a fact missing from cards.
+ */
+export function getDeckTakeaways(topic: Pick<TopicDirectoryItem, 'cards' | 'featuredQuote'>): string[] {
+  const contentCards = getDeckContentCards(topic);
+  const hookText = contentCards[0]?.extractText || topic.featuredQuote || '';
+  const factTexts = contentCards.slice(1).map((c) => c.extractText);
+  return buildTakeaways(hookText, factTexts);
+}
+
+/**
+ * Derives estimated read seconds strictly from the actual content cards in
+ * the topic's deck.
+ */
+export function getDeckReadSeconds(topic: Pick<TopicDirectoryItem, 'cards' | 'featuredQuote'>): number {
+  const contentCards = getDeckContentCards(topic);
+  const hookText = contentCards[0]?.extractText || topic.featuredQuote || '';
+  const factTexts = contentCards.slice(1).map((c) => c.extractText);
+  return estimateReadSeconds(hookText, factTexts);
+}
+
+/**
  * Builds the full deck for a topic: modularized fact cards (capped at
  * MAX_FACT_CARDS) + the summary card, in display order.
  */
 export function buildTopicDeck(topic: TopicDirectoryItem): FeedCard[] {
-  const factCards = modularizeTopicCards(topic.cards).slice(0, MAX_FACT_CARDS);
+  const factCards = getDeckContentCards(topic);
   return [...factCards, buildSummaryCard(topic, factCards[factCards.length - 1])];
 }
+

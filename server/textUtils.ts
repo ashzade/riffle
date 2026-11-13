@@ -248,3 +248,33 @@ export function resolveLeadingPronouns(rawText: string, subjectTitle: string): s
   }
   return text;
 }
+
+/**
+ * When `hookText` is a truncated prefix of `sentence` (because `boundHookText`
+ * split a long opening sentence at a clause boundary), returns the remaining
+ * clause formatted as a standalone sentence. Returns null if `sentence` does
+ * not extend beyond `hookText`.
+ */
+export function extractHookRemainder(sentence: string, hookText: string): string | null {
+  const cleanSentence = sanitizeText(sentence);
+  const hookBase = sanitizeText(hookText).replace(/[.!?]+$/, '').trim();
+  if (!cleanSentence || !hookBase) return null;
+  if (cleanSentence.length <= hookBase.length + 35) return null;
+  if (!cleanSentence.toLowerCase().startsWith(hookBase.toLowerCase())) return null;
+
+  let rest = cleanSentence
+    .slice(hookBase.length)
+    .replace(/^[,;:\s—–-]+/, '')
+    .trim();
+  if (!rest) return null;
+  if (/^which\b/i.test(rest)) {
+    rest = rest.replace(/^which\b/i, 'This');
+  } else {
+    rest = rest.replace(/^(?:and|or|but)\s+/i, '').trim();
+  }
+  if (rest.length < 30) return null;
+
+  const capitalized = rest.charAt(0).toUpperCase() + rest.slice(1);
+  return /[.!?]["')\]]*$/.test(capitalized) ? capitalized : `${capitalized}.`;
+}
+

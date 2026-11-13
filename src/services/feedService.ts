@@ -3,8 +3,7 @@ import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
-import { assertDeckIntegrity } from '../utils/topicDeck';
-import { buildTakeaways, estimateReadSeconds } from '../utils/takeaways';
+import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds } from '../utils/topicDeck';
 
 export interface RiffleHookSection {
   title: string;
@@ -234,6 +233,9 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
+  const cards = modularizeTopicCards([hookCard, ...pacedFactCards]);
+  const featuredQuote = verbatimExcerpt(card.hookSection.rawText, 120);
+
   const topic: TopicDirectoryItem = {
     id: `topic_${card.id}`,
     cardId: card.id,
@@ -245,20 +247,9 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     internalLinksDegree: 42,
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
-    featuredQuote: verbatimExcerpt(card.hookSection.rawText, 120),
-    takeaways:
-      card.takeaways && card.takeaways.length > 0
-        ? card.takeaways
-        : buildTakeaways(
-            cleanExtract,
-            pacedFactCards.map((f) => f.extractText)
-          ),
-    estimatedReadSeconds:
-      card.estimatedReadSeconds ||
-      estimateReadSeconds(
-        cleanExtract,
-        pacedFactCards.map((f) => f.extractText)
-      ),
+    featuredQuote,
+    takeaways: getDeckTakeaways({ cards, featuredQuote }),
+    estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote }),
     declaredCardCount: card.declaredCardCount,
     relatedTopics: card.relatedTopics,
     // Ranking transparency (docs/riffle-improvements.md §2): surfaced for
@@ -272,7 +263,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     youtubeVideoId: card.youtubeVideoId,
     wikipediaSlug: card.title,
     sourceLabel: deriveSourceLabel(card),
-    cards: modularizeTopicCards([hookCard, ...pacedFactCards]),
+    cards,
   };
 
   // Dev-time guardrail (docs/riffle-improvements.md §3): the built deck

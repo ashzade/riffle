@@ -4,7 +4,7 @@ import { applyMediaCadence } from '../utils/mediaCadence';
 import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, DISCOVERY_TARGETS, SECTION_HEADER_HOOKS } from './curationSources';
 import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
-import { buildTakeaways, estimateReadSeconds } from '../utils/takeaways';
+import { getDeckTakeaways, getDeckReadSeconds } from '../utils/topicDeck';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -370,7 +370,7 @@ async function buildLiveTopic(
   const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
 
   const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
-  const factTexts = factCardsWithMedia.map((f) => f.extractText);
+  const featuredQuote = verbatimExcerpt(summaryText, 100);
 
   return {
     id: `topic_${slug}`,
@@ -382,9 +382,9 @@ async function buildLiveTopic(
     internalLinksDegree: 42,
     isBiography: category === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: card0.attentionVelocity,
-    featuredQuote: verbatimExcerpt(summaryText, 100),
-    takeaways: buildTakeaways(card0.extractText, factTexts),
-    estimatedReadSeconds: estimateReadSeconds(card0.extractText, factTexts),
+    featuredQuote,
+    takeaways: getDeckTakeaways({ cards, featuredQuote }),
+    estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote }),
     leadImage: imageUrl || '',
     leadAttribution: attribution,
     wikipediaSlug: title,
@@ -561,7 +561,7 @@ export async function fetchRandomHistoricalTopics(
           const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
 
           const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
-          const factTexts = factCardsWithMedia.map((f) => f.extractText);
+          const featuredQuote = verbatimExcerpt(data.extract, 100);
 
           return {
             id: `topic_random_${slug}`,
@@ -573,9 +573,9 @@ export async function fetchRandomHistoricalTopics(
             internalLinksDegree: 48,
             isBiography: false,
             rollingAttentionVelocity: card0.attentionVelocity,
-            featuredQuote: verbatimExcerpt(data.extract, 100),
-            takeaways: buildTakeaways(card0.extractText, factTexts),
-            estimatedReadSeconds: estimateReadSeconds(card0.extractText, factTexts),
+            featuredQuote,
+            takeaways: getDeckTakeaways({ cards, featuredQuote }),
+            estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote }),
             leadImage: card0.mediaUrl || '',
             leadAttribution: attribution,
             wikipediaSlug: data.title,

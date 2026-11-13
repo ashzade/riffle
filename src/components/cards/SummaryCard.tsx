@@ -5,7 +5,7 @@ import { getCategoryGradient } from '../../utils/categoryGradients';
 import { ShareButton } from '../ShareButton';
 import { FeedbackButtons } from '../FeedbackButtons';
 import { telemetryQueue } from '../../services/telemetryService';
-import { buildTakeaways, estimateReadSeconds } from '../../utils/takeaways';
+import { getDeckTakeaways, getDeckReadSeconds } from '../../utils/topicDeck';
 
 interface SummaryCardProps {
   card: FeedCard;
@@ -45,19 +45,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   canonicalCardId,
   cardIndex,
 }) => {
-  const takeaways = useMemo(() => {
-    if (topic.takeaways && topic.takeaways.length > 0) return topic.takeaways;
-    const hookText = topic.cards[0]?.extractText || topic.featuredQuote || '';
-    const factTexts = topic.cards.slice(1).map((c) => c.extractText);
-    return buildTakeaways(hookText, factTexts);
-  }, [topic.takeaways, topic.cards, topic.featuredQuote]);
+  const takeaways = useMemo(
+    () => getDeckTakeaways(topic),
+    [topic.cards, topic.featuredQuote]
+  );
 
-  const readSeconds = useMemo(() => {
-    if (topic.estimatedReadSeconds) return topic.estimatedReadSeconds;
-    const hookText = topic.cards[0]?.extractText || topic.featuredQuote || '';
-    const factTexts = topic.cards.slice(1).map((c) => c.extractText);
-    return estimateReadSeconds(hookText, factTexts);
-  }, [topic.estimatedReadSeconds, topic.cards, topic.featuredQuote]);
+  const readSeconds = useMemo(
+    () => getDeckReadSeconds(topic),
+    [topic.cards, topic.featuredQuote]
+  );
   const shownUpNextReasonRef = useRef<string | null>(null);
   const sourceLabel = topic.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;

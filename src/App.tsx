@@ -21,8 +21,7 @@ import {
   ProgressMap,
 } from './services/topicProgress';
 import { normalizeTopicKey } from './utils/textCleaner';
-import { isDeckComplete } from './utils/topicDeck';
-import { buildTakeaways, estimateReadSeconds } from './utils/takeaways';
+import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
 
 /**
  * Parse a shared deep-link from the URL (docs/riffle-improvements.md §4):
@@ -355,17 +354,12 @@ export default function App() {
               }
 
               const updatedCards = [...t.cards, ...uniqueExtra];
-              const hookText = updatedCards[0]?.extractText || t.featuredQuote || '';
-              const factTexts = updatedCards.slice(1).map((c) => c.extractText);
 
               return {
                 ...t,
                 cards: updatedCards,
-                takeaways:
-                  t.takeaways && t.takeaways.length >= 3
-                    ? t.takeaways
-                    : buildTakeaways(hookText, factTexts),
-                estimatedReadSeconds: estimateReadSeconds(hookText, factTexts),
+                takeaways: getDeckTakeaways({ cards: updatedCards, featuredQuote: t.featuredQuote }),
+                estimatedReadSeconds: getDeckReadSeconds({ cards: updatedCards, featuredQuote: t.featuredQuote }),
               };
             }
             return t;

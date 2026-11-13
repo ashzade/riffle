@@ -29,6 +29,7 @@ import {
   hasOverviewOverlap,
   resolveLeadingPronouns,
   standardizeFacts,
+  extractHookRemainder,
 } from './textUtils.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
@@ -45,6 +46,8 @@ interface PreNarratedInput {
   sourceUrl: string;
   /** Raw narrative (may contain HTML — e.g. main-page markup). */
   narrative: string;
+  /** Optional explicit hook text (e.g. Wikipedia DYK statement), keeping all narrative sentences as facts. */
+  hookOverride?: string;
   group: NarrativeGroup;
   mediaUrl?: string;
   mediaWidth?: number;
@@ -98,27 +101,57 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     if (!meetsQualityThreshold({ width: input.mediaWidth, height: input.mediaHeight })) return null;
   }
 
-  const hook = boundHookText(clean, input.hookMaxWords ?? 45, 260);
+  const maxHookWords = input.hookMaxWords ?? 45;
+  const collectFacts = (hookText: string, candidates: string[]): RiffleFact[] => {
+    const out: RiffleFact[] = [];
+    const seenFingerprints = new Set<string>();
+    for (const sentence of candidates) {
+      if (out.length >= 6) break;
+      const resolved = resolveLeadingPronouns(sentence, input.title);
+      if (/^[a-z]/.test(resolved)) continue; // split artifact
+      if (resolved.length < 35) continue;
+      if (hasOverviewOverlap(resolved, hookText)) continue;
+      const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
+      if (!fingerprint || seenFingerprints.has(fingerprint)) continue;
+      seenFingerprints.add(fingerprint);
+      out.push({
+        id: `${input.id}_fact_${out.length + 1}`,
+        title: `${input.title} — Insight ${out.length + 1}`,
+        text: resolved,
+        focusTag: 'PRIMARY RECORD',
+        mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
+      });
+    }
+    return out;
+  };
 
-  const facts: RiffleFact[] = [];
-  const seenFingerprints = new Set<string>();
-  for (const sentence of sentences.slice(1, 7)) {
-    if (facts.length >= 6) break;
-    const resolved = resolveLeadingPronouns(sentence, input.title);
-    if (/^[a-z]/.test(resolved)) continue; // split artifact
-    if (resolved.length < 35) continue;
-    if (hasOverviewOverlap(resolved, hook)) continue;
-    const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
-    if (!fingerprint || seenFingerprints.has(fingerprint)) continue;
-    seenFingerprints.add(fingerprint);
-    facts.push({
-      id: `${input.id}_fact_${facts.length + 1}`,
-      title: `${input.title} — Insight ${facts.length + 1}`,
-      text: resolved,
-      focusTag: 'PRIMARY RECORD',
-      mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
-    });
+  let hook: string;
+  let facts: RiffleFact[];
+
+  if (input.hookOverride) {
+    hook = boundHookText(sanitizeText(input.hookOverride), maxHookWords, 260);
+    facts = collectFacts(hook, sentences.slice(0, 7));
+  } else {
+    hook = boundHookText(clean, maxHookWords, 260);
+    const openingRemainder = extractHookRemainder(sentences[0], hook);
+    const primaryCandidates = [
+      ...(openingRemainder ? [openingRemainder] : []),
+      ...sentences.slice(1, 7),
+    ];
+    facts = collectFacts(hook, primaryCandidates);
+
+    // If packing multiple short sentences into the hook left zero fact cards,
+    // keep only the opening sentence in Card 0 so subsequent sentences become facts.
+    if (facts.length === 0) {
+      hook = boundHookText(sentences[0], maxHookWords, 260);
+      const singleRemainder = extractHookRemainder(sentences[0], hook);
+      facts = collectFacts(hook, [
+        ...(singleRemainder ? [singleRemainder] : []),
+        ...sentences.slice(1, 7),
+      ]);
+    }
   }
+
   if (facts.length === 0) return null;
 
   const metadata: RiffleCardMetadata = {
@@ -505,6 +538,7 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
           title: summary?.title || entry.articleTitle,
           sourceUrl: summary?.content_urls?.desktop?.page || entry.articleUrl,
           narrative: extract,
+          hookOverride: hook,
           group: groupForDyk(entry.articleTitle, extract),
           mediaUrl,
           mediaSource: 'Wikipedia',
@@ -513,12 +547,6 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
           sourceLabel: 'Wikipedia DYK',
         });
         if (card) {
-          // The hook is the curated "Did you know" statement (PRD §3.3), not
-          // the first summary sentence the builder derived.
-          const boundedHook = boundHookText(hook);
-          card.hookSection.rawText = boundedHook;
-          card.takeaways = buildTakeaways(boundedHook, card.facts);
-          card.estimatedReadSeconds = estimateReadSeconds(boundedHook, card.facts);
           cards.push(card);
         }
       } catch {
