@@ -207,10 +207,23 @@ export async function generateStoryCardImage(
 /**
  * Shares the story card image via the Native Web Share API when file
  * sharing is supported; otherwise triggers a direct PNG download.
+ *
+ * The share carries the image, a short text blurb, and a link back to the
+ * app (docs/smartscroll-improvements.md §4). `options.url` is the deep-link
+ * for this topic/card; it defaults to the app origin when not provided.
  */
-export async function shareStoryCard(card: FeedCard, topic: TopicDirectoryItem): Promise<void> {
+export async function shareStoryCard(
+  card: FeedCard,
+  topic: TopicDirectoryItem,
+  options?: { url?: string }
+): Promise<void> {
   const blob = await generateStoryCardImage(card, topic);
   const file = new File([blob], 'smartscroll-story.png', { type: 'image/png' });
+
+  // Deep link back to the app for this topic/card (falls back to the origin).
+  const url =
+    options?.url ||
+    (typeof window !== 'undefined' && window.location.origin ? window.location.origin : '');
 
   // Summary card: surface the first takeaway in the share text
   const firstTakeaway = topic.takeaways?.[0];
@@ -220,21 +233,24 @@ export async function shareStoryCard(card: FeedCard, topic: TopicDirectoryItem):
       : `Check out this takeaway on ${topic.displayName}!`;
 
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: 'SmartScroll Story',
-      text: shareText,
-    });
+    const shareData: ShareData = { files: [file], title: 'SmartScroll Story', text: shareText };
+    if (url) shareData.url = url;
+    await navigator.share(shareData);
     return;
   }
 
-  // Fallback: direct download
-  const url = URL.createObjectURL(blob);
+  // Fallback: direct download (file sharing unsupported). The blurb + link are
+  // copied to the clipboard so the recipient still has them alongside the image.
+  const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url;
+  a.href = objectUrl;
   a.download = 'smartscroll-story.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+
+  if (typeof navigator.clipboard?.writeText === 'function' && (shareText || url)) {
+    navigator.clipboard.writeText(`${shareText}\n${url}`.trim()).catch(() => {});
+  }
 }
