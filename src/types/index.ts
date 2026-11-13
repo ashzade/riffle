@@ -57,6 +57,11 @@ export interface TopicDirectoryItem {
   declaredCardCount?: number;
   // Related-topics graph (docs/smartscroll-improvements.md §3)
   relatedTopics?: string[];
+  // Ranking transparency (docs/smartscroll-improvements.md §2): the honest
+  // reason this topic was selected and its blended rank score. Rendered by the
+  // "why you're seeing this" UI (item 1); null = no honest reason, show nothing.
+  feedReason?: string | null;
+  rankScore?: number;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;

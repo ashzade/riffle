@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm';
-import { integer, pgTable, real, serial, text, timestamp, jsonb } from 'drizzle-orm/pg-core';
+import { boolean, integer, pgTable, real, serial, text, timestamp, jsonb } from 'drizzle-orm/pg-core';
 
 // Users table for anonymous device identities
 export const users = pgTable('users', {
@@ -61,6 +61,23 @@ export const userBookmarks = pgTable('user_bookmarks', {
   topicId: text('topic_id')
     .references(() => topics.id)
     .notNull(),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+// Ranking audit trail (docs/smartscroll-improvements.md §2): one row per
+// returned feed card capturing the score components and selection reason so
+// ranking outcomes can be audited and dashboarded.
+export const feedDecisions = pgTable('feed_decisions', {
+  id: serial('id').primaryKey(),
+  deviceId: text('device_id').notNull(),
+  cardId: text('card_id').notNull(),
+  title: text('title'),
+  slotIndex: integer('slot_index').notNull(),
+  globalQuality: real('global_quality').notNull(),
+  personalRelevance: real('personal_relevance').notNull(),
+  finalScore: real('final_score').notNull(),
+  reason: text('reason'),
+  coldStart: boolean('cold_start').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow(),
 });
 

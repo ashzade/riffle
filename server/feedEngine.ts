@@ -1,6 +1,15 @@
-import { SmartScrollCard, FeedRequest, FeedResponse } from './types.js';
-import { getCardsInPool, refreshContentPool, NARRATIVE_GROUPS, NarrativeGroup } from './contentPool.js';
-import { getMetricRecord, calculateFinalRankScore } from './metricsStore.js';
+import { SmartScrollCard, FeedRequest, FeedResponse, FeedDecisionRecord } from './types.js';
+import { getCardsInPool, refreshContentPool } from './contentPool.js';
+import { getMetricRecord } from './metricsStore.js';
+import {
+  calculateGlobalQuality,
+  calculatePersonalRelevance,
+  calculateFinalScore,
+  effectivePersonalizationStrength,
+  getRankingConfig,
+} from './qualityScore.js';
+import { countDeviceSignals, getEngagedCardIds, getCategoryAffinity } from './userSignals.js';
+import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
 import { normalizeTopicKey } from './textUtils.js';
 
@@ -24,19 +33,89 @@ function backfillTakeaways(pool: SmartScrollCard[]): void {
 }
 
 /**
- * Random sample helper: picks 1 item uniformly from an array slice
+ * A scored candidate card carrying every input the audit trail and reason
+ * generator need (docs/smartscroll-improvements.md §2).
  */
-function sampleFromSlice<T>(array: T[], startIndex: number, endIndex: number): T | null {
-  const boundedStart = Math.max(0, Math.min(startIndex, array.length - 1));
-  const boundedEnd = Math.max(boundedStart, Math.min(endIndex, array.length - 1));
-  const slice = array.slice(boundedStart, boundedEnd + 1);
-  if (slice.length === 0) return null;
-  const pickedIndex = Math.floor(Math.random() * slice.length);
-  return slice[pickedIndex];
+interface ScoredCard {
+  card: SmartScrollCard;
+  globalQuality: number;
+  personalRelevance: number;
+  finalScore: number;
+  isColdStart: boolean;
+  impressions: number;
 }
 
 /**
- * Core dynamic recommendation feed generator matching docs/feed.md
+ * Pick up to `count` cards from `pool` using category multiplexing: among the
+ * highest-scored candidates, prefer the least-recently-chosen narrative group
+ * so no single category dominates a contiguous run of the feed (preserves the
+ * "discover odd topics" promise). Falls back to any remaining card to avoid
+ * stalling. Mutates `alreadyPicked` and returns the chosen cards in pick order.
+ */
+function pickCategoryDiverse(
+  pool: ScoredCard[],
+  count: number,
+  alreadyPicked: Set<string>
+): ScoredCard[] {
+  const chosen: ScoredCard[] = [];
+  const remaining = pool.filter((sc) => !alreadyPicked.has(sc.card.id));
+  if (remaining.length === 0 || count <= 0) return chosen;
+
+  // Sort descending by final score; we draw with a bounded look-ahead that
+  // prefers the least-used category, tie-breaking by score.
+  const byScore = [...remaining].sort((a, b) => b.finalScore - a.finalScore);
+  const groupCursor: Record<string, number> = {};
+  const used = new Set<string>();
+
+  while (chosen.length < count) {
+    let best: ScoredCard | null = null;
+    let bestKey = Infinity;
+    const lookAhead = Math.min(byScore.length, 12);
+    for (let i = 0; i < lookAhead; i++) {
+      const sc = byScore[i];
+      if (used.has(sc.card.id)) continue;
+      const group = sc.card.metadata.narrativeGroup || 'UNKNOWN';
+      const key = groupCursor[group] || 0;
+      if (key < bestKey) {
+        best = sc;
+        bestKey = key;
+      }
+    }
+    if (!best) break;
+    const group = best.card.metadata.narrativeGroup || 'UNKNOWN';
+    groupCursor[group] = (groupCursor[group] || 0) + 1;
+    used.add(best.card.id);
+    alreadyPicked.add(best.card.id);
+    chosen.push(best);
+  }
+  return chosen;
+}
+
+/**
+ * Derive an honest selection reason from the real ranking inputs
+ * (docs/smartscroll-improvements.md §2 + §1.2). Returns null when no honest
+ * reason exists — the UI then shows nothing rather than inventing one.
+ */
+function deriveReason(sc: ScoredCard, alphaEff: number, isTopGlobal: boolean, threshold: number): string | null {
+  // Personal match first (most informative; the "you shape your feed" pillar).
+  // Requires the user to have enough signal (α ramped) and a genuine match.
+  if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
+    return 'Because you explored similar topics';
+  }
+  if (sc.isColdStart) return 'New topic';
+  if (isTopGlobal) return 'Popular with readers';
+  return null;
+}
+
+/**
+ * Core dynamic recommendation feed generator (docs/smartscroll-improvements.md §2).
+ *
+ * Ranks each eligible card by a blended score — the global quality prior
+ * (completion, Go Deeper, saves, shares, feedback, return visits, freshness)
+ * scaled by the requesting device's personal relevance (category affinity +
+ * related-topics overlap). Reserves a cold-start exposure budget for new /
+ * low-traffic cards, keeps the feed category-diverse, derives an honest
+ * reason per card, and writes the full decision to the audit trail.
  */
 export function generateFeed(request: FeedRequest): FeedResponse {
   const { curationType = 'automatic', seenIds = [], seenTitles = [], limit = 10 } = request;
@@ -85,187 +164,136 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     };
   }
 
-  // 2. Score and partition eligible cards into Trending Pool vs Control Pool
-  interface ScoredCard {
-    card: SmartScrollCard;
-    impressions: number;
-    swipes: number;
-    rankScore: number;
+  // 2. Score every eligible card: global quality prior blended with personal
+  //    relevance. Without a deviceId the personal term is 0 and the feed is
+  //    the pure global quality ranking.
+  const cfg = getRankingConfig();
+  const deviceId = request.deviceId;
+
+  // Lookup maps (group / title per cardId) built from the full unique pool so
+  // engaged cards outside this feed still count toward relevance.
+  const cardIdToGroup = new Map<string, string>();
+  const cardIdToTitle = new Map<string, string>();
+  for (const card of uniquePool) {
+    cardIdToGroup.set(card.id, card.metadata.narrativeGroup || 'UNKNOWN');
+    cardIdToTitle.set(card.id, card.title);
+  }
+
+  // Personalization context. α ramps with the user's signal count, so new
+  // users get a pure global feed (no filter bubble).
+  const alphaEff = deviceId ? effectivePersonalizationStrength(countDeviceSignals(deviceId), cfg) : 0;
+  const affinityMap = deviceId
+    ? getCategoryAffinity(deviceId, (id) => cardIdToGroup.get(id))
+    : new Map<string, number>();
+  const engagedTitles = new Set<string>();
+  if (deviceId) {
+    for (const id of getEngagedCardIds(deviceId)) {
+      const t = cardIdToTitle.get(id);
+      if (t) engagedTitles.add(t);
+    }
   }
 
   const scoredCards: ScoredCard[] = eligibleCards.map((card) => {
     const metric = getMetricRecord(card.id);
-    const rankScore = calculateFinalRankScore(metric);
-    return {
-      card,
-      impressions: metric.impressions,
-      swipes: metric.swipes,
-      rankScore,
-    };
+    const globalQuality = calculateGlobalQuality(metric, cfg);
+    const isColdStart = metric.impressions < cfg.coldStartThreshold;
+
+    let personalRelevance = 0;
+    if (alphaEff > 0) {
+      const group = card.metadata.narrativeGroup || 'UNKNOWN';
+      const categoryAffinity = affinityMap.get(group) || 0;
+      const related = card.relatedTopics || [];
+      let overlap = 0;
+      if (related.length > 0 && engagedTitles.size > 0) {
+        let hits = 0;
+        for (const rt of related) if (engagedTitles.has(rt)) hits += 1;
+        overlap = hits / related.length;
+      }
+      personalRelevance = calculatePersonalRelevance(categoryAffinity, overlap, cfg);
+    }
+
+    const finalScore = calculateFinalScore(globalQuality, personalRelevance, alphaEff);
+    return { card, globalQuality, personalRelevance, finalScore, isColdStart, impressions: metric.impressions };
   });
 
-  // Trending Pool: cards with at least 1 impression, sorted descending by Final Rank Score
-  const trendingPool = scoredCards
-    .filter((sc) => sc.impressions > 0)
-    .sort((a, b) => b.rankScore - a.rankScore)
-    .map((sc) => sc.card);
+  // 3. Partition into cold-start (guaranteed exposure budget) and established.
+  const coldStartPool = scoredCards.filter((sc) => sc.isColdStart);
+  const establishedPool = scoredCards.filter((sc) => !sc.isColdStart);
 
-  // Control Pool: brand-new or unranked cards with 0 impressions
-  const controlPool = scoredCards
-    .filter((sc) => sc.impressions === 0)
-    .map((sc) => sc.card);
+  // Reserve a fraction of the feed for new / low-traffic cards so new content
+  // can be evaluated without being buried (brief: cold-start strategy).
+  const coldBudget = Math.max(1, Math.floor(limit * cfg.coldStartFraction));
 
-  const selectedCards: SmartScrollCard[] = [];
-  const selectedIds = new Set<string>();
-  const selectedTitleKeys = new Set<string>();
+  const picked = new Set<string>();
+  const selected: ScoredCard[] = [];
 
-  const pickCard = (card: SmartScrollCard | null): boolean => {
-    if (!card || selectedIds.has(card.id)) return false;
-    const titleKey = normalizeTopicKey(card.title);
-    if (selectedTitleKeys.has(titleKey)) return false;
-    selectedIds.add(card.id);
-    selectedTitleKeys.add(titleKey);
-    selectedCards.push({
-      ...card,
-      metadata: {
-        ...card.metadata,
-        curationType,
-        slotIndex: selectedCards.length + 1,
-      },
-    });
-    return true;
-  };
+  // Draw cold-start cards first (category-diverse), then established cards.
+  selected.push(...pickCategoryDiverse(coldStartPool, coldBudget, picked));
+  selected.push(...pickCategoryDiverse(establishedPool, limit - selected.length, picked));
 
-  // 3. Evaluation of Gating Fallback
-  // If trending pool < 20 cards, fallback to randomized round-robin across all 4 categories
-  const isGatingFallback = trendingPool.length < 20;
-
-  if (isGatingFallback) {
-    // Group eligible cards by narrative category
-    const byCategory: Record<NarrativeGroup, SmartScrollCard[]> = {
-      HISTORICAL_MYSTERY: [],
-      SCIENTIFIC_PHENOMENON: [],
-      BIOGRAPHICAL_INTRIGUE: [],
-      CULTURAL_LORE: [],
-    };
-
-    eligibleCards.forEach((c) => {
-      const group = (c.metadata.narrativeGroup as NarrativeGroup) || 'HISTORICAL_MYSTERY';
-      if (byCategory[group]) {
-        byCategory[group].push(c);
-      } else {
-        byCategory.HISTORICAL_MYSTERY.push(c);
-      }
-    });
-
-    // Shuffle inside categories for dynamic variation
-    (Object.keys(byCategory) as NarrativeGroup[]).forEach((grp) => {
-      byCategory[grp].sort(() => Math.random() - 0.5);
-    });
-
-    let catIndex = 0;
-    while (selectedCards.length < limit && selectedCards.length < eligibleCards.length) {
-      const grp = NARRATIVE_GROUPS[catIndex % NARRATIVE_GROUPS.length];
-      const candidateList = byCategory[grp];
-      const nextCard = candidateList.find((c) => !selectedIds.has(c.id));
-      if (nextCard) {
-        pickCard(nextCard);
-      }
-      catIndex++;
-      // Guard against infinite loop if all matching category cards are chosen
-      if (catIndex > eligibleCards.length * 2) break;
-    }
-  } else {
-    // 4. Dynamic Slotting Matrix (Slots 1–5):
-    const tLen = trendingPool.length;
-
-    // Slot 1 (Top Tier Anchor): Randomly sample 1 card from the top 5% of the Trending Pool (visual hook preferred)
-    const top5End = Math.max(0, Math.floor(tLen * 0.05));
-    const slot1Visuals = trendingPool.filter((c) => c.mediaType !== 'text_dominant');
-    let slot1Card = sampleFromSlice(slot1Visuals.length > 0 ? slot1Visuals : trendingPool, 0, top5End);
-    if (!pickCard(slot1Card)) {
-      // Fallback to top card if sample was duplicate
-      trendingPool.some((c) => pickCard(c));
-    }
-
-    // Slot 2 (Mid-High Anchor): Randomly sample 1 card from the 5%–10% bracket of the Trending Pool
-    const mid10Start = Math.min(top5End + 1, tLen - 1);
-    const mid10End = Math.max(mid10Start, Math.floor(tLen * 0.1));
-    const slot2Visuals = trendingPool.filter((c) => c.mediaType !== 'text_dominant');
-    let slot2Card = sampleFromSlice(slot2Visuals.length > 0 ? slot2Visuals : trendingPool, mid10Start, mid10End);
-    if (!pickCard(slot2Card)) {
-      trendingPool.find((c) => !selectedIds.has(c.id) && pickCard(c));
-    }
-
-    // Slot 3 (Control Infusion): Randomly sample 1 brand-new or unranked card from Control Pool
-    let slot3Card = controlPool.length > 0 ? controlPool[Math.floor(Math.random() * controlPool.length)] : null;
-    if (!pickCard(slot3Card)) {
-      eligibleCards.find((c) => !selectedIds.has(c.id) && pickCard(c));
-    }
-
-    // Slot 4 (Rising Tier Anchor): Randomly sample 1 card from the 10%–20% bracket of the Trending Pool
-    const risingStart = Math.min(mid10End + 1, tLen - 1);
-    const risingEnd = Math.max(risingStart, Math.floor(tLen * 0.2));
-    let slot4Card = sampleFromSlice(trendingPool, risingStart, risingEnd);
-    if (!pickCard(slot4Card)) {
-      trendingPool.find((c) => !selectedIds.has(c.id) && pickCard(c));
-    }
-
-    // Slot 5 (Control Infusion): Randomly sample 1 brand-new or unranked card from Control Pool
-    let slot5Card = controlPool.find((c) => !selectedIds.has(c.id)) || null;
-    if (!pickCard(slot5Card)) {
-      eligibleCards.find((c) => !selectedIds.has(c.id) && pickCard(c));
-    }
-
-    // 5. The Discovery Zone (Slots 6+):
-    // Category Multiplexing: Cycling through parent categories (PRD § 4.3):
-    // Biographical Intrigue -> Scientific Phenomena -> Cultural Myths -> Historical Anomalies
-    const PRD_MULTIPLEX_ORDER: NarrativeGroup[] = [
-      'BIOGRAPHICAL_INTRIGUE',
-      'SCIENTIFIC_PHENOMENON',
-      'CULTURAL_LORE',
-      'HISTORICAL_MYSTERY',
-    ];
-    const remainingPool = eligibleCards.filter((c) => !selectedIds.has(c.id));
-    let categoryCursor = 0;
-
-    while (selectedCards.length < limit && remainingPool.length > 0) {
-      const targetGroup = PRD_MULTIPLEX_ORDER[categoryCursor % PRD_MULTIPLEX_ORDER.length];
-      const matchIndex = remainingPool.findIndex(
-        (c) => c.metadata.narrativeGroup === targetGroup && !selectedIds.has(c.id)
-      );
-
-
-      if (matchIndex !== -1) {
-        const card = remainingPool[matchIndex];
-        pickCard(card);
-        remainingPool.splice(matchIndex, 1);
-      } else {
-        // Fallback to any remaining card to avoid stall
-        const fallbackIndex = remainingPool.findIndex((c) => !selectedIds.has(c.id));
-        if (fallbackIndex !== -1) {
-          pickCard(remainingPool[fallbackIndex]);
-          remainingPool.splice(fallbackIndex, 1);
-        } else {
-          break;
-        }
-      }
-
-      categoryCursor++;
-    }
+  // Backfill: if a partition was short, top up from the rest so the feed is
+  // full (still category-diverse).
+  if (selected.length < limit) {
+    const remaining = scoredCards.filter((sc) => !picked.has(sc.card.id));
+    selected.push(...pickCategoryDiverse(remaining, limit - selected.length, picked));
   }
 
-  // Ensure slots index is strictly 1-indexed up to limit
-  selectedCards.forEach((card, idx) => {
-    card.metadata.slotIndex = idx + 1;
+  // 4. Finalize: dedup by title key, derive honest reasons, attach score /
+  //    reason metadata, and write the audit trail.
+  const selectedTitleKeys = new Set<string>();
+  const finalSelected: ScoredCard[] = [];
+  for (const sc of selected) {
+    const titleKey = normalizeTopicKey(sc.card.title);
+    if (selectedTitleKeys.has(titleKey)) continue;
+    selectedTitleKeys.add(titleKey);
+    finalSelected.push(sc);
+    if (finalSelected.length >= limit) break;
+  }
+
+  // "Popular with readers" = the top global-quality, non-cold-start card.
+  const topGlobalQuality = finalSelected.reduce((m, sc) => Math.max(m, sc.globalQuality), 0);
+
+  const nowIso = new Date().toISOString();
+  const decisions: FeedDecisionRecord[] = [];
+
+  const selectedCards: SmartScrollCard[] = finalSelected.map((sc, idx) => {
+    const isTopGlobal = !sc.isColdStart && sc.globalQuality >= topGlobalQuality * 0.99;
+    const reason = deriveReason(sc, alphaEff, isTopGlobal, cfg.personalReasonThreshold);
+    const out: SmartScrollCard = {
+      ...sc.card,
+      metadata: {
+        ...sc.card.metadata,
+        curationType,
+        slotIndex: idx + 1,
+        rankScore: Number(sc.finalScore.toFixed(4)),
+        feedReason: reason,
+      },
+    };
+    decisions.push({
+      deviceId: deviceId || 'anonymous',
+      cardId: sc.card.id,
+      title: sc.card.title,
+      slotIndex: idx + 1,
+      globalQuality: Number(sc.globalQuality.toFixed(4)),
+      personalRelevance: Number(sc.personalRelevance.toFixed(4)),
+      finalScore: Number(sc.finalScore.toFixed(4)),
+      reason,
+      coldStart: sc.isColdStart,
+      createdAt: nowIso,
+    });
+    return out;
   });
+
+  // Audit: log ranking inputs + outcomes (JSON buffer always; DB mirror is
+  // best-effort and no-ops when the DB layer is disabled).
+  logFeedDecisions(decisions);
 
   return {
     cards: selectedCards,
     stats: {
       totalPoolSize: pool.length,
-      trendingCount: trendingPool.length,
-      controlCount: controlPool.length,
+      trendingCount: establishedPool.length,
+      controlCount: coldStartPool.length,
       returnedCount: selectedCards.length,
     },
   };

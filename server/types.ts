@@ -34,6 +34,11 @@ export interface SmartScrollCardMetadata {
   // source instead of burning the YouTube/Smithsonian cascade.
   sourceOrigin?: 'pre_narrated';
   sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+  // Ranking transparency (docs/smartscroll-improvements.md §2): the blended
+  // rank score and the honest selection reason, surfaced for the "why you're
+  // seeing this" UI (item 1) and audit.
+  rankScore?: number;
+  feedReason?: string | null;
 }
 
 export type SmartScrollMediaType = 'video' | 'image' | 'text_dominant';
@@ -72,10 +77,78 @@ export interface SmartScrollCard {
   addedAt?: string;
 }
 
+// Global per-card engagement counters. Every quality-signal input
+// (docs/smartscroll-improvements.md §2) is tracked so the quality score can
+// be computed from real, auditable counts rather than a single swipe ratio.
 export interface CardMetricRecord {
   impressions: number;
   swipes: number;
+  completions: number; // topic_complete
+  goDeeper: number; // go_deeper_open
+  saves: number; // topic_save
+  shares: number; // share
+  positiveFeedback: number; // more_like_this
+  negativeFeedback: number; // less_like_this
+  // Distinct devices that have seen the card, and those that returned (>=2
+  // visits) — the inputs for the return-visit rate.
+  visitors: number;
+  returnVisitors: number;
   createdAt: string; // ISO 8601 string
+}
+
+// Per-device signal record: this user's own engagement with one card. The
+// source of truth for personalization and for anti-gaming dedupe/rate-limits.
+export interface UserSignalRecord {
+  visits: number;
+  completions: number;
+  goDeeper: number;
+  saves: number;
+  shares: number;
+  positiveFeedback: number;
+  negativeFeedback: number;
+  lastVisitAt: number; // epoch ms
+  // Anti-gaming: per-day counters + the day they were last reset (YYYY-MM-DD).
+  dayKey: string;
+  dayCompletions: number;
+  dayGoDeeper: number;
+  daySaves: number;
+  dayShares: number;
+  dayFeedback: number;
+  dayImpressions: number;
+  daySwipes: number;
+  // Anti-gaming: per-event-type last timestamp for window dedupe, so a user
+  // can perform distinct actions (go-deeper then save) close together, but
+  // cannot spam the *same* action (e.g. double-tap save) to inflate a card.
+  lastOneShot: Record<string, number>;
+}
+
+// One row of the ranking audit trail: why a card was placed where it was.
+export interface FeedDecisionRecord {
+  deviceId: string;
+  cardId: string;
+  title: string;
+  slotIndex: number;
+  globalQuality: number;
+  personalRelevance: number;
+  finalScore: number;
+  reason: string | null;
+  coldStart: boolean;
+  createdAt: string; // ISO 8601
+}
+
+// Quality-score weights. Deliberate actions (go-deeper, saves, explicit
+// feedback) are weighted above passive ones; dwell time is deliberately
+// excluded (weight 0) so the feed never optimizes for compulsion — honoring
+// the "guilt-free" promise. All values are configurable (see qualityScore.ts).
+export interface QualityWeights {
+  completion: number;
+  goDeeper: number;
+  saves: number;
+  shares: number;
+  positiveFeedback: number;
+  negativeFeedback: number; // negative = penalty
+  returnVisit: number;
+  dwell: number;
 }
 
 export interface FeedRequest {
@@ -83,6 +156,9 @@ export interface FeedRequest {
   seenIds?: string[];
   seenTitles?: string[];
   limit?: number;
+  // Device identity for personalization (docs/smartscroll-improvements.md §2).
+  // Optional: when absent, the feed falls back to the global quality prior.
+  deviceId?: string;
 }
 
 export interface FeedResponse {

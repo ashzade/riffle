@@ -3,6 +3,32 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { CardMetricRecord } from './types.js';
 
+export type MetricEvent =
+  | 'impression'
+  | 'swipe'
+  | 'completion'
+  | 'goDeeper'
+  | 'save'
+  | 'share'
+  | 'positiveFeedback'
+  | 'negativeFeedback';
+
+function emptyMetricRecord(): CardMetricRecord {
+  return {
+    impressions: 0,
+    swipes: 0,
+    completions: 0,
+    goDeeper: 0,
+    saves: 0,
+    shares: 0,
+    positiveFeedback: 0,
+    negativeFeedback: 0,
+    visitors: 0,
+    returnVisitors: 0,
+    createdAt: new Date().toISOString(),
+  };
+}
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.resolve(__dirname, '../data');
@@ -27,6 +53,8 @@ export async function initMetricsStore(): Promise<void> {
       metricsMap.clear();
       for (const [id, record] of Object.entries(data)) {
         metricsMap.set(id, {
+          ...emptyMetricRecord(),
+          ...record,
           impressions: Number(record.impressions) || 0,
           swipes: Number(record.swipes) || 0,
           createdAt: record.createdAt || new Date().toISOString(),
@@ -75,23 +103,49 @@ async function persistMetrics(): Promise<void> {
 }
 
 /**
- * Records an engagement event ('impression' or 'swipe') for a card item ID
+ * Records an engagement event for a card item ID. `opts` carries the
+ * visitor-transition flags the telemetry queue derives from the per-device
+ * signal store, so the global store can maintain distinct-visitor and
+ * return-visitor counts (the return-visit quality input).
  */
-export function recordMetricEvent(cardId: string, event: 'impression' | 'swipe'): CardMetricRecord {
+export function recordMetricEvent(
+  cardId: string,
+  event: MetricEvent,
+  opts?: { isNewVisitor?: boolean; isReturnVisit?: boolean }
+): CardMetricRecord {
   let record = metricsMap.get(cardId);
   if (!record) {
-    record = {
-      impressions: 0,
-      swipes: 0,
-      createdAt: new Date().toISOString(),
-    };
+    record = emptyMetricRecord();
     metricsMap.set(cardId, record);
   }
 
-  if (event === 'impression') {
-    record.impressions += 1;
-  } else if (event === 'swipe') {
-    record.swipes += 1;
+  switch (event) {
+    case 'impression':
+      record.impressions += 1;
+      if (opts?.isNewVisitor) record.visitors += 1;
+      if (opts?.isReturnVisit) record.returnVisitors += 1;
+      break;
+    case 'swipe':
+      record.swipes += 1;
+      break;
+    case 'completion':
+      record.completions += 1;
+      break;
+    case 'goDeeper':
+      record.goDeeper += 1;
+      break;
+    case 'save':
+      record.saves += 1;
+      break;
+    case 'share':
+      record.shares += 1;
+      break;
+    case 'positiveFeedback':
+      record.positiveFeedback += 1;
+      break;
+    case 'negativeFeedback':
+      record.negativeFeedback += 1;
+      break;
   }
 
   schedulePersist();
@@ -99,16 +153,10 @@ export function recordMetricEvent(cardId: string, event: 'impression' | 'swipe')
 }
 
 /**
- * Retrieves metric record for a single card
+ * Retrieves metric record for a single card (empty record if unseen).
  */
 export function getMetricRecord(cardId: string): CardMetricRecord {
-  return (
-    metricsMap.get(cardId) || {
-      impressions: 0,
-      swipes: 0,
-      createdAt: new Date().toISOString(),
-    }
-  );
+  return metricsMap.get(cardId) || { ...emptyMetricRecord() };
 }
 
 /**

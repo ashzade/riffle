@@ -1,7 +1,7 @@
 {
   "kola_01": {
-    "impressions": 18,
-    "swipes": 0,
+    "impressions": 20,
+    "swipes": 2,
     "createdAt": "2026-11-04T20:18:10.232Z"
   },
   "9f3e755cc90a8d43431d5def2eb70637f119c728684fcbe33ee67de1cb7eb8fb": {
@@ -3585,17 +3585,17 @@
     "createdAt": "2026-11-12T17:15:33.448Z"
   },
   "hyp_fact_01": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T17:15:33.448Z"
   },
   "hyp_fact_02": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-12T17:15:33.448Z"
   },
   "hyp_fact_03": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T17:15:33.448Z"
   },
@@ -3605,7 +3605,7 @@
     "createdAt": "2026-11-12T17:15:48.456Z"
   },
   "ibn_fact_01": {
-    "impressions": 3,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T17:53:33.328Z"
   },
@@ -3910,17 +3910,17 @@
     "createdAt": "2026-11-12T18:07:48.968Z"
   },
   "kola_fact_01": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T18:51:01.190Z"
   },
   "hyp_fact_05": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T19:04:12.018Z"
   },
   "hyp_fact_06": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T19:04:12.018Z"
   },
@@ -3970,7 +3970,7 @@
     "createdAt": "2026-11-12T19:04:12.019Z"
   },
   "topic_hypatia::summary": {
-    "impressions": 2,
+    "impressions": 4,
     "swipes": 0,
     "createdAt": "2026-11-12T19:04:27.024Z"
   },
@@ -4040,17 +4040,17 @@
     "createdAt": "2026-11-12T19:04:57.027Z"
   },
   "kola_fact_02": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T19:57:10.750Z"
   },
   "ibn_fact_02": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_03": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
@@ -4060,12 +4060,12 @@
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_05": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
   "ibn_fact_06": {
-    "impressions": 2,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-12T20:01:23.802Z"
   },
@@ -4140,22 +4140,22 @@
     "createdAt": "2026-11-12T20:05:08.868Z"
   },
   "kola_fact_03": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T20:09:51.708Z"
   },
   "kola_fact_04": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T20:10:06.705Z"
   },
   "kola_fact_05": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T20:10:06.705Z"
   },
   "kola_fact_06": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T20:10:06.705Z"
   },
@@ -4305,7 +4305,7 @@
     "createdAt": "2026-11-12T22:19:50.042Z"
   },
   "topic_ibn_battuta::summary": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "createdAt": "2026-11-12T22:20:20.049Z"
   },
@@ -4315,8 +4315,18 @@
     "createdAt": "2026-11-12T22:50:25.913Z"
   },
   "hyp_fact_04": {
-    "impressions": 1,
+    "impressions": 3,
     "swipes": 0,
     "createdAt": "2026-11-12T22:50:40.922Z"
+  },
+  "kola_fact_06_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-13T01:06:04.422Z"
+  },
+  "topic_kola::summary": {
+    "impressions": 1,
+    "swipes": 0,
+    "createdAt": "2026-11-13T01:06:04.422Z"
   }
 }

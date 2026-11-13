@@ -10,7 +10,10 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
-import { initMetricsStore, recordMetricEvent, getMetricsStats } from './server/metricsStore.js';
+import { initMetricsStore, getMetricRecord, getMetricsStats } from './server/metricsStore.js';
+import { initUserSignalsStore } from './server/userSignals.js';
+import { initAuditLog } from './server/auditLog.js';
+import { applyEnvOverrides } from './server/qualityScore.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -70,7 +73,10 @@ async function startServer() {
   const isProduction = process.env.NODE_ENV === 'production';
 
   // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
+  applyEnvOverrides();
   await initMetricsStore();
+  await initUserSignalsStore();
+  await initAuditLog();
   await initContentPool();
   initTelemetryQueue();
 
@@ -412,6 +418,7 @@ async function startServer() {
         seenIds: Array.isArray(req.body?.seenIds) ? req.body.seenIds : [],
         seenTitles: Array.isArray(req.body?.seenTitles) ? req.body.seenTitles : [],
         limit: Number(req.body?.limit) || 10,
+        deviceId: typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined,
       });
 
       res.setHeader('Content-Type', 'application/json');
@@ -614,7 +621,9 @@ async function startServer() {
     }
 
     try {
-      const record = recordMetricEvent(cardId, event);
+      // Route through the telemetry queue so the event flows through the same
+      // anti-gaming + per-device + global accounting as the batch path (no
+      // double-count). The legacy endpoint stays for backward compatibility.
       enqueueTelemetryEvent({
         deviceId: deviceId || 'anonymous_legacy',
         cardId,
@@ -625,7 +634,7 @@ async function startServer() {
         success: true,
         cardId,
         event,
-        record,
+        record: getMetricRecord(cardId),
       });
     } catch (err: any) {
       console.error('Metrics recording error:', err);

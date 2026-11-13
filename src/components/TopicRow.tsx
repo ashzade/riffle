@@ -336,6 +336,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onScrollNextTopic={onScrollNextTopic}
                   nextTopic={nextTopic}
                   onRelatedTopicClick={onRelatedTopicClick}
+                  canonicalCardId={slides[0]?.id ?? topic.id}
                 />
               ) : (
                 <StatementTwistCard

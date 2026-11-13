@@ -1,4 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
+import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards } from '../utils/sentenceChunk';
@@ -34,6 +35,10 @@ export interface SmartScrollCardMetadata {
   narrativeGroup?: string;
   parentCategory?: string;
   sourceName?: 'apod' | 'dpla' | 'loc' | 'wiki-dyk';
+  // Ranking transparency (docs/smartscroll-improvements.md §2): the blended
+  // rank score and the honest selection reason from the feed engine.
+  rankScore?: number;
+  feedReason?: string | null;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -245,6 +250,10 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
     estimatedReadSeconds: card.estimatedReadSeconds,
     declaredCardCount: card.declaredCardCount,
     relatedTopics: card.relatedTopics,
+    // Ranking transparency (docs/smartscroll-improvements.md §2): surfaced for
+    // the "why you're seeing this" UI (item 1) — data only, not rendered yet.
+    feedReason: card.metadata.feedReason ?? null,
+    rankScore: card.metadata.rankScore,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -280,6 +289,8 @@ export async function fetchRecommendationFeed(
         seenIds,
         seenTitles,
         limit,
+        // Device identity for personalization (docs/smartscroll-improvements.md §2).
+        deviceId: getDeviceId(),
       }),
     });
 
@@ -320,7 +331,7 @@ export async function sendMetricEvent(cardId: string, event: 'impression' | 'swi
     await fetch('/api/metrics/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cardId, event }),
+      body: JSON.stringify({ cardId, event, deviceId: getDeviceId() }),
     });
   } catch (err) {
     // Non-blocking telemetry

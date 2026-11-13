@@ -3,6 +3,7 @@ import { ArrowRight, Clock, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { ShareButton } from '../ShareButton';
+import { FeedbackButtons } from '../FeedbackButtons';
 
 interface SummaryCardProps {
   card: FeedCard;
@@ -17,6 +18,12 @@ interface SummaryCardProps {
    * chips are not rendered.
    */
   onRelatedTopicClick?: (title: string) => void;
+  /**
+   * Canonical feed card id (the deck's hook card) — the key the ranking engine
+   * scores. The summary card's own id is a synthetic `…::summary` id, so the
+   * feedback control must be attributed to this id to affect ranking.
+   */
+  canonicalCardId?: string;
 }
 
 /**
@@ -31,6 +38,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   onScrollNextTopic,
   nextTopic,
   onRelatedTopicClick,
+  canonicalCardId,
 }) => {
   const takeaways = topic.takeaways || [];
   const readSeconds = topic.estimatedReadSeconds;
@@ -64,7 +72,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                 {readSeconds} sec read
               </span>
             ) : null}
-            <div className="ml-auto">
+            <div className="ml-auto flex items-center gap-1.5">
+              <FeedbackButtons cardId={canonicalCardId ?? ''} topicId={topic.id} />
               <ShareButton card={card} topic={topic} />
             </div>
           </div>

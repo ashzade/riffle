@@ -135,7 +135,9 @@ export interface ClientQueuedEvent {
     | 'CITATION_CLICK'
     | 'TOPIC_SAVE'
     | 'GO_DEEPER_OPEN'
-    | 'GO_DEEPER_COMPLETE';
+    | 'GO_DEEPER_COMPLETE'
+    | 'MORE_LIKE_THIS'
+    | 'LESS_LIKE_THIS';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
@@ -216,6 +218,20 @@ class TelemetryClientQueue {
    */
   recordGoDeeperComplete(cardId: string, topicId: string | undefined, depth: number) {
     this.enqueue({ cardId, topicId, eventType: 'GO_DEEPER_COMPLETE', metadata: { depth } });
+  }
+
+  /**
+   * Explicit feedback (docs/smartscroll-improvements.md §2): thumbs up =
+   * "more like this", thumbs down = "less like this". A deliberate, high-weight
+   * quality signal that also drives personalization. `helpful` is true for a
+   * thumbs-up, false for a thumbs-down.
+   */
+  recordFeedback(cardId: string, topicId: string | undefined, helpful: boolean) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: helpful ? 'MORE_LIKE_THIS' : 'LESS_LIKE_THIS',
+    });
   }
 
   async flush(): Promise<void> {

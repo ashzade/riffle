@@ -1,0 +1,338 @@
+import { CardMetricRecord, QualityWeights, UserSignalRecord } from './types.js';
+
+/**
+ * Ranking configuration (docs/smartscroll-improvements.md §2).
+ *
+ * Every knob is overridable at runtime via `configureRanking()` and via
+ * environment variables (read in `applyEnvOverrides()`), so product can tune
+ * the blend without a code change. Sensible defaults are chosen per the
+ * brief's guidance and flagged for product review:
+ *
+ *  - `weights`: deliberate actions (go-deeper, saves, explicit feedback) are
+ *    weighted above passive ones. `dwell` is 0 on purpose — the feed must not
+ *    optimize for time-in-app, which would contradict "guilt-free".
+ *  - `personalizationStrength` (α): how hard personal relevance re-ranks the
+ *    global quality prior. Ramps with the user's signal count (see below) so
+ *    new users get a pure global feed (no filter bubble).
+ *  - `coldStart*`: a guaranteed exposure budget for new topics so they can be
+ *    evaluated without being buried (brief: "cold-start strategy").
+ */
+export interface RankingConfig {
+  weights: QualityWeights;
+  // α ∈ [0,1]: max personalization strength once the user has enough signals.
+  personalizationStrength: number;
+  // Signal count at which personalization reaches full strength (α_eff = α).
+  personalizationK: number;
+  // A card is "cold" while its impression count is below this.
+  coldStartThreshold: number;
+  // Fraction of each feed reserved for cold-start cards.
+  coldStartFraction: number;
+  // Freshness decay: finalQuality = quality / (daysSinceAdded + 1)^exponent.
+  decayExponent: number;
+  // Relevance blend: relevance = categoryWeight·categoryAffinity +
+  // relatedWeight·relatedOverlap (both normalized to [0,1]).
+  relevance: { categoryWeight: number; relatedWeight: number };
+  // Minimum personal relevance for the "because you explored similar topics"
+  // reason to be shown (docs/smartscroll-improvements.md §1.2). Below this the
+  // match is too weak to claim honestly.
+  personalReasonThreshold: number;
+  // Anti-gaming (docs/smartscroll-improvements.md §2).
+  antiGaming: {
+    // One-shot events (completion/save/share/feedback) are ignored if repeated
+    // within this window for the same (device, card).
+    dedupWindowMs: number;
+    // Per-calendar-day caps per (device, card). Beyond the cap the event is
+    // dropped so a single device cannot inflate a card's quality.
+    maxPerDay: {
+      completion: number;
+      goDeeper: number;
+      save: number;
+      share: number;
+      feedback: number;
+      impression: number;
+      swipe: number;
+    };
+  };
+}
+
+export const DEFAULT_RANKING_CONFIG: RankingConfig = {
+  weights: {
+    completion: 0.15,
+    goDeeper: 0.25,
+    saves: 0.2,
+    shares: 0.1,
+    positiveFeedback: 0.15,
+    negativeFeedback: -0.15, // penalty
+    returnVisit: 0.1,
+    dwell: 0, // deliberately excluded (guilt-free)
+  },
+  personalizationStrength: 0.5,
+  personalizationK: 15,
+  coldStartThreshold: 30,
+  coldStartFraction: 0.2,
+  decayExponent: 1.2,
+  relevance: { categoryWeight: 0.6, relatedWeight: 0.4 },
+  personalReasonThreshold: 0.4,
+  antiGaming: {
+    dedupWindowMs: 5 * 60 * 1000,
+    maxPerDay: {
+      completion: 3,
+      goDeeper: 5,
+      save: 5,
+      share: 3,
+      feedback: 5,
+      impression: 60,
+      swipe: 60,
+    },
+  },
+};
+
+let config: RankingConfig = { ...DEFAULT_RANKING_CONFIG };
+
+/** Override any subset of the ranking config at runtime. */
+export function configureRanking(overrides: Partial<RankingConfig>): void {
+  config = {
+    ...config,
+    ...overrides,
+    weights: { ...config.weights, ...(overrides.weights || {}) },
+    relevance: { ...config.relevance, ...(overrides.relevance || {}) },
+    antiGaming: {
+      ...config.antiGaming,
+      ...(overrides.antiGaming || {}),
+      maxPerDay: {
+        ...config.antiGaming.maxPerDay,
+        ...(overrides.antiGaming?.maxPerDay || {}),
+      },
+    },
+  };
+}
+
+/**
+ * Read a few high-value knobs from the environment so the ranking can be tuned
+ * per-deployment without a code change. Only overrides when the var is present.
+ */
+export function applyEnvOverrides(): void {
+  const env = process.env;
+  const overrides: Partial<RankingConfig> = {};
+  if (env.RANK_PERSONALIZATION_STRENGTH) {
+    overrides.personalizationStrength = clamp01(Number(env.RANK_PERSONALIZATION_STRENGTH));
+  }
+  if (env.RANK_COLD_START_FRACTION) {
+    overrides.coldStartFraction = clamp01(Number(env.RANK_COLD_START_FRACTION));
+  }
+  if (env.RANK_COLD_START_THRESHOLD) {
+    overrides.coldStartThreshold = Math.max(0, Number(env.RANK_COLD_START_THRESHOLD));
+  }
+  if (Object.keys(overrides).length > 0) configureRanking(overrides);
+}
+
+export function getRankingConfig(): RankingConfig {
+  return config;
+}
+
+function clamp01(n: number): number {
+  if (Number.isNaN(n)) return 0;
+  return Math.max(0, Math.min(1, n));
+}
+
+// ---------------------------------------------------------------------------
+// Global quality score
+// ---------------------------------------------------------------------------
+
+/**
+ * Laplace-smoothed rate: (count + 1) / (impressions + 2). The pseudo-counts
+ * give any card with little data a neutral ~0.5 prior instead of a noisy
+ * 0/1 extreme, which keeps cold-start and low-traffic cards comparable.
+ */
+function laplaceRate(count: number, impressions: number): number {
+  return (count + 1) / (impressions + 2);
+}
+
+/**
+ * Global quality score for a card, in [~0, 1]. A weighted blend of
+ * Laplace-smoothed engagement rates, then a freshness decay. Deliberate
+ * actions dominate; dwell is excluded. This is the "global quality prior"
+ * that personalization blends against.
+ */
+export function calculateGlobalQuality(record: CardMetricRecord, cfg: RankingConfig = config): number {
+  const imp = Math.max(0, record.impressions);
+  const w = cfg.weights;
+
+  const completionRate = laplaceRate(record.completions, imp);
+  const goDeeperRate = laplaceRate(record.goDeeper, imp);
+  const saveRate = laplaceRate(record.saves, imp);
+  const shareRate = laplaceRate(record.shares, imp);
+  const positiveRate = laplaceRate(record.positiveFeedback, imp);
+  const negativeRate = laplaceRate(record.negativeFeedback, imp);
+  // Return-visit rate is over distinct visitors, not impressions.
+  const returnVisitRate =
+    record.visitors > 0 ? (record.returnVisitors + 1) / (record.visitors + 2) : 0.5;
+
+  let quality =
+    w.completion * completionRate +
+    w.goDeeper * goDeeperRate +
+    w.saves * saveRate +
+    w.shares * shareRate +
+    w.positiveFeedback * positiveRate +
+    w.negativeFeedback * negativeRate +
+    w.returnVisit * returnVisitRate +
+    w.dwell * 0; // dwell intentionally excluded
+
+  // Weights are tuned to sum to ~1 for the positive terms, but normalize to be
+  // safe against misconfiguration so the score stays in a stable range.
+  const positiveWeightSum =
+    Math.abs(w.completion) +
+    Math.abs(w.goDeeper) +
+    Math.abs(w.saves) +
+    Math.abs(w.shares) +
+    Math.abs(w.positiveFeedback) +
+    Math.abs(w.returnVisit);
+  if (positiveWeightSum > 0) quality /= positiveWeightSum;
+
+  quality = clamp01(quality);
+
+  // Freshness decay: newer content ranks higher until it accumulates data.
+  const createdMs = new Date(record.createdAt).getTime() || Date.now();
+  const daysSinceAdded = Math.max(0, (Date.now() - createdMs) / (1000 * 60 * 60 * 24));
+  const decay = Math.pow(daysSinceAdded + 1, cfg.decayExponent);
+  return quality / decay;
+}
+
+// ---------------------------------------------------------------------------
+// Personal relevance + blend
+// ---------------------------------------------------------------------------
+
+/**
+ * Effective personalization strength, ramping from 0 (no signals → pure
+ * global feed) to `personalizationStrength` as the user accumulates signals.
+ * This prevents a filter bubble for new users while letting engaged users
+ * shape their feed (the third pillar of the pitch).
+ */
+export function effectivePersonalizationStrength(totalUserSignals: number, cfg: RankingConfig = config): number {
+  if (totalUserSignals <= 0) return 0;
+  const ramp = Math.min(1, totalUserSignals / cfg.personalizationK);
+  return cfg.personalizationStrength * ramp;
+}
+
+/**
+ * Personal relevance of a (typically unseen) candidate card, in [0,1]:
+ *   0.6 · categoryAffinity  +  0.4 · relatedOverlap
+ * - categoryAffinity: the share of the user's deliberate signals that landed
+ *   in this card's narrative group.
+ * - relatedOverlap: how much the card's related-topics graph overlaps the
+ *   topics the user has engaged (item 3's graph, not just popularity).
+ */
+export function calculatePersonalRelevance(
+  categoryAffinity: number,
+  relatedOverlap: number,
+  cfg: RankingConfig = config
+): number {
+  const { categoryWeight, relatedWeight } = cfg.relevance;
+  const sum = categoryWeight + relatedWeight;
+  if (sum <= 0) return 0;
+  return clamp01((categoryWeight * clamp01(categoryAffinity) + relatedWeight * clamp01(relatedOverlap)) / sum);
+}
+
+/**
+ * Final blended rank score. Global quality is the prior; personal relevance
+ * scales it. A card with zero relevance is penalized at most 50% (at full α),
+ * never zeroed, so the feed personalizes without collapsing into a loop.
+ *
+ *   final = globalQuality · (1 − α_eff)  +  α_eff · globalQuality · (0.5 + 0.5·relevance)
+ *         = globalQuality · (1 − α_eff · 0.5 · (1 − relevance))
+ */
+export function calculateFinalScore(
+  globalQuality: number,
+  personalRelevance: number,
+  alphaEff: number
+): number {
+  return globalQuality * (1 - alphaEff * 0.5 * (1 - clamp01(personalRelevance)));
+}
+
+// ---------------------------------------------------------------------------
+// Anti-gaming
+// ---------------------------------------------------------------------------
+
+/** Current calendar-day key (local time) for per-day rate limiting. */
+export function dayKey(now: number = Date.now()): string {
+  const d = new Date(now);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+export type OneShotEvent = 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback';
+
+/**
+ * Decide whether a signal event should be counted, applying anti-gaming
+ * protections (docs/smartscroll-improvements.md §2):
+ *  - one-shot events (completion/save/share/feedback) are deduped within a
+ *    window per (device, card) so a user cannot spam-tap to inflate a card;
+ *  - per-calendar-day caps stop a single device from dominating a card's
+ *    quality score.
+ * Returns `true` if the event should be recorded. Mutates `rec`'s
+ * anti-gaming bookkeeping when it allows the event.
+ */
+export function shouldCountEvent(
+  rec: UserSignalRecord,
+  event: OneShotEvent | 'impression' | 'swipe',
+  now: number = Date.now(),
+  cfg: RankingConfig = config
+): boolean {
+  const { dedupWindowMs, maxPerDay } = cfg.antiGaming;
+
+  // Reset per-day counters when the calendar day rolls over.
+  const today = dayKey(now);
+  if (rec.dayKey !== today) {
+    rec.dayKey = today;
+    rec.dayCompletions = 0;
+    rec.dayGoDeeper = 0;
+    rec.daySaves = 0;
+    rec.dayShares = 0;
+    rec.dayFeedback = 0;
+    rec.dayImpressions = 0;
+    rec.daySwipes = 0;
+  }
+
+  if (event === 'impression') {
+    if (rec.dayImpressions >= maxPerDay.impression) return false;
+    rec.dayImpressions += 1;
+    return true;
+  }
+  if (event === 'swipe') {
+    if (rec.daySwipes >= maxPerDay.swipe) return false;
+    rec.daySwipes += 1;
+    return true;
+  }
+
+  // One-shot events: per-type window dedupe + per-day cap. Distinct actions
+  // (go-deeper, save, feedback) each have their own window, so a user can do
+  // several different things close together; only a repeated *same* action is
+  // dropped within the window.
+  if (now - (rec.lastOneShot[event] || 0) < dedupWindowMs) return false;
+
+  switch (event) {
+    case 'completion':
+      if (rec.dayCompletions >= maxPerDay.completion) return false;
+      rec.dayCompletions += 1;
+      break;
+    case 'goDeeper':
+      if (rec.dayGoDeeper >= maxPerDay.goDeeper) return false;
+      rec.dayGoDeeper += 1;
+      break;
+    case 'save':
+      if (rec.daySaves >= maxPerDay.save) return false;
+      rec.daySaves += 1;
+      break;
+    case 'share':
+      if (rec.dayShares >= maxPerDay.share) return false;
+      rec.dayShares += 1;
+      break;
+    case 'feedback':
+      if (rec.dayFeedback >= maxPerDay.feedback) return false;
+      rec.dayFeedback += 1;
+      break;
+  }
+  rec.lastOneShot[event] = now;
+  return true;
+}

@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { ThumbsUp, ThumbsDown } from 'lucide-react';
+import { telemetryQueue } from '../services/telemetryService';
+
+type Vote = 'up' | 'down' | null;
+
+const FEEDBACK_STORAGE_KEY = 'smartscroll_feedback';
+
+/**
+ * Load the device's persisted votes, keyed by canonical card id.
+ * Kept in localStorage so a vote survives re-renders and re-opens of the same
+ * topic (the backend also dedupes, but this keeps the UI state stable).
+ */
+function loadVotes(): Record<string, Vote> {
+  try {
+    const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, Vote>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function persistVote(cardId: string, vote: Vote) {
+  try {
+    const votes = loadVotes();
+    if (vote === null) delete votes[cardId];
+    else votes[cardId] = vote;
+    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(votes));
+  } catch {
+    // localStorage unavailable — the vote still fires to the backend.
+  }
+}
+
+interface FeedbackButtonsProps {
+  /** Canonical feed card id (the deck's hook card) — the key the ranking engine scores. */
+  cardId: string;
+  /** Topic id, for analytics attribution. */
+  topicId?: string;
+  className?: string;
+}
+
+/**
+ * Explicit feedback control (docs/smartscroll-improvements.md §2): a thumbs-up
+ * ("more like this") and thumbs-down ("less like this") pair. Clicking a thumb
+ * records the vote to the telemetry queue (which feeds the quality score and
+ * personalization); clicking the active thumb again clears it.
+ */
+export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicId, className = '' }) => {
+  const [vote, setVote] = useState<Vote>(() => (cardId ? loadVotes()[cardId] ?? null : null));
+
+  const handleVote = (target: Exclude<Vote, null>) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Tapping the already-active thumb clears the vote.
+    const next: Vote = vote === target ? null : target;
+    setVote(next);
+    if (!cardId) return;
+    if (next === 'up') telemetryQueue.recordFeedback(cardId, topicId, true);
+    else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false);
+    persistVote(cardId, next);
+  };
+
+  const base =
+    'w-7 h-7 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0';
+  const idle = 'border-neutral-200 bg-white/90 text-neutral-400 hover:text-neutral-900 hover:border-neutral-900';
+  const upActive = 'border-emerald-500 bg-emerald-50 text-emerald-600';
+  const downActive = 'border-rose-500 bg-rose-50 text-rose-600';
+
+  return (
+    <div className={`inline-flex items-center gap-1 ${className}`} role="group" aria-label="Rate this topic">
+      <button
+        type="button"
+        onClick={handleVote('up')}
+        className={`${base} ${vote === 'up' ? upActive : idle}`}
+        aria-pressed={vote === 'up'}
+        aria-label="Helpful — show me more like this"
+        title="More like this"
+      >
+        <ThumbsUp className="w-3.5 h-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={handleVote('down')}
+        className={`${base} ${vote === 'down' ? downActive : idle}`}
+        aria-pressed={vote === 'down'}
+        aria-label="Not helpful — show me less like this"
+        title="Less like this"
+      >
+        <ThumbsDown className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+};
