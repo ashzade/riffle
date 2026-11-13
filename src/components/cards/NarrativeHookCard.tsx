@@ -11,12 +11,14 @@ interface NarrativeHookCardProps {
   card: FeedCard;
   topic?: TopicDirectoryItem;
   isActive?: boolean;
+  cardIndex?: number;
 }
 
 export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   card,
   topic,
   isActive = true,
+  cardIndex,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
@@ -72,7 +74,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
                 {topic && (
                   <div className="ml-auto">
-                    <ShareButton card={card} topic={topic} />
+                    <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
                   </div>
                 )}
               </div>
@@ -121,7 +123,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             <span>{card.focusTag || 'PRIMARY OVERVIEW'}</span>
             {topic && (
               <div className="ml-auto">
-                <ShareButton card={card} topic={topic} />
+                <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>
             )}
           </div>

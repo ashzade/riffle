@@ -327,6 +327,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   card={card}
                   topic={topic}
                   isActive={isActiveTopic && activeFactIndex === idx}
+                  cardIndex={idx}
                 />
               ) : isSummary ? (
                 <SummaryCard
@@ -337,6 +338,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   nextTopic={nextTopic}
                   onRelatedTopicClick={onRelatedTopicClick}
                   canonicalCardId={slides[0]?.id ?? topic.id}
+                  cardIndex={idx}
                 />
               ) : (
                 <StatementTwistCard
@@ -344,6 +346,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   topic={topic}
                   isActive={isActiveTopic && activeFactIndex === idx}
                   suppressMedia={suppressMedia}
+                  cardIndex={idx}
                 />
               )}
             </div>

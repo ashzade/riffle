@@ -39,6 +39,10 @@ export interface FeedCard {
 
 export interface TopicDirectoryItem {
   id: string;
+  // Canonical content-pool card id (the deck's hook card). This is the stable
+  // identifier used in share URLs (`/?t=<cardId>`) and for deep-linking —
+  // distinct from `id`, which is the derived `topic_<cardId>`.
+  cardId?: string;
   slug: string;
   displayName: string;
   category: string;

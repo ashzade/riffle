@@ -12,6 +12,7 @@ interface StatementTwistCardProps {
   topic?: TopicDirectoryItem;
   isActive?: boolean;
   suppressMedia?: boolean;
+  cardIndex?: number;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -19,6 +20,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   topic,
   isActive = true,
   suppressMedia = false,
+  cardIndex,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
@@ -77,7 +79,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'ARCHIVAL DETAIL'}</span>
                 {topic && (
                   <div className="ml-auto">
-                    <ShareButton card={card} topic={topic} />
+                    <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
                   </div>
                 )}
               </div>
@@ -116,7 +118,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             <span>{card.arcStage ? card.arcStage.toUpperCase() : card.focusTag || 'SCIENTIFIC PHENOMENON'}</span>
             {topic && (
               <div className="ml-auto">
-                <ShareButton card={card} topic={topic} />
+                <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>
             )}
           </div>

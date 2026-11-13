@@ -23,28 +23,12 @@
       "client"
     ]
   },
-  "https://historicpittsburgh.org/islandora/object/pitt%3A6422.06.13.AO/datastream/TN/view/Moon.jpg": {
-    "count": 2,
-    "firstAt": "2026-11-12T14:41:01.024Z",
-    "lastAt": "2026-11-12T18:03:10.471Z",
-    "sources": [
-      "client"
-    ]
-  },
   "https://upload.wikimedia.org/wikipedia/commons/1/12/Coyote_solitario_(2359483236).jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled": {
     "count": 1,
     "firstAt": "2026-11-12T18:05:14.045Z",
     "lastAt": "2026-11-12T18:05:14.045Z",
     "sources": [
       "proxy"
-    ]
-  },
-  "https://upload.wikimedia.org/wikipedia/commons/1/12/Coyote_solitario_%282359483236%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled": {
-    "count": 1,
-    "firstAt": "2026-11-12T18:05:14.223Z",
-    "lastAt": "2026-11-12T18:05:14.223Z",
-    "sources": [
-      "client"
     ]
   }
 }

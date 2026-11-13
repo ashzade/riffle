@@ -1196,6 +1196,17 @@ export async function refreshPreNarrated(): Promise<void> {
 export function getCardsInPool(): SmartScrollCard[] {
   return cardPool;
 }
+
+/**
+ * Look up a single card by its canonical id (docs/smartscroll-improvements.md
+ * §4). Used to resolve shared deep-links (`/?t=<cardId>`) back to content and
+ * to build link previews. Returns undefined if the card is not (currently) in
+ * the pool — e.g. it was evicted by rotation.
+ */
+export function getCardById(cardId: string): SmartScrollCard | undefined {
+  if (!cardId) return undefined;
+  return cardPool.find((c) => c.id === cardId);
+}
 /**
  * Get pool statistics
  */

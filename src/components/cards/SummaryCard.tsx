@@ -24,6 +24,8 @@ interface SummaryCardProps {
    * feedback control must be attributed to this id to affect ranking.
    */
   canonicalCardId?: string;
+  /** Index of this (takeaways) card within the deck — deep-links the share URL. */
+  cardIndex?: number;
 }
 
 /**
@@ -39,6 +41,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   nextTopic,
   onRelatedTopicClick,
   canonicalCardId,
+  cardIndex,
 }) => {
   const takeaways = topic.takeaways || [];
   const readSeconds = topic.estimatedReadSeconds;
@@ -74,7 +77,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             ) : null}
             <div className="ml-auto flex items-center gap-1.5">
               <FeedbackButtons cardId={canonicalCardId ?? ''} topicId={topic.id} />
-              <ShareButton card={card} topic={topic} />
+              <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>
           </div>
 

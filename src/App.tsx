@@ -10,11 +10,26 @@ import {
   getDeviceId,
   telemetryQueue,
 } from './services/telemetryService';
-import { fetchRecommendationFeed } from './services/feedService';
+import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
 import { loadProgress, recordFactIndex, resumeIndexFor, ProgressMap } from './services/topicProgress';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete } from './utils/topicDeck';
+
+/**
+ * Parse a shared deep-link from the URL (docs/smartscroll-improvements.md §4):
+ *   `/?t=<cardId>&c=<cardIndex>`
+ * `t` is the canonical content id; `c` is an optional card index within the
+ * topic deck. No tracking parameters are read or retained.
+ */
+function parseDeepLink(): { cardId: string | null; cardIndex: number } {
+  if (typeof window === 'undefined') return { cardId: null, cardIndex: 0 };
+  const params = new URLSearchParams(window.location.search);
+  const cardId = params.get('t');
+  const c = params.get('c');
+  const cardIndex = c ? Math.max(0, parseInt(c, 10) || 0) : 0;
+  return { cardId: cardId ? cardId : null, cardIndex };
+}
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
@@ -22,6 +37,12 @@ export default function App() {
   // Initialize with a freshly shuffled discovery feed baseline
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(() => shuffleDiscoveryFeed(SEED_TOPICS));
   const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(topics[0]);
+  // Shared deep-link (docs/smartscroll-improvements.md §4): parsed once from the
+  // URL. When present we resolve the topic, land on it, and show a loader until
+  // it is ready so the user opens directly on the shared content.
+  const deepLink = useMemo(() => parseDeepLink(), []);
+  const [deepLinkTopicId, setDeepLinkTopicId] = useState<string | null>(null);
+  const [deepLinkLoading, setDeepLinkLoading] = useState(deepLink.cardId !== null);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
   // Topic IDs whose additional-facts fetch returned nothing new: their deck
   // will not grow, so the UI settles on the real (uncapped) deck size.
@@ -108,6 +129,26 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
+        // Deep link (docs/smartscroll-improvements.md §4): if opened from a shared
+        // `/?t=<cardId>` link, resolve that topic first, land on it, then release
+        // the loader. Mark it seen so the rec feed below dedupes it.
+        if (deepLink.cardId) {
+          const shared = await fetchSharedTopic(deepLink.cardId);
+          if (cancelled) return;
+          if (shared) {
+            markTopicsSeen([shared]);
+            setTopics((prev) => [shared, ...prev.filter((p) => p.id !== shared.id)]);
+            setActiveTopic(shared);
+            setDeepLinkTopicId(shared.id);
+            // If the deck has reached its declared size, mark it complete so no
+            // spurious reserved placeholder slots render for the deep-linked topic.
+            if (isDeckComplete(shared)) {
+              setCompletedFactTopicIds((prev) => (prev.has(shared.id) ? prev : new Set(prev).add(shared.id)));
+            }
+          }
+          setDeepLinkLoading(false);
+        }
+
         const seenIdsList = Array.from(seenCardIdsRef.current);
         const seenTitlesList = Array.from(seenTitlesRef.current);
         const { topics: feedTopics } = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', seenTitlesList);
@@ -125,12 +166,13 @@ export default function App() {
         }
       } catch (err) {
         console.warn('Initial recommendation feed prefetch notice:', err);
+        setDeepLinkLoading(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [markTopicsSeen]);
+  }, [markTopicsSeen, deepLink.cardId]);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -283,8 +325,12 @@ export default function App() {
   }, []);
 
   const handleFactIndexFor = useCallback(
-    (topicId: string) => resumeIndexFor(topicId, progressMap),
-    [progressMap]
+    (topicId: string) => {
+      // Deep link (docs/smartscroll-improvements.md §4): land on the shared card.
+      if (deepLinkTopicId && topicId === deepLinkTopicId) return deepLink.cardIndex;
+      return resumeIndexFor(topicId, progressMap);
+    },
+    [deepLinkTopicId, deepLink, progressMap]
   );
 
   // Related-topics graph (docs/smartscroll-improvements.md §3): resolve a
@@ -303,22 +349,34 @@ export default function App() {
 
   return (
     <main className="relative w-full h-[100dvh] bg-[#FBFBFB] flex items-center justify-center overflow-hidden">
-      {/* Centered Feed Column with Desktop Breathing Room */}
-      <div className="w-full h-full max-w-2xl bg-white md:shadow-2xl md:border-x md:border-neutral-200/90 relative">
-        <FeedContainer
-          topics={topics}
-          savedCardIds={savedCardIds}
-          onSaveToggle={handleSaveToggle}
-          onLoadMoreTopics={handleLoadMoreTopics}
-          onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
-          onActiveTopicChange={setActiveTopic}
-          isLoadingMoreTopics={isLoadingMoreTopics}
-          completedFactTopicIds={completedFactTopicIds}
-          onActiveFactIndexChange={handleFactIndexChange}
-          initialFactIndexFor={handleFactIndexFor}
-          onRelatedTopicClick={handleRelatedTopicClick}
-        />
-      </div>
+      {deepLinkLoading ? (
+        // Resolving a shared `/?t=` link — show a lightweight loader so the user
+        // lands directly on the shared topic (no intro / seed-topic flash).
+        <div className="w-full h-full max-w-2xl bg-white md:shadow-2xl md:border-x md:border-neutral-200/90 relative flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3 text-neutral-400">
+            <div className="w-8 h-8 border-2 border-neutral-200 border-t-neutral-800 rounded-full animate-spin" />
+            <span className="text-[11px] font-mono uppercase tracking-widest">Loading…</span>
+          </div>
+        </div>
+      ) : (
+        /* Centered Feed Column with Desktop Breathing Room */
+        <div className="w-full h-full max-w-2xl bg-white md:shadow-2xl md:border-x md:border-neutral-200/90 relative">
+          <FeedContainer
+            topics={topics}
+            savedCardIds={savedCardIds}
+            onSaveToggle={handleSaveToggle}
+            onLoadMoreTopics={handleLoadMoreTopics}
+            onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
+            onActiveTopicChange={setActiveTopic}
+            isLoadingMoreTopics={isLoadingMoreTopics}
+            completedFactTopicIds={completedFactTopicIds}
+            onActiveFactIndexChange={handleFactIndexChange}
+            initialFactIndexFor={handleFactIndexFor}
+            onRelatedTopicClick={handleRelatedTopicClick}
+            initialTopicId={deepLinkTopicId ?? undefined}
+          />
+        </div>
+      )}
     </main>
   );
 }

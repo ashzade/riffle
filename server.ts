@@ -20,9 +20,11 @@ import {
   refreshPreNarrated,
   getPoolStats,
   getCardsInPool,
+  getCardById,
   syncCardsToDatabase,
   reresolveFailedMedia,
 } from './server/contentPool.js';
+import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
@@ -660,11 +662,34 @@ async function startServer() {
     res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated refresh running in background' });
   });
 
+  // API Route: Resolve a shared deep-link back to its card (docs/smartscroll-
+  // improvements.md §4). The client uses this to reconstruct a topic from a
+  // shared `?t=<cardId>` URL. Returns the card, or 404 if it is not (currently)
+  // in the pool (e.g. evicted by rotation) so the client can degrade gracefully.
+  app.get('/api/share/topic', (req, res) => {
+    const cardId = typeof req.query.cardId === 'string' ? req.query.cardId : '';
+    if (!cardId) {
+      res.status(400).json({ error: 'Missing cardId' });
+      return;
+    }
+    const card = getCardById(cardId);
+    if (!card) {
+      res.status(404).json({ error: 'Topic not found', cardId });
+      return;
+    }
+    res.json({ card });
+  });
+
   const server = http.createServer(app);
 
   server.on('error', (err: any) => {
     console.error(`[Server] HTTP server error:`, err);
   });
+
+  // Sharing & growth (docs/smartscroll-improvements.md §4): serve per-topic Open
+  // Graph previews for shared `/?t=<cardId>` links. Registered before the static
+  // / Vite handlers so it can intercept document requests. No-op in development.
+  app.use(sharePreviewMiddleware(path.resolve(__dirname, 'dist', 'index.html'), isProduction));
 
   if (!isProduction) {
     const vite = await createViteServer({

@@ -237,6 +237,7 @@ export function transformCardToTopic(card: SmartScrollCard): TopicDirectoryItem 
 
   const topic: TopicDirectoryItem = {
     id: `topic_${card.id}`,
+    cardId: card.id,
     slug,
     displayName: card.title,
     category: narrativeCategory,
@@ -306,6 +307,26 @@ export async function fetchRecommendationFeed(
   } catch (err) {
     console.error('Failed to fetch recommendation feed from server:', err);
     return { topics: [], rawCards: [] };
+  }
+}
+
+/**
+ * Resolve a shared deep-link back to a topic (docs/smartscroll-improvements.md §4).
+ * Fetches a single card by its canonical id and transforms it into a topic.
+ * Returns `null` if the card cannot be resolved (e.g. evicted from the pool) so
+ * the caller can fall back to the normal feed.
+ */
+export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryItem | null> {
+  if (!cardId) return null;
+  try {
+    const res = await fetch(`/api/share/topic?cardId=${encodeURIComponent(cardId)}`);
+    if (!res.ok) return null;
+    const data: { card?: SmartScrollCard } = await res.json();
+    if (!data.card) return null;
+    return transformCardToTopic(data.card);
+  } catch (err) {
+    console.warn('Failed to resolve shared topic:', err);
+    return null;
   }
 }
 

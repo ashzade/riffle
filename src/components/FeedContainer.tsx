@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
 import { TopicDirectoryItem, FeedCard } from '../types';
 import { TopicRow } from './TopicRow';
 import { TopicHeader } from './TopicHeader';
@@ -31,6 +31,12 @@ interface FeedContainerProps {
    * related title (from the summary card's related chips) into a live topic.
    */
   onRelatedTopicClick?: (title: string) => void;
+  /**
+   * Deep-link target (docs/smartscroll-improvements.md §4): the id of the topic
+   * to land on immediately (skipping the intro row) when a shared `/?t=` link
+   * is opened.
+   */
+  initialTopicId?: string;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -45,6 +51,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onActiveFactIndexChange,
   initialFactIndexFor,
   onRelatedTopicClick,
+  initialTopicId,
 }) => {
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState(INTRO_ROW_INDEX);
@@ -75,6 +82,21 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   useEffect(() => {
     activeTopicIndexRef.current = activeTopicIndex;
   }, [activeTopicIndex]);
+
+  // Deep-link landing (docs/smartscroll-improvements.md §4): when opened from a
+  // shared `/?t=<cardId>` link, land directly on that topic (skipping the intro
+  // row). Runs in a layout effect so the jump happens before paint (no intro
+  // flash). One-shot on mount.
+  useLayoutEffect(() => {
+    if (!initialTopicId) return;
+    const idx = topics.findIndex((t) => t.id === initialTopicId);
+    if (idx === -1) return;
+    setActiveTopicIndex(idx);
+    activeTopicIndexRef.current = idx;
+    const row = verticalContainerRef.current?.children[idx + 1] as HTMLElement | undefined;
+    if (row) row.scrollIntoView({ behavior: 'auto', block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Scroll vertically to specific topic index smoothly (offset by the intro row)
   const scrollToTopic = useCallback((index: number) => {
