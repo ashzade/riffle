@@ -1,7 +1,6 @@
 import React from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pointer, RefreshCw, UserRound } from 'lucide-react';
-import { NEXT_TOPIC_SWIPE, NEXT_TOPIC_SWIPE_LABEL } from '../../utils/gestureConfig';
-import { RiffleLogo } from '../RiffleLogo';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-react';
+import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
 
 interface IntroCardProps {
   /** Jump down to the first topic in the feed */
@@ -10,138 +9,166 @@ interface IntroCardProps {
 
 /**
  * Onboarding / Intro Card: rendered as the first slide of the feed.
- * Features the Riffle brand lockup, tagline, and gesture/principle overview.
+ * Showcases the fanned card deck motif, Riffle dictionary lockup,
+ * three core mechanics, open-knowledge badges, and primary CTA.
  */
 export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
+  const swipeDirectionWord = NEXT_TOPIC_SWIPE === 'up' ? 'up' : 'down';
+
   return (
-    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-gradient-to-br from-[#CFE8D5] via-[#E5F0E6] to-[#F7F5EE] flex flex-col justify-end select-none pt-[max(1rem,env(safe-area-inset-top))]">
-      {/* Bottom Sheet Container */}
-      <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col justify-end">
-        <div className="w-full max-h-full bg-[#F7F5EE] rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-4">
-            {/* Brand Lockup Banner */}
-            <div className="rounded-2xl bg-[#1F7A4D] px-5 py-4 mb-4 flex items-center gap-4 text-[#F7F5EE]">
-              <RiffleLogo variant="app" size={52} className="shadow-sm" />
-              <div className="min-w-0">
-                <h1 className="text-3xl sm:text-4xl font-display font-semibold tracking-tight text-[#F7F5EE] leading-[1.05]">
-                  Riffle
-                </h1>
-                <p className="mt-1 text-sm font-sans font-normal text-[#CFE8D5] leading-[1.4]">
-                  Flip through the odd and wonderful.
-                </p>
-              </div>
+    <section
+      className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col select-none"
+      style={{
+        backgroundImage:
+          'radial-gradient(ellipse 95% 42% at 50% 0%, rgba(207, 232, 213, 0.78) 0%, rgba(207, 232, 213, 0.25) 55%, rgba(247, 245, 238, 0) 100%)',
+      }}
+    >
+      <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col justify-between px-6 sm:px-8 pt-[max(1.75rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] max-w-md mx-auto w-full">
+        {/* Top Hero: Fanned Deck + Wordmark + Definition */}
+        <div className="flex flex-col items-center text-center pt-1 sm:pt-3">
+          {/* Fanned 4-Card Deck Illustration */}
+          <div
+            className="relative w-[240px] sm:w-[264px] h-[176px] sm:h-[192px] mb-4 sm:mb-5 shrink-0"
+            aria-hidden="true"
+          >
+            {/* Card 1: Back-most sage green */}
+            <div
+              className="absolute left-[18px] top-[18px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#95CDA8] shadow-[0_8px_20px_rgba(16,35,26,0.08)] p-3.5 text-left origin-bottom"
+              style={{ transform: 'rotate(-16deg)' }}
+            >
+              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.12em] uppercase text-[#10231A]/85">
+                Ancient
+                <br />
+                Engine
+              </span>
             </div>
 
-            {/* Definition / Mission */}
-            <p className="text-[15px] font-sans font-normal text-[#10231A] leading-[1.6] mb-4">
-              To browse or flip quickly through pages and topics — guilt-free learning where your deep dives promote the sharpest stories to the top of a living feed.
-            </p>
+            {/* Card 2: Mint */}
+            <div
+              className="absolute left-[46px] top-[11px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#CFE8D5] shadow-[0_8px_20px_rgba(16,35,26,0.09)] p-3.5 text-left origin-bottom"
+              style={{ transform: 'rotate(-6.5deg)' }}
+            >
+              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.12em] uppercase text-[#10231A]/85">
+                History
+                <br />
+                Enigma
+              </span>
+            </div>
 
-            {/* How-to steps */}
-            <ol className="space-y-2.5 mb-4">
-              {/* 1 — Discover Topics */}
-              <li className="flex items-start gap-3.5 p-3.5 rounded-2xl border border-[#10231A]/10 bg-white/65">
-                <span className="relative shrink-0 mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#CFE8D5]/70" aria-hidden="true">
-                  <Pointer className="w-4.5 h-4.5 text-[#1F7A4D]" />
-                  {NEXT_TOPIC_SWIPE === 'up' ? (
-                    <ArrowUp className="w-3 h-3 absolute -top-1 -right-1 text-[#10231A]" />
-                  ) : (
-                    <ArrowDown className="w-3 h-3 absolute -bottom-1 -right-1 text-[#10231A]" />
-                  )}
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-base font-display font-medium text-[#10231A] leading-[1.15] mb-1">
-                    1. Discover Topics
-                  </h2>
-                  <p className="text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
-                    Swipe <strong className="text-[#10231A] font-medium">{NEXT_TOPIC_SWIPE_LABEL}</strong> for a
-                    new topic. Find what hooks you and skip what doesn't.
-                  </p>
-                </div>
-              </li>
+            {/* Card 3: Lime */}
+            <div
+              className="absolute left-[74px] top-[8px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#C6F04A] shadow-[0_10px_22px_rgba(16,35,26,0.1)] p-3.5 text-left origin-bottom"
+              style={{ transform: 'rotate(4deg)' }}
+            >
+              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.12em] uppercase text-[#10231A]">
+                Odd Ec
+              </span>
+            </div>
 
-              {/* 2 — Go Deeper */}
-              <li className="flex items-start gap-3.5 p-3.5 rounded-2xl border border-[#10231A]/10 bg-white/65">
-                <span className="relative shrink-0 mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#CFE8D5]/70" aria-hidden="true">
-                  <Pointer className="w-4.5 h-4.5 text-[#1F7A4D]" />
-                  <ArrowLeft className="w-3 h-3 absolute -top-1 -left-1 text-[#10231A]" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-base font-display font-medium text-[#10231A] leading-[1.15] mb-1">
-                    2. Go Deeper
-                  </h2>
-                  <p className="text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
-                    Swipe <strong className="text-[#10231A] font-medium">Left</strong> on any topic to explore
-                    sub-topics and dive deeper.
-                  </p>
-                </div>
-              </li>
-
-              {/* 3 — You Shape Your Feed */}
-              <li className="flex items-start gap-3.5 p-3.5 rounded-2xl border border-[#10231A]/10 bg-white/65">
-                <span className="relative shrink-0 mt-0.5 inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#CFE8D5]/70" aria-hidden="true">
-                  <RefreshCw className="w-5 h-5 text-[#1F7A4D]/65" />
-                  <UserRound className="w-3 h-3 absolute text-[#10231A]" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-base font-display font-medium text-[#10231A] leading-[1.15] mb-1">
-                    3. You Shape Your Feed
-                  </h2>
-                  <p className="text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
-                    Your deep dives train Riffle to show you and others the most genuine, user-promoted content.
-                  </p>
-                </div>
-              </li>
-            </ol>
-
-            {/* Principles */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-3 rounded-2xl bg-[#CFE8D5]/45 border border-[#1F7A4D]/12">
-                <p className="text-[13px] font-sans font-normal text-[#10231A] leading-[1.5]">
-                  <strong className="font-medium">No AI Summarization:</strong> Read the original
-                  material directly from the source.
-                </p>
-              </div>
-              <div className="p-3 rounded-2xl bg-[#CFE8D5]/45 border border-[#1F7A4D]/12">
-                <p className="text-[13px] font-sans font-normal text-[#10231A] leading-[1.5]">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-[#1F7A4D]/40 text-[8px] font-mono font-medium text-[#1F7A4D]">
-                      cc
-                    </span>
-                    <strong className="font-medium">CC Media:</strong>
-                  </span>{' '}
-                  All media is openly licensed with clear origin links.
-                </p>
-              </div>
+            {/* Card 4: Front-most Paper / White card */}
+            <div
+              className="absolute left-[104px] top-[14px] w-[116px] sm:w-[126px] h-[146px] sm:h-[158px] rounded-[18px] bg-[#FDFCF9] border border-[#10231A]/6 shadow-[0_12px_28px_rgba(16,35,26,0.12)] p-3.5 sm:p-4 text-left origin-bottom flex flex-col"
+              style={{ transform: 'rotate(14deg)' }}
+            >
+              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.14em] uppercase text-[#5B6B61] mb-2">
+                Your Next
+                <br />
+                Find
+              </span>
+              <span className="block font-display font-semibold text-[16px] sm:text-[17px] leading-[1.12] tracking-tight text-[#10231A]">
+                The Roman
+                <br />
+                Empire
+                <br />
+                Auction
+              </span>
             </div>
           </div>
+
+          {/* Wordmark */}
+          <h1 className="text-[44px] sm:text-[50px] font-display font-bold tracking-tight text-[#10231A] leading-none">
+            Riffle
+          </h1>
+
+          {/* Pronunciation */}
+          <p className="mt-2 font-mono text-[13px] font-normal tracking-[0.04em] text-[#5B6B61]">
+            verb &middot; /&apos;r&#618;f.&#601;l/
+          </p>
+
+          {/* Tagline / Definition */}
+          <p className="mt-3.5 text-[15.5px] sm:text-[16.5px] font-sans font-normal text-[#10231A] leading-[1.55] max-w-[335px]">
+            To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
+          </p>
         </div>
-      </div>
 
-      {/* Bottom bar — mirrors TopicCardFooter dock */}
-      <footer className="shrink-0 w-full z-30 px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#F7F5EE] border-t border-[#10231A]/8">
-        <div className="flex items-center justify-between gap-2 w-full">
+        {/* Middle: 3 Core Mechanics */}
+        <ul className="my-5 sm:my-6 space-y-4 sm:space-y-4.5">
+          {/* 1 — Swipe up */}
+          <li className="flex items-center gap-4">
+            <span
+              className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
+              aria-hidden="true"
+            >
+              {NEXT_TOPIC_SWIPE === 'up' ? (
+                <ArrowUp className="w-5 h-5 stroke-[2.2]" />
+              ) : (
+                <ArrowDown className="w-5 h-5 stroke-[2.2]" />
+              )}
+            </span>
+            <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+              <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+            </p>
+          </li>
+
+          {/* 2 — Swipe left */}
+          <li className="flex items-center gap-4">
+            <span
+              className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
+              aria-hidden="true"
+            >
+              <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
+            </span>
+            <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+              <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
+            </p>
+          </li>
+
+          {/* 3 — Your feed learns */}
+          <li className="flex items-center gap-4">
+            <span
+              className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
+              aria-hidden="true"
+            >
+              <RotateCw className="w-5 h-5 stroke-[2.2]" />
+            </span>
+            <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+              <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+            </p>
+          </li>
+        </ul>
+
+        {/* Bottom: Principle Chips + Full-Width Primary CTA */}
+        <div className="flex flex-col items-center gap-3.5 pt-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+              No AI Summaries
+            </span>
+            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+              Creative Commons Media
+            </span>
+          </div>
+
           <button
             type="button"
             onClick={onStartExploring}
-            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
-            title="Jump down to the first topic in the feed"
-          >
-            <span>Topic</span>
-            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#1F7A4D] animate-soft-bounce" />
-          </button>
-
-          <button
-            type="button"
-            onClick={onStartExploring}
-            className="h-9 inline-flex items-center justify-center gap-1.5 px-4 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
+            className="w-full h-14 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
             title="Start exploring the feed"
           >
-            <span>Start Exploring</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            <span>Start exploring</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
-      </footer>
+      </div>
     </section>
   );
 };
