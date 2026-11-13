@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Share2, Check, Loader2, Image as ImageIcon, Link2 } from 'lucide-react';
+import { Share2, Check, Loader2, Image as ImageIcon } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { shareStoryCard } from '../utils/share';
 import { buildShareUrl } from '../utils/shareUrl';
@@ -77,15 +77,16 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
   };
 
   const base =
-    'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-white/90 text-[10px] font-mono uppercase tracking-wider transition-colors cursor-pointer active:scale-95 shadow-xs shrink-0';
+    'inline-flex items-center justify-center gap-1 h-7 rounded-full border bg-white text-[10px] font-mono uppercase tracking-wider transition-colors cursor-pointer active:scale-95 shrink-0';
 
   return (
     <div className={`inline-flex items-center gap-1.5 ${className}`}>
       {/* Primary: share a deep-link URL */}
       <button
+        type="button"
         onClick={handleShareUrl}
         disabled={urlBusy || !shareUrl}
-        className={`${base} ${shareUrl ? 'border-neutral-200 hover:border-neutral-900 text-neutral-700 hover:text-neutral-950' : 'border-neutral-100 text-neutral-300 cursor-not-allowed'}`}
+        className={`${base} px-2.5 ${shareUrl ? 'border-[#E2E2E2] hover:border-neutral-900 text-neutral-800 hover:text-neutral-950' : 'border-neutral-100 text-neutral-300 cursor-not-allowed'}`}
         title={shareUrl ? 'Share a link to this topic' : 'Sharing unavailable for this topic'}
         aria-label="Share a link to this topic"
       >
@@ -101,21 +102,15 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
 
       {/* Secondary: bake + share the story-card image */}
       <button
+        type="button"
         onClick={handleShareImage}
         disabled={imgBusy}
-        className={`${base} border-neutral-200 hover:border-neutral-900 text-neutral-500 hover:text-neutral-950 px-2`}
+        className={`${base} w-7 border-[#E2E2E2] hover:border-neutral-900 text-neutral-500 hover:text-neutral-950`}
         title="Share as an image"
         aria-label="Share as an image"
       >
         {imgBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon className="w-3 h-3" />}
       </button>
-
-      {/* Link affordance hint (subtle) */}
-      {urlDone && shareUrl && (
-        <span className="inline-flex items-center gap-1 text-[9px] font-mono text-emerald-600">
-          <Link2 className="w-2.5 h-2.5" /> link copied
-        </span>
-      )}
     </div>
   );
 };

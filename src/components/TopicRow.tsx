@@ -38,7 +38,7 @@ interface TopicRowProps {
  */
 const PlaceholderSlide: React.FC = () => (
   <div
-    className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#FBFBFB] select-none text-center relative overflow-hidden"
+    className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#FAFAFA] select-none text-center relative overflow-hidden"
     role="status"
     aria-live="polite"
   >
@@ -366,7 +366,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   };
 
   return (
-    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#FBFBFB] flex flex-col justify-between">
+    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#FAFAFA] flex flex-col justify-between">
       {/* Horizontal Snap Scroll Carousel */}
       <div
         ref={horizontalContainerRef}

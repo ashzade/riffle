@@ -1,9 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
-import { TopicDirectoryItem, FeedCard } from '../types';
+import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
-import { TopicHeader } from './TopicHeader';
 import { IntroCard } from './cards/IntroCard';
-import { buildTopicDeck, getDeckDisplayTotal } from '../utils/topicDeck';
 import { telemetryQueue } from '../services/telemetryService';
 
 // Row layout inside the vertical snap container:
@@ -60,9 +58,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const pendingAutoAdvanceRef = useRef(false);
   const prevTopicsLengthRef = useRef(topics.length);
   const [isWaitingForNextTopic, setIsWaitingForNextTopic] = useState(false);
-  // Persistent header state (v2 §4.1): active deck position + source URL
-  const [activeFactIndex, setActiveFactIndex] = useState(0);
-  const [activeSourceUrl, setActiveSourceUrl] = useState<string | undefined>(undefined);
 
   const onboardingCompletedRef = useRef(Boolean(initialTopicId));
   const lastViewedTopicIdRef = useRef<string | null>(null);
@@ -307,14 +302,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [scrollToTopic]);
 
-  // Keep the persistent header in sync when the active topic changes.
-  // Deck total comes from the shared deck builder + display-total rule
-  // (docs/smartscroll-ux-ui-fixes.md #1) so the header progress bar always
-  // matches the footer counter and dots, including reserved slots.
   const activeTopic = topics[activeTopicIndex];
-  const activeFactTotal = activeTopic
-    ? getDeckDisplayTotal(buildTopicDeck(activeTopic).length, completedFactTopicIds?.has(activeTopic.id) ?? false)
-    : 0;
 
   // Record TOPIC_VIEW (§5 analytics) whenever a topic becomes active
   useEffect(() => {
@@ -324,29 +312,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     const cardId = activeTopic.cardId ?? activeTopic.cards[0]?.id ?? activeTopic.id;
     telemetryQueue.recordTopicView(cardId, activeTopic.id);
   }, [activeTopic]);
-
-  // (docs/smartscroll-ux-ui-fixes.md #7) The header must show the correct
-  // 1/N..N/N bar on the FIRST render of a topic — never a stale index from
-  // the previous topic, and never 0%. Reset the index during render (React's
-  // derived-state pattern) instead of in an effect: an effect lands one
-  // render late, letting the stale value flash in the bar.
-  const activeTopicId = activeTopic?.id ?? null;
-  const [lastHeaderTopicId, setLastHeaderTopicId] = useState<string | null>(null);
-  if (activeTopicId !== lastHeaderTopicId) {
-    setLastHeaderTopicId(activeTopicId);
-    const nextIndex = activeTopicId ? (initialFactIndexFor?.(activeTopicId) ?? 0) : 0;
-    if (nextIndex !== activeFactIndex) setActiveFactIndex(nextIndex);
-    if (activeTopic) setActiveSourceUrl(activeTopic.cards[0]?.sourceUrl);
-  }
-
-  const handleHeaderWiki = () => {
-    const url = activeSourceUrl || activeTopic?.cards[0]?.sourceUrl;
-    if (activeTopic) {
-      const cardId = activeTopic.cardId ?? activeTopic.cards[0]?.id ?? activeTopic.id;
-      telemetryQueue.recordWikiClick(cardId, activeTopic.id);
-    }
-    if (url) window.open(url, '_blank', 'noopener,noreferrer');
-  };
 
   const handleStartExploring = () => {
     if (!onboardingCompletedRef.current) {
@@ -358,16 +323,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
   return (
     <div className="w-full h-[100dvh] flex flex-col">
-      {/* Persistent Top Header (v2 §4.1): category pill + title + bookmark + progress */}
-      {activeTopic && (
-        <TopicHeader
-          topic={activeTopic}
-          factIndex={activeFactIndex}
-          factTotal={activeFactTotal}
-          onWikiClick={handleHeaderWiki}
-        />
-      )}
-
       {/*
         Vertical topic feed (docs/smartscroll-ux-ui-fixes.md #5): rows stack in
         feed order (intro on top, next topic below), so the platform-native
@@ -401,10 +356,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             factsExhausted={completedFactTopicIds?.has(topic.id) ?? false}
             onRelatedTopicClick={onRelatedTopicClick}
             onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
-              if (topicId === activeTopic?.id) {
-                setActiveFactIndex(index);
-                if (sourceUrl) setActiveSourceUrl(sourceUrl);
-              }
               onActiveFactIndexChange?.(topicId, index, total, sourceUrl);
             }}
           />
