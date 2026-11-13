@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ArrowRight, Clock, Quote } from 'lucide-react';
+import { ArrowRight, Clock, ExternalLink, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { ShareButton } from '../ShareButton';
@@ -47,6 +47,9 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const takeaways = topic.takeaways || [];
   const readSeconds = topic.estimatedReadSeconds;
   const shownUpNextReasonRef = useRef<string | null>(null);
+  const sourceLabel = topic.sourceLabel || 'Wiki';
+  const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
+  const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
 
   useEffect(() => {
     if (!isActive || !nextTopic?.feedReason) return;
@@ -73,65 +76,83 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     onScrollNextTopic();
   };
 
+  const handleWikiClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    telemetryQueue.recordWikiClick(effectiveCardId, topic.id);
+  };
+
   return (
     <article
-      className={`relative w-full h-full flex flex-col justify-center px-4 sm:px-6 py-4 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
+      className={`relative w-full h-full flex flex-col justify-end select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
-      <div className="w-full my-auto z-10">
-        <div className="bg-white/95 backdrop-blur-md rounded-3xl border border-neutral-200/90 shadow-sm px-7 py-8 sm:px-10 sm:py-10 flex flex-col min-h-[300px] sm:min-h-[360px] max-h-[72vh] overflow-y-auto no-scrollbar relative">
-          {/* Subtle ambient mesh gradients — clipped to the card box so the
-              negative offsets never add phantom scroll space to the
-              overflow-y-auto container (that let text be dragged outside the card) */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-            <div className="absolute -top-16 -right-16 w-60 h-60 bg-amber-500/5 rounded-full blur-3xl" />
-            <div className="absolute -bottom-16 -left-16 w-60 h-60 bg-indigo-500/5 rounded-full blur-3xl" />
-          </div>
+      <div className="mt-auto relative z-10 w-full min-h-[78%] max-h-[92%] bg-[#FAFAFA] rounded-t-[28px] shadow-[0_-8px_24px_rgba(0,0,0,0.08)] flex flex-col overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-6 sm:pt-7 pb-4 flex flex-col">
+          {/* Zone 1: Topic Title */}
+          <h1
+            className="font-display font-bold text-[#1A1A1A] leading-[1.2] text-xl sm:text-2xl tracking-tight mb-2.5 shrink-0 line-clamp-2 text-balance"
+            title={topic.displayName}
+          >
+            {topic.displayName}
+          </h1>
 
-          {/* my-auto centers content when it fits, but pins it to the top when it
-              overflows (justify-center would clip the top out of scroll reach) */}
-          <div className="my-auto relative z-10">
-          {/* Header: metadata + read time + always-visible Feedback & Share */}
-          <div className="flex items-center gap-2 mb-5 shrink-0 relative z-10">
-            <Quote className="w-4 h-4 text-amber-600/80 shrink-0" />
-            <span className="text-[11px] font-mono uppercase tracking-widest text-neutral-400 truncate">
-              Key Takeaways
-            </span>
-            {readSeconds ? (
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-neutral-500 ml-1 shrink-0 whitespace-nowrap">
-                <Clock className="w-3 h-3" />
-                {readSeconds} sec read
-              </span>
-            ) : null}
-            <div className="ml-auto flex items-center gap-1.5 shrink-0">
-              <FeedbackButtons cardId={canonicalCardId ?? ''} topicId={topic.id} />
+          {/* Zone 2: Metadata Row */}
+          <div className="flex items-center justify-between gap-2 mb-4 shrink-0 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 min-w-0 text-[10px] font-mono uppercase tracking-widest text-neutral-500">
+              <Quote className="w-3.5 h-3.5 text-amber-600/80 shrink-0" />
+              <span className="truncate">Key Takeaways</span>
+              {readSeconds ? (
+                <span className="inline-flex items-center gap-1 text-[10px] font-mono normal-case tracking-normal text-neutral-500 ml-1 shrink-0 whitespace-nowrap">
+                  <Clock className="w-3 h-3" />
+                  {readSeconds}s
+                </span>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
+              {sourceUrl && (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleWikiClick}
+                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#E2E2E2] hover:border-neutral-900 bg-white text-[10px] font-mono uppercase tracking-wider text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer shrink-0 active:scale-95"
+                  title={`Read full article on ${sourceLabel}`}
+                  aria-label={`Read full article on ${sourceLabel}`}
+                >
+                  <span>{sourceLabel}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>
           </div>
 
-          {/* 3 extracted key takeaways */}
+          {/* Zone 3: 3 extracted key takeaways + Up Next + Related */}
           {takeaways.length > 0 ? (
-            <ul className="space-y-3.5 mb-7 relative z-10">
+            <ul className="space-y-3 mb-5 relative z-10">
               {takeaways.map((t, i) => (
                 <li key={i} className="flex items-start gap-3">
-                  <span className="w-5 h-5 shrink-0 rounded-full bg-neutral-950 text-white text-[10px] font-mono flex items-center justify-center mt-0.5">
+                  <span className="w-5 h-5 shrink-0 rounded-full bg-[#141414] text-white text-[10px] font-mono flex items-center justify-center mt-0.5 tabular-nums">
                     {i + 1}
                   </span>
-                  <span className="text-[15px] sm:text-base text-neutral-800 leading-relaxed min-w-0 break-words">
+                  <span className="text-[15px] sm:text-base text-[#333333] leading-[1.55] min-w-0 break-words">
                     {t}
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-neutral-500 leading-relaxed mb-7 relative z-10">
+            <p className="text-[15px] text-neutral-500 leading-[1.55] mb-5 relative z-10">
               End of the archive for this topic.
             </p>
           )}
 
           {/* Next Topic action trigger */}
           <button
+            type="button"
             onClick={onScrollNextTopic}
-            className="self-start inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-neutral-300 hover:border-neutral-900 bg-white/80 text-xs font-mono uppercase tracking-widest text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10"
+            className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#E2E2E2] hover:border-neutral-900 bg-white text-xs font-mono uppercase tracking-widest text-neutral-800 hover:text-neutral-950 transition-colors cursor-pointer active:scale-95 relative z-10"
           >
             <span>Next Topic</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -142,14 +163,14 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             <button
               type="button"
               onClick={handleUpNextClick}
-              className="mt-6 w-full text-left flex items-center gap-3 p-3 rounded-2xl border border-neutral-200 hover:border-neutral-400 bg-white/70 transition-colors cursor-pointer relative z-10"
+              className="mt-5 w-full text-left flex items-center gap-3 p-3 rounded-2xl border border-[#E2E2E2] hover:border-neutral-400 bg-white transition-colors cursor-pointer relative z-10"
             >
               {nextTopic.leadImage ? (
                 <img
                   src={nextTopic.leadImage}
                   alt=""
                   referrerPolicy="no-referrer"
-                  className="w-12 h-12 rounded-xl object-cover border border-neutral-200 shrink-0"
+                  className="w-12 h-12 rounded-xl object-cover border border-[#E2E2E2] shrink-0"
                 />
               ) : null}
               <div className="min-w-0 flex-1">
@@ -164,7 +185,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                     </>
                   ) : null}
                 </div>
-                <div className="truncate text-sm font-display text-neutral-900">
+                <div className="truncate text-sm font-display text-[#1A1A1A]">
                   {nextTopic.displayName}
                 </div>
                 <div className="truncate text-[10px] font-mono uppercase tracking-wider text-neutral-500">
@@ -175,23 +196,22 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </button>
           )}
 
-          {/* Related-topics graph (docs/smartscroll-improvements.md §3):
-              related titles from the harvest, tappable to open a live topic. */}
+          {/* Related-topics graph */}
           {topic.relatedTopics && topic.relatedTopics.length > 0 && onRelatedTopicClick && (
             <div className="mt-4 flex flex-wrap items-center gap-1.5 relative z-10">
               <span className="text-[9px] font-mono uppercase tracking-[0.25em] text-neutral-400">Related</span>
               {topic.relatedTopics.slice(0, 3).map((title) => (
                 <button
                   key={title}
+                  type="button"
                   onClick={() => onRelatedTopicClick(title)}
-                  className="px-2.5 py-1.5 rounded-full border border-neutral-200 bg-white/70 text-[11px] text-neutral-700 hover:border-neutral-900 hover:text-neutral-950 transition-colors active:scale-95 cursor-pointer"
+                  className="px-2.5 py-1 rounded-full border border-[#E2E2E2] bg-white text-[11px] text-neutral-700 hover:border-neutral-900 hover:text-neutral-950 transition-colors active:scale-95 cursor-pointer"
                 >
                   {title}
                 </button>
               ))}
             </div>
           )}
-          </div>
         </div>
       </div>
     </article>

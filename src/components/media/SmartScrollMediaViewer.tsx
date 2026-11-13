@@ -455,13 +455,14 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   // Shared "Licensing Details" sheet trigger (info button + dropdown)
   const attributionSheet = (
-    <div className="absolute top-2.5 right-2.5 z-40">
+    <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-40">
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           setShowAttributionSheet((prev) => !prev);
         }}
-        className="w-7 h-7 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/20 text-white/90 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+        className="w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
         title="Image licensing & attribution details"
         aria-label="Licensing details"
       >
@@ -518,15 +519,13 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
 
   return (
     <div className={`w-full h-full ${className}`}>
-      {/* 1. DIRECT HTML5 VIDEO: Frame matches aspect ratio + dedicated controls bar below */}
+      {/* 1. DIRECT HTML5 VIDEO: Full-bleed frame + dedicated controls bar above bottom-sheet overlap */}
       {hasDirectVideo && currentVideoSrc ? (
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full rounded-2xl overflow-hidden bg-neutral-950 border border-neutral-200/90 shadow-sm flex flex-col select-none"
+          className="relative mx-auto w-full h-full overflow-hidden bg-neutral-950 flex flex-col select-none pb-7"
         >
-          {/* Frame claims all the space left after the control bar (docs/smartscroll-ux-ui-fixes.md
-              #19 + user direction): the media is as large as the viewport allows, and the
-              object-contain video/poster letterbox inside it instead of the frame wasting room. */}
+          {/* Frame claims all the space left after the control bar */}
           <div
             className="relative flex-1 min-h-0 w-full overflow-hidden flex items-center justify-center bg-black cursor-pointer"
             onClick={handleFrameTap}
@@ -557,7 +556,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               muted={isMuted}
               autoPlay={isActive}
               onError={handleVideoError}
-              className="w-full h-full object-contain relative z-10 block pointer-events-none select-none"
+              className={`w-full h-full ${isFullscreen ? 'object-contain' : 'object-cover object-[center_20%]'} relative z-10 block pointer-events-none select-none`}
             />
 
             {/* Poster image until the first frame renders */}
@@ -566,7 +565,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 src={effectivePosterSrc}
                 alt=""
                 aria-hidden
-                className="absolute inset-0 w-full h-full object-contain z-20 pointer-events-none"
+                className="absolute inset-0 w-full h-full object-cover object-[center_20%] z-20 pointer-events-none"
               />
             )}
 
@@ -688,10 +687,10 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           </div>
         </div>
       ) : hasYouTubeVideo && card.youtubeVideoId ? (
-        /* 2. YOUTUBE CREATIVE COMMONS EMBED - exact 16:9 aspect ratio */
+        /* 2. YOUTUBE CREATIVE COMMONS EMBED - full-bleed with bottom overlap clearance */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full rounded-2xl overflow-hidden bg-black border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+          className="relative mx-auto w-full h-full overflow-hidden bg-black flex items-center justify-center select-none pb-7"
         >
           {/* Poster behind the iframe until the player reports ready */}
           {posterOk && effectivePosterSrc && (
@@ -699,7 +698,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
               src={effectivePosterSrc}
               alt=""
               aria-hidden
-              className="absolute inset-0 w-full h-full object-cover z-10 pointer-events-none"
+              className="absolute inset-0 w-full h-full object-cover object-[center_20%] z-10 pointer-events-none"
             />
           )}
           {!posterOk && <div className={`absolute inset-0 ${getCategoryGradient(category)} z-10 pointer-events-none`} />}
@@ -730,7 +729,7 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           {embedReady && ytMuted && (
             <button
               onClick={handleYtUnmute}
-              className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+              className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
             >
               <VolumeX className="w-3.5 h-3.5" />
               Tap to unmute
@@ -740,10 +739,10 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
           {attributionSheet}
         </div>
       ) : (
-        /* 3. AUTO-FITTING IMAGE: Balanced height preserving space for text */
+        /* 3. FULL-BLEED IMAGE: object-cover with center 20% focal protection */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full rounded-2xl overflow-hidden bg-neutral-900 border border-neutral-200/90 shadow-sm flex items-center justify-center select-none"
+          className="relative mx-auto w-full h-full overflow-hidden bg-neutral-900 flex items-center justify-center select-none"
         >
           {/* Blurred ambient background layer */}
           {effectivePosterSrc && (
@@ -771,16 +770,17 @@ export const SmartScrollMediaViewer: React.FC<SmartScrollMediaViewerProps> = ({
                 alt={card.title}
                 loading="eager"
                 decoding="async"
+                referrerPolicy="no-referrer"
                 onLoad={() => setImageLoaded(true)}
                 onError={handlePosterError}
-                className={`block w-full h-full object-contain relative z-10 transition-opacity duration-500 ${
+                className={`block w-full h-full object-cover object-[center_20%] relative z-10 transition-opacity duration-500 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
               />
             ) : (
               /* Media unavailable fallback (docs/smartscroll-ux-ui-fixes.md #6):
                  explained state + retry — never an unexplained blank box */
-              <div className={`relative w-full h-full flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
+              <div className={`relative w-full h-full pb-7 flex flex-col items-center justify-center text-neutral-500 z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
                 <div className="absolute -top-12 -right-12 w-48 h-48 bg-white/60 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-white/40 rounded-full blur-3xl pointer-events-none" />
 

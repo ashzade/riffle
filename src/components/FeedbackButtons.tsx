@@ -81,7 +81,7 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicI
 
   const base =
     'w-7 h-7 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0';
-  const idle = 'border-neutral-200 bg-white/90 text-neutral-400 hover:text-neutral-900 hover:border-neutral-900';
+  const idle = 'border-[#E2E2E2] bg-white text-neutral-500 hover:text-neutral-900 hover:border-neutral-900';
   const upActive = 'border-emerald-500 bg-emerald-50 text-emerald-600';
   const downActive = 'border-rose-500 bg-rose-50 text-rose-600';
 

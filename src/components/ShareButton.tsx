@@ -42,11 +42,15 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
     }
   };
 
+  const base =
+    'inline-flex items-center justify-center gap-1 h-7 rounded-full border bg-white text-[10px] font-mono uppercase tracking-wider transition-colors cursor-pointer active:scale-95 shrink-0';
+
   return (
     <button
+      type="button"
       onClick={handleClick}
       disabled={busy}
-      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-neutral-200 hover:border-neutral-900 bg-white/90 text-[10px] font-mono uppercase tracking-wider text-neutral-700 hover:text-neutral-950 transition-colors cursor-pointer active:scale-95 shadow-xs shrink-0 ${className}`}
+      className={`${base} px-2.5 border-[#E2E2E2] hover:border-neutral-900 text-neutral-800 hover:text-neutral-950 ${className}`}
       title="Share this story card"
       aria-label="Share this story card"
     >
