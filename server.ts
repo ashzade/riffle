@@ -276,24 +276,35 @@ async function startServer() {
   //      and kicks the pool's re-resolution pass, so EVERY user gets a live
   //      replacement — not just the reporting device.
   app.post('/api/report', (req, res) => {
-    const mediaId = typeof req.body?.mediaId === 'string' ? req.body.mediaId.trim() : '';
+    const rawMediaId = req.body?.mediaId ?? req.body?.media_id;
+    const mediaId = typeof rawMediaId === 'string' ? rawMediaId.trim() : '';
     if (!mediaId) {
       res.status(400).json({ error: 'Missing mediaId' });
       return;
     }
-    const topicId = typeof req.body?.topicId === 'string' ? req.body.topicId : undefined;
-    const sourceUrl = typeof req.body?.sourceUrl === 'string' ? req.body.sourceUrl : undefined;
-    const deviceId = typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined;
-    // Only real asset URLs go to the failure log — `yt:<id>` canonical ids
-    // and the Wikipedia sourceUrl are not media files.
+    const rawTopicId = req.body?.topicId ?? req.body?.topic;
+    const rawSourceUrl = req.body?.sourceUrl ?? req.body?.source_url;
+    const rawDeviceId = req.body?.deviceId ?? req.body?.device_id;
+    const rawMediaUrl = req.body?.mediaUrl ?? req.body?.media_url;
+
+    const topicId = typeof rawTopicId === 'string' ? rawTopicId : undefined;
+    const sourceUrl = typeof rawSourceUrl === 'string' ? rawSourceUrl : undefined;
+    const deviceId = typeof rawDeviceId === 'string' ? rawDeviceId : undefined;
+    // Only real asset URLs (or yt:<id> canonical ids) go to the failure log —
+    // the Wikipedia sourceUrl is not a media file.
     const mediaUrl =
-      typeof req.body?.mediaUrl === 'string' && /^https?:\/\//.test(req.body.mediaUrl)
-        ? req.body.mediaUrl
+      typeof rawMediaUrl === 'string' && /^https?:\/\//.test(rawMediaUrl)
+        ? rawMediaUrl
         : undefined;
 
     logMediaReport({ mediaId, mediaUrl, topicId, sourceUrl, deviceId });
+    if (mediaId.startsWith('yt:')) {
+      recordMediaFailure(mediaId, 'client');
+    }
     if (mediaUrl) {
       recordMediaFailure(mediaUrl, 'client');
+    }
+    if (mediaUrl || mediaId.startsWith('yt:')) {
       reresolveFailedMedia().catch((err) => console.error('[MediaReport] Re-resolution error:', err));
     }
     res.json({ ok: true });

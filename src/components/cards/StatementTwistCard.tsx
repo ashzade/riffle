@@ -88,6 +88,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             card={card}
             isActive={isActive}
             category={topic?.category}
+            topicId={topic?.id}
+            sourceUrl={sourceUrl}
             onMediaFailed={() => setMediaFailed(true)}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}

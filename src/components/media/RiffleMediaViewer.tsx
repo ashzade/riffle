@@ -20,6 +20,9 @@ export interface RiffleMediaViewerProps {
   onMediaFailed?: () => void;
   /** Topic category — selects the light abstract fallback gradient (§3.2) */
   category?: string;
+  /** Topic id + sourceUrl fallbacks for admin reporting when omitted on card */
+  topicId?: string;
+  sourceUrl?: string;
   /**
    * Fired after the user taps REPORT in the info sheet (docs/media-reporting.md).
    * Suppression + the server report have already executed; the parent uses
@@ -63,6 +66,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   className = '',
   onMediaFailed,
   category,
+  topicId,
+  sourceUrl,
   onMediaReported,
   onMediaReplaced,
 }) => {
@@ -406,20 +411,37 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     (e: React.MouseEvent) => {
       e.stopPropagation();
       if (mediaReported) return;
-      const mediaId = canonicalMediaId(card);
-      if (!mediaId) return;
+      const cardMediaId = canonicalMediaId(card);
+      // If video playback failed and the viewer fell back to rendering the poster image,
+      // the user is looking at rawPoster — suppress both so neither resurfaces.
+      const activeMediaId = videoFailed && rawPoster ? rawPoster : cardMediaId;
+      if (!activeMediaId) return;
+      const activeMediaUrl = videoFailed && rawPoster
+        ? rawPoster
+        : (card.videoUrl || card.mediaUrl || card.videoThumbnailUrl || '');
+
       setMediaReported(true);
       setShowAttributionSheet(false);
-      suppressMedia(mediaId);
-      reportMediaToServer(card);
+      suppressMedia(activeMediaId);
+      if (cardMediaId && cardMediaId !== activeMediaId) {
+        suppressMedia(cardMediaId);
+      }
+      const reportPromise = reportMediaToServer(card, {
+        topicId: topicId || card.topicId,
+        sourceUrl: sourceUrl || card.sourceUrl,
+        mediaId: activeMediaId,
+        mediaUrl: activeMediaUrl,
+      });
       onMediaReported?.();
-      void fetchReplacementMedia(card.title, category ?? '', card.extractText).then((r) => {
-        if (r && isReplacementUsable(r, mediaId)) {
+      void reportPromise.then(() =>
+        fetchReplacementMedia(card.title, category ?? '', card.extractText)
+      ).then((r) => {
+        if (r && isReplacementUsable(r, activeMediaId)) {
           onMediaReplaced?.(r);
         }
       });
     },
-    [mediaReported, card, category, onMediaReported, onMediaReplaced]
+    [mediaReported, card, videoFailed, rawPoster, topicId, sourceUrl, category, onMediaReported, onMediaReplaced]
   );
 
   const handleToggleMute = useCallback(
@@ -560,6 +582,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               bottom-right. Muted at rest, coral on hover. */}
           <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10">
             <button
+              type="button"
               onClick={() => setShowLicenseDetails((prev) => !prev)}
               className="inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80 hover:text-[#F7F5EE] transition-colors cursor-pointer"
             >
@@ -567,6 +590,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               <ChevronDown className={`w-3 h-3 transition-transform ${showLicenseDetails ? 'rotate-180' : ''}`} />
             </button>
             <button
+              type="button"
               onClick={handleSheetReport}
               disabled={mediaReported}
               className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] transition-colors ${

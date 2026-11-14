@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { ArrowRight, Clock, ExternalLink, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -6,6 +6,11 @@ import { ShareButton } from '../ShareButton';
 import { FeedbackButtons } from '../FeedbackButtons';
 import { telemetryQueue } from '../../services/telemetryService';
 import { getDeckTakeaways, getDeckReadSeconds } from '../../utils/topicDeck';
+import {
+  isMediaSuppressed,
+  subscribeToSuppressionChanges,
+  getSuppressionVersion,
+} from '../../services/mediaSuppression';
 
 interface SummaryCardProps {
   card: FeedCard;
@@ -55,9 +60,25 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     [topic.cards, topic.featuredQuote]
   );
   const shownUpNextReasonRef = useRef<string | null>(null);
+  const suppressionVersion = useSyncExternalStore(subscribeToSuppressionChanges, getSuppressionVersion);
   const sourceLabel = topic.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
   const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
+
+  const showNextTopicImage = useMemo(() => {
+    void suppressionVersion;
+    if (!nextTopic?.leadImage) return false;
+    if (isMediaSuppressed(nextTopic.leadImage)) return false;
+    if (nextTopic.youtubeVideoId && isMediaSuppressed(`yt:${nextTopic.youtubeVideoId}`)) return false;
+    if (
+      nextTopic.videoUrl &&
+      isMediaSuppressed(nextTopic.videoUrl) &&
+      nextTopic.leadImage === nextTopic.cards?.[0]?.videoThumbnailUrl
+    ) {
+      return false;
+    }
+    return true;
+  }, [nextTopic, suppressionVersion]);
 
   useEffect(() => {
     if (!isActive || !nextTopic?.feedReason) return;
@@ -177,7 +198,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
               onClick={handleUpNextClick}
               className="mt-5 w-full text-left flex items-center gap-3 p-3 rounded-2xl border border-[#10231A]/12 hover:border-[#1F7A4D]/50 bg-white/75 transition-colors cursor-pointer relative z-10"
             >
-              {nextTopic.leadImage ? (
+              {showNextTopicImage && nextTopic.leadImage ? (
                 <img
                   src={nextTopic.leadImage}
                   alt=""

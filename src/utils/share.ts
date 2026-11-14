@@ -15,6 +15,7 @@ import QRCode from 'qrcode';
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { getProxiedImageUrl } from './imageProxy';
 import { getCategoryGradientCss } from './categoryGradients';
+import { isMediaSuppressed } from '../services/mediaSuppression';
 
 const CARD_W = 270;
 const CARD_H = 480; // 9:16 portrait
@@ -66,9 +67,10 @@ export async function generateStoryCardImage(
 
   try {
     // 1. Background: contextual media (cover-cropped) or category gradient
-    const mediaSrc = getProxiedImageUrl(
-      card.mediaUrl || card.videoThumbnailUrl || topic.leadImage
+    const rawBgCandidate = [card.mediaUrl, card.videoThumbnailUrl, topic.leadImage].find(
+      (u): u is string => Boolean(u && !isMediaSuppressed(u))
     );
+    const mediaSrc = getProxiedImageUrl(rawBgCandidate);
     const bgImg = await loadImage(mediaSrc);
 
     if (bgImg && bgImg.naturalWidth > 0) {

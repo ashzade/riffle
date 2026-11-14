@@ -608,9 +608,18 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
 
   // Memoize per title so pool refreshes / server restarts don't re-burn quota.
   const cacheKey = `${title.replace(/Category:|List of/gi, '').trim()}\u0000${topicContext ? 'ctx' : 'plain'}`;
+  const deadUrls = getFailedUrls();
   const cached = ytResultCache.get(cacheKey);
   if (cached && Date.now() - cached.at < (cached.value ? YT_HIT_CACHE_TTL_MS : YT_MISS_CACHE_TTL_MS)) {
-    return cached.value;
+    const cv = cached.value;
+    const cacheDead = Boolean(
+      cv &&
+      ((cv.youtubeVideoId && deadUrls.has(`yt:${cv.youtubeVideoId}`)) ||
+        (cv.mediaUrl && deadUrls.has(cv.mediaUrl)))
+    );
+    if (!cacheDead) {
+      return cv;
+    }
   }
   if (Date.now() < ytDailyQuotaBlockedUntil) return null;
 
@@ -673,9 +682,10 @@ async function searchYouTubeCreativeCommonsLive(title: string, topicContext: str
     // video's own vocabulary overlap the article's?) is what vetoes those.
     const hasContext = tokenizeText(topicContext || '').length >= 3;
 
+    const deadUrls = getFailedUrls();
     for (let idx = 0; idx < videoIds.length; idx++) {
       const videoId = videoIds[idx];
-      if (blocked.has(videoId)) continue;
+      if (blocked.has(videoId) || deadUrls.has(`yt:${videoId}`)) continue;
       const detail = detailsById.get(videoId);
       if (!detail) continue;
       const snippet = snippetById.get(videoId) || detail.snippet || {};
@@ -901,7 +911,13 @@ export async function resolveMediaForCard(
 
   // 5. Fallback to YouTube Data API v3 (Creative Commons Explainer <= 10 minutes)
   const ytVideo = await searchYouTubeCreativeCommons(title, topicContext);
-  if (ytVideo && !isDead(ytVideo.mediaUrl)) return ytVideo;
+  if (
+    ytVideo &&
+    !isDead(ytVideo.mediaUrl) &&
+    !(ytVideo.youtubeVideoId && isDead(`yt:${ytVideo.youtubeVideoId}`))
+  ) {
+    return ytVideo;
+  }
 
   // 6. Search Smithsonian Open Access (CC0) for authentic museum artifacts and photography
   const smithsonianMedia = await searchSmithsonianMedia(title);

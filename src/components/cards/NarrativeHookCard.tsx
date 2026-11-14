@@ -128,6 +128,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             card={card}
             isActive={isActive}
             category={topic?.category}
+            topicId={topic?.id}
+            sourceUrl={sourceUrl}
             onMediaFailed={() => setMediaFailed(true)}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
