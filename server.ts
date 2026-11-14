@@ -10,11 +10,12 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
-import { initMetricsStore, getMetricRecord, getMetricsStats } from './server/metricsStore.js';
+import { initMetricsStore, getMetricRecord, getMetricsStats, getEditorialReviewQueue } from './server/metricsStore.js';
 import { initUserSignalsStore } from './server/userSignals.js';
 import { initAuditLog } from './server/auditLog.js';
 import { initAnalyticsStore, getAnalyticsDashboardMetrics } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
+import { applyFeedConfigEnvOverrides } from './src/config/feedConfig.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -79,6 +80,7 @@ async function startServer() {
 
   // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
   applyEnvOverrides();
+  applyFeedConfigEnvOverrides();
   await initMetricsStore();
   await initUserSignalsStore();
   await initAuditLog();
@@ -466,6 +468,13 @@ async function startServer() {
         curationType: req.body?.curationType || 'automatic',
         seenIds: Array.isArray(req.body?.seenIds) ? req.body.seenIds : [],
         seenTitles: Array.isArray(req.body?.seenTitles) ? req.body.seenTitles : [],
+        skippedIds: Array.isArray(req.body?.skippedIds) ? req.body.skippedIds : [],
+        skippedTitles: Array.isArray(req.body?.skippedTitles) ? req.body.skippedTitles : [],
+        lastVisitAt: typeof req.body?.lastVisitAt === 'number' ? req.body.lastVisitAt : undefined,
+        batchSeed:
+          typeof req.body?.batchSeed === 'string' || typeof req.body?.batchSeed === 'number'
+            ? req.body.batchSeed
+            : undefined,
         limit: Number(req.body?.limit) || 10,
         deviceId: typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined,
       });
@@ -668,7 +677,7 @@ async function startServer() {
 
   // API Route: Engagement metrics telemetry collector (backward compatibility)
   app.post('/api/metrics/event', (req, res) => {
-    const { cardId, event, deviceId } = req.body || {};
+    const { cardId, event, deviceId, visibleMs } = req.body || {};
     if (!cardId || (event !== 'impression' && event !== 'swipe')) {
       res.status(400).json({ error: 'Invalid payload: cardId and valid event ("impression" | "swipe") required' });
       return;
@@ -682,6 +691,8 @@ async function startServer() {
         deviceId: deviceId || 'anonymous_legacy',
         cardId,
         eventType: event === 'impression' ? 'IMPRESSION' : 'SWIPE',
+        dwellMs: typeof visibleMs === 'number' ? visibleMs : undefined,
+        metadata: typeof visibleMs === 'number' ? { visibleMs } : undefined,
       });
 
       res.json({
@@ -704,6 +715,13 @@ async function startServer() {
       status: 'healthy',
       pool: poolStats,
       metrics: metricsStats,
+    });
+  });
+
+  // API Route: Editorial review queue (Section 4 Layer B: high relativeDislike topics)
+  app.get('/api/feed/review-queue', (_req, res) => {
+    res.json({
+      items: getEditorialReviewQueue(),
     });
   });
 

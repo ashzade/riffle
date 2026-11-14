@@ -5,15 +5,24 @@ import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
 interface IntroCardProps {
   /** Jump down to the first topic in the feed */
   onStartExploring: () => void;
+  /** Onboarding (Row 0) or on-demand Help overlay */
+  mode?: 'onboarding' | 'help';
+  /** Dismiss callback used when mode === 'help' */
+  onCloseHelp?: () => void;
 }
 
 /**
- * Onboarding / Intro Card: rendered as the first slide of the feed.
- * Showcases the fanned card deck motif, Riffle dictionary lockup,
- * three core mechanics, open-knowledge badges, and primary CTA.
+ * Onboarding / Intro Card: rendered as the first slide of the feed or inside
+ * the on-demand Help overlay. Showcases the fanned card deck motif, Riffle
+ * dictionary lockup, core mechanics, and primary CTA.
  */
-export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
+export const IntroCard: React.FC<IntroCardProps> = ({
+  onStartExploring,
+  mode = 'onboarding',
+  onCloseHelp,
+}) => {
   const swipeDirectionWord = NEXT_TOPIC_SWIPE === 'up' ? 'up' : 'down';
+  const isHelpMode = mode === 'help';
 
   return (
     <section
@@ -101,13 +110,13 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
           </p>
         </div>
 
-        {/* Middle: 3 Core Mechanics in a Card */}
-        <div className="my-5 sm:my-6 rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-5 sm:py-6">
-          <ul className="space-y-4 sm:space-y-4.5">
+        {/* Middle: Core Mechanics in a Card */}
+        <div className="my-4 sm:my-5 rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 py-4 sm:py-5">
+          <ul className="space-y-3.5 sm:space-y-4">
             {/* 1 — Swipe up */}
             <li className="flex items-center gap-4">
               <span
-                className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
                 aria-hidden="true"
               >
                 {NEXT_TOPIC_SWIPE === 'up' ? (
@@ -116,7 +125,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
                   <ArrowDown className="w-5 h-5 stroke-[2.2]" />
                 )}
               </span>
-              <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+              <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
                 <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
               </p>
             </li>
@@ -124,12 +133,12 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
             {/* 2 — Swipe left */}
             <li className="flex items-center gap-4">
               <span
-                className="w-11 h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1F7A4D] text-[#F7F5EE] flex items-center justify-center shrink-0 shadow-xs"
                 aria-hidden="true"
               >
                 <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
               </span>
-              <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+              <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
                 <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
               </p>
             </li>
@@ -137,13 +146,26 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
             {/* 3 — Your feed learns */}
             <li className="flex items-center gap-4">
               <span
-                className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
                 aria-hidden="true"
               >
                 <RotateCw className="w-5 h-5 stroke-[2.2]" />
               </span>
-              <p className="text-[15px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+              <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
                 <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+              </p>
+            </li>
+
+            {/* 4 — Swipe right on Slide 0 for help */}
+            <li className="flex items-center gap-4">
+              <span
+                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#CFE8D5] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
+                aria-hidden="true"
+              >
+                <ArrowRight className="w-5 h-5 stroke-[2.2]" />
+              </span>
+              <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
+                <span className="text-[#1F7A4D] font-medium">Swipe right on a topic&apos;s first card for help</span> anytime.
               </p>
             </li>
           </ul>
@@ -162,12 +184,21 @@ export const IntroCard: React.FC<IntroCardProps> = ({ onStartExploring }) => {
 
           <button
             type="button"
-            onClick={onStartExploring}
-            className="w-full h-14 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
-            title="Start exploring the feed"
+            onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
+            className="w-full h-14 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            title={isHelpMode ? 'Back to topic' : 'Start exploring the feed'}
           >
-            <span>Start exploring</span>
-            <ArrowRight className="w-4 h-4 shrink-0" />
+            {isHelpMode ? (
+              <>
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Back to topic</span>
+              </>
+            ) : (
+              <>
+                <span>Start exploring</span>
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </>
+            )}
           </button>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { FeedCard, TopicDirectoryItem } from '../types';
+import { FeedCard, FeedPoolType, TopicDirectoryItem } from '../types';
 import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
@@ -39,6 +39,8 @@ export interface RiffleCardMetadata {
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
   feedReason?: string | null;
+  feedPool?: FeedPoolType;
+  isResurfaced?: boolean;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -254,6 +256,8 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     // the "why you're seeing this" UI (item 1) — data only, not rendered yet.
     feedReason: card.metadata.feedReason ?? null,
     rankScore: card.metadata.rankScore,
+    feedPool: card.metadata.feedPool,
+    isResurfaced: card.metadata.isResurfaced,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -271,6 +275,13 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   return topic;
 }
 
+export interface FetchFeedOptions {
+  skippedIds?: string[];
+  skippedTitles?: string[];
+  lastVisitAt?: number | null;
+  batchSeed?: string | number;
+}
+
 /**
  * Calls POST /api/feed to get recommended cards
  */
@@ -278,7 +289,8 @@ export async function fetchRecommendationFeed(
   seenIds: string[],
   limit = 10,
   curationType: 'automatic' | 'user_theme' = 'automatic',
-  seenTitles: string[] = []
+  seenTitles: string[] = [],
+  options: FetchFeedOptions = {}
 ): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> {
   try {
     const res = await fetch('/api/feed', {
@@ -288,6 +300,10 @@ export async function fetchRecommendationFeed(
         curationType,
         seenIds,
         seenTitles,
+        skippedIds: options.skippedIds ?? [],
+        skippedTitles: options.skippedTitles ?? [],
+        lastVisitAt: typeof options.lastVisitAt === 'number' ? options.lastVisitAt : undefined,
+        batchSeed: options.batchSeed,
         limit,
         // Device identity for personalization (docs/riffle-improvements.md §2).
         deviceId: getDeviceId(),
@@ -339,7 +355,11 @@ const reportedEvents = new Set<string>();
 /**
  * Reports impression or swipe to POST /api/metrics/event
  */
-export async function sendMetricEvent(cardId: string, event: 'impression' | 'swipe'): Promise<void> {
+export async function sendMetricEvent(
+  cardId: string,
+  event: 'impression' | 'swipe',
+  visibleMs?: number
+): Promise<void> {
   if (!cardId) return;
 
   const eventKey = `${cardId}_${event}_${Math.floor(Date.now() / 3000)}`;
@@ -355,7 +375,12 @@ export async function sendMetricEvent(cardId: string, event: 'impression' | 'swi
     await fetch('/api/metrics/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ cardId, event, deviceId: getDeviceId() }),
+      body: JSON.stringify({
+        cardId,
+        event,
+        deviceId: getDeviceId(),
+        ...(typeof visibleMs === 'number' ? { visibleMs } : {}),
+      }),
     });
   } catch (err) {
     // Non-blocking telemetry

@@ -33,6 +33,13 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
     try {
       await shareStoryCard(card, topic, { url: buildShareUrl(topic, cardIndex) });
       telemetryQueue.recordShare(canonicalCardId, topic.id, 'image');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('riffle:topic-shared', {
+            detail: { topicId: topic.id, cardId: canonicalCardId },
+          })
+        );
+      }
       setDone(true);
       setTimeout(() => setDone(false), 2000);
     } catch (err) {

@@ -1,7 +1,13 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { CardMetricRecord } from './types.js';
+import { CardMetricRecord, DislikeReason } from './types.js';
+import {
+  computeCardWeightedDownvotes,
+  computeVoterReliability,
+  evaluateCardDisapproval,
+} from './thumbsDownAlgorithm.js';
+import { getFeedConfig } from '../src/config/feedConfig.js';
 
 export type MetricEvent =
   | 'impression'
@@ -26,6 +32,8 @@ function emptyMetricRecord(): CardMetricRecord {
     visitors: 0,
     returnVisitors: 0,
     createdAt: new Date().toISOString(),
+    downvotes: {},
+    everDampened: false,
   };
 }
 
@@ -56,6 +64,8 @@ export async function initMetricsStore(): Promise<void> {
           impressions: Number(record.impressions) || 0,
           swipes: Number(record.swipes) || 0,
           createdAt: record.createdAt || new Date().toISOString(),
+          downvotes: record.downvotes && typeof record.downvotes === 'object' ? record.downvotes : {},
+          everDampened: Boolean(record.everDampened),
         });
       }
       console.log(`[MetricsStore] Loaded ${metricsMap.size} metrics records from disk.`);
@@ -171,10 +181,221 @@ export function adjustFeedbackCount(
 }
 
 /**
+ * Record or update a single voter's weighted downvote on `cardId` (capped at
+ * 1 active vote per device per topic).
+ */
+export function recordWeightedDownvote(
+  cardId: string,
+  deviceId: string,
+  fitFactor: number,
+  now: number = Date.now(),
+  reason?: DislikeReason
+): void {
+  if (!cardId || !deviceId) return;
+  let record = metricsMap.get(cardId);
+  if (!record) {
+    record = emptyMetricRecord();
+    metricsMap.set(cardId, record);
+  }
+  if (!record.downvotes) record.downvotes = {};
+  record.downvotes[deviceId] = {
+    votedAt: now,
+    fitFactor,
+    ...(reason ? { reason } : {}),
+  };
+  schedulePersist();
+}
+
+export function removeWeightedDownvote(cardId: string, deviceId: string): void {
+  if (!cardId || !deviceId) return;
+  const record = metricsMap.get(cardId);
+  if (!record?.downvotes?.[deviceId]) return;
+  delete record.downvotes[deviceId];
+  schedulePersist();
+}
+
+export function markCardEverDampened(cardId: string): void {
+  const record = metricsMap.get(cardId);
+  if (!record || record.everDampened) return;
+  record.everDampened = true;
+  schedulePersist();
+}
+
+/**
  * Retrieves metric record for a single card (empty record if unseen).
  */
 export function getMetricRecord(cardId: string): CardMetricRecord {
   return metricsMap.get(cardId) || { ...emptyMetricRecord() };
+}
+
+export function getAllMetricEntries(): Array<[string, CardMetricRecord]> {
+  return Array.from(metricsMap.entries());
+}
+
+/**
+ * Computes catalogue-wide weighted dislike baseline (μ), catalogue raw
+ * downvote rate, and per-device downvote rates for voter reliability scoring.
+ */
+export function getCatalogDownvoteStats(
+  now: number = Date.now(),
+  deviceDownRatesOverride?: Map<string, number>
+): {
+  catalogDownRate: number;
+  catalogMu: number;
+  deviceDownRates: Map<string, number>;
+} {
+  const cfg = getFeedConfig();
+  let totalImpressions = 0;
+  let totalRawDowns = 0;
+  const perDeviceDowns = new Map<string, number>();
+
+  for (const rec of metricsMap.values()) {
+    totalImpressions += Math.max(0, rec.impressions);
+    const dvCount = rec.downvotes ? Object.keys(rec.downvotes).length : 0;
+    totalRawDowns += Math.max(rec.negativeFeedback || 0, dvCount);
+    if (rec.downvotes) {
+      for (const devId of Object.keys(rec.downvotes)) {
+        perDeviceDowns.set(devId, (perDeviceDowns.get(devId) || 0) + 1);
+      }
+    }
+  }
+
+  const catalogDownRate =
+    totalImpressions > 0 ? totalRawDowns / totalImpressions : cfg.catalogBaselineMuFloor;
+
+  let deviceDownRates = deviceDownRatesOverride;
+  if (!deviceDownRates) {
+    deviceDownRates = new Map<string, number>();
+    const avgImpressionsPerDevice =
+      perDeviceDowns.size > 0 ? Math.max(10, totalImpressions / Math.max(1, perDeviceDowns.size)) : 20;
+    for (const [devId, downs] of perDeviceDowns.entries()) {
+      deviceDownRates.set(devId, downs / avgImpressionsPerDevice);
+    }
+  }
+
+  let totalWeightedDown = 0;
+  for (const rec of metricsMap.values()) {
+    totalWeightedDown += computeCardWeightedDownvotes(
+      rec,
+      deviceDownRates,
+      catalogDownRate,
+      now,
+      cfg
+    );
+  }
+
+  const rawMu = totalImpressions > 0 ? totalWeightedDown / totalImpressions : cfg.catalogBaselineMuFloor;
+  const catalogMu = Math.max(cfg.catalogBaselineMuFloor, rawMu);
+
+  return { catalogDownRate, catalogMu, deviceDownRates };
+}
+
+/**
+ * Returns topics flagged for editorial review (relativeDislike >= 2.5 and
+ * impressions >= 100) sorted highest relativeDislike first.
+ */
+export function getEditorialReviewQueue(
+  now: number = Date.now(),
+  deviceDownRatesOverride?: Map<string, number>
+): Array<{
+  cardId: string;
+  impressions: number;
+  weightedDown: number;
+  dislikeRate: number;
+  relativeDislike: number;
+  dampener: number;
+}> {
+  const cfg = getFeedConfig();
+  const { catalogDownRate, catalogMu, deviceDownRates } = getCatalogDownvoteStats(
+    now,
+    deviceDownRatesOverride
+  );
+  const flagged: Array<{
+    cardId: string;
+    impressions: number;
+    weightedDown: number;
+    dislikeRate: number;
+    relativeDislike: number;
+    dampener: number;
+  }> = [];
+
+  for (const [cardId, record] of metricsMap.entries()) {
+    const evalResult = evaluateCardDisapproval({
+      record,
+      deviceDownRates,
+      catalogDownRate,
+      catalogMu,
+      now,
+      cfg,
+    });
+    if (evalResult.reviewFlagged) {
+      flagged.push({
+        cardId,
+        impressions: record.impressions,
+        weightedDown: Number(evalResult.weightedDown.toFixed(4)),
+        dislikeRate: Number(evalResult.dislikeRate.toFixed(4)),
+        relativeDislike: Number(evalResult.relativeDislike.toFixed(4)),
+        dampener: Number(evalResult.dampener.toFixed(4)),
+      });
+    }
+  }
+
+  return flagged.sort((a, b) => b.relativeDislike - a.relativeDislike);
+}
+
+/**
+ * Dashboard diagnostics for dampening share, recovery rate, and review queue.
+ */
+export function getDampeningStats(
+  now: number = Date.now(),
+  deviceDownRatesOverride?: Map<string, number>
+): {
+  totalScoredTopics: number;
+  dampenedTopicsCount: number;
+  dampenedShare: number;
+  everDampenedCount: number;
+  recoveredTopicsCount: number;
+  recoveryRate: number;
+  reviewQueueCount: number;
+} {
+  const cfg = getFeedConfig();
+  const { catalogDownRate, catalogMu, deviceDownRates } = getCatalogDownvoteStats(
+    now,
+    deviceDownRatesOverride
+  );
+  let totalScoredTopics = 0;
+  let dampenedTopicsCount = 0;
+  let everDampenedCount = 0;
+  let recoveredTopicsCount = 0;
+  let reviewQueueCount = 0;
+
+  for (const record of metricsMap.values()) {
+    totalScoredTopics += 1;
+    const evalResult = evaluateCardDisapproval({
+      record,
+      deviceDownRates,
+      catalogDownRate,
+      catalogMu,
+      now,
+      cfg,
+    });
+    if (evalResult.isDampened) dampenedTopicsCount += 1;
+    if (record.everDampened || evalResult.isDampened) everDampenedCount += 1;
+    if (evalResult.wasRecovered) recoveredTopicsCount += 1;
+    if (evalResult.reviewFlagged) reviewQueueCount += 1;
+  }
+
+  return {
+    totalScoredTopics,
+    dampenedTopicsCount,
+    dampenedShare:
+      totalScoredTopics > 0 ? Number((dampenedTopicsCount / totalScoredTopics).toFixed(4)) : 0,
+    everDampenedCount,
+    recoveredTopicsCount,
+    recoveryRate:
+      everDampenedCount > 0 ? Number((recoveredTopicsCount / everDampenedCount).toFixed(4)) : 0,
+    reviewQueueCount,
+  };
 }
 
 /**
@@ -217,3 +438,10 @@ export function getMetricsStats(): {
     totalSwipes,
   };
 }
+
+/** Exposed for unit tests to reset in-memory metrics state safely. */
+export function clearMetricsStoreForTesting(): void {
+  metricsMap.clear();
+}
+
+export { computeVoterReliability };

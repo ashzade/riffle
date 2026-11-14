@@ -1346,6 +1346,11 @@ export function getCardsInPool(): RiffleCard[] {
   return cardPool;
 }
 
+/** Exposed for unit tests to inject synthetic card pools safely. */
+export function setCardsInPoolForTesting(cards: RiffleCard[]): void {
+  cardPool = cards;
+}
+
 /**
  * Look up a single card by its canonical id (docs/riffle-improvements.md
  * §4). Used to resolve shared deep-links (`/?t=<cardId>`) back to content and

@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { getDampeningStats } from './metricsStore.js';
 
 import { DATA_DIR } from './paths.js';
 const ANALYTICS_FILE = path.resolve(DATA_DIR, 'analytics.json');
@@ -16,6 +16,11 @@ export interface DeviceCohortRecord {
   topicsViewed: number;
   topicsCompleted: number;
   saves: number;
+  /** Per-tip first shown timestamp for before/after gesture adoption analysis. */
+  tipShownAt?: Record<string, number>;
+  /** Per-tip whether target gesture was used before vs after seeing the tip. */
+  tipAdoption?: Record<string, { before: boolean; after: boolean }>;
+  usedHelpGesture?: boolean;
 }
 
 export interface SessionRecord {
@@ -30,9 +35,33 @@ export interface SessionRecord {
   currentTopicCompleted: boolean;
 }
 
+export interface PoolStatsBucket {
+  views: number;
+  completions: number;
+  goDeeperOpens: number;
+  thumbsDown: number;
+}
+
+interface TipAnalyticsBucket {
+  shown: number;
+  dismissed: number;
+  adoptedBefore: number;
+  adoptedAfter: number;
+}
+
 interface PersistedAnalytics {
   eventCounts: Record<string, number>;
-  gestureBreakdown: { up: number; down: number; left: number; button: number };
+  gestureBreakdown: { up: number; down: number; left: number; button: number; right_help: number };
+  helpTriggers: { swipe: number; keyboard: number };
+  poolStats: Record<string, PoolStatsBucket>;
+  surfaceSkipStats: {
+    resurfaced: { views: number; engaged: number };
+    firstTime: { views: number; engaged: number };
+  };
+  tipStats: Record<string, TipAnalyticsBucket>;
+  /** Tracks (deviceId:topicId) pairs that achieved deep engagement so skip rate is accurate. */
+  engagedPairs: string[];
+  viewedPairs: Array<{ key: string; isResurfaced: boolean }>;
   devices: Record<string, DeviceCohortRecord>;
   sessions: SessionRecord[];
 }
@@ -54,17 +83,33 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   feed_reason_shown: 0,
   feed_reason_clicked: 0,
   onboarding_completed: 0,
+  intro_shown: 0,
+  intro_dismissed: 0,
+  help_opened: 0,
+  tip_shown: 0,
+  tip_dismissed: 0,
   gesture_used: 0,
   gesture_error: 0,
 };
 
 let store: PersistedAnalytics = {
   eventCounts: { ...DEFAULT_EVENT_COUNTS },
-  gestureBreakdown: { up: 0, down: 0, left: 0, button: 0 },
+  gestureBreakdown: { up: 0, down: 0, left: 0, button: 0, right_help: 0 },
+  helpTriggers: { swipe: 0, keyboard: 0 },
+  poolStats: {},
+  surfaceSkipStats: {
+    resurfaced: { views: 0, engaged: 0 },
+    firstTime: { views: 0, engaged: 0 },
+  },
+  tipStats: {},
+  engagedPairs: [],
+  viewedPairs: [],
   devices: {},
   sessions: [],
 };
 
+const engagedPairSet = new Set<string>();
+const viewedPairMap = new Map<string, boolean>();
 let isSaveScheduled = false;
 
 function utcDayKey(ts: number): string {
@@ -92,10 +137,28 @@ export async function initAnalyticsStore(): Promise<void> {
           down: parsed.gestureBreakdown?.down || 0,
           left: parsed.gestureBreakdown?.left || 0,
           button: parsed.gestureBreakdown?.button || 0,
+          right_help: parsed.gestureBreakdown?.right_help || 0,
         },
+        helpTriggers: {
+          swipe: parsed.helpTriggers?.swipe || 0,
+          keyboard: parsed.helpTriggers?.keyboard || 0,
+        },
+        poolStats: parsed.poolStats || {},
+        surfaceSkipStats: parsed.surfaceSkipStats || {
+          resurfaced: { views: 0, engaged: 0 },
+          firstTime: { views: 0, engaged: 0 },
+        },
+        tipStats: parsed.tipStats || {},
+        engagedPairs: Array.isArray(parsed.engagedPairs) ? parsed.engagedPairs.slice(-5000) : [],
+        viewedPairs: Array.isArray(parsed.viewedPairs) ? parsed.viewedPairs.slice(-5000) : [],
         devices: parsed.devices || {},
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions.slice(-MAX_SESSIONS) : [],
       };
+      engagedPairSet.clear();
+      for (const k of store.engagedPairs) engagedPairSet.add(k);
+      viewedPairMap.clear();
+      for (const entry of store.viewedPairs) viewedPairMap.set(entry.key, entry.isResurfaced);
+
       console.log(
         `[AnalyticsStore] Loaded ${Object.keys(store.devices).length} devices and ${store.sessions.length} sessions.`
       );
@@ -119,6 +182,10 @@ async function persistAnalytics(): Promise<void> {
     if (!fs.existsSync(DATA_DIR)) {
       await fs.promises.mkdir(DATA_DIR, { recursive: true });
     }
+    store.engagedPairs = Array.from(engagedPairSet).slice(-5000);
+    store.viewedPairs = Array.from(viewedPairMap.entries())
+      .slice(-5000)
+      .map(([key, isResurfaced]) => ({ key, isResurfaced }));
     const tempFile = `${ANALYTICS_FILE}.tmp.${Date.now()}`;
     await fs.promises.writeFile(tempFile, JSON.stringify(store, null, 2), 'utf-8');
     await fs.promises.rename(tempFile, ANALYTICS_FILE);
@@ -164,6 +231,16 @@ function mapEventName(eventType: string): string | null {
       return 'feed_reason_clicked';
     case 'ONBOARDING_COMPLETED':
       return 'onboarding_completed';
+    case 'INTRO_SHOWN':
+      return 'intro_shown';
+    case 'INTRO_DISMISSED':
+      return 'intro_dismissed';
+    case 'HELP_OPENED':
+      return 'help_opened';
+    case 'TIP_SHOWN':
+      return 'tip_shown';
+    case 'TIP_DISMISSED':
+      return 'tip_dismissed';
     case 'GESTURE_USED':
       return 'gesture_used';
     case 'GESTURE_ERROR':
@@ -173,6 +250,36 @@ function mapEventName(eventType: string): string | null {
   }
 }
 
+function ensurePoolBucket(pool: string): PoolStatsBucket {
+  if (!store.poolStats[pool]) {
+    store.poolStats[pool] = { views: 0, completions: 0, goDeeperOpens: 0, thumbsDown: 0 };
+  }
+  return store.poolStats[pool];
+}
+
+function ensureTipBucket(tipId: string): TipAnalyticsBucket {
+  if (!store.tipStats[tipId]) {
+    store.tipStats[tipId] = { shown: 0, dismissed: 0, adoptedBefore: 0, adoptedAfter: 0 };
+  }
+  return store.tipStats[tipId];
+}
+
+function tipMatchesGesture(tipId: string, canonical: string, metadata?: Record<string, any>): boolean {
+  if (tipId === 'help_gesture') {
+    return canonical === 'help_opened' || (canonical === 'gesture_used' && metadata?.gesture === 'right_help');
+  }
+  if (tipId === 'swipe_next_topic') {
+    return canonical === 'gesture_used' && (metadata?.gesture === 'up' || metadata?.gesture === 'down');
+  }
+  if (tipId === 'go_deeper_swipe_left') {
+    return canonical === 'gesture_used' && metadata?.gesture === 'left';
+  }
+  if (tipId === 'feedback_unused') {
+    return canonical === 'save' || canonical === 'more_like_this' || canonical === 'less_like_this';
+  }
+  return false;
+}
+
 function findOrCreateActiveSession(deviceId: string, now: number): SessionRecord {
   for (let i = store.sessions.length - 1; i >= 0; i--) {
     const s = store.sessions[i];
@@ -180,7 +287,6 @@ function findOrCreateActiveSession(deviceId: string, now: number): SessionRecord
       s.lastEventAt = now;
       return s;
     }
-    // Sessions are appended roughly chronologically; stop scanning once too old.
     if (now - s.lastEventAt > SESSION_TIMEOUT_MS * 2 && i < store.sessions.length - 200) {
       break;
     }
@@ -218,12 +324,36 @@ export function recordAnalyticsEvent(input: {
 
   if (canonical === 'gesture_used') {
     const dir: unknown = input.metadata?.gesture;
-    if (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'button') {
+    if (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'button' || dir === 'right_help') {
       store.gestureBreakdown[dir] += 1;
     }
   }
 
+  if (canonical === 'help_opened') {
+    const trigger = input.metadata?.trigger;
+    if (trigger === 'swipe') store.helpTriggers.swipe += 1;
+    else if (trigger === 'keyboard') store.helpTriggers.keyboard += 1;
+  }
+
+  const tipId = typeof input.metadata?.tipId === 'string' ? input.metadata.tipId : null;
+  if (canonical === 'tip_shown' && tipId) {
+    ensureTipBucket(tipId).shown += 1;
+  } else if (canonical === 'tip_dismissed' && tipId) {
+    ensureTipBucket(tipId).dismissed += 1;
+  }
+
+  // Pool tracking (Section 6 metrics)
+  const pool = typeof input.metadata?.pool === 'string' ? input.metadata.pool : null;
+  if (pool) {
+    const bucket = ensurePoolBucket(pool);
+    if (canonical === 'topic_view') bucket.views += 1;
+    else if (canonical === 'topic_complete') bucket.completions += 1;
+    else if (canonical === 'go_deeper_open') bucket.goDeeperOpens += 1;
+    else if (canonical === 'less_like_this') bucket.thumbsDown += 1;
+  }
+
   const deviceId = input.deviceId || '';
+  const topicKey = input.topicId || input.cardId || '';
   if (!ANON_IDS.has(deviceId)) {
     const day = utcDayKey(now);
     let dev = store.devices[deviceId];
@@ -239,6 +369,57 @@ export function recordAnalyticsEvent(input: {
       store.devices[deviceId] = dev;
     } else if (!dev.activeDays.includes(day)) {
       dev.activeDays.push(day);
+    }
+
+    if (canonical === 'help_opened' || (canonical === 'gesture_used' && input.metadata?.gesture === 'right_help')) {
+      dev.usedHelpGesture = true;
+    }
+
+    // Track tip shown + before/after gesture adoption per device
+    if (canonical === 'tip_shown' && tipId) {
+      if (!dev.tipShownAt) dev.tipShownAt = {};
+      if (!dev.tipShownAt[tipId]) dev.tipShownAt[tipId] = now;
+    }
+    for (const id of ['help_gesture', 'swipe_next_topic', 'go_deeper_swipe_left', 'feedback_unused']) {
+      if (tipMatchesGesture(id, canonical, input.metadata)) {
+        if (!dev.tipAdoption) dev.tipAdoption = {};
+        const current = dev.tipAdoption[id] || { before: false, after: false };
+        const shownAt = dev.tipShownAt?.[id];
+        if (!shownAt) {
+          if (!current.before) {
+            current.before = true;
+            ensureTipBucket(id).adoptedBefore += 1;
+          }
+        } else if (now >= shownAt && !current.after) {
+          current.after = true;
+          ensureTipBucket(id).adoptedAfter += 1;
+        }
+        dev.tipAdoption[id] = current;
+      }
+    }
+
+    // Resurfaced vs first-time skip tracking
+    if (topicKey) {
+      const pairKey = `${deviceId}:${topicKey}`;
+      if (canonical === 'topic_view' && !viewedPairMap.has(pairKey)) {
+        const isResurfaced = Boolean(input.metadata?.isResurfaced);
+        viewedPairMap.set(pairKey, isResurfaced);
+        if (isResurfaced) store.surfaceSkipStats.resurfaced.views += 1;
+        else store.surfaceSkipStats.firstTime.views += 1;
+      } else if (
+        (canonical === 'go_deeper_open' ||
+          canonical === 'topic_complete' ||
+          canonical === 'save' ||
+          canonical === 'share' ||
+          canonical === 'more_like_this') &&
+        viewedPairMap.has(pairKey) &&
+        !engagedPairSet.has(pairKey)
+      ) {
+        engagedPairSet.add(pairKey);
+        const isResurfaced = viewedPairMap.get(pairKey);
+        if (isResurfaced) store.surfaceSkipStats.resurfaced.engaged += 1;
+        else store.surfaceSkipStats.firstTime.engaged += 1;
+      }
     }
 
     const session = findOrCreateActiveSession(deviceId, now);
@@ -286,7 +467,10 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
   let d1Returned = 0;
   let d7Eligible = 0;
   let d7Returned = 0;
+  let d30Eligible = 0;
+  let d30Returned = 0;
   let multiDayReturned = 0;
+  let helpGestureDevices = 0;
 
   const withFeedback = { devices: 0, multiDay: 0, topicsViewed: 0, topicsCompleted: 0 };
   const withoutFeedback = { devices: 0, multiDay: 0, topicsViewed: 0, topicsCompleted: 0 };
@@ -295,6 +479,7 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     const activeSet = new Set(dev.activeDays);
     const d1Day = addDays(dev.firstSeenDay, 1);
     const d7Day = addDays(dev.firstSeenDay, 7);
+    const d30Day = addDays(dev.firstSeenDay, 30);
 
     if (today >= d1Day) {
       d1Eligible += 1;
@@ -304,8 +489,13 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       d7Eligible += 1;
       if (activeSet.has(d7Day)) d7Returned += 1;
     }
+    if (today >= d30Day) {
+      d30Eligible += 1;
+      if (activeSet.has(d30Day)) d30Returned += 1;
+    }
     const isMultiDay = dev.activeDays.length >= 2;
     if (isMultiDay) multiDayReturned += 1;
+    if (dev.usedHelpGesture) helpGestureDevices += 1;
 
     const bucket = dev.usedFeedback ? withFeedback : withoutFeedback;
     bucket.devices += 1;
@@ -323,6 +513,49 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
   const goDeeperOpens = store.eventCounts.go_deeper_open || 0;
   const goDeeperCompletes = store.eventCounts.go_deeper_complete || 0;
 
+  const introShown = store.eventCounts.intro_shown || 0;
+  const introDismissed = store.eventCounts.intro_dismissed || store.eventCounts.onboarding_completed || 0;
+
+  const resurfacedViews = store.surfaceSkipStats.resurfaced.views;
+  const resurfacedSkips = Math.max(0, resurfacedViews - store.surfaceSkipStats.resurfaced.engaged);
+  const firstTimeViews = store.surfaceSkipStats.firstTime.views;
+  const firstTimeSkips = Math.max(0, firstTimeViews - store.surfaceSkipStats.firstTime.engaged);
+
+  const poolMetrics: Record<
+    string,
+    {
+      views: number;
+      completionRate: number;
+      goDeeperRate: number;
+      thumbsDownRate: number;
+    }
+  > = {};
+  for (const [poolName, b] of Object.entries(store.poolStats)) {
+    poolMetrics[poolName] = {
+      views: b.views,
+      completionRate: ratio(b.completions, b.views),
+      goDeeperRate: ratio(b.goDeeperOpens, b.views),
+      thumbsDownRate: ratio(b.thumbsDown, b.views),
+    };
+  }
+
+  const tipAdoptionMetrics: Record<
+    string,
+    {
+      shown: number;
+      dismissed: number;
+      adoptedBefore: number;
+      adoptedAfter: number;
+      afterShowAdoptionRate: number;
+    }
+  > = {};
+  for (const [tipId, b] of Object.entries(store.tipStats)) {
+    tipAdoptionMetrics[tipId] = {
+      ...b,
+      afterShowAdoptionRate: ratio(b.adoptedAfter, b.shown),
+    };
+  }
+
   return {
     generatedAt: new Date(now).toISOString(),
     totals: {
@@ -338,13 +571,24 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       d1EligibleDevices: d1Eligible,
       d7ReturnRate: ratio(d7Returned, d7Eligible),
       d7EligibleDevices: d7Eligible,
+      d30ReturnRate: ratio(d30Returned, d30Eligible),
+      d30EligibleDevices: d30Eligible,
       multiDayReturnRate: ratio(multiDayReturned, devices.length),
       savesPerSession: ratio(totalSessionSaves, engagedSessions.length),
       naturalStoppingPointRate: ratio(naturalStopSessions, engagedSessions.length),
-      midTopicAbandonmentRate: engagedSessions.length > 0
-        ? ratio(engagedSessions.length - naturalStopSessions, engagedSessions.length)
-        : 0,
+      midTopicAbandonmentRate:
+        engagedSessions.length > 0
+          ? ratio(engagedSessions.length - naturalStopSessions, engagedSessions.length)
+          : 0,
+      introDismissalRate: ratio(introDismissed, Math.max(introShown, introDismissed)),
+      helpGestureUsageRate: ratio(helpGestureDevices, devices.length),
+      resurfacedSkipRate: ratio(resurfacedSkips, resurfacedViews),
+      firstTimeSkipRate: ratio(firstTimeSkips, firstTimeViews),
     },
+    helpTriggers: { ...store.helpTriggers },
+    poolMetrics,
+    tipAdoptionMetrics,
+    dampening: getDampeningStats(now),
     feedbackRetentionCorrelation: {
       withFeedback: {
         deviceCount: withFeedback.devices,

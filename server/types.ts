@@ -24,6 +24,14 @@ export interface RiffleFact {
   mediaCaption?: string;
 }
 
+export type FeedPoolType =
+  | 'anchor'
+  | 'new_arrivals'
+  | 'skipped'
+  | 'wildcard'
+  | 'matched'
+  | 'probation';
+
 export interface RiffleCardMetadata {
   curationType: 'automatic' | 'user_theme';
   slotIndex: number;
@@ -39,6 +47,8 @@ export interface RiffleCardMetadata {
   // seeing this" UI (item 1) and audit.
   rankScore?: number;
   feedReason?: string | null;
+  feedPool?: FeedPoolType;
+  isResurfaced?: boolean;
 }
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';
@@ -77,6 +87,14 @@ export interface RiffleCard {
   addedAt?: string;
 }
 
+export type DislikeReason = 'not_for_me' | 'low_quality';
+
+export interface DownvoteVoteRecord {
+  votedAt: number; // epoch ms
+  fitFactor: number;
+  reason?: DislikeReason;
+}
+
 // Global per-card engagement counters. Every quality-signal input
 // (docs/riffle-improvements.md §2) is tracked so the quality score can
 // be computed from real, auditable counts rather than a single swipe ratio.
@@ -94,6 +112,10 @@ export interface CardMetricRecord {
   visitors: number;
   returnVisitors: number;
   createdAt: string; // ISO 8601 string
+  // Per-voter weighted downvote map (capped at 1 active downvote per deviceId).
+  downvotes?: Record<string, DownvoteVoteRecord>;
+  // Tracks whether this card has ever had dampener < 1 so recovery rate can be measured.
+  everDampened?: boolean;
 }
 
 // Per-device signal record: this user's own engagement with one card. The
@@ -124,6 +146,20 @@ export interface UserSignalRecord {
   lastFeedbackVote?: 'up' | 'down' | null;
 }
 
+export interface DownvoteHistoryEntry {
+  cardId: string;
+  category: string;
+  tags: string[];
+  votedAt: number;
+}
+
+export interface SessionDampenEntry {
+  cardId: string;
+  tags: string[];
+  remainingSlots: number;
+  createdAt: number;
+}
+
 // One row of the ranking audit trail: why a card was placed where it was.
 export interface FeedDecisionRecord {
   deviceId: string;
@@ -136,6 +172,13 @@ export interface FeedDecisionRecord {
   reason: string | null;
   coldStart: boolean;
   wildcard?: boolean;
+  pool?: FeedPoolType;
+  isResurfaced?: boolean;
+  // Shadow mode comparison fields (Section 4 & 6): logged next to active scores
+  shadowGlobalQuality?: number;
+  shadowFinalScore?: number;
+  shadowDampener?: number;
+  relativeDislike?: number;
   createdAt: string; // ISO 8601
 }
 
@@ -158,6 +201,10 @@ export interface FeedRequest {
   curationType?: 'automatic' | 'user_theme';
   seenIds?: string[];
   seenTitles?: string[];
+  skippedIds?: string[];
+  skippedTitles?: string[];
+  lastVisitAt?: number;
+  batchSeed?: string | number;
   limit?: number;
   // Device identity for personalization (docs/riffle-improvements.md §2).
   // Optional: when absent, the feed falls back to the global quality prior.
@@ -171,6 +218,9 @@ export interface FeedResponse {
     trendingCount: number;
     controlCount: number;
     wildcardCount?: number;
+    newArrivalsCount?: number;
+    skippedResurfacedCount?: number;
+    probationCount?: number;
     returnedCount: number;
   };
 }

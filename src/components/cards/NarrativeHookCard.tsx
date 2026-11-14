@@ -3,12 +3,14 @@ import { ExternalLink, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { ShareButton } from '../ShareButton';
-import { FeedbackButtons } from '../FeedbackButtons';
+import { FeedbackButtons, FEEDBACK_SYNC_EVENT } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 import { telemetryQueue } from '../../services/telemetryService';
 import { ReplacementMedia } from '../../services/mediaSuppression';
+import { ContextualTip, ContextualTipId } from '../../services/contextualTips';
+import { getFeedConfig } from '../../config/feedConfig';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -20,12 +22,27 @@ interface NarrativeHookCardProps {
   onMediaReported?: () => void;
   /** Server cascade resolved a replacement asset for a reported card */
   onMediaReplaced?: (media: ReplacementMedia) => void;
+  /** Optional unboxed contextual tip rendered inline on Slide 0 */
+  tip?: ContextualTip | null;
+  onDismissTip?: (tipId: ContextualTipId) => void;
 }
 
 function describeReasonDetail(reason: string): string {
-  if (reason === 'Wildcard') return 'Selected outside your usual topics to keep discovery fresh.';
-  if (reason === 'New topic') return 'Recently added topic receiving initial reader evaluation.';
-  if (reason === 'Popular with readers') return 'Top-ranked globally from reader deep dives and saves.';
+  if (reason === 'Skipped earlier — still curious?') {
+    return 'You passed over this earlier without diving in — here is a second look.';
+  }
+  if (reason === 'New since your last visit' || reason === 'New topic') {
+    return 'Recently added to the archive since your previous visit.';
+  }
+  if (reason === 'Something different' || reason === 'Wildcard') {
+    return 'Selected outside your usual topics to keep discovery fresh.';
+  }
+  if (reason.startsWith('Because you explored ')) {
+    return 'Selected from categories you spent time exploring.';
+  }
+  if (reason === 'Popular with readers') {
+    return 'Top-ranked globally from reader deep dives and saves.';
+  }
   return 'Matched deterministically from your recent topic activity.';
 }
 
@@ -37,18 +54,35 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   canonicalCardId,
   onMediaReported,
   onMediaReplaced,
+  tip,
+  onDismissTip,
 }) => {
   const [mediaFailed, setMediaFailed] = useState(false);
   const [reasonExpanded, setReasonExpanded] = useState(false);
+  const [dislikePromptOpen, setDislikePromptOpen] = useState(false);
   const shownReasonForRef = useRef<string | null>(null);
 
   useEffect(() => {
     setMediaFailed(false);
     setReasonExpanded(false);
+    setDislikePromptOpen(false);
   }, [card.id]);
 
   const effectiveCardId = canonicalCardId ?? topic?.cardId ?? card.id;
   const feedReason = topic?.feedReason ?? null;
+
+  useEffect(() => {
+    if (!getFeedConfig().flags.optionalDislikeReasonPrompt) return;
+    if (typeof window === 'undefined') return;
+    const onSync = (e: Event) => {
+      const detail = (e as CustomEvent<{ cardId: string; vote: 'up' | 'down' | null }>).detail;
+      if (detail?.cardId === effectiveCardId) {
+        setDislikePromptOpen(detail.vote === 'down');
+      }
+    };
+    window.addEventListener(FEEDBACK_SYNC_EVENT, onSync);
+    return () => window.removeEventListener(FEEDBACK_SYNC_EVENT, onSync);
+  }, [effectiveCardId]);
 
   useEffect(() => {
     if (!isActive || !feedReason || !topic) return;
@@ -102,6 +136,58 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     </div>
   ) : null;
 
+  const tipBlock = tip ? (
+    <div className="mb-2 shrink-0 relative z-10 flex items-baseline justify-between gap-3">
+      <span className="text-[11px] font-sans font-medium text-[#1F7A4D] leading-snug">
+        {tip.text}
+      </span>
+      {onDismissTip && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onDismissTip(tip.id);
+          }}
+          className="text-[11px] font-sans font-normal text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          aria-label="Dismiss tip"
+        >
+          Dismiss
+        </button>
+      )}
+    </div>
+  ) : null;
+
+  const dislikeReasonBlock =
+    dislikePromptOpen && topic ? (
+      <div className="mb-2.5 shrink-0 relative z-10 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-[11px] font-sans font-normal text-[#5B6B61]">
+          Optional:
+        </span>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            telemetryQueue.recordDislikeReason(effectiveCardId, topic.id, 'not_for_me');
+            setDislikePromptOpen(false);
+          }}
+          className="text-[11px] font-sans font-medium text-[#1F7A4D] hover:text-[#18623D] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Not for me
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            telemetryQueue.recordDislikeReason(effectiveCardId, topic.id, 'low_quality');
+            setDislikePromptOpen(false);
+          }}
+          className="text-[11px] font-sans font-medium text-[#1F7A4D] hover:text-[#18623D] transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Inaccurate or low quality
+        </button>
+      </div>
+    ) : null;
+
   const metadataRow = (
     <div className="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
       <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
@@ -111,7 +197,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
       {topic && (
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-          <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
+          <FeedbackButtons
+            cardId={effectiveCardId}
+            topicId={topic.id}
+            feedPool={topic.feedPool}
+            isResurfaced={topic.isResurfaced}
+          />
           <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
         </div>
       )}
@@ -167,6 +258,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {metadataRow}
 
             {reasonBlock}
+            {dislikeReasonBlock}
+            {tipBlock}
 
             {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
             <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
@@ -216,7 +309,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
             {topic && (
               <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
+                <FeedbackButtons
+                  cardId={effectiveCardId}
+                  topicId={topic.id}
+                  feedPool={topic.feedPool}
+                  isResurfaced={topic.isResurfaced}
+                />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>
             )}
@@ -235,6 +333,28 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 <p className="mt-0.5 text-[11px] font-sans font-normal text-[#5B6B61] leading-snug">
                   {describeReasonDetail(feedReason)}
                 </p>
+              )}
+            </div>
+          )}
+
+          {dislikeReasonBlock}
+          {tip && (
+            <div className="mt-2 shrink-0 relative z-10 flex items-baseline justify-between gap-3">
+              <span className="text-[11px] font-sans font-medium text-[#1F7A4D] leading-snug">
+                {tip.text}
+              </span>
+              {onDismissTip && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDismissTip(tip.id);
+                  }}
+                  className="text-[11px] font-sans font-normal text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  aria-label="Dismiss tip"
+                >
+                  Dismiss
+                </button>
               )}
             </div>
           )}

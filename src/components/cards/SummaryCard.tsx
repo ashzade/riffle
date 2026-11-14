@@ -154,7 +154,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-              <FeedbackButtons cardId={effectiveCardId} topicId={topic.id} />
+              <FeedbackButtons
+                cardId={effectiveCardId}
+                topicId={topic.id}
+                feedPool={topic.feedPool}
+                isResurfaced={topic.isResurfaced}
+              />
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>
           </div>

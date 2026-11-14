@@ -1,9 +1,28 @@
 import { db } from '../src/db/index.ts';
 import { telemetryEvents, cards, topics } from '../src/db/schema.ts';
 import { sql, eq } from 'drizzle-orm';
-import { recordMetricEvent, adjustFeedbackCount, calculateEngagementScore, calculateFinalRankScore, getMetricRecord, MetricEvent } from './metricsStore.js';
-import { recordUserSignal, recordUserFeedback, getDeviceSignals } from './userSignals.js';
+import {
+  recordMetricEvent,
+  adjustFeedbackCount,
+  calculateEngagementScore,
+  calculateFinalRankScore,
+  getMetricRecord,
+  recordWeightedDownvote,
+  removeWeightedDownvote,
+  MetricEvent,
+} from './metricsStore.js';
+import {
+  recordUserSignal,
+  recordUserFeedback,
+  getDeviceSignals,
+  recordDeviceDownvoteContext,
+  isCategoryBelowMedian,
+} from './userSignals.js';
 import { recordAnalyticsEvent } from './analyticsStore.js';
+import { getCardById, getCardsInPool } from './contentPool.js';
+import { extractTopicTags } from './thumbsDownAlgorithm.js';
+import { getFeedConfig } from '../src/config/feedConfig.js';
+import { DislikeReason } from './types.js';
 
 type UserSignalEvent = 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback';
 
@@ -25,6 +44,7 @@ export interface RawTelemetryEvent {
     | 'MORE_LIKE_THIS'
     | 'LESS_LIKE_THIS'
     | 'FEEDBACK_CLEAR'
+    | 'DISLIKE_REASON'
     | 'TOPIC_VIEW'
     | 'CARD_VIEW'
     | 'TOPIC_COMPLETE'
@@ -33,6 +53,11 @@ export interface RawTelemetryEvent {
     | 'FEED_REASON_SHOWN'
     | 'FEED_REASON_CLICKED'
     | 'ONBOARDING_COMPLETED'
+    | 'INTRO_SHOWN'
+    | 'INTRO_DISMISSED'
+    | 'HELP_OPENED'
+    | 'TIP_SHOWN'
+    | 'TIP_DISMISSED'
     | 'GESTURE_USED'
     | 'GESTURE_ERROR';
   dwellMs?: number;
@@ -66,8 +91,6 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
       return 'positiveFeedback';
     case 'LESS_LIKE_THIS':
       return 'negativeFeedback';
-    // DWELL (passive, weight 0) and analytical-only events are tracked in
-    // analyticsStore but are not quality inputs.
     default:
       return null;
   }
@@ -99,21 +122,75 @@ function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEv
   }
 }
 
+function resolveFitFactorForVote(
+  deviceId: string,
+  cardId: string,
+  reason?: DislikeReason
+): { fitFactor: number; category: string; tags: string[] } {
+  const cfg = getFeedConfig();
+  const card = getCardById(cardId);
+  const category = card?.metadata?.narrativeGroup || 'UNKNOWN';
+  const tags = card ? extractTopicTags(card) : [];
+
+  if (reason === 'not_for_me') {
+    return { fitFactor: cfg.fitFactorPromptNotForMe, category, tags };
+  }
+  if (reason === 'low_quality') {
+    return { fitFactor: cfg.fitFactorPromptLowQuality, category, tags };
+  }
+
+  const pool = getCardsInPool();
+  const groupLookup = new Map<string, string>();
+  for (const c of pool) {
+    groupLookup.set(c.id, c.metadata?.narrativeGroup || 'UNKNOWN');
+  }
+  const belowMedian = isCategoryBelowMedian(deviceId, category, (id) => groupLookup.get(id));
+  return {
+    fitFactor: belowMedian ? cfg.fitFactorLowAffinity : cfg.fitFactorNormal,
+    category,
+    tags,
+  };
+}
+
 /**
  * Apply one event to the in-memory stores that drive live ranking:
  *  - the per-device signal store (anti-gaming dedupe + per-day caps applied);
  *  - the global quality store, incremented only when the per-device anti-gaming
  *    allows it (so a single device cannot inflate a card's global quality).
- * Anonymous events (no real device identity) increment the global store directly.
  */
 function applyEventToStores(event: RawTelemetryEvent): void {
   const { cardId, deviceId, eventType } = event;
   if (!cardId) return;
 
+  const cfg = getFeedConfig();
   const hasDevice = !ANON_DEVICE_IDS.has(deviceId);
+  const now = event.timestamp ? Date.parse(event.timestamp) || Date.now() : Date.now();
 
-  // Visitor transition for the return-visit quality input, read *before* the
-  // per-device visit counter is incremented.
+  // Layer B #1: Only count meaningful impressions (>= 1 second visibility).
+  // Fast flicks (< 1000ms) don't dilute or inflate the dislike rate.
+  if (eventType === 'IMPRESSION') {
+    const visibleMs =
+      typeof event.metadata?.visibleMs === 'number'
+        ? event.metadata.visibleMs
+        : typeof event.dwellMs === 'number'
+        ? event.dwellMs
+        : undefined;
+    if (visibleMs !== undefined && visibleMs < cfg.meaningfulImpressionMinMs) {
+      return;
+    }
+  }
+
+  // Optional follow-up reason prompt ("Not for me" vs "Inaccurate or low quality")
+  if (eventType === 'DISLIKE_REASON' && hasDevice) {
+    const reason = event.metadata?.reason as DislikeReason | undefined;
+    if (reason === 'not_for_me' || reason === 'low_quality') {
+      const { fitFactor } = resolveFitFactorForVote(deviceId, cardId, reason);
+      recordWeightedDownvote(cardId, deviceId, fitFactor, now, reason);
+    }
+    return;
+  }
+
+  // Visitor transition for the return-visit quality input
   let isNewVisitor = false;
   let isReturnVisit = false;
   if (eventType === 'IMPRESSION' && hasDevice) {
@@ -123,8 +200,7 @@ function applyEventToStores(event: RawTelemetryEvent): void {
     else if (prevVisits === 1) isReturnVisit = true;
   }
 
-  // Feedback votes (including vote switches and vote clearing) use delta updates
-  // so both per-device affinity and global counters stay accurate.
+  // Feedback votes (including vote switches and vote clearing)
   if (eventType === 'MORE_LIKE_THIS' || eventType === 'LESS_LIKE_THIS' || eventType === 'FEEDBACK_CLEAR') {
     const action: 'up' | 'down' | 'clear' =
       eventType === 'FEEDBACK_CLEAR'
@@ -133,8 +209,17 @@ function applyEventToStores(event: RawTelemetryEvent): void {
         ? 'up'
         : 'down';
     if (hasDevice) {
-      const { posDelta, negDelta } = recordUserFeedback(deviceId, cardId, action);
+      const { posDelta, negDelta } = recordUserFeedback(deviceId, cardId, action, now);
       adjustFeedbackCount(cardId, posDelta, negDelta);
+
+      if (action === 'down') {
+        const reason = event.metadata?.reason as DislikeReason | undefined;
+        const { fitFactor, category, tags } = resolveFitFactorForVote(deviceId, cardId, reason);
+        recordWeightedDownvote(cardId, deviceId, fitFactor, now, reason);
+        recordDeviceDownvoteContext(deviceId, cardId, category, tags, now);
+      } else {
+        removeWeightedDownvote(cardId, deviceId);
+      }
     } else if (action !== 'clear') {
       recordMetricEvent(cardId, action === 'up' ? 'positiveFeedback' : 'negativeFeedback');
     }
@@ -146,7 +231,7 @@ function applyEventToStores(event: RawTelemetryEvent): void {
   if (hasDevice) {
     const userEvent = mapToUserEvent(eventType);
     if (userEvent && userEvent !== 'feedback') {
-      const rec = recordUserSignal(deviceId, cardId, userEvent);
+      const rec = recordUserSignal(deviceId, cardId, userEvent, now);
       countedByUser = rec !== null;
     }
   }

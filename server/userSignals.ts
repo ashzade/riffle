@@ -1,8 +1,13 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
-import { UserSignalRecord } from './types.js';
+import {
+  DownvoteHistoryEntry,
+  SessionDampenEntry,
+  UserSignalRecord,
+} from './types.js';
 import { dayKey, shouldCountEvent, getRankingConfig } from './qualityScore.js';
+import { getFeedConfig } from '../src/config/feedConfig.js';
+import { computeSoftPenalizedAffinities } from './thumbsDownAlgorithm.js';
 
 import { DATA_DIR } from './paths.js';
 const SIGNALS_FILE = path.resolve(DATA_DIR, 'userSignals.json');
@@ -13,12 +18,10 @@ const SIGNALS_FILE = path.resolve(DATA_DIR, 'userSignals.json');
  * Source of truth for personalization: `Map<deviceId, Map<cardId, UserSignalRecord>>`.
  * Persisted to data/userSignals.json with the same debounced-atomic-write
  * pattern as the metrics store, so it works in all deployment modes.
- *
- * This is distinct from the *global* metrics store (metricsStore.ts): the
- * global store aggregates across all devices for the quality prior; this store
- * keeps each device's own signals for the personal blend and for anti-gaming.
  */
 const signalsMap = new Map<string, Map<string, UserSignalRecord>>();
+const downvoteHistoryMap = new Map<string, DownvoteHistoryEntry[]>();
+const sessionDampenMap = new Map<string, SessionDampenEntry[]>();
 let isSaveScheduled = false;
 
 function emptySignalRecord(now: number = Date.now()): UserSignalRecord {
@@ -50,15 +53,42 @@ export async function initUserSignalsStore(): Promise<void> {
     }
     if (fs.existsSync(SIGNALS_FILE)) {
       const raw = await fs.promises.readFile(SIGNALS_FILE, 'utf-8');
-      const data: Record<string, Record<string, UserSignalRecord>> = JSON.parse(raw);
+      const data = JSON.parse(raw);
       signalsMap.clear();
-      for (const [deviceId, cards] of Object.entries(data)) {
+      downvoteHistoryMap.clear();
+      sessionDampenMap.clear();
+
+      // Support both legacy flat `{ [deviceId]: { [cardId]: rec } }` format
+      // and new `{ devices, downvoteHistory, sessionDampenings }` format.
+      const devicesObj: Record<string, Record<string, UserSignalRecord>> =
+        data && typeof data === 'object' && data.devices && typeof data.devices === 'object'
+          ? data.devices
+          : data || {};
+
+      for (const [deviceId, cards] of Object.entries(devicesObj)) {
+        if (!cards || typeof cards !== 'object') continue;
         const inner = new Map<string, UserSignalRecord>();
         for (const [cardId, rec] of Object.entries(cards)) {
           inner.set(cardId, { ...emptySignalRecord(), ...rec });
         }
         signalsMap.set(deviceId, inner);
       }
+
+      if (data?.downvoteHistory && typeof data.downvoteHistory === 'object') {
+        for (const [deviceId, list] of Object.entries(data.downvoteHistory)) {
+          if (Array.isArray(list)) {
+            downvoteHistoryMap.set(deviceId, list as DownvoteHistoryEntry[]);
+          }
+        }
+      }
+      if (data?.sessionDampenings && typeof data.sessionDampenings === 'object') {
+        for (const [deviceId, list] of Object.entries(data.sessionDampenings)) {
+          if (Array.isArray(list)) {
+            sessionDampenMap.set(deviceId, list as SessionDampenEntry[]);
+          }
+        }
+      }
+
       console.log(`[UserSignals] Loaded signals for ${signalsMap.size} devices.`);
     }
   } catch (err) {
@@ -80,15 +110,29 @@ async function persistSignals(): Promise<void> {
     if (!fs.existsSync(DATA_DIR)) {
       await fs.promises.mkdir(DATA_DIR, { recursive: true });
     }
-    const out: Record<string, Record<string, UserSignalRecord>> = {};
+    const devices: Record<string, Record<string, UserSignalRecord>> = {};
     for (const [deviceId, cards] of signalsMap.entries()) {
-      out[deviceId] = {};
+      devices[deviceId] = {};
       for (const [cardId, rec] of cards.entries()) {
-        out[deviceId][cardId] = rec;
+        devices[deviceId][cardId] = rec;
       }
     }
+    const downvoteHistory: Record<string, DownvoteHistoryEntry[]> = {};
+    for (const [deviceId, list] of downvoteHistoryMap.entries()) {
+      if (list.length > 0) downvoteHistory[deviceId] = list;
+    }
+    const sessionDampenings: Record<string, SessionDampenEntry[]> = {};
+    for (const [deviceId, list] of sessionDampenMap.entries()) {
+      const active = list.filter((e) => e.remainingSlots > 0);
+      if (active.length > 0) sessionDampenings[deviceId] = active;
+    }
+
     const tempFile = `${SIGNALS_FILE}.tmp.${Date.now()}`;
-    await fs.promises.writeFile(tempFile, JSON.stringify(out, null, 2), 'utf-8');
+    await fs.promises.writeFile(
+      tempFile,
+      JSON.stringify({ devices, downvoteHistory, sessionDampenings }, null, 2),
+      'utf-8'
+    );
     await fs.promises.rename(tempFile, SIGNALS_FILE);
   } catch (err) {
     console.error('[UserSignals] Failed to persist:', err);
@@ -109,13 +153,6 @@ function getOrCreate(deviceId: string, cardId: string, now: number): UserSignalR
   return rec;
 }
 
-/**
- * Record a signal event for (device, card), applying anti-gaming. Returns the
- * (possibly updated) record, or null if the event was dropped by dedupe /
- * rate-limit. `visit` events (impressions) always update `lastVisitAt` and the
- * visit counter even when the per-day impression cap is hit, so return-visit
- * tracking stays accurate — only the *counted* impression is capped.
- */
 export function recordUserSignal(
   deviceId: string,
   cardId: string,
@@ -127,8 +164,6 @@ export function recordUserSignal(
 
   const counted = shouldCountEvent(rec, event === 'visit' ? 'impression' : event, now, getRankingConfig());
   if (!counted) {
-    // Still track the visit for return-visit purposes, but don't persist a
-    // churn of no-op writes.
     if (event === 'visit' || event === 'impression') rec.lastVisitAt = now;
     return null;
   }
@@ -140,7 +175,6 @@ export function recordUserSignal(
       rec.lastVisitAt = now;
       break;
     case 'swipe':
-      // A swipe is a passive signal; tracked only for completeness.
       break;
     case 'completion':
       rec.completions += 1;
@@ -166,12 +200,6 @@ export interface FeedbackUpdateResult {
   negDelta: number;
 }
 
-/**
- * Record or update an explicit feedback signal (more_like_this / less_like_this / clear).
- * Supports instant vote clearing and switching directions (e.g. accidental tap
- * correction) without being blocked by the 5-minute same-action dedupe window,
- * while still enforcing daily rate caps.
- */
 export function recordUserFeedback(
   deviceId: string,
   cardId: string,
@@ -196,18 +224,18 @@ export function recordUserFeedback(
       negDelta = -1;
     }
     rec.lastFeedbackVote = null;
+    if (prevVote === 'down') {
+      removeDeviceDownvoteContext(deviceId, cardId);
+    }
     schedulePersist();
     return { rec, posDelta, negDelta };
   }
 
-  // Idempotent if voting the same direction already active.
   if (prevVote === action) {
     return { rec: null, posDelta: 0, negDelta: 0 };
   }
 
   const cfg = getRankingConfig();
-  // Switching direction (up -> down or down -> up) bypasses the same-type dedupe
-  // window so users can immediately correct a tap, while still respecting the daily cap.
   if (prevVote !== null) {
     const today = dayKey(now);
     if (rec.dayKey !== today) {
@@ -242,13 +270,13 @@ export function recordUserFeedback(
       }
       rec.positiveFeedback += 1;
       posDelta = 1;
+      removeDeviceDownvoteContext(deviceId, cardId);
     }
     rec.lastFeedbackVote = action;
     schedulePersist();
     return { rec, posDelta, negDelta };
   }
 
-  // Fresh vote (no prior active vote) — apply full anti-gaming dedupe + daily cap.
   if (!shouldCountEvent(rec, 'feedback', now, cfg)) {
     return { rec: null, posDelta: 0, negDelta: 0 };
   }
@@ -266,10 +294,115 @@ export function recordUserFeedback(
   return { rec, posDelta, negDelta };
 }
 
+/**
+ * Layer A #2 & #3: Record tag/category context for a personal downvote so
+ * soft tag affinity decay (30d half-life, 0.3x floor) and 10-slot short-term
+ * session dampening apply immediately.
+ */
+export function recordDeviceDownvoteContext(
+  deviceId: string,
+  cardId: string,
+  category: string,
+  tags: string[],
+  now: number = Date.now()
+): void {
+  if (!deviceId || !cardId) return;
+  const feedCfg = getFeedConfig();
+  const hist = (downvoteHistoryMap.get(deviceId) || []).filter((e) => e.cardId !== cardId);
+  hist.push({ cardId, category, tags, votedAt: now });
+  downvoteHistoryMap.set(deviceId, hist.slice(-100));
+
+  const sess = (sessionDampenMap.get(deviceId) || []).filter(
+    (e) => e.cardId !== cardId && e.remainingSlots > 0
+  );
+  sess.push({
+    cardId,
+    tags,
+    remainingSlots: feedCfg.sessionDampenSlots,
+    createdAt: now,
+  });
+  sessionDampenMap.set(deviceId, sess.slice(-20));
+  schedulePersist();
+}
+
+function removeDeviceDownvoteContext(deviceId: string, cardId: string): void {
+  const hist = downvoteHistoryMap.get(deviceId);
+  if (hist) {
+    downvoteHistoryMap.set(
+      deviceId,
+      hist.filter((e) => e.cardId !== cardId)
+    );
+  }
+  const sess = sessionDampenMap.get(deviceId);
+  if (sess) {
+    sessionDampenMap.set(
+      deviceId,
+      sess.filter((e) => e.cardId !== cardId)
+    );
+  }
+}
+
+export function getDeviceDownvoteHistory(deviceId: string): DownvoteHistoryEntry[] {
+  return downvoteHistoryMap.get(deviceId) || [];
+}
+
+export function getActiveSessionDampenings(deviceId: string): SessionDampenEntry[] {
+  return (sessionDampenMap.get(deviceId) || []).filter((e) => e.remainingSlots > 0);
+}
+
+export function consumeSessionDampeningSlots(deviceId: string, slotsServed: number): void {
+  if (!deviceId || slotsServed <= 0) return;
+  const list = sessionDampenMap.get(deviceId);
+  if (!list || list.length === 0) return;
+  const updated = list
+    .map((e) => ({ ...e, remainingSlots: e.remainingSlots - slotsServed }))
+    .filter((e) => e.remainingSlots > 0);
+  sessionDampenMap.set(deviceId, updated);
+  schedulePersist();
+}
+
 /** All signal records for a device (empty map if none). */
 export function getDeviceSignals(deviceId: string): Map<string, UserSignalRecord> {
   if (!deviceId) return new Map();
   return signalsMap.get(deviceId) || new Map();
+}
+
+/** All card IDs permanently muted (thumbs-downed) by this device. */
+export function getDownvotedCardIds(deviceId: string): Set<string> {
+  const inner = signalsMap.get(deviceId);
+  const muted = new Set<string>();
+  if (!inner) return muted;
+  for (const [cardId, rec] of inner.entries()) {
+    if (rec.lastFeedbackVote === 'down') {
+      muted.add(cardId);
+    }
+  }
+  return muted;
+}
+
+/**
+ * Server-side fallback for skipped cards when the client doesn't supply
+ * `skippedIds` explicitly: visited (> 0), zero deep engagement, not downvoted,
+ * and past the 24h cooldown.
+ */
+export function getSkippedCardIds(
+  deviceId: string,
+  now: number = Date.now(),
+  cooldownMs: number = getFeedConfig().resurfaceCooldownMs
+): Set<string> {
+  const inner = signalsMap.get(deviceId);
+  const skipped = new Set<string>();
+  if (!inner) return skipped;
+  for (const [cardId, rec] of inner.entries()) {
+    if (rec.lastFeedbackVote === 'down') continue;
+    const engaged =
+      rec.completions + rec.goDeeper + rec.saves + rec.shares + rec.positiveFeedback > 0;
+    if (engaged) continue;
+    if (rec.visits > 0 && now - rec.lastVisitAt >= cooldownMs) {
+      skipped.add(cardId);
+    }
+  }
+  return skipped;
 }
 
 /** Total deliberate signals a device has given (drives the α ramp). */
@@ -301,9 +434,33 @@ export function getEngagedCardIds(deviceId: string): Set<string> {
 }
 
 /**
- * Per-narrative-group share of a device's net deliberate signals, in [0,1].
- * Negative feedback ("Less like this") subtracts weight from that group
- * (clamped at 0) so disliking a category dampens it within the same session.
+ * Baseline positive weights per narrative group (used for legacy affinity,
+ * soft tag penalty calculation, and median-affinity fitFactor checks).
+ */
+export function getPositiveCategoryWeights(
+  deviceId: string,
+  groupOfCard: (cardId: string) => string | undefined
+): Map<string, number> {
+  const inner = signalsMap.get(deviceId);
+  const byGroup = new Map<string, number>();
+  if (!inner) return byGroup;
+  for (const [cardId, rec] of inner.entries()) {
+    const posWeight =
+      rec.completions +
+      rec.goDeeper * 2 +
+      rec.saves +
+      rec.shares +
+      rec.positiveFeedback * 2;
+    if (posWeight <= 0) continue;
+    const group = groupOfCard(cardId);
+    if (!group) continue;
+    byGroup.set(group, (byGroup.get(group) || 0) + posWeight);
+  }
+  return byGroup;
+}
+
+/**
+ * Legacy per-narrative-group share of a device's net deliberate signals, in [0,1].
  */
 export function getCategoryAffinity(
   deviceId: string,
@@ -340,6 +497,68 @@ export function getCategoryAffinity(
   return byGroup;
 }
 
+/**
+ * Layer A #2 category affinity with exponential decay (30d half-life) and
+ * 0.3x floor so one thumbs-down never erases a category.
+ */
+export function getSoftPenalizedCategoryAffinity(
+  deviceId: string,
+  groupOfCard: (cardId: string) => string | undefined,
+  now: number = Date.now()
+): Map<string, number> {
+  const normalWeights = getPositiveCategoryWeights(deviceId, groupOfCard);
+  const downvotes = getDeviceDownvoteHistory(deviceId);
+  return computeSoftPenalizedAffinities(normalWeights, downvotes, now);
+}
+
+/**
+ * Layer B #2 fitFactor check: true if the user's affinity for `category` is
+ * strictly below their median positive category affinity (or 0 when they have
+ * positive affinities elsewhere).
+ */
+export function isCategoryBelowMedian(
+  deviceId: string,
+  category: string | undefined,
+  groupOfCard: (cardId: string) => string | undefined
+): boolean {
+  if (!category) return false;
+  const affinity = getSoftPenalizedCategoryAffinity(deviceId, groupOfCard);
+  if (affinity.size === 0) return false;
+  const values = Array.from(affinity.values()).sort((a, b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  const median =
+    values.length % 2 === 1 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+  const catAffinity = affinity.get(category) || 0;
+  return catAffinity < median;
+}
+
+/**
+ * Per-device downvote rate across all cards seen by that device, used by
+ * Layer B voter reliability weighting.
+ */
+export function getAllDeviceDownvoteRates(): Map<string, number> {
+  const rates = new Map<string, number>();
+  for (const [deviceId, inner] of signalsMap.entries()) {
+    let visits = 0;
+    let downs = 0;
+    for (const rec of inner.values()) {
+      visits += Math.max(rec.visits, rec.lastFeedbackVote ? 1 : 0);
+      if (rec.lastFeedbackVote === 'down') downs += 1;
+    }
+    if (visits > 0) {
+      rates.set(deviceId, downs / visits);
+    }
+  }
+  return rates;
+}
+
 export function getTrackedDeviceCount(): number {
   return signalsMap.size;
+}
+
+/** Exposed for unit tests to reset in-memory signal state safely. */
+export function clearUserSignalsForTesting(): void {
+  signalsMap.clear();
+  downvoteHistoryMap.clear();
+  sessionDampenMap.clear();
 }

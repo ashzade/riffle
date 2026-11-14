@@ -1,0 +1,315 @@
+/**
+ * Centralized configuration for feed cadence, resurfacing, thumbs-down
+ * calibration, pool composition, contextual tips, and feature flags.
+ *
+ * Every threshold is exported as a named constant and tunable at runtime
+ * (via `configureFeedConfig` or server environment variables) without code changes.
+ */
+
+// ---------------------------------------------------------------------------
+// Section 1: Skipped Topic Resurfacing
+// ---------------------------------------------------------------------------
+export const RESURFACE_COOLDOWN_HOURS = 24;
+export const RESURFACE_COOLDOWN_MS = RESURFACE_COOLDOWN_HOURS * 60 * 60 * 1000;
+export const MAX_RESURFACE_COUNT = 2;
+export const SKIPPED_MAX_LAST_INDEX = 1;
+
+// ---------------------------------------------------------------------------
+// Section 2: Intro Return Interval
+// ---------------------------------------------------------------------------
+export const INTRO_RETURN_DAYS = 14;
+export const INTRO_RETURN_MS = INTRO_RETURN_DAYS * 24 * 60 * 60 * 1000;
+
+// ---------------------------------------------------------------------------
+// Plan Decision 4: Fresh Warm-Start Cache
+// ---------------------------------------------------------------------------
+export const FRESH_CACHE_MAX_ITEMS = 10;
+export const FRESH_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+export const WARM_START_TOPIC_COUNT = 2;
+
+// ---------------------------------------------------------------------------
+// Section 4: Improved Thumbs-Down Algorithm (Layers A & B)
+// ---------------------------------------------------------------------------
+// Layer A — Personal
+export const TAG_PENALTY_AMOUNT = 0.35;
+export const TAG_PENALTY_HALF_LIFE_DAYS = 30;
+export const TAG_AFFINITY_FLOOR_RATIO = 0.3;
+export const SESSION_DAMPEN_SLOTS = 10;
+export const SESSION_DAMPEN_SHARED_TAGS_MIN = 2;
+export const SESSION_DAMPEN_MULTIPLIER = 0.5;
+
+// Layer B — Global
+export const MEANINGFUL_IMPRESSION_MIN_MS = 1000;
+export const VOTER_RELIABILITY_OVER_RATIO = 2;
+export const FIT_FACTOR_NORMAL = 1.0;
+export const FIT_FACTOR_LOW_AFFINITY = 0.5;
+export const FIT_FACTOR_PROMPT_NOT_FOR_ME = 0.25;
+export const FIT_FACTOR_PROMPT_LOW_QUALITY = 1.0;
+export const VOTE_RECENCY_HALF_LIFE_DAYS = 90;
+export const BAYESIAN_PRIOR_STRENGTH_K = 30;
+export const CATALOG_BASELINE_MU_FLOOR = 0.02;
+export const DISAPPROVAL_GAMMA = 0.6;
+export const DAMPENER_FLOOR = 0.25;
+export const ANCHOR_EXCLUSION_RELATIVE_DISLIKE = 2.0;
+export const ANCHOR_EXCLUSION_MIN_IMPRESSIONS = 50;
+export const PROBATION_SLOT_FRACTION = 0.05;
+export const PROBATION_RECOVERY_RELATIVE_DISLIKE = 1.5;
+export const REVIEW_QUEUE_RELATIVE_DISLIKE = 2.5;
+export const REVIEW_QUEUE_MIN_IMPRESSIONS = 100;
+
+// ---------------------------------------------------------------------------
+// Section 5: Freshness Pools & Variety Rules
+// ---------------------------------------------------------------------------
+export const DEFAULT_BATCH_SIZE = 10;
+export const POOL_ANCHOR_COUNT = 1;
+export const POOL_NEW_ARRIVALS_MAX = 2;
+export const NEW_ARRIVAL_MAX_AGE_DAYS = 14;
+export const NEW_ARRIVAL_MAX_AGE_MS = NEW_ARRIVAL_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+export const POOL_SKIPPED_MAX = 2;
+export const SKIPPED_SLOT_POSITIONS = [3, 7] as const; // 0-indexed Slots 4 and 8
+export const POOL_WILDCARD_MAX = 2;
+export const MAX_CONSECUTIVE_SAME_CATEGORY = 2;
+export const MAX_CONSECUTIVE_SAME_MEDIA_TYPE = 2; // avoid 3+ consecutive
+export const CATALOGUE_SATURATION_THRESHOLD = 0.75;
+
+// ---------------------------------------------------------------------------
+// Section 6: Contextual Tips
+// ---------------------------------------------------------------------------
+export const TIP_MAX_SHOWS = 2;
+export const TIP_MAX_PER_SESSION = 1;
+export const TIP_HELP_GESTURE_REPEAT_VISITS = 3;
+export const TIP_NEXT_ONLY_SESSIONS = 3;
+export const TIP_GO_DEEPER_COMPLETED_TOPICS = 3;
+export const TIP_FEEDBACK_UNUSED_TOPICS = 5;
+
+// ---------------------------------------------------------------------------
+// Section 7: Help Gesture
+// ---------------------------------------------------------------------------
+export const HELP_SWIPE_MIN_DX = 45;
+export const HELP_SWIPE_DOMINANCE_RATIO = 1.4;
+
+// ---------------------------------------------------------------------------
+// Feature Flags (Section 6 Rollout + Section 4 Optional Prompt)
+// ---------------------------------------------------------------------------
+export interface FeedFeatureFlags {
+  /** Rollout 1: 14-day intro cadence + Slide-0 swipe-right help overlay */
+  introCadenceAndHelpGesture: boolean;
+  /** Rollout 2: Local fresh-feed warm-start cache */
+  freshFeedCache: boolean;
+  /** Rollout 3: 5-pool blending, variety rules, and 24-hour resurfacing */
+  poolsVarietyAndResurfacing: boolean;
+  /** Rollout 4: Compute new Layers A & B thumbs-down algorithm */
+  newThumbsDownAlgorithm: boolean;
+  /** Rollout 4b: When true, compute & log new thumbs-down scores without altering ranking */
+  thumbsDownShadowMode: boolean;
+  /** Rollout 5: Unboxed contextual gesture/feedback tips */
+  contextualTips: boolean;
+  /** Optional (default off): Post-thumbs-down "Not for me" vs "Inaccurate or low quality" prompt */
+  optionalDislikeReasonPrompt: boolean;
+}
+
+export interface FeedConfig {
+  resurfaceCooldownMs: number;
+  maxResurfaceCount: number;
+  skippedMaxLastIndex: number;
+  introReturnDays: number;
+  introReturnMs: number;
+  freshCacheMaxItems: number;
+  freshCacheTtlMs: number;
+  warmStartTopicCount: number;
+  tagPenaltyAmount: number;
+  tagPenaltyHalfLifeDays: number;
+  tagAffinityFloorRatio: number;
+  sessionDampenSlots: number;
+  sessionDampenSharedTagsMin: number;
+  sessionDampenMultiplier: number;
+  meaningfulImpressionMinMs: number;
+  voterReliabilityOverRatio: number;
+  fitFactorNormal: number;
+  fitFactorLowAffinity: number;
+  fitFactorPromptNotForMe: number;
+  fitFactorPromptLowQuality: number;
+  voteRecencyHalfLifeDays: number;
+  bayesianPriorStrengthK: number;
+  catalogBaselineMuFloor: number;
+  disapprovalGamma: number;
+  dampenerFloor: number;
+  anchorExclusionRelativeDislike: number;
+  anchorExclusionMinImpressions: number;
+  probationSlotFraction: number;
+  probationRecoveryRelativeDislike: number;
+  reviewQueueRelativeDislike: number;
+  reviewQueueMinImpressions: number;
+  defaultBatchSize: number;
+  poolAnchorCount: number;
+  poolNewArrivalsMax: number;
+  newArrivalMaxAgeMs: number;
+  poolSkippedMax: number;
+  skippedSlotPositions: readonly number[];
+  poolWildcardMax: number;
+  maxConsecutiveSameCategory: number;
+  maxConsecutiveSameMediaType: number;
+  catalogueSaturationThreshold: number;
+  tipMaxShows: number;
+  tipMaxPerSession: number;
+  tipHelpGestureRepeatVisits: number;
+  tipNextOnlySessions: number;
+  tipGoDeeperCompletedTopics: number;
+  tipFeedbackUnusedTopics: number;
+  helpSwipeMinDx: number;
+  helpSwipeDominanceRatio: number;
+  flags: FeedFeatureFlags;
+}
+
+export const DEFAULT_FEED_CONFIG: FeedConfig = {
+  resurfaceCooldownMs: RESURFACE_COOLDOWN_MS,
+  maxResurfaceCount: MAX_RESURFACE_COUNT,
+  skippedMaxLastIndex: SKIPPED_MAX_LAST_INDEX,
+  introReturnDays: INTRO_RETURN_DAYS,
+  introReturnMs: INTRO_RETURN_MS,
+  freshCacheMaxItems: FRESH_CACHE_MAX_ITEMS,
+  freshCacheTtlMs: FRESH_CACHE_TTL_MS,
+  warmStartTopicCount: WARM_START_TOPIC_COUNT,
+  tagPenaltyAmount: TAG_PENALTY_AMOUNT,
+  tagPenaltyHalfLifeDays: TAG_PENALTY_HALF_LIFE_DAYS,
+  tagAffinityFloorRatio: TAG_AFFINITY_FLOOR_RATIO,
+  sessionDampenSlots: SESSION_DAMPEN_SLOTS,
+  sessionDampenSharedTagsMin: SESSION_DAMPEN_SHARED_TAGS_MIN,
+  sessionDampenMultiplier: SESSION_DAMPEN_MULTIPLIER,
+  meaningfulImpressionMinMs: MEANINGFUL_IMPRESSION_MIN_MS,
+  voterReliabilityOverRatio: VOTER_RELIABILITY_OVER_RATIO,
+  fitFactorNormal: FIT_FACTOR_NORMAL,
+  fitFactorLowAffinity: FIT_FACTOR_LOW_AFFINITY,
+  fitFactorPromptNotForMe: FIT_FACTOR_PROMPT_NOT_FOR_ME,
+  fitFactorPromptLowQuality: FIT_FACTOR_PROMPT_LOW_QUALITY,
+  voteRecencyHalfLifeDays: VOTE_RECENCY_HALF_LIFE_DAYS,
+  bayesianPriorStrengthK: BAYESIAN_PRIOR_STRENGTH_K,
+  catalogBaselineMuFloor: CATALOG_BASELINE_MU_FLOOR,
+  disapprovalGamma: DISAPPROVAL_GAMMA,
+  dampenerFloor: DAMPENER_FLOOR,
+  anchorExclusionRelativeDislike: ANCHOR_EXCLUSION_RELATIVE_DISLIKE,
+  anchorExclusionMinImpressions: ANCHOR_EXCLUSION_MIN_IMPRESSIONS,
+  probationSlotFraction: PROBATION_SLOT_FRACTION,
+  probationRecoveryRelativeDislike: PROBATION_RECOVERY_RELATIVE_DISLIKE,
+  reviewQueueRelativeDislike: REVIEW_QUEUE_RELATIVE_DISLIKE,
+  reviewQueueMinImpressions: REVIEW_QUEUE_MIN_IMPRESSIONS,
+  defaultBatchSize: DEFAULT_BATCH_SIZE,
+  poolAnchorCount: POOL_ANCHOR_COUNT,
+  poolNewArrivalsMax: POOL_NEW_ARRIVALS_MAX,
+  newArrivalMaxAgeMs: NEW_ARRIVAL_MAX_AGE_MS,
+  poolSkippedMax: POOL_SKIPPED_MAX,
+  skippedSlotPositions: SKIPPED_SLOT_POSITIONS,
+  poolWildcardMax: POOL_WILDCARD_MAX,
+  maxConsecutiveSameCategory: MAX_CONSECUTIVE_SAME_CATEGORY,
+  maxConsecutiveSameMediaType: MAX_CONSECUTIVE_SAME_MEDIA_TYPE,
+  catalogueSaturationThreshold: CATALOGUE_SATURATION_THRESHOLD,
+  tipMaxShows: TIP_MAX_SHOWS,
+  tipMaxPerSession: TIP_MAX_PER_SESSION,
+  tipHelpGestureRepeatVisits: TIP_HELP_GESTURE_REPEAT_VISITS,
+  tipNextOnlySessions: TIP_NEXT_ONLY_SESSIONS,
+  tipGoDeeperCompletedTopics: TIP_GO_DEEPER_COMPLETED_TOPICS,
+  tipFeedbackUnusedTopics: TIP_FEEDBACK_UNUSED_TOPICS,
+  helpSwipeMinDx: HELP_SWIPE_MIN_DX,
+  helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
+  flags: {
+    introCadenceAndHelpGesture: true,
+    freshFeedCache: true,
+    poolsVarietyAndResurfacing: true,
+    newThumbsDownAlgorithm: true,
+    thumbsDownShadowMode: true,
+    contextualTips: true,
+    optionalDislikeReasonPrompt: false,
+  },
+};
+
+let activeConfig: FeedConfig = cloneConfig(DEFAULT_FEED_CONFIG);
+
+function cloneConfig(cfg: FeedConfig): FeedConfig {
+  return {
+    ...cfg,
+    skippedSlotPositions: [...cfg.skippedSlotPositions],
+    flags: { ...cfg.flags },
+  };
+}
+
+export function getFeedConfig(): FeedConfig {
+  return activeConfig;
+}
+
+export function configureFeedConfig(
+  overrides: Partial<Omit<FeedConfig, 'flags'>> & { flags?: Partial<FeedFeatureFlags> }
+): FeedConfig {
+  activeConfig = {
+    ...activeConfig,
+    ...overrides,
+    skippedSlotPositions: overrides.skippedSlotPositions
+      ? [...overrides.skippedSlotPositions]
+      : activeConfig.skippedSlotPositions,
+    flags: {
+      ...activeConfig.flags,
+      ...(overrides.flags || {}),
+    },
+  };
+  return activeConfig;
+}
+
+export function resetFeedConfig(): FeedConfig {
+  activeConfig = cloneConfig(DEFAULT_FEED_CONFIG);
+  return activeConfig;
+}
+
+function parseBoolEnv(val: string | undefined): boolean | undefined {
+  if (val === undefined) return undefined;
+  const norm = val.trim().toLowerCase();
+  if (norm === 'true' || norm === '1' || norm === 'yes') return true;
+  if (norm === 'false' || norm === '0' || norm === 'no') return false;
+  return undefined;
+}
+
+function parseNumEnv(val: string | undefined): number | undefined {
+  if (val === undefined || val === '') return undefined;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * Applies environment variable overrides on the server at startup so thresholds
+ * and rollout flags can be tuned without code changes.
+ */
+export function applyFeedConfigEnvOverrides(env: Record<string, string | undefined> = typeof process !== 'undefined' ? process.env : {}): void {
+  const numOverrides: Partial<FeedConfig> = {};
+  const flagOverrides: Partial<FeedFeatureFlags> = {};
+
+  const resurfaceHours = parseNumEnv(env.RIFFLE_RESURFACE_COOLDOWN_HOURS);
+  if (resurfaceHours !== undefined && resurfaceHours >= 0) {
+    numOverrides.resurfaceCooldownMs = resurfaceHours * 60 * 60 * 1000;
+  }
+  const introDays = parseNumEnv(env.RIFFLE_INTRO_RETURN_DAYS);
+  if (introDays !== undefined && introDays >= 0) {
+    numOverrides.introReturnDays = introDays;
+    numOverrides.introReturnMs = introDays * 24 * 60 * 60 * 1000;
+  }
+  const k = parseNumEnv(env.RIFFLE_BAYESIAN_K);
+  if (k !== undefined && k >= 0) numOverrides.bayesianPriorStrengthK = k;
+  const gamma = parseNumEnv(env.RIFFLE_DISAPPROVAL_GAMMA);
+  if (gamma !== undefined && gamma >= 0) numOverrides.disapprovalGamma = gamma;
+  const floor = parseNumEnv(env.RIFFLE_DAMPENER_FLOOR);
+  if (floor !== undefined && floor > 0 && floor <= 1) numOverrides.dampenerFloor = floor;
+
+  const ffIntro = parseBoolEnv(env.FF_INTRO_CADENCE);
+  if (ffIntro !== undefined) flagOverrides.introCadenceAndHelpGesture = ffIntro;
+  const ffCache = parseBoolEnv(env.FF_FRESH_FEED_CACHE);
+  if (ffCache !== undefined) flagOverrides.freshFeedCache = ffCache;
+  const ffPools = parseBoolEnv(env.FF_POOLS_VARIETY_RESURFACING);
+  if (ffPools !== undefined) flagOverrides.poolsVarietyAndResurfacing = ffPools;
+  const ffTD = parseBoolEnv(env.FF_NEW_THUMBS_DOWN);
+  if (ffTD !== undefined) flagOverrides.newThumbsDownAlgorithm = ffTD;
+  const ffShadow = parseBoolEnv(env.FF_THUMBS_DOWN_SHADOW_MODE);
+  if (ffShadow !== undefined) flagOverrides.thumbsDownShadowMode = ffShadow;
+  const ffTips = parseBoolEnv(env.FF_CONTEXTUAL_TIPS);
+  if (ffTips !== undefined) flagOverrides.contextualTips = ffTips;
+  const ffPrompt = parseBoolEnv(env.FF_DISLIKE_REASON_PROMPT);
+  if (ffPrompt !== undefined) flagOverrides.optionalDislikeReasonPrompt = ffPrompt;
+
+  configureFeedConfig({ ...numOverrides, flags: flagOverrides });
+}

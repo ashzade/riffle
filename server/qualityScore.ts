@@ -155,12 +155,71 @@ function laplaceRate(count: number, impressions: number): number {
 }
 
 /**
- * Global quality score for a card, in [~0, 1]. A weighted blend of
- * Laplace-smoothed engagement rates, then a freshness decay. Deliberate
- * actions dominate; dwell is excluded. This is the "global quality prior"
- * that personalization blends against.
+ * Positive-only global quality base (before calibrated disapproval dampener),
+ * in [0, 1]. Used by the Section 4 Layer B algorithm:
+ *   globalQuality = baseQuality * dampener
  */
-export function calculateGlobalQuality(record: CardMetricRecord, cfg: RankingConfig = config): number {
+export function calculateBaseGlobalQuality(
+  record: CardMetricRecord,
+  cfg: RankingConfig = config,
+  now: number = Date.now()
+): number {
+  const imp = Math.max(0, record.impressions);
+  const w = cfg.weights;
+
+  const completionRate = laplaceRate(record.completions, imp);
+  const goDeeperRate = laplaceRate(record.goDeeper, imp);
+  const saveRate = laplaceRate(record.saves, imp);
+  const shareRate = laplaceRate(record.shares, imp);
+  const positiveRate = laplaceRate(record.positiveFeedback, imp);
+  const returnVisitRate =
+    record.visitors > 0 ? (record.returnVisitors + 1) / (record.visitors + 2) : 0.5;
+
+  let quality =
+    w.completion * completionRate +
+    w.goDeeper * goDeeperRate +
+    w.saves * saveRate +
+    w.shares * shareRate +
+    w.positiveFeedback * positiveRate +
+    w.returnVisit * returnVisitRate +
+    w.dwell * 0;
+
+  const positiveWeightSum =
+    Math.abs(w.completion) +
+    Math.abs(w.goDeeper) +
+    Math.abs(w.saves) +
+    Math.abs(w.shares) +
+    Math.abs(w.positiveFeedback) +
+    Math.abs(w.returnVisit);
+  if (positiveWeightSum > 0) quality /= positiveWeightSum;
+
+  quality = clamp01(quality);
+
+  const createdMs = new Date(record.createdAt).getTime() || now;
+  const daysSinceAdded = Math.max(0, (now - createdMs) / (1000 * 60 * 60 * 24));
+  const decay = Math.pow(daysSinceAdded + 1, cfg.decayExponent);
+  return quality / decay;
+}
+
+export function calculateCalibratedGlobalQuality(
+  record: CardMetricRecord,
+  dampener: number,
+  cfg: RankingConfig = config,
+  now: number = Date.now()
+): number {
+  const baseQuality = calculateBaseGlobalQuality(record, cfg, now);
+  return baseQuality * Math.max(0, Math.min(1, dampener));
+}
+
+/**
+ * Legacy global quality score for a card, in [~0, 1] (used when shadow mode
+ * is active or new thumbs-down algorithm flag is off).
+ */
+export function calculateGlobalQuality(
+  record: CardMetricRecord,
+  cfg: RankingConfig = config,
+  now: number = Date.now()
+): number {
   const imp = Math.max(0, record.impressions);
   const w = cfg.weights;
 
@@ -198,8 +257,8 @@ export function calculateGlobalQuality(record: CardMetricRecord, cfg: RankingCon
   quality = clamp01(quality);
 
   // Freshness decay: newer content ranks higher until it accumulates data.
-  const createdMs = new Date(record.createdAt).getTime() || Date.now();
-  const daysSinceAdded = Math.max(0, (Date.now() - createdMs) / (1000 * 60 * 60 * 24));
+  const createdMs = new Date(record.createdAt).getTime() || now;
+  const daysSinceAdded = Math.max(0, (now - createdMs) / (1000 * 60 * 60 * 24));
   const decay = Math.pow(daysSinceAdded + 1, cfg.decayExponent);
   return quality / decay;
 }

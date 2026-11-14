@@ -4,8 +4,8 @@ import { telemetryQueue } from '../services/telemetryService';
 
 type Vote = 'up' | 'down' | null;
 
-const FEEDBACK_STORAGE_KEY = 'riffle_feedback';
-const FEEDBACK_SYNC_EVENT = 'riffle:feedback-sync';
+export const FEEDBACK_STORAGE_KEY = 'riffle_feedback';
+export const FEEDBACK_SYNC_EVENT = 'riffle:feedback-sync';
 
 /**
  * Load the device's persisted votes, keyed by canonical card id.
@@ -42,6 +42,8 @@ interface FeedbackButtonsProps {
   cardId: string;
   /** Topic id, for analytics attribution. */
   topicId?: string;
+  feedPool?: string;
+  isResurfaced?: boolean;
   className?: string;
 }
 
@@ -51,7 +53,13 @@ interface FeedbackButtonsProps {
  * pair. Clicking a thumb records the vote to the telemetry queue and syncs across
  * all cards in the same topic; clicking the active thumb again clears it.
  */
-export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicId, className = '' }) => {
+export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({
+  cardId,
+  topicId,
+  feedPool,
+  isResurfaced,
+  className = '',
+}) => {
   const [vote, setVote] = useState<Vote>(() => (cardId ? loadVotes()[cardId] ?? null : null));
 
   useEffect(() => {
@@ -73,8 +81,9 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicI
     const next: Vote = vote === target ? null : target;
     setVote(next);
     if (!cardId) return;
-    if (next === 'up') telemetryQueue.recordFeedback(cardId, topicId, true);
-    else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false);
+    const extra = feedPool || isResurfaced !== undefined ? { pool: feedPool, isResurfaced } : undefined;
+    if (next === 'up') telemetryQueue.recordFeedback(cardId, topicId, true, extra);
+    else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false, extra);
     else telemetryQueue.clearFeedback(cardId, topicId);
     persistVote(cardId, next);
   };

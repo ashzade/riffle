@@ -139,6 +139,7 @@ export interface ClientQueuedEvent {
     | 'MORE_LIKE_THIS'
     | 'LESS_LIKE_THIS'
     | 'FEEDBACK_CLEAR'
+    | 'DISLIKE_REASON'
     | 'SHARE'
     | 'TOPIC_VIEW'
     | 'CARD_VIEW'
@@ -148,6 +149,11 @@ export interface ClientQueuedEvent {
     | 'FEED_REASON_SHOWN'
     | 'FEED_REASON_CLICKED'
     | 'ONBOARDING_COMPLETED'
+    | 'INTRO_SHOWN'
+    | 'INTRO_DISMISSED'
+    | 'HELP_OPENED'
+    | 'TIP_SHOWN'
+    | 'TIP_DISMISSED'
     | 'GESTURE_USED'
     | 'GESTURE_ERROR';
   dwellMs?: number;
@@ -181,8 +187,15 @@ class TelemetryClientQueue {
     }
   }
 
-  recordImpression(cardId: string, topicId?: string) {
-    this.enqueue({ cardId, topicId, eventType: 'IMPRESSION' });
+  recordImpression(cardId: string, topicId?: string, visibleMs?: number) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'IMPRESSION',
+      ...(typeof visibleMs === 'number'
+        ? { dwellMs: visibleMs, metadata: { visibleMs } }
+        : {}),
+    });
   }
 
   recordSwipe(cardId: string, topicId?: string) {
@@ -219,8 +232,17 @@ class TelemetryClientQueue {
     this.enqueue({ cardId, topicId, eventType: 'TOPIC_SAVE' });
   }
 
-  recordTopicView(cardId: string, topicId?: string) {
-    this.enqueue({ cardId, topicId, eventType: 'TOPIC_VIEW' });
+  recordTopicView(
+    cardId: string,
+    topicId?: string,
+    extra?: { pool?: string; isResurfaced?: boolean }
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'TOPIC_VIEW',
+      metadata: extra ? { ...extra } : undefined,
+    });
   }
 
   recordCardView(cardId: string, topicId?: string, cardIndex?: number) {
@@ -232,8 +254,17 @@ class TelemetryClientQueue {
     });
   }
 
-  recordTopicComplete(cardId: string, topicId?: string) {
-    this.enqueue({ cardId, topicId, eventType: 'TOPIC_COMPLETE' });
+  recordTopicComplete(
+    cardId: string,
+    topicId?: string,
+    extra?: { pool?: string; isResurfaced?: boolean }
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'TOPIC_COMPLETE',
+      metadata: extra ? { ...extra } : undefined,
+    });
   }
 
   recordShare(cardId: string, topicId?: string, channel?: 'url' | 'image') {
@@ -280,8 +311,40 @@ class TelemetryClientQueue {
     });
   }
 
+  recordIntroShown() {
+    this.enqueue({ eventType: 'INTRO_SHOWN' });
+  }
+
+  recordIntroDismissed(method: 'button' | 'swipe') {
+    this.enqueue({
+      eventType: 'INTRO_DISMISSED',
+      metadata: { method },
+    });
+  }
+
+  recordHelpOpened(trigger: 'swipe' | 'keyboard' | 'a11y') {
+    this.enqueue({
+      eventType: 'HELP_OPENED',
+      metadata: { trigger },
+    });
+  }
+
+  recordTipShown(tipId: string) {
+    this.enqueue({
+      eventType: 'TIP_SHOWN',
+      metadata: { tipId },
+    });
+  }
+
+  recordTipDismissed(tipId: string) {
+    this.enqueue({
+      eventType: 'TIP_DISMISSED',
+      metadata: { tipId },
+    });
+  }
+
   recordGestureUsed(
-    gesture: 'up' | 'down' | 'left' | 'button',
+    gesture: 'up' | 'down' | 'left' | 'button' | 'right_help',
     cardId?: string,
     topicId?: string
   ) {
@@ -310,8 +373,17 @@ class TelemetryClientQueue {
    * Go Deeper open (docs/riffle-improvements.md §3): the first horizontal
    * swipe into the fact track — the deep dive begins.
    */
-  recordGoDeeperOpen(cardId: string, topicId?: string) {
-    this.enqueue({ cardId, topicId, eventType: 'GO_DEEPER_OPEN' });
+  recordGoDeeperOpen(
+    cardId: string,
+    topicId?: string,
+    extra?: { pool?: string; isResurfaced?: boolean }
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'GO_DEEPER_OPEN',
+      metadata: extra ? { ...extra } : undefined,
+    });
   }
 
   /**
@@ -329,11 +401,30 @@ class TelemetryClientQueue {
    * quality signal that also drives personalization. `helpful` is true for a
    * thumbs-up, false for a thumbs-down.
    */
-  recordFeedback(cardId: string, topicId: string | undefined, helpful: boolean) {
+  recordFeedback(
+    cardId: string,
+    topicId: string | undefined,
+    helpful: boolean,
+    extra?: { pool?: string; isResurfaced?: boolean }
+  ) {
     this.enqueue({
       cardId,
       topicId,
       eventType: helpful ? 'MORE_LIKE_THIS' : 'LESS_LIKE_THIS',
+      metadata: extra ? { ...extra } : undefined,
+    });
+  }
+
+  recordDislikeReason(
+    cardId: string,
+    topicId: string | undefined,
+    reason: 'not_for_me' | 'low_quality'
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'DISLIKE_REASON',
+      metadata: { reason },
     });
   }
 

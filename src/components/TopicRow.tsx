@@ -8,6 +8,8 @@ import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
+import { getFeedConfig } from '../config/feedConfig';
+import { ContextualTip, ContextualTipId } from '../services/contextualTips';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -34,6 +36,11 @@ interface TopicRowProps {
    * server cascade resolved a new asset; App merges it into topics state.
    */
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
+  /** Open the on-demand Help overlay (swipe-right on Slide 0 or a11y control) */
+  onOpenHelp?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
+  /** Optional contextual tip shown inline on Slide 0 */
+  contextualTip?: ContextualTip | null;
+  onDismissTip?: (tipId: ContextualTipId) => void;
 }
 
 /**
@@ -78,6 +85,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onActiveFactIndexChange,
   onRelatedTopicClick,
   onMediaReplaced,
+  onOpenHelp,
+  contextualTip,
+  onDismissTip,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -93,7 +103,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const lastReportedCardViewRef = useRef<string | null>(null);
   const buttonTriggeredScrollAtRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const didInitialResumeRef = useRef(false);
+  const onOpenHelpRef = useRef(onOpenHelp);
+  useEffect(() => {
+    onOpenHelpRef.current = onOpenHelp;
+  }, [onOpenHelp]);
   // Keep the latest reporting callback in a ref so effect deps never churn on
   // callback identity (FeedContainer passes an inline arrow each render).
   const onActiveFactIndexChangeRef = useRef(onActiveFactIndexChange);
@@ -181,11 +196,45 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Track vertical card impression in the recommendation metrics store
+  // Meaningful vertical card impression (Section 4 Layer B #1):
+  // only count an impression once the hook card stays visible for >= 1s.
   useEffect(() => {
-    if (isActiveTopic && slides[0]) {
-      sendMetricEvent(slides[0].id, 'impression');
+    const hookCardId = slides[0]?.id;
+    if (!isActiveTopic || !hookCardId) return;
+    const minMs = getFeedConfig().meaningfulImpressionMinMs;
+    let fired = false;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const schedule = () => {
+      if (fired || timerId) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      timerId = setTimeout(() => {
+        fired = true;
+        sendMetricEvent(hookCardId, 'impression', minMs);
+      }, minMs);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (timerId) {
+          clearTimeout(timerId);
+          timerId = null;
+        }
+      } else {
+        schedule();
+      }
+    };
+
+    schedule();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibility);
     }
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibility);
+      }
+    };
   }, [isActiveTopic, slides]);
 
   // Report horizontal progress to the persistent header + state manager (v2 §4.2).
@@ -220,9 +269,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
     if (current.cardType === 'summary' && !reportedTopicCompleteRef.current) {
       reportedTopicCompleteRef.current = true;
-      telemetryQueue.recordTopicComplete(canonicalCardId, topic.id);
+      telemetryQueue.recordTopicComplete(canonicalCardId, topic.id, {
+        pool: topic.feedPool,
+        isResurfaced: topic.isResurfaced,
+      });
     }
-  }, [isActiveTopic, activeFactIndex, slides, topic.id, canonicalCardId]);
+  }, [isActiveTopic, activeFactIndex, slides, topic.id, topic.feedPool, topic.isResurfaced, canonicalCardId]);
 
   // Go Deeper depth tracking (docs/riffle-improvements.md §3): the first
   // swipe into the fact track opens the deep dive; reaching the takeaways card
@@ -233,13 +285,16 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     maxDeepDiveIndexRef.current = Math.max(maxDeepDiveIndexRef.current, index);
     if (!hasSwipedRef.current) {
       hasSwipedRef.current = true;
-      telemetryQueue.recordGoDeeperOpen(slides[0]?.id ?? '', topic.id);
+      telemetryQueue.recordGoDeeperOpen(slides[0]?.id ?? '', topic.id, {
+        pool: topic.feedPool,
+        isResurfaced: topic.isResurfaced,
+      });
     }
     if (slides[index]?.cardType === 'summary' && !reportedDeepDiveCompleteRef.current) {
       reportedDeepDiveCompleteRef.current = true;
       telemetryQueue.recordGoDeeperComplete(slides[0]?.id ?? '', topic.id, maxDeepDiveIndexRef.current);
     }
-  }, [slides, topic.id]);
+  }, [slides, topic.id, topic.feedPool, topic.isResurfaced]);
 
   // Handle Dwell Time when switching horizontal facts
   const recordDwell = useCallback(() => {
@@ -318,26 +373,67 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       touchStartRef.current = null;
       const t = e.changedTouches[0];
       if (!start || !t) return;
+      const cfg = getFeedConfig();
       const dx = t.clientX - start.x;
       const dy = t.clientY - start.y;
-      if (Math.abs(dx) <= 45 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+      if (Math.abs(dx) <= cfg.helpSwipeMinDx || Math.abs(dx) <= Math.abs(dy) * cfg.helpSwipeDominanceRatio) {
+        return;
+      }
 
       const idx = activeFactIndexRef.current;
       const currentCardId = slides[idx]?.id ?? canonicalCardId;
-      if (dx < -45 && idx >= slides.length - 1) {
+      if (dx < -cfg.helpSwipeMinDx && idx >= slides.length - 1) {
         telemetryQueue.recordGestureError('left', currentCardId, topic.id);
-      } else if (dx > 45 && idx <= 0) {
-        telemetryQueue.recordGestureError('right', currentCardId, topic.id);
+      } else if (dx > cfg.helpSwipeMinDx && idx <= 0) {
+        if (cfg.flags.introCadenceAndHelpGesture && onOpenHelpRef.current) {
+          telemetryQueue.recordGestureUsed('right_help', currentCardId, topic.id);
+          onOpenHelpRef.current('swipe');
+        } else {
+          telemetryQueue.recordGestureError('right', currentCardId, topic.id);
+        }
       }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      if ((e.target as HTMLElement | null)?.closest('button, a, input, textarea')) return;
+      pointerStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+    };
+
+    const handlePointerUp = (e: PointerEvent) => {
+      const start = pointerStartRef.current;
+      pointerStartRef.current = null;
+      if (!start || e.pointerId !== start.pointerId || e.pointerType === 'touch') return;
+      const cfg = getFeedConfig();
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (dx <= cfg.helpSwipeMinDx || Math.abs(dx) <= Math.abs(dy) * cfg.helpSwipeDominanceRatio) {
+        return;
+      }
+      if (activeFactIndexRef.current <= 0 && cfg.flags.introCadenceAndHelpGesture && onOpenHelpRef.current) {
+        const currentCardId = slides[0]?.id ?? canonicalCardId;
+        telemetryQueue.recordGestureUsed('right_help', currentCardId, topic.id);
+        onOpenHelpRef.current('swipe');
+      }
+    };
+
+    const handlePointerCancel = () => {
+      pointerStartRef.current = null;
     };
 
     container.addEventListener('scroll', handleScroll, { passive: true });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    container.addEventListener('pointerup', handlePointerUp, { passive: true });
+    container.addEventListener('pointercancel', handlePointerCancel, { passive: true });
     return () => {
       container.removeEventListener('scroll', handleScroll);
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('pointerdown', handlePointerDown);
+      container.removeEventListener('pointerup', handlePointerUp);
+      container.removeEventListener('pointercancel', handlePointerCancel);
       clearTimeout(timeoutId);
     };
   }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
@@ -398,6 +494,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   return (
     <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col justify-between">
+      {/* Visually hidden, focusable accessibility help control (Section 7) */}
+      {isActiveTopic && onOpenHelp && (
+        <button
+          type="button"
+          onClick={() => onOpenHelp('a11y')}
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[#F7F5EE] focus:text-[#10231A] focus:border focus:border-[#1F7A4D] focus:text-xs focus:font-mono focus:shadow-md cursor-pointer whitespace-nowrap"
+        >
+          How Riffle works
+        </button>
+      )}
+
       {/* Horizontal Snap Scroll Carousel */}
       <div
         ref={horizontalContainerRef}
@@ -434,6 +541,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   canonicalCardId={canonicalCardId}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
+                  tip={isActiveTopic && activeFactIndex === 0 ? contextualTip : null}
+                  onDismissTip={onDismissTip}
                 />
               ) : isSummary ? (
                 <SummaryCard

@@ -12,14 +12,48 @@ import {
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
+import { FEEDBACK_SYNC_EVENT } from './components/FeedbackButtons';
 import {
   loadProgress,
   recordFactIndex,
+  recordTopicSeen,
+  markTopicShared,
+  loadSharedTopicIds,
+  categorizeTopicHistory,
   resumeIndexFor,
   loadRecentTopicTitles,
   recordRecentTopicTitle,
   ProgressMap,
 } from './services/topicProgress';
+import {
+  evaluateIntroCadence,
+  loadVisitMeta,
+  markIntroSeen,
+  recordSessionVisitStart,
+} from './services/visitMeta';
+import {
+  popWarmStartTopics,
+  topUpFreshCache,
+  evictFromFreshCache,
+  loadLocalDownvotedCardIds,
+} from './services/freshFeedCache';
+import {
+  ContextualTip,
+  ContextualTipId,
+  ContextualTipSessionState,
+  loadTipState,
+  selectContextualTip,
+  recordTipDisplayed,
+  dismissContextualTip,
+  markHelpGestureUsed,
+  markGoDeeperUsed,
+  markFeedbackUsed,
+  markVerticalSwipeUsed,
+  recordTopicViewedForTips,
+  recordTopicCompletedForTips,
+  recordNextOnlySessionForTips,
+} from './services/contextualTips';
+import { getFeedConfig } from './config/feedConfig';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
 import { ReplacementMedia } from './services/mediaSuppression';
@@ -39,50 +73,117 @@ function parseDeepLink(): { cardId: string | null; cardIndex: number } {
   return { cardId: cardId ? cardId : null, cardIndex };
 }
 
-function pickWarmStartTopics(recentTitles: string[]): TopicDirectoryItem[] {
+function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): TopicDirectoryItem[] {
   const recentKeys = new Set(recentTitles.map((t) => normalizeTopicKey(t)).filter(Boolean));
   const unseenSeeds = SEED_TOPICS.filter(
-    (t) => !recentKeys.has(normalizeTopicKey(t.displayName)) && !recentKeys.has(normalizeTopicKey(t.slug))
+    (t) =>
+      !excludedIds.has(t.id) &&
+      (!t.cardId || !excludedIds.has(t.cardId)) &&
+      !recentKeys.has(normalizeTopicKey(t.displayName)) &&
+      !recentKeys.has(normalizeTopicKey(t.slug))
   );
   const candidates =
     unseenSeeds.length >= 2
       ? shuffleDiscoveryFeed(unseenSeeds)
-      : [...shuffleDiscoveryFeed(unseenSeeds), ...shuffleDiscoveryFeed(SEED_TOPICS.filter((t) => !unseenSeeds.includes(t)))];
+      : [
+          ...shuffleDiscoveryFeed(unseenSeeds),
+          ...shuffleDiscoveryFeed(
+            SEED_TOPICS.filter((t) => !unseenSeeds.includes(t) && !excludedIds.has(t.id))
+          ),
+        ];
   return candidates.slice(0, 2);
 }
 
 export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
+  const deepLink = useMemo(() => parseDeepLink(), []);
+
+  // Section 2: Evaluate 14-day intro cadence once at startup before recording visit start.
+  const [cadence] = useState(() =>
+    evaluateIntroCadence({
+      meta: loadVisitMeta(),
+      hasDeepLink: deepLink.cardId !== null,
+    })
+  );
+  const visitRecordedRef = useRef(false);
+  useEffect(() => {
+    if (visitRecordedRef.current) return;
+    visitRecordedRef.current = true;
+    recordSessionVisitStart();
+  }, []);
+
+  // Deterministic seed per session for stable batch placement (Section 5)
+  const batchSeedBase = useMemo(() => `sess_${Date.now()}`, []);
+  const batchCounterRef = useRef(0);
+
+  // Topic progress state manager: per-topic deck position + seen/skipped history.
+  const [progressMap, setProgressMap] = useState<ProgressMap>(loadProgress);
+  const progressMapRef = useRef<ProgressMap>(progressMap);
+  useEffect(() => {
+    progressMapRef.current = progressMap;
+  }, [progressMap]);
 
   const initialRecentTitles = useMemo(() => loadRecentTopicTitles(), []);
-  // Warm-start with 2 rotated seed topics for instant first paint; /api/feed fills the rest
-  const initialWarmTopics = useMemo(() => pickWarmStartTopics(initialRecentTitles), [initialRecentTitles]);
+
+  // Plan Decision 4: Warm-start with up to 2 unseen live topics from local cache,
+  // falling back to rotated static seed topics only on cold visit / empty cache.
+  const initialWarmTopics = useMemo(() => {
+    const cfg = getFeedConfig();
+    const downvoted = loadLocalDownvotedCardIds();
+    const cached = popWarmStartTopics(cfg.warmStartTopicCount, {
+      excludedIds: downvoted,
+      excludedTitles: new Set(initialRecentTitles),
+      config: cfg,
+    });
+    if (cached.length >= cfg.warmStartTopicCount) {
+      return cached.slice(0, cfg.warmStartTopicCount);
+    }
+    const excludedForSeeds = new Set<string>([
+      ...downvoted,
+      ...cached.map((t) => t.id),
+      ...cached.map((t) => t.cardId || ''),
+    ]);
+    const seedFallback = pickSeedWarmTopics(
+      [...initialRecentTitles, ...cached.map((t) => t.displayName)],
+      excludedForSeeds
+    );
+    return [...cached, ...seedFallback].slice(0, cfg.warmStartTopicCount);
+  }, [initialRecentTitles]);
+
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(initialWarmTopics);
-  const [activeTopic, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
-  // Shared deep-link (docs/riffle-improvements.md §4): parsed once from the
-  // URL. When present we resolve the topic, land on it, and show a loader until
-  // it is ready so the user opens directly on the shared content.
-  const deepLink = useMemo(() => parseDeepLink(), []);
+  const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   const [deepLinkTopicId, setDeepLinkTopicId] = useState<string | null>(null);
   const [deepLinkLoading, setDeepLinkLoading] = useState(deepLink.cardId !== null);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
-  // Topic IDs whose additional-facts fetch returned nothing new: their deck
-  // will not grow, so the UI settles on the real (uncapped) deck size.
-  // Seed decks are static (declaredCardCount derived from the built deck,
-  // docs/riffle-improvements.md §3) — start them as fact-complete so the
-  // reserved placeholder slots never render for them.
+
   const [completedFactTopicIds, setCompletedFactTopicIds] = useState<Set<string>>(
-    () => new Set(SEED_TOPICS.map((t) => t.id))
+    () =>
+      new Set([
+        ...SEED_TOPICS.map((t) => t.id),
+        ...initialWarmTopics.filter((t) => isDeckComplete(t)).map((t) => t.id),
+      ])
   );
 
-  // Topic progress state manager (docs/riffle-v2.md §4.2): per-topic
-  // deck position persisted in localStorage for seamless resume.
-  const [progressMap, setProgressMap] = useState<ProgressMap>(loadProgress);
+  // Contextual tips state (Section 6)
+  const [tipState, setTipState] = useState(() => loadTipState());
+  const tipStateRef = useRef(tipState);
+  useEffect(() => {
+    tipStateRef.current = tipState;
+  }, [tipState]);
+
+  const tipSessionRef = useRef<ContextualTipSessionState>({
+    topicsViewedInSession: 0,
+    tipsShownInSession: 0,
+    usedNextOnlyInSession: true,
+    usedGoDeeperInSession: false,
+  });
+  const [activeTip, setActiveTip] = useState<ContextualTip | null>(null);
+  const completedTopicsWithoutSwipeRef = useRef<Set<string>>(new Set());
+  const activeTopicSwipedDeepRef = useRef<Set<string>>(new Set());
 
   const isFetchingMoreRef = useRef(false);
 
   // Card IDs and topic keys tracked locally for recommendation engine deduplication
-  // Seeded with the warm-start topics plus rolling cross-session recent history.
   const seenCardIdsRef = useRef<Set<string>>(
     new Set(
       initialWarmTopics.flatMap((t) => [t.id, ...(t.cards || []).map((c) => c.id)])
@@ -114,14 +215,88 @@ export default function App() {
           if (c.id) seenCardIdsRef.current.add(c.id);
         });
       }
-      // Standardized decks (docs/riffle-improvements.md §3): pool topics
-      // carry a declaredCardCount from the harvest; once the deck has reached
-      // it, no fact streaming is expected, so mark the deck complete up front
-      // (the reserved placeholder slots never render).
       if (isDeckComplete(t)) {
         setCompletedFactTopicIds((prev) => (prev.has(t.id) ? prev : new Set(prev).add(t.id)));
       }
     });
+  }, []);
+
+  const buildFeedExclusionArgs = useCallback(
+    (extraSeenIds: string[] = [], extraSeenTitles: string[] = []) => {
+      const progress = progressMapRef.current;
+      const downvoted = loadLocalDownvotedCardIds();
+      const shared = loadSharedTopicIds(progress);
+      const saved = new Set(userSession.savedCards);
+      const categorized = categorizeTopicHistory({
+        progressMap: progress,
+        savedCardIds: saved,
+        downvotedCardIds: downvoted,
+        sharedTopicIds: shared,
+      });
+
+      const mergedSeenIds = Array.from(
+        new Set([...extraSeenIds, ...categorized.seenIds, ...downvoted])
+      );
+      const mergedSeenTitles = Array.from(
+        new Set([...extraSeenTitles, ...categorized.seenTitles])
+      );
+
+      // Avoid double-listing a resurfaced topic already placed in this session
+      const skippedIds = categorized.skippedIds.filter((id) => !seenCardIdsRef.current.has(id));
+      const skippedTitles = categorized.skippedTitles.filter(
+        (title) => !seenTopicKeysRef.current.has(normalizeTopicKey(title))
+      );
+
+      return {
+        seenIds: mergedSeenIds,
+        seenTitles: mergedSeenTitles,
+        skippedIds,
+        skippedTitles,
+        lastVisitAt: cadence.previousVisitAt,
+      };
+    },
+    [userSession.savedCards, cadence.previousVisitAt]
+  );
+
+  // Listen for thumbs-down & share events so cache + resurface exclusion update immediately
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onFeedbackSync = (e: Event) => {
+      const detail = (e as CustomEvent<{ cardId: string; vote: 'up' | 'down' | null }>).detail;
+      if (!detail?.cardId) return;
+      if (detail.vote === 'up' || detail.vote === 'down') {
+        setTipState((prev) => markFeedbackUsed(prev));
+      }
+      if (detail.vote === 'down') {
+        evictFromFreshCache(detail.cardId);
+      }
+    };
+    const onTopicShared = (e: Event) => {
+      const detail = (e as CustomEvent<{ topicId: string; cardId: string }>).detail;
+      if (!detail?.topicId) return;
+      setProgressMap((prev) => markTopicShared(prev, detail.topicId));
+    };
+    window.addEventListener(FEEDBACK_SYNC_EVENT, onFeedbackSync);
+    window.addEventListener('riffle:topic-shared', onTopicShared);
+    return () => {
+      window.removeEventListener(FEEDBACK_SYNC_EVENT, onFeedbackSync);
+      window.removeEventListener('riffle:topic-shared', onTopicShared);
+    };
+  }, []);
+
+  // Track next-only sessions on unload for the `swipe_next_topic` contextual tip
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onBeforeUnload = () => {
+      if (
+        tipSessionRef.current.topicsViewedInSession >= 2 &&
+        tipSessionRef.current.usedNextOnlyInSession
+      ) {
+        recordNextOnlySessionForTips(tipStateRef.current);
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, []);
 
   // Initialize auto-authentication layer (PRD § 2 & § 3.1), sync bookmarks,
@@ -138,7 +313,9 @@ export default function App() {
               const serverBookmarks: Array<{ topicId: string }> = await res.json();
               if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
                 setUserSession((prev) => {
-                  const merged = Array.from(new Set([...prev.savedCards, ...serverBookmarks.map((b) => b.topicId)]));
+                  const merged = Array.from(
+                    new Set([...prev.savedCards, ...serverBookmarks.map((b) => b.topicId)])
+                  );
                   const updated = { ...prev, savedCards: merged };
                   saveUserSession(updated);
                   return updated;
@@ -152,9 +329,7 @@ export default function App() {
 
         if (cancelled) return;
 
-        // Deep link (docs/riffle-improvements.md §4): if opened from a shared
-        // `/?t=<cardId>` link, resolve that topic first, land on it, then release
-        // the loader. Mark it seen so the rec feed below dedupes it.
+        // Deep link (docs/riffle-improvements.md §4)
         if (deepLink.cardId) {
           const shared = await fetchSharedTopic(deepLink.cardId);
           if (cancelled) return;
@@ -163,29 +338,58 @@ export default function App() {
             setTopics((prev) => [shared, ...prev.filter((p) => p.id !== shared.id)]);
             setActiveTopic(shared);
             setDeepLinkTopicId(shared.id);
-            // If the deck has reached its declared size, mark it complete so no
-            // spurious reserved placeholder slots render for the deep-linked topic.
             if (isDeckComplete(shared)) {
-              setCompletedFactTopicIds((prev) => (prev.has(shared.id) ? prev : new Set(prev).add(shared.id)));
+              setCompletedFactTopicIds((prev) =>
+                prev.has(shared.id) ? prev : new Set(prev).add(shared.id)
+              );
             }
           }
           setDeepLinkLoading(false);
         }
 
-        const seenIdsList = Array.from(seenCardIdsRef.current);
-        const seenTitlesList = Array.from(seenTitlesRef.current);
-        let { topics: feedTopics } = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', seenTitlesList);
+        const excl = buildFeedExclusionArgs(
+          Array.from(seenCardIdsRef.current),
+          Array.from(seenTitlesRef.current)
+        );
+        const seed = `${batchSeedBase}_init`;
+        let { topics: feedTopics } = await fetchRecommendationFeed(
+          excl.seenIds,
+          10,
+          'automatic',
+          excl.seenTitles,
+          {
+            skippedIds: excl.skippedIds,
+            skippedTitles: excl.skippedTitles,
+            lastVisitAt: excl.lastVisitAt,
+            batchSeed: seed,
+          }
+        );
         if (cancelled) return;
 
         // If cross-session recent history filtered out the entire pool, retry
-        // deduplicating only against topics currently in this session's feed.
+        // deduplicating only against topics currently in this session's feed + downvotes.
         if (feedTopics.length === 0 && initialRecentTitles.length > 0) {
           const sessionOnlyTitles = initialWarmTopics.map((t) => t.displayName);
-          const retry = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', sessionOnlyTitles);
+          const downvoted = Array.from(loadLocalDownvotedCardIds());
+          const retry = await fetchRecommendationFeed(
+            Array.from(new Set([...seenCardIdsRef.current, ...downvoted])),
+            10,
+            'automatic',
+            sessionOnlyTitles,
+            {
+              skippedIds: excl.skippedIds,
+              skippedTitles: excl.skippedTitles,
+              lastVisitAt: excl.lastVisitAt,
+              batchSeed: `${seed}_retry`,
+            }
+          );
           if (cancelled) return;
           feedTopics = retry.topics;
           seenTopicKeysRef.current = new Set(
-            initialWarmTopics.flatMap((t) => [normalizeTopicKey(t.displayName), normalizeTopicKey(t.slug)])
+            initialWarmTopics.flatMap((t) => [
+              normalizeTopicKey(t.displayName),
+              normalizeTopicKey(t.slug),
+            ])
           );
           seenTitlesRef.current = new Set(sessionOnlyTitles);
         }
@@ -199,6 +403,11 @@ export default function App() {
         });
 
         if (unseen.length > 0) {
+          // Cache unseen non-resurfaced live topics so the next visit warm-starts instantly
+          topUpFreshCache(unseen, {
+            excludedIds: new Set(initialWarmTopics.map((t) => t.id)),
+            excludedTitles: new Set(initialWarmTopics.map((t) => t.displayName)),
+          });
           markTopicsSeen(unseen);
           setTopics((prev) => [...prev, ...unseen]);
         }
@@ -210,12 +419,10 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics]);
+  }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics, buildFeedExclusionArgs, batchSeedBase]);
 
-  // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
 
-  // Save toggle handler with Cloud SQL sync & DCR telemetry
   const handleSaveToggle = useCallback((cardId: string) => {
     setUserSession((prev) => {
       const isSaving = !prev.savedCards.includes(cardId);
@@ -243,9 +450,6 @@ export default function App() {
     });
   }, []);
 
-  // Vertical progressive loader: pulls a full batch (TARGET_BATCH_SIZE) of unseen topics,
-  // topping up across /api/feed -> curated discovery categories -> random historical topics
-  // so the user never gets stuck receiving only 1-3 topics between loading screens.
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
     isFetchingMoreRef.current = true;
@@ -280,12 +484,25 @@ export default function App() {
         }
       };
 
+      const excl = buildFeedExclusionArgs(
+        Array.from(batchSeenIds),
+        Array.from(batchSeenTitles)
+      );
+      batchCounterRef.current += 1;
+      const seed = `${batchSeedBase}_page_${batchCounterRef.current}`;
+
       // 1. Primary: server recommendation feed pool
       const { topics: newFeedTopics } = await fetchRecommendationFeed(
-        Array.from(batchSeenIds),
+        excl.seenIds,
         TARGET_BATCH_SIZE,
         'automatic',
-        Array.from(batchSeenTitles)
+        excl.seenTitles,
+        {
+          skippedIds: excl.skippedIds,
+          skippedTitles: excl.skippedTitles,
+          lastVisitAt: excl.lastVisitAt,
+          batchSeed: seed,
+        }
       );
       acceptUnseen(newFeedTopics);
 
@@ -304,6 +521,10 @@ export default function App() {
       }
 
       if (collected.length > 0) {
+        topUpFreshCache(collected, {
+          excludedIds: seenCardIdsRef.current,
+          excludedTitles: seenTitlesRef.current,
+        });
         markTopicsSeen(collected);
         setTopics((prev) => [...prev, ...collected]);
       }
@@ -313,9 +534,9 @@ export default function App() {
       isFetchingMoreRef.current = false;
       setIsLoadingMoreTopics(false);
     }
-  }, [markTopicsSeen]);
+  }, [markTopicsSeen, buildFeedExclusionArgs, batchSeedBase]);
 
-  // Horizontal progressive loader: fetches extra facts for a topic when swiping right
+  // Horizontal progressive loader
   const loadingFactTopicIdsRef = useRef<Set<string>>(new Set());
   const completedFactTopicIdsRef = useRef<Set<string>>(new Set());
 
@@ -324,137 +545,219 @@ export default function App() {
     setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
   }, []);
 
-  const handleLoadMoreFactsForTopic = useCallback(async (topicId: string) => {
-    if (loadingFactTopicIdsRef.current.has(topicId) || completedFactTopicIdsRef.current.has(topicId)) {
-      return;
-    }
-
-    const targetTopic = topics.find((t) => t.id === topicId);
-    if (!targetTopic) return;
-
-    loadingFactTopicIdsRef.current.add(topicId);
-
-    try {
-      const extraFacts = await fetchAdditionalFacts(targetTopic);
-      if (extraFacts.length > 0) {
-        setTopics((prev) =>
-          prev.map((t) => {
-            if (t.id === topicId) {
-              const existingIds = new Set(t.cards.map((c) => c.id));
-              const existingSnippets = new Set(
-                t.cards.map((c) => c.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
-              );
-              const uniqueExtra = extraFacts.filter((ef) => {
-                const norm = ef.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
-                return !existingIds.has(ef.id) && !existingSnippets.has(norm);
-              });
-
-              if (uniqueExtra.length === 0) {
-                markFactsCompleted(topicId);
-                return t;
-              }
-
-              const updatedCards = [...t.cards, ...uniqueExtra];
-
-              return {
-                ...t,
-                cards: updatedCards,
-                takeaways: getDeckTakeaways({ cards: updatedCards, featuredQuote: t.featuredQuote }),
-                estimatedReadSeconds: getDeckReadSeconds({ cards: updatedCards, featuredQuote: t.featuredQuote }),
-              };
-            }
-            return t;
-          })
-        );
-      } else {
-        markFactsCompleted(topicId);
+  const handleLoadMoreFactsForTopic = useCallback(
+    async (topicId: string) => {
+      if (loadingFactTopicIdsRef.current.has(topicId) || completedFactTopicIdsRef.current.has(topicId)) {
+        return;
       }
-    } finally {
-      loadingFactTopicIdsRef.current.delete(topicId);
-    }
-  }, [topics, markFactsCompleted]);
 
-  // Deck progress reporting (v2 §4.2): persist per-topic slide index.
-  // recordFactIndex returns the same reference when unchanged, so repeated
-  // reports of the same index never trigger a re-render.
-  const handleFactIndexChange = useCallback((topicId: string, index: number, total: number) => {
-    setProgressMap((prev) => recordFactIndex(prev, topicId, index, total));
-  }, []);
+      const targetTopic = topics.find((t) => t.id === topicId);
+      if (!targetTopic) return;
+
+      loadingFactTopicIdsRef.current.add(topicId);
+
+      try {
+        const extraFacts = await fetchAdditionalFacts(targetTopic);
+        if (extraFacts.length > 0) {
+          setTopics((prev) =>
+            prev.map((t) => {
+              if (t.id === topicId) {
+                const existingIds = new Set(t.cards.map((c) => c.id));
+                const existingSnippets = new Set(
+                  t.cards.map((c) => c.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
+                );
+                const uniqueExtra = extraFacts.filter((ef) => {
+                  const norm = ef.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
+                  return !existingIds.has(ef.id) && !existingSnippets.has(norm);
+                });
+
+                if (uniqueExtra.length === 0) {
+                  markFactsCompleted(topicId);
+                  return t;
+                }
+
+                const updatedCards = [...t.cards, ...uniqueExtra];
+
+                return {
+                  ...t,
+                  cards: updatedCards,
+                  takeaways: getDeckTakeaways({ cards: updatedCards, featuredQuote: t.featuredQuote }),
+                  estimatedReadSeconds: getDeckReadSeconds({
+                    cards: updatedCards,
+                    featuredQuote: t.featuredQuote,
+                  }),
+                };
+              }
+              return t;
+            })
+          );
+        } else {
+          markFactsCompleted(topicId);
+        }
+      } finally {
+        loadingFactTopicIdsRef.current.delete(topicId);
+      }
+    },
+    [topics, markFactsCompleted]
+  );
+
+  // Deck progress reporting (v2 §4.2 + Section 6 tip signals)
+  const handleFactIndexChange = useCallback(
+    (topicId: string, index: number, total: number) => {
+      const targetTopic = topics.find((t) => t.id === topicId);
+      setProgressMap((prev) =>
+        recordFactIndex(prev, topicId, index, total, {
+          cardId: targetTopic?.cardId,
+          title: targetTopic?.displayName,
+        })
+      );
+
+      if (index > 0) {
+        activeTopicSwipedDeepRef.current.add(topicId);
+        tipSessionRef.current.usedGoDeeperInSession = true;
+        setActiveTip(null);
+        setTipState((prev) => markGoDeeperUsed(prev));
+      }
+
+      if (total > 1 && index >= total - 1 && !completedTopicsWithoutSwipeRef.current.has(topicId)) {
+        completedTopicsWithoutSwipeRef.current.add(topicId);
+        if (!activeTopicSwipedDeepRef.current.has(topicId)) {
+          setTipState((prev) => recordTopicCompletedForTips(prev));
+        }
+      }
+    },
+    [topics]
+  );
 
   const handleFactIndexFor = useCallback(
     (topicId: string) => {
-      // Deep link (docs/riffle-improvements.md §4): land on the shared card.
       if (deepLinkTopicId && topicId === deepLinkTopicId) return deepLink.cardIndex;
       return resumeIndexFor(topicId, progressMap);
     },
     [deepLinkTopicId, deepLink, progressMap]
   );
 
-  // Related-topics graph (docs/riffle-improvements.md §3): resolve a
-  // related title (summary card chip) into a scrollable live topic.
-  const handleRelatedTopicClick = useCallback(async (title: string) => {
-    const key = normalizeTopicKey(title);
-    if (seenTopicKeysRef.current.has(key)) return;
-    const related = await fetchRelatedTopic(title);
-    if (!related) return;
-    const rKey = normalizeTopicKey(related.displayName);
-    const rSlugKey = normalizeTopicKey(related.slug);
-    if (seenTopicKeysRef.current.has(rKey) || seenTopicKeysRef.current.has(rSlugKey)) return;
-    markTopicsSeen([related]);
-    setTopics((prev) => [...prev, related]);
-  }, [markTopicsSeen]);
+  const handleRelatedTopicClick = useCallback(
+    async (title: string) => {
+      const key = normalizeTopicKey(title);
+      if (seenTopicKeysRef.current.has(key)) return;
+      const related = await fetchRelatedTopic(title);
+      if (!related) return;
+      const rKey = normalizeTopicKey(related.displayName);
+      const rSlugKey = normalizeTopicKey(related.slug);
+      if (seenTopicKeysRef.current.has(rKey) || seenTopicKeysRef.current.has(rSlugKey)) return;
+      markTopicsSeen([related]);
+      setTopics((prev) => [...prev, related]);
+    },
+    [markTopicsSeen]
+  );
 
-  const handleActiveTopicChange = useCallback((topic: TopicDirectoryItem) => {
-    setActiveTopic(topic);
-    recordRecentTopicTitle(topic.displayName);
+  const handleActiveTopicChange = useCallback(
+    (topic: TopicDirectoryItem) => {
+      setActiveTopic(topic);
+      recordRecentTopicTitle(topic.displayName);
+      evictFromFreshCache(topic.cardId || topic.id);
+
+      setProgressMap((prev) =>
+        recordTopicSeen(prev, {
+          topicId: topic.id,
+          cardId: topic.cardId,
+          title: topic.displayName,
+          isResurfaced: topic.isResurfaced,
+        })
+      );
+
+      tipSessionRef.current.topicsViewedInSession += 1;
+      const updatedTipState = recordTopicViewedForTips(tipStateRef.current);
+      tipStateRef.current = updatedTipState;
+      setTipState(updatedTipState);
+
+      const candidateTip = selectContextualTip({
+        state: updatedTipState,
+        session: tipSessionRef.current,
+        isRepeatVisit: cadence.isRepeatVisit,
+        repeatVisitCount: cadence.repeatVisitCount,
+        activeSlideIndex: 0,
+      });
+
+      if (candidateTip) {
+        tipSessionRef.current.tipsShownInSession += 1;
+        const displayedState = recordTipDisplayed(updatedTipState, candidateTip.id);
+        tipStateRef.current = displayedState;
+        setTipState(displayedState);
+        setActiveTip(candidateTip);
+        telemetryQueue.recordTipShown(candidateTip.id);
+      } else {
+        setActiveTip(null);
+      }
+    },
+    [cadence.isRepeatVisit, cadence.repeatVisitCount]
+  );
+
+  const handleOnboardingComplete = useCallback(() => {
+    markIntroSeen();
   }, []);
 
-  // Replacement media for a reported card (docs/media-reporting.md): the
-  // server cascade resolved a new asset for a card the user reported. Merge
-  // it into topics state so the deck rebuilds with live media instead of
-  // staying text-dominant. `cardId` is the DECK card id — modularized fact
-  // continuations carry a `_part_N` suffix, so map back to the source card.
-  const handleMediaReplaced = useCallback((topicId: string, cardId: string, media: ReplacementMedia) => {
-    const sourceId = cardId.replace(/_part_\d+$/, '');
-    setTopics((prev) =>
-      prev.map((t) => {
-        if (t.id !== topicId) return t;
-        const sourceIdx = t.cards.findIndex((c) => c.id === sourceId);
-        if (sourceIdx === -1) return t;
-        const source = t.cards[sourceIdx];
-        const updated: FeedCard = {
-          ...source,
-          mediaType: media.mediaType,
-          mediaTier: media.mediaTier,
-          mediaSource: media.mediaSource,
-          mediaUrl: media.mediaUrl,
-          videoUrl: media.videoUrl,
-          videoThumbnailUrl: media.videoThumbnailUrl || media.mediaUrl,
-          youtubeVideoId: media.youtubeVideoId,
-          mediaAttribution: media.attribution || source.mediaAttribution,
-          mediaCaption: media.caption,
-        };
-        const cards = t.cards.map((c) => (c.id === sourceId ? updated : c));
-        const next: TopicDirectoryItem = { ...t, cards };
-        // Hook card media IS the topic's lead asset — keep header fields in
-        // sync (mirrors wikipediaService.resolveTopicMediaInPlace).
-        if (source.cardType === 'narrative') {
-          next.leadImage = updated.mediaUrl || next.leadImage;
-          next.leadAttribution = updated.mediaAttribution || next.leadAttribution;
-          next.videoUrl = updated.videoUrl;
-          next.mediaType = updated.mediaType;
-          next.youtubeVideoId = updated.youtubeVideoId;
-        }
-        return next;
-      })
-    );
+  const handleHelpOpened = useCallback((trigger: 'swipe' | 'keyboard' | 'a11y') => {
+    if (trigger === 'swipe') {
+      setTipState((prev) => markHelpGestureUsed(prev));
+      setActiveTip((prev) => (prev?.id === 'help_gesture' ? null : prev));
+    }
   }, []);
+
+  const handleVerticalNavigation = useCallback((method: 'swipe' | 'button') => {
+    if (method === 'swipe') {
+      tipSessionRef.current.usedNextOnlyInSession = false;
+      setTipState((prev) => markVerticalSwipeUsed(prev));
+    }
+  }, []);
+
+  const handleDismissTip = useCallback((tipId: ContextualTipId) => {
+    setTipState((prev) => dismissContextualTip(prev, tipId));
+    setActiveTip((prev) => (prev?.id === tipId ? null : prev));
+    telemetryQueue.recordTipDismissed(tipId);
+  }, []);
+
+  const handleMediaReplaced = useCallback(
+    (topicId: string, cardId: string, media: ReplacementMedia) => {
+      const sourceId = cardId.replace(/_part_\d+$/, '');
+      setTopics((prev) =>
+        prev.map((t) => {
+          if (t.id !== topicId) return t;
+          const sourceIdx = t.cards.findIndex((c) => c.id === sourceId);
+          if (sourceIdx === -1) return t;
+          const source = t.cards[sourceIdx];
+          const updated: FeedCard = {
+            ...source,
+            mediaType: media.mediaType,
+            mediaTier: media.mediaTier,
+            mediaSource: media.mediaSource,
+            mediaUrl: media.mediaUrl,
+            videoUrl: media.videoUrl,
+            videoThumbnailUrl: media.videoThumbnailUrl || media.mediaUrl,
+            youtubeVideoId: media.youtubeVideoId,
+            mediaAttribution: media.attribution || source.mediaAttribution,
+            mediaCaption: media.caption,
+          };
+          const cards = t.cards.map((c) => (c.id === sourceId ? updated : c));
+          const next: TopicDirectoryItem = { ...t, cards };
+          if (source.cardType === 'narrative') {
+            next.leadImage = updated.mediaUrl || next.leadImage;
+            next.leadAttribution = updated.mediaAttribution || next.leadAttribution;
+            next.videoUrl = updated.videoUrl;
+            next.mediaType = updated.mediaType;
+            next.youtubeVideoId = updated.youtubeVideoId;
+          }
+          return next;
+        })
+      );
+    },
+    []
+  );
 
   return (
     <main className="relative w-full h-[100dvh] bg-[#F7F5EE] flex items-center justify-center overflow-hidden">
       {deepLinkLoading ? (
-        // Resolving a shared `/?t=` link — show a lightweight loader so the user
-        // lands directly on the shared topic (no intro / seed-topic flash).
         <div className="w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative flex items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-[#5B6B61]">
             <div className="w-8 h-8 border-2 border-[#CFE8D5] border-t-[#1F7A4D] rounded-full animate-spin" />
@@ -478,9 +781,16 @@ export default function App() {
             onRelatedTopicClick={handleRelatedTopicClick}
             initialTopicId={deepLinkTopicId ?? undefined}
             onMediaReplaced={handleMediaReplaced}
+            showIntroRow={cadence.shouldShowIntro}
+            onOnboardingComplete={handleOnboardingComplete}
+            onHelpOpened={handleHelpOpened}
+            onVerticalNavigation={handleVerticalNavigation}
+            contextualTip={activeTip}
+            onDismissTip={handleDismissTip}
           />
         </div>
       )}
     </main>
   );
 }
+

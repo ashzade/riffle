@@ -1,24 +1,45 @@
-import { RiffleCard, FeedRequest, FeedResponse, FeedDecisionRecord } from './types.js';
-import { getCardsInPool, refreshContentPool } from './contentPool.js';
-import { getMetricRecord } from './metricsStore.js';
 import {
+  FeedDecisionRecord,
+  FeedPoolType,
+  FeedRequest,
+  FeedResponse,
+  RiffleCard,
+} from './types.js';
+import { getCardsInPool, refreshContentPool } from './contentPool.js';
+import {
+  getCatalogDownvoteStats,
+  getMetricRecord,
+  markCardEverDampened,
+} from './metricsStore.js';
+import {
+  calculateCalibratedGlobalQuality,
+  calculateFinalScore,
   calculateGlobalQuality,
   calculatePersonalRelevance,
-  calculateFinalScore,
   effectivePersonalizationStrength,
   getRankingConfig,
 } from './qualityScore.js';
-import { countDeviceSignals, getEngagedCardIds, getCategoryAffinity } from './userSignals.js';
+import {
+  consumeSessionDampeningSlots,
+  countDeviceSignals,
+  getActiveSessionDampenings,
+  getAllDeviceDownvoteRates,
+  getCategoryAffinity,
+  getDownvotedCardIds,
+  getEngagedCardIds,
+  getSkippedCardIds,
+  getSoftPenalizedCategoryAffinity,
+} from './userSignals.js';
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
-import { normalizeTopicKey, meetsMinFacts } from './textUtils.js';
+import { meetsMinFacts, normalizeTopicKey } from './textUtils.js';
+import { getFeedConfig } from '../src/config/feedConfig.js';
+import {
+  evaluateCardDisapproval,
+  extractTopicTags,
+  getSessionDampenMultiplier,
+} from './thumbsDownAlgorithm.js';
 
-/**
- * Backfill (docs/riffle-v2.md §2.1): pool entries harvested before the
- * summary card existed carry no takeaways. Derive them on the fly with the
- * same deterministic extraction used at harvest time and write them back into
- * the in-memory pool so each card is only computed once per process.
- */
 function backfillTakeaways(pool: RiffleCard[]): void {
   for (const card of pool) {
     if (card.takeaways?.length && card.estimatedReadSeconds) continue;
@@ -32,20 +53,46 @@ function backfillTakeaways(pool: RiffleCard[]): void {
   }
 }
 
-/**
- * A scored candidate card carrying every input the audit trail and reason
- * generator need (docs/riffle-improvements.md §2).
- */
+export type DominantMediaType = 'video' | 'image' | 'text';
+
+export function getDominantMediaType(card: RiffleCard): DominantMediaType {
+  if (card.videoUrl || card.youtubeVideoId || card.mediaType === 'video') return 'video';
+  if (card.imageUrl || card.mediaType === 'image') return 'image';
+  return 'text';
+}
+
+export function getCardCategoryKey(card: RiffleCard): string {
+  return (
+    card.metadata?.narrativeGroup ||
+    card.metadata?.parentCategory?.replace(/^Category:\s*/i, '').trim() ||
+    'UNKNOWN'
+  );
+}
+
 interface ScoredCard {
   card: RiffleCard;
+  categoryKey: string;
+  dominantMediaType: DominantMediaType;
   globalQuality: number;
   personalRelevance: number;
   finalScore: number;
+  // Shadow / calibrated values
+  calibratedGlobalQuality: number;
+  calibratedPersonalRelevance: number;
+  calibratedFinalScore: number;
+  dampener: number;
+  relativeDislike: number;
+  anchorExcluded: boolean;
+  isDampened: boolean;
   isColdStart: boolean;
   isWildcard: boolean;
+  isNewArrival: boolean;
+  isSkippedCandidate: boolean;
+  pool: FeedPoolType;
   matchedCategoryLabel: string | null;
   matchedRelatedTitle: string | null;
   impressions: number;
+  userCategoryAffinity: number;
 }
 
 function formatCategoryLabel(card: RiffleCard): string {
@@ -60,50 +107,165 @@ function formatCategoryLabel(card: RiffleCard): string {
     .join(' ');
 }
 
-/**
- * In-place Fisher-Yates shuffle so equal-score candidates (such as cold-start
- * cards) never stay pinned to their static pool insertion order.
- */
-function shuffleInPlace<T>(items: T[]): T[] {
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
+/** Deterministic FNV-1a 32-bit hash for seeding Mulberry32 PRNG. */
+function hashSeed(seed: string | number): number {
+  const str = String(seed);
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  return items;
+  return h >>> 0;
+}
+
+/** Deterministic PRNG (Mulberry32) so batch placement never reshuffles on Back/Forward. */
+function createSeededRng(seed: string | number): () => number {
+  let a = hashSeed(seed) || 1;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleDeterministic<T>(items: T[], rng: () => number): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function medianOf(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function derivePoolReason(
+  sc: ScoredCard,
+  alphaEff: number,
+  threshold: number,
+  legacyMode: boolean,
+  isTopGlobal: boolean
+): string | null {
+  if (sc.pool === 'skipped') {
+    return 'Skipped earlier — still curious?';
+  }
+  if (sc.pool === 'new_arrivals') {
+    return 'New since your last visit';
+  }
+  if (sc.pool === 'wildcard') {
+    return legacyMode ? 'Wildcard' : 'Something different';
+  }
+  if (sc.pool === 'anchor') {
+    if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
+      if (sc.matchedRelatedTitle) return `Related to ${sc.matchedRelatedTitle}`;
+      if (sc.matchedCategoryLabel) return `Because you explored ${sc.matchedCategoryLabel}`;
+    }
+    return null;
+  }
+  if (legacyMode) {
+    if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
+      if (sc.matchedRelatedTitle) return `Related to ${sc.matchedRelatedTitle}`;
+      if (sc.matchedCategoryLabel) return `Because you explored ${sc.matchedCategoryLabel}`;
+    }
+    if (sc.isColdStart) return 'New topic';
+    if (isTopGlobal) return 'Popular with readers';
+  }
+  // Matched fresh pool: no reason label (unboxed clean card)
+  return null;
 }
 
 /**
- * Pick up to `count` cards from `pool` using stochastic category multiplexing:
- * pre-shuffles ties, perturbs each candidate's ordering score within a bounded
- * band (~±28% by default) so sessions vary without burying top content, and
- * samples among the top category-diverse candidates in the look-ahead window
- * so no single category dominates a contiguous run. Does not mutate
- * `sc.finalScore` — honest scores and reasons remain intact for audit logging.
+ * Enforce Section 5 variety rules on an ordered batch:
+ *  - No more than 2 consecutive topics from the same category.
+ *  - Avoid 3 or more consecutive topics with the same dominant media type.
+ * Pinned slots (e.g. Slot 0 anchor, skipped slots when possible) are respected
+ * unless a violation requires swapping with the nearest compliant non-pinned neighbor.
  */
-function pickCategoryDiverse(
+export function enforceVarietyRules(
+  ordered: ScoredCard[],
+  maxConsecutiveCategory: number,
+  maxConsecutiveMedia: number,
+  pinnedIndices: Set<number> = new Set([0])
+): ScoredCard[] {
+  const result = [...ordered];
+  const violatesAt = (arr: ScoredCard[], idx: number, candidate: ScoredCard): boolean => {
+    // Check backward run up to idx
+    let catRun = 1;
+    for (let i = idx - 1; i >= 0 && arr[i].categoryKey === candidate.categoryKey; i--) {
+      catRun += 1;
+    }
+    if (catRun > maxConsecutiveCategory) return true;
+
+    let mediaRun = 1;
+    for (
+      let i = idx - 1;
+      i >= 0 && arr[i].dominantMediaType === candidate.dominantMediaType;
+      i--
+    ) {
+      mediaRun += 1;
+    }
+    if (mediaRun > maxConsecutiveMedia) return true;
+
+    return false;
+  };
+
+  for (let i = 1; i < result.length; i++) {
+    if (!violatesAt(result, i, result[i])) continue;
+
+    // Search forward first for a swap candidate that fixes `i` without breaking `i`
+    let swapIdx = -1;
+    for (let j = i + 1; j < result.length; j++) {
+      if (pinnedIndices.has(j)) continue;
+      if (!violatesAt(result, i, result[j])) {
+        swapIdx = j;
+        break;
+      }
+    }
+
+    // If forward search didn't find a non-pinned swap, allow swapping any forward element
+    if (swapIdx === -1) {
+      for (let j = i + 1; j < result.length; j++) {
+        if (!violatesAt(result, i, result[j])) {
+          swapIdx = j;
+          break;
+        }
+      }
+    }
+
+    if (swapIdx !== -1) {
+      [result[i], result[swapIdx]] = [result[swapIdx], result[i]];
+    }
+  }
+
+  return result;
+}
+
+function pickCategoryDiverseLegacy(
   pool: ScoredCard[],
   count: number,
   alreadyPicked: Set<string>,
+  rng: () => number,
   jitterRatio = 0.28
 ): ScoredCard[] {
   const chosen: ScoredCard[] = [];
   const remaining = pool.filter((sc) => !alreadyPicked.has(sc.card.id));
   if (remaining.length === 0 || count <= 0) return chosen;
 
-  // Shuffle first so tied scores are broken randomly every request.
-  shuffleInPlace(remaining);
-
-  const byScore = remaining
+  const shuffled = shuffleDeterministic(remaining, rng);
+  const byScore = shuffled
     .map((sc) => {
-      const factor =
-        jitterRatio > 0 ? 1 - jitterRatio + Math.random() * (jitterRatio * 2) : 1;
-      return {
-        sc,
-        sortScore: sc.finalScore * factor + Math.random() * 1e-6,
-      };
+      const factor = jitterRatio > 0 ? 1 - jitterRatio + rng() * (jitterRatio * 2) : 1;
+      return { sc, sortScore: sc.finalScore * factor + rng() * 1e-6 };
     })
     .sort((a, b) => b.sortScore - a.sortScore)
-    .map((entry) => entry.sc);
+    .map((e) => e.sc);
 
   const groupCursor: Record<string, number> = {};
   const used = new Set<string>();
@@ -112,28 +274,19 @@ function pickCategoryDiverse(
   while (chosen.length < count) {
     const windowCandidates: Array<{ sc: ScoredCard; cursor: number }> = [];
     let minCursor = Infinity;
-
     for (let i = 0; i < byScore.length && windowCandidates.length < LOOKAHEAD; i++) {
       const sc = byScore[i];
       if (used.has(sc.card.id)) continue;
-      const group = sc.card.metadata.narrativeGroup || 'UNKNOWN';
-      const cursor = groupCursor[group] || 0;
+      const cursor = groupCursor[sc.categoryKey] || 0;
       windowCandidates.push({ sc, cursor });
       if (cursor < minCursor) minCursor = cursor;
     }
-
     if (windowCandidates.length === 0) break;
 
-    // Sample randomly among the top few candidates tied for the least-used group
-    // so even Slot 1 rotates naturally across sessions.
-    const topDiverse = windowCandidates
-      .filter((c) => c.cursor === minCursor)
-      .slice(0, 3);
-    const pickedEntry = topDiverse[Math.floor(Math.random() * topDiverse.length)];
-    const best = pickedEntry.sc;
+    const topDiverse = windowCandidates.filter((c) => c.cursor === minCursor).slice(0, 3);
+    const best = topDiverse[Math.floor(rng() * topDiverse.length)].sc;
 
-    const group = best.card.metadata.narrativeGroup || 'UNKNOWN';
-    groupCursor[group] = (groupCursor[group] || 0) + 1;
+    groupCursor[best.categoryKey] = (groupCursor[best.categoryKey] || 0) + 1;
     used.add(best.card.id);
     alreadyPicked.add(best.card.id);
     chosen.push(best);
@@ -142,62 +295,43 @@ function pickCategoryDiverse(
 }
 
 /**
- * Derive a deterministic, honest selection reason from the real ranking inputs
- * (docs/riffle-improvements.md §1.2, §1.3, §2). Zero AI summarization or
- * rephrasing — strictly template strings from real matched signals. Returns
- * null when no honest reason exists — the UI then shows nothing.
+ * Core dynamic recommendation feed generator.
+ * Implements Sections 1, 4, 5, and 6 of feed-improvements_f336f8ba.md
+ * behind configurable feature flags, with deterministic per-batch placement.
  */
-function deriveReason(
-  sc: ScoredCard,
-  alphaEff: number,
-  isTopGlobal: boolean,
-  threshold: number
-): string | null {
-  if (sc.isWildcard) {
-    return 'Wildcard';
-  }
-  if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
-    if (sc.matchedRelatedTitle) {
-      return `Related to ${sc.matchedRelatedTitle}`;
-    }
-    if (sc.matchedCategoryLabel) {
-      return `Because you explored ${sc.matchedCategoryLabel}`;
-    }
-  }
-  if (sc.isColdStart) return 'New topic';
-  if (isTopGlobal) return 'Popular with readers';
-  return null;
-}
+export function generateFeed(request: FeedRequest, now: number = Date.now()): FeedResponse {
+  const {
+    curationType = 'automatic',
+    seenIds = [],
+    seenTitles = [],
+    skippedIds = [],
+    skippedTitles = [],
+    lastVisitAt,
+    batchSeed,
+    limit = getFeedConfig().defaultBatchSize,
+  } = request;
 
-/**
- * Core dynamic recommendation feed generator (docs/riffle-improvements.md §2).
- *
- * Ranks each eligible card by a blended score — the global quality prior
- * (completion, Go Deeper, saves, shares, feedback, return visits, freshness)
- * scaled by the requesting device's personal relevance (category affinity +
- * related-topics overlap). Reserves a cold-start exposure budget for new /
- * low-traffic cards AND a ~20% Wildcard exploration budget for topics outside
- * the user's inferred interests, keeps the feed category-diverse, derives an
- * honest reason per card, and writes the full decision to the audit trail.
- */
-export function generateFeed(request: FeedRequest): FeedResponse {
-  const { curationType = 'automatic', seenIds = [], seenTitles = [], limit = 10 } = request;
+  const feedCfg = getFeedConfig();
+  const flags = feedCfg.flags;
+  const rankCfg = getRankingConfig();
+
   const pool = getCardsInPool();
   backfillTakeaways(pool);
+
+  const deviceId = request.deviceId;
+  const downvotedIds = deviceId ? getDownvotedCardIds(deviceId) : new Set<string>();
+
   const seenSet = new Set(seenIds);
+  for (const id of downvotedIds) seenSet.add(id);
 
-  const seenTitleKeys = new Set(
-    seenTitles.map((t) => normalizeTopicKey(t)).filter(Boolean)
-  );
-
-  // Collect titles of any seen cards in the pool
+  const seenTitleKeys = new Set(seenTitles.map((t) => normalizeTopicKey(t)).filter(Boolean));
   pool.forEach((c) => {
     if (seenSet.has(c.id)) {
       seenTitleKeys.add(normalizeTopicKey(c.title));
     }
   });
 
-  // Internally deduplicate pool: keep only unique topics by normalized key
+  // Deduplicate pool by normalized title key
   const poolByTitleKey = new Map<string, RiffleCard>();
   pool.forEach((card) => {
     const key = normalizeTopicKey(card.title);
@@ -207,23 +341,19 @@ export function generateFeed(request: FeedRequest): FeedResponse {
   });
   const uniquePool = Array.from(poolByTitleKey.values());
 
-  // 1. Client-Side Local Deduplication: drop seen items by ID or normalized title key.
-  // Also enforce the 5-fact floor (docs/riffle-improvements.md §3): a topic
-  // whose fact list shrank below MIN_FACTS (legacy pool entries) is never
-  // served, regardless of how it entered the pool.
+  // Eligible cards: pass MIN_FACTS, not hard-excluded by seenSet/seenTitleKeys/downvotedIds
   const eligibleCards = uniquePool.filter(
     (card) =>
       meetsMinFacts(card) &&
       !seenSet.has(card.id) &&
-      !seenTitleKeys.has(normalizeTopicKey(card.title))
+      !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
+      !downvotedIds.has(card.id)
   );
 
-  // Proactively replenish the pool in the background before it runs dry.
   if (eligibleCards.length <= limit * 2) {
     refreshContentPool().catch((err) => console.warn('[FeedEngine] Pool replenish notice:', err));
   }
 
-  // If pool has cards but all were seen, do NOT recycle old cards so topics never repeat
   if (eligibleCards.length === 0) {
     return {
       cards: [],
@@ -232,32 +362,47 @@ export function generateFeed(request: FeedRequest): FeedResponse {
         trendingCount: 0,
         controlCount: 0,
         wildcardCount: 0,
+        newArrivalsCount: 0,
+        skippedResurfacedCount: 0,
+        probationCount: 0,
         returnedCount: 0,
       },
     };
   }
 
-  // 2. Score every eligible card: global quality prior blended with personal
-  //    relevance. Without a deviceId the personal term is 0 and the feed is
-  //    the pure global quality ranking.
-  const cfg = getRankingConfig();
-  const deviceId = request.deviceId;
+  // Deterministic PRNG per batch
+  const effectiveSeed =
+    batchSeed ??
+    `${deviceId || 'anonymous'}:${seenIds.length}:${skippedIds.length}:${limit}:${curationType}`;
+  const rng = createSeededRng(effectiveSeed);
 
-  // Lookup maps (group / title per cardId) built from the full unique pool so
-  // engaged cards outside this feed still count toward relevance.
+  // Build skipped candidate lookup (client-provided + server fallback when pools flag enabled)
+  const skippedIdSet = new Set(skippedIds);
+  if (flags.poolsVarietyAndResurfacing && deviceId && skippedIds.length === 0) {
+    for (const id of getSkippedCardIds(deviceId, now, feedCfg.resurfaceCooldownMs)) {
+      if (!seenSet.has(id) && !downvotedIds.has(id)) skippedIdSet.add(id);
+    }
+  }
+  const skippedTitleSet = new Set(skippedTitles.map((t) => normalizeTopicKey(t)).filter(Boolean));
+
   const cardIdToGroup = new Map<string, string>();
   const cardIdToTitle = new Map<string, string>();
   for (const card of uniquePool) {
-    cardIdToGroup.set(card.id, card.metadata.narrativeGroup || 'UNKNOWN');
+    cardIdToGroup.set(card.id, getCardCategoryKey(card));
     cardIdToTitle.set(card.id, card.title);
   }
 
-  // Personalization context. α ramps with the user's signal count, so new
-  // users get a pure global feed (no filter bubble).
-  const alphaEff = deviceId ? effectivePersonalizationStrength(countDeviceSignals(deviceId), cfg) : 0;
-  const affinityMap = deviceId
+  const alphaEff = deviceId
+    ? effectivePersonalizationStrength(countDeviceSignals(deviceId), rankCfg)
+    : 0;
+  const legacyAffinityMap = deviceId
     ? getCategoryAffinity(deviceId, (id) => cardIdToGroup.get(id))
     : new Map<string, number>();
+  const softAffinityMap = deviceId
+    ? getSoftPenalizedCategoryAffinity(deviceId, (id) => cardIdToGroup.get(id), now)
+    : new Map<string, number>();
+  const sessionDampenings = deviceId ? getActiveSessionDampenings(deviceId) : [];
+
   const engagedTitles = new Set<string>();
   if (deviceId) {
     for (const id of getEngagedCardIds(deviceId)) {
@@ -266,175 +411,362 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     }
   }
 
+  // Layer B catalogue baseline stats
+  const deviceDownRates = getAllDeviceDownvoteRates();
+  const { catalogDownRate, catalogMu, deviceDownRates: resolvedRates } = getCatalogDownvoteStats(
+    now,
+    deviceDownRates.size > 0 ? deviceDownRates : undefined
+  );
+
+  const useNewScoring = flags.newThumbsDownAlgorithm && !flags.thumbsDownShadowMode;
+
   const scoredCards: ScoredCard[] = eligibleCards.map((card) => {
     const metric = getMetricRecord(card.id);
-    const globalQuality = calculateGlobalQuality(metric, cfg);
-    const isColdStart = metric.impressions < cfg.coldStartThreshold;
+    const categoryKey = getCardCategoryKey(card);
+    const dominantMediaType = getDominantMediaType(card);
+    const isColdStart = metric.impressions < rankCfg.coldStartThreshold;
+    const isSkippedCandidate =
+      flags.poolsVarietyAndResurfacing &&
+      (skippedIdSet.has(card.id) || skippedTitleSet.has(normalizeTopicKey(card.title)));
 
-    let personalRelevance = 0;
-    let matchedCategoryLabel: string | null = null;
-    let matchedRelatedTitle: string | null = null;
+    // Added timestamp for New Arrivals check
+    const addedTs = Date.parse(card.addedAt || metric.createdAt || '') || 0;
+    const isRecentEnough = addedTs > 0 && now - addedTs <= feedCfg.newArrivalMaxAgeMs;
+    const isAddedSinceLastVisit = lastVisitAt ? addedTs > lastVisitAt : isRecentEnough;
+    const isNewArrival = !isSkippedCandidate && isRecentEnough && isAddedSinceLastVisit;
 
-    if (alphaEff > 0) {
-      const group = card.metadata.narrativeGroup || 'UNKNOWN';
-      const categoryAffinity = affinityMap.get(group) || 0;
-      if (categoryAffinity > 0) {
-        matchedCategoryLabel = formatCategoryLabel(card);
-      }
-      const related = card.relatedTopics || [];
-      let overlap = 0;
-      if (related.length > 0 && engagedTitles.size > 0) {
-        let hits = 0;
-        for (const rt of related) {
-          if (engagedTitles.has(rt)) {
-            hits += 1;
-            if (!matchedRelatedTitle) matchedRelatedTitle = rt;
-          }
-        }
-        overlap = hits / related.length;
-      }
-      personalRelevance = calculatePersonalRelevance(categoryAffinity, overlap, cfg);
+    // Legacy score
+    const legacyGlobalQuality = calculateGlobalQuality(metric, rankCfg, now);
+
+    // Calibrated Layer B score
+    const evalDisapproval = evaluateCardDisapproval({
+      record: metric,
+      deviceDownRates: resolvedRates,
+      catalogDownRate,
+      catalogMu,
+      now,
+      cfg: feedCfg,
+    });
+    if (evalDisapproval.isDampened) {
+      markCardEverDampened(card.id);
     }
+    const calibratedGlobalQuality = calculateCalibratedGlobalQuality(
+      metric,
+      evalDisapproval.dampener,
+      rankCfg,
+      now
+    );
 
-    const finalScore = calculateFinalScore(globalQuality, personalRelevance, alphaEff);
+    const computePersonal = (affMap: Map<string, number>) => {
+      let rel = 0;
+      let matchedCategoryLabel: string | null = null;
+      let matchedRelatedTitle: string | null = null;
+      const catAff = affMap.get(categoryKey) || 0;
+      if (alphaEff > 0) {
+        if (catAff > 0) matchedCategoryLabel = formatCategoryLabel(card);
+        const related = card.relatedTopics || [];
+        let overlap = 0;
+        if (related.length > 0 && engagedTitles.size > 0) {
+          let hits = 0;
+          for (const rt of related) {
+            if (engagedTitles.has(rt)) {
+              hits += 1;
+              if (!matchedRelatedTitle) matchedRelatedTitle = rt;
+            }
+          }
+          overlap = hits / related.length;
+        }
+        rel = calculatePersonalRelevance(catAff, overlap, rankCfg);
+      }
+      return { rel, catAff, matchedCategoryLabel, matchedRelatedTitle };
+    };
+
+    const legacyPers = computePersonal(legacyAffinityMap);
+    const softPers = computePersonal(softAffinityMap);
+
+    const legacyFinalScore = calculateFinalScore(legacyGlobalQuality, legacyPers.rel, alphaEff);
+    const sessionMultiplier = getSessionDampenMultiplier(
+      extractTopicTags(card),
+      sessionDampenings,
+      feedCfg
+    );
+    const calibratedFinalScore =
+      calculateFinalScore(calibratedGlobalQuality, softPers.rel, alphaEff) * sessionMultiplier;
+
     return {
       card,
-      globalQuality,
-      personalRelevance,
-      finalScore,
+      categoryKey,
+      dominantMediaType,
+      globalQuality: useNewScoring ? calibratedGlobalQuality : legacyGlobalQuality,
+      personalRelevance: useNewScoring ? softPers.rel : legacyPers.rel,
+      finalScore: useNewScoring ? calibratedFinalScore : legacyFinalScore,
+      calibratedGlobalQuality,
+      calibratedPersonalRelevance: softPers.rel,
+      calibratedFinalScore,
+      dampener: evalDisapproval.dampener,
+      relativeDislike: evalDisapproval.relativeDislike,
+      anchorExcluded: evalDisapproval.anchorExcluded,
+      isDampened: evalDisapproval.isDampened,
       isColdStart,
       isWildcard: false,
-      matchedCategoryLabel,
-      matchedRelatedTitle,
+      isNewArrival,
+      isSkippedCandidate,
+      pool: 'matched',
+      matchedCategoryLabel: useNewScoring ? softPers.matchedCategoryLabel : legacyPers.matchedCategoryLabel,
+      matchedRelatedTitle: useNewScoring ? softPers.matchedRelatedTitle : legacyPers.matchedRelatedTitle,
       impressions: metric.impressions,
+      userCategoryAffinity: useNewScoring ? softPers.catAff : legacyPers.catAff,
     };
   });
 
-  // 3. Partition into Wildcard exploration slots (§1.3), cold-start (§2), and established.
-  const picked = new Set<string>();
-  const wildcardSelected: ScoredCard[] = [];
-
-  const hasInferredInterests = alphaEff > 0.05 && (affinityMap.size > 0 || engagedTitles.size > 0);
-  if (hasInferredInterests && cfg.explorationFraction > 0 && limit >= 2) {
-    const wildcardBudget = Math.max(1, Math.floor(limit * cfg.explorationFraction));
-    // Candidates strictly outside the user's inferred interests first (0 personalRelevance).
-    const outsideInterests = scoredCards.filter((sc) => sc.personalRelevance <= 0.01);
-    const explorationPool =
-      outsideInterests.length >= wildcardBudget
-        ? outsideInterests
-        : shuffleInPlace([...scoredCards])
-            .sort((a, b) => a.personalRelevance - b.personalRelevance)
-            .slice(0, Math.max(wildcardBudget * 3, outsideInterests.length));
-
-    const chosenWildcards = pickCategoryDiverse(explorationPool, wildcardBudget, picked);
-    for (const wc of chosenWildcards) {
-      wc.isWildcard = true;
-      wildcardSelected.push(wc);
+  // -------------------------------------------------------------------------
+  // Legacy Partition & Blend path when poolsVarietyAndResurfacing flag is OFF
+  // -------------------------------------------------------------------------
+  if (!flags.poolsVarietyAndResurfacing) {
+    const picked = new Set<string>();
+    const wildcardSelected: ScoredCard[] = [];
+    const hasInferred = alphaEff > 0.05 && (legacyAffinityMap.size > 0 || engagedTitles.size > 0);
+    if (hasInferred && rankCfg.explorationFraction > 0 && limit >= 2) {
+      const wildcardBudget = Math.max(1, Math.floor(limit * rankCfg.explorationFraction));
+      const outside = scoredCards.filter((sc) => sc.personalRelevance <= 0.01);
+      const expPool =
+        outside.length >= wildcardBudget
+          ? outside
+          : [...scoredCards].sort((a, b) => a.personalRelevance - b.personalRelevance).slice(0, wildcardBudget * 3);
+      for (const wc of pickCategoryDiverseLegacy(expPool, wildcardBudget, picked, rng)) {
+        wc.isWildcard = true;
+        wc.pool = 'wildcard';
+        wildcardSelected.push(wc);
+      }
     }
-  }
-
-  const coldStartPool = scoredCards.filter((sc) => !picked.has(sc.card.id) && sc.isColdStart);
-  const establishedPool = scoredCards.filter((sc) => !picked.has(sc.card.id) && !sc.isColdStart);
-
-  // Reserve a fraction of the remaining slots for new / low-traffic cards so
-  // new content can be evaluated without being buried (brief: cold-start strategy).
-  const remainingTarget = Math.max(0, limit - wildcardSelected.length);
-  const coldBudget =
-    remainingTarget > 0
-      ? Math.min(remainingTarget, Math.max(1, Math.floor(limit * cfg.coldStartFraction)))
-      : 0;
-
-  const coldSelected = pickCategoryDiverse(coldStartPool, coldBudget, picked);
-  const establishedTarget = Math.max(0, remainingTarget - coldSelected.length);
-
-  const establishedSelected: ScoredCard[] = [];
-  if (establishedPool.length >= 6 && establishedTarget > 0) {
-    // Top-tier Slot 1 anchor sampled randomly from the top ~20% bracket (docs/feed.md §3.2)
-    const rankedEstablished = shuffleInPlace([...establishedPool]).sort(
-      (a, b) => b.finalScore - a.finalScore
-    );
-    const topBracketSize = Math.min(
-      rankedEstablished.length,
-      Math.max(3, Math.ceil(rankedEstablished.length * 0.2))
-    );
-    const topBracket = rankedEstablished.slice(0, topBracketSize);
-    establishedSelected.push(...pickCategoryDiverse(topBracket, 1, picked));
-    if (establishedTarget > establishedSelected.length) {
-      establishedSelected.push(
-        ...pickCategoryDiverse(
-          establishedPool,
-          establishedTarget - establishedSelected.length,
-          picked
-        )
-      );
-    }
-  } else if (establishedPool.length > 0 && establishedTarget > 0) {
-    // When only a handful of established cards exist, sample at most half per
-    // request so those same few cards aren't pinned into every session.
-    const cappedQuota = Math.min(
-      establishedTarget,
-      Math.max(1, Math.ceil(establishedPool.length * 0.5))
-    );
-    establishedSelected.push(...pickCategoryDiverse(establishedPool, cappedQuota, picked));
-  }
-
-  // Interleave cold-start cards into the established track (slots 3, 5, ...)
-  // when a healthy established pool exists; when establishedPool is tiny (<6),
-  // build mainSelected from cold-start + backfill first and insert established
-  // picks at a varied position so Slot 1 rotates freely.
-  const mainSelected: ScoredCard[] = [];
-  if (establishedPool.length >= 6) {
-    mainSelected.push(...establishedSelected);
-    if (coldSelected.length > 0) {
-      const stride =
-        mainSelected.length > 0
-          ? Math.max(2, Math.floor((mainSelected.length + coldSelected.length) / (coldSelected.length + 1)))
-          : 1;
-      coldSelected.forEach((cs, i) => {
-        const insertAt = Math.min(mainSelected.length, (i + 1) * stride + i);
-        mainSelected.splice(insertAt, 0, cs);
-      });
-    }
-  } else {
-    mainSelected.push(...coldSelected);
-  }
-
-  // Backfill: if partitions came up short, top up stochastically from the rest.
-  const reservedForTinyEstablished = establishedPool.length < 6 ? establishedSelected.length : 0;
-  const targetBeforeTinyEstablished = Math.max(0, limit - wildcardSelected.length - reservedForTinyEstablished);
-  if (mainSelected.length < targetBeforeTinyEstablished) {
-    const remaining = scoredCards.filter((sc) => !picked.has(sc.card.id));
-    mainSelected.push(
-      ...pickCategoryDiverse(
-        remaining,
-        targetBeforeTinyEstablished - mainSelected.length,
-        picked
-      )
-    );
-  }
-
-  if (establishedPool.length < 6 && establishedSelected.length > 0) {
-    for (const est of establishedSelected) {
-      const insertAt = Math.floor(Math.random() * (mainSelected.length + 1));
-      mainSelected.splice(insertAt, 0, est);
-    }
-  }
-
-  // Interleave Wildcard cards naturally into the feed (never clumped at slot 0).
-  const selected: ScoredCard[] = [...mainSelected];
-  if (wildcardSelected.length > 0) {
-    const stride = Math.max(
-      2,
-      Math.floor((mainSelected.length + wildcardSelected.length) / (wildcardSelected.length + 1))
-    );
-    wildcardSelected.forEach((wc, i) => {
-      const insertAt = Math.min(selected.length, (i + 1) * stride + i);
-      selected.splice(insertAt, 0, wc);
+    const coldPool = scoredCards.filter((sc) => !picked.has(sc.card.id) && sc.isColdStart);
+    const estPool = scoredCards.filter((sc) => !picked.has(sc.card.id) && !sc.isColdStart);
+    const remainingTarget = Math.max(0, limit - wildcardSelected.length);
+    const coldBudget =
+      remainingTarget > 0 ? Math.min(remainingTarget, Math.max(1, Math.floor(limit * rankCfg.coldStartFraction))) : 0;
+    const coldSelected = pickCategoryDiverseLegacy(coldPool, coldBudget, picked, rng);
+    const estTarget = Math.max(0, remainingTarget - coldSelected.length);
+    const estSelected = pickCategoryDiverseLegacy(estPool, estTarget, picked, rng);
+    const selected = [...estSelected, ...coldSelected, ...wildcardSelected].slice(0, limit);
+    return finalizeFeedResponse({
+      selected,
+      scoredCards,
+      uniquePoolLength: uniquePool.length,
+      curationType,
+      deviceId,
+      alphaEff,
+      personalReasonThreshold: rankCfg.personalReasonThreshold,
+      legacyMode: true,
+      now,
+      shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
     });
   }
 
-  // 4. Finalize: dedup by title key, derive honest reasons, attach score /
-  //    reason metadata, and write the audit trail.
+  // -------------------------------------------------------------------------
+  // Section 5: 5-Pool Partition, Saturation Shift, Probation, & Variety Rules
+  // -------------------------------------------------------------------------
+  const freshCandidates = scoredCards.filter((sc) => !sc.isSkippedCandidate);
+  const skippedCandidates = scoredCards
+    .filter((sc) => sc.isSkippedCandidate)
+    .sort((a, b) => b.finalScore - a.finalScore);
+
+  const seenRatio = 1 - freshCandidates.length / Math.max(1, uniquePool.length);
+  const isSaturated = seenRatio >= feedCfg.catalogueSaturationThreshold;
+
+  const qualityMedian = medianOf(freshCandidates.map((sc) => sc.globalQuality));
+  const activeAffinities = Array.from((useNewScoring ? softAffinityMap : legacyAffinityMap).values());
+  const affinityMedian = medianOf(activeAffinities);
+
+  const picked = new Set<string>();
+  const batchSlots: Array<ScoredCard | null> = new Array(Math.min(limit, eligibleCards.length)).fill(null);
+
+  const takeFrom = (candidates: ScoredCard[], count: number, poolName: FeedPoolType): ScoredCard[] => {
+    const out: ScoredCard[] = [];
+    for (const sc of candidates) {
+      if (out.length >= count) break;
+      if (picked.has(sc.card.id)) continue;
+      picked.add(sc.card.id);
+      sc.pool = poolName;
+      if (poolName === 'wildcard') sc.isWildcard = true;
+      out.push(sc);
+    }
+    return out;
+  };
+
+  // 1. Anchor (Slot 1 / index 0): Fresh, unseen, high quality, relevant, passes dislike exclusion
+  const anchorPool = shuffleDeterministic(freshCandidates, rng)
+    .filter((sc) => (useNewScoring ? !sc.anchorExcluded : true))
+    .sort((a, b) => b.finalScore - a.finalScore);
+  const anchorFallbackPool = shuffleDeterministic(freshCandidates, rng).sort(
+    (a, b) => b.finalScore - a.finalScore
+  );
+  const anchorPicks = takeFrom(
+    anchorPool.length > 0 ? anchorPool : anchorFallbackPool,
+    Math.min(feedCfg.poolAnchorCount, batchSlots.length),
+    'anchor'
+  );
+  if (anchorPicks[0]) {
+    batchSlots[0] = anchorPicks[0];
+  }
+
+  // 2. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), or shifted when saturated
+  const maxSkippedQuota = isSaturated
+    ? Math.min(skippedCandidates.length, Math.max(feedCfg.poolSkippedMax, Math.ceil(limit * 0.3)))
+    : Math.min(feedCfg.poolSkippedMax, skippedCandidates.length);
+  const skippedPicks = takeFrom(skippedCandidates, maxSkippedQuota, 'skipped');
+  const pinnedPositions = new Set<number>([0]);
+  skippedPicks.forEach((sc, idx) => {
+    const preferredPos = feedCfg.skippedSlotPositions[idx];
+    if (preferredPos !== undefined && preferredPos < batchSlots.length && !batchSlots[preferredPos]) {
+      batchSlots[preferredPos] = sc;
+      pinnedPositions.add(preferredPos);
+    } else {
+      const openIdx = batchSlots.findIndex((s, i) => i > 0 && s === null);
+      if (openIdx !== -1) {
+        batchSlots[openIdx] = sc;
+        pinnedPositions.add(openIdx);
+      }
+    }
+  });
+
+  // 3. New arrivals: up to 2 (or more when saturated) added since lastVisitAt and <= 14 days
+  const newArrivalCandidates = shuffleDeterministic(
+    freshCandidates.filter((sc) => !picked.has(sc.card.id) && sc.isNewArrival),
+    rng
+  ).sort((a, b) => b.finalScore - a.finalScore);
+  const newArrivalsQuota = isSaturated
+    ? Math.min(newArrivalCandidates.length, feedCfg.poolNewArrivalsMax + 1)
+    : feedCfg.poolNewArrivalsMax;
+  const newArrivalPicks = takeFrom(newArrivalCandidates, newArrivalsQuota, 'new_arrivals');
+
+  // 4. Wildcard: up to 2 unseen, quality above median, user affinity below median
+  const wildcardCandidates = shuffleDeterministic(
+    freshCandidates.filter((sc) => {
+      if (picked.has(sc.card.id)) return false;
+      const aboveMedianQuality = sc.globalQuality >= qualityMedian;
+      if (activeAffinities.length > 0) {
+        return aboveMedianQuality && sc.userCategoryAffinity < affinityMedian;
+      }
+      // Cold user fallback: pick a strong card from a category distinct from Anchor
+      return aboveMedianQuality && sc.categoryKey !== anchorPicks[0]?.categoryKey;
+    }),
+    rng
+  ).sort((a, b) => b.globalQuality - a.globalQuality);
+  const wildcardPicks = takeFrom(wildcardCandidates, feedCfg.poolWildcardMax, 'wildcard');
+
+  // 5. Probation & Recovery (Section 4 Layer B #6): ~5% mid-feed slots for dampened topics
+  const dampenedPool = shuffleDeterministic(
+    freshCandidates.filter((sc) => !picked.has(sc.card.id) && sc.isDampened),
+    rng
+  ).sort((a, b) => b.finalScore - a.finalScore);
+  const probationQuota =
+    dampenedPool.length > 0 && batchSlots.length >= 6 && rng() < feedCfg.probationSlotFraction * limit
+      ? 1
+      : 0;
+  const probationPicks = takeFrom(dampenedPool, probationQuota, 'probation');
+
+  // 6. Matched fresh (remainder) + fallback for any empty pool
+  const openSlotCount = batchSlots.filter((s) => s === null).length;
+  const remainingNeeded = Math.max(
+    0,
+    openSlotCount - newArrivalPicks.length - wildcardPicks.length - probationPicks.length
+  );
+  const matchedCandidates = shuffleDeterministic(
+    freshCandidates.filter((sc) => !picked.has(sc.card.id)),
+    rng
+  ).sort((a, b) => b.finalScore - a.finalScore);
+  const matchedPicks = takeFrom(matchedCandidates, remainingNeeded, 'matched');
+
+  // Interleave new arrivals, wildcards, probation, and matched into open slots
+  const midPoolQueue: ScoredCard[] = [];
+  const maxQueueLen = Math.max(
+    newArrivalPicks.length,
+    wildcardPicks.length,
+    probationPicks.length,
+    matchedPicks.length
+  );
+  for (let i = 0; i < maxQueueLen; i++) {
+    if (matchedPicks[i]) midPoolQueue.push(matchedPicks[i]);
+    if (newArrivalPicks[i]) midPoolQueue.push(newArrivalPicks[i]);
+    if (wildcardPicks[i]) midPoolQueue.push(wildcardPicks[i]);
+    if (probationPicks[i]) midPoolQueue.push(probationPicks[i]);
+  }
+
+  let qIdx = 0;
+  for (let i = 0; i < batchSlots.length; i++) {
+    if (!batchSlots[i] && qIdx < midPoolQueue.length) {
+      batchSlots[i] = midPoolQueue[qIdx++];
+    }
+  }
+
+  // Final fallback: if still short (e.g. skipped slots couldn't fill, or high saturation),
+  // top up from any remaining unseen eligible cards (never repeating completed topics).
+  const leftoverFresh = shuffleDeterministic(
+    scoredCards.filter((sc) => !picked.has(sc.card.id)),
+    rng
+  ).sort((a, b) => b.finalScore - a.finalScore);
+  let lIdx = 0;
+  for (let i = 0; i < batchSlots.length; i++) {
+    if (!batchSlots[i] && lIdx < leftoverFresh.length) {
+      const sc = leftoverFresh[lIdx++];
+      picked.add(sc.card.id);
+      sc.pool = sc.isSkippedCandidate ? 'skipped' : 'matched';
+      batchSlots[i] = sc;
+    }
+  }
+
+  const compactSelected = batchSlots.filter((s): s is ScoredCard => s !== null);
+  const varietyOrdered = enforceVarietyRules(
+    compactSelected,
+    feedCfg.maxConsecutiveSameCategory,
+    feedCfg.maxConsecutiveSameMediaType,
+    pinnedPositions
+  );
+
+  // Consume short-term session dampening slots for this device
+  if (deviceId && useNewScoring) {
+    consumeSessionDampeningSlots(deviceId, varietyOrdered.length);
+  }
+
+  return finalizeFeedResponse({
+    selected: varietyOrdered,
+    scoredCards,
+    uniquePoolLength: uniquePool.length,
+    curationType,
+    deviceId,
+    alphaEff,
+    personalReasonThreshold: rankCfg.personalReasonThreshold,
+    legacyMode: false,
+    now,
+    shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
+  });
+}
+
+function finalizeFeedResponse(params: {
+  selected: ScoredCard[];
+  scoredCards: ScoredCard[];
+  uniquePoolLength: number;
+  curationType: 'automatic' | 'user_theme';
+  deviceId?: string;
+  alphaEff: number;
+  personalReasonThreshold: number;
+  legacyMode: boolean;
+  now: number;
+  shadowMode: boolean;
+}): FeedResponse {
+  const {
+    selected,
+    scoredCards,
+    uniquePoolLength,
+    curationType,
+    deviceId,
+    alphaEff,
+    personalReasonThreshold,
+    legacyMode,
+    now,
+    shadowMode,
+  } = params;
+
   const selectedTitleKeys = new Set<string>();
   const finalSelected: ScoredCard[] = [];
   for (const sc of selected) {
@@ -442,18 +774,22 @@ export function generateFeed(request: FeedRequest): FeedResponse {
     if (selectedTitleKeys.has(titleKey)) continue;
     selectedTitleKeys.add(titleKey);
     finalSelected.push(sc);
-    if (finalSelected.length >= limit) break;
   }
 
-  // "Popular with readers" = the top global-quality, non-cold-start card.
   const topGlobalQuality = finalSelected.reduce((m, sc) => Math.max(m, sc.globalQuality), 0);
-
-  const nowIso = new Date().toISOString();
+  const nowIso = new Date(now).toISOString();
   const decisions: FeedDecisionRecord[] = [];
 
   const selectedCards: RiffleCard[] = finalSelected.map((sc, idx) => {
-    const isTopGlobal = !sc.isColdStart && !sc.isWildcard && sc.globalQuality >= topGlobalQuality * 0.99;
-    const reason = deriveReason(sc, alphaEff, isTopGlobal, cfg.personalReasonThreshold);
+    const isTopGlobal =
+      !sc.isColdStart && !sc.isWildcard && sc.globalQuality >= topGlobalQuality * 0.99;
+    const reason = derivePoolReason(
+      sc,
+      alphaEff,
+      personalReasonThreshold,
+      legacyMode,
+      isTopGlobal
+    );
     const out: RiffleCard = {
       ...sc.card,
       metadata: {
@@ -462,9 +798,11 @@ export function generateFeed(request: FeedRequest): FeedResponse {
         slotIndex: idx + 1,
         rankScore: Number(sc.finalScore.toFixed(4)),
         feedReason: reason,
+        feedPool: sc.pool,
+        isResurfaced: sc.pool === 'skipped',
       },
     };
-    decisions.push({
+    const record: FeedDecisionRecord = {
       deviceId: deviceId || 'anonymous',
       cardId: sc.card.id,
       title: sc.card.title,
@@ -475,22 +813,32 @@ export function generateFeed(request: FeedRequest): FeedResponse {
       reason,
       coldStart: sc.isColdStart,
       wildcard: sc.isWildcard,
+      pool: sc.pool,
+      isResurfaced: sc.pool === 'skipped',
       createdAt: nowIso,
-    });
+    };
+    if (shadowMode || sc.isDampened) {
+      record.shadowGlobalQuality = Number(sc.calibratedGlobalQuality.toFixed(4));
+      record.shadowFinalScore = Number(sc.calibratedFinalScore.toFixed(4));
+      record.shadowDampener = Number(sc.dampener.toFixed(4));
+      record.relativeDislike = Number(sc.relativeDislike.toFixed(4));
+    }
+    decisions.push(record);
     return out;
   });
 
-  // Audit: log ranking inputs + outcomes (JSON buffer always; DB mirror is
-  // best-effort and no-ops when the DB layer is disabled).
   logFeedDecisions(decisions);
 
   return {
     cards: selectedCards,
     stats: {
-      totalPoolSize: pool.length,
-      trendingCount: establishedPool.length,
-      controlCount: coldStartPool.length,
-      wildcardCount: finalSelected.filter((sc) => sc.isWildcard).length,
+      totalPoolSize: uniquePoolLength,
+      trendingCount: scoredCards.filter((sc) => !sc.isColdStart).length,
+      controlCount: scoredCards.filter((sc) => sc.isColdStart).length,
+      wildcardCount: finalSelected.filter((sc) => sc.pool === 'wildcard').length,
+      newArrivalsCount: finalSelected.filter((sc) => sc.pool === 'new_arrivals').length,
+      skippedResurfacedCount: finalSelected.filter((sc) => sc.pool === 'skipped').length,
+      probationCount: finalSelected.filter((sc) => sc.pool === 'probation').length,
       returnedCount: selectedCards.length,
     },
   };

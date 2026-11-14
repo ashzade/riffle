@@ -37,6 +37,14 @@ export interface FeedCard {
   internalLinksDegree: number;
 }
 
+export type FeedPoolType =
+  | 'anchor'
+  | 'new_arrivals'
+  | 'skipped'
+  | 'wildcard'
+  | 'matched'
+  | 'probation';
+
 export interface TopicDirectoryItem {
   id: string;
   // Canonical content-pool card id (the deck's hook card). This is the stable
@@ -66,6 +74,8 @@ export interface TopicDirectoryItem {
   // "why you're seeing this" UI (item 1); null = no honest reason, show nothing.
   feedReason?: string | null;
   rankScore?: number;
+  feedPool?: FeedPoolType;
+  isResurfaced?: boolean;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;
