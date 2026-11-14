@@ -15975,5 +15975,44 @@
     "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-13T19:10:26.646Z"
+  },
+  "c713bc67fb9724cfde82532b9a1cda3f47657b74cd51f798ad0438d6c4e3623f": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T22:48:33.948Z"
+  },
+  "11efef704e987cca238c0821c84dee422d9b4c45aff5cf5dde3a3fddd318fff2": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T22:48:33.948Z"
+  },
+  "43b182754d6d57719a818a2f054a7b288953cba3e164174c06ec0238819f9d21": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-13T22:48:42.568Z"
   }
 }

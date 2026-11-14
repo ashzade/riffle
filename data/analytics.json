@@ -1,29 +1,29 @@
 {
   "eventCounts": {
-    "topic_view": 331,
-    "card_view": 1082,
-    "card_dwell": 375,
+    "topic_view": 336,
+    "card_view": 1092,
+    "card_dwell": 378,
     "topic_complete": 14,
     "go_deeper_open": 16,
     "go_deeper_complete": 16,
-    "save": 0,
+    "save": 1,
     "more_like_this": 22,
     "less_like_this": 16,
     "feedback_clear": 0,
     "share": 2,
     "wiki_click": 1,
     "source_click": 0,
-    "feed_reason_shown": 108,
+    "feed_reason_shown": 110,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 11,
-    "gesture_used": 703,
+    "onboarding_completed": 12,
+    "gesture_used": 711,
     "gesture_error": 0
   },
   "gestureBreakdown": {
     "up": 9,
     "down": 3,
     "left": 338,
-    "button": 353
+    "button": 361
   },
   "devices": {
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
@@ -32,7 +32,7 @@
         "2026-11-13"
       ],
       "usedFeedback": true,
-      "topicsViewed": 329,
+      "topicsViewed": 334,
       "topicsCompleted": 14,
       "saves": 0
     },
@@ -45,6 +45,16 @@
       "topicsViewed": 2,
       "topicsCompleted": 0,
       "saves": 0
+    },
+    "supabase_smoke_test": {
+      "firstSeenDay": "2026-11-14",
+      "activeDays": [
+        "2026-11-14"
+      ],
+      "usedFeedback": false,
+      "topicsViewed": 0,
+      "topicsCompleted": 0,
+      "saves": 1
     }
   },
   "sessions": [
@@ -102,6 +112,27 @@
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "lastTopicId": "topic_voynich"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794610106066,
+      "lastEventAt": 1794610115071,
+      "topicsViewed": 5,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_b9fe7a846f2610fa6ee885f9653a8ff3cac0b07e54392db89be0d1605ad5fa93"
+    },
+    {
+      "deviceId": "supabase_smoke_test",
+      "startedAt": 1794678899492,
+      "lastEventAt": 1794678899492,
+      "topicsViewed": 0,
+      "topicsCompleted": 0,
+      "saves": 1,
+      "hasTopicInteraction": false,
+      "currentTopicCompleted": false
     }
   ]
 }

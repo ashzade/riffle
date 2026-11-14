@@ -5,21 +5,30 @@ dotenv.config();
 
 const sqlHost = process.env.SQL_HOST;
 const sqlDbName = process.env.SQL_DB_NAME;
-const user = process.env.SQL_ADMIN_USER;
-const password = process.env.SQL_ADMIN_PASSWORD;
+// drizzle-kit migrate connects as an admin role. Historically this was a
+// separate SQL_ADMIN_USER; for Supabase the `postgres` role is both the app
+// and the admin, so fall back to the app credentials.
+const user = process.env.SQL_ADMIN_USER || process.env.SQL_USER;
+const password = process.env.SQL_ADMIN_PASSWORD || process.env.SQL_PASSWORD;
 
-if (!sqlHost) {
-  throw new Error("SQL_HOST must be set in environment variables.");
+// Don't hard-throw when credentials are missing: `drizzle-kit generate`
+// doesn't need a live database, and a missing-credential error is clearer
+// coming from pg at migrate time than from here.
+if (!sqlHost || !sqlDbName || !user || !password) {
+  console.warn(
+    "[drizzle] SQL_HOST / SQL_DB_NAME / SQL_USER / SQL_PASSWORD are not fully set — " +
+      "generate will work, but migrate/push will fail until they are."
+  );
 }
-if (!sqlDbName) {
-  throw new Error("SQL_DB_NAME must be set in environment variables.");
-}
-if (!user) {
-  throw new Error("SQL_ADMIN_USER must be set in environment variables.");
-}
-if (!password) {
-  throw new Error("SQL_ADMIN_PASSWORD must be set in environment variables.");
-}
+
+// Supabase requires TLS. Direct connections (db.<ref>.supabase.co:5432) are
+// what drizzle-kit migrate needs — the pgbouncer pooler endpoints are for the
+// app's runtime pool, not for migrations. SQL_SSL=true/false overrides the
+// default (auto-enabled for Supabase hosts, off for local postgres).
+const isSupabase = /supabase\.com/.test(sqlHost || '');
+const ssl = process.env.SQL_SSL
+  ? process.env.SQL_SSL === 'true' ? { rejectUnauthorized: false } : false
+  : isSupabase ? { rejectUnauthorized: false } : false;
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
@@ -27,11 +36,11 @@ export default defineConfig({
   dialect: "postgresql",
   schemaFilter: ["public"],
   dbCredentials: {
-    host: sqlHost,
-    user: user,
-    password: password,
-    database: sqlDbName,
-    ssl: false,
+    host: sqlHost || "",
+    user: user || "",
+    password: password || "",
+    database: sqlDbName || "",
+    ssl,
   },
   verbose: true,
 });

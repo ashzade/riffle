@@ -8987,5 +8987,18 @@
     "coldStart": true,
     "wildcard": false,
     "createdAt": "2026-11-13T22:44:29.965Z"
+  },
+  {
+    "deviceId": "supabase_smoke_test",
+    "cardId": "1907132a741d7ce9e34dfee6efa3fd5f894001e9b97f37110e9ab8f3c2f24c53",
+    "title": "Blue Mountains panther",
+    "slotIndex": 1,
+    "globalQuality": 0.4211,
+    "personalRelevance": 0,
+    "finalScore": 0.4211,
+    "reason": "New topic",
+    "coldStart": true,
+    "wildcard": false,
+    "createdAt": "2026-11-14T17:54:58.717Z"
   }
 ]
