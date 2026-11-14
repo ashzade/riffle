@@ -74,7 +74,7 @@ export function pruneStale(): void {
  * only failures that mean the file is gone.
  */
 export function recordMediaFailure(url: string, source: MediaFailureSource): void {
-  if (!url || typeof url !== 'string' || !url.startsWith('http')) return;
+  if (!url || typeof url !== 'string' || (!url.startsWith('http') && !url.startsWith('yt:'))) return;
   const now = new Date().toISOString();
   const existing = failures.get(url);
   if (existing) {

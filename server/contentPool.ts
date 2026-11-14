@@ -1198,7 +1198,11 @@ export async function reresolveFailedMedia(): Promise<void> {
      */
     const isSameDeadMedia = (r: ResolvedMedia, old: string[]): boolean => {
       const primary = r.mediaUrl || r.videoUrl || '';
-      return Boolean(primary) && (old.includes(primary) || failedUrls.has(primary));
+      const ytId = r.youtubeVideoId ? `yt:${r.youtubeVideoId}` : '';
+      return (
+        (Boolean(primary) && (old.includes(primary) || failedUrls.has(primary))) ||
+        (Boolean(ytId) && (old.includes(ytId) || failedUrls.has(ytId)))
+      );
     };
 
     const applyToCard = (card: RiffleCard, r: ResolvedMedia, old: string[]): void => {
@@ -1232,8 +1236,12 @@ export async function reresolveFailedMedia(): Promise<void> {
       const category = card.metadata?.parentCategory || '';
 
       // --- Card-level (hook) media ---
-      const cardOld = [card.imageUrl, card.videoUrl, card.videoThumbnailUrl]
-        .filter((u): u is string => isDead(u));
+      const cardOld = [
+        card.imageUrl,
+        card.videoUrl,
+        card.videoThumbnailUrl,
+        card.youtubeVideoId ? `yt:${card.youtubeVideoId}` : undefined,
+      ].filter((u): u is string => isDead(u));
       if (cardOld.length > 0 && budget > 0) {
         budget -= 1;
         if (card.metadata?.sourceOrigin === 'pre_narrated') {
@@ -1271,8 +1279,12 @@ export async function reresolveFailedMedia(): Promise<void> {
       // --- Per-fact media ---
       for (const fact of card.facts || []) {
         if (budget <= 0) break;
-        const factOld = [fact.mediaUrl, fact.videoUrl, fact.videoThumbnailUrl]
-          .filter((u): u is string => isDead(u));
+        const factOld = [
+          fact.mediaUrl,
+          fact.videoUrl,
+          fact.videoThumbnailUrl,
+          fact.youtubeVideoId ? `yt:${fact.youtubeVideoId}` : undefined,
+        ].filter((u): u is string => isDead(u));
         if (factOld.length === 0) continue;
         budget -= 1;
         const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text);

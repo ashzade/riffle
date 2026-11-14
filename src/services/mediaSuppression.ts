@@ -100,18 +100,38 @@ export function getSuppressionVersion(): number {
  * (so memoized consumers can bail out).
  */
 export function stripSuppressedMedia(card: FeedCard): FeedCard {
-  if (!isMediaSuppressed(canonicalMediaId(card))) return card;
+  const canonicalId = canonicalMediaId(card);
+  const mediaUrlSuppressed = Boolean(card.mediaUrl && isMediaSuppressed(card.mediaUrl));
+  const thumbSuppressed = Boolean(card.videoThumbnailUrl && isMediaSuppressed(card.videoThumbnailUrl));
+
+  if (!isMediaSuppressed(canonicalId) && !mediaUrlSuppressed && !thumbSuppressed) {
+    return card;
+  }
+
+  if (isMediaSuppressed(canonicalId)) {
+    return {
+      ...card,
+      mediaUrl: undefined,
+      mediaType: 'text_dominant',
+      mediaTier: undefined,
+      mediaSource: undefined,
+      videoUrl: undefined,
+      videoThumbnailUrl: undefined,
+      youtubeVideoId: undefined,
+      mediaAttribution: undefined,
+      mediaCaption: undefined,
+    };
+  }
+
+  const nextMediaUrl = mediaUrlSuppressed ? undefined : card.mediaUrl;
+  const nextThumbUrl = thumbSuppressed ? undefined : card.videoThumbnailUrl;
+  const hasRemainingMedia = Boolean(card.videoUrl || card.youtubeVideoId || nextMediaUrl);
+
   return {
     ...card,
-    mediaUrl: undefined,
-    mediaType: 'text_dominant',
-    mediaTier: undefined,
-    mediaSource: undefined,
-    videoUrl: undefined,
-    videoThumbnailUrl: undefined,
-    youtubeVideoId: undefined,
-    mediaAttribution: undefined,
-    mediaCaption: undefined,
+    mediaUrl: nextMediaUrl,
+    videoThumbnailUrl: nextThumbUrl,
+    mediaType: hasRemainingMedia ? card.mediaType : 'text_dominant',
   };
 }
 
@@ -131,29 +151,44 @@ export interface ReplacementMedia {
   caption?: string;
 }
 
+export interface ReportMediaOptions {
+  topicId?: string;
+  sourceUrl?: string;
+  mediaId?: string;
+  mediaUrl?: string;
+}
+
 /**
  * Fires the admin report (docs/media-reporting.md §4.2) fire-and-forget.
  * The client-side suppression has ALREADY executed before this is called; a
  * failed/offline request must never block or undo it.
  */
-export function reportMediaToServer(card: FeedCard, topicId?: string): void {
-  const mediaId = canonicalMediaId(card);
-  if (!mediaId) return;
+export function reportMediaToServer(
+  card: FeedCard,
+  topicIdOrOpts?: string | ReportMediaOptions
+): Promise<void> {
+  const opts: ReportMediaOptions =
+    typeof topicIdOrOpts === 'string' ? { topicId: topicIdOrOpts } : (topicIdOrOpts ?? {});
+  const mediaId = opts.mediaId || canonicalMediaId(card);
+  if (!mediaId) return Promise.resolve();
   const body = JSON.stringify({
     mediaId,
-    mediaUrl: card.videoUrl || card.mediaUrl || '',
-    topicId: topicId || card.topicId || '',
-    sourceUrl: card.sourceUrl || '',
+    mediaUrl: opts.mediaUrl ?? card.videoUrl ?? card.mediaUrl ?? card.videoThumbnailUrl ?? '',
+    topicId: opts.topicId || card.topicId || '',
+    sourceUrl: opts.sourceUrl || card.sourceUrl || '',
     deviceId: getDeviceId(),
   });
   try {
-    void fetch('/api/report', {
+    return fetch('/api/report', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body,
-    }).catch(() => {});
+    })
+      .then(() => undefined)
+      .catch(() => undefined);
   } catch {
     // Non-essential telemetry
+    return Promise.resolve();
   }
 }
 
