@@ -4,9 +4,7 @@ import { fileURLToPath } from 'url';
 import { UserSignalRecord } from './types.js';
 import { dayKey, shouldCountEvent, getRankingConfig } from './qualityScore.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+import { DATA_DIR } from './paths.js';
 const SIGNALS_FILE = path.resolve(DATA_DIR, 'userSignals.json');
 
 /**

@@ -2,9 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+import { DATA_DIR } from './paths.js';
 const ANALYTICS_FILE = path.resolve(DATA_DIR, 'analytics.json');
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;

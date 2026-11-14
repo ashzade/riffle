@@ -27,7 +27,8 @@ export interface MediaFailureEntry {
   sources: MediaFailureSource[];
 }
 
-const FAILURE_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/mediaFailures.json');
+import { DATA_DIR } from './paths.js';
+const FAILURE_FILE = path.resolve(DATA_DIR, 'mediaFailures.json');
 const FAILURE_TTL_MS = 14 * 24 * 60 * 60 * 1000;
 
 const failures = new Map<string, MediaFailureEntry>();

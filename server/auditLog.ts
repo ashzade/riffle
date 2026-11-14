@@ -5,9 +5,7 @@ import { FeedDecisionRecord } from './types.js';
 import { db } from '../src/db/index.js';
 import { feedDecisions } from '../src/db/schema.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+import { DATA_DIR } from './paths.js';
 const AUDIT_FILE = path.resolve(DATA_DIR, 'feedDecisions.json');
 
 /**

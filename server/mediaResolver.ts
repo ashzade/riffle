@@ -490,7 +490,8 @@ function isDailyQuotaExceeded(body: any): boolean {
 // stop calling YouTube once it's spent — the cascade degrades to images.
 // ---------------------------------------------------------------------------
 
-const YT_QUOTA_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data/youtubeQuota.json');
+import { DATA_DIR } from './paths.js';
+const YT_QUOTA_FILE = path.resolve(DATA_DIR, 'youtubeQuota.json');
 
 let ytBudget: { date: string; used: number } | null = null;
 let ytBudgetExhaustedLoggedOn = '';

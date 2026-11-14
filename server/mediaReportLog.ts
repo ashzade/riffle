@@ -15,9 +15,7 @@ import { fileURLToPath } from 'url';
  * greppable line format is the simplest durable record for that.
  */
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const LOG_DIR = path.resolve(__dirname, '../logs');
+import { LOG_DIR } from './paths.js';
 const REPORT_LOG_FILE = path.resolve(LOG_DIR, 'reported_media.log');
 
 export interface MediaReportEntry {

@@ -39,9 +39,7 @@ import {
   meetsMinFacts,
 } from './textUtils.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+import { DATA_DIR } from './paths.js';
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';

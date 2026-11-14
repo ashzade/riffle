@@ -29,9 +29,7 @@ function emptyMetricRecord(): CardMetricRecord {
   };
 }
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../data');
+import { DATA_DIR } from './paths.js';
 const METRICS_FILE = path.resolve(DATA_DIR, 'metrics.json');
 
 // In-memory metrics registry
