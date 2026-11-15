@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { ExternalLink, Quote } from 'lucide-react';
+import { Compass, ExternalLink, Quote, RotateCcw, Shuffle, Sparkles, TrendingUp } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { ShareButton } from '../ShareButton';
@@ -119,17 +119,30 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !mediaFailed;
 
-  const reasonBlock = feedReason ? (
-    <div className="mb-2.5 shrink-0 relative z-10">
+  const reasonIcon = (() => {
+    if (!feedReason) return null;
+    if (feedReason === 'Something different' || feedReason === 'Wildcard') return <Shuffle className="w-3.5 h-3.5 shrink-0" />;
+    if (feedReason === 'New topic' || feedReason === 'New since your last visit') return <Sparkles className="w-3.5 h-3.5 shrink-0" />;
+    if (feedReason.startsWith('Because you explored ')) return <Compass className="w-3.5 h-3.5 shrink-0" />;
+    if (feedReason === 'Popular with readers') return <TrendingUp className="w-3.5 h-3.5 shrink-0" />;
+    return <RotateCcw className="w-3.5 h-3.5 shrink-0" />;
+  })();
+
+  // Top-left pill badge (mockup: "Something different") — overlays the media
+  // layer in Mode A and the gradient backdrop in Mode B.
+  const reasonPill = feedReason ? (
+    <div className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 max-w-[calc(100%-2rem)] sm:max-w-[calc(100%-2.5rem)]">
       <button
         type="button"
         onClick={handleReasonClick}
-        className="text-left text-[11px] font-sans font-medium text-[#1F7A4D] hover:text-[#18623D] transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 h-8 pl-3 pr-3.5 rounded-full bg-[#10231A]/80 backdrop-blur-md border border-white/10 text-[12px] font-sans font-medium text-[#F7F5EE] shadow-[0_4px_16px_rgba(16,35,26,0.25)] transition-colors hover:bg-[#10231A]/90 cursor-pointer active:scale-95"
+        aria-expanded={reasonExpanded}
       >
-        <span>{feedReason}</span>
+        {reasonIcon}
+        <span className="truncate">{feedReason}</span>
       </button>
       {reasonExpanded && (
-        <p className="mt-0.5 text-[11px] font-sans font-normal text-[#5B6B61] leading-snug">
+        <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/80 backdrop-blur-md border border-white/10 text-[11px] font-sans font-normal text-[#F7F5EE]/85 leading-snug max-w-[240px]">
           {describeReasonDetail(feedReason)}
         </p>
       )}
@@ -257,7 +270,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {/* Zone 2: Metadata Row */}
             {metadataRow}
 
-            {reasonBlock}
             {dislikeReasonBlock}
             {tipBlock}
 
@@ -267,6 +279,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             </p>
           </div>
         </div>
+
+        {reasonPill}
       </article>
     );
   }
@@ -320,23 +334,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             )}
           </div>
 
-          {feedReason && (
-            <div className="mt-2.5 shrink-0 relative z-10">
-              <button
-                type="button"
-                onClick={handleReasonClick}
-                className="text-left text-[11px] font-sans font-medium text-[#1F7A4D] hover:text-[#18623D] transition-colors cursor-pointer"
-              >
-                <span>{feedReason}</span>
-              </button>
-              {reasonExpanded && (
-                <p className="mt-0.5 text-[11px] font-sans font-normal text-[#5B6B61] leading-snug">
-                  {describeReasonDetail(feedReason)}
-                </p>
-              )}
-            </div>
-          )}
-
           {dislikeReasonBlock}
           {tip && (
             <div className="mt-2 shrink-0 relative z-10 flex items-baseline justify-between gap-3">
@@ -367,6 +364,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           </p>
         </div>
       </div>
+
+      {reasonPill}
     </article>
   );
 };
