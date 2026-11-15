@@ -15,6 +15,8 @@ export interface RiffleFact {
   title: string;
   text: string;
   focusTag?: string;
+  score?: number;
+  labelSource?: 'llm' | 'section' | 'content' | 'default';
   arcStage?: 'background' | 'event' | 'outcome';
   // Per-fact mixed media (docs/mixed-media.md §3.1) — mirrors server/types.ts
   mediaUrl?: string;
@@ -94,6 +96,8 @@ export interface RiffleCard {
   citationsCount?: number;
   globalDailyReaders?: number;
   addedAt?: string;
+  qualityVersion?: number;
+  topicQualityScore?: number;
 }
 
 export interface FeedResponse {
@@ -180,7 +184,9 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
         topicDisplayName: card.title,
         cardType: 'statement' as const,
         title: fact.title || `${card.title} — Detail ${idx + 1}`,
-        focusTag: fact.focusTag || 'PRIMARY RECORD',
+        focusTag: fact.focusTag || 'FACT',
+        score: fact.score,
+        labelSource: fact.labelSource,
         arcStage: fact.arcStage,
         extractText: cleanFactText,
         boldEmphasisPhrase: cleanFactText.slice(0, 80),
@@ -265,6 +271,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     youtubeVideoId: card.youtubeVideoId,
     wikipediaSlug: card.title,
     sourceLabel: deriveSourceLabel(card),
+    qualityVersion: card.qualityVersion,
     cards,
   };
 

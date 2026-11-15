@@ -47,9 +47,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const topicTitle = topic?.displayName || card.title;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
-  const categoryLabel = card.arcStage
-    ? card.arcStage.toUpperCase()
-    : card.focusTag || topic?.category || 'ARCHIVAL DETAIL';
+  // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
+  const categoryLabel = (card.focusTag || 'FACT').toUpperCase();
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -76,6 +75,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             topicId={topic.id}
             feedPool={topic.feedPool}
             isResurfaced={topic.isResurfaced}
+            features={{
+              score: card.score,
+              focusTag: categoryLabel,
+              labelSource: card.labelSource,
+              sourceLabel,
+              qualityVersion: topic.qualityVersion,
+              cardType: card.cardType,
+            }}
           />
           <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
         </div>
@@ -184,6 +191,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   topicId={topic.id}
                   feedPool={topic.feedPool}
                   isResurfaced={topic.isResurfaced}
+                  features={{
+                    score: card.score,
+                    focusTag: categoryLabel,
+                    labelSource: card.labelSource,
+                    sourceLabel,
+                    qualityVersion: topic.qualityVersion,
+                    cardType: card.cardType,
+                  }}
                 />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>

@@ -11,6 +11,8 @@ export interface FeedCard {
   title: string;
   headlineHook?: string;
   focusTag: string;
+  score?: number;
+  labelSource?: 'llm' | 'section' | 'content' | 'default';
   arcStage?: ArcStage;
   extractText: string;
   boldEmphasisPhrase?: string;
@@ -84,6 +86,7 @@ export interface TopicDirectoryItem {
   wikipediaSlug: string;
   /** Display label for the header source link (e.g. 'NASA', 'DPLA', 'Wiki') */
   sourceLabel?: string;
+  qualityVersion?: number;
   cards: FeedCard[];
 }
 

@@ -3,6 +3,8 @@
  * (e.g., [1], [3, 4], [note 1]) and editorial cleanup tags (e.g., [better source needed], [citation needed]).
  */
 
+import { cleanSnippetText } from './snippetPipeline';
+
 /**
  * Normalizes a topic title, slug, or search term into a canonical alphanumeric key
  * for strict deduplication across feeds, seeds, and recommendation endpoints.
@@ -18,30 +20,7 @@ export function normalizeTopicKey(raw: string): string {
 }
 
 export function stripCitations(raw: string): string {
-  if (!raw) return '';
-  return raw
-    // Decode common entity brackets if encoded
-    .replace(/&#91;/gi, '[')
-    .replace(/&#93;/gi, ']')
-    // Strip numeric citations like [1], [3], [1, 2], [1-3], [12, 14, 15]
-    .replace(/\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\]/g, '')
-    // Strip single letter footnotes like [a], [b], [c]
-    .replace(/\[\s*[a-z]\s*\]/gi, '')
-    // Strip Wikipedia editorial tags like [better source needed], [citation needed], [clarification needed], etc.
-    .replace(/\[\s*(?:better source needed|citation needed|page needed|clarification needed|verification needed|original research\?|dead link|when\?|who\?|by whom\?|note\s*\d+|nb\s*\d+|dubious|disputed|self-published source|further explanation needed)[^\]]*\]/gi, '')
-    // Strip any bracket containing "needed", "citation", "source", "reference", or "clarification"
-    .replace(/\[\s*[^\]]*(?:needed|citation|source|reference|clarification|when\?|who\?)[^\]]*\]/gi, '')
-    // Strip edit links like [edit]
-    .replace(/\[\s*edit(?:\s*\|\s*edit source)?\s*\]/gi, '')
-    // Strip leading colon page citations like ": 183 " or "^: 5 "
-    .replace(/^\s*\^?:\s*\d+\s*/g, '')
-    .replace(/\bdoi:\s*10\.[^\s]+/gi, '')
-    .replace(/\bisbn\s*[\d-]{10,}/gi, '')
-    // Clean up spaces before punctuation caused by removed brackets (e.g. "Earth [3] ." -> "Earth.")
-    .replace(/\s+([,.;:?!])/g, '$1')
-    // Collapse multi-spaces
-    .replace(/\s{2,}/g, ' ')
-    .trim();
+  return cleanSnippetText(raw);
 }
 
 /**
@@ -130,38 +109,10 @@ export function sanitizeHeadlineHook(hookTitle: string | undefined, topicTitle: 
 }
 
 /**
- * Resolves orphan leading pronouns (e.g., "He was", "She was", "His early...") to the topic subject
- * so cards remain self-contained, grammatically clear, and logical in any card sequence.
+ * Deprecated legacy pronoun substitution (Decision 5): never guesses or substitutes
+ * unverified subject referents. Use `resolveOpenerConservatively` from
+ * `src/utils/snippetPipeline.ts` instead.
  */
-export function resolveLeadingPronouns(rawText: string, subjectTitle: string): string {
-  if (!rawText || !subjectTitle) return rawText;
-  const cleanSubject = subjectTitle.replace(/\s*\([^)]*\)/g, '').trim();
-  if (!cleanSubject) return rawText;
-
-  let text = rawText.trim();
-  if (/^he\s+was\b/i.test(text)) {
-    return text.replace(/^he\s+was\b/i, `${cleanSubject} was`);
-  }
-  if (/^she\s+was\b/i.test(text)) {
-    return text.replace(/^she\s+was\b/i, `${cleanSubject} was`);
-  }
-  if (/^he\s+/i.test(text) && !/^here\b/i.test(text)) {
-    return text.replace(/^he\s+/i, `${cleanSubject} `);
-  }
-  if (/^she\s+/i.test(text)) {
-    return text.replace(/^she\s+/i, `${cleanSubject} `);
-  }
-  if (/^his\s+/i.test(text) && !/^history\b/i.test(text)) {
-    return text.replace(/^his\s+/i, `${cleanSubject}'s `);
-  }
-  if (/^her\s+/i.test(text)) {
-    return text.replace(/^her\s+/i, `${cleanSubject}'s `);
-  }
-  if (/^it\s+was\b/i.test(text)) {
-    return text.replace(/^it\s+was\b/i, `${cleanSubject} was`);
-  }
-  if (/^it\s+is\b/i.test(text)) {
-    return text.replace(/^it\s+is\b/i, `${cleanSubject} is`);
-  }
-  return text;
+export function resolveLeadingPronouns(rawText: string, _subjectTitle: string): string {
+  return cleanSnippetText(rawText);
 }

@@ -23,10 +23,12 @@ import {
   getPoolStats,
   getCardsInPool,
   getCardById,
+  getCuratedCardByTitle,
   syncCardsToDatabase,
   reresolveFailedMedia,
   stripReportedMediaFromPool,
   meetsMinFacts,
+  queueLiveTopicUpgrade,
 } from './server/contentPool.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
@@ -759,6 +761,34 @@ async function startServer() {
     refreshContentPool().catch((err) => console.error('Harvest error:', err));
     refreshPreNarrated().catch((err) => console.error('Pre-narrated refresh error:', err));
     res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated refresh running in background' });
+  });
+
+  // API Route: Queue background HTML + AI curation upgrade for a live-discovered topic
+  app.post('/api/topics/curate', (req, res) => {
+    const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+    if (!title) {
+      res.status(400).json({ error: 'Missing title' });
+      return;
+    }
+    const category = typeof req.body?.category === 'string' ? req.body.category.trim() : undefined;
+    const result = queueLiveTopicUpgrade(title, category);
+    res.status(202).json(result);
+  });
+
+  // API Route: Fetch a server-upgraded curated deck by title when available
+  app.get('/api/topics/curated', (req, res) => {
+    const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
+    if (!title) {
+      res.status(400).json({ error: 'Missing title' });
+      return;
+    }
+    const rawCard = getCuratedCardByTitle(title);
+    if (!rawCard || !meetsMinFacts(rawCard)) {
+      res.status(404).json({ error: 'Curated topic not ready', title });
+      return;
+    }
+    const { card } = stripReportedMediaFromCard(rawCard);
+    res.json({ card });
   });
 
   // API Route: Resolve a shared deep-link back to its card (docs/riffle-

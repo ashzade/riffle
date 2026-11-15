@@ -14,42 +14,15 @@
  */
 
 import { FeedCard } from '../types';
+import { splitSentencesSafe, hasFiniteVerb } from './snippetPipeline';
 
 /**
  * Split text into raw sentences. Splits on whitespace that follows terminal
- * punctuation (. ? !), protecting abbreviations like "U.S.", "Dr.", "e.g.".
+ * punctuation (. ? !), protecting abbreviations like "U.S.", "Dr.", "e.g."
+ * as well as titles/quotes containing "?" or "!".
  */
-export function splitSentences(text: string): string[] {
-  if (!text) return [];
-
-  // Protect common dot-abbreviations before splitting. Capitalized titles
-  // (Jr., Dr., ...) are matched case-sensitively so a sentence that genuinely
-  // ends in a lowercase word like "no." still splits; lowercase conventions
-  // (vs., e.g., ...) are matched case-insensitively.
-  const protectedText = text
-    .replace(/\b(Jr\.|Sr\.|Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|St\.|Gen\.|Col\.|Capt\.|No\.|U\.S\.)/g, (match) =>
-      match.replace(/\./g, '§DOT§')
-    )
-    .replace(/\b(vs\.|etc\.|e\.g\.|i\.e\.|approx\.)/gi, (match) =>
-      match.replace(/\./g, '§DOT§')
-    )
-    .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'))
-    .replace(/\b([A-Z])\.([A-Z])\./g, '$1§DOT§$2§DOT§');
-
-  // Split on terminal punctuation, allowing closing quotes/brackets between
-  // the punctuation and the following whitespace ("…children." The next…").
-  // The capturing group keeps each boundary attached to the sentence that
-  // ends with it, so closing quotes stay with their sentence. A decimal like
-  // "3.5" never matches (no whitespace follows the dot), same as before.
-  const raw = protectedText.split(/([.!?]+["'’”)\]]*\s+)/);
-  const parts: string[] = [];
-  for (let i = 0; i < raw.length; i += 2) {
-    const segment = (raw[i] ?? '') + (raw[i + 1] ?? '');
-    const s = segment.replace(/§DOT§/g, '.').replace(/\s+/g, ' ').trim();
-    if (s) parts.push(s);
-  }
-
-  return parts.length > 0 ? parts : [text.trim()];
+export function splitSentences(text: string, articleTitle?: string): string[] {
+  return splitSentencesSafe(text, articleTitle);
 }
 
 /** True when the text ends with terminal punctuation (. ? !), optionally
@@ -102,12 +75,14 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
     if (idx >= 40 && idx <= maxChars - 25) {
       const part1 = ensureTerminalPunctuation(clean.slice(0, idx));
       const part2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(idx + 1).trim()));
-      return [part1, part2];
+      if (hasFiniteVerb(part1) && hasFiniteVerb(part2)) {
+        return [part1, part2];
+      }
     }
   }
 
-  // 2. Look for comma + conjunction or participle boundaries (e.g. ", attempting ", ", and ", ", or ", ", while ")
-  const conjunctionRegex = /,\s+(?:and|but|or|nor|for|while|where|which|although|because|whereas|however|so|yet|attempting|placing|using|leading|resulting|serving|hoping|seeking|recording|measuring)\s+/gi;
+  // 2. Look for comma + coordinating conjunction boundaries where BOTH halves are finite clauses
+  const conjunctionRegex = /,\s+(?:and|but|or|nor|while|where|although|because|whereas|however|so|yet)\s+/gi;
   const conjMatches = Array.from(clean.matchAll(conjunctionRegex));
   let bestConjIdx = -1;
   let bestConjLen = 0;
@@ -115,6 +90,9 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
   for (const m of conjMatches) {
     const idx = m.index ?? -1;
     if (idx >= 35 && idx <= maxChars - 25) {
+      const candidateP1 = ensureTerminalPunctuation(clean.slice(0, idx));
+      const candidateP2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(idx + m[0].length).trim()));
+      if (!hasFiniteVerb(candidateP1) || !hasFiniteVerb(candidateP2)) continue;
       const dist = Math.abs(idx - center);
       if (dist < bestConjDist) {
         bestConjDist = dist;
@@ -125,21 +103,21 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
   }
   if (bestConjIdx !== -1) {
     const part1 = ensureTerminalPunctuation(clean.slice(0, bestConjIdx));
-    let rest = clean.slice(bestConjIdx + bestConjLen).trim();
-    if (/^which\b/i.test(clean.slice(bestConjIdx, bestConjIdx + bestConjLen))) {
-      rest = `This ${rest}`;
-    }
+    const rest = clean.slice(bestConjIdx + bestConjLen).trim();
     const part2 = ensureTerminalPunctuation(capitalizeFirst(rest));
     return [part1, part2];
   }
 
-  // 3. Look for any natural comma boundary closest to center
+  // 3. Look for a comma boundary ONLY when both halves are independent finite clauses
   const commaMatches = Array.from(clean.matchAll(/,\s+/g));
   let bestCommaIdx = -1;
   let bestCommaDist = Infinity;
   for (const m of commaMatches) {
     const idx = m.index ?? -1;
     if (idx >= 40 && idx <= maxChars - 25) {
+      const candidateP1 = ensureTerminalPunctuation(clean.slice(0, idx));
+      const candidateP2 = ensureTerminalPunctuation(capitalizeFirst(clean.slice(idx + 1).trim()));
+      if (!hasFiniteVerb(candidateP1) || !hasFiniteVerb(candidateP2)) continue;
       const dist = Math.abs(idx - center);
       if (dist < bestCommaDist) {
         bestCommaDist = dist;
@@ -154,9 +132,7 @@ export function rewriteLongSentence(sentence: string, maxChars = 220): string[] 
   }
 
   // 4. No safe grammatical boundary found — keep the sentence whole rather
-  //    than splitting mid-clause ("…granted to individuals or." must never
-  //    happen). A single card slightly over 220 chars is acceptable; a
-  //    broken clause is not.
+  //    than splitting mid-clause or emitting verbless fragments.
   return [ensureTerminalPunctuation(clean)];
 }
 
@@ -172,12 +148,12 @@ export function countWords(text: string): number {
  * mid-word). The 160–220 char target above already keeps most cards under the
  * cap — this is the backstop for punctuation-poor runs.
  */
-export function boundByWordCap(text: string, maxWords = 45): string[] {
+export function boundByWordCap(text: string, maxWords = 45, articleTitle?: string): string[] {
   if (countWords(text) <= maxWords) return [text];
 
   const pieces: string[] = [];
   let buffer = '';
-  for (const sentence of splitSentences(text)) {
+  for (const sentence of splitSentences(text, articleTitle)) {
     if (buffer && countWords(`${buffer} ${sentence}`) > maxWords) {
       pieces.push(buffer);
       buffer = '';
@@ -194,12 +170,11 @@ export function boundByWordCap(text: string, maxWords = 45): string[] {
 
   const bounded: string[] = [];
   for (const piece of pieces) {
-    if (countWords(piece) <= maxWords) {
+    // Only split single-sentence pieces at word boundaries if egregiously long (> 65 words)
+    if (countWords(piece) <= Math.max(maxWords, 65)) {
       bounded.push(ensureTerminalPunctuation(piece));
       continue;
     }
-    // Last resort: group at word boundaries (mid-clause breaks are preferable
-    // to an unbounded card; each group is capitalized + terminated).
     const words = piece.split(/\s+/).filter(Boolean);
     for (let i = 0; i < words.length; i += maxWords) {
       const group = words.slice(i, i + maxWords).join(' ');
@@ -216,7 +191,7 @@ export function boundByWordCap(text: string, maxWords = 45): string[] {
  * the opening sentence exceeds the cap, tries a clean clause boundary via
  * `rewriteLongSentence`, falling back to `boundByWordCap` as a last resort.
  */
-export function boundHookText(text: string, maxWords = 45, maxChars = 260): string {
+export function boundHookText(text: string, maxWords = 45, maxChars = 260, articleTitle?: string): string {
   const clean = (text || '').replace(/\s+/g, ' ').trim();
   if (!clean) return '';
 
@@ -224,7 +199,7 @@ export function boundHookText(text: string, maxWords = 45, maxChars = 260): stri
     return ensureTerminalPunctuation(clean);
   }
 
-  const sentences = splitSentences(clean);
+  const sentences = splitSentences(clean, articleTitle);
   let buffer = '';
 
   for (const rawSentence of sentences) {
@@ -261,7 +236,7 @@ export function boundHookText(text: string, maxWords = 45, maxChars = 260): stri
     }
   }
 
-  const bounded = boundByWordCap(first, maxWords);
+  const bounded = boundByWordCap(first, maxWords, articleTitle);
   const firstBounded = bounded[0] || first;
   if (firstBounded.length <= maxChars) {
     return ensureTerminalPunctuation(firstBounded);
@@ -340,14 +315,19 @@ function hardSplit(text: string, max: number): string[] {
  * - Never truncates mid-phrase or appends ellipses (...).
  * - If a single sentence exceeds 220 characters, rewrites it into two self-contained sentences.
  */
-export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetMax = 220): string[] {
+export function splitIntoTargetBoundCards(
+  text: string,
+  targetMin = 160,
+  targetMax = 220,
+  articleTitle?: string
+): string[] {
   const clean = text.trim();
   if (!clean) return [];
 
-  // Step 1: Split into raw sentences
-  const rawSentences = splitSentences(clean);
+  // Step 1: Split into raw sentences (title-aware so ? / ! inside titles don't split)
+  const rawSentences = splitSentences(clean, articleTitle);
 
-  // Step 2: Ensure no single sentence exceeds 220 characters (rewrite if needed)
+  // Step 2: Ensure no single sentence exceeds 220 characters (rewrite only at finite-clause boundaries)
   const normalizedSentences: string[] = [];
   for (const s of rawSentences) {
     if (s.length > 220) {
@@ -386,20 +366,20 @@ export function splitIntoTargetBoundCards(text: string, targetMin = 160, targetM
     cards.push(ensureTerminalPunctuation(buffer));
   }
 
-  // Hard cap: punctuation-free runs can survive the passes above arbitrarily
-  // long (a single "sentence" with no . ! ? and no safe comma/semicolon).
-  // Split any card still beyond 2x the char bound so card height stays
-  // bounded, then enforce the ~45-word bite-size cap (docs/riffle-improvements.md §3).
+  // Hard cap: only split pieces exceeding hardMax (440 chars) or > 65 words
   const hardMax = targetMax * 2;
   const bounded: string[] = [];
   for (const card of cards) {
     if (card.length <= hardMax) {
-      bounded.push(...boundByWordCap(card));
+      bounded.push(...boundByWordCap(card, 45, articleTitle));
       continue;
     }
-    // -1 so parts stay within hardMax even after ensureTerminalPunctuation appends a period
     hardSplit(card, hardMax - 1).forEach((part) => {
-      if (part) bounded.push(...boundByWordCap(ensureTerminalPunctuation(capitalizeFirst(part))));
+      if (part) {
+        bounded.push(
+          ...boundByWordCap(ensureTerminalPunctuation(capitalizeFirst(part)), 45, articleTitle)
+        );
+      }
     });
   }
 
@@ -555,7 +535,7 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
     // but still enforce the bite-size cap (~45 words / ~260 chars) so hook cards
     // never overflow the bottom sheet with multi-paragraph Wikipedia leads.
     if (card.cardType === 'narrative') {
-      const bounded = boundHookText(card.extractText || '');
+      const bounded = boundHookText(card.extractText || '', 45, 260, card.topicDisplayName || card.title);
       modularized.push(
         bounded && bounded !== card.extractText
           ? { ...card, extractText: bounded }
@@ -568,7 +548,7 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
     if (!text) return;
 
     // Apply strict target bounds modularization (160-220 chars per card)
-    const chunks = splitIntoTargetBoundCards(text, 160, 220);
+    const chunks = splitIntoTargetBoundCards(text, 160, 220, card.topicDisplayName || card.title);
     chunks.forEach((c) => assertCardBounds(c));
     if (chunks.length <= 1) {
       modularized.push({

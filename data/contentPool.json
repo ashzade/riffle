@@ -5380,7 +5380,7 @@
     "id": "be8050f1fcbd0bdee944ff124971ce10920040b472dc33bccc3c28726b66c70b",
     "title": "Beeston bananas",
     "sourceUrl": "https://en.wikipedia.org/wiki/Beeston_bananas",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Sunday_Magazine_of_the_Boston_Post_%281912-02-25%29_%28Darwination-McCoy%29.djvu/page1-960px-Sunday_Magazine_of_the_Boston_Post_%281912-02-25%29_%28Darwination-McCoy%29.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/British_medical_journal_%28IA_britishmedicalj1915unse_0%29.pdf/page1-960px-British_medical_journal_%28IA_britishmedicalj1915unse_0%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "Wikimedia Commons Archive",
@@ -5502,7 +5502,8 @@
       "BBC Radio 1",
       "BBC Radio 2"
     ],
-    "declaredCardCount": 12
+    "declaredCardCount": 12,
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/British_medical_journal_%28IA_britishmedicalj1915unse_0%29.pdf/page1-960px-British_medical_journal_%28IA_britishmedicalj1915unse_0%29.pdf.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   {
     "id": "8b97f0c76d8f4d77b52531a41cf6f969f440ddba5dddc189be5e97e4ed67140c",

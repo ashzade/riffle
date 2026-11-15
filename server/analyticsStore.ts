@@ -49,6 +49,21 @@ interface TipAnalyticsBucket {
   adoptedAfter: number;
 }
 
+export interface FeedbackFeatureEntry {
+  timestamp: number;
+  cardId: string;
+  topicId?: string;
+  vote: 'up' | 'down';
+  score?: number;
+  focusTag?: string;
+  labelSource?: string;
+  sourceLabel?: string;
+  pool?: string;
+  qualityVersion?: number;
+  cardType?: string;
+  dislikeReason?: string;
+}
+
 interface PersistedAnalytics {
   eventCounts: Record<string, number>;
   gestureBreakdown: { up: number; down: number; left: number; button: number; right_help: number };
@@ -64,6 +79,7 @@ interface PersistedAnalytics {
   viewedPairs: Array<{ key: string; isResurfaced: boolean }>;
   devices: Record<string, DeviceCohortRecord>;
   sessions: SessionRecord[];
+  feedbackFeatureLog?: FeedbackFeatureEntry[];
 }
 
 const DEFAULT_EVENT_COUNTS: Record<string, number> = {
@@ -106,6 +122,7 @@ let store: PersistedAnalytics = {
   viewedPairs: [],
   devices: {},
   sessions: [],
+  feedbackFeatureLog: [],
 };
 
 const engagedPairSet = new Set<string>();
@@ -153,6 +170,9 @@ export async function initAnalyticsStore(): Promise<void> {
         viewedPairs: Array.isArray(parsed.viewedPairs) ? parsed.viewedPairs.slice(-5000) : [],
         devices: parsed.devices || {},
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions.slice(-MAX_SESSIONS) : [],
+        feedbackFeatureLog: Array.isArray(parsed.feedbackFeatureLog)
+          ? parsed.feedbackFeatureLog.slice(-MAX_SESSIONS)
+          : [],
       };
       engagedPairSet.clear();
       for (const k of store.engagedPairs) engagedPairSet.add(k);
@@ -316,6 +336,23 @@ export function recordAnalyticsEvent(input: {
   metadata?: Record<string, any>;
   timestamp?: string;
 }): void {
+  if (input.eventType === 'DISLIKE_REASON') {
+    if (input.cardId && store.feedbackFeatureLog?.length) {
+      const reason = typeof input.metadata?.reason === 'string' ? input.metadata.reason : undefined;
+      if (reason) {
+        for (let i = store.feedbackFeatureLog.length - 1; i >= 0; i--) {
+          const entry = store.feedbackFeatureLog[i];
+          if (entry.cardId === input.cardId && entry.vote === 'down') {
+            entry.dislikeReason = reason;
+            schedulePersist();
+            break;
+          }
+        }
+      }
+    }
+    return;
+  }
+
   const canonical = mapEventName(input.eventType);
   if (!canonical) return;
 
@@ -350,6 +387,31 @@ export function recordAnalyticsEvent(input: {
     else if (canonical === 'topic_complete') bucket.completions += 1;
     else if (canonical === 'go_deeper_open') bucket.goDeeperOpens += 1;
     else if (canonical === 'less_like_this') bucket.thumbsDown += 1;
+  }
+
+  // Quality feature logging alongside thumbs-up / thumbs-down feedback (Decision 10)
+  if (canonical === 'more_like_this' || canonical === 'less_like_this') {
+    if (!store.feedbackFeatureLog) store.feedbackFeatureLog = [];
+    const meta = input.metadata || {};
+    store.feedbackFeatureLog.push({
+      timestamp: now,
+      cardId: input.cardId || '',
+      topicId: input.topicId,
+      vote: canonical === 'more_like_this' ? 'up' : 'down',
+      score: typeof meta.score === 'number' && Number.isFinite(meta.score) ? meta.score : undefined,
+      focusTag: typeof meta.focusTag === 'string' ? meta.focusTag : undefined,
+      labelSource: typeof meta.labelSource === 'string' ? meta.labelSource : undefined,
+      sourceLabel: typeof meta.sourceLabel === 'string' ? meta.sourceLabel : undefined,
+      pool: typeof meta.pool === 'string' ? meta.pool : undefined,
+      qualityVersion:
+        typeof meta.qualityVersion === 'number' && Number.isFinite(meta.qualityVersion)
+          ? meta.qualityVersion
+          : undefined,
+      cardType: typeof meta.cardType === 'string' ? meta.cardType : undefined,
+    });
+    if (store.feedbackFeatureLog.length > MAX_SESSIONS) {
+      store.feedbackFeatureLog = store.feedbackFeatureLog.slice(-MAX_SESSIONS);
+    }
   }
 
   const deviceId = input.deviceId || '';
@@ -603,5 +665,57 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     },
     eventCounts: { ...store.eventCounts },
     gestureBreakdown: { ...store.gestureBreakdown },
+    qualityFeedback: getFeedbackQualityBreakdown(),
+  };
+}
+
+export function getFeedbackFeatureLog(): FeedbackFeatureEntry[] {
+  return [...(store.feedbackFeatureLog || [])];
+}
+
+export function getFeedbackQualityBreakdown(): {
+  totalVotes: number;
+  thumbsUp: number;
+  thumbsDown: number;
+  thumbsDownRate: number;
+  bySource: Record<string, { up: number; down: number; downRate: number }>;
+  byQualityVersion: Record<string, { up: number; down: number; downRate: number }>;
+  byLabel: Record<string, { up: number; down: number; downRate: number }>;
+} {
+  const entries = store.feedbackFeatureLog || [];
+  let thumbsUp = 0;
+  let thumbsDown = 0;
+  const bySource: Record<string, { up: number; down: number; downRate: number }> = {};
+  const byQualityVersion: Record<string, { up: number; down: number; downRate: number }> = {};
+  const byLabel: Record<string, { up: number; down: number; downRate: number }> = {};
+
+  const bump = (
+    map: Record<string, { up: number; down: number; downRate: number }>,
+    key: string,
+    vote: 'up' | 'down'
+  ) => {
+    if (!map[key]) map[key] = { up: 0, down: 0, downRate: 0 };
+    if (vote === 'up') map[key].up += 1;
+    else map[key].down += 1;
+    const tot = map[key].up + map[key].down;
+    map[key].downRate = ratio(map[key].down, tot);
+  };
+
+  for (const e of entries) {
+    if (e.vote === 'up') thumbsUp += 1;
+    else thumbsDown += 1;
+    bump(bySource, e.sourceLabel || 'unknown', e.vote);
+    bump(byQualityVersion, e.qualityVersion ? `v${e.qualityVersion}` : 'unversioned', e.vote);
+    bump(byLabel, e.focusTag || 'unlabeled', e.vote);
+  }
+
+  return {
+    totalVotes: entries.length,
+    thumbsUp,
+    thumbsDown,
+    thumbsDownRate: ratio(thumbsDown, entries.length),
+    bySource,
+    byQualityVersion,
+    byLabel,
   };
 }

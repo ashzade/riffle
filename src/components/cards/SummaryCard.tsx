@@ -159,6 +159,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                 topicId={topic.id}
                 feedPool={topic.feedPool}
                 isResurfaced={topic.isResurfaced}
+                features={{
+                  focusTag: 'KEY TAKEAWAYS',
+                  sourceLabel,
+                  qualityVersion: topic.qualityVersion,
+                  cardType: card.cardType,
+                }}
               />
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
             </div>

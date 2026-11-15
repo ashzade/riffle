@@ -24,14 +24,27 @@ import { RiffleCard, RiffleFact, RiffleCardMetadata } from './types.js';
 import { NarrativeGroup } from './contentPool.js';
 import {
   sanitizeText,
-  splitProtectedSentences,
   normalizeContentFingerprint,
   hasOverviewOverlap,
-  resolveLeadingPronouns,
   standardizeFacts,
   extractHookRemainder,
   MIN_FACTS,
 } from './textUtils.js';
+import {
+  CURRENT_QUALITY_VERSION,
+  splitSentencesSafe,
+  truncateApodExplanation,
+  resolveOpenerConservatively,
+  evaluateStructuralGate,
+  scoreCandidate,
+  selectFactsWithMMR,
+  runDeterministicPipeline,
+  extractParagraphsFromMediaWikiHtml,
+  extractCandidatesFromText,
+  CandidateExtraction,
+  DEFAULT_MIN_FACT_SCORE,
+  SnippetSourceKind,
+} from '../src/utils/snippetPipeline.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
@@ -60,6 +73,8 @@ interface PreNarratedInput {
   sourceLabel: string;
   /** APOD only: PRD §3.1 caps the hook at 15 words. */
   hookMaxWords?: number;
+  /** Optional rich article candidates (e.g. HTML paragraphs for DYK articles). */
+  extraCandidates?: CandidateExtraction[];
 }
 
 function preNarratedCap(): number {
@@ -87,13 +102,22 @@ async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: strin
  * Returns null when the item fails any rule — the source degrades, never crashes.
  */
 export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null {
-  const clean = sanitizeText(input.narrative);
-  if (clean.length < 50) return null;
+  const isApod = input.sourceName === 'apod';
+  let clean = sanitizeText(input.narrative);
+  let sentences: string[];
 
-  const sentences = splitProtectedSentences(clean)
-    .map((s) => sanitizeText(s))
-    .filter((s) => s.length > 30 && !/cite error|is a stub/i.test(s));
-  if (sentences.length < 2) return null;
+  if (isApod) {
+    // Decision 6: APOD whitelist — truncate at first boilerplate marker and keep only 1–2 sentences
+    const apodSafe = truncateApodExplanation(input.narrative);
+    clean = apodSafe.safeText;
+    sentences = apodSafe.sentences;
+  } else {
+    sentences = splitSentencesSafe(clean, input.title)
+      .map((s) => sanitizeText(s))
+      .filter((s) => s.length > 30 && !/cite error|is a stub/i.test(s));
+  }
+
+  if (clean.length < 50 || sentences.length < 2) return null;
 
   // Media gates (PRD §5.2 + the app's 800x600 rule, which wins over the PRD's 600px).
   const mediaUrl = input.mediaUrl || undefined;
@@ -103,28 +127,39 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
   }
 
   const maxHookWords = input.hookMaxWords ?? 45;
+  const sourceKind: SnippetSourceKind =
+    input.sourceName === 'wiki-dyk' ? 'dyk' : input.sourceName === 'apod' ? 'apod' : 'dpla';
+
   const collectFacts = (hookText: string, candidates: string[]): RiffleFact[] => {
-    const out: RiffleFact[] = [];
-    const seenFingerprints = new Set<string>();
-    for (const sentence of candidates) {
-      if (out.length >= 6) break;
-      const resolved = resolveLeadingPronouns(sentence, input.title);
-      if (/^[a-z]/.test(resolved)) continue; // split artifact
-      if (resolved.length < 35) continue;
-      if (hasOverviewOverlap(resolved, hookText, input.title)) continue;
-      const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
-      if (!fingerprint || seenFingerprints.has(fingerprint)) continue;
-      if (out.some((f) => hasOverviewOverlap(resolved, f.text, input.title))) continue;
-      seenFingerprints.add(fingerprint);
-      out.push({
-        id: `${input.id}_fact_${out.length + 1}`,
-        title: `${input.title} — Insight ${out.length + 1}`,
-        text: resolved,
-        focusTag: 'PRIMARY RECORD',
-        mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
-      });
-    }
-    return out;
+    const baseCandidates: CandidateExtraction[] = candidates.map((text, i) => ({
+      text,
+      priorSentence: i > 0 ? candidates[i - 1] : undefined,
+      sectionTitle: input.sourceLabel,
+      paragraphIndex: 0,
+      sourceKind,
+    }));
+
+    const combinedCandidates: CandidateExtraction[] = [
+      ...baseCandidates,
+      ...(input.extraCandidates || []),
+    ].filter((c) => !hasOverviewOverlap(c.text, hookText, input.title));
+
+    const pipeline = runDeterministicPipeline(combinedCandidates, {
+      articleTitle: input.title,
+      leadSummary: hookText,
+      maxFacts: 8,
+      minScore: DEFAULT_MIN_FACT_SCORE,
+    });
+
+    return pipeline.selected.map((item, idx) => ({
+      id: `${input.id}_fact_${idx + 1}`,
+      title: `${input.title} — Insight ${idx + 1}`,
+      text: item.text,
+      focusTag: item.label,
+      score: item.score,
+      labelSource: item.labelSource,
+      mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
+    }));
   };
 
   let hook: string;
@@ -166,8 +201,6 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
   };
 
   // Standardized 5–10 fact structure + declared total
-  // (docs/riffle-improvements.md §3): pre-narrated narratives can carry
-  // long sentences; split them with the same chunker the client applies.
   const standardized = standardizeFacts({
     id: input.id,
     title: sanitizeText(input.title) || input.title,
@@ -185,15 +218,14 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     leadAttribution: input.attribution,
     focusTag: input.group.replace('_', ' '),
     addedAt: new Date().toISOString(),
+    qualityVersion: CURRENT_QUALITY_VERSION,
   });
-  // Hard 5-fact floor (docs/riffle-improvements.md §3): short narratives
-  // (common for APOD / DPLA / DYK) that cannot yield MIN_FACTS distinct fact
-  // cards are rejected — the source degrades, the topic is never published
-  // with a broken deck.
+  // Hard 5-fact floor: APOD/DPLA/DYK items that cannot yield MIN_FACTS gated facts are rejected.
   if (standardized.facts.length < MIN_FACTS) return null;
 
   return {
     ...standardized,
+    qualityVersion: CURRENT_QUALITY_VERSION,
     takeaways: buildTakeaways(hook, standardized.facts),
     estimatedReadSeconds: estimateReadSeconds(hook, standardized.facts),
   };
@@ -281,12 +313,13 @@ function parseApodPage(html: string, fallbackDate: string): {
     }
   }
 
-  // Explanation paragraph: the first <p> containing "Explanation: ...".
+  // Explanation paragraph: the first <p> containing "Explanation: ...",
+  // strictly truncated at the first boilerplate marker and limited to 1–2 sentences.
   let explanation = '';
   for (const p of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)) {
     const text = decodeEntities(p[1].replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
     if (/^explanation:/i.test(text)) {
-      explanation = text.replace(/^explanation:\s*/i, '');
+      explanation = truncateApodExplanation(text).safeText;
       break;
     }
   }
@@ -538,10 +571,30 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
 
         const mediaUrl = summary?.originalimage?.source || summary?.thumbnail?.source;
         const hook = entry.statement.replace(/^…?\s*that\s+/i, 'Did you know — ').replace(/\s+/g, ' ').trim();
+        const canonicalTitle = summary?.title || entry.articleTitle;
+
+        // Fetch full article HTML so DYK entries pass the 5-fact floor with genuine prose facts
+        let extraCandidates: CandidateExtraction[] = [];
+        try {
+          const parseRes = await fetchWithTimeout(
+            `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(canonicalTitle)}&redirects=1&prop=text&format=json&origin=*`,
+            5000,
+            WIKIMEDIA_USER_AGENT
+          );
+          if (parseRes.ok) {
+            const parseData = await parseRes.json();
+            const articleHtml: string = parseData?.parse?.text?.['*'] || '';
+            if (articleHtml) {
+              extraCandidates = extractParagraphsFromMediaWikiHtml(articleHtml, canonicalTitle, 'dyk');
+            }
+          }
+        } catch {
+          // Summary-only fallback
+        }
 
         const card = buildPreNarratedCard({
           id: `wiki-dyk-${crypto.createHash('sha256').update(entry.statement).digest('hex').slice(0, 12)}`,
-          title: summary?.title || entry.articleTitle,
+          title: canonicalTitle,
           sourceUrl: summary?.content_urls?.desktop?.page || entry.articleUrl,
           narrative: extract,
           hookOverride: hook,
@@ -551,6 +604,10 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
           attribution: 'Wikipedia (Did you know)',
           sourceName: 'wiki-dyk',
           sourceLabel: 'Wikipedia DYK',
+          extraCandidates: [
+            ...extractCandidatesFromText(extract, canonicalTitle, 'Lead', 'dyk'),
+            ...extraCandidates,
+          ],
         });
         if (card) {
           cards.push(card);

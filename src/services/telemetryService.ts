@@ -405,7 +405,16 @@ class TelemetryClientQueue {
     cardId: string,
     topicId: string | undefined,
     helpful: boolean,
-    extra?: { pool?: string; isResurfaced?: boolean }
+    extra?: {
+      pool?: string;
+      isResurfaced?: boolean;
+      score?: number;
+      focusTag?: string;
+      labelSource?: string;
+      sourceLabel?: string;
+      qualityVersion?: number;
+      cardType?: string;
+    }
   ) {
     this.enqueue({
       cardId,

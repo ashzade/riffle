@@ -215,6 +215,14 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             topicId={topic.id}
             feedPool={topic.feedPool}
             isResurfaced={topic.isResurfaced}
+            features={{
+              score: card.score,
+              focusTag: card.focusTag || 'OVERVIEW',
+              labelSource: card.labelSource,
+              sourceLabel,
+              qualityVersion: topic.qualityVersion,
+              cardType: card.cardType,
+            }}
           />
           <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
         </div>
@@ -328,6 +336,14 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   topicId={topic.id}
                   feedPool={topic.feedPool}
                   isResurfaced={topic.isResurfaced}
+                  features={{
+                    score: card.score,
+                    focusTag: card.focusTag || 'OVERVIEW',
+                    labelSource: card.labelSource,
+                    sourceLabel,
+                    qualityVersion: topic.qualityVersion,
+                    cardType: card.cardType,
+                  }}
                 />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>

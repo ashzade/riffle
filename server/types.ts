@@ -8,6 +8,8 @@ export interface RiffleFact {
   title: string;
   text: string;
   focusTag?: string;
+  score?: number;
+  labelSource?: 'llm' | 'section' | 'content' | 'default';
   // Chronology engine (docs/riffle-v2.md §1.1): narrative arc stage
   arcStage?: ArcStage;
   // Per-fact mixed media (docs/mixed-media.md §3.1): each fact carries its own
@@ -85,6 +87,8 @@ export interface RiffleCard {
   citationsCount?: number;
   globalDailyReaders?: number;
   addedAt?: string;
+  qualityVersion?: number;
+  topicQualityScore?: number;
 }
 
 export type DislikeReason = 'not_for_me' | 'low_quality';

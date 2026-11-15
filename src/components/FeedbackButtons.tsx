@@ -44,6 +44,14 @@ interface FeedbackButtonsProps {
   topicId?: string;
   feedPool?: string;
   isResurfaced?: boolean;
+  features?: {
+    score?: number;
+    focusTag?: string;
+    labelSource?: string;
+    sourceLabel?: string;
+    qualityVersion?: number;
+    cardType?: string;
+  };
   className?: string;
 }
 
@@ -58,6 +66,7 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({
   topicId,
   feedPool,
   isResurfaced,
+  features,
   className = '',
 }) => {
   const [vote, setVote] = useState<Vote>(() => (cardId ? loadVotes()[cardId] ?? null : null));
@@ -81,7 +90,12 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({
     const next: Vote = vote === target ? null : target;
     setVote(next);
     if (!cardId) return;
-    const extra = feedPool || isResurfaced !== undefined ? { pool: feedPool, isResurfaced } : undefined;
+    const extraObj = {
+      ...(feedPool ? { pool: feedPool } : {}),
+      ...(isResurfaced !== undefined ? { isResurfaced } : {}),
+      ...(features || {}),
+    };
+    const extra = Object.keys(extraObj).length > 0 ? extraObj : undefined;
     if (next === 'up') telemetryQueue.recordFeedback(cardId, topicId, true, extra);
     else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false, extra);
     else telemetryQueue.clearFeedback(cardId, topicId);

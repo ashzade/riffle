@@ -32,7 +32,6 @@ import {
   splitProtectedSentences,
   normalizeContentFingerprint,
   hasOverviewOverlap,
-  resolveLeadingPronouns,
   normalizeTopicKey,
   standardizeFacts,
   extractHookRemainder,
@@ -40,6 +39,23 @@ import {
   MIN_FACTS,
   meetsMinFacts,
 } from './textUtils.js';
+import {
+  CURRENT_QUALITY_VERSION,
+  RejectReason,
+  extractParagraphsFromMediaWikiHtml,
+  extractCandidatesFromText,
+  runDeterministicPipeline,
+  evaluateStructuralGate,
+  resolveOpenerConservatively,
+  scoreCandidate,
+  assignContentLabel,
+  scoreTopicQuality,
+  isDisallowedContemporaryTopic,
+  BOILERPLATE_PATTERNS,
+  DEFAULT_MIN_FACT_SCORE,
+  CandidateExtraction,
+} from '../src/utils/snippetPipeline.js';
+import { curateArticleWithAi, isAiCurationEnabled } from './aiCurator.js';
 
 import { DATA_DIR } from './paths.js';
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
@@ -421,10 +437,12 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         citationsCount: card0?.citationsCount || 42,
         globalDailyReaders: card0?.globalDailyReaders || 85000,
         addedAt: '2026-01-01T00:00:00.000Z',
+        qualityVersion: CURRENT_QUALITY_VERSION,
       };
 
       // Standardized 5–10 fact structure + declared total (docs/riffle-improvements.md §3)
-      return standardizeFacts(card);
+      const std = standardizeFacts(card);
+      return { ...std, qualityVersion: CURRENT_QUALITY_VERSION };
     })
   );
 }
@@ -483,10 +501,95 @@ async function fetchRelatedTopics(pageTitle: string, canonicalTitle: string): Pr
   }
 }
 
+interface BatchTopicMetadata {
+  title: string;
+  lengthBytes?: number;
+  langLinksCount?: number;
+  recentPageviews?: number;
+  isFeatured?: boolean;
+  isGood?: boolean;
+}
+
+async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, BatchTopicMetadata>> {
+  const out = new Map<string, BatchTopicMetadata>();
+  if (titles.length === 0) return out;
+  try {
+    const chunk = titles.slice(0, 20);
+    const url =
+      `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(chunk.join('|'))}` +
+      `&prop=info|langlinks|pageviews|categories&lllimit=max&pvipdays=7&cllimit=20&format=json&formatversion=2`;
+    const res = await fetch(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    if (!res.ok) return out;
+    const data = await res.json();
+    for (const p of data?.query?.pages || []) {
+      if (!p?.title || p.missing) continue;
+      const pvObj = p.pageviews || {};
+      const recentPageviews = Object.values(pvObj).reduce<number>(
+        (sum, v) => sum + (typeof v === 'number' ? v : 0),
+        0
+      );
+      const cats: string[] = (p.categories || []).map((c: { title?: string }) => (c.title || '').toLowerCase());
+      out.set(p.title, {
+        title: p.title,
+        lengthBytes: typeof p.length === 'number' ? p.length : undefined,
+        langLinksCount: Array.isArray(p.langlinks) ? p.langlinks.length : 0,
+        recentPageviews,
+        isFeatured: cats.some((c) => c.includes('featured articles')),
+        isGood: cats.some((c) => c.includes('good articles')),
+      });
+    }
+  } catch {
+    // Metadata pre-scoring is best-effort
+  }
+  return out;
+}
+
+async function fetchArticleHtml(pageTitle: string): Promise<{ html: string; sectionTitles: string[] }> {
+  let html = '';
+  let sectionTitles: string[] = [];
+
+  try {
+    const restRes = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/html/${encodeURIComponent(pageTitle)}`,
+      { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT, Accept: 'text/html' } }
+    );
+    if (restRes.ok) {
+      html = await restRes.text();
+      for (const m of html.matchAll(/<h[2-4]\b[^>]*>([\s\S]*?)<\/h[2-4]>/gi)) {
+        const s = sanitizeText(m[1]);
+        if (s) sectionTitles.push(s);
+      }
+    }
+  } catch {
+    // Fall back to Action API below
+  }
+
+  if (!html) {
+    try {
+      const parseUrl =
+        `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}` +
+        `&redirects=1&prop=sections|text&format=json&origin=*`;
+      const parseRes = await fetch(parseUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+      if (parseRes.ok) {
+        const data = await parseRes.json();
+        html = data?.parse?.text?.['*'] || '';
+        sectionTitles = (data?.parse?.sections || [])
+          .map((s: { line?: string }) => sanitizeText(s.line || ''))
+          .filter(Boolean);
+      }
+    } catch {
+      // Fall back to summary-only
+    }
+  }
+
+  return { html, sectionTitles };
+}
+
 export async function fetchWikipediaCard(
   pageTitle: string,
   narrativeGroup: NarrativeGroup,
-  parentCategory: string
+  parentCategory: string,
+  precomputedMeta?: BatchTopicMetadata
 ): Promise<RiffleCard | null> {
   try {
     // 1. Fetch Summary for image & base extract
@@ -497,108 +600,41 @@ export async function fetchWikipediaCard(
     if (!summaryRes.ok) return null;
     const summaryData = await summaryRes.json();
 
+    const canonicalTitle = summaryData.title || pageTitle;
     const rawSummaryText = summaryData.extract || '';
     if (rawSummaryText.length < 110 || /is a stub\b|may refer to:\b/i.test(rawSummaryText)) {
       return null;
     }
 
     // Disallow living contemporary pop celebrities
-    if (/\b(born\s+(19[5-9]\d|20\d\d)|living\s+people|pop\s+star|reality\s+television|actor|actress|influencer)\b/i.test(rawSummaryText)) {
+    if (isDisallowedContemporaryTopic(rawSummaryText) || isDisallowedContemporaryTopic(canonicalTitle)) {
       return null;
     }
 
     const imageUrl = summaryData.thumbnail?.source || summaryData.originalimage?.source;
-    const sourceUrl = summaryData.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(pageTitle)}`;
+    const sourceUrl =
+      summaryData.content_urls?.desktop?.page ||
+      `https://en.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle)}`;
 
-    // 2. Fetch sections list via Action API
-    const parseUrl = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=sections&format=json&origin=*`;
-    const parseRes = await fetch(parseUrl, {
-      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+    // 2. Fetch full article HTML & metadata (structure-aware extraction, Decision 2)
+    const { html, sectionTitles } = await fetchArticleHtml(canonicalTitle);
+
+    const meta = precomputedMeta || (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
+    const topicQuality = scoreTopicQuality({
+      title: canonicalTitle,
+      extract: rawSummaryText,
+      isFeatured: meta?.isFeatured,
+      isGood: meta?.isGood,
+      lengthBytes: meta?.lengthBytes,
+      langLinksCount: meta?.langLinksCount,
+      recentPageviews: meta?.recentPageviews,
+      sectionTitles,
     });
-
-    let chosenSectionIndex = 1;
-    let chosenSectionTitle = summaryData.title || pageTitle;
-    let rawSectionLine = '';
-    let matchedHook = false;
-
-    if (parseRes.ok) {
-      const parseData = await parseRes.json();
-      const rawSections: Array<{ index: string; line: string; anchor?: string }> = parseData?.parse?.sections || [];
-      const sections = rawSections.filter((s) => {
-        const line = (s.line || '').toLowerCase().trim();
-        return !/^(see also|references|external links|further reading|notes|bibliography|sources|navigation menu)$/i.test(line);
-      });
-
-      // Generic section titles that must never replace the topic title
-      const GENERIC_SECTIONS = /^(career|characteristics|history|early history|overview|description|background|biography|early life|personal life|works|reception|legacy|etymology|origin|origins|summary|details|general|life|formation|features|classification|taxonomy|behavior|structure|distribution|development|folklore, legends, and mythology|folklore|legends|mythology)$/i;
-
-      // Find section matching hook keywords in priority order
-      for (const hook of SECTION_HEADER_HOOKS) {
-        const found = sections.find((s) => s.line && s.line.toLowerCase().includes(hook) && !GENERIC_SECTIONS.test(s.line.trim()));
-        if (found) {
-          chosenSectionIndex = Number(found.index) || 1;
-          const cleanLine = sanitizeText(found.line);
-          rawSectionLine = cleanLine;
-          const canonical = summaryData.title || pageTitle;
-          chosenSectionTitle = cleanLine.toLowerCase().includes(canonical.toLowerCase())
-            ? cleanLine
-            : `${canonical}: ${cleanLine}`;
-          matchedHook = true;
-          break;
-        }
-      }
-
-      // If no distinctive hook header matches, always use the actual canonical page title
-      // Never use generic section names like "Career", "Characteristics", or "History"
-      if (!matchedHook) {
-        chosenSectionTitle = summaryData.title || pageTitle;
-      }
+    if (!topicQuality.passed) {
+      return null;
     }
 
-    // 3. Fetch section text
-    let sectionText = rawSummaryText;
-    if (matchedHook || chosenSectionIndex > 0) {
-      try {
-        const sectionContentUrl = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&section=${chosenSectionIndex}&prop=text&format=json&origin=*`;
-        const contentRes = await fetch(sectionContentUrl, {
-          headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-        });
-        if (contentRes.ok) {
-          const contentData = await contentRes.json();
-          const rawHtml = contentData?.parse?.text?.['*'] || '';
-          const cleaned = sanitizeText(rawHtml);
-          if (cleaned.length > 100 && !/references|external links/i.test(chosenSectionTitle)) {
-            sectionText = cleaned;
-            // The parsed HTML includes the section's <h2> header as its first
-            // line — strip it so the text is pure article prose.
-            if (rawSectionLine) {
-              const esc = rawSectionLine.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-              sectionText = sectionText.replace(new RegExp(`^[\\s"'“”]*${esc}\\s*`, 'i'), '');
-            }
-            if (chosenSectionTitle && sectionText.toLowerCase().startsWith(chosenSectionTitle.toLowerCase())) {
-              // Only strip when the title is a standalone leftover heading — the
-              // character right after it must be a non-letter. Article prose that
-              // merely *starts with* the topic name ("Desert kites are...") must
-              // be preserved in full.
-              const after = sectionText[chosenSectionTitle.length];
-              if (after === undefined || !/[a-zA-Z]/.test(after)) {
-                sectionText = sectionText.slice(chosenSectionTitle.length).trim();
-              }
-            }
-            // Link lists ("See also" bodies) and other non-prose sections have
-            // almost no sentence punctuation — reject them in favor of the summary.
-            const terminators = (sectionText.match(/[.!?]/g) || []).length;
-            if (terminators * 300 < sectionText.length) {
-              sectionText = rawSummaryText;
-            }
-          }
-        }
-      } catch {
-        // Fallback to summary extract
-      }
-    }
-
-    const summarySentences = splitProtectedSentences(rawSummaryText)
+    const summarySentences = splitProtectedSentences(rawSummaryText, canonicalTitle)
       .map((s: string) => sanitizeText(s))
       .filter((s: string) => s.length > 30 && !/cite error|is a stub/i.test(s));
 
@@ -607,94 +643,93 @@ export async function fetchWikipediaCard(
       summarySentences.length > 0 ? summarySentences.join(' ') : rawSummaryText
     );
 
-    const overviewText = hookSnippet;
-    const facts: RiffleFact[] = [];
-    const seenFactSnippets = new Set<string>();
+    const hookSectionTitle =
+      sectionTitles.find((t) =>
+        SECTION_HEADER_HOOKS.some((hook) => t.toLowerCase().includes(hook))
+      ) || canonicalTitle;
 
-    const addFactCandidate = (rawSentence: string, tag: string, sourceIdx: number) => {
-      const resolved = resolveLeadingPronouns(sanitizeText(rawSentence), summaryData.title || pageTitle);
-      // Defensive: a sentence starting with a lowercase letter is a split
-      // artifact (chopped leading word) — never publish it.
-      if (/^[a-z]/.test(resolved)) return;
-      const snippet = resolved.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 45);
-      if (
-        resolved.length >= 35 &&
-        !seenFactSnippets.has(snippet) &&
-        !hasOverviewOverlap(resolved, overviewText, summaryData.title || pageTitle)
-      ) {
-        seenFactSnippets.add(snippet);
-        facts.push({
-          id: generateCardId(pageTitle, sourceIdx),
-          title: `${summaryData.title || pageTitle} — Insight ${facts.length + 1}`,
-          text: resolved,
-          focusTag: tag,
-        });
-      }
-    };
+    // 3. Extract paragraph candidates from article HTML + lead summary
+    const isCuratedArticle = Boolean(meta?.isFeatured || meta?.isGood);
+    const htmlCandidates: CandidateExtraction[] = html
+      ? extractParagraphsFromMediaWikiHtml(
+          html,
+          canonicalTitle,
+          isCuratedArticle ? 'featured' : 'wikipedia_html'
+        )
+      : [];
+    const summaryCandidates: CandidateExtraction[] = extractCandidatesFromText(
+      rawSummaryText,
+      canonicalTitle,
+      'Lead',
+      isCuratedArticle ? 'featured' : 'wikipedia_summary'
+    );
 
-    // Stage 1: Genesis / Foundational Background (from summary sentences not already in hook)
-    if (summarySentences.length > 0) {
-      const openingRemainder = extractHookRemainder(summarySentences[0], hookSnippet);
-      if (openingRemainder) {
-        addFactCandidate(openingRemainder, 'GENESIS & BACKGROUND', 9);
-      }
-    }
-    for (let sIdx = 1; sIdx < summarySentences.length; sIdx++) {
-      if (facts.length >= 3) break;
-      addFactCandidate(summarySentences[sIdx], 'GENESIS & BACKGROUND', 10 + sIdx);
+    // 4. Shared deterministic gate + surprise scoring + MMR selection
+    const pipeline = runDeterministicPipeline([...htmlCandidates, ...summaryCandidates], {
+      articleTitle: canonicalTitle,
+      leadSummary: hookSnippet,
+      maxFacts: 8,
+    });
+
+    if (Object.keys(pipeline.rejectCounts).length > 0) {
+      console.log(`[Pipeline] "${canonicalTitle}" gated=${pipeline.gatedCount} rejects=${JSON.stringify(pipeline.rejectCounts)}`);
     }
 
-    // Stage 2: Deep Section Evidence / Mechanism / Breakthrough (from section prose in natural order)
-    const sectionSentences: string[] = [];
-    if (sectionText && sectionText !== rawSummaryText) {
-      sectionSentences.push(
-        ...splitProtectedSentences(sectionText)
-          .map((s: string) => sanitizeText(s))
-          .filter((s: string) => s.length > 35 && !/cite error|is a stub/i.test(s))
-      );
-
-      for (let f = 0; f < sectionSentences.length; f++) {
-        if (facts.length >= 10) break; // Uncapped up to 10 rich cards
-        addFactCandidate(
-          sectionSentences[f],
-          matchedHook ? 'NARRATIVE HOOK' : 'ARCHIVAL DETAIL',
-          chosenSectionIndex + f + 50
+    // 5. Optional primary LLM curation at harvest (Decision 8), with strict grounding & fallback
+    let finalFacts: RiffleFact[] = [];
+    if (isAiCurationEnabled() && pipeline.shortlisted.length >= MIN_FACTS) {
+      const aiResult = await curateArticleWithAi({
+        articleTitle: canonicalTitle,
+        leadSummary: hookSnippet,
+        candidates: pipeline.shortlisted,
+      });
+      if (aiResult.skippedByLlm) {
+        console.log(`[AiCurator] Skipped "${canonicalTitle}": ${aiResult.skipReason}`);
+        return null;
+      }
+      if (aiResult.rejectedByGrounding.length > 0) {
+        console.log(
+          `[AiCurator] "${canonicalTitle}" discarded ${aiResult.rejectedByGrounding.length} ungrounded fact(s).`
         );
       }
-    }
-
-    // Stage 3: If still under the 5-fact standard (docs/riffle-improvements.md §3),
-    // supplement remaining sentences from summary
-    if (facts.length < MIN_FACTS && summarySentences.length > 0) {
-      for (let sIdx = 0; sIdx < summarySentences.length; sIdx++) {
-        if (facts.length >= MIN_FACTS) break;
-        addFactCandidate(summarySentences[sIdx], 'HISTORICAL RECORD', 200 + sIdx);
+      if (aiResult.usedLlm && aiResult.facts.length >= MIN_FACTS) {
+        finalFacts = aiResult.facts.map((f, idx) => ({
+          id: generateCardId(canonicalTitle, 100 + idx),
+          title: `${canonicalTitle} — Insight ${idx + 1}`,
+          text: f.text,
+          focusTag: f.label,
+          score: f.score,
+          labelSource: f.labelSource,
+        }));
       }
     }
 
-    // Per-fact mixed media (docs/mixed-media.md §3.1): pair each fact with a
-    // distinct archival image from the article's gallery. Image-only by design —
-    // the full video/YouTube/NASA cascade stays reserved for the hook card.
-    const gallery = await fetchPageGallery(pageTitle, imageUrl);
-    // Chronology engine (docs/riffle-v2.md §1.1): deterministic
-    // Background -> Key Event -> Outcome arc ordering before media binding.
-    const orderedFacts = orderFactsChronologically(facts);
+    if (finalFacts.length < MIN_FACTS) {
+      finalFacts = pipeline.selected.map((item, idx) => ({
+        id: generateCardId(canonicalTitle, 200 + idx),
+        title: `${canonicalTitle} — Insight ${idx + 1}`,
+        text: item.text,
+        focusTag: item.label,
+        score: item.score,
+        labelSource: item.labelSource,
+      }));
+    }
+
+    // Hard 5-fact floor: never pad with weak sentences
+    if (finalFacts.length < MIN_FACTS) return null;
+
+    // Pair per-fact archival media, preserve content-derived labels after chronology ordering
+    const gallery = await fetchPageGallery(canonicalTitle, imageUrl);
+    const orderedFacts = orderFactsChronologically(finalFacts);
     const factsWithMedia = assignFactMedia(orderedFacts, gallery);
 
-    // Related-topics graph (docs/riffle-improvements.md §3): the most
-    // frequently linked articles in the page body, for Up Next / Go Deeper
-    // recommendations. Fetched in parallel with the card build so it never
-    // adds to the critical path, and never fails the harvest.
-    const relatedTopicsPromise = fetchRelatedTopics(pageTitle, summaryData.title || pageTitle);
+    const relatedTopicsPromise = fetchRelatedTopics(canonicalTitle, canonicalTitle);
+    const cardId = generateCardId(canonicalTitle, 1);
 
-    const cardId = generateCardId(pageTitle, chosenSectionIndex);
-
-    // Dynamic topic-specific media resolution
-    // Checks Wikimedia Commons video, NASA video, and YouTube CC fallback; defaults to high-res image
     const safeImageUrl = isMediaReported(imageUrl) ? undefined : imageUrl;
     const isPacingCard = Math.random() < 0.15;
     const resolvedMedia = await resolveMediaForCard(
-      summaryData.title || pageTitle,
+      canonicalTitle,
       parentCategory,
       isPacingCard,
       safeImageUrl,
@@ -703,9 +738,11 @@ export async function fetchWikipediaCard(
 
     const card: RiffleCard = {
       id: cardId,
-      title: summaryData.title || pageTitle,
+      title: canonicalTitle,
       sourceUrl,
-      imageUrl: resolvedMedia.mediaUrl || (resolvedMedia.mediaType !== 'text_dominant' ? safeImageUrl : undefined),
+      imageUrl:
+        resolvedMedia.mediaUrl ||
+        (resolvedMedia.mediaType !== 'text_dominant' ? safeImageUrl : undefined),
       mediaType: resolvedMedia.mediaType,
       mediaTier: resolvedMedia.mediaTier,
       mediaSource: resolvedMedia.mediaSource,
@@ -713,7 +750,10 @@ export async function fetchWikipediaCard(
       videoThumbnailUrl: resolvedMedia.videoThumbnailUrl,
       youtubeVideoId: resolvedMedia.youtubeVideoId,
       hookSection: {
-        title: chosenSectionTitle,
+        title:
+          hookSectionTitle !== canonicalTitle
+            ? `${canonicalTitle}: ${hookSectionTitle}`
+            : canonicalTitle,
         rawText: hookSnippet,
       },
       metadata: {
@@ -723,61 +763,30 @@ export async function fetchWikipediaCard(
         parentCategory,
       },
       facts: factsWithMedia,
-      // Engagement loops (docs/riffle-v2.md §2.1): end-of-deck summary card
       takeaways: buildTakeaways(hookSnippet, factsWithMedia),
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, factsWithMedia),
-      leadAttribution: resolvedMedia.attribution || getAttributionForTopic(pageTitle, narrativeGroup),
+      leadAttribution:
+        resolvedMedia.attribution || getAttributionForTopic(canonicalTitle, narrativeGroup),
       focusTag: narrativeGroup.replace('_', ' '),
       citationsCount: Math.floor(Math.random() * 45) + 15,
       globalDailyReaders: Math.floor(Math.random() * 60000) + 10000,
       addedAt: new Date().toISOString(),
       relatedTopics: await relatedTopicsPromise,
+      qualityVersion: CURRENT_QUALITY_VERSION,
+      topicQualityScore: topicQuality.score,
     };
 
-    // Standardized 5–10 fact structure + declared total (docs/riffle-improvements.md §3).
-    let standardized = standardizeFacts(card);
+    const standardized = standardizeFacts(card);
+    if (standardized.facts.length < MIN_FACTS) return null;
 
-    // Hard 5-fact floor (docs/riffle-improvements.md §3): standardizeFacts can
-    // only shrink the list (dedupe / hook-overlap / length filters), so a card
-    // that ends up short is topped up from any remaining source sentences that
-    // pass the same filters. A topic that still cannot reach MIN_FACTS is
-    // rejected — it is better absent from the pool than published with a
-    // broken deck.
-    if (standardized.facts.length < MIN_FACTS) {
-      const seenStdFingerprints = new Set(
-        standardized.facts.map((f) => normalizeContentFingerprint(f.text).slice(0, 80))
-      );
-      const extra: RiffleFact[] = [];
-      for (const sentence of [...summarySentences, ...sectionSentences]) {
-        if (standardized.facts.length + extra.length >= MIN_FACTS) break;
-        const resolved = resolveLeadingPronouns(sanitizeText(sentence), summaryData.title || pageTitle);
-        if (resolved.length < 35 || /^[a-z]/.test(resolved)) continue;
-        const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
-        if (!fingerprint || seenStdFingerprints.has(fingerprint)) continue;
-        if (hasOverviewOverlap(resolved, hookSnippet, summaryData.title || pageTitle)) continue;
-        if (standardized.facts.some((f) => hasOverviewOverlap(resolved, f.text, summaryData.title || pageTitle))) continue;
-        if (extra.some((f) => hasOverviewOverlap(resolved, f.text, summaryData.title || pageTitle))) continue;
-        seenStdFingerprints.add(fingerprint);
-        extra.push({
-          id: generateCardId(pageTitle, 900 + extra.length),
-          title: `${summaryData.title || pageTitle} — Insight ${standardized.facts.length + extra.length + 1}`,
-          text: resolved,
-          focusTag: 'HISTORICAL RECORD',
-        });
-      }
-      if (standardized.facts.length + extra.length < MIN_FACTS) return null;
-      standardized = standardizeFacts({ ...card, facts: [...standardized.facts, ...extra] });
-      if (standardized.facts.length < MIN_FACTS) return null;
-    }
-
-    // Takeaways / read time are recomputed from the standardized facts so the
-    // summary card always reflects the facts the user actually sees.
     return {
       ...standardized,
+      qualityVersion: CURRENT_QUALITY_VERSION,
+      topicQualityScore: topicQuality.score,
       takeaways: buildTakeaways(hookSnippet, standardized.facts),
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
     };
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -875,21 +884,26 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
       const candidate = remainder ?? cleanT;
       if (!remainder && hasOverviewOverlap(candidate, hookText, c.title)) continue;
 
-      const resolved = resolveLeadingPronouns(candidate, c.title);
-      if (/^[a-z]/.test(resolved) || resolved.length <= 30) continue;
+      const opener = resolveOpenerConservatively(candidate);
+      if (!opener.resolved) continue;
+      const gate = evaluateStructuralGate(opener.resolved, c.title);
+      if (!gate.passed) continue;
+      const resolved = gate.text;
       if (hasOverviewOverlap(resolved, hookText, c.title)) continue;
 
       const fingerprint = normalizeContentFingerprint(resolved).slice(0, 80);
       if (!fingerprint || seenFactFingerprints.has(fingerprint)) continue;
       if (cleanedFacts.some((f) => hasOverviewOverlap(resolved, f.text, c.title))) continue;
 
+      const labelInfo = assignContentLabel(resolved, c.hookSection?.title);
       seenFactFingerprints.add(fingerprint);
       recoveredIdx += 1;
       cleanedFacts.push({
         id: `${c.id}_fact_recovered_${recoveredIdx}`,
         title: `${c.title} — Insight ${cleanedFacts.length + 1}`,
         text: resolved,
-        focusTag: 'PRIMARY RECORD',
+        focusTag: labelInfo.label,
+        labelSource: labelInfo.labelSource,
         mediaUrl: undefined,
         mediaType: 'text_dominant',
       });
@@ -1028,12 +1042,16 @@ export async function initContentPool(): Promise<void> {
     // Sync cards to PostgreSQL in background
     syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB sync warning:', err));
 
-    // Re-resolve any media that failed while the server was down (the failure
-    // log is persistent). Deferred so it doesn't slow the first feed response;
-    // the 24h rotation timer re-runs it afterwards.
+    // Re-resolve any media that failed while the server was down
     setTimeout(() => {
       reresolveFailedMedia().catch((err) => console.error('[ContentPool] Media re-resolution error:', err));
     }, 30000);
+
+    // Versioned, asynchronous pool cleanup (Decision 11): re-validates only cards
+    // below CURRENT_QUALITY_VERSION without blocking server startup.
+    setImmediate(() => {
+      runAsyncPoolCleanup().catch((err) => console.error('[PoolCleaner] Async cleanup error:', err));
+    });
 
     // If pool has fewer than 40 cards, trigger a background refresh to ingest more
     if (cardPool.length < 40) {
@@ -1046,6 +1064,150 @@ export async function initContentPool(): Promise<void> {
     cardPool = await buildSeedCards();
     syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB fallback sync warning:', err));
   }
+}
+
+export interface PoolCleanupStats {
+  inspected: number;
+  skippedUpToDate: number;
+  upgraded: number;
+  droppedTopics: number;
+  prunedFacts: number;
+  rejectCounts: Partial<Record<RejectReason, number>>;
+}
+
+/**
+ * Versioned Asynchronous Pool Cleanup (Decision 11):
+ * Re-validates only cards with qualityVersion < CURRENT_QUALITY_VERSION,
+ * prunes individual bad facts via the structural quality gate, drops topics
+ * falling below MIN_FACTS or failing hook checks, updates qualityVersion,
+ * and persists + logs removal stats by rejectReason.
+ */
+export async function runAsyncPoolCleanup(options: {
+  persist?: boolean;
+  minScore?: number;
+} = {}): Promise<PoolCleanupStats> {
+  const stats: PoolCleanupStats = {
+    inspected: 0,
+    skippedUpToDate: 0,
+    upgraded: 0,
+    droppedTopics: 0,
+    prunedFacts: 0,
+    rejectCounts: {},
+  };
+
+  const minScore = options.minScore ?? DEFAULT_MIN_FACT_SCORE;
+  const nextPool: RiffleCard[] = [];
+  let mutated = false;
+
+  for (const card of cardPool) {
+    const version = card.qualityVersion ?? 0;
+    if (version >= CURRENT_QUALITY_VERSION) {
+      stats.skippedUpToDate += 1;
+      nextPool.push(card);
+      continue;
+    }
+
+    stats.inspected += 1;
+    mutated = true;
+
+    const hookText = sanitizeText(card.hookSection?.rawText || '');
+    if (hookText.length < 50 || BOILERPLATE_PATTERNS.some((re) => re.test(hookText))) {
+      stats.droppedTopics += 1;
+      stats.rejectCounts.boilerplate = (stats.rejectCounts.boilerplate || 0) + 1;
+      continue;
+    }
+
+    const survivingFacts: RiffleFact[] = [];
+    for (const fact of card.facts || []) {
+      const gate = evaluateStructuralGate(fact.text, card.title);
+      if (!gate.passed) {
+        const reason = gate.rejectReason || 'metadata';
+        stats.prunedFacts += 1;
+        stats.rejectCounts[reason] = (stats.rejectCounts[reason] || 0) + 1;
+        continue;
+      }
+
+      const scored = scoreCandidate(
+        {
+          text: gate.text,
+          sectionTitle: card.hookSection?.title || '',
+          paragraphIndex: 0,
+          sourceKind:
+            card.metadata?.sourceName === 'wiki-dyk'
+              ? 'dyk'
+              : card.metadata?.sourceName === 'apod'
+                ? 'apod'
+                : card.metadata?.sourceName === 'dpla'
+                  ? 'dpla'
+                  : 'wikipedia_html',
+        },
+        hookText,
+        card.title
+      );
+
+      if (scored.score < minScore) {
+        stats.prunedFacts += 1;
+        continue;
+      }
+
+      const isLegacyTag =
+        !fact.focusTag ||
+        fact.focusTag === 'PRIMARY RECORD' ||
+        fact.focusTag === 'ARCHIVAL DETAIL' ||
+        fact.focusTag === 'GENESIS & BACKGROUND' ||
+        fact.focusTag === 'HISTORICAL RECORD' ||
+        fact.focusTag === 'OUTCOME';
+
+      const derived = isLegacyTag
+        ? assignContentLabel(gate.text, card.hookSection?.title)
+        : { label: fact.focusTag!, labelSource: fact.labelSource || ('content' as const) };
+
+      survivingFacts.push({
+        ...fact,
+        text: gate.text,
+        focusTag: derived.label,
+        labelSource: derived.labelSource,
+        score: scored.score,
+      });
+    }
+
+    const standardized = standardizeFacts({
+      ...card,
+      hookSection: { ...card.hookSection, rawText: hookText },
+      facts: survivingFacts,
+    });
+
+    if (standardized.facts.length < MIN_FACTS) {
+      stats.droppedTopics += 1;
+      continue;
+    }
+
+    stats.upgraded += 1;
+    nextPool.push({
+      ...standardized,
+      qualityVersion: CURRENT_QUALITY_VERSION,
+      takeaways: buildTakeaways(hookText, standardized.facts),
+      estimatedReadSeconds: estimateReadSeconds(hookText, standardized.facts),
+    });
+  }
+
+  if (mutated) {
+    cardPool = nextPool;
+    if (options.persist !== false) {
+      try {
+        await fs.promises.mkdir(path.dirname(CONTENT_POOL_FILE), { recursive: true });
+        await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      } catch (err) {
+        console.warn('[PoolCleaner] Persist failed:', err);
+      }
+      syncCardsToDatabase(cardPool).catch(() => {});
+    }
+    console.log(
+      `[PoolCleaner] v${CURRENT_QUALITY_VERSION} cleanup: inspected=${stats.inspected}, upgraded=${stats.upgraded}, droppedTopics=${stats.droppedTopics}, prunedFacts=${stats.prunedFacts}, reasons=${JSON.stringify(stats.rejectCounts)}`
+    );
+  }
+
+  return stats;
 }
 
 /**
@@ -1071,16 +1233,19 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
         metadata: card.metadata,
       };
 
-      // 1. Primary insert with canonical card.id (used by client for bookmarks & telemetry)
+      // 1. Primary upsert with canonical card.id (used by client for bookmarks & telemetry)
       await db
         .insert(topics)
         .values({
           id: topicId,
           ...topicValues,
         })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: topics.id,
+          set: topicValues,
+        });
 
-      // 2. Secondary alias insert under slugified title if distinct (supports legacy lookups)
+      // 2. Secondary alias upsert under slugified title if distinct (supports legacy lookups)
       if (slugId && slugId !== topicId) {
         await db
           .insert(topics)
@@ -1088,7 +1253,10 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
             id: slugId,
             ...topicValues,
           })
-          .onConflictDoNothing();
+          .onConflictDoUpdate({
+            target: topics.id,
+            set: topicValues,
+          });
       }
 
       await db
@@ -1103,7 +1271,14 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
           engagementScore: 0.5,
           finalRankScore: 0.5,
         })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: cards.id,
+          set: {
+            topicId,
+            content: card,
+            updatedAt: new Date(),
+          },
+        });
     }
   } catch (err) {
     console.warn('[ContentPool] Background DB sync notice:', err);
@@ -1169,13 +1344,34 @@ export async function refreshContentPool(): Promise<void> {
             serverCategoryContinue.set(cat, nextContinue);
             pagesWalked += 1;
 
+            // Rank candidates by Topic Quality Score before fetching HTML/media
+            const candidateTitles = members
+              .map((m) => m.title)
+              .filter((t): t is string => typeof t === 'string' && t.length > 0 && !t.startsWith('List of'))
+              .filter((t) => !existingTitles.has(normalizeTopicKey(t)));
+            const metaMap = await fetchBatchTopicMetadata(candidateTitles);
+            const rankedTitles = candidateTitles
+              .map((t) => {
+                const meta = metaMap.get(t);
+                const tq = scoreTopicQuality({
+                  title: t,
+                  lengthBytes: meta?.lengthBytes,
+                  langLinksCount: meta?.langLinksCount,
+                  recentPageviews: meta?.recentPageviews,
+                  isFeatured: meta?.isFeatured,
+                  isGood: meta?.isGood,
+                });
+                return { title: t, meta, tq };
+              })
+              .filter((x) => x.tq.passed)
+              .sort((a, b) => b.tq.score - a.tq.score);
+
             let addedFromPage = 0;
-            for (const m of members) {
-              if (!m.title || m.title.startsWith('List of')) continue;
-              const titleKey = normalizeTopicKey(m.title);
+            for (const { title: mTitle, meta } of rankedTitles) {
+              const titleKey = normalizeTopicKey(mTitle);
               if (existingTitles.has(titleKey)) continue;
 
-              const card = await fetchWikipediaCard(m.title, group, cat);
+              const card = await fetchWikipediaCard(mTitle, group, cat, meta);
               if (card && !existingIds.has(card.id) && !existingTitles.has(normalizeTopicKey(card.title))) {
                 existingIds.add(card.id);
                 existingTitles.add(normalizeTopicKey(card.title));
@@ -1578,22 +1774,116 @@ export function getCardById(cardId: string): RiffleCard | undefined {
   if (!cardId) return undefined;
   return cardPool.find((c) => c.id === cardId);
 }
+
+/**
+ * Look up a current-version curated card by normalized title so live-topic
+ * subsequent views can receive server-upgraded v2/AI decks.
+ */
+export function getCuratedCardByTitle(title: string): RiffleCard | undefined {
+  const key = normalizeTopicKey(title);
+  if (!key) return undefined;
+  return cardPool.find(
+    (c) =>
+      normalizeTopicKey(c.title) === key &&
+      (c.qualityVersion ?? 0) >= CURRENT_QUALITY_VERSION &&
+      meetsMinFacts(c)
+  );
+}
+/**
+ * Background Live Topic Upgrade Queue (Decision 8 / §2.2.8):
+ * Live client discovery uses the fast deterministic pipeline and signals the
+ * server via POST /api/topics/curate. The server queues the article for full
+ * HTML + optional AI curation in the background so future views get an
+ * upgraded v2/AI-curated deck without blocking the browser or exposing keys.
+ */
+const queuedLiveUpgrades = new Set<string>();
+const attemptedLiveUpgrades = new Set<string>();
+
+function resolveNarrativeGroup(category?: string): NarrativeGroup {
+  if (!category) return 'HISTORICAL_MYSTERY';
+  const normalized = category.trim().toUpperCase().replace(/\s+/g, '_');
+  if ((NARRATIVE_GROUPS as readonly string[]).includes(normalized)) {
+    return normalized as NarrativeGroup;
+  }
+  if (/bio|person|people|death|impostor|hermit/i.test(category)) return 'BIOGRAPHICAL_INTRIGUE';
+  if (/scien|astronom|physic|biolog|chem|space|phenomenon/i.test(category)) return 'SCIENTIFIC_PHENOMENON';
+  if (/cultur|lore|myth|art|folklore|misconception/i.test(category)) return 'CULTURAL_LORE';
+  return 'HISTORICAL_MYSTERY';
+}
+
+export function queueLiveTopicUpgrade(
+  title: string,
+  category?: string
+): { queued: boolean; reason?: string } {
+  const cleanTitle = (title || '').trim();
+  const key = normalizeTopicKey(cleanTitle);
+  if (!key) return { queued: false, reason: 'invalid_title' };
+
+  const existing = cardPool.find((c) => normalizeTopicKey(c.title) === key);
+  if (
+    existing &&
+    (existing.qualityVersion ?? 0) >= CURRENT_QUALITY_VERSION &&
+    existing.facts.length >= MIN_FACTS
+  ) {
+    return { queued: false, reason: 'already_current' };
+  }
+
+  if (queuedLiveUpgrades.has(key) || attemptedLiveUpgrades.has(key)) {
+    return { queued: false, reason: 'already_queued' };
+  }
+
+  queuedLiveUpgrades.add(key);
+  if (attemptedLiveUpgrades.size > 2000) attemptedLiveUpgrades.clear();
+  attemptedLiveUpgrades.add(key);
+
+  const group = resolveNarrativeGroup(category);
+  setImmediate(async () => {
+    try {
+      const upgraded = await fetchWikipediaCard(cleanTitle, group, category || group);
+      if (!upgraded || upgraded.facts.length < MIN_FACTS) return;
+
+      const idx = cardPool.findIndex((c) => normalizeTopicKey(c.title) === key);
+      if (idx >= 0) {
+        cardPool[idx] = upgraded;
+      } else {
+        cardPool = [...cardPool, upgraded];
+        trimPool();
+      }
+      await fs.promises.mkdir(path.dirname(CONTENT_POOL_FILE), { recursive: true });
+      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      syncCardsToDatabase([upgraded]).catch(() => {});
+      console.log(`[LiveUpgrade] Upgraded "${upgraded.title}" to qualityVersion=${upgraded.qualityVersion}`);
+    } catch (err) {
+      console.warn(`[LiveUpgrade] Failed upgrading "${cleanTitle}":`, err);
+    } finally {
+      queuedLiveUpgrades.delete(key);
+    }
+  });
+
+  return { queued: true };
+}
+
 /**
  * Get pool statistics
  */
 export function getPoolStats(): {
   totalCards: number;
   byNarrativeGroup: Record<string, number>;
+  byQualityVersion: Record<string, number>;
   isRefreshing: boolean;
 } {
   const byNarrativeGroup: Record<string, number> = {};
+  const byQualityVersion: Record<string, number> = {};
   for (const card of cardPool) {
     const group = card.metadata.narrativeGroup || 'UNKNOWN';
     byNarrativeGroup[group] = (byNarrativeGroup[group] || 0) + 1;
+    const vKey = `v${card.qualityVersion ?? 1}`;
+    byQualityVersion[vKey] = (byQualityVersion[vKey] || 0) + 1;
   }
   return {
     totalCards: cardPool.length,
     byNarrativeGroup,
+    byQualityVersion,
     isRefreshing,
   };
 }
