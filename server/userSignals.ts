@@ -3,6 +3,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { UserSignalRecord } from './types.js';
 import { dayKey, shouldCountEvent, getRankingConfig } from './qualityScore.js';
+import { isFeatureEnabled } from './featureFlags.js';
+import { getFeedConfig } from './feedConfig.js';
 
 import { DATA_DIR } from './paths.js';
 const SIGNALS_FILE = path.resolve(DATA_DIR, 'userSignals.json');
@@ -196,6 +198,7 @@ export function recordUserFeedback(
       negDelta = -1;
     }
     rec.lastFeedbackVote = null;
+    rec.negativeFeedbackAt = undefined;
     schedulePersist();
     return { rec, posDelta, negDelta };
   }
@@ -244,6 +247,7 @@ export function recordUserFeedback(
       posDelta = 1;
     }
     rec.lastFeedbackVote = action;
+    rec.negativeFeedbackAt = action === 'down' ? now : undefined;
     schedulePersist();
     return { rec, posDelta, negDelta };
   }
@@ -262,6 +266,7 @@ export function recordUserFeedback(
     negDelta = 1;
   }
   rec.lastFeedbackVote = action;
+  rec.negativeFeedbackAt = action === 'down' ? now : undefined;
   schedulePersist();
   return { rec, posDelta, negDelta };
 }
@@ -301,43 +306,63 @@ export function getEngagedCardIds(deviceId: string): Set<string> {
 }
 
 /**
- * Per-narrative-group share of a device's net deliberate signals, in [0,1].
+ * Per-narrative-group share of a device's deliberate signals, in [0,1].
  * Negative feedback ("Less like this") subtracts weight from that group
  * (clamped at 0) so disliking a category dampens it within the same session.
+ *
+ * With FF_THUMBS_DOWN on (docs/feed-improvements.md §4, W1.4): the negative
+ * weight decays with a 30-day half-life and the group is floored at 0.3× its
+ * positive weight — one thumbs-down never removes an entire category.
  */
 export function getCategoryAffinity(
   deviceId: string,
   groupOfCard: (cardId: string) => string | undefined
 ): Map<string, number> {
   const inner = signalsMap.get(deviceId);
-  const byGroup = new Map<string, number>();
-  if (!inner) return byGroup;
+  if (!inner) return new Map();
+
+  const useDecay = isFeatureEnabled('thumbs_down');
+  const { affinityPenaltyHalfLifeDays, affinityPenaltyFloor } = getFeedConfig();
+  const halfLifeMs = affinityPenaltyHalfLifeDays * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+
+  const posByGroup = new Map<string, number>();
+  const negByGroup = new Map<string, number>();
   for (const [cardId, rec] of inner.entries()) {
-    const netWeight =
+    const group = groupOfCard(cardId);
+    if (!group) continue;
+    const posPart =
       rec.completions +
       rec.goDeeper * 2 +
       rec.saves +
       rec.shares +
-      rec.positiveFeedback * 2 -
-      rec.negativeFeedback * 2;
-    if (netWeight === 0) continue;
-    const group = groupOfCard(cardId);
-    if (!group) continue;
-    byGroup.set(group, (byGroup.get(group) || 0) + netWeight);
+      rec.positiveFeedback * 2;
+    let negPart = rec.negativeFeedback * 2; // Thumbs down weighs more
+    if (useDecay && negPart > 0) {
+      const age = now - (rec.negativeFeedbackAt ?? rec.lastVisitAt);
+      negPart = rec.negativeFeedback * 2 * Math.pow(0.5, age / halfLifeMs);
+    }
+    if (posPart === 0 && negPart === 0) continue;
+    posByGroup.set(group, (posByGroup.get(group) || 0) + posPart);
+    negByGroup.set(group, (negByGroup.get(group) || 0) + negPart);
   }
+
+  const result = new Map<string, number>();
   let total = 0;
-  for (const [g, w] of byGroup.entries()) {
-    const clamped = Math.max(0, w);
-    if (clamped <= 0) {
-      byGroup.delete(g);
-    } else {
-      byGroup.set(g, clamped);
-      total += clamped;
+  for (const [g, posPart] of posByGroup.entries()) {
+    const negPart = negByGroup.get(g) ?? 0;
+    const weight =
+      useDecay && posPart > 0
+        ? Math.max(posPart - negPart, posPart * affinityPenaltyFloor)
+        : Math.max(posPart - negPart, 0);
+    if (weight > 0) {
+      result.set(g, weight);
+      total += weight;
     }
   }
   if (total <= 0) return new Map();
-  for (const [g, w] of byGroup.entries()) byGroup.set(g, w / total);
-  return byGroup;
+  for (const [g, w] of result.entries()) result.set(g, w / total);
+  return result;
 }
 
 export function getTrackedDeviceCount(): number {

@@ -3,6 +3,11 @@ import { telemetryEvents, cards, topics } from '../src/db/schema.ts';
 import { sql, eq } from 'drizzle-orm';
 import { recordMetricEvent, adjustFeedbackCount, calculateEngagementScore, calculateFinalRankScore, getMetricRecord, MetricEvent } from './metricsStore.js';
 import { recordUserSignal, recordUserFeedback, getDeviceSignals } from './userSignals.js';
+import { muteCard, unmuteCard } from './muteStore.js';
+import { recordDislikeVote, clearDislikeVote, maybeQueueForReview, getDislikeStats, getCatalogWeightedDislikeRate } from './dislikeStore.js';
+import { recordDampen } from './sessionSkipStore.js';
+import { getCardsInPool } from './contentPool.js';
+import { isFeatureEnabled } from './featureFlags.js';
 import { recordAnalyticsEvent } from './analyticsStore.js';
 
 type UserSignalEvent = 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback';
@@ -34,7 +39,14 @@ export interface RawTelemetryEvent {
     | 'FEED_REASON_CLICKED'
     | 'ONBOARDING_COMPLETED'
     | 'GESTURE_USED'
-    | 'GESTURE_ERROR';
+    | 'GESTURE_ERROR'
+    // Feed-improvements plumbing (docs/feed-improvements-implementation-plan.md W0.4)
+    | 'MEANINGFUL_IMPRESSION'
+    | 'TIP_SHOWN'
+    | 'TIP_DISMISSED'
+    | 'HELP_GESTURE_USED'
+    | 'INTRO_DISMISSED'
+    | 'TOPIC_SKIP';
   dwellMs?: number;
   metadata?: Record<string, any>;
   // Direction for feedback events (MORE_LIKE_THIS = true, LESS_LIKE_THIS = false).
@@ -50,6 +62,10 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
   switch (eventType) {
     case 'IMPRESSION':
       return 'impression';
+    case 'MEANINGFUL_IMPRESSION':
+      // §4.1: the dislike-rate denominator. Not a quality input on its own —
+      // the existing IMPRESSION keeps driving the quality prior.
+      return 'impressionMeaningful';
     case 'SWIPE':
       return 'swipe';
     case 'DEEP_DIVE_EXPAND':
@@ -135,6 +151,49 @@ function applyEventToStores(event: RawTelemetryEvent): void {
     if (hasDevice) {
       const { posDelta, negDelta } = recordUserFeedback(deviceId, cardId, action);
       adjustFeedbackCount(cardId, posDelta, negDelta);
+      // Permanent personal mute (docs/feed-improvements.md §4, W1.4): a
+      // thumbs-down mutes the card for this user; switching to thumbs-up
+      // (or clearing) releases the mute. Flag-gated: off = today's behavior.
+      if (isFeatureEnabled('thumbs_down')) {
+        if (action === 'down') {
+          muteCard(deviceId, cardId);
+          // Session dampening (W1.4): down-rank similar topics for the next
+          // dampenSlots served slots. Tags come from the pool card when
+          // available; a bare cardId matches nothing (safe no-op).
+          const card = getCardsInPool().find((c) => c.id === cardId);
+          const tags: string[] = [];
+          if (card) {
+            if (card.focusTag) tags.push(card.focusTag.toLowerCase());
+            if (card.metadata.narrativeGroup) tags.push(card.metadata.narrativeGroup.toLowerCase());
+            const parent = card.metadata.parentCategory?.replace(/^Category:\s*/i, '').trim();
+            if (parent) tags.push(parent.toLowerCase());
+            for (const rt of card.relatedTopics || []) tags.push(rt.toLowerCase());
+          } else {
+            tags.push(cardId.toLowerCase());
+          }
+          recordDampen(deviceId, cardId, tags);
+        } else {
+          unmuteCard(deviceId, cardId);
+        }
+      }
+      // Global dislike algorithm (W2.3): votes are recorded in shadow mode
+      // too, so the shadow data accumulates before promotion. The fit factor
+      // uses the downed card's narrative group; `notForMe` comes from the
+      // optional down-reason prompt (W3.2) via event metadata.
+      if (isFeatureEnabled('thumbs_down_shadow') || isFeatureEnabled('thumbs_down')) {
+        const card = getCardsInPool().find((c) => c.id === cardId);
+        if (action === 'down') {
+          recordDislikeVote(deviceId, cardId, {
+            notForMe: event.metadata?.dislikeReason === 'not_for_me',
+            cardGroup: card?.metadata.narrativeGroup,
+          });
+          if (isFeatureEnabled('thumbs_down')) {
+            maybeQueueForReview(cardId, card?.title ?? cardId);
+          }
+        } else if (action === 'clear') {
+          clearDislikeVote(deviceId, cardId);
+        }
+      }
     } else if (action !== 'clear') {
       recordMetricEvent(cardId, action === 'up' ? 'positiveFeedback' : 'negativeFeedback');
     }

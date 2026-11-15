@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic } from './services/wikipediaService';
+import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic, resolveTopicMediaInPlace } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';
 import {
   getOrCreateUserSession,
@@ -12,14 +12,24 @@ import {
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
+import { HelpOverlay } from './components/HelpOverlay';
 import {
   loadProgress,
   recordFactIndex,
   resumeIndexFor,
   loadRecentTopicTitles,
   recordRecentTopicTitle,
+  classifyTopicExit,
+  recordSkip,
+  getSkippedTopicsForFeed,
   ProgressMap,
 } from './services/topicProgress';
+import { syncFeatureFlags, getFeatureFlags, useFeatureFlags } from './services/featureFlags';
+import { markIntroSeen, markVisited, shouldShowIntro, loadIntroState } from './services/introState';
+import { loadFeedBatch, saveFeedBatch, evictFeedTopics } from './services/feedCache';
+import { getSessionId, recordVisitAndGetRepeatCount, nextBatchIndex } from './services/session';
+import { hasFeedbackVote } from './services/feedbackState';
+import { noteTopicViewed, recordPreviousSessionStats } from './services/tipService';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
 import { ReplacementMedia } from './services/mediaSuppression';
@@ -78,8 +88,78 @@ export default function App() {
   // Topic progress state manager (docs/riffle-v2.md §4.2): per-topic
   // deck position persisted in localStorage for seamless resume.
   const [progressMap, setProgressMap] = useState<ProgressMap>(loadProgress);
+  const progressMapRef = useRef(progressMap);
+  useEffect(() => {
+    progressMapRef.current = progressMap;
+  }, [progressMap]);
 
   const isFetchingMoreRef = useRef(false);
+
+  // Feed-improvements session state (docs/feed-improvements.md §1–§3):
+  //   - flags: client mirror of the server feature flags (all off until sync)
+  //   - introVisible: smart intro cadence (W1.1)
+  //   - helpOpen: help overlay (W1.5)
+  //   - repeatVisitCount / firstTopicId: contextual tip context (W1.6)
+  //   - lastVisitAt: the user's PREVIOUS visit (new-arrival pool, W1.2)
+  const flags = useFeatureFlags();
+  const [introVisible, setIntroVisible] = useState(true);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const repeatVisitCountRef = useRef(0);
+  const firstTopicIdRef = useRef<string | null>(initialWarmTopics[0]?.id ?? null);
+  const activeTopicRef = useRef(activeTopic);
+  useEffect(() => {
+    activeTopicRef.current = activeTopic;
+  }, [activeTopic]);
+  const topicsRef = useRef(topics);
+  useEffect(() => {
+    topicsRef.current = topics;
+  }, [topics]);
+  const lastVisitAtRef = useRef(0);
+
+  // Boot: sync feature flags, record the visit (capturing the PREVIOUS visit
+  // first — the feed's new-arrival pool needs it), count repeat visits, and
+  // bank the previous session's Next-only stats for the contextual tips.
+  useEffect(() => {
+    syncFeatureFlags();
+    lastVisitAtRef.current = loadIntroState().lastVisitAt;
+    markVisited();
+    repeatVisitCountRef.current = recordVisitAndGetRepeatCount();
+    recordPreviousSessionStats();
+  }, []);
+
+  // Smart intro cadence (W1.1): flag off → always show (today's behavior).
+  // Flag on → show only for new users or after a 14-day absence; a deep link
+  // always bypasses the intro.
+  useEffect(() => {
+    if (!flags.introCadence) {
+      setIntroVisible(true);
+      return;
+    }
+    setIntroVisible(shouldShowIntro() && !deepLink.cardId);
+  }, [flags.introCadence, deepLink.cardId]);
+
+  // Help overlay keyboard access (W1.5): `?` or `H` anywhere; ArrowRight on a
+  // topic's first card. The overlay never moves the user — feed state is
+  // untouched, so closing returns to the exact topic + slide.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!getFeatureFlags().helpGesture) return;
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return;
+      if (e.key === '?' || e.key === 'h' || e.key === 'H') {
+        setHelpOpen(true);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        const t = activeTopicRef.current;
+        if (t && (progressMapRef.current[t.id]?.lastIndex ?? 0) === 0) {
+          setHelpOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Card IDs and topic keys tracked locally for recommendation engine deduplication
   // Seeded with the warm-start topics plus rolling cross-session recent history.
@@ -123,6 +203,43 @@ export default function App() {
       }
     });
   }, []);
+
+  // Fresh-feed cache drain (W1.3): the undelivered remainder of the last
+  // batch, minus anything the user has since seen. Flag-gated; a new browser
+  // session has no cache (sessionStorage) and fetches fresh from the server.
+  const drainFeedCache = useCallback((limit: number): TopicDirectoryItem[] => {
+    if (!getFeatureFlags().freshCache) return [];
+    const cached = loadFeedBatch();
+    if (cached.length === 0) return [];
+    const fresh = cached.filter((t) => {
+      const key = normalizeTopicKey(t.displayName);
+      const slugKey = normalizeTopicKey(t.slug);
+      return (
+        !seenTopicKeysRef.current.has(key) &&
+        !seenTopicKeysRef.current.has(slugKey) &&
+        !seenTitlesRef.current.has(t.displayName)
+      );
+    });
+    const take = fresh.slice(0, limit);
+    if (take.length > 0) evictFeedTopics(take.map((t) => t.id));
+    return take;
+  }, []);
+
+  // Feed request context (W1.2/W1.3): skipped topics with their skip
+  // timestamps (server 24h cooldown), the session id, and the previous visit
+  // timestamp. Titles are joined in so the server can match by title key too.
+  const getFeedRequestOpts = useCallback(
+    () => ({
+      skippedIds: getSkippedTopicsForFeed(progressMapRef.current).map((s) => {
+        const topic = topicsRef.current.find((t) => t.id === s.id);
+        return { ...s, title: topic?.displayName };
+      }),
+      sessionId: getSessionId(),
+      lastVisitAt: lastVisitAtRef.current || undefined,
+      batchIndex: nextBatchIndex(),
+    }),
+    []
+  );
 
   // Initialize auto-authentication layer (PRD § 2 & § 3.1), sync bookmarks,
   // and fetch the initial personalized/randomized feed batch.
@@ -174,16 +291,38 @@ export default function App() {
 
         const seenIdsList = Array.from(seenCardIdsRef.current);
         const seenTitlesList = Array.from(seenTitlesRef.current);
-        let { topics: feedTopics } = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', seenTitlesList);
-        if (cancelled) return;
+        // Fresh-feed cache (W1.3): restore the undelivered remainder of the
+        // last batch before hitting the server, so a reload never reshuffles.
+        let { topics: feedTopics } = {
+          topics: drainFeedCache(10),
+        };
+        if (feedTopics.length < 10) {
+          const fetched = await fetchRecommendationFeed(
+            seenIdsList,
+            10 - feedTopics.length,
+            'automatic',
+            seenTitlesList,
+            getFeedRequestOpts()
+          );
+          if (cancelled) return;
+          feedTopics = [...feedTopics, ...fetched.topics];
+        }
+        if (feedTopics.length > 0) saveFeedBatch(feedTopics);
 
         // If cross-session recent history filtered out the entire pool, retry
         // deduplicating only against topics currently in this session's feed.
         if (feedTopics.length === 0 && initialRecentTitles.length > 0) {
           const sessionOnlyTitles = initialWarmTopics.map((t) => t.displayName);
-          const retry = await fetchRecommendationFeed(seenIdsList, 10, 'automatic', sessionOnlyTitles);
+          const retry = await fetchRecommendationFeed(
+            seenIdsList,
+            10,
+            'automatic',
+            sessionOnlyTitles,
+            getFeedRequestOpts()
+          );
           if (cancelled) return;
           feedTopics = retry.topics;
+          if (feedTopics.length > 0) saveFeedBatch(feedTopics);
           seenTopicKeysRef.current = new Set(
             initialWarmTopics.flatMap((t) => [normalizeTopicKey(t.displayName), normalizeTopicKey(t.slug)])
           );
@@ -210,7 +349,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics]);
+  }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics, drainFeedCache, getFeedRequestOpts]);
 
   // Set of saved card IDs for fast lookup
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
@@ -246,6 +385,11 @@ export default function App() {
   // Vertical progressive loader: pulls a full batch (TARGET_BATCH_SIZE) of unseen topics,
   // topping up across /api/feed -> curated discovery categories -> random historical topics
   // so the user never gets stuck receiving only 1-3 topics between loading screens.
+  //
+  // Staged delivery: each source is committed to the feed the moment it arrives
+  // (and live topics' /api/media/resolve cascade runs in the background), so fast
+  // sources show up immediately instead of the whole batch — including the slow
+  // per-topic media resolution — gating the first new card.
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
     isFetchingMoreRef.current = true;
@@ -280,32 +424,75 @@ export default function App() {
         }
       };
 
-      // 1. Primary: server recommendation feed pool
-      const { topics: newFeedTopics } = await fetchRecommendationFeed(
-        Array.from(batchSeenIds),
-        TARGET_BATCH_SIZE,
-        'automatic',
-        Array.from(batchSeenTitles)
-      );
-      acceptUnseen(newFeedTopics);
+      // Commit whatever has been collected so far (only the not-yet-committed
+      // slice) so each source appears as soon as it lands.
+      let committedCount = 0;
+      const commitCollected = () => {
+        const fresh = collected.slice(committedCount);
+        if (fresh.length === 0) return;
+        committedCount = collected.length;
+        markTopicsSeen(fresh);
+        setTopics((prev) => [...prev, ...fresh]);
+        // Cache the batch so a reload restores its undelivered remainder.
+        saveFeedBatch(collected);
+      };
 
-      // 2. Top up from live Wikipedia discovery categories if pool returned fewer than target
+      // Live topics commit with their Wikipedia lead image first; the
+      // /api/media/resolve cascade then runs in the background and, when it
+      // lands, we swap in the resolved card (new object refs so React
+      // re-renders) and re-serialize the feed cache with the resolved media.
+      const resolveMediaInBackground = (stage: TopicDirectoryItem[]) => {
+        if (stage.length === 0) return;
+        void Promise.allSettled(stage.map((t) => resolveTopicMediaInPlace(t))).then(() => {
+          const ids = new Set(stage.map((t) => t.id));
+          setTopics((prev) =>
+            prev.map((t) =>
+              ids.has(t.id)
+                ? { ...t, cards: t.cards.map((c, i) => (i === 0 ? { ...c } : c)) }
+                : t
+            )
+          );
+          saveFeedBatch(collected);
+        });
+      };
+
+      // 1. Fresh-feed cache remainder (W1.3): reuse the last batch before
+      //    refetching, so back/forward navigation never reshuffles the feed.
+      acceptUnseen(drainFeedCache(TARGET_BATCH_SIZE));
+      commitCollected();
+
+      // 2. Primary: server recommendation feed pool (media pre-resolved server-side)
+      if (collected.length < TARGET_BATCH_SIZE) {
+        const { topics: newFeedTopics } = await fetchRecommendationFeed(
+          Array.from(batchSeenIds),
+          TARGET_BATCH_SIZE,
+          'automatic',
+          Array.from(batchSeenTitles),
+          getFeedRequestOpts()
+        );
+        acceptUnseen(newFeedTopics);
+        commitCollected();
+      }
+
+      // 3. Top up from live Wikipedia discovery categories if pool returned fewer than target
       if (collected.length < TARGET_BATCH_SIZE) {
         const needed = TARGET_BATCH_SIZE - collected.length;
-        const discovered = await fetchDiscoveryTopics(needed, batchSeenKeys);
+        const before = collected.length;
+        // resolveMedia: false — commit the topics first, resolve media in the background.
+        const discovered = await fetchDiscoveryTopics(needed, batchSeenKeys, { resolveMedia: false });
         acceptUnseen(discovered);
+        commitCollected();
+        resolveMediaInBackground(collected.slice(before));
       }
 
-      // 3. Secondary top up from random historical Wikipedia topics if still short
+      // 4. Secondary top up from random historical Wikipedia topics if still short
       if (collected.length < TARGET_BATCH_SIZE) {
         const needed = TARGET_BATCH_SIZE - collected.length;
-        const randomTopics = await fetchRandomHistoricalTopics(needed, batchSeenKeys);
+        const before = collected.length;
+        const randomTopics = await fetchRandomHistoricalTopics(needed, batchSeenKeys, { resolveMedia: false });
         acceptUnseen(randomTopics);
-      }
-
-      if (collected.length > 0) {
-        markTopicsSeen(collected);
-        setTopics((prev) => [...prev, ...collected]);
+        commitCollected();
+        resolveMediaInBackground(collected.slice(before));
       }
     } catch (err) {
       console.warn('Error loading more recommended topics:', err);
@@ -405,9 +592,28 @@ export default function App() {
   }, [markTopicsSeen]);
 
   const handleActiveTopicChange = useCallback((topic: TopicDirectoryItem) => {
+    // Skipped-topic classification (W1.2): classify the topic the user is
+    // LEAVING. Skipped = hook card only (lastIndex <= 1), not completed,
+    // not saved, no feedback vote.
+    const prev = activeTopicRef.current;
+    if (prev && prev.id !== topic.id) {
+      const canonicalId = prev.cardId ?? prev.cards[0]?.id ?? prev.id;
+      const cls = classifyTopicExit(progressMapRef.current, prev.id, {
+        isSaved: savedCardIds.has(canonicalId),
+        hasFeedback: hasFeedbackVote(canonicalId),
+      });
+      if (cls === 'skipped') {
+        setProgressMap((m) => recordSkip(m, prev.id));
+        // W3.1: pool-attributed skip outcome (metadata.pool is attached
+        // automatically from the feed batch registry).
+        telemetryQueue.recordTopicSkip(canonicalId, prev.id);
+      }
+    }
+    if (!firstTopicIdRef.current) firstTopicIdRef.current = topic.id;
+    noteTopicViewed();
     setActiveTopic(topic);
     recordRecentTopicTitle(topic.displayName);
-  }, []);
+  }, [savedCardIds]);
 
   // Replacement media for a reported card (docs/media-reporting.md): the
   // server cascade resolved a new asset for a card the user reported. Merge
@@ -450,8 +656,20 @@ export default function App() {
     );
   }, []);
 
+  // Help overlay open (W1.5) — from TopicRow swipe/drag on a first card.
+  const handleOpenHelp = useCallback(() => setHelpOpen(true), []);
+  const handleCloseHelp = useCallback(() => setHelpOpen(false), []);
+
   return (
     <main className="relative w-full h-[100dvh] bg-[#F7F5EE] flex items-center justify-center overflow-hidden">
+      {/* Keyboard/screen-reader access to the help overlay (W1.5): a real,
+          focusable control that is visually hidden. */}
+      {flags.helpGesture && (
+        <button type="button" className="sr-only" onClick={handleOpenHelp}>
+          How Riffle works
+        </button>
+      )}
+      <HelpOverlay open={helpOpen} onClose={handleCloseHelp} />
       {deepLinkLoading ? (
         // Resolving a shared `/?t=` link — show a lightweight loader so the user
         // lands directly on the shared topic (no intro / seed-topic flash).
@@ -466,6 +684,7 @@ export default function App() {
         <div className="w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative">
           <FeedContainer
             topics={topics}
+            showIntro={introVisible}
             savedCardIds={savedCardIds}
             onSaveToggle={handleSaveToggle}
             onLoadMoreTopics={handleLoadMoreTopics}
@@ -478,6 +697,11 @@ export default function App() {
             onRelatedTopicClick={handleRelatedTopicClick}
             initialTopicId={deepLinkTopicId ?? undefined}
             onMediaReplaced={handleMediaReplaced}
+            onIntroSeen={() => markIntroSeen()}
+            onOpenHelp={handleOpenHelp}
+            tipsEnabled={flags.tips}
+            isFirstTopicOfSession={activeTopic ? activeTopic.id === firstTopicIdRef.current : false}
+            repeatVisitCount={repeatVisitCountRef.current}
           />
         </div>
       )}

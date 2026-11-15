@@ -39,6 +39,8 @@ export interface RiffleCardMetadata {
   // seeing this" UI (item 1) and audit.
   rankScore?: number;
   feedReason?: string | null;
+  // Five-pool engine tag (W2.2) for §6 metrics.
+  pool?: 'anchor' | 'new' | 'skipped' | 'wildcard' | 'matched';
 }
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';
@@ -82,6 +84,10 @@ export interface RiffleCard {
 // be computed from real, auditable counts rather than a single swipe ratio.
 export interface CardMetricRecord {
   impressions: number;
+  // Meaningful impressions (docs/feed-improvements.md §4.1): the hook card was
+  // visible for at least the configured minimum (default 1s). Fast flicks
+  // neither dilute nor inflate the dislike rate, which divides by this.
+  meaningfulImpressions: number;
   swipes: number;
   completions: number; // topic_complete
   goDeeper: number; // go_deeper_open
@@ -122,6 +128,9 @@ export interface UserSignalRecord {
   lastOneShot: Record<string, number>;
   // Active explicit vote direction for accurate switching / clearing.
   lastFeedbackVote?: 'up' | 'down' | null;
+  // Soft tag penalty (docs/feed-improvements.md §4): when the last down-vote
+  // was cast, so the category penalty can decay (30-day half-life).
+  negativeFeedbackAt?: number;
 }
 
 // One row of the ranking audit trail: why a card was placed where it was.
@@ -136,6 +145,11 @@ export interface FeedDecisionRecord {
   reason: string | null;
   coldStart: boolean;
   wildcard?: boolean;
+  // Five-pool engine tag (W2.2): 'anchor' | 'new' | 'skipped' | 'wildcard' | 'matched'.
+  pool?: string;
+  // W2.3 shadow mode: the new dislike-dampened global quality, logged beside
+  // the current score with no ranking effect.
+  newGlobalQuality?: number;
   createdAt: string; // ISO 8601
 }
 
@@ -162,6 +176,18 @@ export interface FeedRequest {
   // Device identity for personalization (docs/riffle-improvements.md §2).
   // Optional: when absent, the feed falls back to the global quality prior.
   deviceId?: string;
+  // Skipped topics (docs/feed-improvements.md §1, W1.2/W2.1): topics the
+  // user left on the hook card without engaging. `lastSeenAt` is the skip
+  // timestamp (epoch ms) — the 24h resurface cooldown keys off it.
+  skippedIds?: Array<{ id: string; lastSeenAt: number; title?: string }>;
+  // Browser session id (W1.2/W2.1): a skipped topic never resurfaces in the
+  // same session it was skipped. Optional until the client ships it.
+  sessionId?: string;
+  // The user's PREVIOUS visit (epoch ms) for the new-arrival pool (W2.2).
+  lastVisitAt?: number;
+  // Sequential index of this batch within the browser session (W2.4): seeds
+  // the placement PRNG so a batch's ordering is stable across re-requests.
+  batchIndex?: number;
 }
 
 export interface FeedResponse {

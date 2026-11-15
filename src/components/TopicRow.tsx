@@ -4,10 +4,21 @@ import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
+import { TipLine } from './TipLine';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
+import { getFeatureFlags } from '../services/featureFlags';
+import {
+  TipId,
+  getActiveTip,
+  dismissTip,
+  noteNextTap,
+  noteSwipe,
+  noteCompletion,
+  noteHelpGestureUsed,
+} from '../services/tipService';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -34,6 +45,18 @@ interface TopicRowProps {
    * server cascade resolved a new asset; App merges it into topics state.
    */
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
+  /**
+   * Help gesture (docs/feed-improvements.md §3, W1.5): open the help overlay
+   * (swipe/drag right on the first card). The feed state is untouched —
+   * closing returns to the exact topic + slide.
+   */
+  onOpenHelp?: (source: 'swipe' | 'drag') => void;
+  /**
+   * Contextual tips (W1.6): tip trigger context for the active row.
+   */
+  tipsEnabled?: boolean;
+  isFirstTopicOfSession?: boolean;
+  repeatVisitCount?: number;
 }
 
 /**
@@ -78,6 +101,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onActiveFactIndexChange,
   onRelatedTopicClick,
   onMediaReplaced,
+  onOpenHelp,
+  tipsEnabled = false,
+  isFirstTopicOfSession = false,
+  repeatVisitCount = 0,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -93,6 +120,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const lastReportedCardViewRef = useRef<string | null>(null);
   const buttonTriggeredScrollAtRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const didInitialResumeRef = useRef(false);
   // Keep the latest reporting callback in a ref so effect deps never churn on
   // callback identity (FeedContainer passes an inline arrow each render).
@@ -206,6 +234,41 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
   const canonicalCardId = slides[0]?.id ?? topic.cardId ?? topic.id;
 
+  // Help gesture (W1.5): open the overlay without moving the user.
+  const openHelp = useCallback(
+    (source: 'swipe' | 'drag') => {
+      if (!getFeatureFlags().helpGesture) return;
+      if (source === 'swipe') {
+        telemetryQueue.recordHelpGestureUsed(slides[0]?.id ?? canonicalCardId, topic.id);
+        noteHelpGestureUsed();
+      }
+      onOpenHelp?.(source);
+    },
+    [onOpenHelp, slides, canonicalCardId, topic.id]
+  );
+
+  // Contextual tip (W1.6): one unboxed line above the footer, resolved once
+  // per session (getActiveTip enforces the caps; idempotent via the session
+  // shown-list, so a StrictMode double-run cannot double-count).
+  const [tipId, setTipId] = useState<TipId | null>(null);
+  useEffect(() => {
+    if (!isActiveTopic || !tipsEnabled || tipId) return;
+    const tip = getActiveTip({
+      isFirstTopicOfSession,
+      activeFactIndex,
+      repeatVisitCount,
+    });
+    if (tip) {
+      setTipId(tip);
+      telemetryQueue.recordTipShown(tip, { topicId: topic.id });
+    }
+  }, [isActiveTopic, tipsEnabled, tipId, activeFactIndex, isFirstTopicOfSession, repeatVisitCount, topic.id]);
+  const handleTipDismiss = useCallback((id: TipId) => {
+    dismissTip(id);
+    telemetryQueue.recordTipDismissed(id);
+    setTipId(null);
+  }, []);
+
   // Record CARD_VIEW and TOPIC_COMPLETE (§5 analytics) when viewing an active slide
   useEffect(() => {
     if (!isActiveTopic) return;
@@ -221,6 +284,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     if (current.cardType === 'summary' && !reportedTopicCompleteRef.current) {
       reportedTopicCompleteRef.current = true;
       telemetryQueue.recordTopicComplete(canonicalCardId, topic.id);
+      if (isActiveTopic) noteCompletion();
     }
   }, [isActiveTopic, activeFactIndex, slides, topic.id, canonicalCardId]);
 
@@ -290,6 +354,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
           if (!wasButtonTriggered && newIndex > prevIndex) {
             telemetryQueue.recordGestureUsed('left', activeCard?.id ?? canonicalCardId, topic.id);
+            if (isActiveTopic) noteSwipe();
           }
 
           // If user swiped into fact cards (index > 0), record swipe event in recommendation engine
@@ -327,20 +392,50 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       if (dx < -45 && idx >= slides.length - 1) {
         telemetryQueue.recordGestureError('left', currentCardId, topic.id);
       } else if (dx > 45 && idx <= 0) {
-        telemetryQueue.recordGestureError('right', currentCardId, topic.id);
+        // Help gesture (W1.5): right on the first card opens help instead of
+        // erroring. Flag off = today's behavior (GESTURE_ERROR).
+        if (getFeatureFlags().helpGesture && idx === 0) {
+          openHelp('swipe');
+        } else {
+          telemetryQueue.recordGestureError('right', currentCardId, topic.id);
+        }
+      }
+    };
+
+    // Pointer (mouse) drag — desktop equivalent of the help gesture (W1.5):
+    // a rightward drag ending on the first card opens help. Plain mouse drags
+    // do not scroll the snap container natively, so this cannot conflict with
+    // trackpad scrolling.
+    const handlePointerDown = (e: MouseEvent) => {
+      pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    };
+    const handlePointerUp = (e: MouseEvent) => {
+      const start = pointerStartRef.current;
+      pointerStartRef.current = null;
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (Math.abs(dx) <= 45 || Math.abs(dx) <= Math.abs(dy) * 1.4) return;
+      const idx = activeFactIndexRef.current;
+      if (dx > 45 && idx === 0) {
+        openHelp('drag');
       }
     };
 
     container.addEventListener('scroll', handleScroll, { passive: true });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('mousedown', handlePointerDown);
+    container.addEventListener('mouseup', handlePointerUp);
     return () => {
       container.removeEventListener('scroll', handleScroll);
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('mousedown', handlePointerDown);
+      container.removeEventListener('mouseup', handlePointerUp);
       clearTimeout(timeoutId);
     };
-  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
+  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId, openHelp, isActiveTopic]);
 
   // Proactively fetch additional facts when the topic becomes active while its
   // deck is still below the final size (reserved slots are being shown).
@@ -365,6 +460,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const handleFooterNextFact = () => {
     buttonTriggeredScrollAtRef.current = Date.now();
     telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
+    noteNextTap();
     if (!hasSwipedRef.current && slides[0]) {
       hasSwipedRef.current = true;
       sendMetricEvent(slides[0].id, 'swipe');
@@ -465,6 +561,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
 
       {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Option 2) */}
       <div className="shrink-0 w-full z-30">
+        {tipId && isActiveTopic && <TipLine tipId={tipId} onDismiss={handleTipDismiss} />}
         <TopicCardFooter
           currentIndex={activeFactIndex}
           totalCards={totalSlides}

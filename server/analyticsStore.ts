@@ -28,6 +28,10 @@ export interface SessionRecord {
   hasTopicInteraction: boolean;
   lastTopicId?: string;
   currentTopicCompleted: boolean;
+  // W3.1: gesture count + per-tip snapshot (gestures before the tip was
+  // shown) so the dashboard can measure gesture adoption before/after tips.
+  gestureCount: number;
+  tipSnapshots?: Record<string, number>;
 }
 
 interface PersistedAnalytics {
@@ -35,6 +39,10 @@ interface PersistedAnalytics {
   gestureBreakdown: { up: number; down: number; left: number; button: number };
   devices: Record<string, DeviceCohortRecord>;
   sessions: SessionRecord[];
+  // W3.1: pool-attributed event counts (metadata.pool on card-scoped events).
+  poolEventCounts?: Record<string, Record<string, number>>;
+  // W3.1: per-tip shown/dismissed counts.
+  tipStats?: Record<string, { shown: number; dismissed: number }>;
 }
 
 const DEFAULT_EVENT_COUNTS: Record<string, number> = {
@@ -56,6 +64,13 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   onboarding_completed: 0,
   gesture_used: 0,
   gesture_error: 0,
+  topic_skip: 0,
+  // Feed-improvements plumbing (W0.4)
+  meaningful_impression: 0,
+  tip_shown: 0,
+  tip_dismissed: 0,
+  help_gesture_used: 0,
+  intro_dismissed: 0,
 };
 
 let store: PersistedAnalytics = {
@@ -63,6 +78,8 @@ let store: PersistedAnalytics = {
   gestureBreakdown: { up: 0, down: 0, left: 0, button: 0 },
   devices: {},
   sessions: [],
+  poolEventCounts: {},
+  tipStats: {},
 };
 
 let isSaveScheduled = false;
@@ -95,6 +112,8 @@ export async function initAnalyticsStore(): Promise<void> {
         },
         devices: parsed.devices || {},
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions.slice(-MAX_SESSIONS) : [],
+        poolEventCounts: parsed.poolEventCounts || {},
+        tipStats: parsed.tipStats || {},
       };
       console.log(
         `[AnalyticsStore] Loaded ${Object.keys(store.devices).length} devices and ${store.sessions.length} sessions.`
@@ -164,10 +183,22 @@ function mapEventName(eventType: string): string | null {
       return 'feed_reason_clicked';
     case 'ONBOARDING_COMPLETED':
       return 'onboarding_completed';
+    case 'TOPIC_SKIP':
+      return 'topic_skip';
     case 'GESTURE_USED':
       return 'gesture_used';
     case 'GESTURE_ERROR':
       return 'gesture_error';
+    case 'MEANINGFUL_IMPRESSION':
+      return 'meaningful_impression';
+    case 'TIP_SHOWN':
+      return 'tip_shown';
+    case 'TIP_DISMISSED':
+      return 'tip_dismissed';
+    case 'HELP_GESTURE_USED':
+      return 'help_gesture_used';
+    case 'INTRO_DISMISSED':
+      return 'intro_dismissed';
     default:
       return null;
   }
@@ -194,6 +225,7 @@ function findOrCreateActiveSession(deviceId: string, now: number): SessionRecord
     saves: 0,
     hasTopicInteraction: false,
     currentTopicCompleted: false,
+    gestureCount: 0,
   };
   store.sessions.push(session);
   if (store.sessions.length > MAX_SESSIONS) {
@@ -215,6 +247,25 @@ export function recordAnalyticsEvent(input: {
 
   const now = input.timestamp ? Date.parse(input.timestamp) || Date.now() : Date.now();
   store.eventCounts[canonical] = (store.eventCounts[canonical] || 0) + 1;
+
+  // W3.1: pool-attributed outcomes (completion / thumbs-down / skip by pool).
+  const pool: unknown = input.metadata?.pool;
+  if (typeof pool === 'string' && pool) {
+    const pools = (store.poolEventCounts ??= {});
+    const counts = (pools[pool] ??= {});
+    counts[canonical] = (counts[canonical] || 0) + 1;
+  }
+
+  // W3.1: per-tip shown / dismissed.
+  if (canonical === 'tip_shown' || canonical === 'tip_dismissed') {
+    const tipId: unknown = input.metadata?.tipId;
+    if (typeof tipId === 'string' && tipId) {
+      const tips = (store.tipStats ??= {});
+      const t = (tips[tipId] ??= { shown: 0, dismissed: 0 });
+      if (canonical === 'tip_shown') t.shown += 1;
+      else t.dismissed += 1;
+    }
+  }
 
   if (canonical === 'gesture_used') {
     const dir: unknown = input.metadata?.gesture;
@@ -242,6 +293,18 @@ export function recordAnalyticsEvent(input: {
     }
 
     const session = findOrCreateActiveSession(deviceId, now);
+
+    if (canonical === 'gesture_used') {
+      session.gestureCount = (session.gestureCount || 0) + 1;
+    } else if (canonical === 'tip_shown') {
+      // Snapshot the session's gesture count so the dashboard can compare
+      // adoption before vs after this tip.
+      const tipId: unknown = input.metadata?.tipId;
+      if (typeof tipId === 'string' && tipId) {
+        session.tipSnapshots = session.tipSnapshots || {};
+        session.tipSnapshots[tipId] = session.gestureCount || 0;
+      }
+    }
 
     if (canonical === 'topic_view') {
       dev.topicsViewed += 1;
@@ -286,6 +349,8 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
   let d1Returned = 0;
   let d7Eligible = 0;
   let d7Returned = 0;
+  let d30Eligible = 0;
+  let d30Returned = 0;
   let multiDayReturned = 0;
 
   const withFeedback = { devices: 0, multiDay: 0, topicsViewed: 0, topicsCompleted: 0 };
@@ -303,6 +368,11 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     if (today >= d7Day) {
       d7Eligible += 1;
       if (activeSet.has(d7Day)) d7Returned += 1;
+    }
+    const d30Day = addDays(dev.firstSeenDay, 30);
+    if (today >= d30Day) {
+      d30Eligible += 1;
+      if (activeSet.has(d30Day)) d30Returned += 1;
     }
     const isMultiDay = dev.activeDays.length >= 2;
     if (isMultiDay) multiDayReturned += 1;
@@ -323,6 +393,53 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
   const goDeeperOpens = store.eventCounts.go_deeper_open || 0;
   const goDeeperCompletes = store.eventCounts.go_deeper_complete || 0;
 
+  // W3.1: pool-attributed outcomes (five-pool engine, W2.2).
+  const poolOutcomes: Record<string, {
+    views: number; completions: number; completionRate: number;
+    skips: number; skipRate: number; thumbsDown: number; thumbsDownRate: number;
+  }> = {};
+  for (const [pool, counts] of Object.entries(store.poolEventCounts || {})) {
+    const views = counts.topic_view || 0;
+    const completions = counts.topic_complete || 0;
+    const skips = counts.topic_skip || 0;
+    const thumbsDown = counts.less_like_this || 0;
+    poolOutcomes[pool] = {
+      views,
+      completions,
+      completionRate: ratio(completions, views),
+      skips,
+      skipRate: ratio(skips, views),
+      thumbsDown,
+      thumbsDownRate: ratio(thumbsDown, views),
+    };
+  }
+
+  // W3.1: gesture adoption before vs after each tip.
+  const tipAdoption: Record<string, {
+    shown: number; dismissed: number; sessionsWithTip: number; adoptedSessions: number; adoptionRate: number;
+  }> = {};
+  for (const [tipId, t] of Object.entries(store.tipStats || {})) {
+    let sessionsWithTip = 0;
+    let adoptedSessions = 0;
+    for (const s of store.sessions) {
+      const before = s.tipSnapshots?.[tipId];
+      if (before === undefined) continue;
+      sessionsWithTip += 1;
+      if ((s.gestureCount || 0) > before) adoptedSessions += 1;
+    }
+    tipAdoption[tipId] = {
+      shown: t.shown,
+      dismissed: t.dismissed,
+      sessionsWithTip,
+      adoptedSessions,
+      adoptionRate: ratio(adoptedSessions, sessionsWithTip),
+    };
+  }
+
+  const onboardingCompleted = store.eventCounts.onboarding_completed || 0;
+  const introDismissed = store.eventCounts.intro_dismissed || 0;
+  const helpGestureUsed = store.eventCounts.help_gesture_used || 0;
+
   return {
     generatedAt: new Date(now).toISOString(),
     totals: {
@@ -338,12 +455,18 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       d1EligibleDevices: d1Eligible,
       d7ReturnRate: ratio(d7Returned, d7Eligible),
       d7EligibleDevices: d7Eligible,
+      d30ReturnRate: ratio(d30Returned, d30Eligible),
+      d30EligibleDevices: d30Eligible,
       multiDayReturnRate: ratio(multiDayReturned, devices.length),
       savesPerSession: ratio(totalSessionSaves, engagedSessions.length),
       naturalStoppingPointRate: ratio(naturalStopSessions, engagedSessions.length),
       midTopicAbandonmentRate: engagedSessions.length > 0
         ? ratio(engagedSessions.length - naturalStopSessions, engagedSessions.length)
         : 0,
+      // W3.1: onboarding & help.
+      introDismissalRate: ratio(introDismissed, onboardingCompleted + introDismissed),
+      helpGestureUsageRate: ratio(helpGestureUsed, topicViews),
+      helpGestureUsed,
     },
     feedbackRetentionCorrelation: {
       withFeedback: {
@@ -359,5 +482,8 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     },
     eventCounts: { ...store.eventCounts },
     gestureBreakdown: { ...store.gestureBreakdown },
+    // W3.1: pool-attributed outcomes + per-tip gesture adoption.
+    poolOutcomes,
+    tipAdoption,
   };
 }

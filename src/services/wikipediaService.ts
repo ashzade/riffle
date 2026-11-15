@@ -227,7 +227,7 @@ async function resolveTopicMedia(
  * result to its hook card + top-level fields. Mutates and returns the topic.
  * Degrades to the existing lead-image when the resolver is unavailable.
  */
-async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<TopicDirectoryItem> {
+export async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<TopicDirectoryItem> {
   const card0 = topic.cards[0];
   if (!card0) return topic;
 
@@ -473,7 +473,8 @@ function markBatchKey(title: string, batchKeys: Set<string>): void {
  */
 export async function fetchRandomHistoricalTopics(
   count: number = 10,
-  seenKeys?: Set<string>
+  seenKeys?: Set<string>,
+  opts?: { resolveMedia?: boolean }
 ): Promise<TopicDirectoryItem[]> {
   if (count <= 0) return [];
   const discovered: TopicDirectoryItem[] = [];
@@ -647,7 +648,11 @@ export async function fetchRandomHistoricalTopics(
 
   // Resolve display media for the whole batch in parallel (each topic may hit
   // the YouTube resolver) so the scroll isn't blocked by sequential round-trips.
-  await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+  // Callers that commit topics before media lands (App's staged loader) pass
+  // resolveMedia: false and run resolveTopicMediaInPlace in the background.
+  if (opts?.resolveMedia !== false) {
+    await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+  }
 
   return discovered;
 }
@@ -700,7 +705,8 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
  */
 export async function fetchDiscoveryTopics(
   count: number = 10,
-  seenKeys?: Set<string>
+  seenKeys?: Set<string>,
+  opts?: { resolveMedia?: boolean }
 ): Promise<TopicDirectoryItem[]> {
   if (count <= 0) return [];
   const discovered: TopicDirectoryItem[] = [];
@@ -764,7 +770,9 @@ export async function fetchDiscoveryTopics(
   }
 
   // Resolve display media for the whole batch in parallel (see above).
-  await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+  if (opts?.resolveMedia !== false) {
+    await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+  }
 
   return discovered;
 }

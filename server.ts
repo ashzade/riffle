@@ -12,9 +12,15 @@ import { fileURLToPath } from 'url';
 import crypto from 'crypto';
 import { initMetricsStore, getMetricRecord, getMetricsStats } from './server/metricsStore.js';
 import { initUserSignalsStore } from './server/userSignals.js';
+import { initMuteStore } from './server/muteStore.js';
+import { initSessionSkipStore } from './server/sessionSkipStore.js';
+import { initSkipStore } from './server/skipStore.js';
+import { initDislikeStore, initReviewQueue, getReviewQueue, getDislikeSummary } from './server/dislikeStore.js';
 import { initAuditLog } from './server/auditLog.js';
 import { initAnalyticsStore, getAnalyticsDashboardMetrics } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
+import { applyFeedEnvOverrides, getFeedConfig } from './server/feedConfig.js';
+import { applyFlagEnvOverrides, getFeatureFlags } from './server/featureFlags.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -79,8 +85,15 @@ async function startServer() {
 
   // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
   applyEnvOverrides();
+  applyFeedEnvOverrides();
+  applyFlagEnvOverrides();
   await initMetricsStore();
   await initUserSignalsStore();
+  initMuteStore();
+  initSessionSkipStore();
+  initSkipStore();
+  initDislikeStore();
+  initReviewQueue();
   await initAuditLog();
   await initAnalyticsStore();
   await initContentPool();
@@ -468,6 +481,17 @@ async function startServer() {
         seenTitles: Array.isArray(req.body?.seenTitles) ? req.body.seenTitles : [],
         limit: Number(req.body?.limit) || 10,
         deviceId: typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined,
+        skippedIds: Array.isArray(req.body?.skippedIds)
+          ? req.body.skippedIds
+              .filter((s: any) => s && typeof s.id === 'string')
+              .map((s: any) => ({
+                id: s.id,
+                lastSeenAt: Number(s.lastSeenAt) || 0,
+                title: typeof s.title === 'string' ? s.title : undefined,
+              }))
+          : undefined,
+        sessionId: typeof req.body?.sessionId === 'string' ? req.body.sessionId : undefined,
+        lastVisitAt: Number(req.body?.lastVisitAt) || undefined,
       });
 
       res.setHeader('Content-Type', 'application/json');
@@ -581,6 +605,12 @@ async function startServer() {
       console.error('Telemetry batch enqueue error:', err);
       res.status(500).json({ error: 'Failed to enqueue batch' });
     }
+  });
+
+  // API Route: Feature flags + feed config for the client mirror
+  // (docs/feed-improvements-implementation-plan.md W0.2).
+  app.get('/api/flags', (_req, res) => {
+    res.json({ flags: getFeatureFlags(), feedConfig: getFeedConfig() });
   });
 
   // API Route: Depth Conversion Rate (DCR) North Star Metric (PRD § 1.1)
@@ -704,6 +734,10 @@ async function startServer() {
       status: 'healthy',
       pool: poolStats,
       metrics: metricsStats,
+      // W2.3: topics with a sustained, well-evidenced dislike rate.
+      reviewQueue: getReviewQueue(),
+      // W3.1: share of the catalogue under dampening + recovery rate.
+      dislikes: getDislikeSummary(),
     });
   });
 

@@ -1,5 +1,5 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
-import { getDeviceId } from './telemetryService';
+import { getDeviceId, telemetryQueue } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyMediaCadence } from '../utils/mediaCadence';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
@@ -39,6 +39,8 @@ export interface RiffleCardMetadata {
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
   feedReason?: string | null;
+  // Five-pool engine attribution (W2.2): 'anchor' | 'new' | 'skipped' | 'wildcard' | 'matched'.
+  pool?: string;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -272,13 +274,24 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 }
 
 /**
- * Calls POST /api/feed to get recommended cards
+ * Calls POST /api/feed to get recommended cards.
+ *
+ * `opts` (docs/feed-improvements.md §1/§2, W1.2/W1.3): skipped topic ids
+ * (24h cooldown + same-session exclusion), the current session id, and the
+ * user's last-visit timestamp (new-arrival pool). The server ignores these
+ * until the Phase 2 pools land — sending them now is inert.
  */
 export async function fetchRecommendationFeed(
   seenIds: string[],
   limit = 10,
   curationType: 'automatic' | 'user_theme' = 'automatic',
-  seenTitles: string[] = []
+  seenTitles: string[] = [],
+  opts?: {
+    skippedIds?: Array<{ id: string; lastSeenAt: number; title?: string }>;
+    sessionId?: string;
+    lastVisitAt?: number;
+    batchIndex?: number;
+  }
 ): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> {
   try {
     const res = await fetch('/api/feed', {
@@ -291,6 +304,10 @@ export async function fetchRecommendationFeed(
         limit,
         // Device identity for personalization (docs/riffle-improvements.md §2).
         deviceId: getDeviceId(),
+        skippedIds: opts?.skippedIds,
+        sessionId: opts?.sessionId,
+        lastVisitAt: opts?.lastVisitAt,
+        batchIndex: opts?.batchIndex,
       }),
     });
 
@@ -300,6 +317,9 @@ export async function fetchRecommendationFeed(
 
     const data: FeedResponse = await res.json();
     const rawCards = data.cards || [];
+    // W3.1: register cardId → pool so card-scoped telemetry events carry the
+    // five-pool attribution (completion / thumbs-down / skip rates by pool).
+    telemetryQueue.registerCardPools(rawCards.map((c) => ({ id: c.id, pool: c.metadata?.pool })));
     // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
     // and share endpoints; this client-side filter is the final backstop so a
     // sub-5 topic can never render from any source.

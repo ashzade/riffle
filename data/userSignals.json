@@ -2970,15 +2970,15 @@
       "lastFeedbackVote": "up"
     },
     "tung_fact_01": {
-      "visits": 1,
+      "visits": 2,
       "completions": 0,
       "goDeeper": 0,
       "saves": 0,
       "shares": 0,
       "positiveFeedback": 0,
       "negativeFeedback": 0,
-      "lastVisitAt": 1794593325281,
-      "dayKey": "2026-11-13",
+      "lastVisitAt": 1794749565087,
+      "dayKey": "2026-11-15",
       "dayCompletions": 0,
       "dayGoDeeper": 0,
       "daySaves": 0,
@@ -7940,6 +7940,46 @@
       "dayImpressions": 1,
       "daySwipes": 0,
       "lastOneShot": {}
+    },
+    "topic_1907132a741d7ce9e34dfee6efa3fd5f894001e9b97f37110e9ab8f3c2f24c53::summary": {
+      "visits": 1,
+      "completions": 0,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 0,
+      "lastVisitAt": 1794707159017,
+      "dayKey": "2026-11-14",
+      "dayCompletions": 0,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 0,
+      "dayImpressions": 1,
+      "daySwipes": 0,
+      "lastOneShot": {}
+    },
+    "1907132a741d7ce9e34dfee6efa3fd5f894001e9b97f37110e9ab8f3c2f24c53": {
+      "visits": 0,
+      "completions": 1,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 0,
+      "lastVisitAt": 1794707159018,
+      "dayKey": "2026-11-14",
+      "dayCompletions": 1,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 0,
+      "dayImpressions": 0,
+      "daySwipes": 0,
+      "lastOneShot": {
+        "completion": 1794707159018
+      }
     }
   },
   "dev_ad44894d-5142-43e5-baa2-ca36c4a05084": {
@@ -8496,6 +8536,30 @@
       "dayImpressions": 1,
       "daySwipes": 0,
       "lastOneShot": {}
+    }
+  },
+  "smoke-device": {
+    "wiki-dyk-55ebd3646080": {
+      "visits": 0,
+      "completions": 0,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 0,
+      "lastVisitAt": 1794699491679,
+      "dayKey": "2026-11-14",
+      "dayCompletions": 0,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 1,
+      "dayImpressions": 0,
+      "daySwipes": 0,
+      "lastOneShot": {
+        "feedback": 1794699491679
+      },
+      "lastFeedbackVote": null
     }
   }
 }

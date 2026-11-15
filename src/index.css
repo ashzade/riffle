@@ -124,3 +124,13 @@ input.ss-slider::-moz-range-track {
 input.ss-slider:focus-visible {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6);
 }
+
+/* Help overlay entrance (docs/feed-improvements.md §3, W1.5) */
+@keyframes help-slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}

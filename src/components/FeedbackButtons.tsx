@@ -1,41 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { ThumbsUp, ThumbsDown } from 'lucide-react';
 import { telemetryQueue } from '../services/telemetryService';
-
-type Vote = 'up' | 'down' | null;
-
-const FEEDBACK_STORAGE_KEY = 'riffle_feedback';
-const FEEDBACK_SYNC_EVENT = 'riffle:feedback-sync';
-
-/**
- * Load the device's persisted votes, keyed by canonical card id.
- * Kept in localStorage so a vote survives re-renders and re-opens of the same
- * topic (the backend also dedupes, but this keeps the UI state stable).
- */
-function loadVotes(): Record<string, Vote> {
-  try {
-    const raw = localStorage.getItem(FEEDBACK_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, Vote>) : {};
-  } catch {
-    return {};
-  }
-}
-
-function persistVote(cardId: string, vote: Vote) {
-  try {
-    const votes = loadVotes();
-    if (vote === null) delete votes[cardId];
-    else votes[cardId] = vote;
-    localStorage.setItem(FEEDBACK_STORAGE_KEY, JSON.stringify(votes));
-  } catch {
-    // localStorage unavailable — the vote still fires to the backend.
-  }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent(FEEDBACK_SYNC_EVENT, { detail: { cardId, vote } }));
-  }
-}
+import { getFeatureFlags } from '../services/featureFlags';
+import { evictFeedTopics } from '../services/feedCache';
+import { noteFeedbackAction } from '../services/tipService';
+import {
+  Vote,
+  loadVotes,
+  saveVotes,
+  announceVoteChange,
+  FEEDBACK_SYNC_EVENT,
+} from '../services/feedbackState';
 
 interface FeedbackButtonsProps {
   /** Canonical feed card id (the deck's hook card) — the key the ranking engine scores. */
@@ -45,11 +20,23 @@ interface FeedbackButtonsProps {
   className?: string;
 }
 
+function persistVote(cardId: string, vote: Vote) {
+  const votes = loadVotes();
+  if (vote === null) delete votes[cardId];
+  else votes[cardId] = vote;
+  saveVotes(votes);
+  announceVoteChange(cardId, vote);
+}
+
 /**
  * Explicit feedback control (docs/riffle-improvements.md §1.1 & §2):
  * always-visible thumbs-up ("more like this") and thumbs-down ("less like this")
  * pair. Clicking a thumb records the vote to the telemetry queue and syncs across
  * all cards in the same topic; clicking the active thumb again clears it.
+ *
+ * Thumbs-down (docs/feed-improvements.md §4, W1.4): no undo, no toast — the
+ * card is muted for the user (server mute store) and evicted from the session
+ * feed cache so it does not reappear on reload.
  */
 export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicId, className = '' }) => {
   const [vote, setVote] = useState<Vote>(() => (cardId ? loadVotes()[cardId] ?? null : null));
@@ -77,6 +64,16 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({ cardId, topicI
     else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false);
     else telemetryQueue.clearFeedback(cardId, topicId);
     persistVote(cardId, next);
+
+    // Any feedback action stops the "feedback" contextual tip (W1.6).
+    if (next !== null) noteFeedbackAction();
+
+    // Thumbs-down: evict the topic from the session feed cache so a reload
+    // does not hand the user the same card back (flag-gated; the server-side
+    // mute rides the LESS_LIKE_THIS telemetry event).
+    if (next === 'down' && topicId && getFeatureFlags().thumbsDown) {
+      evictFeedTopics([topicId]);
+    }
   };
 
   const base =

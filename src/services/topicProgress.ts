@@ -13,6 +13,15 @@ export interface TopicProgress {
   lastIndex: number;
   completed: boolean;
   updatedAt: string;
+  /**
+   * Skipped-topic classification (docs/feed-improvements.md §1, W1.2):
+   * set when the user left the topic having seen only the hook card
+   * (lastIndex <= 1) without completing, saving, or voting. The feed engine
+   * cools the topic down (24h) and may resurface it in a later session.
+   */
+  skippedAt?: string;
+  /** How many times the feed engine has resurfaced this skipped topic. */
+  resurfaceCount: number;
 }
 
 export type ProgressMap = Record<string, TopicProgress>;
@@ -52,13 +61,22 @@ function persist(map: ProgressMap): void {
  */
 export function recordFactIndex(prev: ProgressMap, topicId: string, lastIndex: number, total: number): ProgressMap {
   if (!topicId) return prev;
+  const existing = prev[topicId];
   const entry = {
     lastIndex: Math.max(0, lastIndex),
     // Reaching the final card (the summary card) completes the deck
     completed: total > 1 && lastIndex >= total - 1,
+    // Completing a deck voids any earlier skip classification.
+    skippedAt: existing?.skippedAt && (total > 1 && lastIndex >= total - 1) ? undefined : existing?.skippedAt,
+    resurfaceCount: existing?.resurfaceCount ?? 0,
   };
-  const existing = prev[topicId];
-  if (existing && existing.lastIndex === entry.lastIndex && existing.completed === entry.completed) {
+  if (
+    existing &&
+    existing.lastIndex === entry.lastIndex &&
+    existing.completed === entry.completed &&
+    (existing.skippedAt ?? null) === (entry.skippedAt ?? null) &&
+    existing.resurfaceCount === entry.resurfaceCount
+  ) {
     return prev;
   }
   const map: ProgressMap = {
@@ -74,6 +92,72 @@ export function resumeIndexFor(topicId: string, map: ProgressMap): number {
   const p = map[topicId];
   if (!p || p.completed || p.lastIndex <= 0) return 0;
   return p.lastIndex;
+}
+
+/**
+ * Classify a topic the user is leaving (docs/feed-improvements.md §1, W1.2).
+ *   - completed: reached the summary card → never a skip.
+ *   - skipped:   lastIndex <= 1 (hook card only) AND not saved AND no vote.
+ *   - engaged:   anything else (swiped into facts, saved, or voted).
+ */
+export function classifyTopicExit(
+  map: ProgressMap,
+  topicId: string,
+  opts: { isSaved: boolean; hasFeedback: boolean }
+): 'completed' | 'skipped' | 'engaged' {
+  const p = map[topicId];
+  if (!p) return 'engaged';
+  if (p.completed) return 'completed';
+  if (opts.isSaved || opts.hasFeedback) return 'engaged';
+  if (p.lastIndex <= 1) return 'skipped';
+  return 'engaged';
+}
+
+/** Record the skip classification on the topic's progress entry. */
+export function recordSkip(prev: ProgressMap, topicId: string, now: string = new Date().toISOString()): ProgressMap {
+  const existing = prev[topicId];
+  if (!existing) return prev;
+  if (existing.skippedAt && !existing.completed) return prev; // already classified
+  const map: ProgressMap = {
+    ...prev,
+    [topicId]: {
+      ...existing,
+      skippedAt: now,
+      resurfaceCount: existing.resurfaceCount ?? 0,
+      updatedAt: now,
+    },
+  };
+  persist(map);
+  return map;
+}
+
+/** All topics classified as skipped (not since completed) — sent to the feed. */
+export function getSkippedTopicIds(map: ProgressMap): string[] {
+  return Object.entries(map)
+    .filter(([, p]) => p.skippedAt && !p.completed)
+    .map(([id]) => id);
+}
+
+/**
+ * Skipped topics with their skip timestamps, for the feed request
+ * (W1.2): the server's 24h resurface cooldown keys off `lastSeenAt`.
+ */
+export function getSkippedTopicsForFeed(map: ProgressMap): Array<{ id: string; lastSeenAt: number }> {
+  return Object.entries(map)
+    .filter(([, p]) => p.skippedAt && !p.completed)
+    .map(([id, p]) => ({
+      id,
+      lastSeenAt: Date.parse(p.skippedAt as string) || 0,
+    }));
+}
+
+/** Test hook: clear all persisted progress. */
+export function _resetProgress(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
 }
 
 const RECENT_TOPICS_KEY = 'riffle:recent_topics';

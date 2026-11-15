@@ -1346,6 +1346,11 @@ export function getCardsInPool(): RiffleCard[] {
   return cardPool;
 }
 
+/** Test hook: replace the in-memory pool (no persistence). */
+export function setPoolForTest(cards: RiffleCard[]): void {
+  cardPool = cards;
+}
+
 /**
  * Look up a single card by its canonical id (docs/riffle-improvements.md
  * §4). Used to resolve shared deep-links (`/?t=<cardId>`) back to content and

@@ -66,6 +66,8 @@ export interface TopicDirectoryItem {
   // "why you're seeing this" UI (item 1); null = no honest reason, show nothing.
   feedReason?: string | null;
   rankScore?: number;
+  // Five-pool engine attribution (W2.2): 'anchor' | 'new' | 'skipped' | 'wildcard' | 'matched'.
+  pool?: string;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;

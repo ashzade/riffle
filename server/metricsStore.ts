@@ -5,6 +5,7 @@ import { CardMetricRecord } from './types.js';
 
 export type MetricEvent =
   | 'impression'
+  | 'impressionMeaningful'
   | 'swipe'
   | 'completion'
   | 'goDeeper'
@@ -16,6 +17,7 @@ export type MetricEvent =
 function emptyMetricRecord(): CardMetricRecord {
   return {
     impressions: 0,
+    meaningfulImpressions: 0,
     swipes: 0,
     completions: 0,
     goDeeper: 0,
@@ -54,6 +56,7 @@ export async function initMetricsStore(): Promise<void> {
           ...emptyMetricRecord(),
           ...record,
           impressions: Number(record.impressions) || 0,
+          meaningfulImpressions: Number(record.meaningfulImpressions) || 0,
           swipes: Number(record.swipes) || 0,
           createdAt: record.createdAt || new Date().toISOString(),
         });
@@ -122,6 +125,9 @@ export function recordMetricEvent(
       record.impressions += 1;
       if (opts?.isNewVisitor) record.visitors += 1;
       if (opts?.isReturnVisit) record.returnVisitors += 1;
+      break;
+    case 'impressionMeaningful':
+      record.meaningfulImpressions += 1;
       break;
     case 'swipe':
       record.swipes += 1;
@@ -200,6 +206,11 @@ export function calculateFinalRankScore(record: CardMetricRecord): number {
 /**
  * Returns overall metrics summary statistics
  */
+/** Test helper: clear all metric records. */
+export function _resetMetricsStore(): void {
+  metricsMap.clear();
+}
+
 export function getMetricsStats(): {
   totalTrackedCards: number;
   totalImpressions: number;

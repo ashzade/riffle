@@ -149,7 +149,14 @@ export interface ClientQueuedEvent {
     | 'FEED_REASON_CLICKED'
     | 'ONBOARDING_COMPLETED'
     | 'GESTURE_USED'
-    | 'GESTURE_ERROR';
+    | 'GESTURE_ERROR'
+    // Feed-improvements plumbing (docs/feed-improvements-implementation-plan.md W0.4)
+    | 'MEANINGFUL_IMPRESSION'
+    | 'TIP_SHOWN'
+    | 'TIP_DISMISSED'
+    | 'HELP_GESTURE_USED'
+    | 'INTRO_DISMISSED'
+    | 'TOPIC_SKIP';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
@@ -159,6 +166,8 @@ export interface ClientQueuedEvent {
 class TelemetryClientQueue {
   private queue: ClientQueuedEvent[] = [];
   private flushTimer: any = null;
+  /** cardId → feed pool (W3.1 pool-attributed outcomes). */
+  private cardPools: Record<string, string> = {};
 
   constructor() {
     // Periodically flush events to the backend buffer
@@ -170,10 +179,14 @@ class TelemetryClientQueue {
 
   private enqueue(event: Omit<ClientQueuedEvent, 'deviceId'>) {
     const deviceId = getDeviceId();
+    // W3.1: attach the card's feed pool (five-pool engine, W2.2) so the
+    // dashboard can compare completion / thumbs-down / skip rates by pool.
+    const pool = event.cardId ? this.cardPools[event.cardId] : undefined;
     this.queue.push({
       ...event,
       deviceId,
       timestamp: new Date().toISOString(),
+      metadata: pool ? { pool, ...event.metadata } : event.metadata,
     });
 
     if (this.queue.length >= 20) {
@@ -181,8 +194,27 @@ class TelemetryClientQueue {
     }
   }
 
+  /**
+   * Register cardId → pool for the current feed batch (W3.1). Called by App
+   * whenever feed cards load; card-scoped events then carry `metadata.pool`.
+   */
+  registerCardPools(entries: Array<{ id: string; pool?: string }>): void {
+    for (const e of entries) {
+      if (e.id && e.pool) this.cardPools[e.id] = e.pool;
+    }
+  }
+
   recordImpression(cardId: string, topicId?: string) {
     this.enqueue({ cardId, topicId, eventType: 'IMPRESSION' });
+  }
+
+  /**
+   * Meaningful impression (docs/feed-improvements.md §4.1): the hook card was
+   * visible for at least the configured minimum (default 1s). Feeds the
+   * dislike-rate denominator; fast flicks never send this.
+   */
+  recordMeaningfulImpression(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'MEANINGFUL_IMPRESSION' });
   }
 
   recordSwipe(cardId: string, topicId?: string) {
@@ -217,6 +249,10 @@ class TelemetryClientQueue {
 
   recordTopicSave(cardId: string, topicId?: string) {
     this.enqueue({ cardId, topicId, eventType: 'TOPIC_SAVE' });
+  }
+
+  recordTopicSkip(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'TOPIC_SKIP' });
   }
 
   recordTopicView(cardId: string, topicId?: string) {
@@ -277,6 +313,39 @@ class TelemetryClientQueue {
     this.enqueue({
       eventType: 'ONBOARDING_COMPLETED',
       metadata: { method },
+    });
+  }
+
+  /** Intro dismissed (docs/feed-improvements.md §6): CTA tap or swipe past. */
+  recordIntroDismissed(method: 'button' | 'swipe') {
+    this.enqueue({
+      eventType: 'INTRO_DISMISSED',
+      metadata: { method },
+    });
+  }
+
+  /** A contextual tip was shown (docs/feed-improvements.md §6). */
+  recordTipShown(tipId: string, metadata?: Record<string, any>) {
+    this.enqueue({
+      eventType: 'TIP_SHOWN',
+      metadata: { tipId, ...metadata },
+    });
+  }
+
+  /** A contextual tip was dismissed (dismissal is permanent for that tip). */
+  recordTipDismissed(tipId: string, metadata?: Record<string, any>) {
+    this.enqueue({
+      eventType: 'TIP_DISMISSED',
+      metadata: { tipId, ...metadata },
+    });
+  }
+
+  /** Help gesture used (docs/feed-improvements.md §7): swipe-right on Slide 0. */
+  recordHelpGestureUsed(cardId?: string, topicId?: string) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'HELP_GESTURE_USED',
     });
   }
 
