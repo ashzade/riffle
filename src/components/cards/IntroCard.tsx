@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, RotateCw } from 'lucide-react';
 import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
 
 interface IntroCardProps {
@@ -105,7 +105,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           </p>
 
           {/* Tagline / Definition */}
-          <p className="mt-3.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.55] max-w-[360px]">
+          <p className="mt-3.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.55] w-full min-w-[min(400px,100%)] max-w-[460px]">
             To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
           </p>
         </div>
@@ -155,19 +155,6 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
               </p>
             </li>
-
-            {/* 4 — Swipe right on Slide 0 for help */}
-            <li className="flex items-center gap-4">
-              <span
-                className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#CFE8D5] text-[#10231A] flex items-center justify-center shrink-0 shadow-xs"
-                aria-hidden="true"
-              >
-                <ArrowRight className="w-5 h-5 stroke-[2.2]" />
-              </span>
-              <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#1F7A4D] font-medium">Swipe right on a topic&apos;s first card for help</span> anytime.
-              </p>
-            </li>
           </ul>
         </div>
 
@@ -196,7 +183,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
             ) : (
               <>
                 <span>Start exploring</span>
-                <ArrowRight className="w-4 h-4 shrink-0" />
+                <ArrowDown className="w-4 h-4 shrink-0" />
               </>
             )}
           </button>
