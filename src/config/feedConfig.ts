@@ -211,13 +211,17 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   tipFeedbackUnusedTopics: TIP_FEEDBACK_UNUSED_TOPICS,
   helpSwipeMinDx: HELP_SWIPE_MIN_DX,
   helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
+  // Rollout flags (docs/feed-improvements.md §6): all default OFF so each
+  // item can be compared against current behavior. The server enables them
+  // via FF_* env vars (applyFeedConfigEnvOverrides) and serves its state to
+  // the client at GET /api/flags, which the client applies at boot.
   flags: {
-    introCadenceAndHelpGesture: true,
-    freshFeedCache: true,
-    poolsVarietyAndResurfacing: true,
-    newThumbsDownAlgorithm: true,
-    thumbsDownShadowMode: true,
-    contextualTips: true,
+    introCadenceAndHelpGesture: false,
+    freshFeedCache: false,
+    poolsVarietyAndResurfacing: false,
+    newThumbsDownAlgorithm: false,
+    thumbsDownShadowMode: false,
+    contextualTips: false,
     optionalDislikeReasonPrompt: false,
   },
 };

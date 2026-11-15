@@ -329,6 +329,7 @@ test('Shadow mode logs calibrated shadow score without changing legacy rank; act
 // ============================================================================
 
 test('Section 1: 24h resurface cooldown, same-session exclusion, and 2-resurface retirement cap', () => {
+  configureFeedConfig({ flags: { poolsVarietyAndResurfacing: true } });
   const t0 = 1_700_000_000_000;
   let map: ProgressMap = {};
   map = recordTopicSeen(map, {
@@ -420,6 +421,7 @@ test('Section 1: 24h resurface cooldown, same-session exclusion, and 2-resurface
 });
 
 test('Section 2: 14-day intro return interval and deep-link bypass', () => {
+  configureFeedConfig({ flags: { introCadenceAndHelpGesture: true } });
   const t0 = 1_700_000_000_000;
 
   // Cold first visit -> show intro
@@ -549,6 +551,7 @@ test('Section 5: 5-pool batch composition, variety rules, fallback, and determin
 });
 
 test('Section 5: catalogue saturation shifts remaining capacity toward new arrivals and skipped', () => {
+  configureFeedConfig({ flags: { poolsVarietyAndResurfacing: true } });
   const now = 1_700_000_000_000;
   const lastVisitAt = now - 2 * DAY_MS;
 
@@ -595,6 +598,7 @@ test('Section 5: catalogue saturation shifts remaining capacity toward new arriv
 // ============================================================================
 
 test('Section 6: contextual tips enforce Slide 0, non-first-topic, 1-per-session, max-2 lifetime, and permanent dismissal', () => {
+  configureFeedConfig({ flags: { contextualTips: true } });
   let state = createEmptyTipsState();
   const baseSession = {
     topicsViewedInSession: 2,
@@ -685,6 +689,7 @@ test('Section 6: contextual tips enforce Slide 0, non-first-topic, 1-per-session
 });
 
 test('Section 6: contextual tip triggers for swipe_next_topic, go_deeper_swipe_left, and feedback_unused', () => {
+  configureFeedConfig({ flags: { contextualTips: true } });
   const session = {
     topicsViewedInSession: 2,
     tipsShownInSession: 0,

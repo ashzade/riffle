@@ -15,7 +15,7 @@ import { initUserSignalsStore } from './server/userSignals.js';
 import { initAuditLog } from './server/auditLog.js';
 import { initAnalyticsStore, getAnalyticsDashboardMetrics } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
-import { applyFeedConfigEnvOverrides } from './src/config/feedConfig.js';
+import { applyFeedConfigEnvOverrides, getFeedConfig } from './src/config/feedConfig.js';
 import {
   initContentPool,
   refreshContentPool,
@@ -738,6 +738,13 @@ async function startServer() {
       pool: poolStats,
       metrics: metricsStats,
     });
+  });
+
+  // API Route: Rollout feature flags (docs/feed-improvements.md §6). The
+  // server is the source of truth; the client syncs this at boot so
+  // server-side FF_* env vars govern both halves of each rollout item.
+  app.get('/api/flags', (_req, res) => {
+    res.json({ flags: getFeedConfig().flags });
   });
 
   // API Route: Editorial review queue (Section 4 Layer B: high relativeDislike topics)

@@ -2970,15 +2970,15 @@
       "lastFeedbackVote": "up"
     },
     "tung_fact_01": {
-      "visits": 1,
+      "visits": 2,
       "completions": 0,
       "goDeeper": 0,
       "saves": 0,
       "shares": 0,
       "positiveFeedback": 0,
       "negativeFeedback": 0,
-      "lastVisitAt": 1794593325281,
-      "dayKey": "2026-11-13",
+      "lastVisitAt": 1794749565087,
+      "dayKey": "2026-11-15",
       "dayCompletions": 0,
       "dayGoDeeper": 0,
       "daySaves": 0,
@@ -7940,6 +7940,92 @@
       "dayImpressions": 1,
       "daySwipes": 0,
       "lastOneShot": {}
+    },
+    "topic_1907132a741d7ce9e34dfee6efa3fd5f894001e9b97f37110e9ab8f3c2f24c53::summary": {
+      "visits": 1,
+      "completions": 0,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 0,
+      "lastVisitAt": 1794707159017,
+      "dayKey": "2026-11-14",
+      "dayCompletions": 0,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 0,
+      "dayImpressions": 1,
+      "daySwipes": 0,
+      "lastOneShot": {}
+    },
+    "1907132a741d7ce9e34dfee6efa3fd5f894001e9b97f37110e9ab8f3c2f24c53": {
+      "visits": 0,
+      "completions": 1,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 0,
+      "lastVisitAt": 1794707159018,
+      "dayKey": "2026-11-14",
+      "dayCompletions": 1,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 0,
+      "dayImpressions": 0,
+      "daySwipes": 0,
+      "lastOneShot": {
+        "completion": 1794707159018
+      }
+    },
+    "7057779912dbc817d66f869bb169f60d10ec9112bde3954d6c3a804578f25676": {
+      "visits": 0,
+      "completions": 0,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 1,
+      "lastVisitAt": 1794762578198,
+      "dayKey": "2026-11-15",
+      "dayCompletions": 0,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 1,
+      "dayImpressions": 0,
+      "daySwipes": 0,
+      "lastOneShot": {
+        "feedback": 1794762578198
+      },
+      "lastFeedbackVote": "down",
+      "negativeFeedbackAt": 1794762578198
+    },
+    "2f08cfd70ff3e44986d1dbe64d9a1dc0758dcb6679d57fbbf61abfe3549cb23e": {
+      "visits": 0,
+      "completions": 0,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 1,
+      "lastVisitAt": 1794762578199,
+      "dayKey": "2026-11-15",
+      "dayCompletions": 0,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 1,
+      "dayImpressions": 0,
+      "daySwipes": 0,
+      "lastOneShot": {
+        "feedback": 1794762578199
+      },
+      "lastFeedbackVote": "down",
+      "negativeFeedbackAt": 1794762578199
     }
   },
   "dev_ad44894d-5142-43e5-baa2-ca36c4a05084": {
@@ -8496,6 +8582,30 @@
       "dayImpressions": 1,
       "daySwipes": 0,
       "lastOneShot": {}
+    }
+  },
+  "smoke-device": {
+    "wiki-dyk-55ebd3646080": {
+      "visits": 0,
+      "completions": 0,
+      "goDeeper": 0,
+      "saves": 0,
+      "shares": 0,
+      "positiveFeedback": 0,
+      "negativeFeedback": 0,
+      "lastVisitAt": 1794699491679,
+      "dayKey": "2026-11-14",
+      "dayCompletions": 0,
+      "dayGoDeeper": 0,
+      "daySaves": 0,
+      "dayShares": 0,
+      "dayFeedback": 1,
+      "dayImpressions": 0,
+      "daySwipes": 0,
+      "lastOneShot": {
+        "feedback": 1794699491679
+      },
+      "lastFeedbackVote": null
     }
   }
 }

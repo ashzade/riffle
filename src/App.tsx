@@ -54,7 +54,7 @@ import {
   recordTopicCompletedForTips,
   recordNextOnlySessionForTips,
 } from './services/contextualTips';
-import { getFeedConfig } from './config/feedConfig';
+import { getFeedConfig, configureFeedConfig, FeedFeatureFlags } from './config/feedConfig';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
 import { initGlobalMediaSuppression, ReplacementMedia } from './services/mediaSuppression';
@@ -100,7 +100,7 @@ export default function App() {
   const deepLink = useMemo(() => parseDeepLink(), []);
 
   // Section 2: Evaluate 14-day intro cadence once at startup before recording visit start.
-  const [cadence] = useState(() =>
+  const [cadence, setCadence] = useState(() =>
     evaluateIntroCadence({
       meta: loadVisitMeta(),
       hasDeepLink: deepLink.cardId !== null,
@@ -112,6 +112,27 @@ export default function App() {
     visitRecordedRef.current = true;
     recordSessionVisitStart();
   }, []);
+
+  // Sync rollout flags from the server (source of truth) at boot. Client
+  // defaults are all OFF; the server's FF_* env vars win. The intro cadence
+  // was evaluated during first render with client defaults, so re-evaluate
+  // it once the server flags arrive.
+  useEffect(() => {
+    fetch('/api/flags')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const flags = d?.flags as Partial<FeedFeatureFlags> | undefined;
+        if (!flags) return;
+        configureFeedConfig({ flags });
+        setCadence(evaluateIntroCadence({
+          meta: loadVisitMeta(),
+          hasDeepLink: deepLink.cardId !== null,
+        }));
+      })
+      .catch(() => {
+        // Server unreachable — stay on client defaults (all OFF).
+      });
+  }, [deepLink.cardId]);
 
   // Hydrate global reported-media suppression from server + Firestore on boot
   useEffect(() => {
