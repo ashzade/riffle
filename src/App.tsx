@@ -188,6 +188,9 @@ export default function App() {
   const activeTopicSwipedDeepRef = useRef<Set<string>>(new Set());
 
   const isFetchingMoreRef = useRef(false);
+  const consecutiveEmptyFetchesRef = useRef(0);
+  const lastFetchFinishedAtRef = useRef(0);
+  const handleLoadMoreTopicsRef = useRef<() => Promise<void>>(async () => {});
 
   // Card IDs and topic keys tracked locally for recommendation engine deduplication
   const seenCardIdsRef = useRef<Set<string>>(
@@ -400,22 +403,32 @@ export default function App() {
           seenTitlesRef.current = new Set(sessionOnlyTitles);
         }
 
-        if (feedTopics.length === 0) return;
-
-        const unseen = feedTopics.filter((t) => {
-          const key = normalizeTopicKey(t.displayName);
-          const slugKey = normalizeTopicKey(t.slug);
-          return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
-        });
-
-        if (unseen.length > 0) {
-          // Cache unseen non-resurfaced live topics so the next visit warm-starts instantly
-          topUpFreshCache(unseen, {
-            excludedIds: new Set(initialWarmTopics.map((t) => t.id)),
-            excludedTitles: new Set(initialWarmTopics.map((t) => t.displayName)),
+        let addedInitialCount = 0;
+        if (feedTopics.length > 0) {
+          const unseen = feedTopics.filter((t) => {
+            const key = normalizeTopicKey(t.displayName);
+            const slugKey = normalizeTopicKey(t.slug);
+            return !seenTopicKeysRef.current.has(key) && !seenTopicKeysRef.current.has(slugKey);
           });
-          markTopicsSeen(unseen);
-          setTopics((prev) => [...prev, ...unseen]);
+
+          if (unseen.length > 0) {
+            addedInitialCount = unseen.length;
+            // Cache unseen non-resurfaced live topics so the next visit warm-starts instantly
+            topUpFreshCache(unseen, {
+              excludedIds: new Set(initialWarmTopics.map((t) => t.id)),
+              excludedTitles: new Set(initialWarmTopics.map((t) => t.displayName)),
+            });
+            markTopicsSeen(unseen);
+            setTopics((prev) => [...prev, ...unseen]);
+          }
+        }
+
+        // If the server pool had fewer than 4 unseen topics (e.g. fresh deploy or
+        // returning user who exhausted the pool), proactively start resolving
+        // 1-3 live topics in the background right away rather than waiting for
+        // the user to hit the loading screen.
+        if (!cancelled && initialWarmTopics.length + addedInitialCount < 4) {
+          void handleLoadMoreTopicsRef.current();
         }
       } catch (err) {
         console.warn('Initial recommendation feed prefetch notice:', err);
@@ -458,46 +471,60 @@ export default function App() {
 
   const handleLoadMoreTopics = useCallback(async () => {
     if (isFetchingMoreRef.current) return;
+    if (
+      consecutiveEmptyFetchesRef.current > 0 &&
+      Date.now() - lastFetchFinishedAtRef.current < 4000
+    ) {
+      return;
+    }
+
     isFetchingMoreRef.current = true;
     setIsLoadingMoreTopics(true);
 
-    const TARGET_BATCH_SIZE = 10;
+    const TARGET_BATCH_SIZE = 6;
+    const CHUNK_SIZE = 2;
+    let acceptedTotal = 0;
+
+    const acceptAndAppend = (candidates: TopicDirectoryItem[]): number => {
+      const accepted: TopicDirectoryItem[] = [];
+      for (const t of candidates) {
+        const key = normalizeTopicKey(t.displayName);
+        const slugKey = normalizeTopicKey(t.slug);
+        if (
+          !key ||
+          seenTopicKeysRef.current.has(key) ||
+          (slugKey && seenTopicKeysRef.current.has(slugKey))
+        ) {
+          continue;
+        }
+        accepted.push(t);
+      }
+
+      if (accepted.length === 0) return 0;
+
+      topUpFreshCache(accepted, {
+        excludedIds: seenCardIdsRef.current,
+        excludedTitles: seenTitlesRef.current,
+      });
+      markTopicsSeen(accepted);
+      setTopics((prev) => [...prev, ...accepted]);
+      acceptedTotal += accepted.length;
+
+      // Clear foreground loading state as soon as the first 1-3 topics arrive;
+      // remaining topics continue loading in the background.
+      setIsLoadingMoreTopics(false);
+      return accepted.length;
+    };
 
     try {
-      const collected: TopicDirectoryItem[] = [];
-      const batchSeenKeys = new Set<string>(seenTopicKeysRef.current);
-      const batchSeenTitles = new Set<string>(seenTitlesRef.current);
-      const batchSeenIds = new Set<string>(seenCardIdsRef.current);
-
-      const acceptUnseen = (candidates: TopicDirectoryItem[]) => {
-        for (const t of candidates) {
-          if (collected.length >= TARGET_BATCH_SIZE) break;
-          const key = normalizeTopicKey(t.displayName);
-          const slugKey = normalizeTopicKey(t.slug);
-          if (!key || batchSeenKeys.has(key) || (slugKey && batchSeenKeys.has(slugKey))) {
-            continue;
-          }
-          batchSeenKeys.add(key);
-          if (slugKey) batchSeenKeys.add(slugKey);
-          batchSeenTitles.add(t.displayName);
-          batchSeenIds.add(t.id);
-          if (t.cards) {
-            t.cards.forEach((c) => {
-              if (c.id) batchSeenIds.add(c.id);
-            });
-          }
-          collected.push(t);
-        }
-      };
-
       const excl = buildFeedExclusionArgs(
-        Array.from(batchSeenIds),
-        Array.from(batchSeenTitles)
+        Array.from(seenCardIdsRef.current),
+        Array.from(seenTitlesRef.current)
       );
       batchCounterRef.current += 1;
       const seed = `${batchSeedBase}_page_${batchCounterRef.current}`;
 
-      // 1. Primary: server recommendation feed pool
+      // 1. Primary: fast in-memory server recommendation feed pool
       const { topics: newFeedTopics } = await fetchRecommendationFeed(
         excl.seenIds,
         TARGET_BATCH_SIZE,
@@ -510,37 +537,50 @@ export default function App() {
           batchSeed: seed,
         }
       );
-      acceptUnseen(newFeedTopics);
+      acceptAndAppend(newFeedTopics);
 
-      // 2. Top up from live Wikipedia discovery categories if pool returned fewer than target
-      if (collected.length < TARGET_BATCH_SIZE) {
-        const needed = TARGET_BATCH_SIZE - collected.length;
-        const discovered = await fetchDiscoveryTopics(needed, batchSeenKeys);
-        acceptUnseen(discovered);
+      // 2. Top up from live Wikipedia discovery categories in 1-3 topic chunks:
+      //    each chunk resolves its media and renders immediately while the next
+      //    chunk loads in the background.
+      if (acceptedTotal < TARGET_BATCH_SIZE) {
+        const needed = TARGET_BATCH_SIZE - acceptedTotal;
+        await fetchDiscoveryTopics(needed, new Set(seenTopicKeysRef.current), {
+          chunkSize: CHUNK_SIZE,
+          onBatch: (chunk) => {
+            acceptAndAppend(chunk);
+          },
+        });
       }
 
       // 3. Secondary top up from random historical Wikipedia topics if still short
-      if (collected.length < TARGET_BATCH_SIZE) {
-        const needed = TARGET_BATCH_SIZE - collected.length;
-        const randomTopics = await fetchRandomHistoricalTopics(needed, batchSeenKeys);
-        acceptUnseen(randomTopics);
+      if (acceptedTotal < TARGET_BATCH_SIZE) {
+        const needed = TARGET_BATCH_SIZE - acceptedTotal;
+        await fetchRandomHistoricalTopics(needed, new Set(seenTopicKeysRef.current), {
+          chunkSize: CHUNK_SIZE,
+          onBatch: (chunk) => {
+            acceptAndAppend(chunk);
+          },
+        });
       }
 
-      if (collected.length > 0) {
-        topUpFreshCache(collected, {
-          excludedIds: seenCardIdsRef.current,
-          excludedTitles: seenTitlesRef.current,
-        });
-        markTopicsSeen(collected);
-        setTopics((prev) => [...prev, ...collected]);
+      if (acceptedTotal > 0) {
+        consecutiveEmptyFetchesRef.current = 0;
+      } else {
+        consecutiveEmptyFetchesRef.current += 1;
       }
     } catch (err) {
       console.warn('Error loading more recommended topics:', err);
+      consecutiveEmptyFetchesRef.current += 1;
     } finally {
+      lastFetchFinishedAtRef.current = Date.now();
       isFetchingMoreRef.current = false;
       setIsLoadingMoreTopics(false);
     }
   }, [markTopicsSeen, buildFeedExclusionArgs, batchSeedBase]);
+
+  useEffect(() => {
+    handleLoadMoreTopicsRef.current = handleLoadMoreTopics;
+  }, [handleLoadMoreTopics]);
 
   // Horizontal progressive loader
   const loadingFactTopicIdsRef = useRef<Set<string>>(new Set());

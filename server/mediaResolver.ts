@@ -478,7 +478,11 @@ const YT_HIT_CACHE_TTL_MS = 12 * 60 * 60 * 1000; // resolved videos: 12h
 const YT_MISS_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // null results: 2h
 const ytResultCache = new Map<string, { at: number; value: ResolvedMedia | null }>();
 
+const RESOLVED_MEDIA_CACHE_TTL_MS = 30 * 60 * 1000; // 30m
+const resolvedMediaCache = new Map<string, { at: number; value: ResolvedMedia }>();
+
 let ytDailyQuotaBlockedUntil = 0;
+let ytRateLimitCooldownUntil = 0;
 
 let ytQueueTail: Promise<unknown> = Promise.resolve();
 function enqueueYouTubeCall<T>(fn: () => Promise<T>): Promise<T> {
@@ -548,11 +552,13 @@ function consumeYtSearchBudget(): void {
   });
 }
 
-/** Fetches a YouTube API endpoint with 429 backoff/retry and quota detection. */
+/** Fetches a YouTube API endpoint with bounded 429 cooldown and quota detection. */
 async function fetchYouTubeJson(url: string, label: string): Promise<any | null> {
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  if (Date.now() < ytRateLimitCooldownUntil) return null;
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
+    const timeout = setTimeout(() => controller.abort(), 4000);
     let res: Response;
     try {
       res = await fetch(url, { signal: controller.signal });
@@ -563,10 +569,14 @@ async function fetchYouTubeJson(url: string, label: string): Promise<any | null>
     clearTimeout(timeout);
 
     if (res.status === 429) {
-      const backoffMs = 5000 * attempt;
-      console.warn(`[MediaResolver] YouTube ${label} rate-limited (429); retrying in ${backoffMs / 1000}s (${attempt}/3)`);
-      await new Promise((r) => setTimeout(r, backoffMs));
-      continue;
+      if (attempt === 1) {
+        console.warn(`[MediaResolver] YouTube ${label} rate-limited (429); retrying once in 1.5s`);
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      ytRateLimitCooldownUntil = Date.now() + 60 * 1000;
+      console.warn(`[MediaResolver] YouTube ${label} rate-limited (429); pausing YouTube calls for 60s and falling back to images.`);
+      return null;
     }
 
     if (!res.ok) {
@@ -605,7 +615,6 @@ async function fetchYouTubeJson(url: string, label: string): Promise<any | null>
 
     return res.json();
   }
-  console.warn(`[MediaResolver] YouTube ${label} still rate-limited after 3 attempts; skipping.`);
   return null;
 }
 
@@ -640,7 +649,7 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
       return cv;
     }
   }
-  if (Date.now() < ytDailyQuotaBlockedUntil) return null;
+  if (Date.now() < ytDailyQuotaBlockedUntil || Date.now() < ytRateLimitCooldownUntil) return null;
 
   if (!ytSearchBudgetAvailable()) {
     const today = loadYtBudget().date;
@@ -898,11 +907,32 @@ export async function resolveMediaForCard(
 
   const lowerTitle = title.toLowerCase();
 
+  const mediaCacheKey = `${title.trim().toLowerCase()}\u0000${category.trim().toLowerCase()}\u0000${fallbackImageUrl || ''}`;
+  const cachedMedia = resolvedMediaCache.get(mediaCacheKey);
+  if (cachedMedia && Date.now() - cachedMedia.at < RESOLVED_MEDIA_CACHE_TTL_MS) {
+    const cv = cachedMedia.value;
+    const cacheHasDead =
+      isDead(cv.mediaUrl) ||
+      isDead(cv.videoUrl) ||
+      isDead(cv.videoThumbnailUrl) ||
+      (cv.youtubeVideoId ? isDead(`yt:${cv.youtubeVideoId}`) : false);
+    if (!cacheHasDead) {
+      return cv;
+    }
+    resolvedMediaCache.delete(mediaCacheKey);
+  }
+
+  const cacheAndReturn = (resolved: ResolvedMedia): ResolvedMedia => {
+    if (resolvedMediaCache.size > 500) resolvedMediaCache.clear();
+    resolvedMediaCache.set(mediaCacheKey, { at: Date.now(), value: resolved });
+    return resolved;
+  };
+
   // 2. High-confidence verified topic match
   for (const item of Object.values(VERIFIED_TOPIC_VIDEOS)) {
     if (item.keywords.some((kw) => lowerTitle.includes(kw))) {
       if (isDead(item.thumbnailUrl) || isDead(item.videoUrl)) continue;
-      return {
+      return cacheAndReturn({
         mediaType: 'video',
         mediaTier: item.tier,
         mediaSource: item.source,
@@ -911,22 +941,23 @@ export async function resolveMediaForCard(
         videoThumbnailUrl: item.thumbnailUrl,
         attribution: item.attribution,
         caption: item.caption,
-      };
+      });
     }
   }
 
-  // 3. Search Wikimedia Commons for an exact video matching this title
-  const wikiVideo = await searchWikimediaVideo(title);
+  // 3 & 4. Search Wikimedia Commons video (Tier 1) and NASA video (Tier 2, space-gated) in parallel
+  const isSpaceTopic = /(astronomy|astrophysics|cosmic|telescope|supernova|nebula|galaxy|apollo|lunar|mars|jupiter|saturn|asteroid|comet|solar)/i.test(category + ' ' + title);
+  const [wikiVideo, nasaVideo] = await Promise.all([
+    searchWikimediaVideo(title),
+    isSpaceTopic ? searchNasaVideo(title) : Promise.resolve(null),
+  ]);
+
   if (wikiVideo && !isDead(wikiVideo.mediaUrl) && !isDead(wikiVideo.videoUrl) && !isDead(wikiVideo.videoThumbnailUrl)) {
-    return wikiVideo;
+    return cacheAndReturn(wikiVideo);
   }
 
-  // 4. If space or astrophysics topic, search NASA library for topic-specific video
-  if (/(astronomy|astrophysics|cosmic|telescope|supernova|nebula|galaxy|apollo|lunar|mars|jupiter|saturn|asteroid|comet|solar)/i.test(category + ' ' + title)) {
-    const nasaVideo = await searchNasaVideo(title);
-    if (nasaVideo && !isDead(nasaVideo.mediaUrl) && !isDead(nasaVideo.videoUrl) && !isDead(nasaVideo.videoThumbnailUrl)) {
-      return nasaVideo;
-    }
+  if (nasaVideo && !isDead(nasaVideo.mediaUrl) && !isDead(nasaVideo.videoUrl) && !isDead(nasaVideo.videoThumbnailUrl)) {
+    return cacheAndReturn(nasaVideo);
   }
 
   // 5. Fallback to YouTube Data API v3 (Creative Commons Explainer <= 10 minutes)
@@ -936,12 +967,12 @@ export async function resolveMediaForCard(
     !isDead(ytVideo.mediaUrl) &&
     !(ytVideo.youtubeVideoId && isDead(`yt:${ytVideo.youtubeVideoId}`))
   ) {
-    return ytVideo;
+    return cacheAndReturn(ytVideo);
   }
 
   // 6. Search Smithsonian Open Access (CC0) for authentic museum artifacts and photography
   const smithsonianMedia = await searchSmithsonianMedia(title);
-  if (smithsonianMedia && !isDead(smithsonianMedia.mediaUrl)) return smithsonianMedia;
+  if (smithsonianMedia && !isDead(smithsonianMedia.mediaUrl)) return cacheAndReturn(smithsonianMedia);
 
   // 7. Strict Fallback: No relevant video or Smithsonian artifact found -> Render authentic high-resolution imagery.
   //    The license of a Wikipedia page's lead image is not verified here, so the
@@ -959,12 +990,12 @@ export async function resolveMediaForCard(
     }
   }
 
-  return {
+  return cacheAndReturn({
     mediaType: 'image',
     mediaTier: 4,
     mediaSource,
     mediaUrl: imageUrl,
     attribution,
     caption: title,
-  };
+  });
 }

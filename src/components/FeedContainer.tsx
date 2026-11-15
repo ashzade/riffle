@@ -15,8 +15,10 @@ import { ContextualTip, ContextualTipId } from '../services/contextualTips';
 // activeTopicIndex === -1 means the intro card is the active row.
 const INTRO_ROW_INDEX = -1;
 // Start prefetching the next batch when the user is within this many topics
-// of the end so topics arrive before reaching the terminal loading slide.
-const PREFETCH_THRESHOLD = 5;
+// OR within PREFETCH_CARD_THRESHOLD horizontal cards of the end of the fetched
+// topics so new topics resolve before reaching the terminal loading slide.
+const PREFETCH_TOPIC_THRESHOLD = 3;
+const PREFETCH_CARD_THRESHOLD = 3;
 
 interface FeedContainerProps {
   topics: TopicDirectoryItem[];
@@ -276,13 +278,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, [topics, isWaitingForNextTopic, onActiveTopicChange, rowOffset]);
 
-  // Trigger prefetch whenever the user advances within PREFETCH_THRESHOLD topics
-  // of the bottom (covers scroll, keyboard, button nav, and auto-advance from loader).
+  // Trigger prefetch whenever the user advances within PREFETCH_TOPIC_THRESHOLD
+  // topics of the bottom (covers scroll, keyboard, button nav, and auto-advance from loader).
   useEffect(() => {
     if (
       activeTopicIndex >= 0 &&
       topics.length > 0 &&
-      activeTopicIndex >= topics.length - PREFETCH_THRESHOLD
+      activeTopicIndex >= topics.length - PREFETCH_TOPIC_THRESHOLD
     ) {
       onLoadMoreTopicsRef.current();
     }
@@ -360,8 +362,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onActiveTopicChangeRef.current(activeTopic);
           }
 
-          // Prefetch check: When within PREFETCH_THRESHOLD topics of bottom, load more topics
-          if (topicIndex >= currentLength - PREFETCH_THRESHOLD) {
+          // Prefetch check: When within PREFETCH_TOPIC_THRESHOLD topics of bottom, load more topics
+          if (topicIndex >= currentLength - PREFETCH_TOPIC_THRESHOLD) {
             onLoadMoreTopicsRef.current();
           }
         }
@@ -515,6 +517,19 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               onActiveFactIndexChange={(topicId, index, total, sourceUrl) => {
                 if (topics[activeTopicIndexRef.current]?.id === topicId) {
                   activeFactIndexRef.current = index;
+                  const currentIdx = activeTopicIndexRef.current;
+                  const remainingInCurrent = Math.max(0, total - 1 - index);
+                  const remainingInLaterTopics = topics
+                    .slice(currentIdx + 1)
+                    .reduce((sum, t) => sum + Math.max(1, (t.cards?.length || 0) + 1), 0);
+                  const totalCardsRemaining = remainingInCurrent + remainingInLaterTopics;
+
+                  if (
+                    totalCardsRemaining <= PREFETCH_CARD_THRESHOLD ||
+                    currentIdx >= topics.length - PREFETCH_TOPIC_THRESHOLD
+                  ) {
+                    onLoadMoreTopicsRef.current();
+                  }
                 }
                 onActiveFactIndexChange?.(topicId, index, total, sourceUrl);
               }}

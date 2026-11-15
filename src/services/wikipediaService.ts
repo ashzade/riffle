@@ -198,10 +198,12 @@ interface ResolvedMediaPayload {
   caption?: string;
 }
 
+const MEDIA_RESOLVE_TIMEOUT_MS = 5000;
+
 /**
  * Asks the server media resolver for the best display media for a topic.
- * Returns null on any failure (offline / no API layer) so callers keep the
- * default lead-image behavior.
+ * Returns null on any failure or timeout (offline / slow host) so callers
+ * keep the default lead-image behavior instead of blocking the feed.
  */
 async function resolveTopicMedia(
   title: string,
@@ -209,17 +211,22 @@ async function resolveTopicMedia(
   fallbackImageUrl?: string,
   context?: string
 ): Promise<ResolvedMediaPayload | null> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), MEDIA_RESOLVE_TIMEOUT_MS);
   try {
     const res = await fetch('/api/media/resolve', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title, category, fallbackImageUrl, context }),
+      signal: controller.signal,
     });
     const contentType = res.headers.get('content-type') || '';
     if (!res.ok || !contentType.includes('json')) return null;
     return (await res.json()) as ResolvedMediaPayload;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 
@@ -472,21 +479,47 @@ function markBatchKey(title: string, batchKeys: Set<string>): void {
   if (slugKey) batchKeys.add(slugKey);
 }
 
+export interface DiscoveryFetchOptions {
+  /** Called immediately as each small resolved chunk (1-3 topics) becomes ready. */
+  onBatch?: (topics: TopicDirectoryItem[]) => void;
+  /** Target chunk size for incremental media resolution & delivery (default 2). */
+  chunkSize?: number;
+}
+
 /**
  * Fetches fresh random historical/scientific topics from Wikipedia's random summary endpoint
  * to ensure the feed never feels static and progressively discovers new topics.
  * Retries in small parallel batches until `count` qualifying, unseen topics are collected
- * (or the trial budget is exhausted).
+ * (or the trial budget is exhausted), resolving and emitting 1-3 topics at a time.
  */
 export async function fetchRandomHistoricalTopics(
   count: number = 10,
-  seenKeys?: Set<string>
+  seenKeys?: Set<string>,
+  options: DiscoveryFetchOptions = {}
 ): Promise<TopicDirectoryItem[]> {
   if (count <= 0) return [];
+  const { onBatch, chunkSize = 2 } = options;
+  const effectiveChunkSize = Math.max(1, Math.min(3, chunkSize));
   const discovered: TopicDirectoryItem[] = [];
+  const pendingMediaChunk: TopicDirectoryItem[] = [];
   const batchKeys = new Set<string>();
   const maxAttempts = Math.max(count * 5, 25);
   let attempts = 0;
+  let emittedCount = 0;
+
+  const flushChunk = async (force: boolean) => {
+    const threshold = emittedCount === 0 ? 1 : effectiveChunkSize;
+    if (!force && pendingMediaChunk.length < threshold) return;
+    while (pendingMediaChunk.length > 0 && (force || pendingMediaChunk.length >= threshold)) {
+      const sliceSize = emittedCount === 0
+        ? Math.min(3, pendingMediaChunk.length)
+        : Math.min(effectiveChunkSize, pendingMediaChunk.length);
+      const chunk = pendingMediaChunk.splice(0, sliceSize);
+      await Promise.all(chunk.map((t) => resolveTopicMediaInPlace(t)));
+      emittedCount += chunk.length;
+      onBatch?.(chunk);
+    }
+  };
 
   while (discovered.length < count && attempts < maxAttempts) {
     const remainingNeeded = count - discovered.length;
@@ -652,12 +685,13 @@ export async function fetchRandomHistoricalTopics(
       if (isTopicSeen(topic.displayName, seenKeys, batchKeys)) continue;
       markBatchKey(topic.displayName, batchKeys);
       discovered.push(topic);
+      pendingMediaChunk.push(topic);
     }
+
+    await flushChunk(false);
   }
 
-  // Resolve display media for the whole batch in parallel (each topic may hit
-  // the YouTube resolver) so the scroll isn't blocked by sequential round-trips.
-  await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+  await flushChunk(true);
 
   return discovered;
 }
@@ -710,13 +744,32 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
  */
 export async function fetchDiscoveryTopics(
   count: number = 10,
-  seenKeys?: Set<string>
+  seenKeys?: Set<string>,
+  options: DiscoveryFetchOptions = {}
 ): Promise<TopicDirectoryItem[]> {
   if (count <= 0) return [];
+  const { onBatch, chunkSize = 2 } = options;
+  const effectiveChunkSize = Math.max(1, Math.min(3, chunkSize));
   const discovered: TopicDirectoryItem[] = [];
+  const pendingMediaChunk: TopicDirectoryItem[] = [];
   const batchKeys = new Set<string>();
   const maxCategoryHops = DISCOVERY_TARGETS.length * 2;
   let emptyHops = 0;
+  let emittedCount = 0;
+
+  const flushChunk = async (force: boolean) => {
+    const threshold = emittedCount === 0 ? 1 : effectiveChunkSize;
+    if (!force && pendingMediaChunk.length < threshold) return;
+    while (pendingMediaChunk.length > 0 && (force || pendingMediaChunk.length >= threshold)) {
+      const sliceSize = emittedCount === 0
+        ? Math.min(3, pendingMediaChunk.length)
+        : Math.min(effectiveChunkSize, pendingMediaChunk.length);
+      const chunk = pendingMediaChunk.splice(0, sliceSize);
+      await Promise.all(chunk.map((t) => resolveTopicMediaInPlace(t)));
+      emittedCount += chunk.length;
+      onBatch?.(chunk);
+    }
+  };
 
   for (let hops = 0; hops < maxCategoryHops && discovered.length < count; hops++) {
     const target = nextDiscoveryTarget();
@@ -766,15 +819,17 @@ export async function fetchDiscoveryTopics(
       for (const topic of built) {
         if (topic && discovered.length < count) {
           discovered.push(topic);
+          pendingMediaChunk.push(topic);
         }
       }
+
+      await flushChunk(false);
     } catch (err) {
       console.warn(`Discovery fetch failed for ${target.category}:`, err);
     }
   }
 
-  // Resolve display media for the whole batch in parallel (see above).
-  await Promise.all(discovered.map((t) => resolveTopicMediaInPlace(t)));
+  await flushChunk(true);
 
   return discovered;
 }
