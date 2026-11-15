@@ -1,45 +1,38 @@
 {
   "eventCounts": {
-    "topic_view": 360,
-    "card_view": 1115,
-    "card_dwell": 380,
-    "topic_complete": 15,
+    "topic_view": 336,
+    "card_view": 1092,
+    "card_dwell": 378,
+    "topic_complete": 14,
     "go_deeper_open": 16,
-    "go_deeper_complete": 17,
+    "go_deeper_complete": 16,
     "save": 1,
     "more_like_this": 22,
-    "less_like_this": 22,
-    "feedback_clear": 1,
+    "less_like_this": 16,
+    "feedback_clear": 0,
     "share": 2,
     "wiki_click": 1,
     "source_click": 0,
-    "feed_reason_shown": 123,
+    "feed_reason_shown": 110,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 14,
-    "gesture_used": 736,
-    "gesture_error": 0,
-    "topic_skip": 4,
-    "meaningful_impression": 0,
-    "tip_shown": 1,
-    "tip_dismissed": 0,
-    "help_gesture_used": 0,
-    "intro_dismissed": 2
+    "onboarding_completed": 12,
+    "gesture_used": 711,
+    "gesture_error": 0
   },
   "gestureBreakdown": {
     "up": 9,
     "down": 3,
-    "left": 340,
-    "button": 384
+    "left": 338,
+    "button": 361
   },
   "devices": {
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
       "firstSeenDay": "2026-11-13",
       "activeDays": [
-        "2026-11-13",
-        "2026-11-15"
+        "2026-11-13"
       ],
       "usedFeedback": true,
-      "topicsViewed": 356,
+      "topicsViewed": 334,
       "topicsCompleted": 14,
       "saves": 0
     },
@@ -62,16 +55,6 @@
       "topicsViewed": 0,
       "topicsCompleted": 0,
       "saves": 1
-    },
-    "smoke-device": {
-      "firstSeenDay": "2026-11-14",
-      "activeDays": [
-        "2026-11-14"
-      ],
-      "usedFeedback": true,
-      "topicsViewed": 0,
-      "topicsCompleted": 0,
-      "saves": 0
     }
   },
   "sessions": [
@@ -150,68 +133,6 @@
       "saves": 1,
       "hasTopicInteraction": false,
       "currentTopicCompleted": false
-    },
-    {
-      "deviceId": "smoke-device",
-      "startedAt": 1794699491679,
-      "lastEventAt": 1794699666763,
-      "topicsViewed": 0,
-      "topicsCompleted": 0,
-      "saves": 0,
-      "hasTopicInteraction": false,
-      "currentTopicCompleted": false
-    },
-    {
-      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
-      "startedAt": 1794707155455,
-      "lastEventAt": 1794707731037,
-      "topicsViewed": 9,
-      "topicsCompleted": 0,
-      "saves": 0,
-      "hasTopicInteraction": true,
-      "currentTopicCompleted": false,
-      "lastTopicId": "topic_1cad1b423a6ab79f91327a33d16b8abd9610b1957aee4f51b8826354fa824329"
-    },
-    {
-      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
-      "startedAt": 1794749558702,
-      "lastEventAt": 1794749565081,
-      "topicsViewed": 4,
-      "topicsCompleted": 0,
-      "saves": 0,
-      "hasTopicInteraction": true,
-      "currentTopicCompleted": false,
-      "gestureCount": 5,
-      "lastTopicId": "topic_f7420f80c8a8817fd10de68f2038b59b5d57346f8f210d275c8a2d3823222992"
-    },
-    {
-      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
-      "startedAt": 1794762558735,
-      "lastEventAt": 1794762580543,
-      "topicsViewed": 9,
-      "topicsCompleted": 0,
-      "saves": 0,
-      "hasTopicInteraction": true,
-      "currentTopicCompleted": false,
-      "gestureCount": 9,
-      "lastTopicId": "topic_9d7b6d26a3990ca031b20908b38beab4c442da700cb1acf2b0941c94c855d34c"
     }
-  ],
-  "poolEventCounts": {
-    "new": {
-      "topic_view": 1,
-      "topic_complete": 1
-    },
-    "skipped": {
-      "topic_view": 1,
-      "topic_skip": 1,
-      "less_like_this": 1
-    }
-  },
-  "tipStats": {
-    "swipe_left": {
-      "shown": 1,
-      "dismissed": 0
-    }
-  }
+  ]
 }
