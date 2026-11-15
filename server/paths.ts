@@ -38,6 +38,7 @@ const SEEDABLE_FILES = [
   'analytics.json',
   'feedDecisions.json',
   'mediaFailures.json',
+  'reportedMedia.json',
   'userSignals.json',
 ];
 

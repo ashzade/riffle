@@ -36,6 +36,7 @@ import {
   topUpFreshCache,
   evictFromFreshCache,
   loadLocalDownvotedCardIds,
+  stripSuppressedTopicMedia,
 } from './services/freshFeedCache';
 import {
   ContextualTip,
@@ -56,7 +57,7 @@ import {
 import { getFeedConfig } from './config/feedConfig';
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
-import { ReplacementMedia } from './services/mediaSuppression';
+import { initGlobalMediaSuppression, ReplacementMedia } from './services/mediaSuppression';
 
 /**
  * Parse a shared deep-link from the URL (docs/riffle-improvements.md §4):
@@ -91,7 +92,7 @@ function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): T
             SEED_TOPICS.filter((t) => !unseenSeeds.includes(t) && !excludedIds.has(t.id))
           ),
         ];
-  return candidates.slice(0, 2);
+  return candidates.slice(0, 2).map((t) => stripSuppressedTopicMedia(t));
 }
 
 export default function App() {
@@ -110,6 +111,11 @@ export default function App() {
     if (visitRecordedRef.current) return;
     visitRecordedRef.current = true;
     recordSessionVisitStart();
+  }, []);
+
+  // Hydrate global reported-media suppression from server + Firestore on boot
+  useEffect(() => {
+    return initGlobalMediaSuppression();
   }, []);
 
   // Deterministic seed per session for stable batch placement (Section 5)

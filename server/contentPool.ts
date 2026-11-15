@@ -5,6 +5,8 @@ import { fileURLToPath } from 'url';
 import { RiffleCard, RiffleFact } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
+import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
+import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
@@ -108,7 +110,7 @@ export async function fetchPageGallery(
       if (license && !PERMISSIVE_IMAGE_LICENSE.test(license)) continue;
 
       const url: string | undefined = ii.thumburl || ii.url;
-      if (!url || url === excludeUrl) continue;
+      if (!url || url === excludeUrl || isMediaReported(url)) continue;
 
       // Quality threshold (docs/riffle-v2.md §3.1): reject assets whose
       // original dimensions fall below 800x600 (unknown dims pass through —
@@ -355,42 +357,53 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
 
       const cardId = generateCardId(topic.displayName, 1);
 
-      const facts: RiffleFact[] = factCards.map((fc, idx) => ({
-        id: generateCardId(topic.displayName, idx + 2),
-        title: fc.title || `Fact #${idx + 1}`,
-        text: sanitizeText(fc.extractText),
-        focusTag: fc.focusTag || 'HISTORICAL DETAIL',
-        // Seed topics carry hand-curated per-fact media (docs/mixed-media.md §3.2),
-        // including the text_dominant pacing cards; pass it through untouched.
-        mediaUrl: fc.mediaUrl,
-        mediaType: fc.mediaType,
-        mediaTier: fc.mediaTier,
-        mediaSource: fc.mediaSource,
-        mediaAttribution: fc.mediaAttribution,
-        mediaCaption: fc.mediaCaption,
-      }));
+      const facts: RiffleFact[] = factCards.map((fc, idx) => {
+        const factReported = isMediaReported(fc.mediaUrl);
+        return {
+          id: generateCardId(topic.displayName, idx + 2),
+          title: fc.title || `Fact #${idx + 1}`,
+          text: sanitizeText(fc.extractText),
+          focusTag: fc.focusTag || 'HISTORICAL DETAIL',
+          // Seed topics carry hand-curated per-fact media (docs/mixed-media.md §3.2),
+          // including the text_dominant pacing cards; strip if globally reported.
+          mediaUrl: factReported ? undefined : fc.mediaUrl,
+          mediaType: factReported ? 'text_dominant' : fc.mediaType,
+          mediaTier: factReported ? undefined : fc.mediaTier,
+          mediaSource: factReported ? undefined : fc.mediaSource,
+          mediaAttribution: factReported ? undefined : fc.mediaAttribution,
+          mediaCaption: factReported ? undefined : fc.mediaCaption,
+        };
+      });
 
       // 15% rhythm breaker, same as the discovery pipeline — never a fixed topic.
       const isPacingCard = Math.random() < 0.15;
+
+      const safeLeadImage = isMediaReported(topic.leadImage) ? undefined : topic.leadImage;
+      const safeCard0MediaUrl = isMediaReported(card0?.mediaUrl) ? undefined : card0?.mediaUrl;
 
       const resolvedMedia = await resolveMediaForCard(
         topic.displayName,
         topic.category,
         isPacingCard,
-        topic.leadImage,
+        safeLeadImage,
         topic.cards[0]?.extractText || topic.featuredQuote
+      );
+
+      const fallbackImg = safeCard0MediaUrl || safeLeadImage;
+      const hasResolvedMedia = Boolean(
+        resolvedMedia.mediaUrl || resolvedMedia.videoUrl || resolvedMedia.youtubeVideoId
       );
 
       const card: RiffleCard = {
         id: cardId,
         title: topic.displayName,
         sourceUrl: card0?.sourceUrl || `https://en.wikipedia.org/wiki/${encodeURIComponent(topic.wikipediaSlug || topic.displayName)}`,
-        imageUrl: resolvedMedia.mediaUrl || card0?.mediaUrl || topic.leadImage,
-        mediaType: resolvedMedia.mediaType,
+        imageUrl: resolvedMedia.mediaUrl || (resolvedMedia.mediaType !== 'text_dominant' ? fallbackImg : undefined),
+        mediaType: hasResolvedMedia || fallbackImg ? resolvedMedia.mediaType : 'text_dominant',
         mediaTier: resolvedMedia.mediaTier,
         mediaSource: resolvedMedia.mediaSource,
         videoUrl: resolvedMedia.videoUrl,
-        videoThumbnailUrl: resolvedMedia.videoThumbnailUrl || card0?.mediaUrl || topic.leadImage,
+        videoThumbnailUrl: resolvedMedia.videoThumbnailUrl || (resolvedMedia.videoUrl || resolvedMedia.youtubeVideoId ? fallbackImg : undefined),
         youtubeVideoId: resolvedMedia.youtubeVideoId,
         hookSection: {
           title: card0?.headlineHook || topic.displayName,
@@ -678,12 +691,13 @@ export async function fetchWikipediaCard(
 
     // Dynamic topic-specific media resolution
     // Checks Wikimedia Commons video, NASA video, and YouTube CC fallback; defaults to high-res image
+    const safeImageUrl = isMediaReported(imageUrl) ? undefined : imageUrl;
     const isPacingCard = Math.random() < 0.15;
     const resolvedMedia = await resolveMediaForCard(
       summaryData.title || pageTitle,
       parentCategory,
       isPacingCard,
-      imageUrl,
+      safeImageUrl,
       rawSummaryText
     );
 
@@ -691,7 +705,7 @@ export async function fetchWikipediaCard(
       id: cardId,
       title: summaryData.title || pageTitle,
       sourceUrl,
-      imageUrl: resolvedMedia.mediaUrl || imageUrl,
+      imageUrl: resolvedMedia.mediaUrl || (resolvedMedia.mediaType !== 'text_dominant' ? safeImageUrl : undefined),
       mediaType: resolvedMedia.mediaType,
       mediaTier: resolvedMedia.mediaTier,
       mediaSource: resolvedMedia.mediaSource,
@@ -781,33 +795,44 @@ function isValidCard(c: RiffleCard): boolean {
 const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|description|background|biography|early life|personal life|works|reception|legacy|etymology|origin|origins|summary|details|general|life|formation|features|classification|taxonomy|behavior|structure|distribution|development|folklore, legends, and mythology|folklore|legends|mythology)$/i;
 
 export function cleanCard(c: RiffleCard): RiffleCard | null {
-  let hookTitle = sanitizeText(c.hookSection.title);
+  const { card: unReported } = stripReportedMediaFromCard(c);
+
+  let hookTitle = sanitizeText(unReported.hookSection.title);
   if (!hookTitle || GENERIC_TITLES.test(hookTitle.trim()) || hookTitle.length < 5) {
-    hookTitle = c.title;
+    hookTitle = unReported.title;
   }
 
-  // Media fields pass through as resolved. (The Kola Superdeep Borehole was
-  // previously force-stripped to an image to block an irrelevant NASA video;
-  // that risk is now prevented upstream by the resolver's space-gate, so a
-  // legitimate topic-specific video — e.g. its YouTube CC match — is preserved.)
-  const mediaType = c.mediaType || (c.videoUrl ? 'video' : 'image');
-  const mediaTier = c.mediaTier || (c.videoUrl ? 1 : 4);
-  const mediaSource = c.mediaSource || 'Wikimedia Commons Archive';
-  const videoUrl = c.videoUrl;
-  const videoThumbnailUrl = c.videoThumbnailUrl;
+  const hasHookMedia = Boolean(
+    unReported.imageUrl || unReported.videoUrl || unReported.youtubeVideoId
+  );
+  const mediaType =
+    unReported.mediaType ||
+    (unReported.videoUrl || unReported.youtubeVideoId
+      ? 'video'
+      : hasHookMedia
+        ? 'image'
+        : 'text_dominant');
+  const mediaTier = unReported.mediaTier || (unReported.videoUrl ? 1 : hasHookMedia ? 4 : undefined);
+  const mediaSource = unReported.mediaSource || (hasHookMedia ? 'Wikimedia Commons Archive' : undefined);
+  const videoUrl = unReported.videoUrl;
+  const videoThumbnailUrl = unReported.videoThumbnailUrl;
 
-  const hookText = boundHookText(sanitizeText(c.hookSection.rawText));
+  const hookText = boundHookText(sanitizeText(unReported.hookSection.rawText));
   const seenFactFingerprints = new Set<string>();
   const seenFactMedia = new Set<string>();
   const keptFactTexts: string[] = [];
 
-  const cleanedFacts = (c.facts || [])
+  const cleanedFacts = (unReported.facts || [])
     .map((f) => {
-      // Per-fact media passes through, but no two facts may ship the same URL
-      // (that would re-create the duplicate-media defect); a duplicated fact
-      // degrades to a text-dominant pacing card.
-      const mediaUrl = f.mediaUrl && !seenFactMedia.has(f.mediaUrl) ? f.mediaUrl : undefined;
-      if (mediaUrl) seenFactMedia.add(mediaUrl);
+      // Per-fact media passes through, but no two facts may ship the same asset
+      // (normalized across Wikimedia thumb/original variants); a duplicated or
+      // reported fact degrades to a text-dominant pacing card.
+      const factMediaKeys = f.mediaUrl ? extractMediaKeys(f.mediaUrl) : [];
+      const isDup = factMediaKeys.some((k) => seenFactMedia.has(k));
+      const mediaUrl = f.mediaUrl && !isDup && !isMediaReported(f.mediaUrl) ? f.mediaUrl : undefined;
+      if (mediaUrl) {
+        factMediaKeys.forEach((k) => seenFactMedia.add(k));
+      }
       return {
         ...f,
         title: sanitizeText(f.title),
@@ -934,19 +959,60 @@ export async function initContentPool(): Promise<void> {
           if (!cleaned) return; // sub-5-fact card — rejected by the 5-fact floor
           const titleKey = normalizeTopicKey(cleaned.title);
           if (existingById.has(c.id) || existingByTitle.has(titleKey)) {
-            // Preserve user-customized media/video overrides on seed cards
+            // Preserve resolved/replaced/stripped media state on seed cards across restarts
             const seedCard = existingById.get(c.id) || existingByTitle.get(titleKey)!;
-            if (c.youtubeVideoId && !seedCard.youtubeVideoId) {
-              seedCard.youtubeVideoId = c.youtubeVideoId;
-              if (c.mediaType === 'video') seedCard.mediaType = 'video';
+            const cleanedIsTextOnly =
+              cleaned.mediaType === 'text_dominant' &&
+              !cleaned.imageUrl &&
+              !cleaned.videoUrl &&
+              !cleaned.youtubeVideoId;
+            if (cleanedIsTextOnly) {
+              seedCard.mediaType = 'text_dominant';
+              seedCard.imageUrl = undefined;
+              seedCard.videoUrl = undefined;
+              seedCard.videoThumbnailUrl = undefined;
+              seedCard.youtubeVideoId = undefined;
+              seedCard.mediaTier = undefined;
+              seedCard.mediaSource = undefined;
+              seedCard.leadAttribution = undefined;
+            } else {
+              if (cleaned.youtubeVideoId) {
+                seedCard.youtubeVideoId = cleaned.youtubeVideoId;
+                seedCard.mediaType = 'video';
+              }
+              if (cleaned.videoUrl) {
+                seedCard.videoUrl = cleaned.videoUrl;
+                seedCard.mediaType = 'video';
+              }
+              if (cleaned.imageUrl) {
+                seedCard.imageUrl = cleaned.imageUrl;
+              }
+              if (cleaned.videoThumbnailUrl) {
+                seedCard.videoThumbnailUrl = cleaned.videoThumbnailUrl;
+              }
+              if (cleaned.mediaType) seedCard.mediaType = cleaned.mediaType;
+              if (cleaned.mediaTier) seedCard.mediaTier = cleaned.mediaTier;
+              if (cleaned.mediaSource) seedCard.mediaSource = cleaned.mediaSource;
+              if (cleaned.leadAttribution) seedCard.leadAttribution = cleaned.leadAttribution;
             }
-            if (c.leadAttribution && !seedCard.leadAttribution) {
-              seedCard.leadAttribution = c.leadAttribution;
-            }
-            if (c.videoUrl && !seedCard.videoUrl) {
-              seedCard.videoUrl = c.videoUrl;
-              seedCard.mediaType = 'video';
-            }
+            // Preserve per-fact media replacements/stripping on seed facts
+            const cleanedFactById = new Map((cleaned.facts || []).map((f) => [f.id, f]));
+            seedCard.facts = (seedCard.facts || []).map((sf) => {
+              const savedFact = cleanedFactById.get(sf.id);
+              if (!savedFact) return sf;
+              return {
+                ...sf,
+                mediaUrl: savedFact.mediaUrl,
+                mediaType: savedFact.mediaType,
+                mediaTier: savedFact.mediaTier,
+                mediaSource: savedFact.mediaSource,
+                videoUrl: savedFact.videoUrl,
+                videoThumbnailUrl: savedFact.videoThumbnailUrl,
+                youtubeVideoId: savedFact.youtubeVideoId,
+                mediaAttribution: savedFact.mediaAttribution,
+                mediaCaption: savedFact.mediaCaption,
+              };
+            });
           } else if (isValidCard(cleaned) && (!cleaned.metadata?.slotIndex || cleaned.metadata.slotIndex === 0)) {
             existingById.set(c.id, cleaned);
             existingByTitle.set(titleKey, cleaned);
@@ -955,7 +1021,7 @@ export async function initContentPool(): Promise<void> {
       }
     }
 
-    cardPool = Array.from(existingByTitle.values());
+    cardPool = Array.from(existingByTitle.values()).map((c) => stripReportedMediaFromCard(c).card);
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
     console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid unique cards.`);
 
@@ -1176,31 +1242,129 @@ const MEDIA_REPLACE_BUDGET = 12;
 
 let isReresolvingMedia = false;
 
-export async function reresolveFailedMedia(): Promise<void> {
+export interface MediaReplacementTarget {
+  cardId: string;
+  factId?: string;
+}
+
+/**
+ * Synchronously strips any globally reported media from every card/fact in
+ * `cardPool` and persists `contentPool.json` immediately so no subsequent
+ * feed request or refresh can serve the reported asset, even while async
+ * replacement resolution is still running.
+ */
+export function stripReportedMediaFromPool(opts: { persist?: boolean } = {}): {
+  changedCount: number;
+  targets: MediaReplacementTarget[];
+} {
+  let changedCount = 0;
+  const targets: MediaReplacementTarget[] = [];
+
+  cardPool = cardPool.map((card) => {
+    const { card: stripped, changed } = stripReportedMediaFromCard(card);
+    if (!changed) return card;
+    changedCount += 1;
+
+    // Identify which slots just lost their media so background re-resolution can
+    // attempt a fresh, unrelated replacement asset.
+    if (
+      (card.imageUrl || card.videoUrl || card.youtubeVideoId) &&
+      !stripped.imageUrl &&
+      !stripped.videoUrl &&
+      !stripped.youtubeVideoId
+    ) {
+      targets.push({ cardId: card.id });
+    }
+    const strippedFactById = new Map(stripped.facts.map((f) => [f.id, f]));
+    for (const origFact of card.facts || []) {
+      const nextFact = strippedFactById.get(origFact.id);
+      if (
+        (origFact.mediaUrl || origFact.videoUrl || origFact.youtubeVideoId) &&
+        nextFact &&
+        !nextFact.mediaUrl &&
+        !nextFact.videoUrl &&
+        !nextFact.youtubeVideoId
+      ) {
+        targets.push({ cardId: card.id, factId: origFact.id });
+      }
+    }
+    return stripped;
+  });
+
+  if (changedCount > 0 && opts.persist !== false) {
+    try {
+      fs.mkdirSync(path.dirname(CONTENT_POOL_FILE), { recursive: true });
+      fs.writeFileSync(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+    } catch (err) {
+      console.warn('[ContentPool] Persist after reported-media strip failed:', err);
+    }
+  }
+
+  return { changedCount, targets };
+}
+
+export async function reresolveFailedMedia(
+  priorityTargets: MediaReplacementTarget[] = []
+): Promise<void> {
   if (isReresolvingMedia) return;
   isReresolvingMedia = true;
   try {
     const failedUrls = getFailedUrls();
-    if (failedUrls.size === 0) return;
+    const isDeadOrReported = (u?: string | null): boolean => {
+      if (!u || typeof u !== 'string') return false;
+      if (isMediaReported(u) || failedUrls.has(u)) return true;
+      for (const k of extractMediaKeys(u)) {
+        if (isMediaReported(k) || failedUrls.has(k)) return true;
+      }
+      return false;
+    };
 
-    const isDead = (u?: string | null): boolean => Boolean(u && failedUrls.has(u));
+    if (failedUrls.size === 0 && priorityTargets.length === 0) {
+      const { changedCount } = stripReportedMediaFromPool();
+      if (changedCount === 0) return;
+    }
+
     const replacedUrls = new Set<string>();
     let budget = MEDIA_REPLACE_BUDGET;
     let cardsTouched = 0;
 
-    /**
-     * True when the cascade's result is the same dead media we're trying to
-     * replace (e.g. a verified-topic entry whose curated file was deleted).
-     * Applying that would just re-queue the same URL forever; the card is
-     * better off degrading to text-only.
-     */
     const isSameDeadMedia = (r: ResolvedMedia, old: string[]): boolean => {
-      const primary = r.mediaUrl || r.videoUrl || '';
-      const ytId = r.youtubeVideoId ? `yt:${r.youtubeVideoId}` : '';
-      return (
-        (Boolean(primary) && (old.includes(primary) || failedUrls.has(primary))) ||
-        (Boolean(ytId) && (old.includes(ytId) || failedUrls.has(ytId)))
+      const candidates = [
+        r.mediaUrl,
+        r.videoUrl,
+        r.videoThumbnailUrl,
+        r.youtubeVideoId ? `yt:${r.youtubeVideoId}` : undefined,
+      ].filter((u): u is string => Boolean(u));
+      if (candidates.length === 0) return false;
+      const oldKeys = new Set(old.flatMap((u) => extractMediaKeys(u)));
+      return candidates.some(
+        (u) =>
+          isDeadOrReported(u) ||
+          extractMediaKeys(u).some((k) => oldKeys.has(k))
       );
+    };
+
+    const clearCardMedia = (card: RiffleCard): void => {
+      card.mediaType = 'text_dominant';
+      card.mediaTier = undefined;
+      card.mediaSource = undefined;
+      card.imageUrl = undefined;
+      card.videoUrl = undefined;
+      card.videoThumbnailUrl = undefined;
+      card.youtubeVideoId = undefined;
+      card.leadAttribution = undefined;
+    };
+
+    const clearFactMedia = (fact: RiffleFact): void => {
+      fact.mediaType = 'text_dominant';
+      fact.mediaTier = undefined;
+      fact.mediaSource = undefined;
+      fact.mediaUrl = undefined;
+      fact.videoUrl = undefined;
+      fact.videoThumbnailUrl = undefined;
+      fact.youtubeVideoId = undefined;
+      fact.mediaAttribution = undefined;
+      fact.mediaCaption = undefined;
     };
 
     const applyToCard = (card: RiffleCard, r: ResolvedMedia, old: string[]): void => {
@@ -1210,27 +1374,60 @@ export async function reresolveFailedMedia(): Promise<void> {
       card.videoUrl = r.videoUrl;
       card.videoThumbnailUrl = r.videoThumbnailUrl || r.mediaUrl;
       card.youtubeVideoId = r.youtubeVideoId;
-      if (r.mediaUrl) card.imageUrl = r.mediaUrl;
-      else card.imageUrl = card.imageUrl || r.videoThumbnailUrl;
+      card.imageUrl = r.mediaUrl || r.videoThumbnailUrl;
       card.leadAttribution = r.attribution || card.leadAttribution;
-      old.forEach((u) => replacedUrls.add(u));
+      old.forEach((u) => {
+        if (!isMediaReported(u)) replacedUrls.add(u);
+      });
     };
 
     const applyToFact = (fact: RiffleFact, r: ResolvedMedia, old: string[]): void => {
       fact.mediaType = r.mediaType;
       fact.mediaTier = r.mediaTier;
       fact.mediaSource = r.mediaSource;
-      fact.mediaUrl = r.mediaUrl;
+      fact.mediaUrl = r.mediaUrl || r.videoThumbnailUrl;
       fact.videoUrl = r.videoUrl;
       fact.videoThumbnailUrl = r.videoThumbnailUrl || r.mediaUrl;
       fact.youtubeVideoId = r.youtubeVideoId;
       fact.mediaAttribution = r.attribution;
       fact.mediaCaption = r.caption;
-      old.forEach((u) => replacedUrls.add(u));
+      old.forEach((u) => {
+        if (!isMediaReported(u)) replacedUrls.add(u);
+      });
     };
 
-    for (const card of cardPool) {
+    // 1. Handle priority targets (newly user-reported slots) first so stale
+    // failures can never starve fresh reports of replacement budget.
+    for (const target of priorityTargets) {
       if (budget <= 0) break;
+      const card = cardPool.find((c) => c.id === target.cardId);
+      if (!card) continue;
+      const category = card.metadata?.parentCategory || '';
+      if (!target.factId) {
+        if (card.imageUrl || card.videoUrl || card.youtubeVideoId) continue;
+        budget -= 1;
+        const r =
+          card.metadata?.sourceOrigin === 'pre_narrated'
+            ? null
+            : await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
+        if (r && (r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, [])) {
+          applyToCard(card, r, []);
+          cardsTouched += 1;
+        }
+      } else {
+        const fact = (card.facts || []).find((f) => f.id === target.factId);
+        if (!fact || fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) continue;
+        budget -= 1;
+        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text);
+        if (r && (r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, [])) {
+          applyToFact(fact, r, []);
+          cardsTouched += 1;
+        }
+      }
+    }
+
+    // 2. Walk the pool for any remaining failed or reported media slots.
+    for (const card of cardPool) {
       const category = card.metadata?.parentCategory || '';
 
       // --- Card-level (hook) media ---
@@ -1239,36 +1436,44 @@ export async function reresolveFailedMedia(): Promise<void> {
         card.videoUrl,
         card.videoThumbnailUrl,
         card.youtubeVideoId ? `yt:${card.youtubeVideoId}` : undefined,
-      ].filter((u): u is string => isDead(u));
-      if (cardOld.length > 0 && budget > 0) {
-        budget -= 1;
-        if (card.metadata?.sourceOrigin === 'pre_narrated') {
-          // Pre-narrated sources (docs/pre-narrated-sources-plan.md §4): the
-          // card's media IS the source's editorial asset, so re-fetch from the
-          // originating source (APOD by date, DPLA by uuid) instead of burning
-          // the YouTube/Smithsonian cascade on a different asset. DYK items
-          // aren't re-queryable — degrade to a text-dominant pacing card and
-          // clear the dead URL so the pass doesn't retry it forever.
-          const refetched = await refetchPreNarratedMedia(card);
-          if (refetched && !failedUrls.has(refetched.mediaUrl)) {
-            const r: ResolvedMedia = {
-              mediaType: 'image',
-              mediaTier: 4,
-              mediaSource: card.mediaSource || 'Pre-Narrated Archive',
-              mediaUrl: refetched.mediaUrl,
-              attribution: refetched.attribution,
-            };
-            applyToCard(card, r, cardOld);
+      ].filter((u): u is string => isDeadOrReported(u));
+      if (cardOld.length > 0) {
+        if (budget <= 0) {
+          // Always strip globally reported media immediately even when replacement budget is exhausted.
+          if (cardOld.some((u) => isMediaReported(u))) {
+            clearCardMedia(card);
             cardsTouched += 1;
-          } else {
-            card.mediaType = 'text_dominant';
-            card.imageUrl = undefined;
-            cardOld.forEach((u) => replacedUrls.add(u));
           }
         } else {
-          const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
-          if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
-            applyToCard(card, r, cardOld);
+          budget -= 1;
+          if (card.metadata?.sourceOrigin === 'pre_narrated') {
+            const refetched = await refetchPreNarratedMedia(card);
+            if (refetched && !isDeadOrReported(refetched.mediaUrl)) {
+              const r: ResolvedMedia = {
+                mediaType: 'image',
+                mediaTier: 4,
+                mediaSource: card.mediaSource || 'Pre-Narrated Archive',
+                mediaUrl: refetched.mediaUrl,
+                attribution: refetched.attribution,
+              };
+              applyToCard(card, r, cardOld);
+            } else {
+              clearCardMedia(card);
+              cardOld.forEach((u) => {
+                if (!isMediaReported(u)) replacedUrls.add(u);
+              });
+            }
+            cardsTouched += 1;
+          } else {
+            const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
+            if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
+              applyToCard(card, r, cardOld);
+            } else {
+              clearCardMedia(card);
+              cardOld.forEach((u) => {
+                if (!isMediaReported(u)) replacedUrls.add(u);
+              });
+            }
             cardsTouched += 1;
           }
         }
@@ -1276,27 +1481,39 @@ export async function reresolveFailedMedia(): Promise<void> {
 
       // --- Per-fact media ---
       for (const fact of card.facts || []) {
-        if (budget <= 0) break;
         const factOld = [
           fact.mediaUrl,
           fact.videoUrl,
           fact.videoThumbnailUrl,
           fact.youtubeVideoId ? `yt:${fact.youtubeVideoId}` : undefined,
-        ].filter((u): u is string => isDead(u));
+        ].filter((u): u is string => isDeadOrReported(u));
         if (factOld.length === 0) continue;
+
+        if (budget <= 0) {
+          if (factOld.some((u) => isMediaReported(u))) {
+            clearFactMedia(fact);
+            cardsTouched += 1;
+          }
+          continue;
+        }
         budget -= 1;
         const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text);
         if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, factOld)) {
           applyToFact(fact, r, factOld);
-          cardsTouched += 1;
+        } else {
+          clearFactMedia(fact);
+          factOld.forEach((u) => {
+            if (!isMediaReported(u)) replacedUrls.add(u);
+          });
         }
+        cardsTouched += 1;
       }
     }
 
-    if (replacedUrls.size > 0) {
-      clearFailedUrls(replacedUrls);
+    if (replacedUrls.size > 0 || cardsTouched > 0) {
+      if (replacedUrls.size > 0) clearFailedUrls(replacedUrls);
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-      console.log(`[ContentPool] Media re-resolution: replaced ${replacedUrls.size} dead URL(s) across ${cardsTouched} card/fact slot(s); ${getFailedUrls().size} still queued.`);
+      console.log(`[ContentPool] Media re-resolution: updated ${cardsTouched} card/fact slot(s); ${getFailedUrls().size} failed URL(s) still queued.`);
     }
   } catch (err) {
     console.error('[ContentPool] Media re-resolution failed:', err);

@@ -25,11 +25,18 @@ import {
   getCardById,
   syncCardsToDatabase,
   reresolveFailedMedia,
+  stripReportedMediaFromPool,
   meetsMinFacts,
 } from './server/contentPool.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { logMediaReport } from './server/mediaReportLog.js';
+import {
+  initReportedMediaStore,
+  recordReportedMedia,
+  getReportedMediaKeys,
+  stripReportedMediaFromCard,
+} from './server/reportedMediaStore.js';
 import { generateFeed } from './server/feedEngine.js';
 import { resolveMediaForCard } from './server/mediaResolver.js';
 import {
@@ -85,6 +92,7 @@ async function startServer() {
   await initUserSignalsStore();
   await initAuditLog();
   await initAnalyticsStore();
+  await initReportedMediaStore();
   await initContentPool();
   initTelemetryQueue();
 
@@ -269,14 +277,17 @@ async function startServer() {
     res.json({ ok: true, cardId: cardId || null });
   });
 
+  // API Route: Global blocklist of reported media keys (synced across devices/sessions)
+  app.get('/api/reported-media', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ keys: getReportedMediaKeys() });
+  });
+
   // API Route: one-tap user media report (docs/media-reporting.md §4.2 & §7).
-  // Fired fire-and-forget from the info overlay's REPORT button AFTER the
-  // client has already suppressed the asset in localStorage, so this endpoint
-  // is purely for the admin record + the global fix. It:
-  //   1. appends one timestamped line to logs/reported_media.log, and
-  //   2. records the asset URL as known-dead (resolver never re-issues it)
-  //      and kicks the pool's re-resolution pass, so EVERY user gets a live
-  //      replacement — not just the reporting device.
+  // Records all keys into the permanent global reported-media store (disk + Firestore),
+  // immediately strips the reported asset from the live pool so no subsequent refresh
+  // or other user sees it, logs to logs/reported_media.log, and triggers background
+  // re-resolution for a live non-reported replacement.
   app.post('/api/report', (req, res) => {
     const rawMediaId = req.body?.mediaId ?? req.body?.media_id;
     const mediaId = typeof rawMediaId === 'string' ? rawMediaId.trim() : '';
@@ -288,6 +299,9 @@ async function startServer() {
     const rawSourceUrl = req.body?.sourceUrl ?? req.body?.source_url;
     const rawDeviceId = req.body?.deviceId ?? req.body?.device_id;
     const rawMediaUrl = req.body?.mediaUrl ?? req.body?.media_url;
+    const rawMediaKeys = Array.isArray(req.body?.mediaKeys)
+      ? req.body.mediaKeys.filter((k: unknown): k is string => typeof k === 'string' && k.trim().length > 0)
+      : [];
 
     const topicId = typeof rawTopicId === 'string' ? rawTopicId : undefined;
     const sourceUrl = typeof rawSourceUrl === 'string' ? rawSourceUrl : undefined;
@@ -300,16 +314,24 @@ async function startServer() {
         : undefined;
 
     logMediaReport({ mediaId, mediaUrl, topicId, sourceUrl, deviceId });
-    if (mediaId.startsWith('yt:')) {
-      recordMediaFailure(mediaId, 'client');
+    const recordedKeys = recordReportedMedia({
+      mediaId,
+      mediaUrl,
+      mediaKeys: rawMediaKeys,
+      topicId,
+      sourceUrl,
+      deviceId,
+    });
+    for (const key of recordedKeys) {
+      if (key.startsWith('http') || key.startsWith('yt:')) {
+        recordMediaFailure(key, 'client');
+      }
     }
-    if (mediaUrl) {
-      recordMediaFailure(mediaUrl, 'client');
-    }
-    if (mediaUrl || mediaId.startsWith('yt:')) {
-      reresolveFailedMedia().catch((err) => console.error('[MediaReport] Re-resolution error:', err));
-    }
-    res.json({ ok: true });
+    const { targets } = stripReportedMediaFromPool();
+    reresolveFailedMedia(targets).catch((err) =>
+      console.error('[MediaReport] Re-resolution error:', err)
+    );
+    res.json({ ok: true, keys: recordedKeys });
   });
 
   // API Route: Video streaming proxy supporting HTTP Range requests (HTTP 206 Partial Content)
@@ -742,11 +764,12 @@ async function startServer() {
       res.status(400).json({ error: 'Missing cardId' });
       return;
     }
-    const card = getCardById(cardId);
-    if (!card || !meetsMinFacts(card)) {
+    const rawCard = getCardById(cardId);
+    if (!rawCard || !meetsMinFacts(rawCard)) {
       res.status(404).json({ error: 'Topic not found', cardId });
       return;
     }
+    const { card } = stripReportedMediaFromCard(rawCard);
     res.json({ card });
   });
 

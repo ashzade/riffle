@@ -1,6 +1,37 @@
 import { TopicDirectoryItem } from '../types';
 import { FeedConfig, getFeedConfig } from '../config/feedConfig';
 import { normalizeTopicKey } from '../utils/textCleaner';
+import { isMediaSuppressed, stripSuppressedMedia } from './mediaSuppression';
+
+export function stripSuppressedTopicMedia(topic: TopicDirectoryItem): TopicDirectoryItem {
+  const nextCards = (topic.cards || []).map((c) => stripSuppressedMedia(c));
+  const hookCard = nextCards[0];
+  const leadSuppressed = Boolean(topic.leadImage && isMediaSuppressed(topic.leadImage));
+  const videoSuppressed = Boolean(topic.videoUrl && isMediaSuppressed(topic.videoUrl));
+  const ytSuppressed = Boolean(topic.youtubeVideoId && isMediaSuppressed(`yt:${topic.youtubeVideoId}`));
+
+  if (
+    !leadSuppressed &&
+    !videoSuppressed &&
+    !ytSuppressed &&
+    nextCards.every((c, idx) => c === topic.cards[idx])
+  ) {
+    return topic;
+  }
+
+  return {
+    ...topic,
+    leadImage: leadSuppressed ? (hookCard?.mediaUrl || '') : topic.leadImage,
+    leadAttribution: hookCard?.mediaAttribution ?? (leadSuppressed ? '' : topic.leadAttribution),
+    videoUrl: videoSuppressed ? undefined : topic.videoUrl,
+    youtubeVideoId: ytSuppressed ? undefined : topic.youtubeVideoId,
+    mediaType:
+      videoSuppressed || ytSuppressed || leadSuppressed
+        ? hookCard?.mediaType || 'text_dominant'
+        : topic.mediaType,
+    cards: nextCards,
+  };
+}
 
 export interface CachedFreshTopic {
   topic: TopicDirectoryItem;
@@ -103,7 +134,7 @@ export function pruneFreshCache(
     }
     seenInList.add(canonicalId);
     if (titleKey) seenInList.add(titleKey);
-    kept.push(entry);
+    kept.push({ ...entry, topic: stripSuppressedTopicMedia(t) });
   }
 
   return kept.slice(0, config.freshCacheMaxItems);
@@ -127,7 +158,7 @@ export function popWarmStartTopics(
 
   const targetCount = count ?? cfg.warmStartTopicCount;
   const valid = pruneFreshCache(loadFreshCache(), { ...opts, config: cfg });
-  const popped = valid.slice(0, targetCount).map((e) => e.topic);
+  const popped = valid.slice(0, targetCount).map((e) => stripSuppressedTopicMedia(e.topic));
   const remaining = valid.slice(targetCount);
   saveFreshCache(remaining);
   return popped;

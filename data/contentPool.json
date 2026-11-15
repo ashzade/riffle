@@ -237,12 +237,12 @@
     "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
     "title": "Hypatia of Alexandria",
     "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "mediaType": "video",
-    "mediaTier": 2,
-    "mediaSource": "NASA Scientific Visualization Studio",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
     "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
-    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Hypatia_%28Charles_Mitchell%29.jpg/960px-Hypatia_%28Charles_Mitchell%29.jpg",
     "hookSection": {
       "title": "Hypatia",
       "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire."
@@ -317,7 +317,7 @@
         "mediaCaption": "Hypatia portrayed by Swedish painter Julius Kronberg (1889)"
       }
     ],
-    "leadAttribution": "NASA SVS, Public Domain",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "CLASSICAL MATHEMATICS",
     "citationsCount": 62,
     "globalDailyReaders": 124000,
@@ -430,11 +430,11 @@
     "id": "5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/2bANXbFdNjQ/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
     "youtubeVideoId": "2bANXbFdNjQ",
     "hookSection": {
       "title": "Mansa Musa",
@@ -508,7 +508,7 @@
         "mediaCaption": "Mansa Musa depicted on the 1339 nautical chart by Angelino Dulcert"
       }
     ],
-    "leadAttribution": "Most Affluent (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -525,11 +525,11 @@
     "id": "53f255d4c23e8f4578f9a13557b6348c295c5d8aef94de9ed9be31b4f7350687",
     "title": "The Kola Superdeep Borehole",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
-    "imageUrl": "https://i.ytimg.com/vi/L9ptRNz_1K4/hqdefault.jpg",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/L9ptRNz_1K4/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
     "youtubeVideoId": "L9ptRNz_1K4",
     "hookSection": {
       "title": "Kola Superdeep Borehole",
@@ -615,7 +615,7 @@
         "mediaCaption": "The welded and bolted metal cap sealing the 12,262m borehole entrance"
       }
     ],
-    "leadAttribution": "DinoZeppelin (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "EXTREME GEOPHYSICS",
     "citationsCount": 46,
     "globalDailyReaders": 96300,
@@ -728,11 +728,11 @@
     "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
     "title": "The Voynich Manuscript",
     "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
-    "imageUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/AHheoLgtG4Y/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg",
     "youtubeVideoId": "AHheoLgtG4Y",
     "hookSection": {
       "title": "Voynich manuscript",
@@ -821,7 +821,7 @@
         "mediaAttribution": "Yale Beinecke Library · Public Domain"
       }
     ],
-    "leadAttribution": "WHISPERING OWL (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "HISTORICAL CRYPTOGRAPHY",
     "citationsCount": 88,
     "globalDailyReaders": 172000,
@@ -838,11 +838,11 @@
     "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
     "title": "The Roman Empire Auction",
     "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
-    "imageUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "YouTube (Creative Commons)",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/_T75qLVDI1Q/hqdefault.jpg",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Buste_de_Didius_Iulianus5.jpg/960px-Buste_de_Didius_Iulianus5.jpg",
     "youtubeVideoId": "_T75qLVDI1Q",
     "hookSection": {
       "title": "Didius Julianus",
@@ -929,7 +929,7 @@
         "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
       }
     ],
-    "leadAttribution": "DaileyHistory (CC)",
+    "leadAttribution": "Via Wikipedia",
     "focusTag": "ROMAN IMPERIAL CRISIS",
     "citationsCount": 42,
     "globalDailyReaders": 89400,

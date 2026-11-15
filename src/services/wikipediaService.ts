@@ -5,6 +5,7 @@ import { SEED_TOPICS } from '../data/seedTopics';
 import { nextDiscoveryTarget, DISCOVERY_TARGETS, SECTION_HEADER_HOOKS } from './curationSources';
 import { modularizeTopicCards, boundHookText, hasContentOverlap } from '../utils/sentenceChunk';
 import { getDeckTakeaways, getDeckReadSeconds, MIN_FACT_CARDS } from '../utils/topicDeck';
+import { isMediaSuppressed, isReplacementUsable } from './mediaSuppression';
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -63,7 +64,7 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
       if (license && !PERMISSIVE_IMAGE_LICENSE.test(license)) continue;
 
       const url: string | undefined = ii.thumburl || ii.url;
-      if (!url || url === excludeUrl) continue;
+      if (!url || url === excludeUrl || isMediaSuppressed(url)) continue;
 
       const artist = stripTags(ii.extmetadata?.Artist?.value || '');
       const desc = stripTags(ii.extmetadata?.ImageDescription?.value || '');
@@ -231,20 +232,24 @@ async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<Topi
   const card0 = topic.cards[0];
   if (!card0) return topic;
 
-  const resolved = await resolveTopicMedia(topic.displayName, topic.category, topic.leadImage || card0.mediaUrl, card0.extractText);
-  if (!resolved) return topic;
+  const fallbackImg =
+    (topic.leadImage && !isMediaSuppressed(topic.leadImage) ? topic.leadImage : undefined) ||
+    (card0.mediaUrl && !isMediaSuppressed(card0.mediaUrl) ? card0.mediaUrl : undefined);
+
+  const resolved = await resolveTopicMedia(topic.displayName, topic.category, fallbackImg, card0.extractText);
+  if (!resolved || !isReplacementUsable(resolved, [])) return topic;
 
   card0.mediaType = resolved.mediaType;
   card0.mediaTier = resolved.mediaTier;
   card0.mediaSource = resolved.mediaSource;
   card0.videoUrl = resolved.videoUrl;
   card0.youtubeVideoId = resolved.youtubeVideoId;
-  card0.videoThumbnailUrl = resolved.videoThumbnailUrl || resolved.mediaUrl || card0.mediaUrl;
-  card0.mediaUrl = resolved.mediaUrl || resolved.videoThumbnailUrl || card0.mediaUrl;
+  card0.videoThumbnailUrl = resolved.videoThumbnailUrl || resolved.mediaUrl || fallbackImg;
+  card0.mediaUrl = resolved.mediaUrl || resolved.videoThumbnailUrl || fallbackImg;
   if (resolved.attribution) card0.mediaAttribution = resolved.attribution;
   if (resolved.caption) card0.mediaCaption = resolved.caption;
 
-  topic.leadImage = card0.mediaUrl || topic.leadImage;
+  topic.leadImage = card0.mediaUrl || '';
   topic.leadAttribution = card0.mediaAttribution || topic.leadAttribution;
   topic.videoUrl = card0.videoUrl;
   topic.mediaType = card0.mediaType;
@@ -273,6 +278,7 @@ async function buildLiveTopic(
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const attribution = getPublicDomainAttribution(title, category);
   const cleanedSummary = stripCitations(summaryText) || 'No summary available for this article.';
+  const safeImageUrl = imageUrl && !isMediaSuppressed(imageUrl) ? imageUrl : undefined;
 
   // Card 0: Topic Hook Overview
   const card0: FeedCard = {
@@ -285,8 +291,9 @@ async function buildLiveTopic(
     headlineHook: title,
     focusTag: 'HISTORICAL ARCHIVE',
     extractText: boundHookText(cleanedSummary),
-    mediaUrl: imageUrl,
-    mediaAttribution: attribution,
+    mediaUrl: safeImageUrl,
+    mediaType: safeImageUrl ? 'image' : 'text_dominant',
+    mediaAttribution: safeImageUrl ? attribution : undefined,
     sourceUrl: sourceUrl,
     citationsCount: Math.floor(Math.random() * 45) + 20,
     historicalRevisions: Math.floor(Math.random() * 2000) + 500,
@@ -391,8 +398,8 @@ async function buildLiveTopic(
   // archival image from the article's gallery, then apply the ~75/25 pacing
   // cadence. Facts without a gallery image become text-dominant pacing cards —
   // they never inherit card 0's image (that inheritance was the text-only bug).
-  const gallery = await fetchPageImages(title, imageUrl);
-  const usedUrls = new Set<string>([imageUrl, ...factCards.map((f) => f.mediaUrl)].filter((u): u is string => Boolean(u)));
+  const gallery = await fetchPageImages(title, safeImageUrl);
+  const usedUrls = new Set<string>([safeImageUrl, ...factCards.map((f) => f.mediaUrl)].filter((u): u is string => Boolean(u)));
   const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
 
   const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
@@ -411,8 +418,8 @@ async function buildLiveTopic(
     featuredQuote,
     takeaways: getDeckTakeaways({ cards, featuredQuote }),
     estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote }),
-    leadImage: imageUrl || '',
-    leadAttribution: attribution,
+    leadImage: safeImageUrl || '',
+    leadAttribution: safeImageUrl ? attribution : '',
     wikipediaSlug: title,
     cards,
   };
@@ -500,6 +507,8 @@ export async function fetchRandomHistoricalTopics(
 
           const slug = data.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
           const attribution = getPublicDomainAttribution(data.title, data.description || 'History');
+          const rawThumb = data.thumbnail?.source || data.originalimage?.source;
+          const safeThumb = rawThumb && !isMediaSuppressed(rawThumb) ? rawThumb : undefined;
 
           const card0: FeedCard = {
             id: `random_${slug}_00_${Date.now()}`,
@@ -511,9 +520,10 @@ export async function fetchRandomHistoricalTopics(
             headlineHook: data.title,
             focusTag: 'DISCOVERY FEED',
             extractText: boundHookText(stripCitations(data.extract)),
-            mediaUrl: data.thumbnail?.source || data.originalimage?.source,
-            mediaAttribution: attribution,
-            mediaCaption: data.description,
+            mediaUrl: safeThumb,
+            mediaType: safeThumb ? 'image' : 'text_dominant',
+            mediaAttribution: safeThumb ? attribution : undefined,
+            mediaCaption: safeThumb ? data.description : undefined,
             sourceUrl: data.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(data.title)}`,
             citationsCount: Math.floor(Math.random() * 50) + 20,
             historicalRevisions: Math.floor(Math.random() * 2500) + 600,

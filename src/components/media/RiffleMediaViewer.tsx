@@ -12,6 +12,7 @@ import {
   isReplacementUsable,
   ReplacementMedia,
 } from '../../services/mediaSuppression';
+import { extractCardMediaKeys } from '../../utils/mediaIdentity';
 
 export interface RiffleMediaViewerProps {
   card: FeedCard;
@@ -385,25 +386,55 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   );
 
   // Report broken media (docs/riffle-ux-ui-fixes.md #20): the user confirms
-  // what the auto-detection can't — the asset is wrong or broken. Reports the
-  // canonical source URL so the server marks it known-dead (never re-issued)
-  // and re-resolves the card's media from the pool.
+  // what the auto-detection can't — the asset is wrong or broken. Suppresses
+  // all keys immediately on device + persists globally to server & Firestore
+  // so it never resurfaces after refresh for anyone.
   const handleReportMedia = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
       if (mediaReported) return;
-      reportMediaFailure(rawPoster || effectivePosterSrc, card.id);
+      const cardMediaId = canonicalMediaId(card);
+      const fallbackUrl = rawPoster || effectivePosterSrc || '';
+      const activeMediaId = fallbackUrl || cardMediaId;
+      const allKeys = Array.from(
+        new Set([
+          ...extractCardMediaKeys(card),
+          ...(fallbackUrl ? [fallbackUrl] : []),
+          ...(activeMediaId ? [activeMediaId] : []),
+        ])
+      );
+
       setMediaReported(true);
+      if (allKeys.length > 0) {
+        suppressMedia(allKeys);
+      }
+      reportMediaFailure(fallbackUrl || cardMediaId, card.id);
+      const reportPromise = activeMediaId
+        ? reportMediaToServer(card, {
+            topicId: topicId || card.topicId,
+            sourceUrl: sourceUrl || card.sourceUrl,
+            mediaId: activeMediaId,
+            mediaUrl: fallbackUrl,
+            mediaKeys: allKeys,
+          })
+        : Promise.resolve();
+      onMediaReported?.();
+      void reportPromise
+        .then(() => fetchReplacementMedia(card.title, category ?? '', card.extractText))
+        .then((r) => {
+          if (r && isReplacementUsable(r, allKeys)) {
+            onMediaReplaced?.(r);
+          }
+        });
     },
-    [mediaReported, rawPoster, effectivePosterSrc, card.id]
+    [mediaReported, rawPoster, effectivePosterSrc, card, topicId, sourceUrl, category, onMediaReported, onMediaReplaced]
   );
 
   // One-tap report from the Licensing Details sheet (docs/media-reporting.md
   // §4.2): no confirmation, no reason picker. Executes in order —
   //   1. close the sheet,
-  //   2. suppress the canonical media id in localStorage (sync, survives
-  //      offline; the deck rebuilds the card as text-dominant),
-  //   3. fire the admin report to /api/report (fire-and-forget),
+  //   2. suppress ALL canonical keys/variants in localStorage + memory,
+  //   3. fire the global report to /api/report AND Firestore,
   //   4. advance the deck off the reported card (parent callback), and
   //   5. ask the server cascade for a replacement asset so the card is not
   //      blank when the user swipes back.
@@ -413,30 +444,36 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       if (mediaReported) return;
       const cardMediaId = canonicalMediaId(card);
       // If video playback failed and the viewer fell back to rendering the poster image,
-      // the user is looking at rawPoster — suppress both so neither resurfaces.
-      const activeMediaId = videoFailed && rawPoster ? rawPoster : cardMediaId;
+      // the user is looking at rawPoster — suppress all keys so none resurface.
+      const activeMediaId = videoFailed && rawPoster ? rawPoster : cardMediaId || rawPoster || '';
       if (!activeMediaId) return;
       const activeMediaUrl = videoFailed && rawPoster
         ? rawPoster
         : (card.videoUrl || card.mediaUrl || card.videoThumbnailUrl || '');
+      const allKeys = Array.from(
+        new Set([
+          activeMediaId,
+          ...(cardMediaId ? [cardMediaId] : []),
+          ...(rawPoster ? [rawPoster] : []),
+          ...extractCardMediaKeys(card),
+        ])
+      );
 
       setMediaReported(true);
       setShowAttributionSheet(false);
-      suppressMedia(activeMediaId);
-      if (cardMediaId && cardMediaId !== activeMediaId) {
-        suppressMedia(cardMediaId);
-      }
+      suppressMedia(allKeys);
       const reportPromise = reportMediaToServer(card, {
         topicId: topicId || card.topicId,
         sourceUrl: sourceUrl || card.sourceUrl,
         mediaId: activeMediaId,
         mediaUrl: activeMediaUrl,
+        mediaKeys: allKeys,
       });
       onMediaReported?.();
       void reportPromise.then(() =>
         fetchReplacementMedia(card.title, category ?? '', card.extractText)
       ).then((r) => {
-        if (r && isReplacementUsable(r, activeMediaId)) {
+        if (r && isReplacementUsable(r, allKeys)) {
           onMediaReplaced?.(r);
         }
       });

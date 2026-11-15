@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "ReportedMedia": {
+      "title": "ReportedMedia",
+      "description": "Globally suppressed media asset reported by a reader as incorrect, broken, or inappropriate.",
+      "type": "object",
+      "properties": {
+        "mediaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024,
+          "description": "Canonical media identifier (asset URL or yt:<videoId>)."
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Primary asset URL associated with the report, if any."
+        },
+        "mediaKeys": {
+          "type": "array",
+          "description": "Normalized lookup keys (canonical URL, Wikimedia file key, YouTube id) derived from the reported asset."
+        },
+        "topicId": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Topic identifier where the media was reported."
+        },
+        "sourceUrl": {
+          "type": "string",
+          "maxLength": 1024,
+          "description": "Upstream Wikipedia or archive page URL."
+        },
+        "deviceId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Anonymous device token identifier."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether global suppression is active for this media asset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-validated timestamp when the report was filed."
+        }
+      },
+      "required": ["mediaId", "mediaKeys", "active", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/reported_media/{reportId}": {
+      "schema": { "$ref": "#/entities/ReportedMedia" },
+      "description": "Global append-only blocklist of reported media assets suppressed across all users and sessions."
+    }
+  }
+}

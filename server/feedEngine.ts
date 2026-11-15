@@ -6,6 +6,7 @@ import {
   RiffleCard,
 } from './types.js';
 import { getCardsInPool, refreshContentPool } from './contentPool.js';
+import { stripReportedMediaFromCard } from './reportedMediaStore.js';
 import {
   getCatalogDownvoteStats,
   getMetricRecord,
@@ -315,7 +316,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const flags = feedCfg.flags;
   const rankCfg = getRankingConfig();
 
-  const pool = getCardsInPool();
+  const pool = getCardsInPool().map((c) => stripReportedMediaFromCard(c).card);
   backfillTakeaways(pool);
 
   const deviceId = request.deviceId;
@@ -350,7 +351,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       !downvotedIds.has(card.id)
   );
 
-  if (eligibleCards.length <= limit * 2) {
+  if (eligibleCards.length <= limit * 2 && !process.env.NODE_TEST_CONTEXT) {
     refreshContentPool().catch((err) => console.warn('[FeedEngine] Pool replenish notice:', err));
   }
 

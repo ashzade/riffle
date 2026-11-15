@@ -3,6 +3,19 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { RiffleMediaType, RiffleMediaTier } from './types.js';
 import { getFailedUrls } from './mediaFailureLog.js';
+import { isMediaReported } from './reportedMediaStore.js';
+import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+
+function isMediaDeadOrReported(value?: string | null, deadUrls?: Set<string>): boolean {
+  if (!value || typeof value !== 'string') return false;
+  if (isMediaReported(value)) return true;
+  const failed = deadUrls ?? getFailedUrls();
+  if (failed.has(value)) return true;
+  for (const key of extractMediaKeys(value)) {
+    if (failed.has(key) || isMediaReported(key)) return true;
+  }
+  return false;
+}
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
@@ -300,11 +313,11 @@ export async function searchWikimediaVideo(title: string): Promise<ResolvedMedia
       if (isVideoMime || isVideoExt) {
         // Quality threshold (docs/riffle-v2.md §3.1): reject sub-800x600 footage
         if (!meetsQualityThreshold(info)) continue;
+        const thumb = info?.thumburl || rawUrl;
+        if (isMediaDeadOrReported(rawUrl) || isMediaDeadOrReported(thumb)) continue;
         const attribution = lic.permissive === true
           ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)
           : 'Wikimedia Commons (CC BY-SA)';
-
-        const thumb = info?.thumburl || rawUrl;
 
         return {
           mediaType: 'video',
@@ -354,12 +367,15 @@ export async function searchWikimediaImage(title: string): Promise<{ url: string
       // Quality threshold (docs/riffle-v2.md §3.1): reject sub-800x600 imagery
       if (!meetsQualityThreshold(info)) continue;
 
+      const candidateUrl = info.thumburl || info.url;
+      if (isMediaDeadOrReported(candidateUrl) || isMediaDeadOrReported(info.url)) continue;
+
       const attr = lic.permissive === true
         ? (lic.artist ? `${lic.artist}, ${lic.license}, via Wikimedia Commons` : `${lic.license}, via Wikimedia Commons`)
         : 'Wikimedia Commons (CC BY-SA)';
 
       return {
-        url: info.thumburl || info.url,
+        url: candidateUrl,
         attribution: attr,
       };
     }
@@ -423,13 +439,15 @@ export async function searchNasaVideo(title: string): Promise<ResolvedMedia | nu
         assetList.find((u) => u.endsWith('.mp4'));
 
       if (mp4Url) {
+        const httpsMp4Url = mp4Url.startsWith('http://') ? mp4Url.replace('http://', 'https://') : mp4Url;
         const thumbLink = item.links?.find((l: any) => l.rel === 'preview')?.href;
+        if (isMediaDeadOrReported(httpsMp4Url) || isMediaDeadOrReported(thumbLink)) continue;
         return {
           mediaType: 'video',
           mediaTier: 2,
           mediaSource: 'NASA Image & Video Library',
           mediaUrl: thumbLink,
-          videoUrl: mp4Url.startsWith('http://') ? mp4Url.replace('http://', 'https://') : mp4Url,
+          videoUrl: httpsMp4Url,
           videoThumbnailUrl: thumbLink,
           attribution: item.data?.[0]?.secondary_creator || 'NASA / Public Domain',
           caption: item.data?.[0]?.title || title,
@@ -614,8 +632,9 @@ export async function searchYouTubeCreativeCommons(title: string, topicContext?:
     const cv = cached.value;
     const cacheDead = Boolean(
       cv &&
-      ((cv.youtubeVideoId && deadUrls.has(`yt:${cv.youtubeVideoId}`)) ||
-        (cv.mediaUrl && deadUrls.has(cv.mediaUrl)))
+      ((cv.youtubeVideoId && isMediaDeadOrReported(`yt:${cv.youtubeVideoId}`, deadUrls)) ||
+        (cv.mediaUrl && isMediaDeadOrReported(cv.mediaUrl, deadUrls)) ||
+        (cv.videoThumbnailUrl && isMediaDeadOrReported(cv.videoThumbnailUrl, deadUrls)))
     );
     if (!cacheDead) {
       return cv;
@@ -685,7 +704,7 @@ async function searchYouTubeCreativeCommonsLive(title: string, topicContext: str
     const deadUrls = getFailedUrls();
     for (let idx = 0; idx < videoIds.length; idx++) {
       const videoId = videoIds[idx];
-      if (blocked.has(videoId) || deadUrls.has(`yt:${videoId}`)) continue;
+      if (blocked.has(videoId) || isMediaDeadOrReported(`yt:${videoId}`, deadUrls)) continue;
       const detail = detailsById.get(videoId);
       if (!detail) continue;
       const snippet = snippetById.get(videoId) || detail.snippet || {};
@@ -814,6 +833,7 @@ export async function searchSmithsonianMedia(title: string): Promise<ResolvedMed
       const mediaList = content?.online_media?.media || [];
       const imageItem = mediaList.find((m: any) => m.type === 'Images' || m.content?.includes('ids.si.edu')) || mediaList[0];
       if (!imageItem?.content) continue;
+      if (isMediaDeadOrReported(imageItem.content)) continue;
 
       const rowTitle = (row.title || content?.title?.content || '').toLowerCase();
       const hasRelevance = searchTokens.some((tok) => rowTitle.includes(tok));
@@ -860,7 +880,7 @@ export async function resolveMediaForCard(
   // definitively (upstream 404/410 or client-reported) are excluded from
   // future resolutions so the cascade never re-issues a known-dead asset.
   const deadUrls = getFailedUrls();
-  const isDead = (u?: string | null): boolean => Boolean(u && deadUrls.has(u));
+  const isDead = (u?: string | null): boolean => isMediaDeadOrReported(u, deadUrls);
 
   // 1. Text-dominant pacing card (15% rhythm breaker)
   if (isTextDominant) {
