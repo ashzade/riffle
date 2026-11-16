@@ -38,6 +38,11 @@ export interface MediaSourceAdapter {
   rateLimit: { qps: number; dailyBudget?: number };
   /** Env vars the adapter needs; it skips silently when missing. */
   requiredEnv?: string[];
+  /**
+   * Conditional sources (YouTube, Pixabay): excluded from the parallel cheap
+   * fan-out — the resolver calls them only when a video is wanted.
+   */
+  conditional?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -62,9 +67,9 @@ export function getAdapter(id: string): MediaSourceAdapter | undefined {
 }
 
 /**
- * Adapters that apply to this topic and are enabled. `expensive` adapters
- * (YouTube) are excluded from the parallel cheap fan-out — the resolver
- * calls them conditionally.
+ * Adapters that apply to this topic and are enabled. `conditional` adapters
+ * (YouTube, Pixabay) are excluded from the parallel cheap fan-out — the
+ * resolver calls them conditionally.
  */
 export function applicableAdapters(
   topic: TopicProfile,
@@ -73,7 +78,7 @@ export function applicableAdapters(
   const out: MediaSourceAdapter[] = [];
   for (const a of registry.values()) {
     if (!isAdapterEnabled(a.id)) continue;
-    if (!opts.includeExpensive && a.id === 'youtube') continue;
+    if (!opts.includeExpensive && (a.conditional || a.id === 'youtube')) continue;
     if (a.requiredEnv?.some((env) => !process.env[env])) continue;
     let applies = false;
     try {

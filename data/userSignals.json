@@ -8791,35 +8791,36 @@
       "39fc31cfa1ee45fa4051c6716e0f7d8870fd1ce3ce0166ab16b15fe40c2e1069": {
         "visits": 0,
         "completions": 0,
-        "goDeeper": 0,
+        "goDeeper": 1,
         "saves": 0,
         "shares": 0,
         "positiveFeedback": 1,
         "negativeFeedback": 0,
         "lastVisitAt": 1794790574584,
-        "dayKey": "2026-11-15",
+        "dayKey": "2026-11-16",
         "dayCompletions": 0,
-        "dayGoDeeper": 0,
+        "dayGoDeeper": 1,
         "daySaves": 0,
         "dayShares": 0,
-        "dayFeedback": 1,
+        "dayFeedback": 0,
         "dayImpressions": 0,
         "daySwipes": 0,
         "lastOneShot": {
-          "feedback": 1794790574584
+          "feedback": 1794790574584,
+          "goDeeper": 1794867222924
         },
         "lastFeedbackVote": "up"
       },
       "42eede60084f33b5920209f43f99825c2bd16bfeaa1bffb3a1b4dcfe5b81bf9e": {
-        "visits": 1,
+        "visits": 2,
         "completions": 0,
         "goDeeper": 0,
         "saves": 0,
         "shares": 0,
         "positiveFeedback": 0,
         "negativeFeedback": 0,
-        "lastVisitAt": 1794790576484,
-        "dayKey": "2026-11-15",
+        "lastVisitAt": 1794867223347,
+        "dayKey": "2026-11-16",
         "dayCompletions": 0,
         "dayGoDeeper": 0,
         "daySaves": 0,
@@ -9634,15 +9635,15 @@
         "lastFeedbackVote": "down"
       },
       "323205cf127e24cc17d31ddc00137baf473cb6d0b13fe7542f2a5bbd877c95be": {
-        "visits": 1,
+        "visits": 2,
         "completions": 0,
         "goDeeper": 0,
         "saves": 0,
         "shares": 0,
         "positiveFeedback": 0,
         "negativeFeedback": 0,
-        "lastVisitAt": 1794790914934,
-        "dayKey": "2026-11-15",
+        "lastVisitAt": 1794867274290,
+        "dayKey": "2026-11-16",
         "dayCompletions": 0,
         "dayGoDeeper": 0,
         "daySaves": 0,
@@ -17503,6 +17504,28 @@
         "dayImpressions": 1,
         "daySwipes": 0,
         "lastOneShot": {}
+      },
+      "bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c": {
+        "visits": 0,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 0,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 1,
+        "lastVisitAt": 1794867277857,
+        "dayKey": "2026-11-16",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 0,
+        "dayShares": 0,
+        "dayFeedback": 1,
+        "dayImpressions": 0,
+        "daySwipes": 0,
+        "lastOneShot": {
+          "feedback": 1794867277857
+        },
+        "lastFeedbackVote": "down"
       }
     },
     "dev_ad44894d-5142-43e5-baa2-ca36c4a05084": {
@@ -18093,6 +18116,26 @@
         "category": "UNKNOWN",
         "tags": [],
         "votedAt": 1794790910632
+      },
+      {
+        "cardId": "bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c",
+        "category": "CULTURAL_LORE",
+        "tags": [
+          "cultural_lore",
+          "urban legends",
+          "cultural lore",
+          "university of florida",
+          "trope (literature)",
+          "american alligator",
+          "pickaninny",
+          "snopes",
+          "african-american",
+          "alligator hunting",
+          "racial slur",
+          "controversy",
+          "discovery"
+        ],
+        "votedAt": 1794867277857
       }
     ]
   },
@@ -18103,6 +18146,26 @@
         "tags": [],
         "remainingSlots": 10,
         "createdAt": 1794790910632
+      },
+      {
+        "cardId": "bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c",
+        "tags": [
+          "cultural_lore",
+          "urban legends",
+          "cultural lore",
+          "university of florida",
+          "trope (literature)",
+          "american alligator",
+          "pickaninny",
+          "snopes",
+          "african-american",
+          "alligator hunting",
+          "racial slur",
+          "controversy",
+          "discovery"
+        ],
+        "remainingSlots": 10,
+        "createdAt": 1794867277857
       }
     ]
   }

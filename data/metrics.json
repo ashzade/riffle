@@ -7463,11 +7463,16 @@
     "saves": 0,
     "shares": 0,
     "positiveFeedback": 0,
-    "negativeFeedback": 0,
+    "negativeFeedback": 1,
     "visitors": 0,
     "returnVisitors": 0,
     "createdAt": "2026-11-09T17:46:26.690Z",
-    "downvotes": {},
+    "downvotes": {
+      "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
+        "votedAt": 1794867277857,
+        "fitFactor": 1
+      }
+    },
     "everDampened": false,
     "meaningfulImpressions": 0
   },
@@ -20131,7 +20136,7 @@
     "impressions": 0,
     "swipes": 0,
     "completions": 0,
-    "goDeeper": 0,
+    "goDeeper": 1,
     "saves": 0,
     "shares": 0,
     "positiveFeedback": 1,
@@ -20143,7 +20148,7 @@
     "everDampened": false
   },
   "42eede60084f33b5920209f43f99825c2bd16bfeaa1bffb3a1b4dcfe5b81bf9e": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -20152,7 +20157,7 @@
     "positiveFeedback": 0,
     "negativeFeedback": 0,
     "visitors": 1,
-    "returnVisitors": 0,
+    "returnVisitors": 1,
     "createdAt": "2026-11-16T00:56:23.602Z",
     "downvotes": {},
     "everDampened": false
@@ -20793,7 +20798,7 @@
     "everDampened": false
   },
   "323205cf127e24cc17d31ddc00137baf473cb6d0b13fe7542f2a5bbd877c95be": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -20802,7 +20807,7 @@
     "positiveFeedback": 0,
     "negativeFeedback": 0,
     "visitors": 1,
-    "returnVisitors": 0,
+    "returnVisitors": 1,
     "createdAt": "2026-11-16T01:01:55.318Z",
     "downvotes": {},
     "everDampened": false

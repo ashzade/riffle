@@ -246,7 +246,7 @@ function computeTopicalPrecision(topicContext: string | undefined, videoTitle: s
   return matched.length / videoTokens.length;
 }
 
-function computeQualityScore(views: number, likes: number): number {
+export function computeQualityScore(views: number, likes: number): number {
   const viewScore = Math.min(Math.log10(views + 1) / 8, 1);
   const likeRatio = views > 0 ? likes / views : 0;
   const likeScore = Math.min(likeRatio / 0.05, 1);
@@ -325,6 +325,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
   tier: 3,
   kinds: ['video'] as ('video' | 'image')[],
   applies: () => true, // called conditionally by the resolver, never in the cheap fan-out
+  conditional: true,
   rateLimit: { qps: 1 },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {

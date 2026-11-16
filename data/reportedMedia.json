@@ -131,7 +131,12 @@
     "https://upload.wikimedia.org/wikipedia/commons/1/15/Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm",
     "commons-file:magic_mushrooms_-_do's_and_don'ts_-_drugslab.webm",
     "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm/960px--Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm/960px--Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm.jpg"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm/960px--Magic_mushrooms_-_do%27s_and_don%27ts_-_Drugslab.webm.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "https://upload.wikimedia.org/wikipedia/commons/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm",
+    "commons-file:susan_gerbic_european_skeptics_congress_2017.webm",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm/960px--Susan_Gerbic_European_Skeptics_Congress_2017.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm/960px--Susan_Gerbic_European_Skeptics_Congress_2017.webm.jpg"
   ],
   "reports": {
     "rm_742d7666bac2cb43e5c4ea1fe117855fee4dd719": {
@@ -311,6 +316,22 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Kambo_(drug)",
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "reportedAt": "2026-11-16T18:07:19.974Z"
+    },
+    "rm_12f4ae9cdc72389bc7507760924f427236db2690": {
+      "reportId": "rm_12f4ae9cdc72389bc7507760924f427236db2690",
+      "mediaId": "https://upload.wikimedia.org/wikipedia/commons/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm",
+      "mediaKeys": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "https://upload.wikimedia.org/wikipedia/commons/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm",
+        "commons-file:susan_gerbic_european_skeptics_congress_2017.webm",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm/960px--Susan_Gerbic_European_Skeptics_Congress_2017.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Susan_Gerbic_European_Skeptics_Congress_2017.webm/960px--Susan_Gerbic_European_Skeptics_Congress_2017.webm.jpg"
+      ],
+      "topicId": "topic_39fc31cfa1ee45fa4051c6716e0f7d8870fd1ce3ce0166ab16b15fe40c2e1069",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Spontaneous_human_combustion",
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "reportedAt": "2026-11-16T22:13:42.925Z"
     }
   }
 }

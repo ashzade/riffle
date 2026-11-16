@@ -61,6 +61,11 @@ export function normalizeLicense(raw?: string | null): LicenseInfo {
     // killed every YouTube candidate at the gate.)
     return { ok: true, spdx: 'CC', attributionRequired: true, embeddable };
   }
+  if (/pixabay/i.test(s)) {
+    // The Pixabay Content License is permissive (free for commercial use,
+    // attribution appreciated) — every Pixabay hit passes.
+    return { ok: true, spdx: 'Pixabay', attributionRequired: true, embeddable: true };
+  }
   if (/copyright|all rights reserved|fair use|fair-use/i.test(s)) {
     return { ok: false, spdx: s.slice(0, 40), attributionRequired: true, embeddable };
   }

@@ -33,6 +33,7 @@ import { nasaAdapter } from './mediaSources/nasa.js';
 import { smithsonianAdapter } from './mediaSources/smithsonian.js';
 import { wikipediaAdapter } from './mediaSources/wikipedia.js';
 import { youtubeAdapter, youtubeSpendAllowed, YouTubeCandidate } from './mediaSources/youtube.js';
+import { pixabayAdapter, pixabaySpendAllowed } from './mediaSources/pixabay.js';
 import { youtubeCuratedAdapter } from './mediaSources/youtubeCurated.js';
 import { openverseAdapter } from './mediaSources/openverse.js';
 import { archiveAdapter } from './mediaSources/archive.js';
@@ -49,6 +50,7 @@ registerAdapter(nasaAdapter);
 registerAdapter(smithsonianAdapter);
 registerAdapter(wikipediaAdapter);
 registerAdapter(youtubeAdapter);
+registerAdapter(pixabayAdapter);
 registerAdapter(youtubeCuratedAdapter);
 registerAdapter(openverseAdapter);
 registerAdapter(archiveAdapter);
@@ -257,10 +259,10 @@ function cacheHasDead(value: ResolvedMedia, isDead: (u?: string | null) => boole
  *      Openverse, Internet Archive, LoC, museums, Europeana, ESA, GBIF)
  *   6. hard gates + cross-tier scoring (server/mediaScoring.ts)
  *   7. winner selection — video-first (default): a video ≥
- *      MEDIA_VIDEO_PREFER_THRESHOLD beats any image; otherwise YouTube (Tier 3)
- *      is consulted to find one. Legacy: YouTube only when the best cheap
- *      candidate is below MEDIA_GOOD_ENOUGH and the card is worth the search
- *      units
+ *      MEDIA_VIDEO_PREFER_THRESHOLD beats any image; otherwise the video
+ *      hunt runs — YouTube + Pixabay in parallel (Tier 3) — to find one.
+ *      Legacy: hunt only when the best cheap candidate is below
+ *      MEDIA_GOOD_ENOUGH and the card is worth the search units
  *   8. Wikipedia lead image / Commons image fallback
  *   9. text-dominant (pacingReason 'no_media')
  */
@@ -490,37 +492,48 @@ export async function resolveMediaForCard(
   }
   let youtubeStart: number | undefined;
 
-  if (!best && youtubeSpendAllowed(mode, opts.youtubePriority)) {
-    const ytAdapter = youtubeAdapter;
-    const { step, candidates } = await runAdapter(ytAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000);
-    // Quota/rate-limit is a distinct trace status (Phase 0).
-    if (step.status === 'error' && candidates.length === 0) {
-      // fetchYouTubeJson reports quota via its own status; runAdapter can't
-      // distinguish — mark as quota when the adapter produced nothing and the
-      // budget is known to be the cause.
-      step.status = 'quota';
+  // Video hunt (step 7): YouTube and Pixabay run in parallel when allowed —
+  // two independent libraries double the hit rate, and latency is the max of
+  // the two, not the sum. Both are gated + scored together below.
+  const ytAllowed = youtubeSpendAllowed(mode, opts.youtubePriority);
+  const pxAllowed = pixabaySpendAllowed(mode, opts.youtubePriority);
+
+  if (!best && (ytAllowed || pxAllowed)) {
+    const jobs: Promise<{ step: MediaTraceStep; candidates: MediaCandidate[] }>[] = [];
+    if (ytAllowed) jobs.push(runAdapter(youtubeAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000));
+    if (pxAllowed) jobs.push(runAdapter(pixabayAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000));
+    const results = await Promise.all(jobs);
+    for (const r of results) {
+      // Quota/rate-limit is a distinct trace status (Phase 0).
+      if (r.step.status === 'error' && r.candidates.length === 0 && r.step.source === 'youtube') {
+        // fetchYouTubeJson reports quota via its own status; runAdapter can't
+        // distinguish — mark as quota when the adapter produced nothing and the
+        // budget is known to be the cause.
+        r.step.status = 'quota';
+      }
+      pushStep(trace, r.step);
     }
-    pushStep(trace, step);
-    const ytScored = gateAndScore(candidates as MediaCandidate[], profile, { deadUrls });
-    if (ytScored.length > 0) {
-      const ytBest = ytScored[0];
+    const huntScored = gateAndScore(results.flatMap((r) => r.candidates), profile, { deadUrls });
+    if (huntScored.length > 0) {
+      const huntBest = huntScored[0];
       // A floor-clearing video wins outright. A below-floor video only wins
       // if it still beats the best cheap candidate (or there is none) — a
       // 0.55 video must not displace a 0.75 image (W5 hazard). Legacy mode
-      // keeps the old rule: any YouTube candidate wins.
-      const ytClearsFloor = videoFirst && ytBest.score >= videoPreferThreshold();
-      if (ytClearsFloor || !videoFirst || !bestCheap || ytBest.score > bestCheap.score) {
+      // keeps the old rule: any hunt candidate wins.
+      const clearsFloor = videoFirst && huntBest.score >= videoPreferThreshold();
+      if (clearsFloor || !videoFirst || !bestCheap || huntBest.score > bestCheap.score) {
         // We only reach here when the cheap sources didn't satisfy the goal
-        // (video-first: no video above the floor), so the best YouTube
-        // candidate wins. The runtime object is a YouTubeCandidate
-        // (the adapter's extra fields survive gateAndScore's spread).
-        best = ytBest;
-        const yt = ytBest as unknown as YouTubeCandidate;
-        youtubeStart = yt._ytStart;
+        // (video-first: no video above the floor), so the best hunt
+        // candidate wins. For a YouTube pick, carry the embed start window.
+        best = huntBest;
+        if (huntBest.youtubeVideoId) {
+          const yt = huntBest as unknown as YouTubeCandidate;
+          youtubeStart = yt._ytStart;
+        }
       }
     }
     if (!best && videoFirst && bestCheap) {
-      // YouTube found nothing acceptable — keep the best cheap candidate
+      // The hunt found nothing acceptable — keep the best cheap candidate
       // (a gated, scored pick) instead of dropping to the unverified lead
       // image. In legacy mode this falls through to the lead image, as before.
       best = bestCheap;
@@ -531,7 +544,9 @@ export async function resolveMediaForCard(
       // keep the best cheap candidate instead of the unverified lead image.
       best = bestCheap;
     } else {
-      pushStep(trace, { tier: 3, source: 'youtube', status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+      for (const src of ['youtube', 'pixabay']) {
+        pushStep(trace, { tier: 3, source: src, status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+      }
     }
   }
 
