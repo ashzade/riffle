@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { cleanCard } from '../server/contentPool.js';
 import { RiffleCard, RiffleFact } from '../server/types.js';
-import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
+import { applyTextOnlyFallback, MediaCadenceTarget } from '../src/utils/mediaCadence.js';
 
 /**
  * Regression test for the per-fact media dedupe rule (docs/mixed-media.md §3.3):
@@ -160,7 +160,7 @@ test('legacy text_dominant fact that kept an image is restored to an image card 
   // pool, and applyTextOnlyFallback must promote mediaUrl + text_dominant back
   // to an image card instead of rendering the kept image as a background wash.
   const A = IMG('legacy_alpha');
-  const legacyFacts = [
+  const legacyFacts: MediaCadenceTarget[] = [
     { mediaUrl: A, mediaType: 'text_dominant' },
     { mediaUrl: undefined, mediaType: undefined },
   ];

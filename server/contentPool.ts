@@ -2028,6 +2028,165 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
 }
 
 /**
+ * Fact-media backfill (docs/mixed-media.md §3.3 migration): pool cards
+ * harvested before the consecutive-repeat dedupe rule shipped had every
+ * gallery image stripped from all but the first fact (the old rule demoted
+ * any repeat across the whole topic). This pass re-assigns archival images
+ * to media-less facts from the article's in-article gallery — section/
+ * keyword relevance first, then least-used cycling — while honoring the
+ * consecutive-repeat rule against the rendered deck (hook, then facts).
+ * Facts that already carry media are untouched. One action=parse request per
+ * card, throttled; reports topics with no gallery (correct text-only).
+ */
+let isBackfillingFactMedia = false;
+
+export async function backfillFactMedia(
+  opts: { budget?: number; quiet?: boolean } = {}
+): Promise<{ attempted: number; imagedFacts: number }> {
+  if (isBackfillingFactMedia) return { attempted: 0, imagedFacts: 0 };
+  isBackfillingFactMedia = true;
+  try {
+    const budget = opts.budget ?? 200; // full pool in one pass (pool caps ~120)
+    const log = (m: string) => {
+      if (!opts.quiet) console.log(m);
+    };
+
+    // Media-less facts (image-less AND video-less), oldest cards first.
+    const candidates = cardPool
+      .filter(
+        (c) =>
+          (c.facts || []).some(
+            (f) => !f.mediaUrl && !f.videoUrl && !f.youtubeVideoId
+          )
+      )
+      .sort((a, b) => (a.addedAt || '').localeCompare(b.addedAt || ''))
+      .slice(0, budget);
+
+    if (candidates.length === 0) return { attempted: 0, imagedFacts: 0 };
+
+    // Rendered media identity — mirrors TopicRow's getMediaKey (videoUrl >
+    // yt: > mediaUrl) expanded into normalized variant keys.
+    const keysOf = (mediaUrl?: string, videoUrl?: string, ytId?: string): Set<string> => {
+      const id = videoUrl || (ytId ? `yt:${ytId}` : '') || mediaUrl || '';
+      return new Set(extractMediaKeys(id));
+    };
+
+    let imagedFacts = 0;
+    let cardsTouched = 0;
+
+    for (const card of candidates) {
+      const articleMedia = await fetchArticleMedia(card.title, { limit: 12 });
+      const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl);
+      if (gallery.length === 0) continue; // no in-article gallery: text-only is correct
+
+      const facts = card.facts || [];
+      let prevKeys = keysOf(
+        card.imageUrl || card.videoThumbnailUrl,
+        card.videoUrl,
+        card.youtubeVideoId
+      );
+      const uses = new Map<number, number>();
+      let changed = false;
+
+      for (const fact of facts) {
+        if (fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) {
+          prevKeys = keysOf(fact.mediaUrl, fact.videoUrl, fact.youtubeVideoId);
+          continue;
+        }
+
+        const factTokens = tokenizeForMatching(`${fact.title} ${fact.text}`);
+        let pick = -1;
+        let pickScore = 0;
+
+        // 1) Section match — the strongest relevance signal (same gate as
+        //    assignFactMedia: ≥2 token overlap).
+        gallery.forEach((img, gi) => {
+          if (!img.section) return;
+          const sectionTokens = tokenizeForMatching(img.section);
+          const overlap = [...factTokens].filter((t) => sectionTokens.has(t)).length;
+          if (overlap >= 2 && overlap > pickScore) {
+            pickScore = overlap;
+            pick = gi;
+          }
+        });
+
+        // 2) Keyword match against filename/caption.
+        if (pick < 0) {
+          gallery.forEach((img, gi) => {
+            const imgTokens = tokenizeForMatching(`${img.filename || ''} ${img.caption || ''}`);
+            const overlap = [...factTokens].filter((t) => imgTokens.has(t)).length;
+            if (overlap >= 2 && overlap > pickScore) {
+              pickScore = overlap;
+              pick = gi;
+            }
+          });
+        }
+
+        // A relevance match on the previous card's asset would be suppressed
+        // at render time — fall through to cycling instead.
+        if (pick >= 0 && extractMediaKeys(gallery[pick].url).some((k) => prevKeys.has(k))) {
+          pick = -1;
+        }
+
+        // 3) Cycle the gallery: least-used image, never the previous card's
+        //    asset (TopicRow suppresses consecutive duplicates to text-only).
+        if (pick < 0) {
+          let bestCount = Infinity;
+          gallery.forEach((img, gi) => {
+            if (extractMediaKeys(img.url).some((k) => prevKeys.has(k))) return;
+            const n = uses.get(gi) ?? 0;
+            if (n < bestCount) {
+              bestCount = n;
+              pick = gi;
+            }
+          });
+        }
+
+        if (pick >= 0) {
+          const img = gallery[pick];
+          fact.mediaUrl = img.url;
+          fact.mediaType = 'image';
+          fact.mediaTier = 4;
+          fact.mediaSource = 'Wikimedia Commons';
+          fact.mediaAttribution = img.attribution;
+          fact.mediaCaption = img.caption;
+          uses.set(pick, (uses.get(pick) ?? 0) + 1);
+          imagedFacts++;
+          changed = true;
+        }
+        // Assigned facts carry the picked image; unassigned facts render
+        // text-only, which resets the adjacency run for the next fact.
+        prevKeys = pick >= 0 ? new Set(extractMediaKeys(gallery[pick].url)) : new Set<string>();
+      }
+
+      if (changed) {
+        cardsTouched++;
+        log(
+          `[FactMediaBackfill] ${card.title}: ${facts.filter((f) => f.mediaUrl).length}/${facts.length} facts imaged`
+        );
+      }
+
+      // Throttle action=parse calls (one per card) to stay well under
+      // Wikimedia's burst limits.
+      await new Promise((r) => setTimeout(r, 400));
+    }
+
+    if (cardsTouched > 0) {
+      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+    }
+    log(
+      `[FactMediaBackfill] done: ${imagedFacts} facts imaged across ${cardsTouched}/${candidates.length} cards`
+    );
+    return { attempted: candidates.length, imagedFacts };
+  } catch (err) {
+    console.error('[FactMediaBackfill] failed:', err);
+    return { attempted: 0, imagedFacts: 0 };
+  } finally {
+    isBackfillingFactMedia = false;
+  }
+}
+
+/**
  * Pre-narrated-only refresh (docs/pre-narrated-sources-plan.md §5): the 6h
  * timer in server.ts calls this so APOD / DYK content rotates on the
  * PRD's cadence without re-running the full Wikipedia harvest. Dedupes

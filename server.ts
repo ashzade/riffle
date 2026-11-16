@@ -29,6 +29,7 @@ import {
   applyIndexedReplacementToCard,
   persistPoolNow,
   upgradeWeakMedia,
+  backfillFactMedia,
   stripReportedMediaFromPool,
   meetsMinFacts,
   queueLiveTopicUpgrade,
@@ -132,6 +133,19 @@ async function startServer() {
     upgradeWeakMedia().catch((err) => console.error('[Pool] scheduled weak-media upgrade failed:', err?.message || err));
   }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
   upgradeTimer.unref();
+
+  // Fact-media backfill (docs/mixed-media.md §3.3): pool cards harvested
+  // before the consecutive-repeat dedupe rule shipped had their per-fact
+  // gallery images stripped. Re-imaging them (from the article gallery) runs
+  // once shortly after boot and daily thereafter — one parse request per
+  // text-only-fact card, so it stays quiet once the pool is topped up.
+  setTimeout(() => {
+    backfillFactMedia().catch((err) => console.error('[Pool] fact-media backfill failed:', err?.message || err));
+  }, 5000);
+  const factBackfillTimer = setInterval(() => {
+    backfillFactMedia().catch((err) => console.error('[Pool] scheduled fact-media backfill failed:', err?.message || err));
+  }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
+  factBackfillTimer.unref();
 
   // Proxy disk-cache eviction (docs/media-improvements.md Phase 7): drop stale
   // cached media entries on a 6h cadence.

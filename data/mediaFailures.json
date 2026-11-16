@@ -382,5 +382,21 @@
     "sources": [
       "client"
     ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "count": 1,
+    "firstAt": "2026-11-16T18:07:19.978Z",
+    "lastAt": "2026-11-16T18:07:19.978Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-16T18:07:19.978Z",
+    "lastAt": "2026-11-16T18:07:19.978Z",
+    "sources": [
+      "client"
+    ]
   }
 }

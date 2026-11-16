@@ -117,7 +117,10 @@
     "https://upload.wikimedia.org/wikipedia/commons/e/ea/%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm",
     "commons-file:\"aurora_winds\"_echo_lake_northern_lights_1.webm",
     "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm/960px--%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm/960px--%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm.jpg"
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm/960px--%22Aurora_Winds%22_Echo_Lake_Northern_Lights_1.webm.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg",
+    "commons-file:kambo_stasjon_trs_061129_007.jpg"
   ],
   "reports": {
     "rm_742d7666bac2cb43e5c4ea1fe117855fee4dd719": {
@@ -283,6 +286,20 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Carlos%20Kaiser%20(footballer)",
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "reportedAt": "2026-11-16T16:10:46.519Z"
+    },
+    "rm_31aafdfe47c75ebaab3fe42d2ae4b502d112d071": {
+      "reportId": "rm_31aafdfe47c75ebaab3fe42d2ae4b502d112d071",
+      "mediaId": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg",
+      "mediaKeys": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Kambo_stasjon_TRS_061129_007.jpg/960px-Kambo_stasjon_TRS_061129_007.jpg",
+        "commons-file:kambo_stasjon_trs_061129_007.jpg"
+      ],
+      "topicId": "topic_abbb4ab821ede9c53a698b1b670ba3eca01b4a4ccc075bb745c8aac28298bf39",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Kambo_(drug)",
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "reportedAt": "2026-11-16T18:07:19.974Z"
     }
   }
 }
