@@ -247,7 +247,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
     return (
       <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
-        <div className="w-full max-w-[1120px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+        <div className="w-full max-w-[1360px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3 shrink-0">
               {categoryRow}
@@ -255,10 +255,10 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </div>
 
             {isDesktop ? (
-              <div className="grid grid-cols-[0.85fr_1.15fr] gap-10 items-start">
+              <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-12 items-start">
                 <div className="flex flex-col justify-between gap-6 min-w-0">
                   <h1
-                    className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.5rem)] text-balance"
+                    className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.5rem)] text-balance break-words [overflow-wrap:anywhere]"
                     title={topic.displayName}
                   >
                     {topic.displayName}
