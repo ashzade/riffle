@@ -1,11 +1,11 @@
 {
   "eventCounts": {
-    "topic_view": 561,
-    "card_view": 1776,
-    "card_dwell": 618,
-    "topic_complete": 23,
+    "topic_view": 641,
+    "card_view": 1983,
+    "card_dwell": 670,
+    "topic_complete": 26,
     "go_deeper_open": 17,
-    "go_deeper_complete": 31,
+    "go_deeper_complete": 34,
     "save": 1,
     "more_like_this": 27,
     "less_like_this": 24,
@@ -13,25 +13,25 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 1,
-    "feed_reason_shown": 189,
+    "feed_reason_shown": 235,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 26,
-    "intro_shown": 11,
-    "intro_dismissed": 14,
+    "onboarding_completed": 32,
+    "intro_shown": 18,
+    "intro_dismissed": 20,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1189,
+    "gesture_used": 1339,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
     "help_gesture_used": 0
   },
   "gestureBreakdown": {
-    "up": 9,
+    "up": 10,
     "down": 3,
     "left": 347,
-    "button": 830,
+    "button": 979,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,13 +40,13 @@
   },
   "poolStats": {
     "matched": {
-      "views": 40,
+      "views": 76,
       "completions": 1,
       "goDeeperOpens": 1,
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 28,
+      "views": 42,
       "completions": 2,
       "goDeeperOpens": 0,
       "thumbsDown": 0
@@ -58,8 +58,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 111,
-      "engaged": 11
+      "views": 143,
+      "engaged": 14
     }
   },
   "tipStats": {
@@ -78,6 +78,12 @@
       "dismissed": 0,
       "adoptedBefore": 1,
       "adoptedAfter": 0
+    },
+    "swipe_next_topic": {
+      "shown": 0,
+      "dismissed": 0,
+      "adoptedBefore": 1,
+      "adoptedAfter": 0
     }
   },
   "engagedPairs": [
@@ -91,7 +97,10 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fairy-circle-arid-grass-formation-",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_22d279746304820f78f3e774fe35c377dd0119582c28a4fc6f047daa93fbdafa",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_kentucky-meat-shower",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b78e74affcc8508ba11c490fb393871bee011ec35ad99fdbfcdbd668210babcd"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b78e74affcc8508ba11c490fb393871bee011ec35ad99fdbfcdbd668210babcd",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hypatia",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ibn_battuta",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_tunguska"
   ],
   "viewedPairs": [
     {
@@ -537,6 +546,134 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_antikythera",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_5e4f7acacaf146be4354f3a515866328219d8f2bd47c98d7d96a2e68e13baa09",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-42c432e3a255",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_150f309d3d018637fed1b9225cd6459b03cb5f1eb61ff1f0b033cf23b2761370",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7fa9d6e5a0723d886e3779d949dab6d82a7355b2947c5cde25120ff690c3e96f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-2b4b6c42a07a",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_21a04d8772523c6bd2375c05ead6701136d2055f672711f3b92ee66e2befb9f4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b0cce7fc022d1513afd868031db3ebb616a6846bc4539ff5bdfe27a36d0c75d4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ashen-light",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-fe58c69a5793",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-ed30eaef3255",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ec41a73799b2f4be3176407e81aa74f5d97f61697b1a85d10c23261b32847adb",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bc3af6766b735c327d36701e36c074d390a3f3087bbdedd733d852db8a8ab12f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_40e697cd87ce624f6f221553b79a03bd3377be992a728a4214c56e4f01b8232f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_5a58c1de16cb7a71718bc436dbe310fce1ec75e179c020fe8c2ab7991860b470",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_104b405ec7ffe6a6e37a86f60b34144966371d7d7b22e06fa95375130510984d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_lao-kip",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_a3842a8cb99248bc31bf6bbba14176a0f4aabf0fcebe79321f9db15573ab04c7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d82d224c09d19f2732ff7a41bf20e7a49cfebabe5594468060109b1c986a1fea",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d893660f215447789c5cf11309824ec942c06580479d719f52741ad34f472cc5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_4b258083665a050d62f2a0587608c904d1b2fab014226c527c842fd3971e8070",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_a8ebffb35670909b7cf3cba453b1025f39837176d76a268ba2596e2b79b4633e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8b8a02805677454e07d283ae775b50a72430e3c9d92bda60296fa1c85b1b2b48",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_dcbfdaa17072cfef375c9f42c23e518492745d0fd961a2c02a8f47ff767a4e9a",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_98bf4d69d0a214a6ffe613e9ba8a1e00397d8ac68fbf8261e3c3b11223f478d7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_95d9543bc0da6764e9f9b78fc5a895e2fd07432f96f6daa192f8ee6f3b60206a",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d3475159c4d35c7c34f16557ec22ef32ef549e8939c38d57ea215f979ed312ca",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_1167cd55249afd3686279f7ebd66dae343be8762ff67b00f6f422dd315a21acb",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_15eca16f41a699a180f5c0ad73d94d64f6117051a0252e22bbcb317435ce24b7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cb911b2b84fe58d26bfbb4bdaa195ace551f051d0495358d49e49932a568d633",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -548,8 +685,8 @@
         "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 557,
-      "topicsCompleted": 22,
+      "topicsViewed": 637,
+      "topicsCompleted": 25,
       "saves": 0,
       "tipAdoption": {
         "feedback_unused": {
@@ -557,6 +694,10 @@
           "after": false
         },
         "go_deeper_swipe_left": {
+          "before": true,
+          "after": false
+        },
+        "swipe_next_topic": {
           "before": true,
           "after": false
         }
@@ -784,13 +925,24 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794831823683,
-      "lastEventAt": 1794831913148,
-      "topicsViewed": 21,
+      "lastEventAt": 1794836245077,
+      "topicsViewed": 91,
       "topicsCompleted": 0,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_sture-bergwall"
+      "lastTopicId": "topic_d3475159c4d35c7c34f16557ec22ef32ef549e8939c38d57ea215f979ed312ca"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794839803865,
+      "lastEventAt": 1794840580777,
+      "topicsViewed": 10,
+      "topicsCompleted": 3,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_cb911b2b84fe58d26bfbb4bdaa195ace551f051d0495358d49e49932a568d633"
     }
   ],
   "feedbackFeatureLog": [
