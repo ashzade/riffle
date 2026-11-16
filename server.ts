@@ -26,12 +26,20 @@ import {
   getCuratedCardByTitle,
   syncCardsToDatabase,
   reresolveFailedMedia,
+  applyIndexedReplacementToCard,
+  persistPoolNow,
+  upgradeWeakMedia,
   stripReportedMediaFromPool,
   meetsMinFacts,
   queueLiveTopicUpgrade,
 } from './server/contentPool.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
+import { getCachedMedia, setCachedMedia, startCacheEviction, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from './server/proxyCache.js';
+import { summarizeSourceOutcomes } from './server/sourceOutcomes.js';
+import { recordSignal } from './server/mediaIndex.js';
+import { extractMediaKeys } from './src/utils/mediaIdentity.js';
+import type { MediaSignalEvent } from './server/types.js';
 import { logMediaReport } from './server/mediaReportLog.js';
 import {
   initReportedMediaStore,
@@ -40,7 +48,7 @@ import {
   stripReportedMediaFromCard,
 } from './server/reportedMediaStore.js';
 import { generateFeed } from './server/feedEngine.js';
-import { resolveMediaForCard } from './server/mediaResolver.js';
+import { resolveMediaForCard, type ResolvedMedia } from './server/mediaResolver.js';
 import {
   initTelemetryQueue,
   enqueueTelemetryEvent,
@@ -115,6 +123,27 @@ async function startServer() {
     refreshPreNarrated().catch((err) => console.error('[Pool] scheduled pre-narrated refresh failed:', err?.message || err));
   }, PRE_NARRATED_REFRESH_HOURS * 60 * 60 * 1000);
   preNarratedTimer.unref();
+
+  // Weak-media upgrade pass (docs/media-improvements.md Phase 1.2): re-resolve
+  // tier-4 / text-dominant cards on a bounded, backoff-scheduled daily pass so
+  // topics that had no video at ingest get another shot as sources improve.
+  const UPGRADE_INTERVAL_HOURS = Math.max(1, Number(process.env.MEDIA_UPGRADE_INTERVAL_HOURS ?? 24));
+  const upgradeTimer = setInterval(() => {
+    upgradeWeakMedia().catch((err) => console.error('[Pool] scheduled weak-media upgrade failed:', err?.message || err));
+  }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
+  upgradeTimer.unref();
+
+  // Proxy disk-cache eviction (docs/media-improvements.md Phase 7): drop stale
+  // cached media entries on a 6h cadence.
+  startCacheEviction();
+
+  // Weekly source/tier outcome summary (docs/media-improvements.md Phase 8.3):
+  // aggregates the resolution log into per-source hit/timeout rates for a
+  // human-in-the-loop review (disable / re-weight underperformers).
+  const sourceOutcomesTimer = setInterval(() => {
+    summarizeSourceOutcomes().catch((err) => console.error('[SourceOutcomes] weekly summary failed:', err?.message || err));
+  }, 24 * 60 * 60 * 1000); // daily refresh of the 7-day window
+  sourceOutcomesTimer.unref();
 
   // Parse raw / string bodies so the SPARQL middleware can forward the query text
   app.use(express.json());
@@ -212,6 +241,18 @@ async function startServer() {
         return;
       }
 
+      // Phase 7: serve from the disk cache on a hit — a repeat view of
+      // immutable public-domain media is instant and never re-hits the CDN.
+      const cached = await getCachedMedia(decodedUrl);
+      if (cached) {
+        res.setHeader('Content-Type', cached.contentType);
+        res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('X-Proxy-Cache', 'HIT');
+        res.send(cached.buffer);
+        return;
+      }
+
       // Fetch with Wikipedia & public-domain archive friendly headers.
       // retries=3: Wikimedia throttles (429) by IP under traffic; a couple of
       // backoff retries server-side keep the browser from seeing a transient
@@ -256,6 +297,7 @@ async function startServer() {
         }),
       ]);
       res.send(Buffer.from(arrayBuffer));
+      setCachedMedia(decodedUrl, Buffer.from(arrayBuffer), contentType, MAX_IMAGE_BYTES);
     } catch (err: any) {
       warnOnce(
         `image-proxy:${upstreamHost}`,
@@ -275,8 +317,46 @@ async function startServer() {
     const url = typeof req.body?.url === 'string' ? req.body.url : '';
     const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId : undefined;
     recordMediaFailure(url, 'client');
+
+    // Phase 7.5 fast path: if the asset index already holds a verified, live
+    // replacement for this card's topic, apply it immediately and return it so
+    // the client swaps without waiting for the full re-resolution cascade.
+    let replacement: ResolvedMedia | null = null;
+    if (cardId) {
+      const card = getCardById(cardId);
+      if (card) replacement = applyIndexedReplacementToCard(card, url);
+    }
+    if (replacement) {
+      persistPoolNow();
+      res.json({ ok: true, cardId, replacement });
+      return;
+    }
+
+    // No indexed replacement — fall back to the full re-resolution pass.
     reresolveFailedMedia().catch((err) => console.error('[MediaFailure] Re-resolution error:', err));
     res.json({ ok: true, cardId: cardId || null });
+  });
+
+  // API Route: batched client media-engagement signals (docs/media-improvements.md
+  // Phase 8). The media viewer batches media_view (with dwell) / media_complete /
+  // media_fail / media_retry / media_report events and posts them here; they are
+  // aggregated into the asset index (impressions, dwell, failures) which feeds
+  // ranking, demotion, and the upgrade pass's expected-impressions ordering.
+  app.post('/api/media/signal', (req, res) => {
+    const raw = Array.isArray(req.body?.events) ? req.body.events : req.body?.events ? [req.body.events] : [];
+    let processed = 0;
+    for (const e of raw) {
+      if (!e || typeof e.assetKey !== 'string' || !e.assetKey) continue;
+      const keys = extractMediaKeys(e.assetKey);
+      if (keys.length === 0) continue;
+      try {
+        recordSignal(e as MediaSignalEvent, keys);
+        processed++;
+      } catch {
+        /* non-essential telemetry */
+      }
+    }
+    res.json({ ok: true, processed });
   });
 
   // API Route: Global blocklist of reported media keys (synced across devices/sessions)
@@ -362,6 +442,36 @@ async function startServer() {
 
       // Forward client Range header if present (required for scrubbing and video buffers)
       const clientRange = req.headers.range;
+
+      // Phase 7: if the full file is already cached and the client asked for a
+      // range, serve that slice from disk instead of re-hitting the CDN.
+      if (clientRange) {
+        const cached = await getCachedMedia(decodedUrl);
+        if (cached) {
+          const total = cached.buffer.length;
+          const m = /bytes=(\d*)-(\d*)/.exec(clientRange);
+          let start = m?.[1] ? parseInt(m[1], 10) : 0;
+          let end = m?.[2] ? parseInt(m[2], 10) : total - 1;
+          if (isNaN(start)) start = 0;
+          if (isNaN(end) || end >= total) end = total - 1;
+          if (start > end || start >= total) {
+            res.status(416).setHeader('Content-Range', `bytes */${total}`);
+            res.end();
+            return;
+          }
+          const slice = cached.buffer.subarray(start, end + 1);
+          res.status(206);
+          res.setHeader('Content-Type', cached.contentType);
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Content-Length, Accept-Ranges');
+          res.setHeader('Accept-Ranges', 'bytes');
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+          res.setHeader('Content-Length', String(slice.length));
+          res.setHeader('X-Proxy-Cache', 'HIT');
+          res.send(slice);
+          return;
+        }
+      }
       if (clientRange) {
         headers['Range'] = clientRange;
       }
@@ -395,6 +505,11 @@ async function startServer() {
       const reader = upstreamRes.body.getReader();
       let isAborted = false;
 
+      // Phase 7: cache the full body for no-Range fetches (bounded in memory).
+      let cachingFull = !clientRange;
+      const chunks: Buffer[] = [];
+      let accSize = 0;
+
       req.on('close', () => {
         isAborted = true;
         reader.cancel().catch(() => {});
@@ -403,12 +518,20 @@ async function startServer() {
       while (!isAborted) {
         const { done, value } = await reader.read();
         if (done) break;
+        if (cachingFull) {
+          accSize += value.byteLength;
+          if (accSize <= MAX_VIDEO_BYTES) chunks.push(Buffer.from(value));
+          else cachingFull = false; // over budget — stop caching, keep streaming
+        }
         const canWrite = res.write(value);
         if (!canWrite && !isAborted) {
           await new Promise((resolve) => res.once('drain', resolve));
         }
       }
       res.end();
+      if (cachingFull && upstreamRes.status === 200) {
+        setCachedMedia(decodedUrl, Buffer.concat(chunks), contentType, MAX_VIDEO_BYTES);
+      }
     } catch (err: any) {
       console.error('Video proxy fetch error:', err?.message || err);
       if (!res.headersSent) {
@@ -528,7 +651,7 @@ async function startServer() {
     const context = typeof req.body?.context === 'string' ? req.body.context : undefined;
 
     try {
-      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context);
+      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context, { mode: 'interactive' });
       res.setHeader('Content-Type', 'application/json');
       res.json(media);
     } catch (err: any) {

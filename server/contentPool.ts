@@ -2,8 +2,10 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { RiffleCard, RiffleFact } from './types.js';
+import { RiffleCard, RiffleFact, MediaOutcome } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
+import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
+import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
@@ -71,6 +73,7 @@ export interface GalleryImage {
   attribution: string;
   caption: string;
   filename?: string; // bare filename (no extension) — used for keyword relevance scoring
+  section?: string; // article section the image appears under (Phase 3.4 section matching)
 }
 
 // MediaWiki interface artifacts that must never be displayed as fact media.
@@ -173,17 +176,38 @@ function tokenizeForMatching(text: string): Set<string> {
   );
 }
 
+/**
+ * Maps in-article media (with section context) to the gallery shape used by
+ * assignFactMedia (Phase 3.4). Excludes the card's lead image and reported files.
+ */
+export function galleryFromArticleMedia(
+  items: ArticleMediaItem[],
+  excludeUrl?: string
+): GalleryImage[] {
+  return items
+    .filter((it) => it.type === 'image' && it.url && it.url !== excludeUrl && !isMediaReported(it.url))
+    .map((it) => ({
+      url: it.thumbUrl || it.url,
+      attribution: it.artist ? `${it.artist} · ${it.license} · via Wikipedia` : `Wikipedia · ${it.license}`,
+      caption: it.caption || '',
+      filename: it.filename,
+      section: it.section || undefined,
+    }));
+}
+
 export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): RiffleFact[] {
   const used = new Set<number>();
-  const assigned = facts.map((fact, i) => {
-    // 1. Keyword-relevant image: score unused gallery images against the fact text
-    const factTokens = tokenizeForMatching(fact.text);
+  const assigned = facts.map((fact) => {
+    const factTokens = tokenizeForMatching(`${fact.title} ${fact.text}`);
+
+    // 1. Section match (Phase 3.4): prefer an image in the section the fact is
+    //    about — the strongest relevance signal for per-fact media.
     let bestIdx = -1;
     let bestScore = 0;
     gallery.forEach((img, gi) => {
-      if (used.has(gi)) return;
-      const imgTokens = tokenizeForMatching(`${img.filename || ''} ${img.caption || ''}`);
-      const overlap = [...factTokens].filter((t) => imgTokens.has(t)).length;
+      if (used.has(gi) || !img.section) return;
+      const sectionTokens = tokenizeForMatching(img.section);
+      const overlap = [...factTokens].filter((t) => sectionTokens.has(t)).length;
       if (overlap > bestScore) {
         bestScore = overlap;
         bestIdx = gi;
@@ -194,21 +218,21 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
     if (bestIdx >= 0 && bestScore >= 2) {
       img = gallery[bestIdx];
     } else {
-      // 2. Fallback: positional pairing (original behavior)
-      for (let gi = i; gi < gallery.length; gi++) {
-        if (!used.has(gi)) {
-          img = gallery[gi];
-          break;
+      // 2. Keyword-relevant image: score unused gallery images against the fact text.
+      let kwIdx = -1;
+      let kwScore = 0;
+      gallery.forEach((img2, gi) => {
+        if (used.has(gi)) return;
+        const imgTokens = tokenizeForMatching(`${img2.filename || ''} ${img2.caption || ''}`);
+        const overlap = [...factTokens].filter((t) => imgTokens.has(t)).length;
+        if (overlap > kwScore) {
+          kwScore = overlap;
+          kwIdx = gi;
         }
-      }
-      if (!img) {
-        for (let gi = 0; gi < gallery.length; gi++) {
-          if (!used.has(gi)) {
-            img = gallery[gi];
-            break;
-          }
-        }
-      }
+      });
+      if (kwIdx >= 0 && kwScore >= 2) img = gallery[kwIdx];
+      // 3. No positional fallback (Phase 3.4): a fact with no section/keyword
+      //    match is text-dominant rather than getting a random unrelated image.
     }
 
     if (!img) {
@@ -391,8 +415,10 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         };
       });
 
-      // 15% rhythm breaker, same as the discovery pipeline — never a fixed topic.
-      const isPacingCard = Math.random() < 0.15;
+      // Phase 1.1: no random pacing here — resolve real media for every seed
+      // topic. The ~25% text-dominant rhythm is applied at serve time by
+      // applyMediaCadence (weakest-media selection), never by a coin flip.
+      const isPacingCard = false;
 
       const safeLeadImage = isMediaReported(topic.leadImage) ? undefined : topic.leadImage;
       const safeCard0MediaUrl = isMediaReported(card0?.mediaUrl) ? undefined : card0?.mediaUrl;
@@ -402,7 +428,8 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         topic.category,
         isPacingCard,
         safeLeadImage,
-        topic.cards[0]?.extractText || topic.featuredQuote
+        topic.cards[0]?.extractText || topic.featuredQuote,
+        { mode: 'ingest', pacingReason: isPacingCard ? 'cadence' : undefined }
       );
 
       const fallbackImg = safeCard0MediaUrl || safeLeadImage;
@@ -421,6 +448,8 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         videoUrl: resolvedMedia.videoUrl,
         videoThumbnailUrl: resolvedMedia.videoThumbnailUrl || (resolvedMedia.videoUrl || resolvedMedia.youtubeVideoId ? fallbackImg : undefined),
         youtubeVideoId: resolvedMedia.youtubeVideoId,
+        qid: resolvedMedia.qid,
+        instanceOf: resolvedMedia.instanceOf,
         hookSection: {
           title: card0?.headlineHook || topic.displayName,
           rawText: boundHookText(sanitizeText(card0?.extractText || topic.featuredQuote)),
@@ -718,8 +747,10 @@ export async function fetchWikipediaCard(
     // Hard 5-fact floor: never pad with weak sentences
     if (finalFacts.length < MIN_FACTS) return null;
 
-    // Pair per-fact archival media, preserve content-derived labels after chronology ordering
-    const gallery = await fetchPageGallery(canonicalTitle, imageUrl);
+    // Pair per-fact archival media (section-aware, Phase 3.4), preserve
+    // content-derived labels after chronology ordering.
+    const articleMedia = await fetchArticleMedia(canonicalTitle, { limit: 12 });
+    const gallery = galleryFromArticleMedia(articleMedia, imageUrl);
     const orderedFacts = orderFactsChronologically(finalFacts);
     const factsWithMedia = assignFactMedia(orderedFacts, gallery);
 
@@ -727,13 +758,16 @@ export async function fetchWikipediaCard(
     const cardId = generateCardId(canonicalTitle, 1);
 
     const safeImageUrl = isMediaReported(imageUrl) ? undefined : imageUrl;
-    const isPacingCard = Math.random() < 0.15;
+    // Phase 1.1: resolve real media for every topic; pacing is a serve-time
+    // cadence decision (applyMediaCadence), not a random ingest-time flip.
+    const isPacingCard = false;
     const resolvedMedia = await resolveMediaForCard(
       canonicalTitle,
       parentCategory,
       isPacingCard,
       safeImageUrl,
-      rawSummaryText
+      rawSummaryText,
+      { mode: 'ingest', pacingReason: isPacingCard ? 'cadence' : undefined }
     );
 
     const card: RiffleCard = {
@@ -746,6 +780,8 @@ export async function fetchWikipediaCard(
       mediaType: resolvedMedia.mediaType,
       mediaTier: resolvedMedia.mediaTier,
       mediaSource: resolvedMedia.mediaSource,
+      qid: resolvedMedia.qid,
+      instanceOf: resolvedMedia.instanceOf,
       videoUrl: resolvedMedia.videoUrl,
       videoThumbnailUrl: resolvedMedia.videoThumbnailUrl,
       youtubeVideoId: resolvedMedia.youtubeVideoId,
@@ -1499,6 +1535,58 @@ export function stripReportedMediaFromPool(opts: { persist?: boolean } = {}): {
   return { changedCount, targets };
 }
 
+/**
+ * Synchronous persist of the in-memory pool (used by the Phase 7.5 fast path
+ * so an applied indexed replacement survives a restart before the next save).
+ */
+export function persistPoolNow(): void {
+  try {
+    fs.mkdirSync(path.dirname(CONTENT_POOL_FILE), { recursive: true });
+    fs.writeFileSync(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+  } catch (err) {
+    console.warn('[ContentPool] persistPoolNow failed:', err);
+  }
+}
+
+/**
+ * Phase 7.5 fast path: when a client reports a dead asset, apply a verified
+ * replacement from the asset index immediately (no full re-resolution cascade)
+ * so the card swaps to live media on the next fetch. Returns the applied
+ * ResolvedMedia, or null when the index has no verified, non-dead alternative.
+ */
+export function applyIndexedReplacementToCard(card: RiffleCard, deadUrl: string): ResolvedMedia | null {
+  if (!deadUrl) return null;
+  const exclude = new Set<string>([deadUrl, ...extractMediaKeys(deadUrl)]);
+  const asset = lookupIndexedAsset(
+    { qid: card.qid, title: card.title, instanceOf: card.instanceOf },
+    exclude
+  );
+  if (!asset) return null;
+
+  const isVideo = asset.kind === 'video';
+  const resolved: ResolvedMedia = {
+    mediaType: isVideo ? 'video' : 'image',
+    mediaTier: asset.tier,
+    mediaSource: asset.source,
+    mediaUrl: isVideo ? asset.thumbnailUrl || asset.url : asset.url,
+    videoUrl: isVideo ? asset.url : undefined,
+    videoThumbnailUrl: asset.thumbnailUrl || asset.url,
+    youtubeVideoId: asset.youtubeVideoId,
+    attribution: asset.attribution,
+    caption: asset.title,
+  };
+
+  card.mediaType = resolved.mediaType;
+  card.mediaTier = resolved.mediaTier;
+  card.mediaSource = resolved.mediaSource;
+  card.videoUrl = resolved.videoUrl;
+  card.videoThumbnailUrl = resolved.videoThumbnailUrl;
+  card.youtubeVideoId = resolved.youtubeVideoId;
+  card.imageUrl = resolved.mediaUrl;
+  card.leadAttribution = resolved.attribution || card.leadAttribution;
+  return resolved;
+}
+
 export async function reresolveFailedMedia(
   priorityTargets: MediaReplacementTarget[] = []
 ): Promise<void> {
@@ -1605,7 +1693,7 @@ export async function reresolveFailedMedia(
         const r =
           card.metadata?.sourceOrigin === 'pre_narrated'
             ? null
-            : await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
+            : await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText, { mode: 'ingest' });
         if (r && (r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, [])) {
           applyToCard(card, r, []);
           cardsTouched += 1;
@@ -1614,7 +1702,7 @@ export async function reresolveFailedMedia(
         const fact = (card.facts || []).find((f) => f.id === target.factId);
         if (!fact || fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) continue;
         budget -= 1;
-        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text);
+        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text, { mode: 'ingest' });
         if (r && (r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, [])) {
           applyToFact(fact, r, []);
           cardsTouched += 1;
@@ -1661,7 +1749,7 @@ export async function reresolveFailedMedia(
             }
             cardsTouched += 1;
           } else {
-            const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText);
+            const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText, { mode: 'ingest' });
             if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
               applyToCard(card, r, cardOld);
             } else {
@@ -1693,7 +1781,7 @@ export async function reresolveFailedMedia(
           continue;
         }
         budget -= 1;
-        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text);
+        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text, { mode: 'ingest' });
         if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, factOld)) {
           applyToFact(fact, r, factOld);
         } else {
@@ -1715,6 +1803,147 @@ export async function reresolveFailedMedia(
     console.error('[ContentPool] Media re-resolution failed:', err);
   } finally {
     isReresolvingMedia = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Weak-media upgrade pass (docs/media-improvements.md Phase 1.2).
+//
+// Tier-4 (lead-image-only) and text-dominant cards are re-resolved on a
+// bounded, backoff-scheduled pass so a topic that had no video at ingest gets
+// another shot as sources / the cascade improve. Distinct from
+// reresolveFailedMedia, which only reacts to dead / reported URLs.
+// ---------------------------------------------------------------------------
+
+const MEDIA_UPGRADE_BUDGET = Number(process.env.MEDIA_UPGRADE_BUDGET || 50);
+const MEDIA_UPGRADE_MAX_ATTEMPTS = Number(process.env.MEDIA_UPGRADE_MAX_ATTEMPTS || 6);
+const MEDIA_UPGRADE_CONCURRENCY = 2;
+const UPGRADE_BACKOFF_CAP_DAYS = 30;
+
+let isUpgradingWeakMedia = false;
+
+/** Exponential backoff: 2^attempts days, capped. */
+function upgradeBackoffMs(attempts: number): number {
+  const days = Math.min(Math.pow(2, Math.max(0, attempts)), UPGRADE_BACKOFF_CAP_DAYS);
+  return days * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * Terminal status of a resolution, derived from the result + trace steps.
+ * 'hit' if media was found; otherwise the last non-skipped step's status
+ * (so flaky infra — timeout/error/quota — is distinguished from a genuine
+ * 'empty' and can retry sooner).
+ */
+function resolutionOutcome(r: ResolvedMedia): MediaOutcome {
+  if (r.mediaUrl || r.videoUrl || r.youtubeVideoId) return 'hit';
+  if (r.pacingReason === 'cadence') return 'skipped';
+  const ran = (r.trace?.steps || []).filter((s) => s.status !== 'skipped');
+  if (ran.length === 0) return 'skipped';
+  const last = ran[ran.length - 1];
+  if (last.status === 'timeout' || last.status === 'error' || last.status === 'quota') return last.status;
+  return 'empty';
+}
+
+/** Is this card a valid upgrade candidate right now? */
+function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
+  // Intentional pacing cards are not weak media — don't burn attempts on them.
+  if (card.pacingReason === 'cadence') return false;
+  const isWeak = card.mediaTier === 4 || card.mediaType === 'text_dominant';
+  if (!isWeak) return false;
+  const attempts = card.mediaAttempts ?? 0;
+  if (attempts >= MEDIA_UPGRADE_MAX_ATTEMPTS) return false;
+  if (card.nextUpgradeAt && card.nextUpgradeAt > now) return false;
+  return true;
+}
+
+/** A new resolution is "strictly better" than the card's current media. */
+function isStrictlyBetter(card: RiffleCard, r: ResolvedMedia): boolean {
+  if (!r.mediaUrl && !r.videoUrl && !r.youtubeVideoId) return false;
+  const newTier = r.mediaTier ?? 4;
+  const oldTier = card.mediaTier ?? 4;
+  if (newTier < oldTier) return true; // lower tier number = stronger
+  // Same tier: an image upgrading to a video is strictly better.
+  if (newTier === oldTier && r.mediaType === 'video' && card.mediaType !== 'video') return true;
+  return false;
+}
+
+/**
+ * Re-resolves weak cards (tier-4 / text-dominant) on a bounded, backoff-
+ * scheduled pass. Replacement applies only when strictly better. Only a
+ * genuine 'empty' outcome extends the backoff fully; timeouts / errors /
+ * quota retry sooner so flaky infra doesn't waste attempts.
+ */
+export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded: number }> {
+  if (isUpgradingWeakMedia) return { attempted: 0, upgraded: 0 };
+  isUpgradingWeakMedia = true;
+  try {
+    const now = Date.now();
+    const candidates = cardPool
+      .filter((c) => isUpgradeCandidate(c, now))
+      // Expected impressions first (high-value topics), then oldest added.
+      .sort(
+        (a, b) =>
+          (b.youtubePriority ?? 0) - (a.youtubePriority ?? 0) ||
+          (a.addedAt || '').localeCompare(b.addedAt || '')
+      );
+
+    const batch = candidates.slice(0, MEDIA_UPGRADE_BUDGET);
+    if (batch.length === 0) return { attempted: 0, upgraded: 0 };
+
+    let upgraded = 0;
+
+    // Bounded concurrency (cap 2) so we don't burst the upstream APIs.
+    for (let i = 0; i < batch.length; i += MEDIA_UPGRADE_CONCURRENCY) {
+      const chunk = batch.slice(i, i + MEDIA_UPGRADE_CONCURRENCY);
+      await Promise.all(
+        chunk.map(async (card) => {
+          const category = card.metadata?.parentCategory || '';
+          const attempts = (card.mediaAttempts ?? 0) + 1;
+          const r = await resolveMediaForCard(
+            card.title,
+            category,
+            false,
+            card.imageUrl,
+            card.hookSection?.rawText,
+            { mode: 'ingest', qid: card.qid, instanceOf: card.instanceOf }
+          );
+
+          const outcome = resolutionOutcome(r);
+          card.mediaAttempts = attempts;
+          card.mediaLastOutcome = outcome;
+          card.mediaResolvedAt = new Date().toISOString();
+          card.mediaTrace = r.trace;
+
+          if (isStrictlyBetter(card, r)) {
+            card.mediaType = r.mediaType;
+            card.mediaTier = r.mediaTier;
+            card.mediaSource = r.mediaSource;
+            card.videoUrl = r.videoUrl;
+            card.videoThumbnailUrl = r.videoThumbnailUrl || r.mediaUrl;
+            card.youtubeVideoId = r.youtubeVideoId;
+            card.imageUrl = r.mediaUrl || r.videoThumbnailUrl;
+            card.leadAttribution = r.attribution || card.leadAttribution;
+            card.pacingReason = undefined;
+            upgraded++;
+          }
+
+          // Only a genuine 'empty' extends the backoff fully; flaky infra
+          // (timeout / error / quota) retries sooner.
+          const fullBackoff = outcome === 'empty';
+          card.nextUpgradeAt = Date.now() + upgradeBackoffMs(fullBackoff ? attempts : Math.max(0, attempts - 1));
+        })
+      );
+    }
+
+    await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+    syncCardsToDatabase(batch).catch(() => {});
+    console.log(`[UpgradeWeakMedia] attempted ${batch.length}, upgraded ${upgraded}`);
+    return { attempted: batch.length, upgraded };
+  } catch (err) {
+    console.error('[UpgradeWeakMedia] failed:', err);
+    return { attempted: 0, upgraded: 0 };
+  } finally {
+    isUpgradingWeakMedia = false;
   }
 }
 

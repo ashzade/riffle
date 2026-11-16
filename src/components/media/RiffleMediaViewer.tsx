@@ -4,6 +4,7 @@ import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { telemetryQueue } from '../../services/telemetryService';
+import { sendMediaSignal } from '../../services/mediaSignal';
 import {
   canonicalMediaId,
   suppressMedia,
@@ -77,6 +78,52 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const scrubberTrackRef = useRef<HTMLDivElement>(null);
+
+  // Media-engagement signal tracking (docs/media-improvements.md Phase 8).
+  // media_view is fired once, on unmount, carrying the measured dwell (so a
+  // view counts as exactly one impression); media_complete fires on video end.
+  const viewStartRef = useRef<number | null>(null);
+  const hasViewedRef = useRef(false);
+  const hasCompletedRef = useRef(false);
+  const flushedViewRef = useRef(false);
+  const cardRef = useRef(card);
+  cardRef.current = card;
+
+  const buildSignalBase = useCallback(() => {
+    const c = cardRef.current;
+    return {
+      assetKey: c.videoUrl || c.mediaUrl || c.videoThumbnailUrl || c.youtubeVideoId || '',
+      source: c.mediaSource,
+      tier: c.mediaTier,
+      kind: (c.mediaType === 'video' ? 'video' : 'image') as 'video' | 'image',
+      cardId: c.id,
+      title: c.title,
+    };
+  }, []);
+
+  /** Record that the media became visible (start of the dwell window). */
+  const markViewed = useCallback(() => {
+    if (hasViewedRef.current) return;
+    hasViewedRef.current = true;
+    viewStartRef.current = Date.now();
+  }, []);
+
+  // Fire the single media_view signal on unmount, carrying the measured dwell.
+  useEffect(() => {
+    return () => {
+      if (!hasViewedRef.current || flushedViewRef.current) return;
+      flushedViewRef.current = true;
+      const dwellMs = viewStartRef.current ? Date.now() - viewStartRef.current : 0;
+      sendMediaSignal({ ...buildSignalBase(), type: 'media_view', dwellMs });
+    };
+  }, [buildSignalBase]);
+
+  const fireCompleteSignal = useCallback(() => {
+    if (hasCompletedRef.current) return;
+    hasCompletedRef.current = true;
+    const dwellMs = viewStartRef.current ? Date.now() - viewStartRef.current : 0;
+    sendMediaSignal({ ...buildSignalBase(), type: 'media_complete', dwellMs, completed: true });
+  }, [buildSignalBase]);
 
   const [videoFailed, setVideoFailed] = useState(() => {
     return Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId));
@@ -292,9 +339,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     const onPlaying = () => {
       setIsBuffering(false);
       setVideoStarted(true);
+      markViewed();
     };
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
+    const onEnded = () => fireCompleteSignal();
 
     video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('durationchange', onDurationChange);
@@ -304,6 +353,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     video.addEventListener('playing', onPlaying);
     video.addEventListener('play', onPlay);
     video.addEventListener('pause', onPause);
+    video.addEventListener('ended', onEnded);
 
     return () => {
       video.removeEventListener('timeupdate', onTimeUpdate);
@@ -314,8 +364,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('play', onPlay);
       video.removeEventListener('pause', onPause);
+      video.removeEventListener('ended', onEnded);
     };
-  }, [hasDirectVideo, currentVideoSrc]);
+  }, [hasDirectVideo, currentVideoSrc, markViewed, fireCompleteSignal]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -332,6 +383,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     const onMessage = (e: MessageEvent) => {
       if (typeof e.data === 'string' && e.data.includes('"onReady"')) {
         setEmbedReady(true);
+        markViewed();
       }
     };
     window.addEventListener('message', onMessage);
@@ -901,7 +953,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer"
-                onLoad={() => setImageLoaded(true)}
+                onLoad={() => {
+                  setImageLoaded(true);
+                  markViewed();
+                }}
                 onError={handlePosterError}
                 className={`block w-full h-full object-cover object-[center_20%] relative z-10 transition-opacity duration-500 ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'

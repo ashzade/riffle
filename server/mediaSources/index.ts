@@ -1,0 +1,219 @@
+/**
+ * Media source adapter framework (docs/media-improvements.md Phase 6.0).
+ *
+ * Every media source implements MediaSourceAdapter. The cascade
+ * (server/mediaResolver.ts) iterates the adapters whose `applies()` is true,
+ * runs them in parallel under per-adapter rate limiters and timeouts,
+ * collects MediaCandidate[], then gates + scores them in ONE place
+ * (server/mediaScoring.ts). The expensive source (YouTube) is only called
+ * conditionally.
+ *
+ * Shared safety properties:
+ *   - per-adapter timeout (never blocks the resolution),
+ *   - structured trace entries (Phase 0),
+ *   - license normalization + hard gates (Phase 6.2),
+ *   - source-level kill switch: MEDIA_SOURCE_<ID>=0.
+ */
+
+import { MediaCandidate, MediaOutcome, MediaTraceStep, RiffleMediaTier, TopicProfile } from '../types.js';
+import { WIKIMEDIA_USER_AGENT } from '../wikimediaShared.js';
+
+export interface AdapterBudget {
+  /** AbortSignal for the whole resolution (mode-dependent deadline). */
+  signal: AbortSignal;
+  /** Remaining per-source query rungs to spend (bounds latency/quota). */
+  rungsLeft: number;
+}
+
+export interface MediaSourceAdapter {
+  id: string;
+  tier: RiffleMediaTier;
+  kinds: ('video' | 'image')[];
+  /** Routing by entity type, category, or text (Phase 6.0). */
+  applies(topic: TopicProfile): boolean;
+  search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]>;
+  rateLimit: { qps: number; dailyBudget?: number };
+  /** Env vars the adapter needs; it skips silently when missing. */
+  requiredEnv?: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Registry + kill switches
+// ---------------------------------------------------------------------------
+
+const registry = new Map<string, MediaSourceAdapter>();
+
+export function registerAdapter(adapter: MediaSourceAdapter): void {
+  registry.set(adapter.id, adapter);
+}
+
+/** Source-level kill switch: MEDIA_SOURCE_<ID>=0 disables an adapter. */
+export function isAdapterEnabled(id: string): boolean {
+  const raw = process.env[`MEDIA_SOURCE_${id.toUpperCase()}`];
+  if (raw === undefined || raw === '') return true;
+  return raw !== '0' && raw.toLowerCase() !== 'false';
+}
+
+export function getAdapter(id: string): MediaSourceAdapter | undefined {
+  return registry.get(id);
+}
+
+/**
+ * Adapters that apply to this topic and are enabled. `expensive` adapters
+ * (YouTube) are excluded from the parallel cheap fan-out — the resolver
+ * calls them conditionally.
+ */
+export function applicableAdapters(
+  topic: TopicProfile,
+  opts: { includeExpensive?: boolean } = {}
+): MediaSourceAdapter[] {
+  const out: MediaSourceAdapter[] = [];
+  for (const a of registry.values()) {
+    if (!isAdapterEnabled(a.id)) continue;
+    if (!opts.includeExpensive && a.id === 'youtube') continue;
+    if (a.requiredEnv?.some((env) => !process.env[env])) continue;
+    let applies = false;
+    try {
+      applies = a.applies(topic);
+    } catch {
+      applies = false;
+    }
+    if (applies) out.push(a);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Per-adapter rate limiting (reuse the YouTube queue pattern: serialize calls,
+// enforce a minimum spacing) and per-adapter timeout.
+// ---------------------------------------------------------------------------
+
+const adapterTails = new Map<string, Promise<unknown>>();
+
+function enqueueAdapterCall<T>(adapter: MediaSourceAdapter, fn: () => Promise<T>): Promise<T> {
+  const minGapMs = Math.round(1000 / Math.max(0.1, adapter.rateLimit.qps));
+  const prev = adapterTails.get(adapter.id) || Promise.resolve();
+  const run = prev.then(
+    () => new Promise((r) => setTimeout(r, minGapMs)).then(fn)
+  );
+  adapterTails.set(adapter.id, run.catch(() => undefined));
+  return run;
+}
+
+/**
+ * Runs a single adapter with a timeout and returns a trace step + candidates.
+ * Never throws: failures become `timeout`/`error` trace entries.
+ */
+export async function runAdapter(
+  adapter: MediaSourceAdapter,
+  topic: TopicProfile,
+  ctx: AdapterBudget,
+  timeoutMs: number
+): Promise<{ step: MediaTraceStep; candidates: MediaCandidate[] }> {
+  const t0 = Date.now();
+  const rejected: MediaTraceStep['rejected'] = [];
+  // AbortSignal has no abort(); link a fresh controller to the outer signal
+  // so the per-adapter timeout can cancel the whole (possibly multi-request)
+  // search without mutating the shared budget signal.
+  const controller = new AbortController();
+  const onOuterAbort = () => controller.abort();
+  if (ctx.signal.aborted) controller.abort();
+  else ctx.signal.addEventListener('abort', onOuterAbort);
+  try {
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const result = await enqueueAdapterCall(adapter, () =>
+      adapter.search(topic, { ...ctx, signal: controller.signal })
+    );
+    clearTimeout(timeout);
+    const candidates = result || [];
+    const step: MediaTraceStep = {
+      tier: adapter.tier,
+      source: adapter.id,
+      status: candidates.length > 0 ? 'hit' : 'empty',
+      candidates: candidates.length,
+      rejected,
+      ms: Date.now() - t0,
+    };
+    return { step, candidates };
+  } catch (err: any) {
+    const status: MediaOutcome = err?.name === 'AbortError' ? 'timeout' : 'error';
+    return {
+      step: { tier: adapter.tier, source: adapter.id, status, candidates: 0, rejected, ms: Date.now() - t0 },
+      candidates: [],
+    };
+  } finally {
+    ctx.signal.removeEventListener('abort', onOuterAbort);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Shared helpers for adapters
+// ---------------------------------------------------------------------------
+
+/** Bounded fetch with the shared Wikimedia user agent (override for others). */
+export async function fetchJson(
+  url: string,
+  opts: { signal: AbortSignal; userAgent?: string; timeoutMs?: number; headers?: Record<string, string> }
+): Promise<any> {
+  const controller = new AbortController();
+  const onOuterAbort = () => controller.abort();
+  opts.signal.addEventListener('abort', onOuterAbort);
+  const timeout = setTimeout(() => controller.abort(), opts.timeoutMs ?? 5000);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'User-Agent': opts.userAgent || WIKIMEDIA_USER_AGENT, ...(opts.headers || {}) },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timeout);
+    opts.signal.removeEventListener('abort', onOuterAbort);
+  }
+}
+
+/** Canonical keys for a candidate URL (dead/reported checks + asset index). */
+import { extractMediaKeys } from '../../src/utils/mediaIdentity.js';
+
+export function keysFor(url: string, extra?: (string | null | undefined)[]): string[] {
+  return Array.from(new Set([...extractMediaKeys(url), ...(extra || []).filter((x): x is string => Boolean(x))]));
+}
+
+/**
+ * Route a topic to adapter ids by Wikidata type (Phase 6.0). Unknown types
+ * get the general sources only.
+ */
+const TYPE_ROUTE: Record<string, string[]> = {
+  // Space / Earth science
+  'Q11425': ['nasa', 'esa', 'commons', 'wikipedia', 'openverse'], // astronomical body
+  'Q1124921': ['nasa', 'esa', 'commons', 'wikipedia', 'openverse'], // planet
+  'Q223410': ['nasa', 'esa', 'commons', 'wikipedia', 'openverse'], // star
+  'Q18841613': ['nasa', 'esa', 'commons', 'wikipedia', 'openverse'], // exoplanet
+  // Species / taxa
+  'Q16621': ['inaturalist', 'commons', 'wikipedia', 'openverse'], // eukaryote
+  'Q179029': ['inaturalist', 'commons', 'wikipedia', 'openverse'], // species
+  // Art / culture
+  'Q3305213': ['museums', 'smithsonian', 'commons', 'wikipedia', 'openverse'], // artwork
+  'Q565': ['museums', 'smithsonian', 'commons', 'wikipedia', 'openverse'], // painting
+  'Q3352372': ['museums', 'smithsonian', 'commons', 'wikipedia', 'openverse'], // sculpture
+  // History / people / places
+  'Q5': ['loc', 'archive', 'commons', 'wikipedia', 'openverse'], // human
+  'Q8056': ['loc', 'archive', 'commons', 'wikipedia', 'openverse'], // place
+  'Q105424': ['loc', 'archive', 'commons', 'wikipedia', 'openverse'], // event
+  // Science / tech
+  'Q11664': ['archive', 'commons', 'wikipedia', 'openverse'], // scientific work / technology-ish
+};
+
+const GENERAL_SOURCES = ['commons', 'nasa', 'smithsonian', 'wikipedia', 'openverse'];
+
+export function routeByType(topic: TopicProfile): string[] {
+  const qids = topic.instanceOf || [];
+  const routed = new Set<string>();
+  for (const qid of qids) {
+    for (const id of TYPE_ROUTE[qid] || []) routed.add(id);
+  }
+  if (routed.size === 0) return [...GENERAL_SOURCES];
+  // Always keep the general net as a floor; never route away from commons/wikipedia.
+  for (const id of ['commons', 'wikipedia']) routed.add(id);
+  return Array.from(routed);
+}

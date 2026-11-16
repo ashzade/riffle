@@ -1,0 +1,331 @@
+/**
+ * Unified media scoring, hard gates, and interestingness filters
+ * (docs/media-improvements.md Phase 2.3, Phase 4, Phase 6.2).
+ *
+ * Every source adapter returns raw MediaCandidate[]; this module is the ONE
+ * place that (a) applies the hard safety gates (license, kind-specific
+ * resolution floor, dead/reported, commercial), (b) computes the interestingness
+ * ("visual") feature, and (c) scores candidates cross-tier so a high-quality,
+ * highly relevant image can beat a weak video.
+ */
+
+import { MediaCandidate, MediaRejectionReason, TopicProfile } from './types.js';
+import { nameCoverage, singularize, tokenizeTopic } from './mediaQuery.js';
+import { isMediaReported } from './reportedMediaStore.js';
+import { getFailedUrls } from './mediaFailureLog.js';
+import { getAssetIndexAdjustment } from './mediaIndex.js';
+import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+
+// ---------------------------------------------------------------------------
+// License normalization (Phase 6.0 shared)
+// ---------------------------------------------------------------------------
+
+const PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?|gfdl|open (gl|database|data)|pdm/i;
+
+export interface LicenseInfo {
+  ok: boolean;
+  spdx: string;
+  attributionRequired: boolean;
+}
+
+/**
+ * Maps a free-form license string (Commons extmetadata, Openverse
+ * `license`, Internet Archive `licenseurl`, LoC rights statement, ...) to a
+ * normalized verdict. Unknown licenses are rejected (allowlist policy).
+ */
+export function normalizeLicense(raw?: string | null): LicenseInfo {
+  const s = (raw || '').trim();
+  if (!s) return { ok: false, spdx: 'unknown', attributionRequired: true };
+  if (/public domain|cc0|pdm/i.test(s)) return { ok: true, spdx: 'CC0', attributionRequired: false };
+  if (/cc by-sa|cc-by-sa/i.test(s)) return { ok: true, spdx: 'CC-BY-SA', attributionRequired: true };
+  if (/cc by|cc-by/i.test(s)) return { ok: true, spdx: 'CC-BY', attributionRequired: true };
+  if (/gfdl|gnu free/i.test(s)) return { ok: true, spdx: 'GFDL', attributionRequired: true };
+  if (/open (gl|database|data)/i.test(s)) return { ok: true, spdx: 'OGL', attributionRequired: true };
+  if (/cc by-nc|cc-by-nc|noncommercial|non-commercial/i.test(s)) {
+    // Non-commercial licenses: allowed for the feed (non-commercial product)
+    // but flagged so attribution can note the restriction.
+    return { ok: true, spdx: s.slice(0, 40), attributionRequired: true };
+  }
+  if (/copyright|all rights reserved|fair use|fair-use/i.test(s)) {
+    return { ok: false, spdx: s.slice(0, 40), attributionRequired: true };
+  }
+  return { ok: false, spdx: s.slice(0, 40), attributionRequired: true };
+}
+
+// ---------------------------------------------------------------------------
+// Kind-specific resolution floors (Phase 4)
+// ---------------------------------------------------------------------------
+
+function num(key: string, dflt: number): number {
+  const raw = process.env[key];
+  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(parsed) ? parsed : dflt;
+}
+
+/** Images: 800x600 floor (existing behavior). Videos: 640x360 (looser — the
+ *  viewer renders low-res video with a blurred-fill background). */
+export function meetsKindFloor(
+  kind: 'video' | 'image',
+  width?: number,
+  height?: number
+): boolean {
+  const w = Number(width) || 0;
+  const h = Number(height) || 0;
+  if (!w || !h) return true; // unknown dimensions pass; client shield is the backstop
+  if (kind === 'image') {
+    return w >= num('MIN_MEDIA_WIDTH', 800) && h >= num('MIN_MEDIA_HEIGHT', 600);
+  }
+  return w >= num('MIN_VIDEO_WIDTH', 640) && h >= num('MIN_VIDEO_HEIGHT', 360);
+}
+
+// ---------------------------------------------------------------------------
+// Interestingness ("visual") feature (Phase 4)
+// ---------------------------------------------------------------------------
+
+/**
+ * Filename/category blocklist for uninteresting media: logos, flags, maps,
+ * coats of arms, signatures, diagrams, charts, icons, locator maps, stubs.
+ */
+const VISUAL_BLOCKLIST =
+  /(logo|flag|coat of arms|crest|emblem|signature|diagram|chart|map|locator|icon|schematic|table|timeline|infobox|stub|placeholder|silhouette|portrait of|seal of|banner|badge)/i;
+
+/** Commons quality signals (Phase 4 "Quality tags"). */
+const QUALITY_TAG_BOOST = /(featured picture|quality image|valued image|featured article)/i;
+
+/**
+ * Computes the 0..1 "visual" interestingness feature from what we know
+ * without downloading the asset: MIME type, aspect ratio, pixel count,
+ * filename/category blocklist, and Commons quality tags.
+ */
+export function computeVisualScore(c: MediaCandidate): number {
+  let score = 0.5; // neutral prior
+
+  // MIME / extension penalties (Phase 4: penalize SVG, PNG diagrams, GIF)
+  const url = c.url.toLowerCase();
+  if (/\.(svg|gif)(\?|$)/.test(url) || c.categories?.some((x) => /svg/i.test(x))) score -= 0.25;
+  if (c.kind === 'image' && /\.(png)(\?|$)/.test(url) && VISUAL_BLOCKLIST.test(`${c.title} ${c.description || ''}`)) score -= 0.15;
+
+  // Aspect ratio: prefer landscape 1.2–2.0 for full-bleed cards
+  const w = Number(c.width) || 0;
+  const h = Number(c.height) || 0;
+  if (w && h) {
+    const ar = w / h;
+    if (ar >= 1.2 && ar <= 2.0) score += 0.15;
+    else if (ar < 0.8) score -= 0.2; // portrait fights the full-bleed frame
+    else if (ar > 2.5) score -= 0.1;
+    // Pixel count
+    const px = w * h;
+    if (px >= 4_000_000) score += 0.1;
+    else if (px < 300_000) score -= 0.15;
+  }
+
+  // Blocklist: logo/flag/map/diagram etc. — the main "interestingness" failure
+  if (VISUAL_BLOCKLIST.test(`${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`)) {
+    score -= 0.45;
+  }
+
+  // Quality tags boost (Featured pictures / Quality images / Valued images)
+  if (QUALITY_TAG_BOOST.test(`${c.description || ''} ${(c.categories || []).join(' ')}`)) score += 0.2;
+
+  // Video: short clips are more "watchable" for a card
+  if (c.kind === 'video' && c.durationSec) {
+    if (c.durationSec <= 90) score += 0.1;
+    if (c.durationSec > 300) score -= 0.1;
+  }
+
+  return Math.max(0, Math.min(1, score));
+}
+
+// ---------------------------------------------------------------------------
+// Hard gates (Phase 6.2: applied identically to every adapter)
+// ---------------------------------------------------------------------------
+
+export interface GateResult {
+  ok: boolean;
+  reason?: MediaRejectionReason;
+}
+
+/**
+ * Minimum pixel floor for harvested media (preNarrated's historical check).
+ * Both dimensions must meet the floor; unknown dimensions pass (the client
+ * shield is the backstop). Kept at its historical semantics.
+ */
+export function meetsQualityThreshold(info: { width?: number; height?: number }): boolean {
+  const w = Number(info?.width) || 0;
+  const h = Number(info?.height) || 0;
+  if (!w || !h) return true;
+  return w >= num('MIN_MEDIA_WIDTH', 800) && h >= num('MIN_MEDIA_HEIGHT', 600);
+}
+
+/**
+ * Applies the shared hard gates to a candidate. `deadUrls` may be passed in
+ * to reuse a single snapshot per resolution (the in-memory failure log).
+ */
+export function passHardGates(
+  c: MediaCandidate,
+  opts: { deadUrls?: Set<string>; blockCommercial?: boolean } = {}
+): GateResult {
+  const dead = opts.deadUrls ?? getFailedUrls();
+  for (const key of c.keys) {
+    if (dead.has(key) || isMediaReported(key)) {
+      return { ok: false, reason: isMediaReported(key) ? 'reported' : 'dead' };
+    }
+  }
+  if (!normalizeLicense(c.license).ok) return { ok: false, reason: 'license' };
+  if (!meetsKindFloor(c.kind, c.width, c.height)) return { ok: false, reason: 'resolution' };
+  if (c.kind === 'video' && c.durationSec !== undefined && c.durationSec > num('YOUTUBE_MAX_DURATION_S', 600)) {
+    return { ok: false, reason: 'duration' };
+  }
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Cross-tier scoring (Phase 2.3)
+// ---------------------------------------------------------------------------
+
+export interface ScoringWeights {
+  relevance: number;
+  quality: number;
+  visual: number;
+  kindBonus: number; // mild video preference
+}
+
+export function getScoringWeights(): ScoringWeights {
+  const num2 = (k: string, d: number) => {
+    const raw = process.env[k];
+    const p = raw === undefined || raw === '' ? NaN : Number(raw);
+    return Number.isFinite(p) ? p : d;
+  };
+  return {
+    relevance: num2('MEDIA_WEIGHT_RELEVANCE', 0.5),
+    quality: num2('MEDIA_WEIGHT_QUALITY', 0.2),
+    visual: num2('MEDIA_WEIGHT_VISUAL', 0.2),
+    kindBonus: num2('MEDIA_WEIGHT_KIND_BONUS', 0.1),
+  };
+}
+
+/**
+ * `scoreCandidate(c, topic)` = wR·relevance + wQ·quality + wV·visual +
+ * wK·kindBonus. A video gets the kind bonus, but a high-relevance,
+ * high-visual image can still beat a weak video (the weights are tuned on
+ * the regression set, not hardcoded to "video always wins").
+ */
+export function scoreCandidate(c: MediaCandidate, topic: TopicProfile, weights?: ScoringWeights): number {
+  const w = weights ?? getScoringWeights();
+  const { coverage, bonus } = nameCoverage(
+    `${c.title} ${c.description || ''}`,
+    topic.tokens,
+    topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []
+  );
+  const relevance = Math.min(1, coverage + bonus);
+  const visual = c.features.visual ?? computeVisualScore(c);
+  const kind = c.kind === 'video' ? w.kindBonus : 0;
+  return w.relevance * relevance + w.quality * (c.features.quality ?? 0) + w.visual * visual + kind;
+}
+
+/**
+ * Semantic relevance judge (Phase 2.4, flagged via MEDIA_FLAG_SEMANTIC_JUDGE):
+ * cheap embedding-style similarity between the candidate text and the article
+ * summary using a bag-of-tokens cosine. No network, no LLM — the LLM
+ * borderline check is a later extension. Cached by (topic, assetKey).
+ */
+const judgeCache = new Map<string, number>();
+
+export function semanticRelevance(candidate: MediaCandidate, topic: TopicProfile): number {
+  const text = `${candidate.title} ${candidate.description || ''} ${(candidate.categories || []).join(' ')}`;
+  const cacheKey = `${topic.title}\u0000${candidate.keys[0] || candidate.url}`;
+  const cached = judgeCache.get(cacheKey);
+  if (cached !== undefined) return cached;
+  if (judgeCache.size > 4000) judgeCache.clear();
+
+  const summary = topic.summary || '';
+  const summaryTokens = tokenizeTopic(summary);
+  if (summaryTokens.length < 3) {
+    judgeCache.set(cacheKey, 0);
+    return 0; // not enough context to judge
+  }
+  const summarySet = new Set(summaryTokens);
+  const candTokens = tokenizeTopic(text);
+  if (candTokens.length === 0) {
+    judgeCache.set(cacheKey, 0);
+    return 0;
+  }
+  let dot = 0;
+  const a = new Map<string, number>();
+  const b = new Map<string, number>();
+  for (const t of summaryTokens) a.set(t, (a.get(t) || 0) + 1);
+  for (const t of candTokens) b.set(t, (b.get(t) || 0) + 1);
+  for (const [t, n] of a) {
+    const m = b.get(singularize(t)) ?? b.get(t);
+    if (m) dot += n * m;
+  }
+  const mag = (m: Map<string, number>) => Math.sqrt([...m.values()].reduce((s, n) => s + n * n, 0));
+  const sim = dot / (mag(a) * mag(b) || 1);
+  judgeCache.set(cacheKey, sim);
+  return sim;
+}
+
+export function isSemanticJudgeEnabled(): boolean {
+  return (process.env.MEDIA_FLAG_SEMANTIC_JUDGE ?? 'false').toLowerCase() !== 'false';
+}
+
+/**
+ * Applies the semantic judge to the top K candidates: demotes (does not hard-
+ * reject) candidates whose summary similarity is far below the median, so a
+ * same-name-different-thing asset with a good name match loses its ranking.
+ */
+export function applySemanticJudge(
+  candidates: GatedCandidate[],
+  topic: TopicProfile,
+  k = 5
+): GatedCandidate[] {
+  if (!isSemanticJudgeEnabled() || !topic.summary) return candidates;
+  const top = [...candidates].sort((a, b) => b.score - a.score).slice(0, k);
+  const sims = top.map((c) => semanticRelevance(c, topic));
+  const median = [...sims].sort((a, b) => a - b)[Math.floor(sims.length / 2)] ?? 0;
+  return candidates.map((c) => {
+    const idx = top.indexOf(c);
+    if (idx === -1) return c;
+    const sim = sims[idx];
+    // Penalize only when clearly below the median (borderline handling).
+    const penalty = sim < median * 0.5 ? 0.25 : sim < median * 0.75 ? 0.1 : 0;
+    return penalty > 0 ? { ...c, score: c.score - penalty } : c;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Convenience: gate + score a raw candidate list
+// ---------------------------------------------------------------------------
+
+export interface GatedCandidate extends MediaCandidate {
+  score: number;
+}
+
+/**
+ * The single choke point for every adapter's output: hard gates, visual
+ * feature fill-in, cross-tier scoring, and the (flagged) semantic judge.
+ * Returns candidates sorted best-first.
+ */
+export function gateAndScore(
+  candidates: MediaCandidate[],
+  topic: TopicProfile,
+  opts: { deadUrls?: Set<string>; blockCommercial?: boolean; judge?: boolean } = {}
+): GatedCandidate[] {
+  const dead = opts.deadUrls ?? getFailedUrls();
+  const weights = getScoringWeights();
+  const gated: GatedCandidate[] = [];
+  for (const c of candidates) {
+    const gate = passHardGates(c, { deadUrls: dead, blockCommercial: opts.blockCommercial });
+    if (!gate.ok) continue;
+    // Adapters set visual: 0 as a "please compute" sentinel; ?? can't detect
+    // 0, so always compute the canonical interestingness here.
+    const withVisual: GatedCandidate = { ...c, features: { ...c.features, visual: computeVisualScore(c) }, score: 0 };
+    withVisual.score = scoreCandidate(withVisual, topic, weights);
+    // Phase 8.2: fold in the asset's accumulated index history (demote failing,
+    // promote strong-dwell) so the learning loop shapes live picks too.
+    withVisual.score += getAssetIndexAdjustment(c.keys);
+    gated.push(withVisual);
+  }
+  const judged = (opts.judge ?? isSemanticJudgeEnabled()) ? applySemanticJudge(gated, topic) : gated;
+  return judged.sort((a, b) => b.score - a.score);
+}

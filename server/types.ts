@@ -57,6 +57,144 @@ export type RiffleMediaType = 'video' | 'image' | 'text_dominant';
 export type RiffleMediaTier = 1 | 2 | 3 | 4;
 export type ArcStage = 'background' | 'event' | 'outcome';
 
+// ---------------------------------------------------------------------------
+// Media resolution instrumentation (docs/media-improvements.md Phase 0).
+//
+// A ResolutionTrace is created inside resolveMediaForCard() and passed through
+// each tier of the cascade. Every tier appends a MediaTraceStep recording how
+// many candidates the source returned, which were rejected and why, and how
+// long it took. The compact trace is persisted on the card (mediaTrace) and a
+// structured line is appended to logs/media_resolution.jsonl for the funnel
+// report (scripts/media-funnel-report.ts).
+// ---------------------------------------------------------------------------
+
+/**
+ * Client-side media engagement signal (docs/media-improvements.md Phase 8).
+ * Batched to POST /api/media/signal; aggregated into the asset index.
+ */
+export interface MediaSignalEvent {
+  assetKey: string;
+  source?: string;
+  tier?: RiffleMediaTier;
+  kind?: 'video' | 'image';
+  type: 'media_view' | 'media_fail' | 'media_report' | 'media_retry' | 'media_complete';
+  dwellMs?: number;
+  completed?: boolean;
+  loopCount?: number;
+  cardId?: string;
+  title?: string;
+  deviceId?: string;
+}
+
+/** Terminal status of a single tier/source during one resolution. */
+export type MediaOutcome =
+  | 'hit' // a candidate was accepted from this source
+  | 'empty' // the source ran and returned nothing acceptable
+  | 'timeout' // upstream fetch aborted on the timeout
+  | 'error' // upstream fetch / parse failed
+  | 'quota' // skipped due to YouTube quota / rate-limit / budget
+  | 'skipped' // not run (no API key, not gated in, etc.)
+
+/** Why a specific candidate was dropped by a hard gate. */
+export type MediaRejectionReason =
+  | 'license' // non-permissive license
+  | 'resolution' // below the resolution floor
+  | 'relevance_name' // name-coverage gate failed
+  | 'relevance_topical' // topical-precision gate failed
+  | 'commercial' // promo/commercial blocklist match
+  | 'duration' // outside the duration window
+  | 'dead' // in the failure log
+  | 'reported' // in the reported-media store
+  | 'blocked' // manually blocked id
+  | 'not_gated' // source not applicable to this topic (e.g. NASA non-space)
+
+export interface MediaTraceStep {
+  tier: RiffleMediaTier;
+  source: string;
+  status: MediaOutcome;
+  /** Raw number of items the source returned before gating. */
+  candidates: number;
+  /** Which candidates were dropped and why (truncated when persisted). */
+  rejected: { reason: MediaRejectionReason; id: string }[];
+  /** Wall-clock milliseconds this tier took. */
+  ms: number;
+}
+
+export interface MediaTrace {
+  title: string;
+  category: string;
+  /** 'ingest' (background, generous timeouts) | 'interactive' (user waiting). */
+  mode: 'ingest' | 'interactive';
+  /** The media type the card ultimately got. */
+  outcome: RiffleMediaType;
+  finalTier?: RiffleMediaTier;
+  finalSource?: string;
+  /** Total wall-clock milliseconds for the whole resolution. */
+  totalMs: number;
+  steps: MediaTraceStep[];
+}
+
+// ---------------------------------------------------------------------------
+// Unified media candidate model (docs/media-improvements.md Phase 2.2).
+//
+// Every source adapter returns MediaCandidate[] with RAW features; hard gates
+// and scoring happen once, in server/mediaScoring.ts, so the cascade stays
+// small and every source is judged by the same rules.
+// ---------------------------------------------------------------------------
+
+export interface MediaCandidate {
+  source: string; // 'verified' | 'commons' | 'nasa' | 'youtube' | 'smithsonian' | 'wikipedia' | ... (adapter id)
+  tier: RiffleMediaTier;
+  kind: 'video' | 'image';
+  url: string;
+  thumbnailUrl?: string;
+  width?: number;
+  height?: number;
+  durationSec?: number;
+  title: string;
+  description?: string;
+  categories?: string[];
+  license: string;
+  attribution: string;
+  features: {
+    relevance: number; // 0..1
+    quality: number; // 0..1
+    visual: number; // 0..1 (interestingness)
+    freshness?: number; // 0..1
+  };
+  provenance: { query: string; rung: number; rank: number };
+  /** Canonical identity keys used for dead/reported checks and the asset index. */
+  keys: string[];
+  /** YouTube-only: the video id (canonical `yt:<id>` is in keys). */
+  youtubeVideoId?: string;
+  /** YouTube-only: license mode the candidate was found under (Phase 5.1). */
+  licenseMode?: 'cc_only' | 'embeddable';
+}
+
+/** The topic profile every adapter is routed against (Phase 6.0). */
+export interface TopicProfile {
+  title: string;
+  category: string;
+  /** Normalized query ladder (Phase 2.1). */
+  clean: string;
+  disambiguator?: string;
+  tokens: string[];
+  aliases: string[];
+  /** Article extract used for topical/semantic relevance. */
+  summary?: string;
+  /** Wikidata entity (Phase 3). */
+  qid?: string;
+  instanceOf?: string[];
+  commonsCategory?: string;
+  /** Entity's own Commons media (Phase 3.2) — highest-precision direct lookup. */
+  p18Image?: string;
+  p10Video?: string;
+  /** Entity `depicts` (P180) labels — a structured search signal (Phase 3.2). */
+  depicts?: string[];
+  /** Expected-impressions signal; gates expensive sources (Phase 5.2). */
+  youtubePriority?: number;
+}
+
 export interface RiffleCard {
   id: string;            // SHA-256 hash of (Wikipedia Page Title + Section Index)
   title: string;         // Clean plain-text article title
@@ -89,6 +227,26 @@ export interface RiffleCard {
   addedAt?: string;
   qualityVersion?: number;
   topicQualityScore?: number;
+  // Media-resolution instrumentation (docs/media-improvements.md Phase 0).
+  // All optional so old persisted cards keep working; backfilled on re-resolve.
+  /** ISO timestamp of the last media resolution for this card. */
+  mediaResolvedAt?: string;
+  /** How many times the upgrade pass has re-attempted this card (Phase 1.2). */
+  mediaAttempts?: number;
+  /** Terminal outcome of the last resolution (hit/empty/timeout/error/quota/skipped). */
+  mediaLastOutcome?: MediaOutcome;
+  /** Why a card is text-dominant: forced 'cadence' vs genuine 'no_media' miss. */
+  pacingReason?: 'cadence' | 'no_media';
+  /** Compact, truncated resolution trace for the funnel report. */
+  mediaTrace?: MediaTrace;
+  /** Epoch ms of the next scheduled weak-media upgrade attempt (Phase 1.2). */
+  nextUpgradeAt?: number;
+  /** Wikidata entity id (QID) resolved for this topic (Phase 3). */
+  qid?: string;
+  /** Wikidata `instance of` (P31) QIDs — the entity-type routing signal (Phase 3/6). */
+  instanceOf?: string[];
+  /** Higher = the card is expected to earn more impressions; gates YouTube spend (Phase 5.2). */
+  youtubePriority?: number;
 }
 
 export type DislikeReason = 'not_for_me' | 'low_quality';

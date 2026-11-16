@@ -12,6 +12,8 @@
     "lint": "tsc --noEmit",
     "test": "DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/*.test.ts",
     "eval:quality": "tsx server/evalQuality.ts",
+    "media:funnel": "tsx scripts/media-funnel-report.ts",
+    "media:regression": "tsx scripts/media-regression-run.ts",
     "db:generate": "drizzle-kit generate --config src/db/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config src/db/drizzle.config.ts"
   },

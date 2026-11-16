@@ -1,0 +1,439 @@
+/**
+ * YouTube Data API v3 adapter (Tier 3).
+ *
+ * Migrated from server/mediaResolver.ts (Phase 6.0) with the Phase 5 changes:
+ *   - `YOUTUBE_LICENSE_MODE = cc_only | embeddable` (Phase 5.1 policy: CC is
+ *     the default; if the CC search finds nothing acceptable, the CC
+ *     requirement is dropped for one embeddable search — the open decision
+ *     in docs/media-improvements.md, answered "CC as default, if nothing
+ *     found, ignore CC requirement"). Non-CC picks are labeled in attribution.
+ *   - Selective spend (Phase 5.2): the resolver only calls this adapter when
+ *     no cheap candidate meets MEDIA_GOOD_ENOUGH, and the card has
+ *     `youtubePriority` above the floor (or the resolution is a background
+ *     ingest where the user is not waiting).
+ *   - Budget shaping (Phase 5.2): the daily search budget is split into an
+ *     ingest slot (~70%) and an interactive slot (~30%) so interactive
+ *     scroll can't be starved by pool refreshes.
+ *   - Phase 1.3 negative-cache hygiene: only TRUE empties are cached;
+ *     timeouts / 5xx / quota results are never cached as misses.
+ *   - Phase 4: strong candidates may be shorter than 60 s, and long videos
+ *     get an embed start/end window so the interesting part plays.
+ */
+
+import fs from 'fs';
+import path from 'path';
+import { MediaCandidate, TopicProfile } from '../types.js';
+import { AdapterBudget, keysFor, MediaSourceAdapter } from './index.js';
+import { DATA_DIR } from '../paths.js';
+import { getFailedUrls } from '../mediaFailureLog.js';
+import { isMediaReported } from '../reportedMediaStore.js';
+import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+
+// ---------------------------------------------------------------------------
+// Rate-limit / quota protection (unchanged safety properties)
+// ---------------------------------------------------------------------------
+
+const YT_QUOTA_FILE = path.resolve(DATA_DIR, 'youtubeQuota.json');
+
+let ytDailyQuotaBlockedUntil = 0;
+let ytRateLimitCooldownUntil = 0;
+
+let ytQueueTail: Promise<unknown> = Promise.resolve();
+export function enqueueYouTubeCall<T>(fn: () => Promise<T>): Promise<T> {
+  const run = ytQueueTail.then(fn);
+  ytQueueTail = run.catch(() => undefined);
+  return run;
+}
+
+function msUntilNextMidnightUtc(): number {
+  const now = new Date();
+  return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime();
+}
+
+function isDailyQuotaExceeded(body: any): boolean {
+  return Array.isArray(body?.error?.errors) && body.error.errors.some((e: any) => e?.reason === 'quotaExceeded');
+}
+
+// ---------------------------------------------------------------------------
+// Daily search budget with slot shaping (Phase 5.2).
+// ---------------------------------------------------------------------------
+
+let ytBudget: { date: string; ingestUsed: number; interactiveUsed: number } | null = null;
+let ytBudgetExhaustedLoggedOn = '';
+
+/** Total daily search budget (each search.list = 1 search = 2 units). */
+function ytBudgetTotal(): number {
+  const raw = process.env.YOUTUBE_DAILY_SEARCH_BUDGET;
+  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(parsed) ? Math.max(0, Math.min(100, Math.round(parsed))) : 80;
+}
+
+/** Fraction of the daily budget reserved for background ingest/upgrade work. */
+function ytIngestShare(): number {
+  const raw = process.env.YOUTUBE_INGEST_BUDGET_SHARE;
+  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : 0.7;
+}
+
+function loadYtBudget(): { date: string; ingestUsed: number; interactiveUsed: number } {
+  const today = new Date().toISOString().slice(0, 10);
+  if (ytBudget?.date === today) return ytBudget;
+  try {
+    const saved = JSON.parse(fs.readFileSync(YT_QUOTA_FILE, 'utf-8'));
+    if (saved?.date === today) {
+      // Migrate the old single-counter format.
+      ytBudget = {
+        date: today,
+        ingestUsed: Number(saved.ingestUsed) || (Number(saved.used) || 0) * ytIngestShare(),
+        interactiveUsed: Number(saved.interactiveUsed) || 0,
+      };
+      return ytBudget;
+    }
+  } catch { /* first run or unreadable file */ }
+  ytBudget = { date: today, ingestUsed: 0, interactiveUsed: 0 };
+  return ytBudget;
+}
+
+function persistYtBudget(): void {
+  const b = loadYtBudget();
+  fs.mkdir(path.dirname(YT_QUOTA_FILE), { recursive: true }, () => {
+    fs.writeFile(YT_QUOTA_FILE, JSON.stringify(b), (err) => {
+      if (err) console.warn('[YouTube] Failed to persist budget:', err.message);
+    });
+  });
+}
+
+export type YtSlot = 'ingest' | 'interactive';
+
+function slotLimit(slot: YtSlot): number {
+  const total = ytBudgetTotal();
+  return slot === 'ingest' ? Math.round(total * ytIngestShare()) : total - Math.round(total * ytIngestShare());
+}
+
+export function ytSlotAvailable(slot: YtSlot): boolean {
+  const b = loadYtBudget();
+  return (slot === 'ingest' ? b.ingestUsed : b.interactiveUsed) < slotLimit(slot);
+}
+
+function consumeYtSlot(slot: YtSlot): void {
+  const b = loadYtBudget();
+  if (slot === 'ingest') b.ingestUsed += 1;
+  else b.interactiveUsed += 1;
+  persistYtBudget();
+}
+
+/**
+ * Phase 5.2 selective spend: only call search.list when the cheap sources
+ * didn't produce something good enough AND the card is worth the units
+ * (high expected impressions, or a background ingest where latency is free).
+ */
+export function youtubeSpendAllowed(mode: 'ingest' | 'interactive', youtubePriority?: number): boolean {
+  if (Date.now() < ytDailyQuotaBlockedUntil || Date.now() < ytRateLimitCooldownUntil) return false;
+  if (!ytSlotAvailable(mode)) return false;
+  const floor = Number(process.env.YOUTUBE_PRIORITY_FLOOR || 0.5);
+  if (mode === 'interactive' && (youtubePriority ?? 0) < floor) return false;
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// API fetch with bounded 429 cooldown + quota detection.
+// Returns a status so the caller can distinguish true empties from failures
+// (Phase 1.3: never negative-cache a timeout/5xx).
+// ---------------------------------------------------------------------------
+
+export type YtFetchStatus = 'ok' | 'quota' | 'rate_limited' | 'error' | 'timeout';
+
+/** YouTube candidate with the internal ranking fields the resolver needs. */
+export interface YouTubeCandidate extends MediaCandidate {
+  _ytScore: number;
+  _ytStart?: number;
+  _ytViews: number;
+}
+
+export async function fetchYouTubeJson(url: string, label: string): Promise<{ data: any; status: YtFetchStatus }> {
+  if (Date.now() < ytRateLimitCooldownUntil) return { data: null, status: 'rate_limited' };
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: controller.signal });
+    } catch (err: any) {
+      clearTimeout(timeout);
+      return { data: null, status: err?.name === 'AbortError' ? 'timeout' : 'error' };
+    }
+    clearTimeout(timeout);
+
+    if (res.status === 429) {
+      if (attempt === 1) {
+        console.warn(`[YouTube] ${label} rate-limited (429); retrying once in 1.5s`);
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
+      }
+      ytRateLimitCooldownUntil = Date.now() + 60 * 1000;
+      console.warn(`[YouTube] ${label} rate-limited (429); pausing YouTube calls for 60s.`);
+      return { data: null, status: 'rate_limited' };
+    }
+
+    if (!res.ok) {
+      let errorBody: any = null;
+      try { errorBody = await res.json(); } catch { /* non-JSON */ }
+      if (res.status === 403 && isDailyQuotaExceeded(errorBody)) {
+        ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
+        console.warn('[YouTube] Daily quota exhausted; skipping YouTube until next UTC midnight.');
+        return { data: null, status: 'quota' };
+      }
+      if (res.status === 400) {
+        const errorMsg = errorBody?.error?.message || res.statusText;
+        const keyInvalid =
+          errorMsg.toLowerCase().includes('api key not valid') ||
+          errorBody?.error?.errors?.some((e: any) => e?.reason === 'API_KEY_INVALID' || e?.reason === 'keyInvalid');
+        if (keyInvalid) {
+          ytDailyQuotaBlockedUntil = Date.now() + 24 * 60 * 60 * 1000;
+          console.warn('[YouTube] API key invalid; YouTube paused for this session.');
+          return { data: null, status: 'quota' };
+        }
+        console.warn(`[YouTube] ${label} skipped (${res.status}: ${errorMsg})`);
+        return { data: null, status: 'error' };
+      }
+      console.warn(`[YouTube] ${label} API response (${res.status}): ${res.statusText}`);
+      return { data: null, status: 'error' };
+    }
+
+    return { data: await res.json(), status: 'ok' };
+  }
+  return { data: null, status: 'error' };
+}
+
+// ---------------------------------------------------------------------------
+// Config, commercial blocklist, scoring (carried over from mediaResolver.ts)
+// ---------------------------------------------------------------------------
+
+const YT_STOPWORDS = new Set([
+  'the', 'a', 'an', 'of', 'in', 'on', 'for', 'and', 'or', 'to', 'by', 'with', 'at', 'from',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'his', 'her', 'its', 'their', 'this',
+  'that', 'these', 'those', 'as', 'but', 'not', 'no', 'how', 'why', 'what', 'when', 'where',
+  'who', 'which', 'video', 'videos', 'explanation', 'explained', 'explainer', 'documentary',
+  'history', 'historical', 'part', 'episode', 'full', 'watch', 'youtube', 'channel', 'official',
+]);
+
+function tokenizeYt(text: string): string[] {
+  return (text || '').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !YT_STOPWORDS.has(w));
+}
+
+function computeTopicalPrecision(topicContext: string | undefined, videoTitle: string, videoDescription: string): number {
+  const contextTokens = tokenizeYt(topicContext || '');
+  if (contextTokens.length < 3) return 0;
+  const contextSet = new Set(contextTokens);
+  const videoTokens = tokenizeYt(`${videoTitle} ${videoDescription}`);
+  if (videoTokens.length === 0) return 0;
+  const matched = videoTokens.filter((t) => contextSet.has(t));
+  return matched.length / videoTokens.length;
+}
+
+function computeQualityScore(views: number, likes: number): number {
+  const viewScore = Math.min(Math.log10(views + 1) / 8, 1);
+  const likeRatio = views > 0 ? likes / views : 0;
+  const likeScore = Math.min(likeRatio / 0.05, 1);
+  return viewScore * 0.7 + likeScore * 0.3;
+}
+
+function parseIso8601Duration(iso: string): number {
+  if (!iso) return Infinity;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return Infinity;
+  return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+}
+
+export function getYouTubeConfig() {
+  const num = (key: string, dflt: number): number => {
+    const raw = process.env[key];
+    const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+    return Number.isFinite(parsed) ? parsed : dflt;
+  };
+  return {
+    maxResults: Math.max(1, Math.min(50, Math.round(num('YOUTUBE_MAX_RESULTS', 20)))),
+    minDurationS: num('YOUTUBE_MIN_DURATION_S', 60),
+    maxDurationS: num('YOUTUBE_MAX_DURATION_S', 600),
+    minRelevance: num('YOUTUBE_MIN_RELEVANCE', 0.5),
+    minTopical: num('YOUTUBE_MIN_TOPICAL', 0.15),
+    minJudgeWords: num('YOUTUBE_MIN_JUDGE_WORDS', 20),
+    minViews: num('YOUTUBE_MIN_VIEWS', 10000),
+    relevanceWeight: num('YOUTUBE_RELEVANCE_WEIGHT', 0.6),
+    qualityWeight: num('YOUTUBE_QUALITY_WEIGHT', 0.3),
+    rankWeight: num('YOUTUBE_RANK_WEIGHT', 0.1),
+    blockCommercial: (process.env.YOUTUBE_BLOCK_COMMERCIAL ?? 'true').toLowerCase() !== 'false',
+    licenseMode: (process.env.YOUTUBE_LICENSE_MODE || 'cc_only') as 'cc_only' | 'embeddable',
+  };
+}
+
+const BUILTIN_COMMERCIAL_PATTERNS: RegExp[] = [
+  /use (my )?code/i, /promo code/i, /discount code/i, /coupon code/i, /\b\d{1,3}\s?% off\b/i,
+  /\bbuy now\b/i, /\bshop now\b/i, /\bshop the\b/i, /\bshop online\b/i, /\border now\b/i,
+  /\bpre-?order\b/i, /\bavailable for (purchase|pre-?order)\b/i, /\bget yours\b/i, /\bgrab yours\b/i,
+  /\bsponsored by\b/i, /this video is sponsored/i, /\bthis (video|episode) is (an? )?ad\b/i,
+  /\badvertis(ement|ing)\b/i, /\bunpaid ad\b/i, /\bpaid (promotion|ad)\b/i, /in partnership with/i,
+  /\bbrand (deal|partnership|collaboration)\b/i, /\baffiliate (link|commission)\b/i, /amazon affiliate/i,
+  /\bonly \$\d/i, /\bnow (at|from) \$\d/i, /\bstarting at \$\d/i, /\bmoney-?back guarantee\b/i,
+  /\bfree (trial|shipping|sample|consultation)\b/i, /\blimited (time )?offer/i, /\bact now\b/i,
+];
+
+function getCommercialPatterns(): RegExp[] {
+  const extra = (process.env.YOUTUBE_COMMERCIAL_BLOCKLIST || '')
+    .split(',').map((s) => s.trim()).filter(Boolean)
+    .map((s) => new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+  return [...BUILTIN_COMMERCIAL_PATTERNS, ...extra];
+}
+
+function isCommercialVideo(videoTitle: string, videoDescription: string, patterns: RegExp[]): boolean {
+  return patterns.some((re) => re.test(`${videoTitle}\n${videoDescription}`));
+}
+
+function getBlockedYouTubeIds(): Set<string> {
+  return new Set((process.env.YOUTUBE_BLOCKED_IDS || '').split(',').map((s) => s.trim()).filter(Boolean));
+}
+
+// ---------------------------------------------------------------------------
+// Result cache (Phase 1.3: true empties only)
+// ---------------------------------------------------------------------------
+
+const YT_HIT_CACHE_TTL_MS = 12 * 60 * 60 * 1000;
+const YT_MISS_CACHE_TTL_MS = 2 * 60 * 60 * 1000;
+const ytResultCache = new Map<string, { at: number; value: MediaCandidate[]; wasTrueEmpty: boolean }>();
+
+// ---------------------------------------------------------------------------
+// The adapter
+// ---------------------------------------------------------------------------
+
+export const youtubeAdapter: MediaSourceAdapter = {
+  id: 'youtube',
+  tier: 3,
+  kinds: ['video'] as ('video' | 'image')[],
+  applies: () => true, // called conditionally by the resolver, never in the cheap fan-out
+  rateLimit: { qps: 1 },
+
+  async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
+    const cfg = getYouTubeConfig();
+    const apiKey = (process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+    if (!apiKey || apiKey === 'MY_YOUTUBE_API_KEY' || apiKey.length < 10) return [];
+
+    const cleanTitle = topic.clean || topic.title;
+    const cacheKey = `${cleanTitle}\u0000${topic.summary ? 'ctx' : 'plain'}\u0000${cfg.licenseMode}`;
+    const deadUrls = getFailedUrls();
+    const cached = ytResultCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < (cached.value.length > 0 ? YT_HIT_CACHE_TTL_MS : YT_MISS_CACHE_TTL_MS)) {
+      // Revalidate against dead/reported keys (as the in-memory cache did).
+      return cached.value.filter((c) => !c.keys.some((k) => deadUrls.has(k) || isMediaReported(k)));
+    }
+
+    const commercialPatterns = cfg.blockCommercial ? getCommercialPatterns() : [];
+    const blocked = getBlockedYouTubeIds();
+    const hasContext = tokenizeYt(topic.summary || '').length >= 3;
+
+    const runSearch = async (licenseMode: 'cc_only' | 'embeddable'): Promise<{ candidates: YouTubeCandidate[]; trueEmpty: boolean }> => {
+      const licenseParam = licenseMode === 'cc_only' ? 'creativeCommon&' : '';
+      const searchUrl =
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&${licenseParam}videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
+      const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));
+      if (!data) return { candidates: [], trueEmpty: false }; // timeout/5xx/quota: NOT a miss
+
+      const items: any[] = data.items || [];
+      const videoIds = items.map((i: any) => i.id?.videoId).filter(Boolean);
+      if (videoIds.length === 0) return { candidates: [], trueEmpty: true };
+
+      const detailsUrl =
+        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
+      const details = await enqueueYouTubeCall(() => fetchYouTubeJson(detailsUrl, 'details'));
+      if (!details.data) return { candidates: [], trueEmpty: false };
+      const detailsById = new Map<string, any>();
+      for (const v of details.data.items || []) detailsById.set(v.id, v);
+      const snippetById = new Map<string, any>();
+      for (const i of items) if (i.id?.videoId) snippetById.set(i.id.videoId, i.snippet || {});
+
+      const candidates: YouTubeCandidate[] = [];
+      for (let idx = 0; idx < videoIds.length; idx++) {
+        const videoId = videoIds[idx];
+        if (blocked.has(videoId)) continue;
+        if (isMediaReported(`yt:${videoId}`) || deadUrls.has(`yt:${videoId}`)) continue;
+        const detail = detailsById.get(videoId);
+        if (!detail) continue;
+        const snippet = snippetById.get(videoId) || detail.snippet || {};
+        const videoTitle = snippet.title || detail.snippet?.title || '';
+        const videoDescription = snippet.description || detail.snippet?.description || '';
+
+        const durationSec = parseIso8601Duration(detail.contentDetails?.duration || '');
+        if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) continue;
+
+        if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) continue;
+
+        const { coverage } = nameCoverage(videoTitle + ' ' + videoDescription, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
+        if (coverage < cfg.minRelevance) continue;
+
+        const topPrec = computeTopicalPrecision(topic.summary, videoTitle, videoDescription);
+        const canJudge = hasContext && tokenizeYt(`${videoTitle} ${videoDescription}`).length >= cfg.minJudgeWords;
+        const strictPass = !canJudge || topPrec >= cfg.minTopical;
+
+        const views = Number(detail.statistics?.viewCount) || 0;
+        const likes = Number(detail.statistics?.likeCount) || 0;
+        const quality = computeQualityScore(views, likes);
+
+        // Phase 4: loosen the 60 s minimum for STRONG candidates (high
+        // relevance + quality) so a great 40 s clip is not dropped.
+        const strong = coverage >= 0.8 && quality >= 0.5;
+        const minDur = strong ? Math.min(30, cfg.minDurationS) : cfg.minDurationS;
+        if (durationSec < minDur) continue;
+
+        // Phase 4: long videos play an interesting window via embed start/end.
+        let start: number | undefined;
+        if (durationSec > 120) {
+          start = Math.min(Math.round(durationSec * 0.1), durationSec - 90);
+        }
+
+        const relevance = strictPass ? coverage : Math.min(coverage, topPrec);
+        const rankBonus = 1 - idx / Math.max(videoIds.length, 1);
+        const score = cfg.relevanceWeight * relevance + cfg.qualityWeight * quality + cfg.rankWeight * rankBonus;
+
+        const thumbnail = snippet.thumbnails?.high?.url || detail.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+        const channel = snippet.channelTitle || detail.snippet?.channelTitle || 'YouTube Educator';
+        const licenseLabel = licenseMode === 'cc_only' ? 'CC' : 'embeddable (not CC)';
+
+        candidates.push({
+          source: 'youtube',
+          tier: 3,
+          kind: 'video',
+          url: thumbnail,
+          thumbnailUrl: thumbnail,
+          durationSec,
+          title: videoTitle,
+          description: videoDescription.slice(0, 500),
+          license: licenseMode === 'cc_only' ? 'CC (Creative Commons)' : 'YouTube embed (non-CC)',
+          attribution: `${channel} · ${licenseLabel}`,
+          features: { relevance, quality, visual: 0.5 },
+          provenance: { query: cleanTitle, rung: 0, rank: idx },
+          keys: keysFor(thumbnail, [`yt:${videoId}`]),
+          youtubeVideoId: videoId,
+          licenseMode,
+          // internal ranking, carried on the candidate for the resolver
+          _ytScore: score,
+          _ytStart: start,
+          _ytViews: views,
+        });
+      }
+      return { candidates, trueEmpty: true };
+    };
+
+    // Phase 5.1: CC first; if the CC search yields nothing acceptable, one
+    // embeddable search (the answered open decision).
+    let { candidates, trueEmpty } = await runSearch(cfg.licenseMode);
+    if (candidates.length === 0 && trueEmpty && cfg.licenseMode === 'cc_only') {
+      const fallback = await runSearch('embeddable');
+      candidates = fallback.candidates;
+      trueEmpty = fallback.trueEmpty;
+    }
+
+    if (ytResultCache.size > 500) ytResultCache.clear();
+    ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
+    return candidates;
+  },
+};

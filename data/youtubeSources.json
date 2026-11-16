@@ -1,0 +1,20 @@
+{
+  "_note": "Curated YouTube sources (docs/media-improvements.md Phase 5.2). Two kinds: 'videos' are pre-vetted, specific video IDs served with NO API key (metadata comes from here + the free i.ytimg.com thumbnail host) — the guaranteed-cheap path. 'channels' are curated educational channels fetched via the cheap playlistItems endpoint (10 units, needs YOUTUBE_API_KEY) for dynamic, always-fresh content. Curate real, high-quality, license-appropriate entries; the adapter matches a topic to entries by keyword overlap and filters by relevance/duration.",
+  "videos": [
+    {
+      "id": "qnLwL8S416k",
+      "title": "How Do Black Holes Form?",
+      "channel": "Kurzgesagt – In a Nutshell",
+      "license": "CC (Creative Commons)",
+      "durationSec": 594,
+      "topics": ["black hole", "black holes", "space", "astrophysics", "gravity", "cosmos"]
+    }
+  ],
+  "channels": [
+    {
+      "name": "Kurzgesagt – In a Nutshell",
+      "channelId": "UCsXVk3wJ21dld9G8hFieCZQ",
+      "topics": ["space", "astrophysics", "biology", "physics", "medicine", "climate", "science", "universe", "black hole", "evolution"]
+    }
+  ]
+}
