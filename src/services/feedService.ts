@@ -1,7 +1,7 @@
 import { FeedCard, FeedPoolType, TopicDirectoryItem } from '../types';
 import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
-import { applyMediaCadence } from '../utils/mediaCadence';
+import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards } from '../utils/topicDeck';
 
@@ -260,11 +260,11 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     });
 
   // Legacy pool entries (harvested before per-fact media existed) carry no
-  // media at all; apply the ~75/25 pacing cadence so the row still shows the
-  // editorial rhythm. Modern cards already carry curated per-fact media.
+  // media at all; mark them text-dominant (the media-less fallback).
+  // Modern cards already carry curated per-fact media.
   const pacedFactCards = factCards.some((f) => f.mediaType)
     ? factCards
-    : applyMediaCadence(factCards);
+    : applyTextOnlyFallback(factCards);
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 

@@ -40,6 +40,7 @@ const FILE_LINK_RE = /<a[^>]+href="\/wiki\/File:[^"]+"/gi;
 const HEADING_RE = /<h([23])[^>]*id="([^"]+)"[^>]*>(.*?)<\/h\1>/gi;
 
 function decodeEntities(s: string): string {
+  s = s || '';
   return s
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
@@ -50,7 +51,7 @@ function decodeEntities(s: string): string {
 }
 
 function stripTags(html: string): string {
-  return decodeEntities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  return decodeEntities((html || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
 }
 
 export async function fetchArticleMedia(
@@ -60,9 +61,13 @@ export async function fetchArticleMedia(
   const limit = opts.limit ?? 12;
   try {
     // 1. Full page HTML + ordered File: links and section headings.
+    // NOTE: action=parse takes `page`, not `titles` — with `titles` the API
+    // silently parses the page literally named "API" and returns near-empty
+    // HTML, so the gallery was always empty and every fact fell back to
+    // text_dominant. `redirects=1` follows redirect titles.
     const parseUrl =
-      `https://en.wikipedia.org/w/api.php?action=parse&titles=${encodeURIComponent(pageTitle)}` +
-      `&prop=text&format=json&formatversion=2`;
+      `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}` +
+      `&redirects=1&prop=text&format=json&formatversion=2`;
     const res = await fetch(parseUrl, {
       headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
       signal: opts.signal,
@@ -86,22 +91,31 @@ export async function fetchArticleMedia(
     }
     events.sort((a, b) => a.pos - b.pos);
 
-    const fileSections: Array<{ filename: string; section: string }> = [];
+    const fileSections: Array<{ filename: string; rawName: string; queryName: string; section: string }> = [];
     let currentSection = '';
     for (const ev of events) {
       if (ev.kind === 'heading') {
         currentSection = ev.value;
       } else {
-        const filename = decodeEntities(ev.value).replace(/\.[a-z0-9]+$/i, '');
-        if (filename && !fileSections.some((f) => f.filename === filename)) {
-          fileSections.push({ filename, section: currentSection });
+        const rawName = decodeURIComponent(decodeEntities(ev.value));
+        const filename = rawName.replace(/\.[a-z0-9]+$/i, '');
+        if (filename && !fileSections.some((f) => f.rawName === rawName)) {
+          // MediaWiki hrefs use underscores; canonical File: titles use
+          // spaces (File:Ball_lightning.png is not a title, File:Ball
+          // lightning.png is). Query with spaces, fall back to the raw name.
+          fileSections.push({ filename, rawName, queryName: rawName.replace(/_/g, ' '), section: currentSection });
         }
       }
     }
     if (fileSections.length === 0) return [];
 
     // 2. Batched metadata for the in-article files.
-    const titles = fileSections.slice(0, limit * 2).map((f) => `File:${f.filename}`).join('|');
+    // The imageinfo lookup needs the CANONICAL title (extension included) —
+    // `File:Aromatas` is missing while `File:Aromatas.JPG` resolves.
+    const requestedTitles = fileSections
+      .slice(0, limit * 2)
+      .map((f) => `File:${f.queryName}`);
+    const titles = requestedTitles.join('|');
     const infoUrl =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles)}` +
       `&prop=imageinfo&iiurlwidth=960&iiprop=url|mime|size|extmetadata&format=json&formatversion=2`;
@@ -112,14 +126,19 @@ export async function fetchArticleMedia(
     if (!infoRes.ok) return [];
     const infoData = await infoRes.json();
 
+    // Key by BOTH the returned (canonical, redirect-resolved) title and the
+    // title we requested — renamed files (File:Earthrise.jpg →
+    // File:Earth-moon.jpg) come back under the new name.
     const byTitle = new Map<string, any>();
-    for (const p of infoData?.query?.pages || []) {
-      byTitle.set(p.title, p.imageinfo?.[0]);
-    }
+    (infoData?.query?.pages || []).forEach((p: any, i: number) => {
+      const ii = p.imageinfo?.[0];
+      if (p.title) byTitle.set(p.title, ii);
+      if (requestedTitles[i]) byTitle.set(requestedTitles[i], ii);
+    });
 
     const out: ArticleMediaItem[] = [];
-    for (const { filename, section } of fileSections) {
-      const ii = byTitle.get(`File:${filename}`);
+    for (const { filename, rawName, queryName, section } of fileSections) {
+      const ii = byTitle.get(`File:${queryName}`) ?? byTitle.get(`File:${rawName}`);
       if (!ii) continue;
       const mime = ii.mime || '';
       const type: ArticleMediaItem['type'] = mime.startsWith('image/')
@@ -149,7 +168,7 @@ export async function fetchArticleMedia(
         section,
         caption: stripTags(ii.extmetadata?.ImageDescription?.value || '').slice(0, 140) || undefined,
         license: license || 'Public Domain',
-        artist: stripTags(ii.extmetadata?.Artist?.value) || undefined,
+        artist: stripTags(ii.extmetadata?.Artist?.value || '') || undefined,
         showInGallery: type === 'image',
       });
       if (out.length >= limit) break;

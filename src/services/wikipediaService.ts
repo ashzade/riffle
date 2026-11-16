@@ -1,6 +1,6 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { verbatimExcerpt, normalizeTopicKey } from '../utils/textCleaner';
-import { applyMediaCadence } from '../utils/mediaCadence';
+import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { nextDiscoveryTarget, DISCOVERY_TARGETS } from './curationSources';
 import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
 import { getDeckTakeaways, getDeckReadSeconds, MIN_FACT_CARDS, meetsMinFactCards } from '../utils/topicDeck';
@@ -142,7 +142,7 @@ function assignFactMedia(
       mediaCaption: img.caption,
     };
   });
-  return applyMediaCadence(assigned);
+  return applyTextOnlyFallback(assigned);
 }
 
 // Media on live topics is the Wikipedia page's own lead image/thumbnail. The

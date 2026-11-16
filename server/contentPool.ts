@@ -12,7 +12,7 @@ import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
-import { applyMediaCadence } from '../src/utils/mediaCadence.js';
+import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 // Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
 // sanitization/sentence rules as the Wikipedia harvest, now reusable by the
@@ -160,12 +160,16 @@ export async function fetchPageGallery(
 
 /**
  * Pairs each fact with a distinct gallery image (docs/mixed-media.md §3.1),
- * now with sentence-level keyword relevance mapping (docs/riffle-v2.md
- * §3.1): each fact is scored against every unused gallery image by token
- * overlap between the fact text and the image's filename + caption. A match
- * needs >= 2 overlapping tokens; otherwise the previous positional pairing
- * applies so nothing regresses. The ~75/25 media cadence is applied
- * positionally across the list.
+ * with sentence-level keyword relevance mapping (docs/riffle-v2.md §3.1):
+ * each fact is scored against every unused gallery image by token overlap
+ * between the fact text and the image's filename + caption. A match needs
+ * >= 2 overlapping tokens.
+ *
+ * Rule (docs/mixed-media.md §3.3): every card gets an image by default —
+ * facts that no section/keyword match claimed still receive a remaining
+ * in-article image (in-article media is on-topic by construction) rather
+ * than falling back to text-only. Only facts with no image available at all
+ * (empty gallery) are marked text_dominant.
  */
 function tokenizeForMatching(text: string): Set<string> {
   return new Set(
@@ -185,7 +189,16 @@ export function galleryFromArticleMedia(
   excludeUrl?: string
 ): GalleryImage[] {
   return items
-    .filter((it) => it.type === 'image' && it.url && it.url !== excludeUrl && !isMediaReported(it.url))
+    .filter(
+      (it) =>
+        it.type === 'image' &&
+        it.url &&
+        it.url !== excludeUrl &&
+        !isMediaReported(it.url) &&
+        // Same artifact filtering as fetchPageGallery: in-article Wikimedia
+        // project logos / UI icons are not fact media.
+        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '')
+    )
     .map((it) => ({
       url: it.thumbUrl || it.url,
       attribution: it.artist ? `${it.artist} · ${it.license} · via Wikipedia` : `Wikipedia · ${it.license}`,
@@ -231,8 +244,9 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
         }
       });
       if (kwIdx >= 0 && kwScore >= 2) img = gallery[kwIdx];
-      // 3. No positional fallback (Phase 3.4): a fact with no section/keyword
-      //    match is text-dominant rather than getting a random unrelated image.
+      // 3. No relevance match: keep the fact unassigned for now — a second
+      //    pass below hands it a remaining in-article image (every card gets
+      //    an image by default; text-only is the last resort).
     }
 
     if (!img) {
@@ -249,7 +263,38 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
       mediaCaption: img.caption,
     };
   });
-  return applyMediaCadence(assigned);
+
+  // Second pass: facts that matched nothing still get an in-article image so
+  // only genuinely media-less topics end up text-dominant. When there are
+  // more facts than images we cycle the gallery round-robin, never repeating
+  // the same image on two consecutive facts (TopicRow suppresses consecutive
+  // duplicate media keys back to text-only).
+  let gi = -1;
+  let prevUrl: string | undefined;
+  const withFallback = assigned.map((fact) => {
+    if (fact.mediaType !== 'text_dominant' || fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) {
+      prevUrl = fact.mediaUrl || prevUrl;
+      return fact;
+    }
+    if (gallery.length === 0) return fact; // no image available at all
+    let tries = 0;
+    do {
+      gi = (gi + 1) % gallery.length;
+      tries += 1;
+    } while (gallery.length > 1 && gallery[gi].url === prevUrl && tries <= gallery.length);
+    const img = gallery[gi];
+    prevUrl = img.url;
+    return {
+      ...fact,
+      mediaUrl: img.url,
+      mediaType: 'image' as const,
+      mediaTier: 4 as const,
+      mediaSource: 'Wikimedia Commons',
+      mediaAttribution: img.attribution,
+      mediaCaption: img.caption,
+    };
+  });
+  return applyTextOnlyFallback(withFallback);
 }
 
 export const NARRATIVE_GROUPS = [
@@ -415,10 +460,9 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         };
       });
 
-      // Phase 1.1: no random pacing here — resolve real media for every seed
-      // topic. The ~25% text-dominant rhythm is applied at serve time by
-      // applyMediaCadence (weakest-media selection), never by a coin flip.
-      const isPacingCard = false;
+      // Phase 1.1: no random pacing — resolve real media for every seed
+      // topic. Text-only is a pure fallback (applyTextOnlyFallback at serve
+      // time), never a coin flip.
 
       const safeLeadImage = isMediaReported(topic.leadImage) ? undefined : topic.leadImage;
       const safeCard0MediaUrl = isMediaReported(card0?.mediaUrl) ? undefined : card0?.mediaUrl;
@@ -426,10 +470,10 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
       const resolvedMedia = await resolveMediaForCard(
         topic.displayName,
         topic.category,
-        isPacingCard,
+        false,
         safeLeadImage,
         topic.cards[0]?.extractText || topic.featuredQuote,
-        { mode: 'ingest', pacingReason: isPacingCard ? 'cadence' : undefined }
+        { mode: 'ingest' }
       );
 
       const fallbackImg = safeCard0MediaUrl || safeLeadImage;
@@ -758,16 +802,15 @@ export async function fetchWikipediaCard(
     const cardId = generateCardId(canonicalTitle, 1);
 
     const safeImageUrl = isMediaReported(imageUrl) ? undefined : imageUrl;
-    // Phase 1.1: resolve real media for every topic; pacing is a serve-time
-    // cadence decision (applyMediaCadence), not a random ingest-time flip.
-    const isPacingCard = false;
+    // Phase 1.1: resolve real media for every topic; text-only is a pure
+    // fallback (applyTextOnlyFallback), not a random ingest-time flip.
     const resolvedMedia = await resolveMediaForCard(
       canonicalTitle,
       parentCategory,
-      isPacingCard,
+      false,
       safeImageUrl,
       rawSummaryText,
-      { mode: 'ingest', pacingReason: isPacingCard ? 'cadence' : undefined }
+      { mode: 'ingest' }
     );
 
     const card: RiffleCard = {
@@ -1846,8 +1889,9 @@ function resolutionOutcome(r: ResolvedMedia): MediaOutcome {
 
 /** Is this card a valid upgrade candidate right now? */
 function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
-  // Intentional pacing cards are not weak media — don't burn attempts on them.
-  if (card.pacingReason === 'cadence') return false;
+  // Text-only / tier-4 cards are exactly what the upgrade loop exists to fix
+  // (every card should end up with at least an image). Legacy cadence cards
+  // are included, not excluded.
   const isWeak = card.mediaTier === 4 || card.mediaType === 'text_dominant';
   if (!isWeak) return false;
   const attempts = card.mediaAttempts ?? 0;

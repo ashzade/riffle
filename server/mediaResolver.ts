@@ -281,9 +281,10 @@ export async function resolveMediaForCard(
     return result;
   };
 
-  // 1. Text-dominant pacing card (Phase 1.1: decided at serve time upstream;
-  //    this short-circuit is kept for explicit pacing requests and records
-  //    WHY the card is text-dominant).
+  // 1. Explicit text-dominant request (no caller currently passes this —
+  //    text-only is a resolution fallback, not a pacing decision; the
+  //    short-circuit is kept for the API's completeness). It records WHY the
+  //    card is text-dominant.
   if (isTextDominant) {
     const pacingReason = opts.pacingReason ?? 'cadence';
     const result: ResolvedMedia = {

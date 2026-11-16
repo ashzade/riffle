@@ -43,10 +43,11 @@ The list of topics is **never fixed**; it grows continuously as the user scrolls
   - *Kola Superdeep Borehole*: Uralmash-15000 drilling derrick photograph, 12km basalt core sample micrograph.
   - *Mary Celeste*: Brigantine deck blueprint, Admiralty court inquiry record, Gibraltar harbor archival photo.
 
-### 3.3 Media Cadence (~75% Visual/Video, ~25% Text-Dominant Pacing)
-* As requested by the user, configure an alternating rhythm in `src/services/feedService.ts` and `wikipediaService.ts`:
-  - ~75% of fact cards display rich visual media (photographs, museum scans, schematics, or video clips).
-  - ~25% of fact cards act as editorial text-dominant pacing cards (`mediaType: 'text_dominant'`) with a subtle atmospheric background wash.
+### 3.3 Text-Only as Fallback (every card gets at least an image)
+* Rule (supersedes the former ~75/25 cadence): every card should carry at least an image. `text_dominant` is **not** a pacing percentage — it is purely the fallback for cards with no usable media at all.
+* `applyTextOnlyFallback` (in `src/utils/mediaCadence.ts`, applied in `contentPool.ts`, `feedService.ts`, and `wikipediaService.ts`) marks media-less cards `text_dominant` and leaves every card with an image (any tier) or a video untouched.
+* It also repairs legacy data: cards demoted by the old cadence that retained their image as a background wash are promoted back to image cards.
+* The media upgrade loop (`isUpgradeCandidate`) re-resolves text-only and tier-4 cards, so fallback cards converge toward real media over time.
 
 ### 3.4 Removing Media Suppression in `TopicRow.tsx`
 * Refactor `suppressMedia` in `TopicRow.tsx`:
@@ -61,7 +62,7 @@ The list of topics is **never fixed**; it grows continuously as the user scrolls
    - Scroll down vertically through multiple topic cards; verify that the feed fetches new items from `/api/feed` and live Wikipedia discovery without interruption.
 2. **Mixed-Media Fact Swiping Verification**:
    - Swipe horizontally across both seeded topics (e.g. Antikythera, Voynich) and newly discovered topics.
-   - Verify that most fact cards display their own unique archival photography, diagrams, or video clips with the media viewer.
-   - Verify that editorial pacing cards appear periodically to maintain visual rhythm.
+   - Verify that fact cards with media display their own unique archival photography, diagrams, or video clips with the media viewer.
+   - Verify that text-dominant cards appear only where no usable media exists (never a fixed share).
 3. **Player Controls Integrity**:
    - Ensure native OS video controls and YouTube player embeds remain fully visible with 16:9 aspect ratio and zero cutoff.
