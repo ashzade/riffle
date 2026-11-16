@@ -165,6 +165,26 @@ function mediaGoodEnough(): number {
   return Number.isFinite(parsed) ? parsed : 0.55;
 }
 
+/**
+ * Video-first selection (docs/media.md): when enabled, a video candidate
+ * that clears the preference floor beats ANY image, and the YouTube tier is
+ * consulted whenever no cheap video clears the floor — even when a good
+ * image exists. The floor keeps the W5 hazard (off-topic footage) out: a
+ * video that can't hold the topic loses to a good image. Set
+ * `MEDIA_FLAG_VIDEO_FIRST=0` to revert to score-only selection.
+ */
+function isVideoFirstEnabled(): boolean {
+  const raw = (process.env.MEDIA_FLAG_VIDEO_FIRST ?? 'true').trim().toLowerCase();
+  return raw !== 'false' && raw !== '0' && raw !== 'no';
+}
+
+/** Score floor a video must clear to beat the best image (video-first mode). */
+function videoPreferThreshold(): number {
+  const raw = process.env.MEDIA_VIDEO_PREFER_THRESHOLD;
+  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
+  return Number.isFinite(parsed) ? parsed : 0.6;
+}
+
 // ---------------------------------------------------------------------------
 // Curated high-relevance direct public-domain / CC video streams.
 // Off-topic entries removed per W5. Kept as a manual OVERRIDE over the
@@ -236,8 +256,11 @@ function cacheHasDead(value: ResolvedMedia, isDead: (u?: string | null) => boole
  *   5. cheap adapters in parallel (Commons, NASA, Smithsonian, Wikipedia,
  *      Openverse, Internet Archive, LoC, museums, Europeana, ESA, GBIF)
  *   6. hard gates + cross-tier scoring (server/mediaScoring.ts)
- *   7. YouTube (Tier 3) ONLY when the best cheap candidate is below
- *      MEDIA_GOOD_ENOUGH and the card is worth the search units
+ *   7. winner selection — video-first (default): a video ≥
+ *      MEDIA_VIDEO_PREFER_THRESHOLD beats any image; otherwise YouTube (Tier 3)
+ *      is consulted to find one. Legacy: YouTube only when the best cheap
+ *      candidate is below MEDIA_GOOD_ENOUGH and the card is worth the search
+ *      units
  *   8. Wikipedia lead image / Commons image fallback
  *   9. text-dominant (pacingReason 'no_media')
  */
@@ -445,18 +468,31 @@ export async function resolveMediaForCard(
 
   const goodEnough = mediaGoodEnough();
   const bestCheap = scored[0];
-  const cheapIsGood =
-    bestCheap !== undefined &&
-    (bestCheap.score >= goodEnough || bestCheap.kind === 'video');
+  const videoFirst = isVideoFirstEnabled();
+  // `scored` is sorted best-first, so the first video is the best video.
+  const bestVideo = videoFirst ? scored.find((c) => c.kind === 'video') : undefined;
+  const videoCleared = bestVideo !== undefined && bestVideo.score >= videoPreferThreshold();
 
-  // 7. YouTube — only when the cheap sources didn't produce something good
-  //    enough AND the spend is allowed (Phase 5.2 selective spend).
-  let best: GatedCandidate | undefined = cheapIsGood ? bestCheap : undefined;
+  // 7. Winner selection.
+  //   - video-first (default): a video that clears the floor wins outright
+  //     (no YouTube spend needed); otherwise consult YouTube to find one,
+  //     falling back to the best cheap candidate if it comes up empty.
+  //   - legacy: the top-scoring candidate wins if it is good enough (or is a
+  //     video of any score); otherwise consult YouTube.
+  let best: GatedCandidate | undefined;
+  if (videoCleared) {
+    best = bestVideo;
+  } else if (!videoFirst) {
+    const cheapIsGood =
+      bestCheap !== undefined &&
+      (bestCheap.score >= goodEnough || bestCheap.kind === 'video');
+    best = cheapIsGood ? bestCheap : undefined;
+  }
   let youtubeStart: number | undefined;
 
   if (!best && youtubeSpendAllowed(mode, opts.youtubePriority)) {
     const ytAdapter = youtubeAdapter;
-    const { step, candidates } = await runAdapter(ytAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1 }, 15000);
+    const { step, candidates } = await runAdapter(ytAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000);
     // Quota/rate-limit is a distinct trace status (Phase 0).
     if (step.status === 'error' && candidates.length === 0) {
       // fetchYouTubeJson reports quota via its own status; runAdapter can't
@@ -467,15 +503,36 @@ export async function resolveMediaForCard(
     pushStep(trace, step);
     const ytScored = gateAndScore(candidates as MediaCandidate[], profile, { deadUrls });
     if (ytScored.length > 0) {
-      // We only reach here when the cheap sources weren't good enough, so the
-      // best YouTube candidate wins. The runtime object is a YouTubeCandidate
-      // (the adapter's extra fields survive gateAndScore's spread).
-      best = ytScored[0];
-      const yt = ytScored[0] as unknown as YouTubeCandidate;
-      youtubeStart = yt._ytStart;
+      const ytBest = ytScored[0];
+      // A floor-clearing video wins outright. A below-floor video only wins
+      // if it still beats the best cheap candidate (or there is none) — a
+      // 0.55 video must not displace a 0.75 image (W5 hazard). Legacy mode
+      // keeps the old rule: any YouTube candidate wins.
+      const ytClearsFloor = videoFirst && ytBest.score >= videoPreferThreshold();
+      if (ytClearsFloor || !videoFirst || !bestCheap || ytBest.score > bestCheap.score) {
+        // We only reach here when the cheap sources didn't satisfy the goal
+        // (video-first: no video above the floor), so the best YouTube
+        // candidate wins. The runtime object is a YouTubeCandidate
+        // (the adapter's extra fields survive gateAndScore's spread).
+        best = ytBest;
+        const yt = ytBest as unknown as YouTubeCandidate;
+        youtubeStart = yt._ytStart;
+      }
+    }
+    if (!best && videoFirst && bestCheap) {
+      // YouTube found nothing acceptable — keep the best cheap candidate
+      // (a gated, scored pick) instead of dropping to the unverified lead
+      // image. In legacy mode this falls through to the lead image, as before.
+      best = bestCheap;
     }
   } else if (!best) {
-    pushStep(trace, { tier: 3, source: 'youtube', status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+    if (videoFirst && bestCheap) {
+      // Spend not allowed (budget exhausted / interactive priority floor):
+      // keep the best cheap candidate instead of the unverified lead image.
+      best = bestCheap;
+    } else {
+      pushStep(trace, { tier: 3, source: 'youtube', status: 'skipped', candidates: 0, rejected: [rej('not_gated', 'selective spend')], ms: 0 });
+    }
   }
 
   if (best) {

@@ -1,14 +1,18 @@
-# Media Architecture: Tiered Resolution Pipeline
+# Media Architecture: Adapter-Based Resolution Pipeline
 
-This document describes how Riffle cards get their media payload: the content
-pool, the four-tier resolution pipeline, feed-engine behavior that touches media,
-and the client playback rules. Every claim here is traceable to
-`server/contentPool.ts`, `server/mediaResolver.ts`, `server/feedEngine.ts`,
-`server/metricsStore.ts`, or `src/components/media/RiffleMediaViewer.tsx`.
+This document describes how Riffle cards get their media payload: the
+adapter-based resolution cascade, per-fact media, pool maintenance loops,
+feed-engine behavior that touches media, and client playback rules. Every
+claim here is traceable to `server/mediaResolver.ts`, `server/mediaSources/*`,
+`server/mediaScoring.ts`, `server/mediaIndex.ts`, `server/contentPool.ts`,
+`server/feedEngine.ts`, `src/utils/mediaCadence.ts`, `src/components/TopicRow.tsx`,
+`src/components/media/RiffleMediaViewer.tsx`, or `src/services/mediaSignal.ts`.
 
-It supersedes the older PRD text (fixed 20-card ratio matrix, cadence rules,
-Wikidata P18/P10 + Smithsonian tiers). See `docs/media-audit.md` for why that
-text was removed.
+Historical: the older PRD specified a fixed 20-card media schedule
+(10 video / 7 image / 3 text) and a ~75/25 cadence. Both were retired —
+see `docs/media-audit.md` (why the PRD text was removed) and
+`docs/mixed-media.md` §3.3 (the current rule: every card gets at least an
+image; `text_dominant` is a pure fallback, never a pacing percentage).
 
 ---
 
@@ -16,149 +20,357 @@ text was removed.
 
 | Constraint | Status |
 | :--- | :--- |
-| Every card delivers a visual or video payload | **Guaranteed at ingest** — `resolveMediaForCard` ends in an image fallback (Tier 4). Client note: fact cards may render text-only (text-dominant pacing cards, media dedupe — see §4.2); the resolved payload is retained in data and may still appear as a background wash. |
-| No AI/LLM text generation | Wikipedia text is extracted unmodified from section HTML (`extractText`). Known deviation: seed cards in `src/data/seedTopics.ts` carry hand-written text. |
-| Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — YouTube is only reached when no direct-file tier produced a result, and only when an API key is configured. |
-| Permissive licensing (PD, CC0, CC BY, CC BY-SA) | **Verified at ingest** — MediaWiki `extmetadata` is parsed and filtered against permissive license regex; non-permissive items are rejected. |
+| Every card delivers a visual or video payload | **Guaranteed as far as sources allow** — the cascade ends in the Wikipedia lead image (Tier 4) and only a genuine miss becomes `text_dominant` (`pacingReason: 'no_media'`). The weak-media upgrade loop re-attempts misses on a backoff schedule. |
+| No AI/LLM text generation | Wikipedia text is extracted unmodified from section HTML. Known deviation: seed cards in `src/data/seedTopics.ts` carry hand-written text; optional AI curation (`server/aiCurator.ts`) is flag-gated and strictly grounded. |
+| Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — direct-file sources (Commons, NASA, ESA, Internet Archive, LoC) are scored in the cheap fan-out; YouTube (iframe) is only reached when no cheap video clears the preference floor (§5.2). |
+| Permissive licensing | **Verified at ingest** — `normalizeLicense()` allowlists public domain / CC0 / CC BY / CC BY-SA / GFDL / OGL (non-commercial is accepted for this non-commercial product and flagged in attribution); unknown or all-rights-reserved licenses are rejected. **Videos are relaxed**: with `MEDIA_VIDEO_LICENSE_MODE=embeddable` (default) a standard-licensed embed (non-CC YouTube) also passes — videos are judged on relevance, not license. Images stay strict. Set `=cc_only` to revert. |
+| Dead / reported media never served | Every candidate is checked against the failure log and the reported-media store by all canonical keys (`src/utils/mediaIdentity.ts`); reported assets are stripped from the pool synchronously. |
 
-**Out of scope by design:** per-chunk media ratios, cadence rules, and per-topic
-video guarantees. The old PRD specified all three; none are implemented, and this
-document no longer presents them as requirements.
-
----
-
-## 2. Media Mix: Observed, Not Enforced
-
-* At harvest, `contentPool.ts` marks **15% of new cards** as text-dominant pacing
-  cards (`isPacingCard = Math.random() < 0.15`). Pacing cards skip video search
-  (Tier 2 is bypassed in `mediaResolver.ts`); a still image is still resolved.
-  On the client, fact cards with `mediaType: 'text_dominant'` render as text-only
-  (the resolved image may still appear as a background wash).
-* The feed engine enforces **no per-chunk ratio and no cadence rules** — no
-  back-to-back limits, no max-consecutive-video, no slot 1–2 restrictions.
-* The resulting mix **emerges** from pool composition and which tier each card
-  happens to resolve to.
-* Seed cards carry no `mediaTier` and render as Tier 4 (image) until they are
-  superseded by harvested cards.
+**Out of scope by design:** per-chunk media ratios and cadence rules. The
+old PRD specified those plus per-topic video guarantees; the first two are
+still not enforced (the mix **emerges** from pool composition, see §7), but
+video now gets two explicit levers — video-first selection at resolution
+(§5.2) and a per-batch video quota in the feed (§8).
 
 ---
 
-## 3. Content Pool & Refresh Cycle
+## 2. Media Types and Tiers
 
-* The pool holds **80–120 cards** (`POOL_SIZE_MIN = 80`, `POOL_SIZE_MAX = 120`)
-  and is persisted to `data/contentPool.json`.
-* Each card's media fields (`mediaType`, `mediaTier`, `videoUrl`, `image`,
-  `videoThumbnail`, `attribution`, `addedAt`) are resolved **once, at ingest**, by
-  `resolveMediaForCard` and persisted with the card.
-* `refreshContentPool()` evicts the oldest cards down to 80 (`evictOldest(80)`)
-  before harvesting up to 24 new cards (capped by `POOL_SIZE_MAX = 120`). Post-harvest
-  trimming removes oldest cards if the pool exceeds the max.
-* New cards are deduped by `sectionHash`. Category selection rotates
-  round-robin through **17 Wikipedia categories** grouped in four narrative
-  groups (`NARRATIVE_GROUPS`: Historical Mysteries, Scientific Phenomena,
-  Biographical Intrigue, Cultural Lore).
-* **24-Hour Scheduled Rotation**: `server.ts` runs a background interval
-  (`POOL_REFRESH_INTERVAL_HOURS = 24`, default 24h) that periodically invokes
-  `refreshContentPool()` with evict-oldest rotation to ensure day-to-day variety.
+```
+RiffleMediaType = 'video' | 'image' | 'text_dominant'
+RiffleMediaTier = 1 | 2 | 3 | 4
+```
 
-Refresh trigger points (all in `server.ts`):
+| Tier | Meaning | Sources |
+| :--- | :--- | :--- |
+| **1** | Direct file, highest precision | Wikimedia Commons (search + entity P18/P10/depicts/category lookups); Wikipedia in-article videos |
+| **2** | Direct file, domain-specialized | NASA Image & Video Library, ESA, Internet Archive |
+| **3** | YouTube iframe embed | `youtube` adapter (search.list, key-gated), `youtube_curated` adapter (curated channels/videos from `data/youtubeSources.json`) |
+| **4** | Image fallback | Wikipedia lead/in-article images, Smithsonian, Openverse, LoC, museums, Europeana, iNaturalist, Pexels (ambient only) |
 
-1. Pool initialization if card count < 40.
-2. Scheduled 24-hour background rotation timer in `server.ts`.
-3. `POST /api/feed/refresh` (manual trigger).
+Card media fields (persisted with the card in `data/contentPool.json`):
+`mediaType`, `mediaTier`, `mediaSource`, `imageUrl`, `videoUrl`,
+`videoThumbnailUrl`, `youtubeVideoId`, `youtubeStart`, `leadAttribution`,
+plus resolution bookkeeping: `qid`, `instanceOf`, `mediaTrace` (truncated),
+`mediaAttempts`, `mediaLastOutcome`, `mediaResolvedAt`, `nextUpgradeAt`,
+`pacingReason`, `youtubePriority`.
 
 ---
 
-## 4. Media Resolution Pipeline
+## 3. Resolution Pipeline
 
-Resolution order in `mediaResolver.ts → resolveMediaForCard`:
+`server/mediaResolver.ts → resolveMediaForCard(title, category, isTextDominant,
+fallbackImageUrl, topicContext, opts)` resolves a card's hook media **once, at
+ingest** (and on the maintenance passes in §6). Cascade order:
 
-| Tier | Source | Gating / Filters | Output |
+1. **Explicit text-dominant request** — short-circuits with
+   `pacingReason: 'cadence'` (no caller currently passes this; text-only is a
+   resolution fallback, not a pacing decision). Optional ambient Pexels loop
+   behind `MEDIA_FLAG_AMBIENT_BG`.
+2. **Final-result cache** — 30 min TTL, 500 entries. Results whose trace
+   contains a timeout/error are **not** cached (flaky sources re-run).
+3. **Manual verified table** (`VERIFIED_TOPIC_VIDEOS`) — 2 curated direct
+   videos that override everything: Antikythera Mechanism (Lego
+   reconstruction, Commons) and Moon (NASA SVS 4K phases). Off-topic entries
+   were purged in the W5 audit; the rest fall through to live search.
+4. **Persistent asset index** (`data/mediaIndex.json`) — a previously
+   verified, still-alive asset is served with zero API spend.
+5. **Cheap adapters in parallel** — all registered adapters except `youtube`
+   whose `applies()` matches the topic (see §4), under an overall deadline
+   (8 s ingest / 5 s interactive) with per-adapter timeouts and query-rung
+   caps (3 ingest / 2 interactive).
+6. **Entity lookups** — Wikidata QID + P18/P10/depicts/Commons category
+   (cached on disk); the entity's own media is queried from Commons and
+   prepended as highest-precision candidates.
+7. **Hard gates + cross-tier scoring** (`server/mediaScoring.ts`) — the single
+   choke point; see §5.
+8. **Winner selection + YouTube** — see §5.2. In video-first mode (default) a
+   cheap video that clears `MEDIA_VIDEO_PREFER_THRESHOLD` (0.6) wins outright
+   and no YouTube spend happens; otherwise the YouTube tier (Tier 3) is
+   consulted to find a video, even when a good image exists, and the spend is
+   gated as in §5.3. If YouTube comes up empty, the best cheap candidate is
+   kept. (Legacy mode, `MEDIA_FLAG_VIDEO_FIRST=0`: YouTube is consulted only
+   when the best cheap candidate is below `MEDIA_GOOD_ENOUGH` (0.55).)
+9. **Image fallback** — the topic's Wikipedia lead image, else a last-chance
+   Commons image (Tier 4).
+10. **Genuine miss** — `text_dominant` with `pacingReason: 'no_media'`.
+
+Every attempt appends a structured `ResolutionTrace` step
+(`{ tier, source, status: hit|empty|timeout|error|quota|skipped, candidates,
+rejected, ms }`), persisted on the card (truncated) and appended to
+`logs/media_resolution.jsonl` for the funnel report
+(`scripts/media-funnel-report.ts`).
+
+---
+
+## 4. Adapter Registry
+
+14 adapters are registered (`server/mediaResolver.ts`); each implements
+`MediaSourceAdapter` (`server/mediaSources/index.ts`) with `applies()`
+routing, a rate limiter, a timeout, and a kill switch
+(`MEDIA_SOURCE_<ID>=0`). `requiredEnv` adapters skip silently when their key
+is unset.
+
+| Adapter | Tier | Kinds | Routing (`applies`) | Key |
+| :--- | :-: | :--- | :--- | :--- |
+| `commons` | 1 | video, image | always (general source); query ladder: clean → +disambiguator → alias → Commons category; extra Featured-pictures rung | — |
+| `nasa` | 2 | video, image | space topics only (`isSpaceTopic`); word-boundary relevance gate | — |
+| `archive` (Internet Archive) | 2 | video, image | history / events / science / culture regex | — |
+| `esa` | 2 | image, video | space / Earth-science types | — |
+| `smithsonian` | 4 | image | general | `SMITHSONIAN_API_KEY` |
+| `wikipedia` | 4 (in-article video = 1) | image, video | always — article-embedded media with section context | — |
+| `openverse` | 4 | image | always (general CC image net) | optional (higher rate limit) |
+| `loc` | 4 | image, video | US / world history regex | — |
+| `museums` (Met, AIC, Rijksmuseum, Cleveland) | 4 | image | art / artifact regex | — |
+| `europeana` | 4 | image | history / culture | `EUROPEANA_API_KEY` |
+| `inaturalist` | 4 | image | species / taxa | — |
+| `pexels` | 4 | video | **never in the cascade** (`applies() = false`) — invoked explicitly for ambient backgrounds | `PEXELS_API_KEY` |
+| `youtube` | 3 | video | **excluded from the parallel fan-out** — called conditionally by the resolver | `YOUTUBE_API_KEY` |
+| `youtube_curated` | 3 | video | curated file non-empty + topic match ≥ 0.2 (cheap `playlistItems`/`videos` calls; no-key path for plain video ids) | optional |
+
+Wikidata entity types route topics to specialized adapter sets
+(`routeByType` in `server/mediaSources/index.ts`): astronomical bodies →
+NASA/ESA; taxa → iNaturalist; artworks → museums/Smithsonian; humans/places/
+events → LoC/Archive; unknown types get the general net (Commons, NASA,
+Smithsonian, Wikipedia, Openverse). Commons and Wikipedia are always kept as
+a floor.
+
+---
+
+## 5. Scoring and Gates
+
+### 5.1 Hard gates (`passHardGates`, applied identically to every adapter)
+
+- **License** — `normalizeLicense()` allowlist (see §1). Note: the normalizer
+  also accepts bare "CC" / "Creative Commons" labels — previously those fell
+  through to *reject*, which silently killed **every** YouTube candidate at
+  the gate (the adapter's `CC (Creative Commons)` label matched no allowlist
+  regex), so the whole Tier 3 was dead despite 200+ logged hits. Videos may
+  additionally pass on the `embeddable` verdict (non-CC) when
+  `MEDIA_VIDEO_LICENSE_MODE=embeddable` (default).
+- **Resolution floor** — kind-specific: images 800×600, videos 640×360
+  (`MIN_MEDIA_*` / `MIN_VIDEO_*` env); unknown dimensions pass (the client
+  error shield is the backstop).
+- **Duration** — videos > 600 s (`YOUTUBE_MAX_DURATION_S`) rejected.
+- **Dead / reported** — any canonical key in the failure log or reported
+  store → rejected.
+
+### 5.2 Cross-tier score
+
+```
+score = 0.5·relevance + 0.2·quality + 0.2·visual + 0.1·kindBonus(video)
+```
+
+(weights: `MEDIA_WEIGHT_RELEVANCE/QUALITY/VISUAL/KIND_BONUS`). Relevance is
+token coverage of the topic (name + disambiguator) in the candidate's
+title/description. `visual` (interestingness) starts at 0.5 and adjusts for
+MIME type, aspect ratio (landscape 1.2–2.0 preferred), pixel count, a
+logo/flag/map/diagram blocklist (−0.45), Commons quality tags (+0.2), and
+clip length (≤90 s +0.1). The asset index's accumulated history
+(`getAssetIndexAdjustment`: demote failing, promote strong-dwell) is added on
+top — the Phase 8 learning loop shapes live picks. An optional semantic judge
+(`MEDIA_FLAG_SEMANTIC_JUDGE`) demotes top-K candidates whose text is far
+below the median similarity to the article summary.
+
+**Video-first selection** (`MEDIA_FLAG_VIDEO_FIRST`, default on): after
+gating, candidates are split by kind. A video that clears
+`MEDIA_VIDEO_PREFER_THRESHOLD` (0.6) beats the best image regardless of raw
+score — this is the "prioritize video on every topic intro" rule. The floor
+keeps the W5 hazard out: a video that can't hold the topic (weak name
+coverage / visual) loses to a good image. Without a clearing video, the
+resolver spends on YouTube to find one (§5.3) and, if that comes up empty,
+keeps the best cheap candidate. In legacy mode (`=0`) the top-scoring
+candidate wins with only the mild kind bonus — a high-relevance, high-visual
+image beats a weak video.
+
+### 5.3 YouTube policy
+
+- **Key-gated**; no key → the adapter returns nothing.
+- **License** — `YOUTUBE_LICENSE_MODE = cc_only` (default): CC search first;
+  if it yields nothing acceptable, one embeddable search (the answered open
+  decision: "CC as default, if nothing found, ignore CC requirement").
+  Non-CC picks are labeled in attribution.
+- **Filters** — 60–600 s (30 s minimum for strong candidates: coverage ≥ 0.8
+  and quality ≥ 0.5), name relevance ≥ 0.5, topical precision ≥ 0.15 when
+  judgeable, ≥ 10 k views, commercial/promo blocklist, blocked-id list,
+  dead/reported.
+- **Spend** — daily budget of 80 searches (`YOUTUBE_DAILY_SEARCH_BUDGET`)
+  split 70 % ingest / 30 % interactive; each `search.list` call actually
+  issued consumes a slot (enforced — previously the counter was never
+  advanced, so the cap was illusory and the API quota could be silently
+  exhausted). Interactive resolves additionally require
+  `youtubePriority ≥ 0.5` (`YOUTUBE_PRIORITY_FLOOR`). Quota exceeded
+  → blocked until UTC midnight; 429 → 60 s cooldown. Hit results cache 12 h,
+  true empties 2 h; timeouts/5xx are never cached as misses.
+- Long videos get an embed `start` window (10 % in, ≥ 90 s of content) so the
+  interesting part plays.
+
+---
+
+## 6. Content Pool & Maintenance Loops
+
+### 6.1 Pool (`server/contentPool.ts`)
+
+- Holds **120–180 cards** (`POOL_SIZE_MIN` / `POOL_SIZE_MAX`), persisted to
+  `data/contentPool.json`; evict-oldest rotation.
+- **24 h scheduled refresh** (`POOL_REFRESH_INTERVAL_HOURS`): evicts down to
+  120, then harvests up to **36 new cards** (≤ 9 per narrative group) by
+  walking 17 Wikipedia categories in 4 narrative groups (`HISTORICAL_MYSTERY`,
+  `SCIENTIFIC_PHENOMENON`, `BIOGRAPHICAL_INTRIGUE`, `CULTURAL_LORE`) with
+  `cmcontinue` deep-walk, topic-quality pre-scoring, and a 5-fact floor.
+  Refresh also triggers on pool < 40 at boot and on `POST /api/feed/refresh`.
+- **Pre-narrated sources** (`server/preNarrated.ts`, 6 h timer): NASA APOD,
+  DPLA (key-gated), LoC Free to Use, Wikipedia "Did you know" — ingested as
+  standard cards whose media *is* the source's own asset (Tier 4 image,
+  text-dominant facts). They **never enter the tiered cascade** and are
+  exempt from the upgrade pass.
+- **Seed cards** (`src/data/seedTopics.ts`) run through the full cascade at
+  boot; their hand-curated per-fact media is preserved across restarts.
+
+### 6.2 Per-fact media
+
+`assignFactMedia` pairs each fact with a **distinct in-article image**
+(`fetchArticleMedia`, up to 12): section match (≥ 2 token overlap) → keyword
+match on filename/caption (≥ 2) → least-used cycling that never repeats the
+immediately preceding card's asset. Facts with no gallery at all become
+`text_dominant`. **Facts are image-only — the video cascade is never run
+per-fact** (only the hook card resolves video).
+
+### 6.3 Background passes (`server.ts` timers)
+
+| Pass | Schedule | Budget | Behavior |
 | :--- | :--- | :--- | :--- |
-| **1** | `VERIFIED_TOPIC_VIDEOS` (authentic topic matches) | Keyword match on section header or article title; verified public domain/CC clips only | Direct `.webm`/`.mp4` + static thumbnail |
-| **2** | Wikimedia Commons video search (`generator=search`, `srnamespace=6`) | Verified permissive license via `extmetadata` (`public domain\|cc0\|cc by(-sa)?`); stopword exclusion | Direct `.webm`/`.mp4` + author/license attribution |
-| **3** | NASA Images API (`q` search) | Gated to distinctive space keywords; stopword rejection of generic terms | Direct `.mp4` (NASA thumbnail) |
-| **3b** | YouTube Data API v3 search (`creativeCommon`, `videoEmbeddable=true`) | **Key-gated:** requires `YOUTUBE_API_KEY`; checked via batch `videos?part=contentDetails` to enforce max duration <= 10 min (600s) | iframe embed URL |
-| **4a** | Smithsonian Open Access API (`api.si.edu/openaccess/api/v1.0/search`) | **Key-gated:** requires `SMITHSONIAN_API_KEY`; queries CC0 photography and museum collection artifacts | `<img>` + Smithsonian CC0 attribution |
-| **4b** | Wikimedia Commons image fallback | Verified permissive license via `extmetadata`; formatted artist + license | `<img>` + verified attribution |
+| `reresolveFailedMedia` | 30 s after boot + after each refresh + on user reports | 12 replacements/pass | Re-runs the cascade for cards/facts whose media is dead or reported; user-reported slots get priority; pre-narrated cards re-fetch from their source instead |
+| `upgradeWeakMedia` | every 24 h (`MEDIA_UPGRADE_INTERVAL_HOURS`) | 50 cards/pass, concurrency 2 | Re-resolves Tier-4 / `text_dominant` cards; applies only if **strictly better** (lower tier, or image→video); exponential backoff 2^attempts days (cap 30), max 6 attempts; only a genuine `empty` consumes an attempt |
+| `backfillFactMedia` | boot + every 24 h | 200 cards/pass | Re-images media-less facts from the article gallery, honoring the consecutive-repeat rule |
+| Versioned pool cleanup | boot (async) | — | Re-validates cards below `CURRENT_QUALITY_VERSION`; drops topics under the 5-fact floor |
 
-* Every attempt runs under a **3.5–4.0 second timeout** (`fetch` with AbortController); failures cascade to the next tier.
-* YouTube and Smithsonian tiers are **never reached** without configured API keys. Candidates exceeding 10 minutes (600s) are dropped with a warning log and fall back to Tier 4 image.
-* Attribution is dynamically parsed from MediaWiki `extmetadata`: artist and license name are extracted (e.g. `Jane Doe, CC BY-SA 4.0, via Wikimedia Commons` or `NASA SVS, Public Domain`).
+### 6.4 Text-only fallback (`src/utils/mediaCadence.ts`)
 
-### 4.1 Verified Topic Video Table (shipped data)
-
-| Topic | Video | Attribution | Status |
-| :--- | :--- | :--- | :--- |
-| Moon | `Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm` | NASA SVS, Public Domain | Retained (verified match) |
-| Antikythera Mechanism | *None* | *Falls back to Tier 4 archival museum scan* | Discarded off-topic clock |
-| Tunguska Event | *None* | *Falls back to Tier 4 expedition archive* | Discarded off-topic aurora |
-| Voynich Manuscript | *None* | *Falls back to Tier 4 Beinecke Library scan* | Discarded off-topic CD-ROM |
-
-All retained entries strictly verify that the footage depicts the actual topic. Off-topic entries fall back to Tiers 2–4.
-
-### 4.2 Client Playback
-
-| `mediaTier` | Rendering (`RiffleMediaViewer.tsx`) |
-| :--- | :--- |
-| 1, 2, 3 (direct file) | `<video>` — `autoplay muted loop playsInline` with native player controls (`controls`; state synced via `onPlay`/`onPause`/`onVolumeChange`) |
-| 3b (YouTube) | iframe embed with `enablejsapi=1`; cross-origin `postMessage` listener captures `onError` (codes 100, 101, 150) |
-| 4 (image) / fallback | `<img>` with shimmer loading and verified attribution |
-| Fact card (`StatementTwistCard.tsx`) | Mix of text-only / video / image: `text_dominant` pacing cards and cards whose media duplicates the topic card or an earlier fact card (media-key dedupe in `TopicRow`) render text-only (no media box); otherwise the shared viewer renders the card's own video (native controls) or image above the statement text. The background wash always uses the card's own `mediaUrl`, even when the media box is suppressed. |
-
-**Takedown & Embed Error Shield**: If a YouTube embed triggers an error (code 100 for deleted/private, 101/150 for disabled embedding), the video ID is immediately recorded in a session-level blacklist `Set` (`brokenYouTubeEmbeds`) and the viewer swaps instantly to the card's thumbnail image or gradient fallback.
-
-### 4.3 Pre-Narrated Sources (bypass the cascade)
-
-`server/preNarrated.ts` (docs/more-media.md, plan: docs/pre-narrated-sources-plan.md)
-ingests three editorially-narrated open feeds — **NASA APOD**, **Library of Congress
-"Free to Use"**, and the **Wikipedia main page "Did you know"** section — directly
-into the pool as standard cards. These cards **never enter the tiered cascade**:
-their media *is* the source's own asset (Tier 4 image, source attribution), and
-their facts are text-dominant (single-image sources must not repeat the hook media).
-
-| Source | Endpoint | Gating | Notes |
-| :--- | :--- | :--- | :--- |
-| NASA APOD | `science.nasa.gov/apod/` section page + per-APOD page JSON-LD (the planetary API's image fields broke in the 2026 site migration — they return the NASA logo) | none (no key required) | Images only; 800×600 on the DAM rendition size; hook capped at 15 words |
-| DPLA | `api.dp.la/v2/items?q=*&rows=15` | **Key-gated** (`DPLA_API_KEY`) — skipped entirely when unset | First image `related`/`objects` entry (IIIF) |
-| LoC Free to Use | `loc.gov/free-to-use/{category}/?fo=json` | none | 3 verified categories; masonry `title` + `alt` + static image; one retry on truncated JSON bodies |
-| Wikipedia DYK | main page `#mp-dyk` section + REST summary per entry | none | The PRD's `featuredfeed` Atom endpoint is not served by the public Action API; the main-page section is the same curated content. Hook = verbatim "Did you know" statement; body = 2–3 summary sentences |
-
-All four run the shared `buildPreNarratedCard` normalizer (same `sanitizeText` /
-sentence / pronoun / fingerprint rules as the Wikipedia harvest) and carry
-`metadata.sourceOrigin = 'pre_narrated'`. In `refreshContentPool` they top the
-refresh up to 24 new cards; a separate 6 h timer (`refreshPreNarrated`,
-`PRE_NARRATED_REFRESH_HOURS`) rotates them on the PRD cadence. Dead-media
-re-resolution re-fetches APOD (by date) and DPLA (by uuid) from the source;
-LoC/DYK items degrade to a text-dominant pacing card.
+`applyTextOnlyFallback` (applied at serve time in `feedService.ts` /
+`wikipediaService.ts` and at ingest) marks **media-less** cards
+`text_dominant` and repairs legacy data: a `text_dominant` card that still
+carries an image is promoted back to an image card. It never demotes a card
+that has any usable media.
 
 ---
 
-## 5. Feed Generation (Media-Relevant Facts)
+## 7. Media Mix: Observed, Shaped by Two Levers
 
-* **Metrics** (`metricsStore.ts`): every card tracks `impressions` and `swipes`.
-  * Engagement Score = `(swipes + 1) / (impressions + 2)` (Laplace smoothing)
-  * Final Rank Score = `Engagement Score / (daysSinceAdded + 1)^1.2` (time fatigue)
-* **Slotting** (`feedEngine.generateFeed`):
-  * Slot 1 — random from the **top 5%** of the trending (ranked) pool; expected
-    to be a video/image card.
-  * Slot 4 — random from the **10–20%** band of the trending pool.
-  * Slots 3 and 5 — **control infusions**: random from the unranked pool, not
-    from trending cards.
-  * Slots 6+ — remainder of the pool.
-* **Deduplication:** the client sends `seenIds`; the server drops matches, plus
-  a `sectionHash` blocklist for cross-request dedup.
-* Slotting does **not** consider media tier, media type, or any ratio.
+- **No ratio and no cadence** exist in the code. The enforced media rules
+  are the feed variety rule (never 3+ consecutive same media type, §8) and
+  the per-batch video quota (§8). Video coverage at the *intro* level is
+  shaped by video-first selection (§5.2) plus the relaxed video license
+  gate (§5.1).
+- The mix emerges from pool composition. Observed (2026-11-16, before the
+  video-first change):
+  - Pool (125 cards): **15 video (12 %) / 85 image (68 %) / 25 text (20 %)**;
+    tiers 14×T1, 1×T2, 100×T4.
+  - Facts (1,139): 2 video / 827 image / 310 text.
+  - Resolution log (675 resolutions): 29 % video / 64 % image / 8 % text;
+    video mostly from Commons, some NASA.
+- The pool's video share (12 %) currently lags the resolver's video outcome
+  rate (29 %) because the pool is dominated by older cards; the upgrade pass
+  converges it slowly (50/pass, 6 attempts max).
 
 ---
 
-## 6. Deviations & Gaps Status
+## 8. Feed Generation (Media-Relevant Facts)
 
-1. **Verified-topic relevance:** **CLOSED** — Off-topic video assignments purged. Only verified topic matches (e.g. Moon phases) are retained; others fall back to verified archival images.
-2. **Unverified licenses:** **CLOSED** — MediaWiki `extmetadata` is queried and checked against `PERMISSIVE_LICENSE = /public domain|cc0|cc by(-sa)?/i`.
-3. **Blanket Commons attribution:** **CLOSED** — Per-file `extmetadata` extracts specific `Artist` and `LicenseShortName` values, formatting authentic attribution strings.
-4. **YouTube duration cap:** **CLOSED** — Batch queries `videos?part=contentDetails` and parses ISO-8601 durations; videos exceeding 10 minutes (600 seconds) are dropped.
-5. **Seed cards:** Retained as baseline offline content; rendered with high-res archival museum imagery.
-6. **No audio tier:** `.ogg` audio remains deferred / out of scope.
-7. **YouTube error handling:** **CLOSED** — Client `postMessage` listener intercepts error codes 100, 101, and 150, adds the video to `brokenYouTubeEmbeds`, and falls back to thumbnail image.
-8. **Pool rotation:** **CLOSED** — 24-hour background interval in `server.ts` with `evictOldest(80)` ensures continuous rolling freshness without exceeding `POOL_SIZE_MAX = 120`.
+`server/feedEngine.ts → generateFeed` (batch of 10, `DEFAULT_BATCH_SIZE`):
+
+- **5-pool partition**: anchor (1, slot 1, highest final score, dislikes
+  excluded) → skipped resurfacing (≤ 2, slots 4 & 8) → new arrivals (≤ 2,
+  added since last visit, ≤ 14 days) → wildcards (≤ 2, above-median quality,
+  below-median affinity) → probation (~5 % of dampened) → matched remainder.
+  Saturated feeds (≥ 75 % seen) shift budget toward resurfacing.
+- **Variety rules** (`enforceVarietyRules`, `feedConfig.ts`):
+  - ≤ **2 consecutive topics from the same category**.
+  - ≤ **2 consecutive topics with the same dominant media type**
+    (`MAX_CONSECUTIVE_SAME_MEDIA_TYPE`).
+- **Video quota** (`FEED_VIDEO_QUOTA`, default 1): after the batch is built
+  and variety-ordered, if it contains fewer than N video topics and unseen
+  video topics exist in the pool, the lowest-scored non-anchor slots are
+  swapped for the highest-scored unseen video topics, and the variety rules
+  re-run. This guarantees the resolver's video-first work actually surfaces.
+  `stats.videoCount` in the feed response reports the batch's video share.
+- Slotting does **not** target any media ratio beyond the quota; a batch's
+  video count is whatever the pool's video share yields (≈ 1–2 per 10 today).
+
+---
+
+## 9. Client Playback & Safety
+
+- **Direct video** (Tiers 1–2 files): `<video autoplay muted loop playsInline>`
+  with native controls; streams directly with `referrerpolicy="no-referrer"`,
+  falling back to `/api/proxy-video` (Range-aware) on error.
+- **YouTube** (Tier 3): iframe with `enablejsapi=1`; a cross-origin
+  `postMessage` listener catches error codes 100/101/150, blacklists the id
+  for the session, and swaps to the thumbnail instantly.
+- **Images** (Tier 4): `<img>` with shimmer loading + verified attribution.
+- **Consecutive-duplicate suppression** (`TopicRow.tsx`): a slide whose media
+  key (direct video > `yt:<id>` > image URL, normalized across Wikimedia
+  thumb/original variants) equals the **immediately preceding** slide's key
+  renders text-only. Non-adjacent reuse of an asset is allowed and preferred.
+  `cleanCard` mirrors this rule at ingest.
+- **Reporting**: one-tap report strips the asset from the pool synchronously
+  (`reportedMediaStore`) and triggers a replacement; the client
+  `mediaSuppression` store rebuilds the deck in place.
+- **Signals** (`src/services/mediaSignal.ts`): `media_view` (dwell),
+  `media_complete`, `media_fail`, `media_retry`, `media_report` are batched to
+  `POST /api/media/signal` and feed the asset index's promote/demote
+  adjustments (§5.2).
+
+---
+
+## 10. Environment Knobs
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `MEDIA_GOOD_ENOUGH` | 0.55 | Score below which YouTube is consulted (legacy mode) |
+| `MEDIA_FLAG_VIDEO_FIRST` | on | Video-first selection: a video ≥ the prefer threshold beats any image; YouTube is consulted whenever no cheap video clears it (`0` reverts) |
+| `MEDIA_VIDEO_PREFER_THRESHOLD` | 0.6 | Score floor a video must clear to beat the best image |
+| `MEDIA_VIDEO_LICENSE_MODE` | `embeddable` | `cc_only` = permissive licenses only; `embeddable` = also accept non-CC YouTube embeds (videos only; images stay strict) |
+| `FEED_VIDEO_QUOTA` | 1 | Minimum video topics per feed batch (`0` disables) |
+| `MEDIA_WEIGHT_RELEVANCE/QUALITY/VISUAL/KIND_BONUS` | 0.5 / 0.2 / 0.2 / 0.1 | Cross-tier scoring weights |
+| `MEDIA_FLAG_SEMANTIC_JUDGE` | off | Top-K summary-similarity demotion |
+| `MEDIA_FLAG_AMBIENT_BG` | off | Pexels ambient loops for text-dominant cards |
+| `MEDIA_SOURCE_<ID>` | on | Per-adapter kill switch (`=0` disables) |
+| `MIN_MEDIA_WIDTH/HEIGHT` | 800 / 600 | Image resolution floor |
+| `MIN_VIDEO_WIDTH/HEIGHT` | 640 / 360 | Video resolution floor |
+| `YOUTUBE_API_KEY` | — | Enables the YouTube tier |
+| `YOUTUBE_LICENSE_MODE` | `cc_only` | `cc_only` \| `embeddable` |
+| `YOUTUBE_DAILY_SEARCH_BUDGET` | 80 | Daily `search.list` calls |
+| `YOUTUBE_INGEST_BUDGET_SHARE` | 0.7 | Ingest vs interactive split |
+| `YOUTUBE_PRIORITY_FLOOR` | 0.5 | Min `youtubePriority` for interactive spend |
+| `YOUTUBE_MAX_RESULTS` / `YOUTUBE_MIN_DURATION_S` / `YOUTUBE_MAX_DURATION_S` | 20 / 60 / 600 | Search size and duration bounds |
+| `YOUTUBE_MIN_RELEVANCE` / `YOUTUBE_MIN_TOPICAL` / `YOUTUBE_MIN_VIEWS` | 0.5 / 0.15 / 10000 | Candidate filters |
+| `YOUTUBE_BLOCK_COMMERCIAL` / `YOUTUBE_BLOCKED_IDS` | true / — | Promo blocklist / permanent id block |
+| `SMITHSONIAN_API_KEY` / `EUROPEANA_API_KEY` / `PEXELS_API_KEY` | — | Key-gated adapters |
+| `MEDIA_UPGRADE_BUDGET` / `MEDIA_UPGRADE_MAX_ATTEMPTS` | 50 / 6 | Weak-media upgrade pass |
+| `MEDIA_UPGRADE_INTERVAL_HOURS` | 24 | Upgrade + fact-backfill cadence |
+| `POOL_REFRESH_INTERVAL_HOURS` | 24 | Pool rotation cadence |
+| `PRE_NARRATED_REFRESH_HOURS` | 6 | Pre-narrated rotation cadence |
+| `DPLA_API_KEY` | — | DPLA pre-narrated source |
+
+---
+
+## 11. Known Gaps
+
+1. **No per-fact video path** — `docs/media-improvements.md` Phase 3.4 planned
+   per-fact video when an article-embedded or Commons clip matches a fact's
+   section; `assignFactMedia` is image-only, so video appears only on the
+   hook card (slide 0) of a topic.
+2. **No per-topic video guarantee** — video-first (§5.2) + the feed video
+   quota (§8) push video onto every intro that *can* have one, but a topic
+   with no relevant video anywhere stays an image; there is no hard "every
+   intro must be video" rule.
+3. **Pool video share lags resolver hit rate** (12 % vs 29 % as of 2026-11-16)
+   — the upgrade pass is the main convergence mechanism; video-first + the
+   license relaxation should accelerate it (measure via `npm run media:funnel`
+   and the pool's `mediaType` distribution).
+4. **No audio tier** — `.ogg` audio remains deferred / out of scope.
+5. **Baseline not recorded** — the Phase 0 success metrics in
+   `docs/media-improvements.md` (video coverage +50 % relative, relevance
+   ≥ 90 %, etc.) have no recorded baseline numbers yet; the funnel report
+   (`scripts/media-funnel-report.ts`) produces them on demand.

@@ -1,8 +1,8 @@
 {
   "eventCounts": {
-    "topic_view": 735,
-    "card_view": 2622,
-    "card_dwell": 913,
+    "topic_view": 748,
+    "card_view": 2691,
+    "card_dwell": 936,
     "topic_complete": 26,
     "go_deeper_open": 24,
     "go_deeper_complete": 36,
@@ -13,15 +13,15 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 1,
-    "feed_reason_shown": 269,
+    "feed_reason_shown": 275,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 37,
-    "intro_shown": 24,
-    "intro_dismissed": 25,
+    "onboarding_completed": 40,
+    "intro_shown": 28,
+    "intro_dismissed": 28,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1704,
+    "gesture_used": 1745,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -31,7 +31,7 @@
     "up": 12,
     "down": 4,
     "left": 350,
-    "button": 1338,
+    "button": 1379,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,7 +40,7 @@
   },
   "poolStats": {
     "matched": {
-      "views": 99,
+      "views": 106,
       "completions": 1,
       "goDeeperOpens": 3,
       "thumbsDown": 0
@@ -878,7 +878,7 @@
         "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 731,
+      "topicsViewed": 744,
       "topicsCompleted": 25,
       "saves": 0,
       "tipAdoption": {
@@ -1151,13 +1151,34 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794852136539,
-      "lastEventAt": 1794852809829,
-      "topicsViewed": 21,
+      "lastEventAt": 1794856128014,
+      "topicsViewed": 32,
       "topicsCompleted": 0,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_98bf4d69d0a214a6ffe613e9ba8a1e00397d8ac68fbf8261e3c3b11223f478d7"
+      "lastTopicId": "topic_3cad61c2e436bafa6b71ff8433e8a58d5a480e9117547a613870dcd0d3fc80e7"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794859614045,
+      "lastEventAt": 1794859614045,
+      "topicsViewed": 0,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": false,
+      "currentTopicCompleted": false
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794862317173,
+      "lastEventAt": 1794862324458,
+      "topicsViewed": 2,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_kola"
     }
   ],
   "feedbackFeatureLog": [

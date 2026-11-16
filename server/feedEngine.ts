@@ -296,6 +296,52 @@ function pickCategoryDiverseLegacy(
 }
 
 /**
+ * Video quota (docs/media.md §8): guarantee at least `videoQuotaPerBatch`
+ * video topics per batch when unseen video topics exist in the pool, so the
+ * resolver's video-first work actually surfaces. Replaces the lowest-scored
+ * non-anchor slots with the highest-scored unseen video topics, then
+ * re-runs the variety rules (a swap can create 3+ consecutive same media
+ * type). Set FEED_VIDEO_QUOTA=0 to disable.
+ */
+function applyVideoQuota(
+  selected: ScoredCard[],
+  scoredCards: ScoredCard[],
+  feedCfg: { videoQuotaPerBatch: number; maxConsecutiveSameCategory: number; maxConsecutiveSameMediaType: number }
+): ScoredCard[] {
+  const quota = feedCfg.videoQuotaPerBatch;
+  if (quota <= 0 || selected.length === 0) return selected;
+  const videosInBatch = selected.filter((sc) => sc.dominantMediaType === 'video').length;
+  if (videosInBatch >= quota) return selected;
+
+  const inBatch = new Set(selected.map((sc) => sc.card.id));
+  const videoCandidates = scoredCards
+    .filter((sc) => sc.dominantMediaType === 'video' && !inBatch.has(sc.card.id))
+    .sort((a, b) => b.finalScore - a.finalScore);
+  if (videoCandidates.length === 0) return selected;
+
+  const need = Math.min(quota - videosInBatch, videoCandidates.length);
+  const replaceable = selected
+    .map((sc, i) => ({ sc, i }))
+    .filter(({ i }) => i > 0) // never displace the anchor
+    .sort((a, b) => a.sc.finalScore - b.sc.finalScore)
+    .slice(0, need);
+
+  const result = [...selected];
+  const swappedIn = new Set<number>();
+  replaceable.forEach(({ i }, k) => {
+    result[i] = videoCandidates[k];
+    swappedIn.add(i);
+  });
+
+  return enforceVarietyRules(
+    result,
+    feedCfg.maxConsecutiveSameCategory,
+    feedCfg.maxConsecutiveSameMediaType,
+    new Set([0, ...swappedIn])
+  );
+}
+
+/**
  * Core dynamic recommendation feed generator.
  * Implements Sections 1, 4, 5, and 6 of feed-improvements_f336f8ba.md
  * behind configurable feature flags, with deterministic per-batch placement.
@@ -774,13 +820,17 @@ function finalizeFeedResponse(params: {
   } = params;
 
   const selectedTitleKeys = new Set<string>();
-  const finalSelected: ScoredCard[] = [];
+  const dedupedSelected: ScoredCard[] = [];
   for (const sc of selected) {
     const titleKey = normalizeTopicKey(sc.card.title);
     if (selectedTitleKeys.has(titleKey)) continue;
     selectedTitleKeys.add(titleKey);
-    finalSelected.push(sc);
+    dedupedSelected.push(sc);
   }
+
+  // Video quota: guarantee the batch surfaces at least N video topics (see
+  // applyVideoQuota). Runs on both the legacy and 5-pool paths.
+  const finalSelected = applyVideoQuota(dedupedSelected, scoredCards, getFeedConfig());
 
   const topGlobalQuality = finalSelected.reduce((m, sc) => Math.max(m, sc.globalQuality), 0);
   const nowIso = new Date(now).toISOString();
@@ -845,6 +895,7 @@ function finalizeFeedResponse(params: {
       newArrivalsCount: finalSelected.filter((sc) => sc.pool === 'new_arrivals').length,
       skippedResurfacedCount: finalSelected.filter((sc) => sc.pool === 'skipped').length,
       probationCount: finalSelected.filter((sc) => sc.pool === 'probation').length,
+      videoCount: finalSelected.filter((sc) => sc.dominantMediaType === 'video').length,
       returnedCount: selectedCards.length,
     },
   };

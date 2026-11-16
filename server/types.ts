@@ -383,6 +383,7 @@ export interface FeedResponse {
     newArrivalsCount?: number;
     skippedResurfacedCount?: number;
     probationCount?: number;
+    videoCount?: number;
     returnedCount: number;
   };
 }

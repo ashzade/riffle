@@ -26,6 +26,10 @@ export interface LicenseInfo {
   ok: boolean;
   spdx: string;
   attributionRequired: boolean;
+  /** The license is not permissive, but the source explicitly allows
+   *  embedding (e.g. a standard-licensed YouTube video). Only videos may
+   *  rely on this, and only when `MEDIA_VIDEO_LICENSE_MODE` allows it. */
+  embeddable: boolean;
 }
 
 /**
@@ -35,21 +39,44 @@ export interface LicenseInfo {
  */
 export function normalizeLicense(raw?: string | null): LicenseInfo {
   const s = (raw || '').trim();
-  if (!s) return { ok: false, spdx: 'unknown', attributionRequired: true };
-  if (/public domain|cc0|pdm/i.test(s)) return { ok: true, spdx: 'CC0', attributionRequired: false };
-  if (/cc by-sa|cc-by-sa/i.test(s)) return { ok: true, spdx: 'CC-BY-SA', attributionRequired: true };
-  if (/cc by|cc-by/i.test(s)) return { ok: true, spdx: 'CC-BY', attributionRequired: true };
-  if (/gfdl|gnu free/i.test(s)) return { ok: true, spdx: 'GFDL', attributionRequired: true };
-  if (/open (gl|database|data)/i.test(s)) return { ok: true, spdx: 'OGL', attributionRequired: true };
+  // "Embeddable" is a distinct verdict from "permissive": the source allows
+  // embedding but the license is not CC/PD (the YouTube adapter labels its
+  // non-CC picks this way). Videos may use it when relaxed (see
+  // videoLicenseMode); images never do.
+  const embeddable = /embed/i.test(s);
+  if (!s) return { ok: false, spdx: 'unknown', attributionRequired: true, embeddable: false };
+  if (/public domain|cc0|pdm/i.test(s)) return { ok: true, spdx: 'CC0', attributionRequired: false, embeddable };
+  if (/cc by-sa|cc-by-sa/i.test(s)) return { ok: true, spdx: 'CC-BY-SA', attributionRequired: true, embeddable };
+  if (/cc by|cc-by/i.test(s)) return { ok: true, spdx: 'CC-BY', attributionRequired: true, embeddable };
+  if (/gfdl|gnu free/i.test(s)) return { ok: true, spdx: 'GFDL', attributionRequired: true, embeddable };
+  if (/open (gl|database|data)/i.test(s)) return { ok: true, spdx: 'OGL', attributionRequired: true, embeddable };
   if (/cc by-nc|cc-by-nc|noncommercial|non-commercial/i.test(s)) {
     // Non-commercial licenses: allowed for the feed (non-commercial product)
     // but flagged so attribution can note the restriction.
-    return { ok: true, spdx: s.slice(0, 40), attributionRequired: true };
+    return { ok: true, spdx: s.slice(0, 40), attributionRequired: true, embeddable };
+  }
+  if (/(?<!non-)(?<!non)\bcc\b|creative commons/i.test(s)) {
+    // Bare "CC" / "Creative Commons" (e.g. the YouTube adapter's CC label)
+    // is permissive. (Previously this fell through to reject, which silently
+    // killed every YouTube candidate at the gate.)
+    return { ok: true, spdx: 'CC', attributionRequired: true, embeddable };
   }
   if (/copyright|all rights reserved|fair use|fair-use/i.test(s)) {
-    return { ok: false, spdx: s.slice(0, 40), attributionRequired: true };
+    return { ok: false, spdx: s.slice(0, 40), attributionRequired: true, embeddable };
   }
-  return { ok: false, spdx: s.slice(0, 40), attributionRequired: true };
+  return { ok: false, spdx: s.slice(0, 40), attributionRequired: true, embeddable };
+}
+
+/**
+ * License policy for VIDEOS (docs/media.md): 'cc_only' accepts only
+ * permissive licenses; 'embeddable' additionally accepts standard-licensed
+ * embeds (non-CC YouTube). Default is 'embeddable' — videos are judged on
+ * relevance, not license. Set `MEDIA_VIDEO_LICENSE_MODE=cc_only` to revert.
+ * Images are always held to the strict allowlist.
+ */
+export function videoLicenseMode(): 'cc_only' | 'embeddable' {
+  const raw = (process.env.MEDIA_VIDEO_LICENSE_MODE || 'embeddable').trim().toLowerCase();
+  return raw === 'cc_only' ? 'cc_only' : 'embeddable';
 }
 
 // ---------------------------------------------------------------------------
@@ -171,7 +198,10 @@ export function passHardGates(
       return { ok: false, reason: isMediaReported(key) ? 'reported' : 'dead' };
     }
   }
-  if (!normalizeLicense(c.license).ok) return { ok: false, reason: 'license' };
+  const lic = normalizeLicense(c.license);
+  const embeddableVideoOk =
+    c.kind === 'video' && lic.embeddable && videoLicenseMode() === 'embeddable';
+  if (!lic.ok && !embeddableVideoOk) return { ok: false, reason: 'license' };
   if (!meetsKindFloor(c.kind, c.width, c.height)) return { ok: false, reason: 'resolution' };
   if (c.kind === 'video' && c.durationSec !== undefined && c.durationSec > num('YOUTUBE_MAX_DURATION_S', 600)) {
     return { ok: false, reason: 'duration' };

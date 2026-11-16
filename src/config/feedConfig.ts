@@ -70,6 +70,7 @@ export const SKIPPED_SLOT_POSITIONS = [3, 7] as const; // 0-indexed Slots 4 and 
 export const POOL_WILDCARD_MAX = 2;
 export const MAX_CONSECUTIVE_SAME_CATEGORY = 2;
 export const MAX_CONSECUTIVE_SAME_MEDIA_TYPE = 2; // avoid 3+ consecutive
+export const FEED_VIDEO_QUOTA = 1; // min video topics per batch (0 disables)
 export const CATALOGUE_SATURATION_THRESHOLD = 0.75;
 
 // ---------------------------------------------------------------------------
@@ -149,6 +150,7 @@ export interface FeedConfig {
   poolWildcardMax: number;
   maxConsecutiveSameCategory: number;
   maxConsecutiveSameMediaType: number;
+  videoQuotaPerBatch: number;
   catalogueSaturationThreshold: number;
   tipMaxShows: number;
   tipMaxPerSession: number;
@@ -202,6 +204,7 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   poolWildcardMax: POOL_WILDCARD_MAX,
   maxConsecutiveSameCategory: MAX_CONSECUTIVE_SAME_CATEGORY,
   maxConsecutiveSameMediaType: MAX_CONSECUTIVE_SAME_MEDIA_TYPE,
+  videoQuotaPerBatch: FEED_VIDEO_QUOTA,
   catalogueSaturationThreshold: CATALOGUE_SATURATION_THRESHOLD,
   tipMaxShows: TIP_MAX_SHOWS,
   tipMaxPerSession: TIP_MAX_PER_SESSION,
@@ -299,6 +302,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (gamma !== undefined && gamma >= 0) numOverrides.disapprovalGamma = gamma;
   const floor = parseNumEnv(env.RIFFLE_DAMPENER_FLOOR);
   if (floor !== undefined && floor > 0 && floor <= 1) numOverrides.dampenerFloor = floor;
+  const videoQuota = parseNumEnv(env.FEED_VIDEO_QUOTA);
+  if (videoQuota !== undefined && videoQuota >= 0) numOverrides.videoQuotaPerBatch = Math.round(videoQuota);
 
   const ffIntro = parseBoolEnv(env.FF_INTRO_CADENCE);
   if (ffIntro !== undefined) flagOverrides.introCadenceAndHelpGesture = ffIntro;

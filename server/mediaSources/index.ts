@@ -23,6 +23,9 @@ export interface AdapterBudget {
   signal: AbortSignal;
   /** Remaining per-source query rungs to spend (bounds latency/quota). */
   rungsLeft: number;
+  /** Resolution mode — lets adapters attribute spend to the right budget
+   *  slot (e.g. YouTube's ingest vs interactive daily split). */
+  mode?: 'ingest' | 'interactive';
 }
 
 export interface MediaSourceAdapter {

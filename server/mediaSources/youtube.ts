@@ -2,15 +2,14 @@
  * YouTube Data API v3 adapter (Tier 3).
  *
  * Migrated from server/mediaResolver.ts (Phase 6.0) with the Phase 5 changes:
- *   - `YOUTUBE_LICENSE_MODE = cc_only | embeddable` (Phase 5.1 policy: CC is
- *     the default; if the CC search finds nothing acceptable, the CC
- *     requirement is dropped for one embeddable search — the open decision
- *     in docs/media-improvements.md, answered "CC as default, if nothing
- *     found, ignore CC requirement"). Non-CC picks are labeled in attribution.
+ *   - `YOUTUBE_LICENSE_MODE = cc_only | embeddable` (default `embeddable` —
+ *     videos are judged on relevance, not license; non-CC picks are labeled
+ *     in attribution. Set `cc_only` to revert to CC-only).
  *   - Selective spend (Phase 5.2): the resolver only calls this adapter when
- *     no cheap candidate meets MEDIA_GOOD_ENOUGH, and the card has
- *     `youtubePriority` above the floor (or the resolution is a background
- *     ingest where the user is not waiting).
+ *     a video is wanted (video-first: no cheap video cleared the preference
+ *     floor; legacy: no cheap candidate meets MEDIA_GOOD_ENOUGH) and the card
+ *     has `youtubePriority` above the floor (or the resolution is a
+ *     background ingest where the user is not waiting).
  *   - Budget shaping (Phase 5.2): the daily search budget is split into an
  *     ingest slot (~70%) and an interactive slot (~30%) so interactive
  *     scroll can't be starved by pool refreshes.
@@ -336,6 +335,10 @@ export const youtubeAdapter: MediaSourceAdapter = {
       const searchUrl =
         `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&${licenseParam}videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
       const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));
+      // Count every search.list call actually issued against the daily budget
+      // (a local cooldown skip never hit the API). Without this the budget
+      // file never advanced and the 80/day cap was never enforced.
+      if (status !== 'rate_limited') consumeYtSlot(ctx.mode ?? 'ingest');
       if (!data) return { candidates: [], trueEmpty: false }; // timeout/5xx/quota: NOT a miss
 
       const items: any[] = data.items || [];
