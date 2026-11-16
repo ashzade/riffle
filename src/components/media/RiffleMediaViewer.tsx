@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Flag, Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
@@ -154,6 +155,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   // Single Info / Attribution Sheet State (Requirement 2)
   const [showAttributionSheet, setShowAttributionSheet] = useState(false);
 
+  // Full-screen uncropped image modal state
+  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const imagePointerDownRef = useRef<{ x: number; y: number } | null>(null);
+
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
@@ -238,6 +243,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     setDuration(0);
     setShowAttributionSheet(false);
     setShowLicenseDetails(false);
+    setIsImageModalOpen(false);
     setMediaReported(false);
     setVideoStarted(false);
     setIsBuffering(true);
@@ -251,6 +257,27 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
     setCurrentPosterSrc(proxied || null);
   }, [card.id, card.videoUrl, card.youtubeVideoId, card.mediaUrl, card.videoThumbnailUrl]);
+
+  // Close image modal if slide becomes inactive or image fails
+  useEffect(() => {
+    if (!isActive || imageFailed) {
+      setIsImageModalOpen(false);
+    }
+  }, [isActive, imageFailed]);
+
+  // Close image modal on Escape key
+  useEffect(() => {
+    if (!isImageModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsImageModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [isImageModalOpen]);
 
   // Preload the poster so we know whether it will render — a broken poster
   // URL must fall back to the gradient + "media unavailable" state, never a
@@ -957,12 +984,39 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 loading="eager"
                 decoding="async"
                 referrerPolicy="no-referrer"
+                role="button"
+                tabIndex={0}
+                aria-label={`View full uncropped image: ${card.title}`}
+                onPointerDown={(e) => {
+                  imagePointerDownRef.current = { x: e.clientX, y: e.clientY };
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const start = imagePointerDownRef.current;
+                  imagePointerDownRef.current = null;
+                  if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+                    return;
+                  }
+                  if (showAttributionSheet) {
+                    setShowAttributionSheet(false);
+                    return;
+                  }
+                  setIsImageModalOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowAttributionSheet(false);
+                    setIsImageModalOpen(true);
+                  }
+                }}
                 onLoad={() => {
                   setImageLoaded(true);
                   markViewed();
                 }}
                 onError={handlePosterError}
-                className={`block w-full h-full object-cover object-[center_20%] relative z-10 transition-opacity duration-500 ${
+                className={`block w-full h-full object-cover object-[center_20%] relative z-10 transition-opacity duration-500 cursor-zoom-in focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-[-2px] ${
                   imageLoaded ? 'opacity-100' : 'opacity-0'
                 }`}
               />
@@ -1015,6 +1069,47 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           {attributionSheet}
         </div>
       )}
+
+      {isImageModalOpen &&
+        effectivePosterSrc &&
+        !imageFailed &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Full image view: ${card.title}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsImageModalOpen(false);
+            }}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+            onWheel={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[100] w-screen h-[100dvh] bg-[#10231A]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 select-none cursor-zoom-out overscroll-contain touch-none"
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsImageModalOpen(false);
+              }}
+              aria-label="Close full image"
+              title="Close"
+              className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 sm:top-6 sm:right-6 z-10 w-11 h-11 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <img
+              src={effectivePosterSrc}
+              alt={card.title}
+              referrerPolicy="no-referrer"
+              className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-2xl cursor-zoom-out"
+            />
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
