@@ -30,7 +30,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   onRevisitLastTopic,
   onRetryLoadMoreTopics,
 }) => {
-  const { isWide, isStackedWide } = useLayoutMode();
+  const { isWide } = useLayoutMode();
   const isActivelyLoading = isLoadingMoreTopics || isWaitingForNextTopic || !loadMoreFailed;
   const [progress, setProgress] = useState(completing ? 1 : 0.24);
 
@@ -63,16 +63,14 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   if (isWide) {
     const skeletonCard = (
       <div
-        className={`w-full bg-white rounded-[24px] p-5 flex flex-col gap-[18px] shadow-[0_8px_28px_rgba(16,35,26,0.06)] ${
-          isStackedWide ? 'max-w-[560px] order-first' : 'flex-[1.1] max-w-[640px]'
-        }`}
+        className="w-full flex-[1.15] max-w-[540px] xl:max-w-[640px] bg-white rounded-[24px] p-5 xl:p-6 flex flex-col gap-[16px] xl:gap-[18px] shadow-[0_8px_28px_rgba(16,35,26,0.06)] min-w-0"
         aria-hidden="true"
       >
-        <div className={`w-full ${isStackedWide ? 'h-[180px]' : 'h-[240px] xl:h-[300px]'} rounded-[14px] riffle-skeleton-shimmer`} />
+        <div className="w-full h-[190px] lg:h-[250px] xl:h-[300px] rounded-[14px] riffle-skeleton-shimmer" />
         <div className="h-[14px] w-[110px] rounded-[7px] riffle-skeleton-shimmer" />
         <div className="flex flex-col gap-2.5">
-          <div className="h-[26px] w-full rounded-[6px] riffle-skeleton-shimmer" />
-          <div className="h-[26px] w-[70%] rounded-[6px] riffle-skeleton-shimmer" />
+          <div className="h-[24px] xl:h-[26px] w-full rounded-[6px] riffle-skeleton-shimmer" />
+          <div className="h-[24px] xl:h-[26px] w-[70%] rounded-[6px] riffle-skeleton-shimmer" />
         </div>
         <div className="flex flex-col gap-2">
           <div className="h-[14px] w-full rounded-[7px] riffle-skeleton-shimmer" />
@@ -89,26 +87,18 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
       >
         <TopBar variant="loading" />
 
-        <div
-          className={`flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex items-center justify-center ${
-            isStackedWide
-              ? 'flex-col gap-6 px-8 pb-6'
-              : 'flex-row gap-12 xl:gap-20 px-12 xl:px-24 pb-12'
-          }`}
-        >
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex flex-row items-center justify-center gap-8 lg:gap-12 xl:gap-20 px-8 lg:px-12 xl:px-24 pb-8 xl:pb-12">
           {/* Left Column: Progress & Copy */}
-          <div className={`w-full flex flex-col text-left ${isStackedWide ? 'max-w-[560px] gap-4' : 'flex-1 max-w-[520px] gap-5'}`}>
-            <p className="text-[15px] font-sans font-normal text-[#4F5F55] tabular-nums">
+          <div className="flex-1 min-w-0 max-w-[440px] xl:max-w-[520px] flex flex-col text-left gap-4 xl:gap-5">
+            <p className="text-[14px] lg:text-[15px] font-sans font-normal text-[#4F5F55] tabular-nums">
               {readTodayCount} read today
             </p>
 
-            <h1 className={`font-display font-semibold text-[#10231A] leading-[1.1] tracking-[-0.02em] text-balance ${
-              isStackedWide ? 'text-[38px]' : 'text-[44px] xl:text-[56px]'
-            }`}>
+            <h1 className="font-display font-semibold text-[#10231A] leading-[1.08] tracking-[-0.02em] text-[36px] lg:text-[44px] xl:text-[56px] text-balance">
               {showErrorState ? 'Archive temporarily quiet' : 'Shuffling new stories'}
             </h1>
 
-            <p className="text-[18px] xl:text-[19px] font-sans font-normal text-[#4F5F55] leading-[1.5]">
+            <p className="text-[16px] lg:text-[18px] xl:text-[19px] font-sans font-normal text-[#4F5F55] leading-[1.5]">
               {showErrorState
                 ? 'No new stories arrived right now. Try loading again or revisit a previous topic.'
                 : 'Next card is ready in a few seconds.'}
@@ -149,7 +139,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
                 {UPCOMING_CATEGORIES.map((item, idx) => (
                   <span
                     key={item.label}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#E8EFE4] text-[15px] font-sans font-medium text-[#25422F] whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 px-3.5 py-2 lg:px-4 lg:py-2.5 rounded-full bg-[#E8EFE4] text-[14px] lg:text-[15px] font-sans font-medium text-[#25422F] whitespace-nowrap shrink-0"
                   >
                     <span
                       className="w-2 h-2 rounded-full shrink-0 bg-[#3E7B52] riffle-dot-pulse"
@@ -166,7 +156,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
               type="button"
               onClick={onRevisitLastTopic}
               disabled={!canRevisitLastTopic}
-              className="self-start mt-2 xl:mt-3 min-h-[52px] px-7 rounded-[14px] bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-50 text-white font-sans font-semibold text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+              className="self-start mt-1 xl:mt-3 min-h-[52px] px-5 lg:px-6 xl:px-7 py-2.5 rounded-[14px] bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-50 text-white font-sans font-semibold text-[15px] xl:text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-colors cursor-pointer lg:whitespace-nowrap max-w-full focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
               title="Go back up to the previous topic"
             >
               <ArrowUp className="w-4 h-4 shrink-0 stroke-[2.25]" />
