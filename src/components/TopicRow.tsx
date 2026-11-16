@@ -85,7 +85,7 @@ const PlaceholderSlide: React.FC<PlaceholderSlideProps> = ({
         role="status"
         aria-live="polite"
       >
-        <div className="w-full max-w-[1120px] mx-auto px-8 xl:px-12 pb-6 xl:pb-10 flex flex-col min-h-0">
+        <div className="w-full max-w-[1360px] mx-auto px-8 xl:px-12 pb-6 xl:pb-10 flex flex-col min-h-0">
           <div className="bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col min-h-[360px]">
             <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
               <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
