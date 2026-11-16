@@ -23,6 +23,7 @@ import {
   resumeIndexFor,
   loadRecentTopicTitles,
   recordRecentTopicTitle,
+  countTopicsReadToday,
   ProgressMap,
 } from './services/topicProgress';
 import {
@@ -464,6 +465,7 @@ export default function App() {
   }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics, buildFeedExclusionArgs, batchSeedBase]);
 
   const savedCardIds = useMemo(() => new Set(userSession.savedCards), [userSession.savedCards]);
+  const readTodayCount = useMemo(() => countTopicsReadToday(progressMap), [progressMap]);
 
   const handleSaveToggle = useCallback((cardId: string) => {
     setUserSession((prev) => {
@@ -887,6 +889,7 @@ export default function App() {
             onVerticalNavigation={handleVerticalNavigation}
             contextualTip={activeTip}
             onDismissTip={handleDismissTip}
+            readTodayCount={readTodayCount}
           />
         </div>
       )}

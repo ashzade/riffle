@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from
 import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
-import { RiffleLogo } from './RiffleLogo';
+import { LoadingSlide } from './LoadingSlide';
 import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
@@ -63,6 +63,8 @@ interface FeedContainerProps {
   /** Optional contextual tip rendered inline on active Slide 0 */
   contextualTip?: ContextualTip | null;
   onDismissTip?: (tipId: ContextualTipId) => void;
+  /** Number of topics read today, shown on the terminal loading screen */
+  readTodayCount?: number;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -87,6 +89,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onVerticalNavigation,
   contextualTip,
   onDismissTip,
+  readTodayCount = 0,
 }) => {
   const rowOffset = showIntroRow ? 1 : 0;
   const verticalContainerRef = useRef<HTMLDivElement>(null);
@@ -101,7 +104,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const prevTopicsLengthRef = useRef(topics.length);
   const [isWaitingForNextTopic, setIsWaitingForNextTopic] = useState(false);
   const isWaitingForNextTopicRef = useRef(false);
-  const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [loaderTransition, setLoaderTransition] = useState<{
+    targetIndex: number;
+    animating: boolean;
+  } | null>(null);
 
   const [helpOverlayOpen, setHelpOverlayOpen] = useState(false);
   const [helpOverlayEntered, setHelpOverlayEntered] = useState(false);
@@ -160,12 +166,24 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   }, [isWaitingForNextTopic]);
 
   useEffect(() => {
-    return () => {
-      if (autoAdvanceTimerRef.current) {
-        clearTimeout(autoAdvanceTimerRef.current);
-      }
-    };
-  }, []);
+    if (!loaderTransition) return;
+    if (!loaderTransition.animating) {
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => {
+          setLoaderTransition((prev) => (prev ? { ...prev, animating: true } : null));
+        });
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
+    }
+    const doneTimer = setTimeout(() => {
+      setLoaderTransition(null);
+    }, 360);
+    return () => clearTimeout(doneTimer);
+  }, [loaderTransition]);
 
   useEffect(() => {
     helpOverlayOpenRef.current = helpOverlayOpen;
@@ -273,10 +291,11 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, [topics, onLoadMoreTopics, showIntroRow, rowOffset]);
 
-  // Automatically scroll to newly fetched topic when user was waiting at the loader.
-  // Uses refs for waiting state and callback + autoAdvanceTimerRef so clearing
-  // isWaitingForNextTopic never cancels the pending scroll timer in cleanup.
-  useEffect(() => {
+  // Automatically advance from the loading slide to the newly fetched topic
+  // with an upward swipe-like transition. Running in useLayoutEffect prevents
+  // browser scroll-anchoring or delayed smooth-scroll from jumping down to the
+  // pushed-down loader and scrolling backwards.
+  useLayoutEffect(() => {
     const prevLen = prevTopicsLengthRef.current;
     prevTopicsLengthRef.current = topics.length;
     if (topics.length <= prevLen) return;
@@ -296,22 +315,29 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
     if (activeTopicIndexRef.current >= prevLen - 1 || isOnLoaderSlide) {
       const targetTopicIndex = prevLen;
-      if (autoAdvanceTimerRef.current) {
-        clearTimeout(autoAdvanceTimerRef.current);
+      if (container && height > 0) {
+        const prevScrollBehavior = container.style.scrollBehavior;
+        const prevSnapType = container.style.scrollSnapType;
+        container.style.scrollBehavior = 'auto';
+        container.style.scrollSnapType = 'none';
+        container.scrollTop = (targetTopicIndex + rowOffset) * height;
+        container.style.scrollSnapType = prevSnapType;
+        container.style.scrollBehavior = prevScrollBehavior;
       }
-      autoAdvanceTimerRef.current = setTimeout(() => {
-        autoAdvanceTimerRef.current = null;
-        if (!verticalContainerRef.current) return;
-        const targetRow = verticalContainerRef.current.children[targetTopicIndex + rowOffset] as HTMLElement | undefined;
-        if (targetRow) {
-          targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          setActiveTopicIndex(targetTopicIndex);
-          activeTopicIndexRef.current = targetTopicIndex;
-          if (topics[targetTopicIndex]) {
-            onActiveTopicChangeRef.current(topics[targetTopicIndex]);
-          }
-        }
-      }, 50);
+
+      buttonTriggeredVerticalAtRef.current = Date.now();
+      setActiveTopicIndex(targetTopicIndex);
+      activeTopicIndexRef.current = targetTopicIndex;
+      if (topics[targetTopicIndex]) {
+        onActiveTopicChangeRef.current(topics[targetTopicIndex]);
+      }
+
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (!reducedMotion) {
+        setLoaderTransition({ targetIndex: targetTopicIndex, animating: false });
+      }
     }
   }, [topics, rowOffset]);
 
@@ -532,13 +558,25 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       <div
         ref={verticalContainerRef}
         className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#F7F5EE]"
-        style={{ WebkitOverflowScrolling: 'touch' }}
+        style={{ WebkitOverflowScrolling: 'touch', overflowAnchor: 'none' }}
       >
         {/* Onboarding Intro Card — mounted as Row 0 only when shouldShowIntro is true */}
         {showIntroRow && <IntroCard onStartExploring={handleStartExploring} />}
 
         {topics.map((topic, idx) => {
           const isLastTopic = idx === topics.length - 1;
+          const isTransitionTarget = loaderTransition?.targetIndex === idx;
+          const transitionStyle: React.CSSProperties | undefined = isTransitionTarget
+            ? {
+                transform: loaderTransition.animating
+                  ? 'translate3d(0, 0, 0)'
+                  : 'translate3d(0, 100%, 0)',
+                transition: loaderTransition.animating
+                  ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)'
+                  : 'none',
+                willChange: 'transform',
+              }
+            : undefined;
 
           return (
             <TopicRow
@@ -576,81 +614,67 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               onOpenHelp={openHelp}
               contextualTip={idx === activeTopicIndex ? contextualTip : null}
               onDismissTip={onDismissTip}
+              transitionStyle={transitionStyle}
             />
           );
         })}
 
         {/* Terminal Loading Slide */}
-        <div
-          className="w-full h-full snap-start bg-[#F7F5EE] flex flex-col items-center justify-center p-6 md:p-12 text-center select-none relative overflow-hidden"
-          role="status"
-          aria-live="polite"
-        >
-          {/* Subtle Mint ambient backdrop */}
-          <div className="absolute inset-0 bg-radial from-[#CFE8D5]/45 via-transparent to-transparent pointer-events-none" />
-
-          <div className="relative z-10 flex flex-col items-center max-w-sm">
-            {/* Orbital Rings with Riffle in-app icon */}
-            <div className="relative w-18 h-18 mb-6 flex items-center justify-center">
-              <div
-                className={`absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] ${
-                  loadMoreFailed && !isLoadingMoreTopics ? '' : 'animate-[spin_8s_linear_infinite]'
-                }`}
-              />
-              <div
-                className={`absolute inset-1.5 rounded-full border border-[#1F7A4D]/35 ${
-                  loadMoreFailed && !isLoadingMoreTopics ? '' : 'animate-[spin_4s_linear_infinite_reverse]'
-                }`}
-              />
-              <RiffleLogo variant="in-app" size={38} className="shadow-sm" />
-            </div>
-
-            <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-2">
-              Archival Stream
-            </span>
-            {loadMoreFailed && !isLoadingMoreTopics ? (
-              <>
-                <h3 className="text-2xl font-display font-medium text-[#10231A] leading-[1.15] tracking-tight mb-2 text-balance">
-                  Archive Temporarily Quiet
-                </h3>
-                <p className="text-sm text-[#5B6B61] font-sans font-normal leading-[1.6] max-w-xs">
-                  No new topics arrived right now. Check your connection or try loading another batch.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    pendingAutoAdvanceRef.current = true;
-                    isWaitingForNextTopicRef.current = true;
-                    setIsWaitingForNextTopic(true);
-                    if (onRetryLoadMoreTopicsRef.current) {
-                      onRetryLoadMoreTopicsRef.current();
-                    } else {
-                      onLoadMoreTopicsRef.current({ force: true });
-                    }
-                  }}
-                  className="mt-6 inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs"
-                >
-                  Try Again
-                </button>
-              </>
-            ) : (
-              <>
-                <h3 className="text-2xl font-display font-medium text-[#10231A] leading-[1.15] tracking-tight mb-2 text-balance">
-                  Unearthing New Narratives
-                </h3>
-                <p className="text-sm text-[#5B6B61] font-sans font-normal leading-[1.6] max-w-xs">
-                  Synthesizing the next verified historical arcs, scientific anomalies, and archival discoveries…
-                </p>
-
-                {/* Riffle Green + Mint linear progress track */}
-                <div className="w-36 h-1.5 bg-[#CFE8D5] rounded-full mt-6 overflow-hidden">
-                  <div className="w-full h-full bg-[#1F7A4D] rounded-full animate-pulse" />
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+        <LoadingSlide
+          readTodayCount={readTodayCount}
+          isLoadingMoreTopics={isLoadingMoreTopics}
+          isWaitingForNextTopic={isWaitingForNextTopic}
+          loadMoreFailed={loadMoreFailed}
+          canRevisitLastTopic={topics.length > 0}
+          onRevisitLastTopic={() => {
+            pendingAutoAdvanceRef.current = false;
+            isWaitingForNextTopicRef.current = false;
+            setIsWaitingForNextTopic(false);
+            if (topics.length > 0) {
+              scrollToTopic(topics.length - 1);
+            } else if (showIntroRow) {
+              scrollToTopic(-1);
+            }
+          }}
+          onRetryLoadMoreTopics={() => {
+            pendingAutoAdvanceRef.current = true;
+            isWaitingForNextTopicRef.current = true;
+            setIsWaitingForNextTopic(true);
+            if (onRetryLoadMoreTopicsRef.current) {
+              onRetryLoadMoreTopicsRef.current();
+            } else {
+              onLoadMoreTopicsRef.current({ force: true });
+            }
+          }}
+        />
       </div>
+
+      {/* Outgoing LoadingSlide overlay during upward auto-advance transition */}
+      {loaderTransition && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 z-40 pointer-events-none"
+          style={{
+            transform: loaderTransition.animating
+              ? 'translate3d(0, -100%, 0)'
+              : 'translate3d(0, 0, 0)',
+            transition: loaderTransition.animating
+              ? 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1)'
+              : 'none',
+            willChange: 'transform',
+          }}
+        >
+          <LoadingSlide
+            readTodayCount={readTodayCount}
+            isLoadingMoreTopics={true}
+            isWaitingForNextTopic={true}
+            canRevisitLastTopic={false}
+            completing={true}
+            onRevisitLastTopic={() => {}}
+            onRetryLoadMoreTopics={() => {}}
+          />
+        </div>
+      )}
 
       {/* Full-height on-demand Help overlay (Section 7): slides in from the left */}
       {helpOverlayOpen && (

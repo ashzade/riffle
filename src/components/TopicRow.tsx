@@ -41,6 +41,8 @@ interface TopicRowProps {
   /** Optional contextual tip shown inline on Slide 0 */
   contextualTip?: ContextualTip | null;
   onDismissTip?: (tipId: ContextualTipId) => void;
+  /** Optional compositor transform/transition style when sliding in from loader */
+  transitionStyle?: React.CSSProperties;
 }
 
 /**
@@ -88,6 +90,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onOpenHelp,
   contextualTip,
   onDismissTip,
+  transitionStyle,
 }) => {
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
@@ -493,7 +496,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   );
 
   return (
-    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col justify-between">
+    <section
+      className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col justify-between"
+      style={transitionStyle}
+    >
       {/* Visually hidden, focusable accessibility help control (Section 7) */}
       {isActiveTopic && onOpenHelp && (
         <button

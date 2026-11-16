@@ -287,6 +287,25 @@ export function resumeIndexFor(topicId: string, map: ProgressMap): number {
   return p.lastIndex;
 }
 
+/** Count distinct topics viewed since local midnight today. */
+export function countTopicsReadToday(
+  map: ProgressMap,
+  now: number = Date.now()
+): number {
+  const startOfDay = new Date(now);
+  startOfDay.setHours(0, 0, 0, 0);
+  const startMs = startOfDay.getTime();
+
+  let count = 0;
+  for (const entry of Object.values(map)) {
+    const ts = entry.lastSeenAt ?? (entry.updatedAt ? Date.parse(entry.updatedAt) : 0);
+    if (Number.isFinite(ts) && ts >= startMs) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 const RECENT_TOPICS_KEY = 'riffle:recent_topics';
 const MAX_RECENT_TOPICS = 45;
 
