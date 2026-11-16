@@ -642,10 +642,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
           variant="feed"
           currentIndex={activeFactIndex}
           totalSlides={totalSlides}
-          sourceLabel={topic.sourceLabel || 'Wiki'}
-          sourceUrl={activeSourceUrl}
-          showSourceLink={activeSlideIsMediaMode}
-          onSourceClick={() => telemetryQueue.recordWikiClick(canonicalCardId, topic.id)}
         />
       )}
 

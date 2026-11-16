@@ -269,6 +269,21 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // WIDE-SCREEN LAYOUTS (Tablet Landscape 768–1199px + Desktop 1200px+)
   // ============================================================================
   if (isWide) {
+    const wideSourceLink = topic && sourceUrl ? (
+      <a
+        href={sourceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleWikiClick}
+        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[11px] font-mono font-medium uppercase tracking-[0.08em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+        title={`Read full article on ${sourceLabel}`}
+        aria-label={`Read full article on ${sourceLabel}`}
+      >
+        <span>{sourceLabel}</span>
+        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+      </a>
+    ) : null;
+
     if (isMediaMode) {
       return (
         <article className="w-full h-full max-w-[1440px] mx-auto px-8 pb-6 xl:px-12 xl:pb-10 grid grid-cols-2 xl:grid-cols-[1.3fr_1fr] gap-7 xl:gap-12 min-h-0 select-none overflow-hidden">
@@ -298,10 +313,13 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {/* Right Column: Info Card */}
           <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-              {/* Category label with filled marigold quote glyph */}
-              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] shrink-0">
-                <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
-                <span className="truncate">{categoryText}</span>
+              {/* Category label with filled marigold quote glyph + compact source link */}
+              <div className="flex items-center justify-between gap-3 shrink-0">
+                <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                  <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
+                  <span className="truncate">{categoryText}</span>
+                </div>
+                {wideSourceLink}
               </div>
 
               <h1
@@ -364,17 +382,19 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         )}
 
         <div className="w-full max-w-[1120px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
-          {isDesktop ? (
-            <div className="grid grid-cols-[0.9fr_1.1fr] gap-10 items-stretch">
-              {/* Left Column: Category + Title + Wiki */}
-              <div className="flex flex-col justify-between gap-4 min-w-0">
-                <div className="flex flex-col gap-4">
-                  <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                    <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
-                    <span className="truncate">{categoryText}</span>
-                  </div>
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+            <div className="flex items-center justify-between gap-3 shrink-0">
+              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
+                <span className="truncate">{categoryText}</span>
+              </div>
+              {wideSourceLink}
+            </div>
 
+            {isDesktop ? (
+              <div className="grid grid-cols-[0.9fr_1.1fr] gap-10 items-start">
+                {/* Left Column: Title */}
+                <div className="flex flex-col gap-4 min-w-0">
                   <h1
                     className="font-display font-semibold text-[#10231A] leading-[1.02] tracking-[-0.025em] text-[clamp(2.75rem,4.5vw,4.5rem)] text-balance"
                     title={topicTitle}
@@ -383,25 +403,48 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   </h1>
                 </div>
 
-                {topic && sourceUrl && (
-                  <a
-                    href={sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={handleWikiClick}
-                    className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-                    title={`Read full article on ${sourceLabel}`}
-                    aria-label={`Read full article on ${sourceLabel}`}
-                  >
-                    <span>{sourceLabel}</span>
-                    <ExternalLink className="w-[15px] h-[15px] shrink-0" />
-                  </a>
-                )}
-              </div>
+                {/* Right Column: Body + Action Row */}
+                <div className="flex flex-col justify-center gap-7 min-w-0">
+                  <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                    {displayExtract}
+                  </p>
 
-              {/* Right Column: Body + Action Row */}
-              <div className="flex flex-col justify-center gap-7 min-w-0">
-                <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                  {dislikeReasonBlock}
+                  {tipBlock}
+
+                  {topic && (
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <FeedbackButtons
+                        cardId={effectiveCardId}
+                        topicId={topic.id}
+                        feedPool={topic.feedPool}
+                        isResurfaced={topic.isResurfaced}
+                        size="wide"
+                        features={{
+                          score: card.score,
+                          focusTag: card.focusTag || 'OVERVIEW',
+                          labelSource: card.labelSource,
+                          sourceLabel,
+                          qualityVersion: topic.qualityVersion,
+                          cardType: card.cardType,
+                        }}
+                      />
+                      <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* Tablet Landscape: single column */
+              <div className="flex flex-col gap-6">
+                <h1
+                  className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
+                  title={topicTitle}
+                >
+                  {topicTitle}
+                </h1>
+
+                <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
                   {displayExtract}
                 </p>
 
@@ -429,66 +472,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   </div>
                 )}
               </div>
-            </div>
-          ) : (
-            /* Tablet Landscape: single column */
-            <div className="flex flex-col gap-6">
-              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
-                <span className="truncate">{categoryText}</span>
-              </div>
-
-              <h1
-                className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
-                title={topicTitle}
-              >
-                {topicTitle}
-              </h1>
-
-              {topic && sourceUrl && (
-                <a
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleWikiClick}
-                  className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-                  title={`Read full article on ${sourceLabel}`}
-                  aria-label={`Read full article on ${sourceLabel}`}
-                >
-                  <span>{sourceLabel}</span>
-                  <ExternalLink className="w-[15px] h-[15px] shrink-0" />
-                </a>
-              )}
-
-              <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
-                {displayExtract}
-              </p>
-
-              {dislikeReasonBlock}
-              {tipBlock}
-
-              {topic && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  <FeedbackButtons
-                    cardId={effectiveCardId}
-                    topicId={topic.id}
-                    feedPool={topic.feedPool}
-                    isResurfaced={topic.isResurfaced}
-                    size="wide"
-                    features={{
-                      score: card.score,
-                      focusTag: card.focusTag || 'OVERVIEW',
-                      labelSource: card.labelSource,
-                      sourceLabel,
-                      qualityVersion: topic.qualityVersion,
-                      cardType: card.cardType,
-                    }}
-                  />
-                  <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                </div>
-              )}
-            </div>
-          )}
+            )}
           </div>
 
           <WideCardFooter
