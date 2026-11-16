@@ -150,6 +150,7 @@ export interface YouTubeCandidate extends MediaCandidate {
 }
 
 export async function fetchYouTubeJson(url: string, label: string): Promise<{ data: any; status: YtFetchStatus }> {
+  if (Date.now() < ytDailyQuotaBlockedUntil) return { data: null, status: 'quota' };
   if (Date.now() < ytRateLimitCooldownUntil) return { data: null, status: 'rate_limited' };
 
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -165,6 +166,20 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
     clearTimeout(timeout);
 
     if (res.status === 429) {
+      // Google returns 429 for BOTH transient rate limits and daily quota
+      // exhaustion. The quota-exhausted body says "Quota exceeded ... per
+      // day" — block until UTC midnight (like the 403 path) instead of
+      // burning a 60 s cooldown loop all day.
+      let body: any = null;
+      try { body = await res.json(); } catch { /* non-JSON */ }
+      const dailyQuota =
+        /quota exceeded[\s\S]*per day/i.test(body?.error?.message || '') ||
+        (body?.error?.errors || []).some((e: any) => e?.reason === 'dailyLimitExceeded');
+      if (dailyQuota) {
+        ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
+        console.warn('[YouTube] Daily quota exhausted (429); skipping YouTube until next UTC midnight.');
+        return { data: null, status: 'quota' };
+      }
       if (attempt === 1) {
         console.warn(`[YouTube] ${label} rate-limited (429); retrying once in 1.5s`);
         await new Promise((r) => setTimeout(r, 1500));
