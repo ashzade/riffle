@@ -610,7 +610,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       !failedMediaCardIds.has(activeSlideCard.id)
   );
   const activeSourceUrl = activeSlideCard?.sourceUrl || topic.cards[0]?.sourceUrl;
-  const sectionStyle: React.CSSProperties | undefined =
+  const innerWrapperStyle: React.CSSProperties | undefined =
     isWide && !activeSlideIsMediaMode
       ? {
           ...transitionStyle,
@@ -619,12 +619,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       : transitionStyle;
 
   return (
-    <section
-      className={`relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden flex flex-col justify-between ${
-        isWide && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
-      }`}
-      style={sectionStyle}
-    >
+    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE]">
+      <div
+        className={`w-full h-full flex flex-col justify-between ${
+          isWide && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
+        }`}
+        style={innerWrapperStyle}
+      >
       {/* Visually hidden, focusable accessibility help control (Section 7) */}
       {isActiveTopic && onOpenHelp && (
         <button
@@ -752,6 +753,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
           />
         </div>
       )}
+      </div>
     </section>
   );
 };

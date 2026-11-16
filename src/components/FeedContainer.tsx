@@ -120,6 +120,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const lastViewedTopicIdRef = useRef<string | null>(null);
   const buttonTriggeredVerticalAtRef = useRef<number>(0);
   const verticalTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const scrollingToLoaderRef = useRef(false);
+  const scrollingToLoaderAtRef = useRef<number>(0);
+  const snapRestoreRafRef = useRef<number | null>(null);
 
   const onActiveTopicChangeRef = useRef(onActiveTopicChange);
   const onLoadMoreTopicsRef = useRef(onLoadMoreTopics);
@@ -198,6 +201,15 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   }, [loaderTransition]);
 
   useEffect(() => {
+    return () => {
+      if (snapRestoreRafRef.current !== null) {
+        cancelAnimationFrame(snapRestoreRafRef.current);
+        snapRestoreRafRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     helpOverlayOpenRef.current = helpOverlayOpen;
   }, [helpOverlayOpen]);
 
@@ -260,7 +272,14 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
   // Scroll vertically to specific topic index smoothly (offset by rowOffset)
   const scrollToTopic = useCallback((index: number) => {
-    if (!verticalContainerRef.current) return;
+    const container = verticalContainerRef.current;
+    if (!container) return;
+
+    if (snapRestoreRafRef.current !== null) {
+      cancelAnimationFrame(snapRestoreRafRef.current);
+      snapRestoreRafRef.current = null;
+    }
+    container.style.scrollSnapType = '';
 
     buttonTriggeredVerticalAtRef.current = Date.now();
     const currentTopic =
@@ -272,8 +291,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
     // Negative index → scroll back up to intro card if present, otherwise clamp at Topic 0
     if (index < 0) {
+      scrollingToLoaderRef.current = false;
+      pendingAutoAdvanceRef.current = false;
+      isWaitingForNextTopicRef.current = false;
+      setIsWaitingForNextTopic(false);
       if (showIntroRow) {
-        const introRow = verticalContainerRef.current.children[0] as HTMLElement;
+        const introRow = container.children[0] as HTMLElement;
         if (introRow) {
           introRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
@@ -283,30 +306,36 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
     // When requesting beyond prefetched topics (clicking "Next Topic" on the last topic)
     if (index >= topics.length) {
+      scrollingToLoaderRef.current = true;
+      scrollingToLoaderAtRef.current = Date.now();
       pendingAutoAdvanceRef.current = true;
       isWaitingForNextTopicRef.current = true;
       setIsWaitingForNextTopic(true);
       onLoadMoreTopics({ force: true });
 
       // Immediately scroll down to the terminal loading animation slide
-      const loaderCard = verticalContainerRef.current.children[topics.length + rowOffset] as HTMLElement;
+      const loaderCard = container.children[topics.length + rowOffset] as HTMLElement;
       if (loaderCard) {
         loaderCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
       return;
     }
 
+    scrollingToLoaderRef.current = false;
+    pendingAutoAdvanceRef.current = false;
+    isWaitingForNextTopicRef.current = false;
+    setIsWaitingForNextTopic(false);
     const bounded = Math.max(0, Math.min(index, topics.length - 1));
-    const targetRow = verticalContainerRef.current.children[bounded + rowOffset] as HTMLElement;
+    const targetRow = container.children[bounded + rowOffset] as HTMLElement;
     if (targetRow) {
       targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [topics, onLoadMoreTopics, showIntroRow, rowOffset]);
 
   // Automatically advance from the loading slide to the newly fetched topic
-  // with an upward swipe-like transition. Running in useLayoutEffect prevents
-  // browser scroll-anchoring or delayed smooth-scroll from jumping down to the
-  // pushed-down loader and scrolling backwards.
+  // with an upward swipe-like transition. Disabling scroll-snap across layout
+  // and the first paint frame prevents the browser from re-snapping onto the
+  // pushed-down LoadingSlide and bouncing back.
   useLayoutEffect(() => {
     const prevLen = prevTopicsLengthRef.current;
     prevTopicsLengthRef.current = topics.length;
@@ -321,6 +350,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
     if (!wasWaiting) return;
 
+    scrollingToLoaderRef.current = false;
     pendingAutoAdvanceRef.current = false;
     isWaitingForNextTopicRef.current = false;
     setIsWaitingForNextTopic(false);
@@ -328,13 +358,24 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     if (activeTopicIndexRef.current >= prevLen - 1 || isOnLoaderSlide) {
       const targetTopicIndex = prevLen;
       if (container && height > 0) {
-        const prevScrollBehavior = container.style.scrollBehavior;
-        const prevSnapType = container.style.scrollSnapType;
-        container.style.scrollBehavior = 'auto';
+        if (snapRestoreRafRef.current !== null) {
+          cancelAnimationFrame(snapRestoreRafRef.current);
+          snapRestoreRafRef.current = null;
+        }
         container.style.scrollSnapType = 'none';
-        container.scrollTop = (targetTopicIndex + rowOffset) * height;
-        container.style.scrollSnapType = prevSnapType;
-        container.style.scrollBehavior = prevScrollBehavior;
+        void container.offsetHeight;
+        const targetRow = container.children[targetTopicIndex + rowOffset] as HTMLElement | undefined;
+        const targetTop = targetRow
+          ? container.scrollTop + (targetRow.getBoundingClientRect().top - container.getBoundingClientRect().top)
+          : (targetTopicIndex + rowOffset) * height;
+        container.scrollTo({ top: targetTop, behavior: 'auto' });
+        snapRestoreRafRef.current = requestAnimationFrame(() => {
+          snapRestoreRafRef.current = null;
+          if (Math.abs(container.scrollTop - targetTop) > 1) {
+            container.scrollTo({ top: targetTop, behavior: 'auto' });
+          }
+          container.style.scrollSnapType = '';
+        });
       }
 
       buttonTriggeredVerticalAtRef.current = Date.now();
@@ -382,6 +423,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
         // User scrolled directly onto the terminal loading slide
         if (childIndex >= currentLength + rowOffset) {
+          scrollingToLoaderRef.current = false;
           pendingAutoAdvanceRef.current = true;
           isWaitingForNextTopicRef.current = true;
           setIsWaitingForNextTopic(true);
@@ -391,9 +433,15 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
         // If user scrolls back up into regular rows, cancel any pending auto-advance
         if (childIndex < currentLength + rowOffset) {
-          pendingAutoAdvanceRef.current = false;
-          isWaitingForNextTopicRef.current = false;
-          setIsWaitingForNextTopic(false);
+          if (
+            !scrollingToLoaderRef.current ||
+            Date.now() - scrollingToLoaderAtRef.current >= 900
+          ) {
+            scrollingToLoaderRef.current = false;
+            pendingAutoAdvanceRef.current = false;
+            isWaitingForNextTopicRef.current = false;
+            setIsWaitingForNextTopic(false);
+          }
         }
 
         // childIndex 0 is the intro card only when showIntroRow is true
@@ -403,6 +451,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             if (!wasButton) {
               telemetryQueue.recordGestureUsed('down');
             }
+            activeTopicIndexRef.current = INTRO_ROW_INDEX;
             setActiveTopicIndex(INTRO_ROW_INDEX);
           }
           return;
@@ -413,6 +462,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         if (topicIndex !== activeTopicIndexRef.current && topicIndex >= 0 && topicIndex < currentLength) {
           const prevTopicIndex = activeTopicIndexRef.current;
           const wasButton = Date.now() - buttonTriggeredVerticalAtRef.current < 900;
+          activeTopicIndexRef.current = topicIndex;
           setActiveTopicIndex(topicIndex);
           const activeTopic = topics[topicIndex];
           const activeCardId =
@@ -448,9 +498,16 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      scrollingToLoaderRef.current = false;
       const t = e.touches[0];
       if (!t) return;
       verticalTouchStartRef.current = { x: t.clientX, y: t.clientY };
+    };
+
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) {
+        scrollingToLoaderRef.current = false;
+      }
     };
 
     const handleTouchEnd = (e: TouchEvent) => {
@@ -476,10 +533,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     container.addEventListener('scroll', handleScroll, { passive: true });
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('wheel', handleWheel, { passive: true });
     return () => {
       container.removeEventListener('scroll', handleScroll);
       container.removeEventListener('touchstart', handleTouchStart);
       container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('wheel', handleWheel);
       clearTimeout(timeoutId);
     };
   }, [topics, showIntroRow, rowOffset, initialFactIndexFor]);
@@ -603,7 +662,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       */}
       <div
         ref={verticalContainerRef}
-        className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory scroll-smooth no-scrollbar select-none bg-[#F7F5EE]"
+        className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory no-scrollbar select-none bg-[#F7F5EE]"
         style={{ WebkitOverflowScrolling: 'touch', overflowAnchor: 'none' }}
       >
         {/* Onboarding Intro Card — mounted as Row 0 only when shouldShowIntro is true */}

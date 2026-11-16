@@ -123,59 +123,65 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
             </p>
 
-            <ul className={`flex flex-col ${isStackedWide ? 'gap-3 mt-1' : 'gap-4 mt-2'}`}>
-              <li className="flex items-center gap-4">
-                <span
-                  className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
-                  aria-hidden="true"
-                >
-                  <ArrowUp className="w-[22px] h-[22px] stroke-[2.2]" />
-                </span>
-                <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                  {isCoarsePointer ? (
-                    <>
-                      <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-[#1F7A4D] font-medium">Scroll or press ↓</span> for a new topic. Skip what doesn&apos;t hook you.
-                    </>
-                  )}
-                </p>
-              </li>
+            <div
+              className={`rounded-[20px] sm:rounded-[24px] bg-white/75 border border-[#10231A]/12 shadow-[0_8px_24px_rgba(16,35,26,0.06)] px-5 sm:px-6 ${
+                isStackedWide ? 'py-4 mt-1' : 'py-5 mt-2'
+              }`}
+            >
+              <ul className={`flex flex-col ${isStackedWide ? 'gap-3' : 'gap-4'}`}>
+                <li className="flex items-center gap-4">
+                  <span
+                    className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <ArrowUp className="w-[22px] h-[22px] stroke-[2.2]" />
+                  </span>
+                  <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
+                    {isCoarsePointer ? (
+                      <>
+                        <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[#1F7A4D] font-medium">Scroll or press ↓</span> for a new topic. Skip what doesn&apos;t hook you.
+                      </>
+                    )}
+                  </p>
+                </li>
 
-              <li className="flex items-center gap-4">
-                <span
-                  className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
-                  aria-hidden="true"
-                >
-                  <ArrowLeft className="w-[22px] h-[22px] stroke-[2.2]" />
-                </span>
-                <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                  {isCoarsePointer ? (
-                    <>
-                      <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-[#1F7A4D] font-medium">Press →</span> to go deeper into anything you like.
-                    </>
-                  )}
-                </p>
-              </li>
+                <li className="flex items-center gap-4">
+                  <span
+                    className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <ArrowLeft className="w-[22px] h-[22px] stroke-[2.2]" />
+                  </span>
+                  <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
+                    {isCoarsePointer ? (
+                      <>
+                        <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-[#1F7A4D] font-medium">Press →</span> to go deeper into anything you like.
+                      </>
+                    )}
+                  </p>
+                </li>
 
-              <li className="flex items-center gap-4">
-                <span
-                  className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0"
-                  aria-hidden="true"
-                >
-                  <RotateCw className="w-[22px] h-[22px] stroke-[2.2]" />
-                </span>
-                <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                  <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
-                </p>
-              </li>
-            </ul>
+                <li className="flex items-center gap-4">
+                  <span
+                    className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0"
+                    aria-hidden="true"
+                  >
+                    <RotateCw className="w-[22px] h-[22px] stroke-[2.2]" />
+                  </span>
+                  <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
+                    <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+                  </p>
+                </li>
+              </ul>
+            </div>
 
             <div className="flex items-center gap-4 flex-wrap mt-2 xl:mt-3">
               <button
