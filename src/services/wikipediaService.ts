@@ -524,6 +524,8 @@ export async function fetchRandomHistoricalTopics(
   const pendingMediaChunk: TopicDirectoryItem[] = [];
   const batchKeys = new Set<string>();
   const maxAttempts = Math.max(count * 5, 25);
+  const startedAt = Date.now();
+  const DISCOVERY_TIME_BUDGET_MS = 14000;
   let attempts = 0;
   let emittedCount = 0;
 
@@ -541,7 +543,11 @@ export async function fetchRandomHistoricalTopics(
     }
   };
 
-  while (discovered.length < count && attempts < maxAttempts) {
+  while (
+    discovered.length < count &&
+    attempts < maxAttempts &&
+    Date.now() - startedAt < DISCOVERY_TIME_BUDGET_MS
+  ) {
     const remainingNeeded = count - discovered.length;
     const trialCount = Math.min(Math.max(remainingNeeded + 2, 4), 6, maxAttempts - attempts);
     attempts += trialCount;
@@ -695,6 +701,8 @@ export async function fetchDiscoveryTopics(
   const pendingMediaChunk: TopicDirectoryItem[] = [];
   const batchKeys = new Set<string>();
   const maxCategoryHops = DISCOVERY_TARGETS.length * 2;
+  const startedAt = Date.now();
+  const DISCOVERY_TIME_BUDGET_MS = 14000;
   let emptyHops = 0;
   let emittedCount = 0;
 
@@ -712,7 +720,13 @@ export async function fetchDiscoveryTopics(
     }
   };
 
-  for (let hops = 0; hops < maxCategoryHops && discovered.length < count; hops++) {
+  for (
+    let hops = 0;
+    hops < maxCategoryHops &&
+    discovered.length < count &&
+    Date.now() - startedAt < DISCOVERY_TIME_BUDGET_MS;
+    hops++
+  ) {
     const target = nextDiscoveryTarget();
 
     try {

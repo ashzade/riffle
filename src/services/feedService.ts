@@ -29,6 +29,13 @@ export interface RiffleFact {
   aspectRatio?: string;
   mediaAttribution?: string;
   mediaCaption?: string;
+  sourceSection?: string;
+  videoTranscodes?: Array<{ url: string; width?: number; height?: number; mime?: string; label?: string }>;
+  clipStartSec?: number;
+  clipEndSec?: number;
+  mediaWidth?: number;
+  mediaHeight?: number;
+  ambientVideoUrl?: string;
 }
 
 export interface RiffleCardMetadata {
@@ -83,6 +90,14 @@ export interface RiffleCard {
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
   aspectRatio?: string;
+  videoTranscodes?: Array<{ url: string; width?: number; height?: number; mime?: string; label?: string }>;
+  clipStartSec?: number;
+  clipEndSec?: number;
+  mediaWidth?: number;
+  mediaHeight?: number;
+  ambientVideoUrl?: string;
+  ambientVideoPoster?: string;
+  pacingReason?: 'cadence' | 'no_media';
   hookSection: RiffleHookSection;
   metadata: RiffleCardMetadata;
   facts: RiffleFact[];
@@ -124,7 +139,7 @@ function overlapsOverview(factText: string, overviewText: string, subject?: stri
  */
 export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   const slug = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  // Strip the raw Wikipedia "Category:" prefix so the header pill reads cleanly
+  // Strip the raw Wikipedia "Category:" prefix so the header reads cleanly
   const narrativeCategory =
     card.metadata.parentCategory?.replace(/^Category:\s*/i, '') ||
     card.metadata.narrativeGroup?.replace(/_/g, ' ') ||
@@ -153,6 +168,14 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     videoThumbnailUrl: card.videoThumbnailUrl,
     youtubeVideoId: card.youtubeVideoId,
     aspectRatio: card.aspectRatio,
+    videoTranscodes: card.videoTranscodes,
+    clipStartSec: card.clipStartSec,
+    clipEndSec: card.clipEndSec,
+    mediaWidth: card.mediaWidth,
+    mediaHeight: card.mediaHeight,
+    ambientVideoUrl: card.ambientVideoUrl,
+    ambientVideoPoster: card.ambientVideoPoster,
+    pacingReason: card.pacingReason,
     mediaAttribution: card.leadAttribution || 'Via Wikipedia',
     sourceUrl: card.sourceUrl,
     citationsCount: card.citationsCount || 48,
@@ -199,6 +222,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
         videoThumbnailUrl: fact.videoThumbnailUrl,
         youtubeVideoId: fact.youtubeVideoId,
         aspectRatio: fact.aspectRatio,
+        videoTranscodes: fact.videoTranscodes,
+        clipStartSec: fact.clipStartSec,
+        clipEndSec: fact.clipEndSec,
+        mediaWidth: fact.mediaWidth,
+        mediaHeight: fact.mediaHeight,
+        ambientVideoUrl: fact.ambientVideoUrl,
         mediaAttribution: fact.mediaAttribution,
         mediaCaption: fact.mediaCaption,
         citationsCount: hookCard.citationsCount,

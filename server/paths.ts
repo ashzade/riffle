@@ -40,6 +40,10 @@ const SEEDABLE_FILES = [
   'mediaFailures.json',
   'reportedMedia.json',
   'userSignals.json',
+  'mediaIndex.json',
+  'youtubeSources.json',
+  'youtubeLocalIndex.json',
+  'entityCache.json',
 ];
 
 if (path.resolve(DATA_DIR) !== path.resolve(REPO_ROOT, 'data')) {

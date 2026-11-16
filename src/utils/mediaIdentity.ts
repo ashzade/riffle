@@ -185,6 +185,111 @@ export function extractWikimediaFileKey(raw: string): string | null {
 }
 
 /**
+ * Extracts source-specific canonical IDs (Phase 6.2) so reporting or failing
+ * one representation (thumb, cropped, CDN edge) suppresses every representation
+ * of that underlying asset.
+ */
+export function extractSourceCanonicalKey(raw: string): string | null {
+  const normalized = normalizeMediaUrl(raw);
+  if (!normalized) return null;
+
+  // Allow direct canonical ids like ia:..., loc:..., openverse:..., pexels:..., pixabay:...
+  if (/^(ia|loc|openverse|met|artic|rijks|cma|inat|gbif|nasa|esa|eso|noaa|usgs|pexels|pixabay|smithsonian):[a-zA-Z0-9._-]+$/i.test(normalized)) {
+    return normalized.toLowerCase();
+  }
+
+  if (!/^https?:\/\//i.test(normalized)) return null;
+  try {
+    const u = new URL(normalized);
+    const host = u.hostname.replace(/^www\./, '').toLowerCase();
+    const path = u.pathname;
+
+    // Internet Archive: archive.org/download/<identifier>/<file> or archive.org/details/<identifier>
+    if (host === 'archive.org' || host.endsWith('.archive.org')) {
+      const m = path.match(/^\/(?:download|details|embed)\/([^/]+)/i);
+      if (m) return `ia:${m[1].toLowerCase()}`;
+    }
+
+    // Openverse API / live image URLs
+    if (host === 'api.openverse.org' || host === 'api.openverse.engineering') {
+      const m = path.match(/\/(?:images|thumbs)\/([a-f0-9-]{8,})/i);
+      if (m) return `openverse:${m[1].toLowerCase()}`;
+    }
+
+    // Library of Congress: tile.loc.gov or loc.gov/item/<id>
+    if (host === 'loc.gov' || host.endsWith('.loc.gov')) {
+      const itemM = path.match(/\/item\/([^/]+)/i);
+      if (itemM) return `loc:${itemM[1].toLowerCase()}`;
+      const tileM = path.match(/\/image-services\/iiif\/([^/]+)/i);
+      if (tileM) return `loc:${tileM[1].toLowerCase()}`;
+    }
+
+    // NASA Images API: images-assets.nasa.gov/(image|video)/<nasa_id>/...
+    if (host === 'images-assets.nasa.gov') {
+      const m = path.match(/^\/(?:image|video)\/([^/]+)/i);
+      if (m) return `nasa:${m[1].toLowerCase()}`;
+    }
+
+    // Smithsonian: ids.si.edu/ids/deliveryService?id=<id>
+    if (host === 'ids.si.edu') {
+      const id = u.searchParams.get('id');
+      if (id) return `smithsonian:${id.toLowerCase()}`;
+    }
+
+    // Art Institute of Chicago IIIF: www.artic.edu/iiif/2/<image_id>/...
+    if (host === 'artic.edu' && path.includes('/iiif/')) {
+      const m = path.match(/\/iiif\/\d+\/([^/]+)/i);
+      if (m) return `artic:${m[1].toLowerCase()}`;
+    }
+
+    // Met Museum: images.metmuseum.org/CRDImages/.../<filename>
+    if (host === 'images.metmuseum.org') {
+      const seg = path.split('/').filter(Boolean).pop();
+      if (seg) return `met:${seg.toLowerCase()}`;
+    }
+
+    // Rijksmuseum CDN (lh3.googleusercontent.com or rijksmuseum.nl)
+    if (host === 'rijksmuseum.nl') {
+      const m = path.match(/\/collection\/([^/]+)/i);
+      if (m) return `rijks:${m[1].toLowerCase()}`;
+    }
+
+    // Cleveland Museum of Art
+    if (host === 'openaccess-cdn.clevelandart.org') {
+      const seg = path.split('/').filter(Boolean)[0];
+      if (seg) return `cma:${seg.toLowerCase()}`;
+    }
+
+    // iNaturalist: inaturalist-open-data.s3.amazonaws.com/photos/<id>/... or static.inaturalist.org/photos/<id>/...
+    if (host.includes('inaturalist')) {
+      const m = path.match(/\/photos\/(\d+)\//i);
+      if (m) return `inat:${m[1]}`;
+    }
+
+    // Pexels video / image: videos.pexels.com/video-files/<id>/... or images.pexels.com/photos/<id>/...
+    if (host.endsWith('pexels.com')) {
+      const m = path.match(/\/(?:video-files|photos)\/(\d+)\b/i);
+      if (m) return `pexels:${m[1]}`;
+    }
+
+    // Pixabay: cdn.pixabay.com/.../<slug>-<id> or player.vimeo/pixabay
+    if (host.endsWith('pixabay.com')) {
+      const m = path.match(/-(\d+)(?:_\d+)?\.[a-z0-9]+$/i) || path.match(/\/(\d+)\b/);
+      if (m) return `pixabay:${m[1]}`;
+    }
+
+    // ESA / ESO / Webb / NOAA / USGS
+    if (host.endsWith('esa.int') || host.endsWith('esahubble.org') || host.endsWith('eso.org') || host.endsWith('webbtelescope.org')) {
+      const seg = path.split('/').filter(Boolean).pop();
+      if (seg) return `${host.split('.')[0]}:${seg.toLowerCase()}`;
+    }
+  } catch {
+    // Malformed URL
+  }
+  return null;
+}
+
+/**
  * Extracts all canonical lookup keys for a single URL or canonical media id.
  */
 export function extractMediaKeys(raw?: string | null): string[] {
@@ -206,6 +311,9 @@ export function extractMediaKeys(raw?: string | null): string[] {
 
   const commonsKey = extractWikimediaFileKey(unwrapped);
   if (commonsKey) keys.add(commonsKey);
+
+  const sourceKey = extractSourceCanonicalKey(unwrapped);
+  if (sourceKey) keys.add(sourceKey);
 
   return Array.from(keys);
 }

@@ -182,6 +182,7 @@ export default function App() {
   const [deepLinkTopicId, setDeepLinkTopicId] = useState<string | null>(null);
   const [deepLinkLoading, setDeepLinkLoading] = useState(deepLink.cardId !== null);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false);
 
   const [completedFactTopicIds, setCompletedFactTopicIds] = useState<Set<string>>(
     () =>
@@ -211,9 +212,10 @@ export default function App() {
   const isFetchingMoreRef = useRef(false);
   const consecutiveEmptyFetchesRef = useRef(0);
   const lastFetchFinishedAtRef = useRef(0);
-  const handleLoadMoreTopicsRef = useRef<() => Promise<void>>(async () => {});
+  const handleLoadMoreTopicsRef = useRef<(options?: { force?: boolean }) => Promise<void>>(async () => {});
 
   // Card IDs and topic keys tracked locally for recommendation engine deduplication
+  const rejectedCardIdsRef = useRef<Set<string>>(new Set());
   const seenCardIdsRef = useRef<Set<string>>(
     new Set(
       initialWarmTopics.flatMap((t) => [t.id, ...(t.cards || []).map((c) => c.id)])
@@ -265,7 +267,7 @@ export default function App() {
       });
 
       const mergedSeenIds = Array.from(
-        new Set([...extraSeenIds, ...categorized.seenIds, ...downvoted])
+        new Set([...extraSeenIds, ...categorized.seenIds, ...downvoted, ...rejectedCardIdsRef.current])
       );
       const mergedSeenTitles = Array.from(
         new Set([...extraSeenTitles, ...categorized.seenTitles])
@@ -490,9 +492,17 @@ export default function App() {
     });
   }, []);
 
-  const handleLoadMoreTopics = useCallback(async () => {
-    if (isFetchingMoreRef.current) return;
+  const handleLoadMoreTopics = useCallback(async (options?: { force?: boolean }) => {
+    const force = Boolean(options?.force);
+    if (isFetchingMoreRef.current) {
+      if (force) {
+        setLoadMoreFailed(false);
+        setIsLoadingMoreTopics(true);
+      }
+      return;
+    }
     if (
+      !force &&
       consecutiveEmptyFetchesRef.current > 0 &&
       Date.now() - lastFetchFinishedAtRef.current < 4000
     ) {
@@ -500,6 +510,7 @@ export default function App() {
     }
 
     isFetchingMoreRef.current = true;
+    setLoadMoreFailed(false);
     setIsLoadingMoreTopics(true);
 
     // Safety net: the discovery fallback does client-side Wikipedia calls. Even
@@ -540,6 +551,7 @@ export default function App() {
 
       // Clear foreground loading state as soon as the first 1-3 topics arrive;
       // remaining topics continue loading in the background.
+      setLoadMoreFailed(false);
       setIsLoadingMoreTopics(false);
       return accepted.length;
     };
@@ -553,7 +565,7 @@ export default function App() {
       const seed = `${batchSeedBase}_page_${batchCounterRef.current}`;
 
       // 1. Primary: fast in-memory server recommendation feed pool
-      const { topics: newFeedTopics } = await fetchRecommendationFeed(
+      const { topics: newFeedTopics, rawCards } = await fetchRecommendationFeed(
         excl.seenIds,
         TARGET_BATCH_SIZE,
         'automatic',
@@ -565,6 +577,14 @@ export default function App() {
           batchSeed: seed,
         }
       );
+      if (rawCards.length > 0) {
+        const survivingIds = new Set(newFeedTopics.map((t) => t.cardId || t.id));
+        for (const rc of rawCards) {
+          if (!survivingIds.has(rc.id)) {
+            rejectedCardIdsRef.current.add(rc.id);
+          }
+        }
+      }
       acceptAndAppend(newFeedTopics);
 
       // 2. Top up from live Wikipedia discovery categories in 1-3 topic chunks:
@@ -600,6 +620,9 @@ export default function App() {
       console.warn('Error loading more recommended topics:', err);
       consecutiveEmptyFetchesRef.current += 1;
     } finally {
+      if (acceptedTotal === 0) {
+        setLoadMoreFailed(true);
+      }
       clearTimeout(loadingSafetyTimer);
       lastFetchFinishedAtRef.current = Date.now();
       isFetchingMoreRef.current = false;
@@ -850,6 +873,8 @@ export default function App() {
             onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
             onActiveTopicChange={handleActiveTopicChange}
             isLoadingMoreTopics={isLoadingMoreTopics}
+            loadMoreFailed={loadMoreFailed}
+            onRetryLoadMoreTopics={() => void handleLoadMoreTopics({ force: true })}
             completedFactTopicIds={completedFactTopicIds}
             onActiveFactIndexChange={handleFactIndexChange}
             initialFactIndexFor={handleFactIndexFor}

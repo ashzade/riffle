@@ -548,7 +548,12 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     const coldSelected = pickCategoryDiverseLegacy(coldPool, coldBudget, picked, rng);
     const estTarget = Math.max(0, remainingTarget - coldSelected.length);
     const estSelected = pickCategoryDiverseLegacy(estPool, estTarget, picked, rng);
-    const selected = [...estSelected, ...coldSelected, ...wildcardSelected].slice(0, limit);
+    const stillNeeded = Math.max(0, remainingTarget - coldSelected.length - estSelected.length);
+    const topUpSelected =
+      stillNeeded > 0
+        ? pickCategoryDiverseLegacy([...estPool, ...coldPool], stillNeeded, picked, rng)
+        : [];
+    const selected = [...estSelected, ...coldSelected, ...topUpSelected, ...wildcardSelected].slice(0, limit);
     return finalizeFeedResponse({
       selected,
       scoredCards,

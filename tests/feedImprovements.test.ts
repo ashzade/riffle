@@ -761,3 +761,16 @@ test('Section 6: contextual tip triggers for swipe_next_topic, go_deeper_swipe_l
     null
   );
 });
+
+test('Legacy feed path tops up full requested limit from cold-start pool when established pool is exhausted', () => {
+  configureFeedConfig({ flags: { poolsVarietyAndResurfacing: false } });
+  const pool: RiffleCard[] = [];
+  for (let i = 0; i < 12; i++) {
+    pool.push(makeCard(`cold_${i}`, { group: i % 2 === 0 ? 'SCIENCE' : 'HISTORY_MYSTERY' }));
+  }
+  setCardsInPoolForTesting(pool);
+
+  const res = generateFeed({ deviceId: 'dev_cold', limit: 6, batchSeed: 'cold-topup' });
+  assert.equal(res.cards.length, 6);
+});
+

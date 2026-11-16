@@ -24,6 +24,14 @@ export interface FeedCard {
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
   aspectRatio?: string;
+  videoTranscodes?: Array<{ url: string; width?: number; height?: number; mime?: string; label?: string }>;
+  clipStartSec?: number;
+  clipEndSec?: number;
+  mediaWidth?: number;
+  mediaHeight?: number;
+  ambientVideoUrl?: string;
+  ambientVideoPoster?: string;
+  pacingReason?: 'cadence' | 'no_media';
   mediaAttribution?: string;
   leadAttribution?: string;
   mediaCaption?: string;
