@@ -22,7 +22,7 @@ image; `text_dominant` is a pure fallback, never a pacing percentage).
 | :--- | :--- |
 | Every card delivers a visual or video payload | **Guaranteed as far as sources allow** — the cascade ends in the Wikipedia lead image (Tier 4) and only a genuine miss becomes `text_dominant` (`pacingReason: 'no_media'`). The weak-media upgrade loop re-attempts misses on a backoff schedule. |
 | No AI/LLM text generation | Wikipedia text is extracted unmodified from section HTML. Known deviation: seed cards in `src/data/seedTopics.ts` carry hand-written text; optional AI curation (`server/aiCurator.ts`) is flag-gated and strictly grounded. |
-| Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — direct-file sources (Commons, NASA, ESA, Internet Archive, LoC) are scored in the cheap fan-out; YouTube (iframe) is only reached when no cheap video clears the preference floor (§5.2). |
+| Direct `.mp4`/`.webm` prioritized over iframe embeds | **True** — direct-file sources (Commons, NASA, ESA, Internet Archive, LoC, Pixabay) are scored in the cheap fan-out or the video hunt; YouTube (iframe) is only reached when no direct video clears the preference floor (§5.2). |
 | Permissive licensing | **Verified at ingest** — `normalizeLicense()` allowlists public domain / CC0 / CC BY / CC BY-SA / GFDL / OGL (non-commercial is accepted for this non-commercial product and flagged in attribution); unknown or all-rights-reserved licenses are rejected. **Videos are relaxed**: with `MEDIA_VIDEO_LICENSE_MODE=embeddable` (default) a standard-licensed embed (non-CC YouTube) also passes — videos are judged on relevance, not license. Images stay strict. Set `=cc_only` to revert. |
 | Dead / reported media never served | Every candidate is checked against the failure log and the reported-media store by all canonical keys (`src/utils/mediaIdentity.ts`); reported assets are stripped from the pool synchronously. |
 
@@ -84,13 +84,14 @@ ingest** (and on the maintenance passes in §6). Cascade order:
    prepended as highest-precision candidates.
 7. **Hard gates + cross-tier scoring** (`server/mediaScoring.ts`) — the single
    choke point; see §5.
-8. **Winner selection + YouTube** — see §5.2. In video-first mode (default) a
-   cheap video that clears `MEDIA_VIDEO_PREFER_THRESHOLD` (0.6) wins outright
-   and no YouTube spend happens; otherwise the YouTube tier (Tier 3) is
-   consulted to find a video, even when a good image exists, and the spend is
-   gated as in §5.3. If YouTube comes up empty, the best cheap candidate is
-   kept. (Legacy mode, `MEDIA_FLAG_VIDEO_FIRST=0`: YouTube is consulted only
-   when the best cheap candidate is below `MEDIA_GOOD_ENOUGH` (0.55).)
+8. **Winner selection + video hunt** — see §5.2. In video-first mode
+   (default) a cheap video that clears `MEDIA_VIDEO_PREFER_THRESHOLD` (0.6)
+   wins outright and no hunt spend happens; otherwise the video hunt runs —
+   **YouTube + Pixabay in parallel** (Tier 3) — even when a good image
+   exists, with spend gated as in §5.3. If the hunt comes up empty, the best
+   cheap candidate is kept. (Legacy mode, `MEDIA_FLAG_VIDEO_FIRST=0`: the
+   hunt runs only when the best cheap candidate is below `MEDIA_GOOD_ENOUGH`
+   (0.55).)
 9. **Image fallback** — the topic's Wikipedia lead image, else a last-chance
    Commons image (Tier 4).
 10. **Genuine miss** — `text_dominant` with `pacingReason: 'no_media'`.
@@ -105,7 +106,7 @@ rejected, ms }`), persisted on the card (truncated) and appended to
 
 ## 4. Adapter Registry
 
-14 adapters are registered (`server/mediaResolver.ts`); each implements
+15 adapters are registered (`server/mediaResolver.ts`); each implements
 `MediaSourceAdapter` (`server/mediaSources/index.ts`) with `applies()`
 routing, a rate limiter, a timeout, and a kill switch
 (`MEDIA_SOURCE_<ID>=0`). `requiredEnv` adapters skip silently when their key
@@ -125,7 +126,8 @@ is unset.
 | `europeana` | 4 | image | history / culture | `EUROPEANA_API_KEY` |
 | `inaturalist` | 4 | image | species / taxa | — |
 | `pexels` | 4 | video | **never in the cascade** (`applies() = false`) — invoked explicitly for ambient backgrounds | `PEXELS_API_KEY` |
-| `youtube` | 3 | video | **excluded from the parallel fan-out** — called conditionally by the resolver | `YOUTUBE_API_KEY` |
+| `youtube` | 3 | video | **excluded from the parallel fan-out** — called conditionally by the resolver (video hunt) | `YOUTUBE_API_KEY` |
+| `pixabay` | 3 | video | **excluded from the parallel fan-out** — video hunt, runs in parallel with YouTube; direct `.mp4` files, permissive license | `PIXABAY_API_KEY` |
 | `youtube_curated` | 3 | video | curated file non-empty + topic match ≥ 0.2 (cheap `playlistItems`/`videos` calls; no-key path for plain video ids) | optional |
 
 Wikidata entity types route topics to specialized adapter sets
@@ -183,13 +185,18 @@ keeps the best cheap candidate. In legacy mode (`=0`) the top-scoring
 candidate wins with only the mild kind bonus — a high-relevance, high-visual
 image beats a weak video.
 
-### 5.3 YouTube policy
+### 5.3 Video-hunt policy (YouTube + Pixabay)
+
+The hunt runs in parallel (latency = the slower of the two) and the merged
+candidates are gated + scored together; the winner rules of §5.2 apply.
+
+**YouTube**
 
 - **Key-gated**; no key → the adapter returns nothing.
-- **License** — `YOUTUBE_LICENSE_MODE = cc_only` (default): CC search first;
-  if it yields nothing acceptable, one embeddable search (the answered open
-  decision: "CC as default, if nothing found, ignore CC requirement").
-  Non-CC picks are labeled in attribution.
+- **License** — `YOUTUBE_LICENSE_MODE = embeddable` (default): CC search
+  first, then an embeddable search if the CC search yields nothing
+  acceptable. Non-CC picks are labeled in attribution; the gate accepts
+  them (see §5.1). `cc_only` reverts to permissive-only.
 - **Filters** — 60–600 s (30 s minimum for strong candidates: coverage ≥ 0.8
   and quality ≥ 0.5), name relevance ≥ 0.5, topical precision ≥ 0.15 when
   judgeable, ≥ 10 k views, commercial/promo blocklist, blocked-id list,
@@ -204,6 +211,25 @@ image beats a weak video.
   true empties 2 h; timeouts/5xx are never cached as misses.
 - Long videos get an embed `start` window (10 % in, ≥ 90 s of content) so the
   interesting part plays.
+
+**Pixabay**
+
+- **Key-gated** (`PIXABAY_API_KEY`); free tier is 100 req/hour and
+  10 k/day — the **hourly** limit is the binding one, so spend is gated by a
+  daily budget (default 80, `PIXABAY_DAILY_BUDGET`) **and** a rolling
+  hourly window (default 90, `PIXABAY_HOURLY_LIMIT`); 429 → 60 s cooldown.
+- **License** — the Pixabay Content License is permissive (free for
+  commercial use, attribution appreciated): every hit passes the gate and is
+  credited as `Pixabay / <user>`.
+- **Filters** — 30–600 s (short clips allowed for strong matches: coverage
+  ≥ 0.8), name/tag relevance ≥ 0.5, `isGRated` + `isLowQuality` flags,
+  dead/reported. Quality comes from popularity (views/likes).
+- Like YouTube, interactive resolves require `youtubePriority` above the
+  floor (`PIXABAY_PRIORITY_FLOOR`, falls back to `YOUTUBE_PRIORITY_FLOOR`).
+  Hit results cache 12 h, true empties 2 h.
+- Returns **direct `.mp4` files** (720p preferred) — no iframe, no embed
+  fragility; a Pixabay pick is a direct-file video even though it sits in
+  Tier 3 (search-based precision, stock-library provenance).
 
 ---
 
@@ -338,14 +364,20 @@ that has any usable media.
 | `MEDIA_SOURCE_<ID>` | on | Per-adapter kill switch (`=0` disables) |
 | `MIN_MEDIA_WIDTH/HEIGHT` | 800 / 600 | Image resolution floor |
 | `MIN_VIDEO_WIDTH/HEIGHT` | 640 / 360 | Video resolution floor |
-| `YOUTUBE_API_KEY` | — | Enables the YouTube tier |
-| `YOUTUBE_LICENSE_MODE` | `cc_only` | `cc_only` \| `embeddable` |
+| `YOUTUBE_API_KEY` | — | Enables the YouTube hunt source |
+| `YOUTUBE_LICENSE_MODE` | `embeddable` | `cc_only` \| `embeddable` |
 | `YOUTUBE_DAILY_SEARCH_BUDGET` | 80 | Daily `search.list` calls |
 | `YOUTUBE_INGEST_BUDGET_SHARE` | 0.7 | Ingest vs interactive split |
 | `YOUTUBE_PRIORITY_FLOOR` | 0.5 | Min `youtubePriority` for interactive spend |
 | `YOUTUBE_MAX_RESULTS` / `YOUTUBE_MIN_DURATION_S` / `YOUTUBE_MAX_DURATION_S` | 20 / 60 / 600 | Search size and duration bounds |
 | `YOUTUBE_MIN_RELEVANCE` / `YOUTUBE_MIN_TOPICAL` / `YOUTUBE_MIN_VIEWS` | 0.5 / 0.15 / 10000 | Candidate filters |
 | `YOUTUBE_BLOCK_COMMERCIAL` / `YOUTUBE_BLOCKED_IDS` | true / — | Promo blocklist / permanent id block |
+| `PIXABAY_API_KEY` | — | Enables the Pixabay hunt source (free: 100 req/hour, 10 k/day) |
+| `PIXABAY_DAILY_BUDGET` | 80 | Daily search calls |
+| `PIXABAY_HOURLY_LIMIT` | 90 | Rolling 1 h call window (free-tier hourly cap) |
+| `PIXABAY_PRIORITY_FLOOR` | 0.5 | Min `youtubePriority` for interactive spend (falls back to `YOUTUBE_PRIORITY_FLOOR`) |
+| `PIXABAY_MIN_DURATION_S` / `PIXABAY_MAX_DURATION_S` | 30 / 600 | Clip duration bounds |
+| `PIXABAY_MIN_RELEVANCE` | 0.5 | Tag/name relevance floor |
 | `SMITHSONIAN_API_KEY` / `EUROPEANA_API_KEY` / `PEXELS_API_KEY` | — | Key-gated adapters |
 | `MEDIA_UPGRADE_BUDGET` / `MEDIA_UPGRADE_MAX_ATTEMPTS` | 50 / 6 | Weak-media upgrade pass |
 | `MEDIA_UPGRADE_INTERVAL_HOURS` | 24 | Upgrade + fact-backfill cadence |

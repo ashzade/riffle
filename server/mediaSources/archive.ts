@@ -25,8 +25,11 @@ export const archiveAdapter: MediaSourceAdapter = {
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     const query = topic.clean;
+    // Videos: restrict to the Prelinger collection (~2,000+ digitized ephemeral/
+    // industrial/educational films, 1920s–1980s) — searching all of archive.org
+    // for movies returns noise. Images still search the whole archive.
     const data = await fetchJson(
-      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(`(${query}) AND mediatype:(movies OR images)`)}` +
+      `https://archive.org/advancedsearch.php?q=${encodeURIComponent(`(${query}) AND ((mediatype:movies AND collection:prelinger) OR mediatype:images)`)}` +
         `&fl[]=identifier&fl[]=title&fl[]=licenseurl&fl[]=mediatype&rows=12&page=1&output=json`,
       { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }
     );

@@ -1,27 +1,27 @@
 {
   "eventCounts": {
-    "topic_view": 774,
-    "card_view": 2721,
-    "card_dwell": 938,
-    "topic_complete": 26,
-    "go_deeper_open": 25,
-    "go_deeper_complete": 36,
+    "topic_view": 858,
+    "card_view": 3041,
+    "card_dwell": 1057,
+    "topic_complete": 28,
+    "go_deeper_open": 27,
+    "go_deeper_complete": 38,
     "save": 1,
-    "more_like_this": 30,
+    "more_like_this": 31,
     "less_like_this": 25,
     "feedback_clear": 1,
     "share": 2,
     "wiki_click": 1,
-    "source_click": 1,
-    "feed_reason_shown": 296,
+    "source_click": 2,
+    "feed_reason_shown": 347,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 41,
-    "intro_shown": 29,
-    "intro_dismissed": 29,
+    "onboarding_completed": 43,
+    "intro_shown": 31,
+    "intro_dismissed": 31,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1772,
+    "gesture_used": 1976,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -31,7 +31,7 @@
     "up": 12,
     "down": 4,
     "left": 350,
-    "button": 1406,
+    "button": 1610,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,15 +40,15 @@
   },
   "poolStats": {
     "matched": {
-      "views": 122,
-      "completions": 1,
+      "views": 162,
+      "completions": 2,
       "goDeeperOpens": 3,
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 59,
+      "views": 71,
       "completions": 2,
-      "goDeeperOpens": 2,
+      "goDeeperOpens": 3,
       "thumbsDown": 1
     }
   },
@@ -58,8 +58,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 196,
-      "engaged": 23
+      "views": 216,
+      "engaged": 26
     }
   },
   "tipStats": {
@@ -109,7 +109,10 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e3f437f5480a911ee911d7b8f6121be0cc350560763029557ab55a5678ebaa5d",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_carlos-kaiser-footballer-",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_abbb4ab821ede9c53a698b1b670ba3eca01b4a4ccc075bb745c8aac28298bf39"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_abbb4ab821ede9c53a698b1b670ba3eca01b4a4ccc075bb745c8aac28298bf39",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ad239a340c8fc5a2e1e3f103b245cb6f1a0d11edd97f1252c29b1a93e746ce75",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bigfoot"
   ],
   "viewedPairs": [
     {
@@ -895,6 +898,86 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_182c5ec09732bd9c45bdded342134c65d3734272bc1357e70f0e3d8968365516",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_3bc96205e0bab28905865c07446fe54cc56a7c8158f5f62c57bc093f577a0789",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_9b0c9e1ab6886ae816525e81c98735e18eb958777a6d6b692f2a42925960c896",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_4f29b6cd125fb23f16e663b2e8c95ee0cb1c4a55bddf403be54034ea76165f1b",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ecaead9406ccb4e5abdc15912e9a38644319868760f3ce30e92e463792908064",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_196fdc1ae34982843975f962d6ad772258ee752fc576e5832402f0a77373b1b5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d30f392f439acddd60b4495e14968105273206965bf3401d53d864d65f31f0a0",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e51a467b5ebd8482e72c2747ddabd9d5413462abb04f4507794dd27342a393f8",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_1ddf7e0ead4ab87cb04622385e330c2277dd97dc7d71b4107e665441391b51fc",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cab026d07aca573991bfd086082e02dee7991cebc23e64b64e1903f4d3b61625",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7d15c8205a47e44c2680ab7765bcdff80d535dfb8b219f2481eadd845e4ba5f6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b808f0b1ce2ea8a6af224cfed76c604c39cbecea8d5ed6ddb9e82d95ba5dbb94",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_6591860ca954a9aaae23183965ed9ca6856d854cba793646f3f3854a6b1498e7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_dd24b506bb6d3d5ad5adc319d001205f34696faaad954e5a1096ccd6083220ba",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_361aa8f1301e0e42052455a4e5fcee6d845483d8715c69f959dcf95806ad2789",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d80a18bc7860c292faecbb4897887302c2fe55a5bc6ab0b106981ca1a34cbef1",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-a00c09d3bfff",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hms-donegal-1798-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_farningham-road-railway-station",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_irene-lieblich",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -906,8 +989,8 @@
         "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 770,
-      "topicsCompleted": 25,
+      "topicsViewed": 854,
+      "topicsCompleted": 27,
       "saves": 0,
       "tipAdoption": {
         "feedback_unused": {
@@ -1222,13 +1305,13 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794867176360,
-      "lastEventAt": 1794867286275,
-      "topicsViewed": 11,
-      "topicsCompleted": 0,
+      "lastEventAt": 1794868130985,
+      "topicsViewed": 95,
+      "topicsCompleted": 2,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_ball-lightning"
+      "lastTopicId": "topic_fountain-of-youth"
     }
   ],
   "feedbackFeatureLog": [
@@ -1345,6 +1428,19 @@
       "pool": "wildcard",
       "qualityVersion": 2,
       "cardType": "narrative"
+    },
+    {
+      "timestamp": 1794867892901,
+      "cardId": "9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
+      "topicId": "topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
+      "vote": "up",
+      "score": 7.905,
+      "focusTag": "FACT",
+      "labelSource": "default",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "statement"
     }
   ]
 }
