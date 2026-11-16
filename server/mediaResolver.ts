@@ -254,6 +254,12 @@ export async function resolveMediaForCard(
   const deadUrls = getFailedUrls();
   const isDead = (u?: string | null): boolean => isMediaDeadOrReported(u, deadUrls);
 
+  // Built up front (cheap + synchronous) so `finish` below can read profile.qid /
+  // profile.instanceOf on EVERY path — including the text-dominant short-circuit,
+  // which returns before the cascade. (Declared later, it sat in the TDZ for that
+  // path → "Cannot access 'profile' before initialization".)
+  const profile = buildTopicProfile(title, category, topicContext, opts);
+
   const trace: ResolutionTrace = {
     title,
     category,
@@ -295,7 +301,6 @@ export async function resolveMediaForCard(
     // relevant, yes").
     if ((process.env.MEDIA_FLAG_AMBIENT_BG ?? 'false').toLowerCase() !== 'false' && pexelsAdapter) {
       try {
-        const profile = buildTopicProfile(title, category, topicContext, opts);
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 4000);
         const candidates = await pexelsAdapter.search(profile, { signal: controller.signal, rungsLeft: 1 });
@@ -359,9 +364,6 @@ export async function resolveMediaForCard(
       return finish(resolved);
     }
   }
-
-  // Build the topic profile (Phase 2.1 normalization + Phase 3 entity).
-  const profile = buildTopicProfile(title, category, topicContext, opts);
 
   // Alias + entity lookups run in parallel with the cheap fan-out; the entity
   // result is used for the index key and (next time) for routing.

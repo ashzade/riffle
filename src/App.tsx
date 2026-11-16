@@ -502,6 +502,13 @@ export default function App() {
     isFetchingMoreRef.current = true;
     setIsLoadingMoreTopics(true);
 
+    // Safety net: the discovery fallback does client-side Wikipedia calls. Even
+    // with per-call timeouts (wikimediaFetch), a degraded Wikipedia can make the
+    // loop slow. Force the foreground loading state to clear after a bounded time
+    // so the user is never stranded on the loading screen; any topics that did
+    // arrive (via onBatch) are already rendered.
+    const loadingSafetyTimer = setTimeout(() => setIsLoadingMoreTopics(false), 25000);
+
     const TARGET_BATCH_SIZE = 6;
     const CHUNK_SIZE = 2;
     let acceptedTotal = 0;
@@ -593,6 +600,7 @@ export default function App() {
       console.warn('Error loading more recommended topics:', err);
       consecutiveEmptyFetchesRef.current += 1;
     } finally {
+      clearTimeout(loadingSafetyTimer);
       lastFetchFinishedAtRef.current = Date.now();
       isFetchingMoreRef.current = false;
       setIsLoadingMoreTopics(false);

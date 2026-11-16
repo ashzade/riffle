@@ -1,47 +1,566 @@
 {
   "eventCounts": {
-    "topic_view": 367,
-    "card_view": 1134,
-    "card_dwell": 386,
-    "topic_complete": 16,
-    "go_deeper_open": 16,
-    "go_deeper_complete": 18,
+    "topic_view": 561,
+    "card_view": 1776,
+    "card_dwell": 618,
+    "topic_complete": 23,
+    "go_deeper_open": 17,
+    "go_deeper_complete": 31,
     "save": 1,
-    "more_like_this": 22,
-    "less_like_this": 23,
+    "more_like_this": 27,
+    "less_like_this": 24,
     "feedback_clear": 1,
     "share": 2,
     "wiki_click": 1,
-    "source_click": 0,
-    "feed_reason_shown": 129,
+    "source_click": 1,
+    "feed_reason_shown": 189,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 15,
-    "gesture_used": 749,
+    "onboarding_completed": 26,
+    "intro_shown": 11,
+    "intro_dismissed": 14,
+    "help_opened": 0,
+    "tip_shown": 1,
+    "tip_dismissed": 0,
+    "gesture_used": 1189,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
-    "tip_shown": 1,
-    "tip_dismissed": 0,
-    "help_gesture_used": 0,
-    "intro_dismissed": 3
+    "help_gesture_used": 0
   },
   "gestureBreakdown": {
     "up": 9,
     "down": 3,
-    "left": 340,
-    "button": 397
+    "left": 347,
+    "button": 830,
+    "right_help": 0
   },
+  "helpTriggers": {
+    "swipe": 0,
+    "keyboard": 0
+  },
+  "poolStats": {
+    "matched": {
+      "views": 40,
+      "completions": 1,
+      "goDeeperOpens": 1,
+      "thumbsDown": 0
+    },
+    "wildcard": {
+      "views": 28,
+      "completions": 2,
+      "goDeeperOpens": 0,
+      "thumbsDown": 0
+    }
+  },
+  "surfaceSkipStats": {
+    "resurfaced": {
+      "views": 0,
+      "engaged": 0
+    },
+    "firstTime": {
+      "views": 111,
+      "engaged": 11
+    }
+  },
+  "tipStats": {
+    "swipe_left": {
+      "shown": 1,
+      "dismissed": 0
+    },
+    "feedback_unused": {
+      "shown": 0,
+      "dismissed": 0,
+      "adoptedBefore": 1,
+      "adoptedAfter": 0
+    },
+    "go_deeper_swipe_left": {
+      "shown": 0,
+      "dismissed": 0,
+      "adoptedBefore": 1,
+      "adoptedAfter": 0
+    }
+  },
+  "engagedPairs": [
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ada_lovelace",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2b31eb32a1d3a9d9ea81b1f4d027661e17917d62734afe29ba97b3e1204139d6",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_39fc31cfa1ee45fa4051c6716e0f7d8870fd1ce3ce0166ab16b15fe40c2e1069",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_62146eae81d673f38fa8139b43648d208f11d6861d46c17baa443afbef568c3a",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_palladium-classical-antiquity-",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_178b982a144f47a253fc7e9cf27bbdf54186fabd024f953e495d32e2fe9af498",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cornucopia",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fairy-circle-arid-grass-formation-",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_22d279746304820f78f3e774fe35c377dd0119582c28a4fc6f047daa93fbdafa",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_kentucky-meat-shower",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b78e74affcc8508ba11c490fb393871bee011ec35ad99fdbfcdbd668210babcd"
+  ],
+  "viewedPairs": [
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ada_lovelace",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_praetorian",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_a8ac0b84b3e48b1702cb45e926edb14d05ac0cd9df2dbe958faeda4c7a297326",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_388266533a548a58b36850e69becf8a2b87c9870f02da166521a000ba8a2130f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_a4e3e2ca6a79e9f71f497607b0d29faa2080beb0b30a28b4f55cacc0067fe74c",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_127c813de645bad5d5faf4e722acac94192f253a6b5e33ee1734f5bf78d94bc2",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_the-hum",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_aquatic-ape-hypothesis",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hypatia",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_mansa_musa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_08ce3fcd789f7246cca16fb48089967121a77031426213670ee4428038a95c36",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_037ab747c2dae4f555138d26b5da6d942ac68ec0cf7629e9e74c3ccb8fcef3ee",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_kola",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ba83b8640cb1d8aab7b89883dca7f227c1f1ed1b374dd60b40ab6b6d0ad5b1fc",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ibn_battuta",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_tunguska",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b90862f76486182e7aa4259648031f0be19536c1cf58a8651aae168dacb66d1e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e7f094d41c8327cf129e7ee1934e9980f19117f6fd736f24c4d2051d3f7496f3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2b31eb32a1d3a9d9ea81b1f4d027661e17917d62734afe29ba97b3e1204139d6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_39fc31cfa1ee45fa4051c6716e0f7d8870fd1ce3ce0166ab16b15fe40c2e1069",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c8d96daa3189e8845e1c05bc42eb2b256101ea38b0586211c2a7d5e90218ee76",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_62146eae81d673f38fa8139b43648d208f11d6861d46c17baa443afbef568c3a",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_kambo-drug-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ball-lightning",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_birthday-effect",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fairy-circle-arid-grass-formation-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-94a922b9a63f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_3b170b3e258a81449e15b99ff2c089159371a6b46be5755c10fb5e2525bc74a3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bigfoot",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bunyip",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_frank-abagnale",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_998a407d44faeb732e27e35484ec7edd5c63a20e422cd38e4252d515c21a9dc1",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_aa32fe7a7ea402614c361212098c8bc9073f9c5e2048ba73498138765e42e597",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_al-ma-arri",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hermit",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2016-clown-sightings",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_urban-legend",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-b52df76900c1",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_1905bc54fede44223fe6c362b517338f56aad98b13a0cfb0b5ef34da71149923",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_pre-columbian-transoceanic-contact-theories",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_quantum-mind",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ian-stevenson",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_orthomolecular-medicine",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_abe23139d334fbecc4d82288ca092e620addf125747f3f7b65d6415a04267dbc",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-ab8ec6d40bd7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_kentucky-meat-shower",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_flyby-anomaly",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fractional-quantum-hall-effect",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_jersey-devil",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ff8e89edda8d7a417c889db68a4e9d1b2ee7a90322519b6261e80e4e4e4a8416",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-58c7eeac58c0",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_sture-bergwall",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_palladium-classical-antiquity-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_sampo",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_blue-whale-challenge",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-e7b406773b98",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_9b7d539d64f0dd888cbf1d77858ec327a64334786e0136b568ada0aebeedf219",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_vertebral-subluxation",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_unidentified-flying-object",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_transient-lunar-phenomenon",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wow-signal",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_178b982a144f47a253fc7e9cf27bbdf54186fabd024f953e495d32e2fe9af498",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ca67f583ac816cbeceda37931915e5554fcd24796de58d02bd304f20d37537e2",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_mothman",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wheel-of-fortune-medieval-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_aromatherapy",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fringe-science",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_21-grams-experiment",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_impersonator",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_look-alike",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-778e149c7aa0",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cornucopia",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_alatyr-mythology-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2012-phenomenon",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bde685822c48791570f5d6bc51a7524f0336c27833377a514cbbae2b0a5ddf4c",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_voynich",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_f0cfbcebce89287a183ab92e9adedda8b8c593713ebe8e6bfcacb56441b69394",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2184b0268eb846e5456cee354ac58127b5c09e607d2f88fdf2ad5180b9e8a90c",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_3cad61c2e436bafa6b71ff8433e8a58d5a480e9117547a613870dcd0d3fc80e7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_93ee217336c7dc6bef5c4d23363dfb9c1f312ae2dd0e2119ec3965ff4f667994",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_10b02875195b16b7970bf502e3dc5414e3aa01aa06d2902d27548ea8efde96fd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bb486b73981316271e3ea2cc111d3794b7f4760758ad0d3a0b10c7f3d9c936e9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_american-academy-of-anti-aging-medicine",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d833986b933f783412f62f20dd11a49deab7934ca7b20f2c296d60eb8590a14e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-e07236190ff0",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_22d279746304820f78f3e774fe35c377dd0119582c28a4fc6f047daa93fbdafa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_f17d9c91419211f1fb55baffb65ded3502da79d95374f00138b0a8702b75b926",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c4ddd5cdf57444ddb8f67adc88ff158e3de685a2b6595fbb6e15f74d331338d2",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_panspermia",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-3735b31fe3b4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_48d52fbf436c8e09f2474ef77decfcc9cc6c833aefda256382f4398d200a036b",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_73417deb56c031d959282b41552bcadb32ed4891748bb156c1b5f3154225a5c6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_770921a0f338a5327bccea1ff7d30e6a5400645d717437816fa77b28bdf53bb9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b78e74affcc8508ba11c490fb393871bee011ec35ad99fdbfcdbd668210babcd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_32dd4617b8cf36b072625a0791c9769d8bb25f3fe9fe0185b486eb56d7370fa4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ad239a340c8fc5a2e1e3f103b245cb6f1a0d11edd97f1252c29b1a93e746ce75",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e07ea5ed48d046909330d246b436e4b816118064b2b7d0286ae37de9352d41a9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ff0ad0fc8020bcc467d7b39bb94b698c3c28d0836e0bad8a39ac16208f5674c5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_43024ff3072922f5c50f7dca13c59e43e3e73135a4092fda108bc9b29811fae9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_baltic-sea-anomaly",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fountain-of-youth",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_alligator-bait",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7c11e01110f1d062d42656779fa9e29cc129ef2a16637ebbdf52b2d4a43c17a9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_loch-ness-monster",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-fcf5bbe2bcaa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2",
+      "isResurfaced": false
+    }
+  ],
   "devices": {
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
       "firstSeenDay": "2026-11-13",
       "activeDays": [
         "2026-11-13",
-        "2026-11-15"
+        "2026-11-15",
+        "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 363,
-      "topicsCompleted": 15,
-      "saves": 0
+      "topicsViewed": 557,
+      "topicsCompleted": 22,
+      "saves": 0,
+      "tipAdoption": {
+        "feedback_unused": {
+          "before": true,
+          "after": false
+        },
+        "go_deeper_swipe_left": {
+          "before": true,
+          "after": false
+        }
+      }
     },
     "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f": {
       "firstSeenDay": "2026-11-13",
@@ -187,31 +706,159 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794762558735,
-      "lastEventAt": 1794763426601,
-      "topicsViewed": 16,
+      "lastEventAt": 1794764948612,
+      "topicsViewed": 25,
       "topicsCompleted": 1,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "gestureCount": 22,
-      "lastTopicId": "topic_4ecfdf2fd3fdbcb5f3ec25b5be480e23fb954f9944570a837e820a6d7035ddf8"
+      "lastTopicId": "topic_aquatic-ape-hypothesis"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794767167178,
+      "lastEventAt": 1794767301752,
+      "topicsViewed": 4,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_037ab747c2dae4f555138d26b5da6d942ac68ec0cf7629e9e74c3ccb8fcef3ee"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794769404667,
+      "lastEventAt": 1794769406908,
+      "topicsViewed": 1,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_mansa_musa"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794780339386,
+      "lastEventAt": 1794780355439,
+      "topicsViewed": 3,
+      "topicsCompleted": 1,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_ba83b8640cb1d8aab7b89883dca7f227c1f1ed1b374dd60b40ab6b6d0ad5b1fc"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794784321296,
+      "lastEventAt": 1794784321567,
+      "topicsViewed": 1,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794787509237,
+      "lastEventAt": 1794787514995,
+      "topicsViewed": 4,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_e7f094d41c8327cf129e7ee1934e9980f19117f6fd736f24c4d2051d3f7496f3"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794790512207,
+      "lastEventAt": 1794794824657,
+      "topicsViewed": 151,
+      "topicsCompleted": 6,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_770921a0f338a5327bccea1ff7d30e6a5400645d717437816fa77b28bdf53bb9"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794831823683,
+      "lastEventAt": 1794831913148,
+      "topicsViewed": 21,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_sture-bergwall"
     }
   ],
-  "poolEventCounts": {
-    "new": {
-      "topic_view": 1,
-      "topic_complete": 1
+  "feedbackFeatureLog": [
+    {
+      "timestamp": 1794790574584,
+      "cardId": "39fc31cfa1ee45fa4051c6716e0f7d8870fd1ce3ce0166ab16b15fe40c2e1069",
+      "topicId": "topic_39fc31cfa1ee45fa4051c6716e0f7d8870fd1ce3ce0166ab16b15fe40c2e1069",
+      "vote": "up",
+      "focusTag": "SCIENTIFIC PHENOMENON",
+      "sourceLabel": "Wiki",
+      "pool": "wildcard",
+      "qualityVersion": 2,
+      "cardType": "narrative"
     },
-    "skipped": {
-      "topic_view": 1,
-      "topic_skip": 1,
-      "less_like_this": 1
+    {
+      "timestamp": 1794790748214,
+      "cardId": "62146eae81d673f38fa8139b43648d208f11d6861d46c17baa443afbef568c3a",
+      "topicId": "topic_62146eae81d673f38fa8139b43648d208f11d6861d46c17baa443afbef568c3a",
+      "vote": "up",
+      "score": 4.9,
+      "focusTag": "FACT",
+      "labelSource": "default",
+      "sourceLabel": "Wiki",
+      "pool": "wildcard",
+      "qualityVersion": 2,
+      "cardType": "statement"
+    },
+    {
+      "timestamp": 1794790910632,
+      "cardId": "live_look-alike_00",
+      "topicId": "topic_look-alike",
+      "vote": "down",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1794791148518,
+      "cardId": "live_palladium-classical-antiquity-_00",
+      "topicId": "topic_palladium-classical-antiquity-",
+      "vote": "up",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1794791318395,
+      "cardId": "178b982a144f47a253fc7e9cf27bbdf54186fabd024f953e495d32e2fe9af498",
+      "topicId": "topic_178b982a144f47a253fc7e9cf27bbdf54186fabd024f953e495d32e2fe9af498",
+      "vote": "up",
+      "focusTag": "KEY TAKEAWAYS",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "summary"
+    },
+    {
+      "timestamp": 1794794458373,
+      "cardId": "22d279746304820f78f3e774fe35c377dd0119582c28a4fc6f047daa93fbdafa",
+      "topicId": "topic_22d279746304820f78f3e774fe35c377dd0119582c28a4fc6f047daa93fbdafa",
+      "vote": "up",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "pool": "wildcard",
+      "qualityVersion": 2,
+      "cardType": "narrative"
     }
-  },
-  "tipStats": {
-    "swipe_left": {
-      "shown": 1,
-      "dismissed": 0
-    }
-  }
+  ]
 }

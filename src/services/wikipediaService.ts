@@ -163,10 +163,25 @@ function getPublicDomainAttribution(_title: string, _category: string): string {
  * Falls back to a direct fetch if the middleware is unreachable (e.g. the app
  * is served by a static host without the API layer) so discovery still works.
  */
+const WIKIMEDIA_FETCH_TIMEOUT_MS = 8000;
+
+/**
+ * fetch with a hard timeout. Without this, a stalled Wikipedia call (proxy or
+ * direct) never resolves and hangs the whole discovery loop → the feed sits on
+ * the loading screen forever. Callers all sit inside try/catch, so the
+ * AbortError from a timeout is handled gracefully (the hop is skipped).
+ */
+function fetchWithTimeout(url: string, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+}
+
 async function wikimediaFetch(endpoint: string): Promise<Response> {
   try {
-    const proxyRes = await fetch(
-      `/api/wikimedia?url=${encodeURIComponent(endpoint)}`
+    const proxyRes = await fetchWithTimeout(
+      `/api/wikimedia?url=${encodeURIComponent(endpoint)}`,
+      WIKIMEDIA_FETCH_TIMEOUT_MS
     );
     // A 502/403 from our own middleware means the proxy route isn't present or
     // rejected the host. A 200 whose body is the SPA's index.html means the
@@ -181,9 +196,9 @@ async function wikimediaFetch(endpoint: string): Promise<Response> {
     // Not a valid JSON/SPARQL proxy response — discard it and go direct.
     await proxyRes.body?.cancel().catch(() => {});
   } catch {
-    // Middleware unreachable (network / no server) — use the direct path below.
+    // Middleware unreachable or timed out (network / no server) — use the direct path below.
   }
-  return fetch(endpoint);
+  return fetchWithTimeout(endpoint, WIKIMEDIA_FETCH_TIMEOUT_MS);
 }
 
 /**

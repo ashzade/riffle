@@ -1,14 +1,79 @@
 /**
  * Openverse adapter (Phase 6.1 #1): general CC image net covering Flickr,
- * museum and other CC aggregators. `license` filtered to permissive,
- * `category=photograph` to avoid diagrams. Key optional (rate limits are
- * lower without registration).
+ * museum and other CC aggregators. `license` filtered to permissive (cc0/by),
+ * `category=photograph` to avoid diagrams.
+ *
+ * Auth tiers (highest first):
+ *   1. OPENVERSE_CLIENT_ID + OPENVERSE_CLIENT_SECRET → official
+ *      @openverse/api-client with OAuth client-credentials (Bearer token,
+ *      auto-refreshed by the client) → authenticated rate limit.
+ *   2. OPENVERSE_API_KEY (the client ID) as `api_key` query param →
+ *      registered-but-unauthenticated rate limit.
+ *   3. Anonymous → lowest rate limit.
+ *
+ * The official client does not accept an AbortSignal, so the authenticated
+ * path races its request against a local timeout (throws AbortError so the
+ * resolver records a `timeout` trace step).
  */
 
+import { OpenverseClient } from '../vendor/openverse-api-client/index.js';
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
 import { normalizeLicense } from '../mediaScoring.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+
+const OPENVERSE_USER_AGENT = 'Riffle/1.0 (educational archive viewer)';
+
+let cachedClient: ReturnType<typeof OpenverseClient> | null = null;
+let cachedFor = '';
+
+/** Lazily create (and cache) the authenticated client when credentials exist. */
+function authClient(): ReturnType<typeof OpenverseClient> | null {
+  const clientId = process.env.OPENVERSE_CLIENT_ID || '';
+  const clientSecret = process.env.OPENVERSE_CLIENT_SECRET || '';
+  if (!clientId || !clientSecret) return null;
+  const forKey = `${clientId}:${clientSecret}`;
+  if (!cachedClient || cachedFor !== forKey) {
+    cachedClient = OpenverseClient({ credentials: { clientId, clientSecret } });
+    cachedFor = forKey;
+  }
+  return cachedClient;
+}
+
+/**
+ * Search Openverse images. Returns the parsed API body (`results` array
+ * inside). Throws on HTTP error or timeout.
+ */
+async function searchImages(query: string, signal: AbortSignal, timeoutMs: number): Promise<any> {
+  const client = authClient();
+  if (client) {
+    const timeoutErr: any = new Error('timeout');
+    timeoutErr.name = 'AbortError';
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const res = await Promise.race([
+        client('GET v1/images/', {
+          params: { q: query, license: 'cc0,by', category: 'photograph', size: 'large' },
+          headers: { 'User-Agent': OPENVERSE_USER_AGENT },
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(timeoutErr), timeoutMs);
+        }),
+      ]);
+      if (res.meta.status >= 400) throw new Error(`HTTP ${res.meta.status}`);
+      return res.body;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  // Fallback: legacy api_key query param (registered) or anonymous.
+  const apiKey = process.env.OPENVERSE_API_KEY || process.env.VITE_OPENVERSE_API_KEY || '';
+  const keyParam = apiKey ? `&api_key=${encodeURIComponent(apiKey)}` : '';
+  return fetchJson(
+    `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&license=cc0,by&category=photograph&size=large${keyParam}`,
+    { signal, timeoutMs, userAgent: OPENVERSE_USER_AGENT }
+  );
+}
 
 export const openverseAdapter: MediaSourceAdapter = {
   id: 'openverse',
@@ -19,14 +84,8 @@ export const openverseAdapter: MediaSourceAdapter = {
   rateLimit: { qps: 1, dailyBudget: 200 },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
-    const apiKey = process.env.OPENVERSE_API_KEY || process.env.VITE_OPENVERSE_API_KEY || '';
-    const keyParam = apiKey ? `&api_key=${encodeURIComponent(apiKey)}` : '';
     const query = topic.clean;
-
-    const data = await fetchJson(
-      `https://api.openverse.org/v1/images/?q=${encodeURIComponent(query)}&license_type=cc0,by&category=photograph&size=large${keyParam}`,
-      { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }
-    );
+    const data = await searchImages(query, ctx.signal, 8000);
     const results: any[] = data?.results || [];
     if (results.length === 0) return [];
 
