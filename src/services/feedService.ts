@@ -259,12 +259,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
       return true;
     });
 
-  // Legacy pool entries (harvested before per-fact media existed) carry no
-  // media at all; mark them text-dominant (the media-less fallback).
-  // Modern cards already carry curated per-fact media.
-  const pacedFactCards = factCards.some((f) => f.mediaType)
-    ? factCards
-    : applyTextOnlyFallback(factCards);
+  // Text-only is a pure fallback (docs/mixed-media.md §3.3): facts with no
+  // usable media are marked text_dominant, and any legacy fact that kept an
+  // image while typed text_dominant is promoted back to an image card.
+  // Always run — the map above assigns a mediaType to every fact, so gating
+  // on a mediaType truthiness check would be a dead branch.
+  const pacedFactCards = applyTextOnlyFallback(factCards);
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 

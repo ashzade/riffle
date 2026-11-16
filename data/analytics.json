@@ -1,37 +1,37 @@
 {
   "eventCounts": {
-    "topic_view": 646,
-    "card_view": 2012,
-    "card_dwell": 680,
+    "topic_view": 714,
+    "card_view": 2513,
+    "card_dwell": 868,
     "topic_complete": 26,
-    "go_deeper_open": 18,
-    "go_deeper_complete": 34,
+    "go_deeper_open": 23,
+    "go_deeper_complete": 36,
     "save": 1,
-    "more_like_this": 27,
+    "more_like_this": 30,
     "less_like_this": 24,
     "feedback_clear": 1,
     "share": 2,
     "wiki_click": 1,
     "source_click": 1,
-    "feed_reason_shown": 237,
+    "feed_reason_shown": 254,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 33,
-    "intro_shown": 19,
-    "intro_dismissed": 21,
+    "onboarding_completed": 35,
+    "intro_shown": 21,
+    "intro_dismissed": 23,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1355,
+    "gesture_used": 1639,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
     "help_gesture_used": 0
   },
   "gestureBreakdown": {
-    "up": 10,
+    "up": 11,
     "down": 3,
-    "left": 347,
-    "button": 995,
+    "left": 350,
+    "button": 1275,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,13 +40,13 @@
   },
   "poolStats": {
     "matched": {
-      "views": 76,
+      "views": 85,
       "completions": 1,
-      "goDeeperOpens": 1,
+      "goDeeperOpens": 2,
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 44,
+      "views": 52,
       "completions": 2,
       "goDeeperOpens": 1,
       "thumbsDown": 0
@@ -58,8 +58,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 144,
-      "engaged": 15
+      "views": 183,
+      "engaged": 22
     }
   },
   "tipStats": {
@@ -101,7 +101,14 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hypatia",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ibn_battuta",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_tunguska",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b8ca3a6a75ffd2830ff828bb0e7cec7a0e2bd27a8c0bd35549c256edc4f69a11"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b8ca3a6a75ffd2830ff828bb0e7cec7a0e2bd27a8c0bd35549c256edc4f69a11",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_birthday-effect",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2012-phenomenon",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_beale-ciphers",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_boiling-frog",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e3f437f5480a911ee911d7b8f6121be0cc350560763029557ab55a5678ebaa5d",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_carlos-kaiser-footballer-"
   ],
   "viewedPairs": [
     {
@@ -679,6 +686,162 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b8ca3a6a75ffd2830ff828bb0e7cec7a0e2bd27a8c0bd35549c256edc4f69a11",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fb6582190629a691451ab19220f22b9443ac3abfecbd19d7526befcd787d73eb",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_4100425fba4b0ce1603620bcb1164a144ea117804e6f64f375918f3b931f6b74",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7c2868706e438c9eabe6f648d97b512bcc74db8e4f11e93fcb71a59b5a7e8d15",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_4a7348c4dbf7807d1f17f56e285f9d532b123eb1ba6fda5df2e409774e5953a5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ac0e93e1d8a257c11f48432f0a5bda3481c1d3cf7b9530c39252c950e307662f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_aurora-aircraft-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_iptf14hls",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_london-stone",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_beale-ciphers",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_6679d06ef02a04178001c6cb79941d298370e12704bd1313096d936b50d4d49d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_sluggish-schizophrenia",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_spontaneous-human-combustion",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ultra-high-energy-cosmic-ray",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_trident",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_boiling-frog",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_jan-harold-brunvand",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bonsai-kitten",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_27cf1d333277e919b6c2b8c41c521eeda59c97b6c76b0aefc76b1fc501da636f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e3f437f5480a911ee911d7b8f6121be0cc350560763029557ab55a5678ebaa5d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_674bbb674134d06e3eff9f326ea93d68e4c31821eff41d6b4bb5392fffc014b3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_chung-ling-soo",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_33cd1fa59a75fca25d7cea6da81cc5ffdee8ce686f28f9c896b93f0e94f1f5c5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_anna-delvey",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_false-dmitry-i",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ferdinand-waldo-demara",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_death-by-coconut",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_alicia-esteve-head",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_eastern-air-lines-flight-401",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_badwater-crater",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_foros-timis-ston-greco",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c-blythe-andrews-jr-public-library",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8f7683f15f2d120d0ae810449c7c71bf026304afc5cbb83cd78a13c7188072bd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ghost-of-kyiv",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_carlos-kaiser-footballer-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_radovan-karad-i-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_melaleuca-cuticularis",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_india-morocco-relations",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_herobrine",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_battle-of-kar-nsebes",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -690,7 +853,7 @@
         "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 642,
+      "topicsViewed": 710,
       "topicsCompleted": 25,
       "saves": 0,
       "tipAdoption": {
@@ -941,13 +1104,24 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794839803865,
-      "lastEventAt": 1794840952147,
-      "topicsViewed": 15,
+      "lastEventAt": 1794847655559,
+      "topicsViewed": 83,
       "topicsCompleted": 3,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_aquatic-ape-hypothesis"
+      "lastTopicId": "topic_battle-of-kar-nsebes"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794849719260,
+      "lastEventAt": 1794849722199,
+      "topicsViewed": 0,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_battle-of-kar-nsebes"
     }
   ],
   "feedbackFeatureLog": [
@@ -1016,6 +1190,43 @@
       "pool": "wildcard",
       "qualityVersion": 2,
       "cardType": "narrative"
+    },
+    {
+      "timestamp": 1794844158757,
+      "cardId": "live_beale-ciphers_00",
+      "topicId": "topic_beale-ciphers",
+      "vote": "up",
+      "score": 4.6,
+      "focusTag": "DISCOVERY",
+      "labelSource": "content",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "statement"
+    },
+    {
+      "timestamp": 1794844290654,
+      "cardId": "live_boiling-frog_00",
+      "topicId": "topic_boiling-frog",
+      "vote": "up",
+      "score": 4.5,
+      "focusTag": "FACT",
+      "labelSource": "default",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "statement"
+    },
+    {
+      "timestamp": 1794844376212,
+      "cardId": "c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2",
+      "topicId": "topic_c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2",
+      "vote": "up",
+      "score": 6.6,
+      "focusTag": "MYSTERY",
+      "labelSource": "content",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "statement"
     }
   ]
 }

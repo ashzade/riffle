@@ -907,20 +907,50 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
 
   const hookText = boundHookText(sanitizeText(unReported.hookSection.rawText));
   const seenFactFingerprints = new Set<string>();
-  const seenFactMedia = new Set<string>();
   const keptFactTexts: string[] = [];
+
+  // Rendered media identity (mirrors TopicRow's getMediaKey: direct video
+  // wins, then YouTube id, then the image URL).
+  const mediaId = (mediaUrl?: string, videoUrl?: string, ytId?: string): string =>
+    videoUrl || (ytId ? `yt:${ytId}` : '') || mediaUrl || '';
+
+  // Consecutive-repeat dedupe (docs/mixed-media.md §3.3): only an asset shown
+  // by the IMMEDIATELY PRECEDING rendered card is demoted — TopicRow suppresses
+  // exactly that case at render time, so demoting anything more just trades an
+  // image card for a text-only one. Reusing an article's image on a
+  // non-adjacent card is allowed and preferred: every card should carry an
+  // image, and text-only is the last resort for cards with no usable media.
+  // (The first fact follows the narrative hook in the rendered deck.)
+  let prevKeptMediaKeys = new Set(
+    extractMediaKeys(
+      mediaId(
+        unReported.imageUrl || unReported.videoThumbnailUrl,
+        unReported.videoUrl,
+        unReported.youtubeVideoId
+      )
+    )
+  );
 
   const cleanedFacts = (unReported.facts || [])
     .map((f) => {
-      // Per-fact media passes through, but no two facts may ship the same asset
-      // (normalized across Wikimedia thumb/original variants); a duplicated or
-      // reported fact degrades to a text-dominant pacing card.
-      const factMediaKeys = f.mediaUrl ? extractMediaKeys(f.mediaUrl) : [];
-      const isDup = factMediaKeys.some((k) => seenFactMedia.has(k));
-      const mediaUrl = f.mediaUrl && !isDup && !isMediaReported(f.mediaUrl) ? f.mediaUrl : undefined;
-      if (mediaUrl) {
-        factMediaKeys.forEach((k) => seenFactMedia.add(k));
-      }
+      // Per-fact media passes through; a fact whose asset repeats the
+      // immediately preceding rendered card's asset (normalized across
+      // Wikimedia thumb/original variants) or is globally reported degrades
+      // to a text-dominant pacing card.
+      const factId = mediaId(f.mediaUrl, f.videoUrl, f.youtubeVideoId);
+      const factMediaKeys = new Set(extractMediaKeys(factId));
+      const isConsecutiveDup =
+        factId !== '' && Array.from(factMediaKeys).some((k) => prevKeptMediaKeys.has(k));
+      const mediaUrl = f.mediaUrl && !isConsecutiveDup && !isMediaReported(f.mediaUrl) ? f.mediaUrl : undefined;
+      // Track what this card actually renders: a demoted / media-less card
+      // renders text-only, which resets the adjacency run (the next card may
+      // repeat the earlier asset — it is no longer adjacent to its source).
+      const keptId = mediaId(
+        mediaUrl,
+        f.videoUrl,
+        f.youtubeVideoId
+      );
+      prevKeptMediaKeys = new Set(extractMediaKeys(keptId));
       return {
         ...f,
         title: sanitizeText(f.title),
