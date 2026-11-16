@@ -61,6 +61,10 @@ export const createPool = () => {
       ssl,
       max: 10,
       connectionTimeoutMillis: 15000,
+      // The Supabase pooler kills idle connections after a few minutes.
+      // Reap our own idle clients well before that so we never hand a
+      // query a connection the server has already closed.
+      idleTimeoutMillis: 30_000,
     });
 
     global._postgresPool.on('error', (err) => {

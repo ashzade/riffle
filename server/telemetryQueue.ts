@@ -301,9 +301,34 @@ export function enqueueTelemetryBatch(events: RawTelemetryEvent[]): void {
 }
 
 /**
- * Flushes in-memory events to PostgreSQL in a single transactional batch
+ * Flushes in-memory events to PostgreSQL, retrying once on failure.
+ *
+ * The database sits behind the Supabase connection pooler, which kills idle
+ * TCP connections after a few minutes. The first flush after an idle period
+ * can therefore land on a dead or stalling connection ("Connection
+ * terminated ..." errors). pg-pool drops the dead client as part of the
+ * failed attempt, so a single retry a moment later runs on a fresh
+ * connection and succeeds. Without the retry the batch is only restored to
+ * the queue and waits up to 60s for the next timer tick.
  */
 export async function flushTelemetryQueue(): Promise<{
+  flushedCount: number;
+  remainingCount: number;
+}> {
+  const first = await flushTelemetryQueueOnce();
+  if (first.flushedCount > 0 || first.remainingCount === 0) return first;
+
+  // First attempt failed and its batch was restored to the queue: retry once
+  // after a short backoff so the pool can establish a fresh connection.
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  return flushTelemetryQueueOnce();
+}
+
+/**
+ * One flush attempt: moves the queue into a batch and writes it to PostgreSQL.
+ * On failure the batch is restored to the front of the queue (no data loss).
+ */
+async function flushTelemetryQueueOnce(): Promise<{
   flushedCount: number;
   remainingCount: number;
 }> {

@@ -1,7 +1,7 @@
 {
   "eventCounts": {
-    "topic_view": 858,
-    "card_view": 3041,
+    "topic_view": 862,
+    "card_view": 3045,
     "card_dwell": 1057,
     "topic_complete": 28,
     "go_deeper_open": 27,
@@ -13,15 +13,15 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 347,
+    "feed_reason_shown": 349,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 43,
-    "intro_shown": 31,
-    "intro_dismissed": 31,
+    "onboarding_completed": 44,
+    "intro_shown": 32,
+    "intro_dismissed": 32,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1976,
+    "gesture_used": 1980,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -31,7 +31,7 @@
     "up": 12,
     "down": 4,
     "left": 350,
-    "button": 1610,
+    "button": 1614,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,7 +40,7 @@
   },
   "poolStats": {
     "matched": {
-      "views": 162,
+      "views": 164,
       "completions": 2,
       "goDeeperOpens": 3,
       "thumbsDown": 0
@@ -989,7 +989,7 @@
         "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 854,
+      "topicsViewed": 858,
       "topicsCompleted": 27,
       "saves": 0,
       "tipAdoption": {
@@ -1305,13 +1305,13 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794867176360,
-      "lastEventAt": 1794868130985,
-      "topicsViewed": 95,
+      "lastEventAt": 1794868959986,
+      "topicsViewed": 99,
       "topicsCompleted": 2,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_fountain-of-youth"
+      "lastTopicId": "topic_5a58c1de16cb7a71718bc436dbe310fce1ec75e179c020fe8c2ab7991860b470"
     }
   ],
   "feedbackFeatureLog": [

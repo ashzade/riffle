@@ -1,5 +1,983 @@
 [
   {
+    "id": "bb486b73981316271e3ea2cc111d3794b7f4760758ad0d3a0b10c7f3d9c936e9",
+    "title": "The Antikythera Mechanism",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Antikythera_mechanism",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "Wikimedia Commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c5/Lego_Antikythera_Mechanism.webm",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp",
+    "hookSection": {
+      "title": "Antikythera mechanism",
+      "rawText": "The Antikythera mechanism is an ancient Greek hand-powered orrery built in the 2nd century BC and discovered in 1901. It is the oldest known example of an analogue computer. It could be used to predict astronomical positions and eclipses decades in advance."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 1,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Ancient Engineering"
+    },
+    "facts": [
+      {
+        "id": "001e9a00455fcd42623fd6a9492a463fd44691d495aaf1299e20956f13db9837",
+        "title": "Antikythera mechanism — Discovery at Sea",
+        "text": "In 1900, sponge divers sheltering from a storm off the Greek island of Antikythera discovered an ancient Roman shipwreck filled with marble statues, amphorae, and a heavily encrusted lump of bronze.",
+        "focusTag": "UNDERWATER RECOVERY",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Eph%C3%A8be_Antikythera_NAMA_%CE%A713396.jpg/960px-Eph%C3%A8be_Antikythera_NAMA_%CE%A713396.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "National Archaeological Museum Athens · CC0 · via Wikimedia Commons",
+        "mediaCaption": "Bronze statue recovered from the Antikythera shipwreck"
+      },
+      {
+        "id": "60e7444fc86a8fbef988b656da72c44ba5d931dd1f30972585ed9e6e77c1f8f6",
+        "title": "Antikythera mechanism — The Hidden Gear",
+        "text": "In May 1902, Greek archaeologist Valerios Stais examined the calcified fragments at the National Archaeological Museum in Athens and noticed an interlocking bronze gear wheel with Greek inscriptions embedded inside.",
+        "focusTag": "ARCHAEOLOGICAL GENESIS",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Antikythera_Fragment_A_%28Back%29.webp/960px-Antikythera_Fragment_A_%28Back%29.webp",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Marsyas · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Fragment A rear showing embedded gear trains and Greek inscriptions"
+      },
+      {
+        "id": "e1b03e859abff81944709414c23f2290c1c2d1760dd2be153876a9299d3a20ac",
+        "title": "Antikythera mechanism — The Saros Gear",
+        "text": "Consisting of over thirty intricate bronze gears housed in a wooden casing, its largest wheel measured 13 cm in diameter with 223 precision teeth, matching the Babylonian Saros cycle of lunar and solar eclipses.",
+        "focusTag": "BRONZE METROLOGY",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/AntikytheraMechanismSchematic-Freeth12.png/960px-AntikytheraMechanismSchematic-Freeth12.png",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Freeth et al. · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Schematic reconstruction of the Saros cycle gear train"
+      },
+      {
+        "id": "0b3a47f600054abff6f1cd443843053f0f489e0af19b0dd0969e117364119e75",
+        "title": "Antikythera mechanism — Planetary Epicycles",
+        "text": "The mechanism incorporated a revolutionary pin-and-slot epicyclic gear train that mechanically tracked the Moon's variable elliptical orbital speed, modeling Kepler's second law over 1,700 years before Kepler.",
+        "focusTag": "EPICYCLIC GEARING",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/Antikythera_Fragment_C_%28Front%29.webp/960px-Antikythera_Fragment_C_%28Front%29.webp?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Logg Tandy · CC BY 4.0 · via Wikipedia",
+        "mediaCaption": "Fragment C of the Antikythera Mechanism. There is a gear and two circular scales visible. The outer scale is the 12 months of the Egyptian c"
+      },
+      {
+        "id": "beaab0cd6be77772f2b25c286f9fc3bb29b735a477bcbe88be3c01caa98d3996",
+        "title": "Antikythera mechanism — Olympic Calendar",
+        "text": "Dual spiral dials on the rear tracked the 235-month Metonic calendar, the 76-year Callippic cycle, and the 4-year pan-Hellenic athletic cycle including the ancient Olympic Games.",
+        "focusTag": "OLYMPIC CYCLE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg/960px-Mechanism_of_Antikythera_-_Kotsanas_version_-_front_side.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Denexeitelos, CC BY 4.0, via Wikimedia Commons"
+      },
+      {
+        "id": "822647cd71f1cf0da2bca92804aca2db279728cd4b74eb92ed6d5422c5a93037",
+        "title": "Antikythera mechanism — 3D Tomography",
+        "text": "In 2005, high-resolution 3D X-ray micro-focus computed tomography unveiled 37 internal gears and deciphered 3,500 characters of explanatory Greek text concealed inside the crushed bronze casing.",
+        "focusTag": "DEEP TOMOGRAPHY",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Antikythera_statue_front.jpg/960px-Antikythera_statue_front.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "National Archaeological Museum Athens · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Classical bronze statue fragments recovered alongside the mechanism"
+      },
+      {
+        "id": "c458dda20800ca38d4678247fc1e6dfeda5d7a99ac98d761207910ef9cb0c3b1",
+        "title": "Antikythera mechanism — Historical Legacy",
+        "text": "The discovery definitively proved that Hellenistic mechanical engineering possessed differential gearing and computing capabilities that completely disappeared after antiquity, not reemerging until fourteenth-century Europe.",
+        "focusTag": "TECHNOLOGICAL VINDICATION",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Antikythera_Fragment_A_%28Front%29.webp/960px-Antikythera_Fragment_A_%28Front%29.webp?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Logg Tandy · CC BY 4.0 · via Wikipedia",
+        "mediaCaption": "Main w:en:Antikythera mechanism fragment (fragment A). The mechanism consists of a complex system of 30 wheels and plates with inscriptions "
+      }
+    ],
+    "leadAttribution": "Andrew Carol - Antikythera Mechanism Research Project, CC BY-SA 3.0, via Wikimedia Commons",
+    "focusTag": "HELLENISTIC ASTROPHYSICS",
+    "citationsCount": 68,
+    "globalDailyReaders": 142500,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 9,
+    "takeaways": [
+      "Dual spiral dials on the rear tracked the 235-month Metonic calendar, the 76-year Callippic cycle, and the 4-year pan-Hellenic athletic cycle including the ancient Olympic Games.",
+      "In 2005, high-resolution 3D X-ray micro-focus computed tomography unveiled 37 internal gears and deciphered 3,500 characters of explanatory Greek text concealed inside the crushed bronze casing.",
+      "In May 1902, Greek archaeologist Valerios Stais examined the calcified fragments at the National Archaeological Museum in Athens and noticed an interlocking bronze gear wheel with Greek inscriptions embedded inside."
+    ],
+    "estimatedReadSeconds": 85
+  },
+  {
+    "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
+    "title": "Ada Lovelace & The Analytical Engine",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Houghton_AC85.Su662.Zz843m_-_inscription.jpg/960px-Houghton_AC85.Su662.Zz843m_-_inscription.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Houghton_AC85.Su662.Zz843m_-_inscription.jpg/960px-Houghton_AC85.Su662.Zz843m_-_inscription.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "hookSection": {
+      "title": "Ada Lovelace",
+      "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 2,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Notable Historical Figures"
+    },
+    "facts": [
+      {
+        "id": "fd41c0b0df97beba5e98606dce56e17e87ec02a040c89cd2bb51279fbbd58dbd",
+        "title": "Ada Lovelace — Lineage",
+        "text": "Born in December 1815, Ada was the only legitimate child of Romantic poet Lord Byron and reformer Anne Isabella Milbanke, whose bitter separation left Ada without any memory of her father.",
+        "focusTag": "HISTORICAL ROOTS",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/George_Gordon_Byron%2C_6th_Baron_Byron_by_Richard_Westall_%282%29.jpg/960px-George_Gordon_Byron%2C_6th_Baron_Byron_by_Richard_Westall_%282%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Richard Westall, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Lord Byron oil portrait by Richard Westall"
+      },
+      {
+        "id": "93c9b69716289451a5001c83127d8af238a171ef6ba02c5d2e599d2d4fbc8ce9",
+        "title": "Ada Lovelace — Mathematical Upbringing",
+        "text": "Fearing Ada would inherit her father's volatile poetic temperament, her mother strictly directed her education toward geometry, astronomy, and symbolic logic from early childhood.",
+        "focusTag": "SYMBOLIC LOGIC",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Miniature_of_Ada_Byron.jpg/960px-Miniature_of_Ada_Byron.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown (John Murray Publishers London), Public domain, via Wikimedia Commons",
+        "mediaCaption": "Ada Byron at age four, from a miniature in a locket sent to Lord Byron by his sister."
+      },
+      {
+        "id": "02f90cfcd0d3e6fdf2ca1a8123d589d9228d9a0f5b09761fa3b44b59a56bbf6f",
+        "title": "Ada Lovelace — Early Resilience",
+        "text": "Paralyzed by measles at age thirteen and bedridden for nearly three years, Lovelace assiduously studied mathematics and designed a mechanical flying machine based on avian anatomy.",
+        "focusTag": "EARLY INQUIRY",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "2b90143aa2187fee88cc9c6b3d9c10d17c4dff0646113cc6eb94298afe162b1d",
+        "title": "Ada Lovelace — Meeting Babbage",
+        "text": "In June 1833, at age seventeen, mentor Mary Somerville introduced Ada to Charles Babbage, where she was instantly captivated by the prototype Difference Engine and began a lifelong intellectual partnership.",
+        "focusTag": "INTELLECTUAL PARTNERSHIP",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Ada_Lovelace_daguerreotype_by_Antoine_Claudet_1843_-_cropped.png",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Antoine Claudet, Public domain, via Wikimedia Commons"
+      },
+      {
+        "id": "62c6b0981e336339ff2c59517e2dcd009ee590ed14b4e3308920beae71b8d7fa",
+        "title": "Ada Lovelace — Translating Menabrea",
+        "text": "In 1842, Lovelace spent nine months translating an Italian lecture on Babbage’s planned Analytical Engine by Luigi Menabrea, adding extensive original annotations three times longer than the original text.",
+        "focusTag": "ANALYTICAL SCHOLARSHIP",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Analytical_Engine_%282290032530%29.jpg/960px-Analytical_Engine_%282290032530%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Science Museum London · CC BY 2.0 · via Wikimedia Commons",
+        "mediaCaption": "Trial model of Charles Babbage's Analytical Engine"
+      },
+      {
+        "id": "1bd15fd47353976431bd2235b74a4946c3c8c889216496d1bb6d1ff5da72b7b8",
+        "title": "Ada Lovelace — Note G & The First Algorithm",
+        "text": "In the famous Note G, Lovelace formulated a complete step-by-step tabular trace showing the engine calculating Bernoulli numbers, widely celebrated as the world's first published computer algorithm.",
+        "focusTag": "COMPUTER PROGRAMMING",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8210a5d5a1e5135d599a5b5933606734cf94c21ad74ad7aeaf4e0b5fc329e1d2",
+        "title": "Ada Lovelace — Poetical Science & Legacy",
+        "text": "Lovelace foresaw that computers could compose music, weave elaborate patterns, and manipulate scientific symbols a century before digital electronics.",
+        "focusTag": "COMPUTATIONAL VISION",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Ada_Byron_aged_seventeen_%281832%29.jpg/960px-Ada_Byron_aged_seventeen_%281832%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Alfred Edward Chalon, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Ada Byron at seventeen by Alfred Edward Chalon"
+      },
+      {
+        "id": "8210a5d5a1e5135d599a5b5933606734cf94c21ad74ad7aeaf4e0b5fc329e1d2_part_2",
+        "title": "Ada Lovelace — Poetical Science & Legacy",
+        "text": "In 1980, the US Department of Defense named the programming language Ada in her honor.",
+        "focusTag": "COMPUTATIONAL VISION",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Alfred Edward Chalon, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Ada Byron at seventeen by Alfred Edward Chalon"
+      }
+    ],
+    "leadAttribution": "Charles Sumner · Public domain · via Wikimedia Commons",
+    "focusTag": "COMPUTATIONAL HISTORY",
+    "citationsCount": 78,
+    "globalDailyReaders": 165000,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 10,
+    "takeaways": [
+      "Born in December 1815, Ada was the only legitimate child of Romantic poet Lord Byron and reformer Anne Isabella Milbanke, whose bitter separation left Ada without any memory of her father.",
+      "In June 1833, at age seventeen, mentor Mary Somerville introduced Ada to Charles Babbage.",
+      "In 1842, Lovelace spent nine months translating an Italian lecture on Babbage’s planned Analytical Engine by Luigi Menabrea, adding extensive original annotations three times longer than the original text."
+    ],
+    "estimatedReadSeconds": 81
+  },
+  {
+    "id": "1c0da78dadbb21bdeaef3bcc549bf870b385fdba63556d5de5c5c2afc8e9f164",
+    "title": "Hypatia of Alexandria",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Hypatia",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "mediaType": "video",
+    "mediaTier": 2,
+    "mediaSource": "NASA Scientific Visualization Studio",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm/960px-Moon_Phases_2019_-_Northern_Hemisphere_-_4K.webm.jpg",
+    "hookSection": {
+      "title": "Hypatia",
+      "rawText": "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 3,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Notable Historical Figures"
+    },
+    "facts": [
+      {
+        "id": "46eba9715168e58d1a4ab7873adb67f04a3271f97ea478ab7c77dce9e0342f30",
+        "title": "Hypatia — The School of Theon",
+        "text": "Educated by her father, the Alexandrian mathematician and philosopher Theon, Hypatia collaborated with him on commentaries on Euclid's Elements and edited Book III of Ptolemy’s monumental Almagest.",
+        "focusTag": "CLASSICAL MATHEMATICS",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Euclid_Vat_ms_no_190_I_prop_47.jpg/960px-Euclid_Vat_ms_no_190_I_prop_47.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Vatican Library, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Vatican manuscript of Euclid's Elements recension by Theon of Alexandria"
+      },
+      {
+        "id": "35e9767d6324251593c782a12df0ee852f5c7a2561e947c254e272058ec447c2",
+        "title": "Hypatia — Algebraic Commentaries",
+        "text": "Hypatia authored original mathematical commentaries on Diophantus’s thirteen-volume Arithmetica and Apollonius of Perga’s treatise on conic sections, advancing classical geometric and algebraic notation.",
+        "focusTag": "ALGEBRAIC SCHOLARSHIP",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Conic_Sections.svg/960px-Conic_Sections.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Original: Magister Mathematicae Derivative work: Phancy Physicist Internationalization: Glrx Translations: no linguistic content: Iketsi Afrikaans: Iketsi Inari Sami: Kimberli Mäkäräinen , Iketsi Asturian: Iketsi Azerbaijani: Iketsi Bosnian: Iketsi Catalan: Glrx Czech: Iketsi Welsh: Llywelyn2000 Danish: Dipsacus fullonum German: Glrx Estonian: Iketsi English: Phancy Physicist Spanish: Magister Mathematicae (original) Esperanto: Iketsi Basque: Iketsi French: Glrx Galician: Iketsi Upper Sorbian: Iketsi (in progress) Croatian: Iketsi Ido: Joao Xavier , Iketsi Icelandic: Iketsi Latin: Iketsi Latvian: Iketsi Lithuanian: Zygimantus Hungarian: Alfa-ketosav Norwegian: Glrx Norwegian Bokmål: Iketsi Norwegian Nynorsk: Iketsi Polish: Tengwar Piedmontese: Iketsi Portuguese: Glrx Serbo-Croatian: Iketsi Serbo-Croatian (Latin script): Iketsi qhl: Iketsi Serbo-Croatian (Cyrillic script): Iketsi qhc: Iketsi Finnish: Glrx Swedish: Mjälten Turkish: Glrx Võro: Iketsi Bashkir: Iketsi Belarusian: Iketsi Belarusian (Taraškievica orthography): Iketsi qbt: Iketsi Kazakh: Kotyatzhan Macedonian: Bjankuloski06 Rusyn: Iketsi Russian: Glrx Serbian: Iketsi Serbian (Cyrillic script): Kizule qsc: Iketsi Serbian (Latin script): Kizule qsl: Iketsi Ukrainian: Inna Z Hindi: MSG17 Bangla: কুউ পুলক Japanese: Glrx Hebrew: Glrx Persian: Glrx · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "An SVG diagram of four conic sections : circle , eclipse , parabola , and hyperbola ."
+      },
+      {
+        "id": "431a8ca2d1fe11fd0b024ca53842855a6fa22ec80e10609644c3e89e01fcbc79",
+        "title": "Hypatia — The Philosopher's Cloak",
+        "text": "Donning the traditional philosopher’s cloak (tribon), Hypatia lectured publicly in central Alexandria, attracting pagan, Jewish, and Christian aristocratic students from across the Mediterranean basin.",
+        "focusTag": "PUBLIC PHILOSOPHY",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/Hypatia%2C_by_Julia_Margaret_Cameron.jpg/960px-Hypatia%2C_by_Julia_Margaret_Cameron.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Julia Margaret Cameron, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Hypatia. Model is Marie Spartali. Albumen print, 335 x 246mm (13 1/4 x 9 5/8\")."
+      },
+      {
+        "id": "597c081c5672ca3932fb0cbadb56e216b4ca3b463767955a47d3f8e931838acf",
+        "title": "Hypatia — Astrolabes & Hydrometers",
+        "text": "Correspondence from her devoted student Synesius confirms Hypatia designed and constructed precision brass plane astrolabes for celestial navigation and calibrated hydrometers for liquid density analysis.",
+        "focusTag": "ASTRONOMICAL INSTRUMENTS",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9f/Letter_of_Synesius_to_Hypatia_b2.jpg/960px-Letter_of_Synesius_to_Hypatia_b2.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Mariel García-Montes, CC0, via Wikimedia Commons",
+        "mediaCaption": "Letter of Synesius to Hypatia included in the first print edition of Synesius' works."
+      },
+      {
+        "id": "f7084e0c1df8ba262c20894c5b8a2659b35f9acc0bb62961dd3600a48b8a2b25",
+        "title": "Hypatia — The Alexandrian Feud",
+        "text": "Toward the end of her life, Hypatia served as trusted political counselor to Orestes, the Roman imperial prefect of Alexandria, placing her at the epicenter of a bitter power struggle with Bishop Cyril.",
+        "focusTag": "CIVIC INFLUENCE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Mort_de_la_philosophe_Hypatie.jpg/960px-Mort_de_la_philosophe_Hypatie.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "\"Death of the philosopher Hypatia, in Alexandria\". This particular version is from the book Vies des savants illustres, depuis l'antiquité j"
+      },
+      {
+        "id": "685b10f018e85b9d172ddb53f1a496708f04981f5e40b7ef3d72eeb2369c019c",
+        "title": "Hypatia — The 415 Martyrdom & Legacy",
+        "text": "In March 415, a mob intercepted her chariot and murdered her; the tragedy shocked the Roman world and historically marked the decline of Alexandria’s classical intellectual prominence.",
+        "focusTag": "CLASSICAL EPITAPH",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Hypatia_by_Julius_Kronberg%2C_1889.jpg/960px-Hypatia_by_Julius_Kronberg%2C_1889.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Julius Kronberg, Public domain, via Wikimedia Commons",
+        "mediaCaption": "Hypatia portrayed by Swedish painter Julius Kronberg (1889)"
+      }
+    ],
+    "leadAttribution": "NASA SVS, Public Domain",
+    "focusTag": "CLASSICAL MATHEMATICS",
+    "citationsCount": 62,
+    "globalDailyReaders": 124000,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 8,
+    "takeaways": [
+      "Hypatia was a Neoplatonist philosopher, astronomer, and mathematician who lived in Alexandria, at that time in the province of Egypt and a major city of the Roman Empire.",
+      "Educated by her father, the Alexandrian mathematician and philosopher Theon, Hypatia collaborated with him on commentaries on Euclid's Elements and edited Book III of Ptolemy’s monumental Almagest.",
+      "Donning the traditional philosopher’s cloak (tribon), Hypatia lectured publicly in central Alexandria, attracting pagan, Jewish, and Christian aristocratic students from across the Mediterranean basin."
+    ],
+    "estimatedReadSeconds": 69
+  },
+  {
+    "id": "d6f4d2b6fc373b2835c342920d107081b8179b411947b8c23c338be0d195c35d",
+    "title": "Ibn Battuta’s 73,000-Mile Odyssey",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Ibn_Battuta",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Handmade_oil_painting_reproduction_of_Ibn_Battuta_in_Egypt%2C_a_painting_by_Hippolyte_Leon_Benett..jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Ibn Battuta",
+      "rawText": "Ibn Battuta was a Maghrebi Muslim traveller, explorer, and scholar from Tangier, Morocco. Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 4,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Global Exploration"
+    },
+    "facts": [
+      {
+        "id": "994b9d1fae65ccf7ece981e898dccb69c8e548844fba54fdbc9ff086775df45a",
+        "title": "Ibn Battuta — The Tangier Scholar",
+        "text": "Born in 1304 into a respected family of Islamic legal scholars from the Lawata Berber clan in Tangier, Morocco, young Ibn Battuta was thoroughly trained in Sunni Maliki jurisprudence.",
+        "focusTag": "ISLAMIC JURISPRUDENCE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Battuta-path-1325-1326.png/960px-Battuta-path-1325-1326.png",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
+        "mediaCaption": "Map of Ibn Battuta's initial 1325–1326 itinerary"
+      },
+      {
+        "id": "cce57a165ebb9f805cc85d101b93e30544ba2dd94029306f2aa756003850b3d0",
+        "title": "Ibn Battuta — The 1325 Departure",
+        "text": "In June 1325, at age twenty-one, he set out alone on a donkey for the 3,000-mile pilgrimage to Mecca, committing to a sacred personal vow: \"never to travel any road a second time.\"",
+        "focusTag": "SOLITARY DEPARTURE",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5b444a31204f9f00205ba43deccc567d102fb299de258312470ac3587a76e609",
+        "title": "Ibn Battuta — Across the Islamic World",
+        "text": "Crossing North Africa, Egypt, and Syria, his legal credentials opened the doors of royal courts and Sufi hospices across Cairo, Damascus, and Mecca, beginning three decades of continuous exploration.",
+        "focusTag": "ROYAL PATRONAGE",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Bilma-Salzkarawane1.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Holger Reineccius, CC BY-SA 3.0, via Wikimedia Commons",
+        "mediaCaption": "Salzkarawane auf dem Weg von Agadez nach Bilma in Niger."
+      },
+      {
+        "id": "2cb20b9b9e6ba144c34a2d0fbdfa5ac9ab512e3cdc1ffd766350267b5d655e5e",
+        "title": "Ibn Battuta — Grand Judge in Delhi",
+        "text": "Recruited by Sultan Muhammad bin Tughluq of Delhi, Ibn Battuta served as grand judge (qadi) for six years, administering religious law and navigating treacherous court politics across northern India.",
+        "focusTag": "DELHI SULTANATE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Bactrian_camel_in_Kazakhstan.jpg/960px-Bactrian_camel_in_Kazakhstan.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
+        "mediaCaption": "Caravan route transport across Central Asia and the Delhi Sultanate"
+      },
+      {
+        "id": "9ec6099a0fd90e3a38ffa6623f64838a072c5046a1fb0c2cc11d2420c5ca7b75",
+        "title": "Ibn Battuta — The Voyage to China",
+        "text": "Surviving a catastrophic shipwreck off Calicut, Battuta served as chief judge in the Maldives, sailed through Sumatra, and reached the maritime port of Quanzhou in Yuan-dynasty China in 1346.",
+        "focusTag": "MARITIME TRADE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/The_Great_Wall_of_China_at_Jinshanling.jpg/960px-The_Great_Wall_of_China_at_Jinshanling.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Vincent Ndaku, CC BY-SA 3.0, via Wikimedia Commons",
+        "mediaCaption": "The Great Wall of China at Jinshanling"
+      },
+      {
+        "id": "4f180e5855ee298c4773d58c5fabd4f4640bfdc2d59fbbb1598f8d25e32f823c",
+        "title": "Ibn Battuta — The Dictated Rihla",
+        "text": "Returning home after 29 years and 73,000 miles—surpassing Marco Polo threefold—he dictated his memoirs to scribe Ibn Juzayy, creating The Rihla, medieval Afro-Eurasia's most expansive eyewitness travelogue.",
+        "focusTag": "HISTORICAL LEGACY",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "MEDIEVAL EXPLORATION",
+    "citationsCount": 69,
+    "globalDailyReaders": 134000,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 8,
+    "takeaways": [
+      "Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula.",
+      "Returning home after 29 years and 73,000 miles—surpassing Marco Polo threefold—he dictated his memoirs to scribe Ibn Juzayy, creating The Rihla, medieval Afro-Eurasia's most expansive eyewitness travelogue.",
+      "Born in 1304 into a respected family of Islamic legal scholars from the Lawata Berber clan in Tangier, Morocco, young Ibn Battuta was thoroughly trained in Sunni Maliki jurisprudence."
+    ],
+    "estimatedReadSeconds": 68
+  },
+  {
+    "id": "5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
+    "title": "Mansa Musa’s 1324 Caravan",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Mansa Musa",
+      "rawText": "Mansa Musa was the ninth Mansa of the Mali Empire, which reached its territorial peak during his reign. Musa's reign is often regarded as the zenith of Mali's power and prestige, although he features less in Mandinka oral traditions than his predecessors."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 5,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Historical Economics"
+    },
+    "facts": [
+      {
+        "id": "e031dd03c87d83576db6bf0c9554b2986acae554de8a6b0e0fd4aff00d99ae78",
+        "title": "Mansa Musa — Empire of Gold",
+        "text": "In the early 14th century, the Mali Empire controlled the vast trans-Saharan trade routes, supplying over half the Old World's gold from rich alluvial fields in Bambuk and Bure.",
+        "focusTag": "TRANS-SAHARAN WEALTH",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Djingareiber_cour.jpg/960px-Djingareiber_cour.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 2.0 fr",
+        "mediaCaption": "Courtyard of Djingareyber Mosque commissioned by Mansa Musa in Timbuktu"
+      },
+      {
+        "id": "1afc970bf4541c9b2ee6bf2c6b0196ad18522f90abdfd60db8a460ba63382bf4",
+        "title": "Mansa Musa — Tadmekka Refining",
+        "text": "Archaeological excavations at Tadmekka reveal Malians developed their own sophisticated metallurgical technique, using melted glass fluxes to purify raw gold dust with remarkable efficiency.",
+        "focusTag": "METALLURGICAL GENIUS",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8001437d68b336ce661a0453b8e11193384b5511f8c1e778424f5f664468470f",
+        "title": "Mansa Musa — The 1324 Caravan",
+        "text": "In 1324, Mansa Musa departed for Mecca on a 4,000-mile pilgrimage with an entourage of 60,000 men, including 12,000 royal attendants in Persian silk and 80 camels each laden with 300 pounds of gold.",
+        "focusTag": "IMPERIAL LOGISTICS",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/6/6e/Mansa_Musa_dressed_like_European.jpg/960px-Mansa_Musa_dressed_like_European.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia / Public Domain"
+      },
+      {
+        "id": "62e8e3a5cd0e89366df929328574d9a042879c3d433704a565a534a29612157f",
+        "title": "Mansa Musa — The Cairo Currency Shock",
+        "text": "Passing through Cairo, Musa gifted and spent gold so lavishly that chronicler al-Umari recorded regional gold value crashed by 20%, depressing the Egyptian economy for twelve years.",
+        "focusTag": "GOLD HYPERINFLATION",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5beb547d33bb0ab117e093cec4aacb678047fc94ccbbf6607e3f722536c957e6",
+        "title": "Mansa Musa — The Catalan Atlas",
+        "text": "Word of Mali's wealth astonished Europe, inspiring Majorcan cartographer Abraham Cresques in 1375 to depict Musa crowned in gold on the Catalan Atlas, holding a golden nugget and scepter.",
+        "focusTag": "CARTOGRAPHIC ICONOGRAPHY",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "BNF Paris",
+        "mediaAttribution": "Bibliothèque nationale de France · Public Domain"
+      },
+      {
+        "id": "36abd7a83e2d0feac19907b064735c7a19052f3b7b7f931455eba47a048c9fa0",
+        "title": "Mansa Musa — Timbuktu Renaissance",
+        "text": "Returning with Andalusian architect Abu Ishaq al-Sahili, Musa erected the Djinguereber Mosque and established Timbuktu as a global center of Islamic scholarship with world-renowned manuscript libraries.",
+        "focusTag": "SUDA-SAHELIAN ARCHITECTURE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Mansa_Moussa_on_the_map_of_Angelino_Dulcert.jpg/960px-Mansa_Moussa_on_the_map_of_Angelino_Dulcert.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Bibliothèque nationale de France · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Mansa Musa depicted on the 1339 nautical chart by Angelino Dulcert"
+      }
+    ],
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "MEDIEVAL ECONOMICS",
+    "citationsCount": 64,
+    "globalDailyReaders": 148000,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 8,
+    "takeaways": [
+      "In 1324, Mansa Musa departed for Mecca on a 4,000-mile pilgrimage with an entourage of 60,000 men, including 12,000 royal attendants in Persian silk and 80 camels each laden with 300 pounds of gold.",
+      "Word of Mali's wealth astonished Europe, inspiring Majorcan cartographer Abraham Cresques in 1375 to depict Musa crowned in gold on the Catalan Atlas, holding a golden nugget and scepter.",
+      "Passing through Cairo, Musa gifted and spent gold so lavishly that chronicler al-Umari recorded regional gold value crashed by 20%, depressing the Egyptian economy for twelve years."
+    ],
+    "estimatedReadSeconds": 70
+  },
+  {
+    "id": "53f255d4c23e8f4578f9a13557b6348c295c5d8aef94de9ed9be31b4f7350687",
+    "title": "The Kola Superdeep Borehole",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Kola_Superdeep_Borehole",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0.jpg/960px-%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0.jpg/960px-%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "hookSection": {
+      "title": "Kola Superdeep Borehole",
+      "rawText": "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 6,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Extreme Earth"
+    },
+    "facts": [
+      {
+        "id": "aeb84fc99b2fa7aee65d058afebe4f6a81aa523c8582550bf113789cf7bb6060",
+        "title": "Kola Superdeep Borehole — Space Race Underground",
+        "text": "In May 1970, Soviet scientists launched the SG-3 drilling project on the remote Kola Peninsula to rival the American Project Mohole, attempting to drill through the continental crust to the Mohorovičić mantle boundary.",
+        "focusTag": "CRUSTAL EXPLORATION",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_%282012%29.jpg/960px-%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_%282012%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ralf.R · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Remains of the Kola Superdeep drilling complex on the Kola Peninsula"
+      },
+      {
+        "id": "152603f878ed894cbd987a871c9d24690c5ec7a684a9773adb935c738d1a3abc",
+        "title": "Kola Superdeep Borehole — Uralmash-15000 Rig",
+        "text": "Engineers constructed a 20-story enclosed Arctic derrick and pioneered specialized mud-turbine drills where only the drill bit rotated at the base, suspended from 12 kilometers of high-tensile alloy pipe.",
+        "focusTag": "TURBINE DRILLING",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Andre Belozeroff · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kola Superdeep Borehole"
+      },
+      {
+        "id": "16243339fbad505ff5a048e0219cefef3ae256b9645c26980fc05b1d2d78e283",
+        "title": "Kola Superdeep Borehole — The 12-Kilometer Heat Wall",
+        "text": "In 1989, drilling penetrated past 12,262 meters (40,230 ft); unexpectedly, temperatures reached 180°C (356°F)—nearly double geologists' predictions—causing the ultra-deep rock to behave like soft plastic.",
+        "focusTag": "THERMAL ANOMALY",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Andre Belozeroff, CC BY-SA 3.0, via Wikimedia Commons"
+      },
+      {
+        "id": "401eebcd9294f3ed4267bdcc4a5559201245ae87540b60d898c00921d5ef91f0",
+        "title": "Kola Superdeep Borehole — Disproving the Basalt Layer",
+        "text": "Geologists had predicted seismic reflections at 7 km marked a transition from granite to basalt; drill cores revealed only fractured granite unexpectedly saturated with superheated mineral water and hydrogen gas.",
+        "focusTag": "HYDROLOGIC PARADOX",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Russia_administrative_location_map_and_Crimea_dashed.svg/960px-Russia_administrative_location_map_and_Crimea_dashed.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Uwe Dedering · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Location map of Russia and the Crimea dashed"
+      },
+      {
+        "id": "14882b5dce075ed55e9903adc507dcf36e546f40063f4e76eb91efde288be6f0",
+        "title": "Kola Superdeep Borehole — Microfossils at 6.7 Kilometers",
+        "text": "Researchers recovered 24 distinct species of fossilized single-cell marine microplankton from core samples extracted 6,700 meters underground, intact despite intense heat and geological pressures.",
+        "focusTag": "PRECAMBRIAN PALEONTOLOGY",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/6/63/1987_CPA_5892.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "USSR Post · Public domain · via Wikimedia Commons",
+        "mediaCaption": "1987 Soviet stamp honoring the Kola ultra-deep scientific drilling derrick"
+      },
+      {
+        "id": "163db835c69fb789fb7a9b4dc509b1a9ca2e545e235ff508a1fdbf5d59a64e7d",
+        "title": "Kola Superdeep Borehole — The Bolted Cap",
+        "text": "After repeated drill string breakages and hole collapses in the superheated malleable rock, drilling ceased in 1992.",
+        "focusTag": "TERMINAL DEPTH",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/%D0%A1%D0%B0%D0%BC%D0%B0_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0%28%D0%B7%D0%B0%D0%B2%D0%B0%D1%80%D0%B5%D0%BD%D0%B0%29%2C_%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82_2012.JPG/960px-%D0%A1%D0%B0%D0%BC%D0%B0_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0%28%D0%B7%D0%B0%D0%B2%D0%B0%D1%80%D0%B5%D0%BD%D0%B0%29%2C_%D0%B0%D0%B2%D0%B3%D1%83%D1%81%D1%82_2012.JPG",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ralf.R · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "The welded and bolted metal cap sealing the 12,262m borehole entrance"
+      },
+      {
+        "id": "163db835c69fb789fb7a9b4dc509b1a9ca2e545e235ff508a1fdbf5d59a64e7d_part_2",
+        "title": "Kola Superdeep Borehole — The Bolted Cap",
+        "text": "Today, the abandoned Arctic site is sealed with a heavy bolted metal cap over a hole just 9 inches wide.",
+        "focusTag": "TERMINAL DEPTH",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Andre Belozeroff · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kola Superdeep Borehole"
+      }
+    ],
+    "leadAttribution": "Andre Belozeroff · CC BY-SA 3.0 · via Wikimedia Commons",
+    "focusTag": "EXTREME GEOPHYSICS",
+    "citationsCount": 46,
+    "globalDailyReaders": 96300,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 9,
+    "takeaways": [
+      "The Kola Superdeep Borehole SG-3 has been the deepest human-made hole on Earth since 1979, attaining a maximum true vertical depth of 12,262 metres (40,230 ft) in 1989.",
+      "In 1989, drilling penetrated past 12,262 meters (40,230 ft).",
+      "In May 1970, Soviet scientists launched the SG-3 drilling project on the remote Kola Peninsula to rival the American Project Mohole, attempting to drill through the continental crust to the Mohorovičić mantle boundary."
+    ],
+    "estimatedReadSeconds": 72
+  },
+  {
+    "id": "5b9bd998592afbf60e8b6860fe3e5f412da023de6130cfa6c86d8c22c356c751",
+    "title": "The 1908 Tunguska Event",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Tunguska_event",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Gaia%E2%80%99s_asteroid_discoveries_ESA422763.webm/960px--Gaia%E2%80%99s_asteroid_discoveries_ESA422763.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/60/Gaia%E2%80%99s_asteroid_discoveries_ESA422763.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Gaia%E2%80%99s_asteroid_discoveries_ESA422763.webm/960px--Gaia%E2%80%99s_asteroid_discoveries_ESA422763.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Tunguska event",
+      "rawText": "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 7,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Cosmic Anomalies"
+    },
+    "facts": [
+      {
+        "id": "c959415933376fc03ddae6ec25846c37e1cca9c812c987851b8458732401672b",
+        "title": "Tunguska Event — Global Atmospheric Waves",
+        "text": "On the morning of June 30, 1908, barometers across Europe recorded pressure waves, seismographs in Irkutsk detected magnitude-5 tremors, and midnight skies across Eurasia glowed bright enough to read outdoors.",
+        "focusTag": "ATMOSPHERIC SHOCKWAVE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Osharovo_settlement_on_the_Podkamennaya_Tunguska_River.jpg/960px-Osharovo_settlement_on_the_Podkamennaya_Tunguska_River.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikimedia Commons · CC BY-SA 3.0",
+        "mediaCaption": "Settlement along the Podkamennaya Tunguska River near the blast perimeter"
+      },
+      {
+        "id": "efe824c7dd1f686500883e0a12eeeb54b1efa596498404b4205db13f159d5bff",
+        "title": "Tunguska Event — Eyewitness Testimony",
+        "text": "Along the Trans-Siberian Railway 60 km away, witnesses saw a colossal fireball split the sky, followed by a searing thermal blast that knocked people unconscious and blew doors off buildings.",
+        "focusTag": "FIREBALL TESTIMONY",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "6ea25f187d4ac8d74a55859bd762ec7fc474b53c21d6af7ea979adccad1de463",
+        "title": "Tunguska Event — Kulik's 1927 Trek",
+        "text": "Delayed nineteen years by the Russian Civil War, mineralogist Leonid Kulik mounted the first scientific expedition into the Siberian swamp, expecting to locate a massive iron meteorite crater.",
+        "focusTag": "SIBERIAN EXPEDITION",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0d/Moscow_State_University_Tunguska_event_2014-01_1389528710.JPG/960px-Moscow_State_University_Tunguska_event_2014-01_1389528710.JPG",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Artyom Svetlov, CC BY 4.0, via Wikimedia Commons"
+      },
+      {
+        "id": "a69710692a1d790500aea596362bbd2a38ed1379435162198a7e0010b83dcc97",
+        "title": "Tunguska Event — The Telegraph-Pole Forest",
+        "text": "Instead of an impact crater, Kulik discovered the blast epicenter was surrounded by standing, branchless \"telegraph pole\" trees stripped clean by a downward vertical supersonic shockwave.",
+        "focusTag": "IMPACT RADIAL PATTERN",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Tunguska_Ereignis-1.jpg/960px-Tunguska_Ereignis-1.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Leonid Kulik Expedition (1927) · Public Domain",
+        "mediaCaption": "Fallen forest photographed during the 1927 Kulik Soviet expedition"
+      },
+      {
+        "id": "50c426101d76f4c8d3eb55f3c6554d0097538da9d2a3d6201a73b91252130a72",
+        "title": "Tunguska Event — Ram-Pressure Airburst Physics",
+        "text": "Supercomputer hydrocode modeling confirmed a 50–60 meter stony asteroid traveling at 20 km/s detonated 5 to 10 kilometers aloft when atmospheric ram pressure exceeded the meteoroid's structural strength.",
+        "focusTag": "HYDROCODE SIMULATION",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b20c95579321c55a0f7dcc3da1c2a9a0da7ebb397086ce461a8376effd018cbb",
+        "title": "Tunguska Event — Planetary Defense Foundation",
+        "text": "The absence of impact crater debris established the physics of meteor airbursts, cementing Tunguska as the foundational case study for worldwide asteroid tracking and planetary defense networks.",
+        "focusTag": "PLANETARY DEFENSE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/JohnStone.jpg/960px-JohnStone.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Cmbrenneisen58, CC BY 4.0, via Wikimedia Commons",
+        "mediaCaption": "Thin section of a fragment of \"John's stone\" from the epicenter of the Tunguska event."
+      }
+    ],
+    "leadAttribution": "European Space Agency · CC BY-SA 3.0 igo · via Wikimedia Commons",
+    "focusTag": "ATMOSPHERIC ASTROPHYSICS",
+    "citationsCount": 74,
+    "globalDailyReaders": 138000,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 8,
+    "takeaways": [
+      "The Tunguska event was a large explosion that occurred on the morning of 30 June [O.S. 17 June] 1908, at around 7:14 KRAT in Central Siberia, then part of the Russian Empire.",
+      "On the morning of June 30, 1908, barometers across Europe recorded pressure waves, seismographs in Irkutsk detected magnitude-5 tremors, and midnight skies across Eurasia glowed bright enough to read outdoors.",
+      "Supercomputer hydrocode modeling confirmed a 50–60 meter stony asteroid traveling at 20 km/s detonated 5 to 10 kilometers aloft when atmospheric ram pressure exceeded the meteoroid's structural strength."
+    ],
+    "estimatedReadSeconds": 68
+  },
+  {
+    "id": "d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
+    "title": "The Voynich Manuscript",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Voynich_manuscript",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Voynich_Manuscript_%28178%29.jpg/960px-Voynich_Manuscript_%28178%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Voynich_Manuscript_%28178%29.jpg/960px-Voynich_Manuscript_%28178%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "hookSection": {
+      "title": "Voynich manuscript",
+      "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438)."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 8,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Historical Enigmas"
+    },
+    "facts": [
+      {
+        "id": "f43ac9299df54738de83226a528b3fcd81d6a4e844c17d90a22a8230aa7efb3e",
+        "title": "The 1912 Discovery at Villa Mondragone",
+        "text": "In 1912, Polish-American book dealer Wilfrid Voynich discovered the mysterious manuscript hidden in a chest of Jesuit books at the Villa Mondragone in Frascati, Italy.",
+        "focusTag": "PROVENANCE & DISCOVERY",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Micha%C5%82_Wojnicz_w%C5%9Br%C3%B3d_ksi%C4%85%C5%BCek_w_swoim_antykwariacie_na_Soho_Square.jpg/960px-Micha%C5%82_Wojnicz_w%C5%9Br%C3%B3d_ksi%C4%85%C5%BCek_w_swoim_antykwariacie_na_Soho_Square.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Biblioteka Narodowa · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Wilfrid Voynich in his antiquarian bookstore in London"
+      },
+      {
+        "id": "6e1221743eb4f3c0bc34908cda70eff851677685ec8eb1cdc861b55d777ba214",
+        "title": "Early 15th-Century Radiocarbon Dating",
+        "text": "In 2009, accelerated mass spectrometry radiocarbon dating conducted by the University of Arizona firmly dated the vellum pages between 1404 and 1438, placing its creation in the early Italian Renaissance.",
+        "focusTag": "RADIOCARBON DATING",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Voynich_Manuscript_%28119%29.jpg/960px-Voynich_Manuscript_%28119%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Yale Beinecke Library",
+        "mediaAttribution": "Wikimedia Commons / Public domain",
+        "mediaCaption": "Folio 119 of the Voynich manuscript depicting pharmaceutical jars and botanical roots."
+      },
+      {
+        "id": "f258d61a9770451283a3b61bcde5b9504ed64a84d33e82e6845937a483d32ef5",
+        "title": "Zipf’s Law and Natural Language Entropy",
+        "text": "Statistical linguistic analysis reveals that Voynichese strictly obeys Zipf’s law and exhibits letter-entropy curves matching natural human languages, strongly arguing against random meaningless gibberish.",
+        "focusTag": "LINGUISTIC ANALYSIS",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Voynich_Manuscript_%28158%29.jpg/960px-Voynich_Manuscript_%28158%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Yale Beinecke Library",
+        "mediaAttribution": "Wikimedia Commons / Public domain",
+        "mediaCaption": "Astronomical and cosmological diagrams in the Voynich manuscript."
+      },
+      {
+        "id": "fc8c678102815246add7b2605a55ab962daaf29b031cf0848aa935a8550c9d32",
+        "title": "113 Unidentified Botanical Chimeras",
+        "text": "The herbal section features 113 detailed illustrations of speculative flora with composite leaves and roots that professional botanists have never been able to match to any known terrestrial species.",
+        "focusTag": "BOTANICAL ENIGMA",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Voynich_Manuscript_%2832%29.jpg/960px-Voynich_Manuscript_%2832%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "A page from the mysterious Voynich manuscript , which is undeciphered to this day."
+      },
+      {
+        "id": "12b62844f72936f9cb7bd4886539065b237174f2eb9aaa8c620a13f2634102ed",
+        "title": "The Impasse of 20th-Century Codebreakers",
+        "text": "During both World Wars, elite military cryptanalysts—including William Friedman, founder of the U.S. National Security Agency—attempted to crack the manuscript without deciphering a single readable sentence.",
+        "focusTag": "CRYPTANALYTIC IMPASSE",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/Roger_Bacon_in_his_observatory_at_Merton_College%2C_Oxford._Oi_Wellcome_M0001840.jpg/960px-Roger_Bacon_in_his_observatory_at_Merton_College%2C_Oxford._Oi_Wellcome_M0001840.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wellcome Collection · CC BY 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Roger Bacon in his observatory, long hypothesized as the author"
+      },
+      {
+        "id": "d90af2b71d8b258dee5dcb8e6189ee396165ea6cb9c1283ecc4df018832024b6",
+        "title": "Preservation at Yale and Modern AI Scrutiny",
+        "text": "Now permanently curated as MS 408 at Yale University’s Beinecke Library, the codex remains under continuous multispectral imaging and neural-network scrutiny.",
+        "focusTag": "ARCHIVAL PRESERVATION",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Voynich_Manuscript_%283%29_f1r_detail_%28%28retouching%29%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Detail of Voynich Manuscript, page 3, f1r, showing retouching of text"
+      },
+      {
+        "id": "d90af2b71d8b258dee5dcb8e6189ee396165ea6cb9c1283ecc4df018832024b6_part_2",
+        "title": "Preservation at Yale and Modern AI Scrutiny",
+        "text": "Still unresolved between a lost cipher and an elaborate Renaissance deception.",
+        "focusTag": "ARCHIVAL PRESERVATION",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8d/Voynich_Manuscript_%28131%29_f72v3_detail_%28%28retouching%29%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Detail of Voynich Manuscript, page 131, f72v3, showing retouching of drawing"
+      }
+    ],
+    "leadAttribution": "Unknown authorUnknown author · Public domain · via Wikimedia Commons",
+    "focusTag": "HISTORICAL CRYPTOGRAPHY",
+    "citationsCount": 88,
+    "globalDailyReaders": 172000,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 9,
+    "takeaways": [
+      "In 2009, accelerated mass spectrometry radiocarbon dating conducted by the University of Arizona firmly dated the vellum pages between 1404 and 1438, placing its creation in the early Italian Renaissance.",
+      "In 1912, Polish-American book dealer Wilfrid Voynich discovered the mysterious manuscript hidden in a chest of Jesuit books at the Villa Mondragone in Frascati, Italy.",
+      "The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438)."
+    ],
+    "estimatedReadSeconds": 72
+  },
+  {
+    "id": "22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933",
+    "title": "The Roman Empire Auction",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Didius_Julianus",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Cicero_And_The_Fall_Of_The_Roman_Republic.djvu/page1-960px-Cicero_And_The_Fall_Of_The_Roman_Republic.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Cicero_And_The_Fall_Of_The_Roman_Republic.djvu/page1-960px-Cicero_And_The_Fall_Of_The_Roman_Republic.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "hookSection": {
+      "title": "Didius Julianus",
+      "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 9,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Historical Economics"
+    },
+    "facts": [
+      {
+        "id": "f3d6408b01a2c706bb9066cd72bf7a966cfae060fd2fffc049b986a588f8d740",
+        "title": "The Assassination of Pertinax",
+        "text": "On March 28, 193 AD, reformist Emperor Pertinax was assassinated by mutinous palace guards, leaving Rome in the hands of the Praetorian Guard without a recognized successor.",
+        "focusTag": "PALACE COUP",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8c/Bust_of_Pertinax_at_the_Uffizi_Gallery.jpg/960px-Bust_of_Pertinax_at_the_Uffizi_Gallery.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Uffizi Gallery, Florence · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Marble bust of Emperor Pertinax at the Uffizi Gallery"
+      },
+      {
+        "id": "48a22b6bd4ef03cf4e91fe3dd150b2c887743795933cd9d7d6abcc2bcf5f8939",
+        "title": "The Throne on the Auction Block",
+        "text": "Retreating behind their fortified ramparts at the Castra Praetoria, soldiers climbed the battlements and shouted to Rome that the imperial throne was for sale to whichever citizen offered the highest bribe.",
+        "focusTag": "RAMPART AUCTION",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Heinrich_Leutemann_-_Insurrection_by_the_Praetorian_Guard_in_Rome_in_193.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Heinrich Leutemann · Public domain · via Wikimedia Commons",
+        "mediaCaption": "Insurrection and auction of the empire by the Praetorian Guard in 193 AD by Heinrich Leutemann"
+      },
+      {
+        "id": "94cb23eb0df5107111f5026107bbf2bfadd0ffbcd7eac9af85c6b6646a29aed7",
+        "title": "The 25,000-Sesterce Winning Bid",
+        "text": "Senator Didius Julianus hurried to the camp gates to enter a bidding war against Pertinax’s father-in-law, ultimately triumphing by promising 25,000 sesterces per guardsman—equivalent to five years of military salary.",
+        "focusTag": "BIDDING WAR",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/80/Dupondius-Didius_Julianus-RIC_0012_%28obverse%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Classical Numismatic Group",
+        "mediaAttribution": "Classical Numismatic Group · CC BY-SA 3.0 · via Wikimedia Commons",
+        "mediaCaption": "Bronze dupondius minted during Didius Julianus's brief 66-day reign"
+      },
+      {
+        "id": "d2a99ce105ed79354abe076e595e8ee77ccf58af81f623604f808e2cf65228fa",
+        "title": "Public Outrage and Circus Stoning",
+        "text": "Surrounded by armed Praetorians, Julianus compelled a terrified Senate to confirm his title, but enraged Roman citizens openly mocked the usurper in the streets and pelted him with stones at the Circus Maximus.",
+        "focusTag": "CIVIL OUTRAGE",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "613bb090de67149c98710d3976f9569138be9f0fc4fb9a63c946a43a49b9601c",
+        "title": "The Frontier Revolt of Septimius Severus",
+        "text": "Disgusted by news of the auction, border legions rebelled and acclaimed Pannonian governor Septimius Severus as emperor, who mobilized sixteen veteran legions and marched on Rome without facing opposition.",
+        "focusTag": "FRONTIER REVOLT",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/Bust_of_Septimius_Severus_%28GL_357%29.jpg/960px-Bust_of_Septimius_Severus_%28GL_357%29.jpg",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Glyptothek Munich · CC BY-SA 4.0 · via Wikimedia Commons",
+        "mediaCaption": "Marble bust of Emperor Septimius Severus at the Glyptothek"
+      },
+      {
+        "id": "82c5f22037ea6e707910ff46d132be1f32a3479f92a6e83ffc4614ea63059371",
+        "title": "The 66-Day Fall and the Purge of the Guard",
+        "text": "After a chaotic 66-day reign, Julianus was deserted by his bodyguards and executed in a deserted wing of the imperial palace.",
+        "focusTag": "IMPERIAL PURGE",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
+      },
+      {
+        "id": "82c5f22037ea6e707910ff46d132be1f32a3479f92a6e83ffc4614ea63059371_part_2",
+        "title": "The 66-Day Fall and the Purge of the Guard",
+        "text": "Upon entering Rome, Severus stripped, disarmed, and permanently banished the traitorous Praetorians.",
+        "focusTag": "IMPERIAL PURGE",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaAttribution": "Capitoline Museums, Rome · Public Domain"
+      }
+    ],
+    "leadAttribution": "James Leigh Strachan-Davidson · Public domain · via Wikimedia Commons",
+    "focusTag": "ROMAN IMPERIAL CRISIS",
+    "citationsCount": 42,
+    "globalDailyReaders": 89400,
+    "addedAt": "2026-01-01T00:00:00.000Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 9,
+    "takeaways": [
+      "On March 28, 193 AD, reformist Emperor Pertinax was assassinated by mutinous palace guards, leaving Rome in the hands of the Praetorian Guard without a recognized successor.",
+      "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors.",
+      "Senator Didius Julianus hurried to the camp gates to enter a bidding war against Pertinax’s father-in-law, ultimately triumphing by promising 25,000 sesterces per guardsman—equivalent to five years of military salary."
+    ],
+    "estimatedReadSeconds": 72
+  },
+  {
     "id": "f7b9d198a4bbd8eff553454350b4e23859097ba59122781207f2d960476da799",
     "title": "Fringe science",
     "sourceUrl": "https://en.wikipedia.org/wiki/Fringe_science",
@@ -963,9 +1941,9 @@
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Niklas Jonsson · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "Coconut distribution",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Coconut_distribution.png/960px-Coconut_distribution.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+        "mediaAttribution": "Original Photo by Wmpearl - SVG by Offnfopt · Public domain · via Wikipedia",
+        "mediaCaption": "'BEWARE FALLING COCONUT' sign in Honolulu, Hawaii (vector version)",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/BEWARE_FALLING_COCONUTS_sign_in_Honolulu_Hawaii-Vector.svg/960px-BEWARE_FALLING_COCONUTS_sign_in_Honolulu_Hawaii-Vector.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "3963c16422c77893d5e9144c07982ed34082d5796b717f64ffa7aac3ff47f3dd",
@@ -1968,11 +2946,11 @@
         "labelSource": "default",
         "arcStage": "outcome",
         "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png/960px-Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Venus-ParkerSolarProbe-July2020.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Maxentius · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Illustration of the phenomena of Ashen Light on the planet Venus."
+        "mediaAttribution": "NASA/Johns Hopkins APL/Naval Research Laboratory/Guillermo Stenborg and Brendan Gallagher · Public domain · via Wikipedia",
+        "mediaCaption": "Planet Venus - Viewed by the Parker Solar Probe - July 2020 https://www.nasa.gov/feature/goddard/2021/parker-solar-probe-offers-a-stunning-v"
       }
     ],
     "takeaways": [
@@ -2830,11 +3808,11 @@
         "labelSource": "content",
         "arcStage": "event",
         "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/IPTF14hlsLightCurve.png/960px-IPTF14hlsLightCurve.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/22/IPTF14hls.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "PopePompus · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "A green-light light curve for iPTF14hls, plotted from data published by Sollerman et al., Astronomy & Astrophysics, Volume 621, id.A30, 2019"
+        "mediaAttribution": "Lithopsian · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Supernova iPTF14hls before and after detection."
       },
       {
         "id": "0ac89755a02475d5c00b9736a8f8e218559e6425c0cc8b392be34d4e00bb1d89",
@@ -3217,10 +4195,10 @@
         "labelSource": "default",
         "arcStage": "outcome",
         "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Chung_Ling_Soo.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/03/William_Ellsworth_Robinson.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Henry Ridgely Evans · Public domain · via Wikipedia",
+        "mediaAttribution": "The Cosmopolitan Magazine Company · Public domain · via Wikipedia",
         "mediaCaption": "Chung Ling Soo (William Ellsworth Robinson)"
       },
       {
@@ -3846,11 +4824,11 @@
         "labelSource": "default",
         "arcStage": "event",
         "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Carmona_Fausto.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Roberto_Hern%C3%A1ndez_on_April_16%2C_2013.jpg/960px-Roberto_Hern%C3%A1ndez_on_April_16%2C_2013.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "BarenakedKevin on en.wikipedia · Public domain · via Wikipedia",
-        "mediaCaption": "This is a cropped photo of baseball pitcher Fausto Carmona, who later played under his birth name Roberto Hernández . I took the original ph"
+        "mediaAttribution": "Keith Allison on Flickr · CC BY-SA 2.0 · via Wikipedia",
+        "mediaCaption": "Roberto Hernández"
       },
       {
         "id": "3b80e6440ed793c6182c02123b7725737a98df353308738e25410faec8039747",
@@ -4502,11 +5480,11 @@
         "labelSource": "default",
         "arcStage": "outcome",
         "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Stele_of_the_time_of_Meli-Shipak.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Marduk_and_pet.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Leonard William King, F.S.A. (8 December 1869 – 20 August 1919) · Public domain · via Wikipedia",
-        "mediaCaption": "Stele of the time of Meli-Shipak"
+        "mediaAttribution": "Franz Heinrich Weißbach · Public domain · via Wikipedia",
+        "mediaCaption": "The Statue of Marduk depicted on a cylinder seal of the 9th century BC Babylonian king Marduk-zakir-shumi I. Detailed info, from Schaudig (2"
       },
       {
         "id": "80fc091f8944ae46e3ec5fda3056cff202af1e2b9fdbf68b78341ab19224a385",
@@ -6615,8 +7593,7 @@
         "score": 6.9,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Perennial_symbol.svg/960px-Perennial_symbol.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Kwamikagami · CC BY-SA 4.0 · via Wikipedia",
@@ -6796,11 +7773,11 @@
         "labelSource": "default",
         "arcStage": "outcome",
         "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/29/Kiropraktisk_ledd-korreksjon_av_rygg.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Aleksander Chaibi · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "Kiropraktikk defineres som en helseprofesjon som befatter seg med diagnostikk, behandling og forebygging av biomekaniske feilfunksjoner i be"
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth"
       },
       {
         "id": "512810d86535a25c298ae4cafda956f5b65b65423fc5a905bb2889cc31ea8e6f",
@@ -7309,8 +8286,7 @@
         "score": 4.383,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Crshower2_nasa.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Simon Swordy · Public domain · via Wikipedia",
@@ -8089,12 +9065,11 @@
         "score": 4.732,
         "labelSource": "content",
         "arcStage": "outcome",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Vectorized by Kj1595 · Public domain · via Wikipedia",
-        "mediaCaption": "Jersey Devil strip from 1909",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Jersey_Devil.svg/960px-Jersey_Devil.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+        "mediaCaption": "Jersey Devil strip from 1909"
       }
     ],
     "takeaways": [
@@ -10003,11 +10978,11 @@
         "labelSource": "default",
         "arcStage": "event",
         "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Frog_and_saucepan.jpg/960px-Frog_and_saucepan.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Variegated_golden_frog_%28Mantella_baroni%29_Ranomafana.jpg/960px-Variegated_golden_frog_%28Mantella_baroni%29_Ranomafana.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "James Lee FormerIP at en.wikipedia · CC BY 2.0 · via Wikipedia",
-        "mediaCaption": "A frog sitting on the handle of a saucepan lid. The burner is on but the water isn't boiling."
+        "mediaAttribution": "Charles J. Sharp · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Variegated golden frog ( Mantella baroni ), Ranomafana National Park, Madagascar"
       },
       {
         "id": "a0f92bde08002072d3d035a1a255d52197cbb1b8ae7eef4329cc2d0ee332bfbb",
@@ -10521,11 +11496,11 @@
         "labelSource": "default",
         "arcStage": "event",
         "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Animal_drawings_collected_by_Felix_Platter%2C_p1_-_%2831%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Relief_map_of_USA_Alaska.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
-        "mediaCaption": "Drawing collected by Felix Platter, to be used in Historiae animalium . The first volume contained drawings of fish, shellfish, crabs and ot"
+        "mediaAttribution": "Nzeemin · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Relief map of Alaska , USA"
       },
       {
         "id": "43b3ba342f050910d3ad6dc07276ad687aea996813d552a95c12434c37ff47d7",
@@ -12987,11 +13962,11 @@
         "labelSource": "default",
         "arcStage": "event",
         "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Japan_Airlines_%E2%80%9DJAL%22_Wordmark_%282011%29.svg/960px-Japan_Airlines_%E2%80%9DJAL%22_Wordmark_%282011%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Japan_Air_Lines_%28JAL%29_Boeing_727-89_JA8315_at_Fukuoka_Airport_%28FUK%2C_RJFF%29_-_31_August_1969.jpg/960px-Japan_Air_Lines_%28JAL%29_Boeing_727-89_JA8315_at_Fukuoka_Airport_%28FUK%2C_RJFF%29_-_31_August_1969.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Copyright©Japan Airlines. All rights reserved. · Public domain · via Wikipedia",
-        "mediaCaption": "Japan Airlines ”JAL\" Wordmark (2011)"
+        "mediaAttribution": "チャーリーマイクさん (Chikara Matsuno) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "よど号です。 ボーディングブリッジは日本では福岡空港が初めての導入したもの。"
       },
       {
         "id": "006dfc37c9e743cdb983c75ba03989881a0f5fe68f697f032ef588fb047ca5bc",
@@ -13019,9 +13994,9 @@
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "チャーリーマイクさん (Chikara Matsuno) · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "よど号です。 ボーディングブリッジは日本では福岡空港が初めての導入したもの。",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Japan_Air_Lines_%28JAL%29_Boeing_727-89_JA8315_at_Fukuoka_Airport_%28FUK%2C_RJFF%29_-_31_August_1969.jpg/960px-Japan_Air_Lines_%28JAL%29_Boeing_727-89_JA8315_at_Fukuoka_Airport_%28FUK%2C_RJFF%29_-_31_August_1969.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+        "mediaAttribution": "Copyright©Japan Airlines. All rights reserved. · Public domain · via Wikipedia",
+        "mediaCaption": "Japan Airlines ”JAL\" Wordmark (2011)",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Japan_Airlines_%E2%80%9DJAL%22_Wordmark_%282011%29.svg/960px-Japan_Airlines_%E2%80%9DJAL%22_Wordmark_%282011%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       }
     ],
     "takeaways": [
@@ -14372,12 +15347,11 @@
         "score": 4.9,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Random user 39849958 · CC0 · via Wikipedia",
-        "mediaCaption": "Outline of human male body with glow.",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Outline-body-aura.svg/960px-Outline-body-aura.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+        "mediaCaption": "Outline of human male body with glow."
       }
     ],
     "takeaways": [
@@ -15090,12 +16064,11 @@
         "score": 4.832,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Mtaylor848 · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "Forensic Science Service building, Sandbeck Way, Wetherby, West Yorkshire. Taken on the afternoon of Monday the 15th of April 2013.",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Forensic_Science_Service_building%2C_Sandbeck_Way%2C_Wetherby_%2815th_April_2013%29_005.JPG/960px-Forensic_Science_Service_building%2C_Sandbeck_Way%2C_Wetherby_%2815th_April_2013%29_005.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+        "mediaCaption": "Forensic Science Service building, Sandbeck Way, Wetherby, West Yorkshire. Taken on the afternoon of Monday the 15th of April 2013."
       }
     ],
     "takeaways": [
@@ -15610,8 +16583,7 @@
         "score": 4.9,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/The_Yes_Men_at_re-publica_2014.jpg/960px-The_Yes_Men_at_re-publica_2014.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Sebaso · CC BY-SA 4.0 · via Wikipedia",
@@ -15625,11 +16597,12 @@
         "score": 4.817,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Sebaso · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "The Yes Men at re:publica 2014"
+        "mediaCaption": "The Yes Men at re:publica 2014",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/The_Yes_Men_at_re-publica_2014.jpg/960px-The_Yes_Men_at_re-publica_2014.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       }
     ],
     "takeaways": [
@@ -16620,8 +17593,7 @@
         "score": 4.328,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
@@ -16726,7 +17698,7 @@
         "score": 6.505,
         "labelSource": "content",
         "arcStage": "event",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Komplex_Os%C3%B3wka_in_2014_%2815%29.JPG/960px-Komplex_Os%C3%B3wka_in_2014_%2815%29.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/Komplex_Os%C3%B3wka_in_2014_%289%29.JPG/960px-Komplex_Os%C3%B3wka_in_2014_%289%29.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
@@ -16964,8 +17936,7 @@
         "score": 4,
         "labelSource": "section",
         "arcStage": "outcome",
-        "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Translation_to_english_arrow.svg/960px-Translation_to_english_arrow.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "tkgd2007 · CC BY-SA 3.0 · via Wikipedia",
@@ -16979,11 +17950,12 @@
         "score": 4,
         "labelSource": "section",
         "arcStage": "outcome",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "tkgd2007 · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "This is a one-way \"translation arrow\" icon, drawn by myself in the style of, and modeled after :Image:Translation_arrow.svg . It is meant to"
+        "mediaCaption": "This is a one-way \"translation arrow\" icon, drawn by myself in the style of, and modeled after :Image:Translation_arrow.svg . It is meant to",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Translation_to_english_arrow.svg/960px-Translation_to_english_arrow.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       }
     ],
     "takeaways": [
@@ -17547,11 +18519,11 @@
         "labelSource": "default",
         "arcStage": "outcome",
         "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6c/Outline-body-aura.svg/960px-Outline-body-aura.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Aromatas.JPG/960px-Aromatas.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Random user 39849958 · CC0 · via Wikipedia",
-        "mediaCaption": "Outline of human male body with glow."
+        "mediaAttribution": "Original uploader was Hugo.arg at bat-smg.wikipedia · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Aromatic candle"
       }
     ],
     "takeaways": [
@@ -18538,8 +19510,7 @@
         "score": 6.798,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2e/GabbyHartnettGoudeycard.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Goudey · Public domain · via Wikipedia",
@@ -18553,11 +19524,12 @@
         "score": 6.798,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Goudey · Public domain · via Wikipedia",
-        "mediaCaption": "1933 Goudey baseball card of Gabby Hartnett of the Chicago Cubs #202. PD-not-renewed."
+        "mediaCaption": "1933 Goudey baseball card of Gabby Hartnett of the Chicago Cubs #202. PD-not-renewed.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2e/GabbyHartnettGoudeycard.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "c70a67acb9d5ff027747ae6379a03a5a3bf48d0e9d104c02e029c012351ee968",
@@ -18883,8 +19855,7 @@
         "score": 6.477,
         "labelSource": "content",
         "arcStage": "background",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Abagnale & Associates (Work for Hire) · CC BY-SA 4.0 · via Wikipedia",
@@ -18942,8 +19913,7 @@
         "score": 6.407,
         "labelSource": "content",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Abagnale & Associates (Work for Hire) · CC BY-SA 4.0 · via Wikipedia",
@@ -18957,11 +19927,12 @@
         "score": 6.407,
         "labelSource": "content",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Abagnale & Associates (Work for Hire) · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Frank Abagnale at an event."
+        "mediaCaption": "Frank Abagnale at an event.",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "99a0a5a6ffaca17b710801b43a96d2333208a03748f2188e7b411aab71e028d7",
@@ -18986,8 +19957,7 @@
         "score": 6.492,
         "labelSource": "content",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frank_W._Abagnale_in_2008_%28cropped%29.jpg/960px-Frank_W._Abagnale_in_2008_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Abagnale & Associates (Work for Hire) · CC BY-SA 4.0 · via Wikipedia",
@@ -19092,11 +20062,12 @@
         "score": 4.5,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "White House photo by Chris Greenberg · Public domain · via Wikipedia",
-        "mediaCaption": "Theodore Roosevelt impersonator Joe Wiegand performs Monday evening, Oct. 27, 2008 in the East Room of the White House, during a celebration"
+        "mediaAttribution": "UltimateElvisTribute · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "European Elvis championship finalist 2013 Dean Howe",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Elvis_tribute_artist_Dean_Howe.jpg/960px-Elvis_tribute_artist_Dean_Howe.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "32277cf1ca7c4c67fd5e6d7ec117d5311898ad39cc3332e0d6b4f669892cd44a",
@@ -19121,12 +20092,12 @@
         "score": 4.407,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg/960px-Michael_Jackson_impersonator_for_Thriller_25th_anniversary.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/24/Joe_Wiegand_TR_WhiteHouse_2008.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "David Shankbone · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "Michael Jackson impersonator Pete Carter at the 25th anniversary celebration of Thriller for the 2008 Tribeca Film Festival . Pictured is th"
+        "mediaAttribution": "White House photo by Chris Greenberg · Public domain · via Wikipedia",
+        "mediaCaption": "Theodore Roosevelt impersonator Joe Wiegand performs Monday evening, Oct. 27, 2008 in the East Room of the White House, during a celebration"
       },
       {
         "id": "261d3c40ca30240d329e206510380b92c697b2a3a2e697b1ab48b58bc75c1bd1",
@@ -19317,12 +20288,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Chris_Coons_and_Olaf_Scholz_2024.jpg/960px-Chris_Coons_and_Olaf_Scholz_2024.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Lookalikes_of_J._Stalin_and_V._Lenin_posing_with_tourists.jpg/960px-Lookalikes_of_J._Stalin_and_V._Lenin_posing_with_tourists.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Senator Chris Coons · Public domain · via Wikipedia",
-        "mediaCaption": "American senator Chris Coons (left) meets with German Chancellor Olaf Scholz in 2024 as part of the latter's visit to the States"
+        "mediaAttribution": "Wikipedia · Public Domain",
+        "mediaCaption": ""
       },
       {
         "id": "6831ebd3925152b7a1fd84e5fac45222f2468855275d573ff3d05bc860f74a50",
@@ -19438,8 +20409,7 @@
         "score": 4.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sture_Bergwall_2016_%28PICT9015%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Per A.J. Andersson · CC BY-SA 4.0 · via Wikipedia",
@@ -19453,11 +20423,12 @@
         "score": 4.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Per A.J. Andersson · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Sture Bergwall på Bokmässan i Göteborg 2016."
+        "mediaCaption": "Sture Bergwall på Bokmässan i Göteborg 2016.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sture_Bergwall_2016_%28PICT9015%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "43daa2eafc71c70bf9b503d74d743f450745730dd26f15a199e6e81f5dcf9fc8",
@@ -19482,8 +20453,7 @@
         "score": 4.415,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sture_Bergwall_2016_%28PICT9015%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Per A.J. Andersson · CC BY-SA 4.0 · via Wikipedia",
@@ -19512,8 +20482,7 @@
         "score": 4.325,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sture_Bergwall_2016_%28PICT9015%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Per A.J. Andersson · CC BY-SA 4.0 · via Wikipedia",
@@ -19542,8 +20511,7 @@
         "score": 4.857,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sture_Bergwall_2016_%28PICT9015%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Per A.J. Andersson · CC BY-SA 4.0 · via Wikipedia",
@@ -19557,11 +20525,12 @@
         "score": 4.857,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Per A.J. Andersson · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Sture Bergwall på Bokmässan i Göteborg 2016."
+        "mediaCaption": "Sture Bergwall på Bokmässan i Göteborg 2016.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/40/Sture_Bergwall_2016_%28PICT9015%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       }
     ],
     "takeaways": [
@@ -19662,11 +20631,12 @@
         "score": 4.38,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Oieusouary · CC0 · via Wikipedia",
-        "mediaCaption": "Ilustração Perna Cabeluda"
+        "mediaAttribution": "Diógenes Montenegro · Public domain · via Wikipedia",
+        "mediaCaption": "Fotografia de Diógenes Montenegro, mostrando uma Chevrolet Veraneio decorada como uma cena do filme \"Tubarão\". A escultura mostra um tubarão",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Carnaval_de_Recife_1976_-_Carro_aleg%C3%B3rico%2C_Tubar%C3%A3o_e_Perna_Cabeluda.png/960px-Carnaval_de_Recife_1976_-_Carro_aleg%C3%B3rico%2C_Tubar%C3%A3o_e_Perna_Cabeluda.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "73ae0e90f1f631165063c1a13720ba951b3c3e2ba8972669347aae3d094626bd",
@@ -19706,12 +20676,12 @@
         "score": 6.6,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/20/Perna_cabeluda.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Carnaval_de_Recife_1976_-_Carro_aleg%C3%B3rico%2C_Tubar%C3%A3o_e_Perna_Cabeluda.png/960px-Carnaval_de_Recife_1976_-_Carro_aleg%C3%B3rico%2C_Tubar%C3%A3o_e_Perna_Cabeluda.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Oieusouary · CC0 · via Wikipedia",
-        "mediaCaption": "Ilustração Perna Cabeluda"
+        "mediaAttribution": "Diógenes Montenegro · Public domain · via Wikipedia",
+        "mediaCaption": "Fotografia de Diógenes Montenegro, mostrando uma Chevrolet Veraneio decorada como uma cena do filme \"Tubarão\". A escultura mostra um tubarão"
       },
       {
         "id": "d8d9868ce93d25107d0edfbabb34f3a85ec94b8586b7755ac5cb5695406e9f4e",
@@ -19942,7 +20912,12 @@
         "score": 4.435,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Virginia_Gazette_June_03%2C_1773_pg._2_Sarah_Wilson_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2 · Public domain · via Wikipedia",
+        "mediaCaption": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2"
       },
       {
         "id": "7bc2f11024685072ed3880a558d1ae164f07508b14cbb80b88d4352c44ab99b2_part_2",
@@ -19962,7 +20937,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Virginia_Gazette_June_03%2C_1773_pg._2_Sarah_Wilson_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2 · Public domain · via Wikipedia",
+        "mediaCaption": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2"
       },
       {
         "id": "5a51e0bc7389dad34e4592fc937c623a4b03acea1690b222331e05e109e64230",
@@ -19982,7 +20962,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Virginia_Gazette_June_03%2C_1773_pg._2_Sarah_Wilson_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2 · Public domain · via Wikipedia",
+        "mediaCaption": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2"
       },
       {
         "id": "36f17dbc968624d94ddb212d485f496c5aec4d00cec135b7254a74f383c4b3e0",
@@ -20002,7 +20987,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7c/Virginia_Gazette_June_03%2C_1773_pg._2_Sarah_Wilson_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2 · Public domain · via Wikipedia",
+        "mediaCaption": "Virginia Gazette Purdie and Dixon: June 03, 1773 – pg. 2"
       },
       {
         "id": "3c8a7d3730cd6520fcfbdcf99ed99266d816b38aada650f68937160fbeaa4765",
@@ -20075,11 +21065,12 @@
         "score": 4.9,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Broederhugo at Dutch Wikipedia · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "Hermit Our Lady of the Private Garden"
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "9dde842ba48106b0ec916565fcc3934abfe3a547fd2fe72467e61aecf0cc99c1",
@@ -20300,11 +21291,12 @@
         "score": 4.9,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "al-Ma'arri · Public domain · via Wikipedia",
-        "mediaCaption": "Saqt al-Zandal-Maarri"
+        "mediaAttribution": "Kahlil Gibran · Public domain · via Wikipedia",
+        "mediaCaption": "رسم لِأبي العلاء المعرِّي بِريشة جُبران خليل جُبران.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Al-Ma%CA%BFarri_by_Khalil_Gibran_%28cropped%29.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "9198264c3ba2953d0d96d45521f0892811717c9ca02d1b98ac06e81782e3d569",
@@ -20339,16 +21331,32 @@
       {
         "id": "71349efecaaad04cf68b3db6efa6826a1c867bbd311b2b08f7b31503897f8762_part_2",
         "title": "Al-Ma'arri — Insight 6",
-        "text": "While classical biographers such as al-Qifti and al-Dhahabi officially listed Zajr al-Nabih in Al-Ma'arri's bibliography, they had seemingly failed to quote its contents when evaluating his beliefs, relying instead on controversial interpretations of his poetry.",
+        "text": "While classical biographers such as al-Qifti and al-Dhahabi officially listed Zajr al-Nabih in Al-Ma'arri's bibliography.",
         "focusTag": "FACT",
         "score": 4.853,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Kahlil Gibran · Public domain · via Wikipedia",
+        "mediaCaption": "رسم لِأبي العلاء المعرِّي بِريشة جُبران خليل جُبران.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Al-Ma%CA%BFarri_by_Khalil_Gibran_%28cropped%29.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      {
+        "id": "71349efecaaad04cf68b3db6efa6826a1c867bbd311b2b08f7b31503897f8762_part_2_part_2",
+        "title": "Al-Ma'arri — Insight 6",
+        "text": "They had seemingly failed to quote its contents when evaluating his beliefs, relying instead on controversial interpretations of his poetry.",
+        "focusTag": "FACT",
+        "score": 4.853,
+        "labelSource": "default",
+        "arcStage": "event",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "al-Ma'arri · Public domain · via Wikipedia",
-        "mediaCaption": "Saqt al-Zandal-Maarri"
+        "mediaCaption": "Saqt al-Zandal-Maarri",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Saqt_al-Zand.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "b60b956c31867856375120f9f409242c86de4a29b9371faed72f2ee8ccdbf400",
@@ -20364,21 +21372,6 @@
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Kahlil Gibran · Public domain · via Wikipedia",
         "mediaCaption": "رسم لِأبي العلاء المعرِّي بِريشة جُبران خليل جُبران."
-      },
-      {
-        "id": "def0864ded3edbe5c9672b1aa2ab363e4bd0ad386b44af9a8464187f869d6a88",
-        "title": "Al-Ma'arri — Insight 8",
-        "text": "Al-Khuli highlighted a disconnect between Al-Ma'arri's stated beliefs and his behavior.",
-        "focusTag": "FACT",
-        "score": 4.84,
-        "labelSource": "default",
-        "arcStage": "outcome",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Saqt_al-Zand.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "al-Ma'arri · Public domain · via Wikipedia",
-        "mediaCaption": "Saqt al-Zandal-Maarri"
       }
     ],
     "takeaways": [
@@ -20386,7 +21379,7 @@
       "Abu al-Ala al-Ma'arri, also known by his Latin name Abulola Moarrensis, was an Arab philosopher, poet, and writer from Ma'arrat al-Nu'man, Emirate of Aleppo.",
       "Because of the aspect of conversing with the deceased in paradise, the Risalat al-Ghufran has been compared to the Divine Comedy of Dante which came hundreds of years after."
     ],
-    "estimatedReadSeconds": 89,
+    "estimatedReadSeconds": 84,
     "leadAttribution": "Unknown authorUnknown author · Public domain · via Wikimedia Commons",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 39,
@@ -20434,7 +21427,12 @@
         "score": 4.453,
         "labelSource": "content",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/NAMA_16346_Cornucopia.JPG/960px-NAMA_16346_Cornucopia.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Orestes Painter · CC BY-SA 2.5 · via Wikipedia",
+        "mediaCaption": "Pelike. Plouton with a cornucopia and Demeter with a sceptre and plough. By the Orestes Painter. 440-430 BC."
       },
       {
         "id": "7900f27ff6d22ff1f3f244e1ba102a019c7e68eebbe9ee2be894926ce8bc3a74",
@@ -20444,7 +21442,12 @@
         "score": 4.6,
         "labelSource": "content",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Detail._Cornucopia._Marble_statue_of_deified_empress_Livia%2C_holding_a_cornucopia%2C_42-52_CE._Acquired_in_1842_CE_in_Theatre_of_Falerii%2C_Italy._Altes_Museum%2C_Berlin%2C_Germany.jpg/960px-thumbnail.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Osama Shukir Muhammed Amin FRCP(Glasg) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Detail, cornucopia. Marble statue of deified empress Livia, holding a cornucopia, 42-52 CE. Acquired in 1842 CE, Theatre of Falerii, Italy. "
       },
       {
         "id": "8e93795a2bb31c270dd22a795e88bb6cc09bfb25957d1fdeb3e3961aa64c6bea",
@@ -20454,7 +21457,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/NAMA_16346_Cornucopia.JPG/960px-NAMA_16346_Cornucopia.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Orestes Painter · CC BY-SA 2.5 · via Wikipedia",
+        "mediaCaption": "Pelike. Plouton with a cornucopia and Demeter with a sceptre and plough. By the Orestes Painter. 440-430 BC."
       },
       {
         "id": "8e93795a2bb31c270dd22a795e88bb6cc09bfb25957d1fdeb3e3961aa64c6bea_part_2",
@@ -20464,7 +21472,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Cornucopia_Palermo.jpg/960px-Cornucopia_Palermo.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jürg Oliver Straub · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Cornucopia, part of a Roman statue, Archaeological Museum A. Salinas, Palermo, Italy"
       },
       {
         "id": "075632f5b8dc8cbcb768289f3390750b76dc9fd9e4e85d229e492f46c453a06e",
@@ -20474,7 +21487,12 @@
         "score": 4.813,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/NAMA_16346_Cornucopia.JPG/960px-NAMA_16346_Cornucopia.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Orestes Painter · CC BY-SA 2.5 · via Wikipedia",
+        "mediaCaption": "Pelike. Plouton with a cornucopia and Demeter with a sceptre and plough. By the Orestes Painter. 440-430 BC."
       },
       {
         "id": "075632f5b8dc8cbcb768289f3390750b76dc9fd9e4e85d229e492f46c453a06e_part_2",
@@ -20484,7 +21502,12 @@
         "score": 4.813,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Berenice_cornucopia_gold_Collection_of_J._Demetriou.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "original from Flickr ; photo by Tilemahos Efthimiadis; cropped by Andrew Dalby · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Reverse of coin of Berenice II: portrait silver"
       },
       {
         "id": "9d275cb9944e2feccb82920c2546639042c38554d6cbf29ace414284e2c47acb",
@@ -20494,7 +21517,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/NAMA_16346_Cornucopia.JPG/960px-NAMA_16346_Cornucopia.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Orestes Painter · CC BY-SA 2.5 · via Wikipedia",
+        "mediaCaption": "Pelike. Plouton with a cornucopia and Demeter with a sceptre and plough. By the Orestes Painter. 440-430 BC."
       },
       {
         "id": "7ff673c90eaedac881a0a762482d5d4d73076380ead98b4e1f0afe1b6ade3a9c",
@@ -20504,7 +21532,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Cornucopia_of_Orchids_at_Kew.jpg/960px-Cornucopia_of_Orchids_at_Kew.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Chiswick Chap · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Cornucopia of Orchids at Kew Gardens"
       },
       {
         "id": "33e4b7bd8f735cc37a184d2f34343f82039e03bd4ba443944ef9bf55272a191e",
@@ -20514,7 +21547,12 @@
         "score": 2.5,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/NAMA_16346_Cornucopia.JPG/960px-NAMA_16346_Cornucopia.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Orestes Painter · CC BY-SA 2.5 · via Wikipedia",
+        "mediaCaption": "Pelike. Plouton with a cornucopia and Demeter with a sceptre and plough. By the Orestes Painter. 440-430 BC."
       },
       {
         "id": "636029ea807eb7b9cd347faa178b9a1b23b2b20dfda12325dc4e240b06e903db",
@@ -20524,7 +21562,12 @@
         "score": 2.5,
         "labelSource": "content",
         "arcStage": "outcome",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Fortuna_Statue.jpg/960px-Fortuna_Statue.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rabax63 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Die Statue der Fortuna (der Kopf wurde ausgetauscht); eine römische Version basierend auf einem griechischen Modell aus dem 4. Jahrhundert v"
       }
     ],
     "takeaways": [
@@ -20569,7 +21612,12 @@
         "score": 4.81,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg/960px-%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "М. Порсина (M. Porsina) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Baltic amber color variety. Aging amber. One stone is photoaging from white to brown color combination."
       },
       {
         "id": "9320be6162d8effd253ec8fc0d820eb25b39396a184a73fa3994bf5e0df36745",
@@ -20589,7 +21637,12 @@
         "score": 2.5,
         "labelSource": "section",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg/960px-%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "М. Порсина (M. Porsina) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Baltic amber color variety. Aging amber. One stone is photoaging from white to brown color combination."
       },
       {
         "id": "793be354f4919e157997b7e534c4d36581b441776082a04777183a57858d3e7d",
@@ -20609,7 +21662,12 @@
         "score": 2.3,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg/960px-%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "М. Порсина (M. Porsina) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Baltic amber color variety. Aging amber. One stone is photoaging from white to brown color combination."
       },
       {
         "id": "a6e7078b40ff2b8d0521492522493f2feb761f5c8034c7ddb139428a9873c5fd",
@@ -20629,7 +21687,12 @@
         "score": 2.39,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg/960px-%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "М. Порсина (M. Porsina) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Baltic amber color variety. Aging amber. One stone is photoaging from white to brown color combination."
       },
       {
         "id": "8cd6017609ca53ad3f25e9df3b74b65e7c83a0e17f9eb2332da3fd16c1419e96",
@@ -20649,7 +21712,12 @@
         "score": 2.333,
         "labelSource": "default",
         "arcStage": "outcome",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg/960px-%D0%91%D0%B0%D0%BB%D1%82%D0%B8%D0%B9%D1%81%D0%BA%D0%B8%D0%B9_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8C._%D0%A1%D1%82%D0%B0%D1%80%D0%B5%D0%BD%D0%B8%D0%B5_%D1%8F%D0%BD%D1%82%D0%B0%D1%80%D1%8F..jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "М. Порсина (M. Porsina) · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Baltic amber color variety. Aging amber. One stone is photoaging from white to brown color combination."
       }
     ],
     "takeaways": [
@@ -20696,7 +21764,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Alina_Zagitova_at_the_2018_Winter_Olympic_Games_-_Free_program_16.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David W. Carmichael · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Alina Zagitova at the 2018 Winter Olympic Games - Free program"
       },
       {
         "id": "wiki-dyk-fe58c69a5793_fact_2",
@@ -20705,7 +21778,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/de/Winter_Olympic_Games_2018_-_Ladies_%28Podium%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David W. Carmichael · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "2018 Winter Olympic Games - Awarding ceremony"
       },
       {
         "id": "wiki-dyk-fe58c69a5793_fact_3",
@@ -20714,7 +21792,12 @@
         "focusTag": "FACT",
         "score": 4.283,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Alina_Zagitova_at_the_2018_Winter_Olympic_Games_-_Free_program_16.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David W. Carmichael · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Alina Zagitova at the 2018 Winter Olympic Games - Free program"
       },
       {
         "id": "wiki-dyk-fe58c69a5793_fact_4",
@@ -20723,7 +21806,12 @@
         "focusTag": "FACT",
         "score": 4.275,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/de/Winter_Olympic_Games_2018_-_Ladies_%28Podium%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David W. Carmichael · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "2018 Winter Olympic Games - Awarding ceremony"
       },
       {
         "id": "wiki-dyk-fe58c69a5793_fact_5",
@@ -20732,7 +21820,12 @@
         "focusTag": "FACT",
         "score": 3.987,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Alina_Zagitova_at_the_2018_Winter_Olympic_Games_-_Free_program_16.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David W. Carmichael · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Alina Zagitova at the 2018 Winter Olympic Games - Free program"
       },
       {
         "id": "wiki-dyk-fe58c69a5793_fact_6",
@@ -20741,7 +21834,12 @@
         "focusTag": "FACT",
         "score": 3.82,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/de/Winter_Olympic_Games_2018_-_Ladies_%28Podium%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "David W. Carmichael · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "2018 Winter Olympic Games - Awarding ceremony"
       }
     ],
     "leadAttribution": "Wikipedia (Did you know)",
@@ -20799,11 +21897,12 @@
         "score": 6.833,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Unknown artist Unknown artist · Public domain · via Wikipedia",
-        "mediaCaption": "en:Al-Khadir (right) and companion en:Zul-Qarnain ( en:Alexander the Great ) marvel at the sight of a salted fish that comes back to life wh"
+        "mediaAttribution": "Lucas Cranach the Elder · Public domain · via Wikipedia",
+        "mediaCaption": "Fountain of Youth",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b5/Lucas_Cranach_-_Der_Jungbrunnen_%28Gem%C3%A4ldegalerie_Berlin%29.jpg/960px-Lucas_Cranach_-_Der_Jungbrunnen_%28Gem%C3%A4ldegalerie_Berlin%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "b625a406d3378c05c2a618b0b420721ff8dd62a2baa4bc589cb1d3623a6ba8cc",
@@ -20828,11 +21927,12 @@
         "score": 4.9,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Anonymous ( France ) Unknown author · Public domain · via Wikipedia",
-        "mediaCaption": "Originally this ivory plaque was the back for a disk-shaped mirror of polished metal. It is carved with a scene of the Fountain of Youth. El"
+        "mediaAttribution": "Unknown artist Unknown artist · Public domain · via Wikipedia",
+        "mediaCaption": "en:Al-Khadir (right) and companion en:Zul-Qarnain ( en:Alexander the Great ) marvel at the sight of a salted fish that comes back to life wh",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/46/Al-khidr.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "06a75a5bf3f50dee02352ea149a98d581d5ce664c3f3a4ae7dc6be02e66ffc53",
@@ -20857,11 +21957,12 @@
         "score": 4.9,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Anonymous ( France ) Unknown author · Public domain · via Wikipedia",
-        "mediaCaption": "Originally this ivory plaque was the back for a disk-shaped mirror of polished metal. It is carved with a scene of the Fountain of Youth. El"
+        "mediaAttribution": "Unknown artist Unknown artist · Public domain · via Wikipedia",
+        "mediaCaption": "en:Al-Khadir (right) and companion en:Zul-Qarnain ( en:Alexander the Great ) marvel at the sight of a salted fish that comes back to life wh",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/46/Al-khidr.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "b8575809936e8b6ad904c86aeba64bd3fd84bf5941965450583d2985f167f904",
