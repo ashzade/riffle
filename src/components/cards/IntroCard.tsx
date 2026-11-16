@@ -1,6 +1,7 @@
 import React from 'react';
-import { ArrowDown, ArrowLeft, ArrowUp, RotateCw } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-react';
 import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 
 interface IntroCardProps {
   /** Jump down to the first topic in the feed */
@@ -23,6 +24,190 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 }) => {
   const swipeDirectionWord = NEXT_TOPIC_SWIPE === 'up' ? 'up' : 'down';
   const isHelpMode = mode === 'help';
+  const { isWide, isStackedWide, isCoarsePointer } = useLayoutMode();
+
+  if (isWide) {
+    const fanCards = (
+      <div
+        className={`relative shrink-0 ${
+          isStackedWide
+            ? 'w-[360px] h-[250px]'
+            : 'flex-1 w-full max-w-[560px] aspect-[560/520] max-h-[520px]'
+        }`}
+        aria-hidden="true"
+      >
+        {/* Card 1: Sage */}
+        <div
+          className="absolute left-[7.14%] top-[28.85%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#8CCB9F] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
+          style={{ transform: 'rotate(-18deg)' }}
+        >
+          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#10231A]">
+            Ancient
+            <br />
+            engineering
+          </span>
+        </div>
+
+        {/* Card 2: Mint */}
+        <div
+          className="absolute left-[23.21%] top-[19.23%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#CFE8D5] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
+          style={{ transform: 'rotate(-5deg)' }}
+        >
+          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#10231A]">
+            Historical
+            <br />
+            enigmas
+          </span>
+        </div>
+
+        {/* Card 3: Lime */}
+        <div
+          className="absolute left-[40.18%] top-[17.31%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#C6F04A] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
+          style={{ transform: 'rotate(8deg)' }}
+        >
+          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#10231A]">
+            Odd economics
+          </span>
+        </div>
+
+        {/* Card 4: White */}
+        <div
+          className="absolute left-[56.25%] top-[23.08%] w-[35.71%] h-[52.31%] rounded-[24px] bg-white shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left flex flex-col overflow-hidden"
+          style={{ transform: 'rotate(21deg)' }}
+        >
+          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#5B6B61] mb-2">
+            Your next find
+          </span>
+          <span className="block font-display font-semibold text-[clamp(15px,1.8vw,26px)] leading-[1.08] tracking-[-0.02em] text-[#10231A]">
+            The Roman Empire Auction
+          </span>
+        </div>
+      </div>
+    );
+
+    return (
+      <section
+        className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col select-none"
+        style={{
+          backgroundImage: 'radial-gradient(ellipse at 70% 40%, #CFE8D5 0%, #F7F5EE 60%)',
+        }}
+      >
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex ${
+            isStackedWide
+              ? 'flex-col items-center justify-center gap-6 px-8 py-6'
+              : 'flex-row items-center justify-center gap-12 xl:gap-16 px-12 xl:px-24'
+          }`}
+        >
+          {isStackedWide && fanCards}
+
+          {/* Left Column: Wordmark, Definition, Gestures, CTA */}
+          <div className={`w-full max-w-[560px] flex flex-col ${isStackedWide ? 'gap-3.5' : 'flex-1 gap-5'}`}>
+            <h1
+              className={`font-display font-semibold tracking-[-0.03em] leading-none text-[#10231A] ${
+                isStackedWide ? 'text-[64px]' : 'text-[88px] xl:text-[120px]'
+              }`}
+            >
+              Riffle
+            </h1>
+
+            <p className="font-mono text-[14px] font-medium tracking-[0.08em] text-[#5B6B61]">
+              verb &middot; /&apos;r&#618;f.&#601;l/
+            </p>
+
+            <p
+              className={`font-sans font-normal text-[#10231A] leading-[1.5] ${
+                isStackedWide ? 'text-[18px]' : 'text-[20px] xl:text-[22px]'
+              }`}
+            >
+              To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
+            </p>
+
+            <ul className={`flex flex-col ${isStackedWide ? 'gap-3 mt-1' : 'gap-4 mt-2'}`}>
+              <li className="flex items-center gap-4">
+                <span
+                  className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <ArrowUp className="w-[22px] h-[22px] stroke-[2.2]" />
+                </span>
+                <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
+                  {isCoarsePointer ? (
+                    <>
+                      <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[#1F7A4D] font-medium">Scroll or press ↓</span> for a new topic. Skip what doesn&apos;t hook you.
+                    </>
+                  )}
+                </p>
+              </li>
+
+              <li className="flex items-center gap-4">
+                <span
+                  className="w-11 h-11 rounded-full bg-[#1F7A4D] text-white flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <ArrowLeft className="w-[22px] h-[22px] stroke-[2.2]" />
+                </span>
+                <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
+                  {isCoarsePointer ? (
+                    <>
+                      <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-[#1F7A4D] font-medium">Press →</span> to go deeper into anything you like.
+                    </>
+                  )}
+                </p>
+              </li>
+
+              <li className="flex items-center gap-4">
+                <span
+                  className="w-11 h-11 rounded-full bg-[#F2B138] text-[#10231A] flex items-center justify-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <RotateCw className="w-[22px] h-[22px] stroke-[2.2]" />
+                </span>
+                <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
+                  <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+                </p>
+              </li>
+            </ul>
+
+            <div className="flex items-center gap-4 flex-wrap mt-2 xl:mt-3">
+              <button
+                type="button"
+                onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
+                className="min-h-[56px] px-9 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-white font-mono font-medium text-[15px] uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                title={isHelpMode ? 'Back to topic' : 'Start exploring the feed'}
+              >
+                {isHelpMode ? (
+                  <>
+                    <ArrowLeft className="w-4 h-4 shrink-0" />
+                    <span>Back to topic</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Start exploring</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </>
+                )}
+              </button>
+
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#5B6B61]">
+                No AI summaries &middot; Creative Commons media
+              </span>
+            </div>
+          </div>
+
+          {!isStackedWide && fanCards}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

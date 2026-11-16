@@ -37,6 +37,7 @@ export interface RiffleMediaViewerProps {
    * should not stay blank).
    */
   onMediaReplaced?: (media: ReplacementMedia) => void;
+  wideLayout?: boolean;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
@@ -72,6 +73,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   sourceUrl,
   onMediaReported,
   onMediaReplaced,
+  wideLayout = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -617,18 +619,18 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   // Shared "Licensing Details" sheet trigger (info button + dropdown)
   const attributionSheet = (
-    <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-40">
+    <div className={`absolute ${wideLayout ? 'top-5 right-5' : 'top-[max(0.75rem,env(safe-area-inset-top))] right-3'} z-40`}>
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           setShowAttributionSheet((prev) => !prev);
         }}
-        className="w-8 h-8 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90"
+        className={`${wideLayout ? 'w-11 h-11' : 'w-8 h-8'} rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`}
         title="Image licensing & attribution details"
         aria-label="Licensing details"
       >
-        {showAttributionSheet ? <X className="w-3.5 h-3.5" /> : <Info className="w-3.5 h-3.5" />}
+        {showAttributionSheet ? <X className={wideLayout ? 'w-4 h-4' : 'w-3.5 h-3.5'} /> : <Info className={wideLayout ? 'w-4 h-4' : 'w-3.5 h-3.5'} />}
       </button>
 
       {showAttributionSheet && (
@@ -705,7 +707,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       {hasDirectVideo && currentVideoSrc ? (
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex flex-col select-none pb-7"
+          className={`relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex flex-col select-none ${wideLayout ? '' : 'pb-7'}`}
         >
           {/* Frame claims all the space left after the control bar */}
           <div
@@ -861,18 +863,20 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             </button>
           </div>
 
-          {/* Source credit */}
-          <div className="w-full px-3 py-1 bg-[#10231A] border-t border-white/5 shrink-0">
-            <p className="text-[9px] font-mono text-[#CFE8D5]/60 truncate text-center">
-              Source: {attributionText}
-            </p>
-          </div>
+          {/* Source credit (mobile only; wide layout renders attribution below media pane) */}
+          {!wideLayout && (
+            <div className="w-full px-3 py-1 bg-[#10231A] border-t border-white/5 shrink-0">
+              <p className="text-[9px] font-mono text-[#CFE8D5]/60 truncate text-center">
+                Source: {attributionText}
+              </p>
+            </div>
+          )}
         </div>
       ) : hasYouTubeVideo && card.youtubeVideoId ? (
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - full-bleed with bottom overlap clearance */
         <div
           ref={containerRef}
-          className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none pb-7"
+          className={`relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none ${wideLayout ? '' : 'pb-7'}`}
         >
           {/* Poster behind the iframe until the player reports ready */}
           {posterOk && effectivePosterSrc && (
@@ -964,7 +968,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               />
             ) : (
               /* Media unavailable fallback: explained state + retry */
-              <div className={`relative w-full h-full pb-7 flex flex-col items-center justify-center text-[#5B6B61] z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
+              <div className={`relative w-full h-full ${wideLayout ? '' : 'pb-7'} flex flex-col items-center justify-center text-[#5B6B61] z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
                 <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#F7F5EE]/70 rounded-full blur-3xl pointer-events-none" />
                 <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#CFE8D5]/60 rounded-full blur-3xl pointer-events-none" />
 

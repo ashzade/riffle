@@ -10,6 +10,9 @@ import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
 import { ContextualTip, ContextualTipId } from '../services/contextualTips';
+import { useLayoutMode } from '../hooks/useLayoutMode';
+import { TopBar } from './TopBar';
+import { WideCardFooter } from './WideCardFooterControls';
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -43,6 +46,21 @@ interface TopicRowProps {
   onDismissTip?: (tipId: ContextualTipId) => void;
   /** Optional compositor transform/transition style when sliding in from loader */
   transitionStyle?: React.CSSProperties;
+  /** Register horizontal next/prev keyboard navigation handlers for the active topic */
+  onRegisterHorizontalNav?: (
+    topicId: string,
+    nav: { next: () => void; prev: () => void } | null
+  ) => void;
+}
+
+interface PlaceholderSlideProps {
+  isWide: boolean;
+  cardIndex: number;
+  totalCards: number;
+  onPrevFact: () => void;
+  onNextFact?: () => void;
+  onScrollNextTopic: () => void;
+  isLoadingNextTopic: boolean;
 }
 
 /**
@@ -51,29 +69,78 @@ interface TopicRowProps {
  * size. Keeps the displayed total (counter, dots, bar) stable at the deck
  * cap while facts stream in.
  */
-const PlaceholderSlide: React.FC = () => (
-  <div
-    className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#F7F5EE] select-none text-center relative overflow-hidden"
-    role="status"
-    aria-live="polite"
-  >
-    <div className="relative z-10 flex flex-col items-center max-w-xs">
-      <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
-        <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_4s_linear_infinite]" />
-        <div className="w-2.5 h-2.5 rounded-full bg-[#1F7A4D] animate-pulse" />
+const PlaceholderSlide: React.FC<PlaceholderSlideProps> = ({
+  isWide,
+  cardIndex,
+  totalCards,
+  onPrevFact,
+  onNextFact,
+  onScrollNextTopic,
+  isLoadingNextTopic,
+}) => {
+  if (isWide) {
+    return (
+      <div
+        className="w-full min-w-full h-full snap-center shrink-0 flex flex-col justify-center overflow-hidden select-none"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="w-full max-w-[1120px] mx-auto px-8 xl:px-12 pb-6 xl:pb-10 flex flex-col min-h-0">
+          <div className="bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col min-h-[360px]">
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
+              <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
+                <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_4s_linear_infinite]" />
+                <div className="w-2.5 h-2.5 rounded-full bg-[#1F7A4D] animate-pulse" />
+              </div>
+              <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-2">
+                Deepening Chronicle
+              </span>
+              <p className="text-2xl font-display font-medium text-[#10231A] leading-[1.15]">
+                Unfolding deeper archival evidence…
+              </p>
+              <p className="mt-2.5 text-base font-sans font-normal text-[#5B6B61] leading-[1.55] max-w-md">
+                Fetching deeper sources for this topic — your progress is saved.
+              </p>
+            </div>
+
+            <WideCardFooter
+              currentIndex={cardIndex}
+              totalCards={totalCards}
+              onPrevFact={onPrevFact}
+              onNextFact={onNextFact}
+              onScrollNextTopic={onScrollNextTopic}
+              isLoadingNextTopic={isLoadingNextTopic}
+            />
+          </div>
+        </div>
       </div>
-      <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-1.5">
-        Deepening Chronicle
-      </span>
-      <p className="text-base font-display font-medium text-[#10231A] leading-[1.15]">
-        Unfolding deeper archival evidence…
-      </p>
-      <p className="mt-2 text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
-        Fetching deeper sources for this topic — your progress is saved.
-      </p>
+    );
+  }
+
+  return (
+    <div
+      className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#F7F5EE] select-none text-center relative overflow-hidden"
+      role="status"
+      aria-live="polite"
+    >
+      <div className="relative z-10 flex flex-col items-center max-w-xs">
+        <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
+          <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_4s_linear_infinite]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[#1F7A4D] animate-pulse" />
+        </div>
+        <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-1.5">
+          Deepening Chronicle
+        </span>
+        <p className="text-base font-display font-medium text-[#10231A] leading-[1.15]">
+          Unfolding deeper archival evidence…
+        </p>
+        <p className="mt-2 text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
+          Fetching deeper sources for this topic — your progress is saved.
+        </p>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
@@ -91,9 +158,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   contextualTip,
   onDismissTip,
   transitionStyle,
+  onRegisterHorizontalNav,
 }) => {
+  const { isWide } = useLayoutMode();
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
+  const [failedMediaCardIds, setFailedMediaCardIds] = useState<Set<string>>(() => new Set());
   const cardStartTimestampRef = useRef<number>(Date.now());
   const activeFactIndexRef = useRef(0);
   const activeCardIdRef = useRef<string | null>(null);
@@ -449,32 +519,60 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [isActiveTopic, onLoadMoreFacts, factsExhausted, topic.id, realCards.length]);
 
-  const handleFooterPrevFact = () => {
+  const handleFooterPrevFact = useCallback(() => {
+    const idx = activeFactIndexRef.current;
+    if (idx <= 0) return;
     buttonTriggeredScrollAtRef.current = Date.now();
-    telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
-    scrollToCard(activeFactIndex - 1);
-  };
+    telemetryQueue.recordGestureUsed('button', slides[idx]?.id ?? canonicalCardId, topic.id);
+    scrollToCard(idx - 1);
+  }, [slides, canonicalCardId, topic.id, scrollToCard]);
 
-  const handleFooterSelectCardIndex = (idx: number) => {
-    buttonTriggeredScrollAtRef.current = Date.now();
-    telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
-    scrollToCard(idx);
-  };
+  const handleFooterSelectCardIndex = useCallback(
+    (idx: number) => {
+      const current = activeFactIndexRef.current;
+      buttonTriggeredScrollAtRef.current = Date.now();
+      telemetryQueue.recordGestureUsed('button', slides[current]?.id ?? canonicalCardId, topic.id);
+      scrollToCard(idx);
+    },
+    [slides, canonicalCardId, topic.id, scrollToCard]
+  );
 
-  const handleFooterNextFact = () => {
+  const handleFooterNextFact = useCallback(() => {
+    const idx = activeFactIndexRef.current;
+    if (idx >= slides.length - 1) return;
     buttonTriggeredScrollAtRef.current = Date.now();
-    telemetryQueue.recordGestureUsed('button', slides[activeFactIndex]?.id ?? canonicalCardId, topic.id);
+    telemetryQueue.recordGestureUsed('button', slides[idx]?.id ?? canonicalCardId, topic.id);
     if (!hasSwipedRef.current && slides[0]) {
       hasSwipedRef.current = true;
       sendMetricEvent(slides[0].id, 'swipe');
     }
-    const nextIdx = activeFactIndex + 1;
+    const nextIdx = idx + 1;
     scrollToCard(nextIdx);
     reportDeepDiveProgress(nextIdx);
     if (!factsExhausted && nextIdx >= totalSlides - 2 && onLoadMoreFacts) {
       onLoadMoreFacts(topic.id);
     }
-  };
+  }, [slides, canonicalCardId, topic.id, scrollToCard, reportDeepDiveProgress, factsExhausted, totalSlides, onLoadMoreFacts]);
+
+  useEffect(() => {
+    if (!onRegisterHorizontalNav) return;
+    onRegisterHorizontalNav(topic.id, {
+      next: handleFooterNextFact,
+      prev: handleFooterPrevFact,
+    });
+    return () => {
+      onRegisterHorizontalNav(topic.id, null);
+    };
+  }, [onRegisterHorizontalNav, topic.id, handleFooterNextFact, handleFooterPrevFact]);
+
+  const markCardMediaFailed = useCallback((cardId: string) => {
+    setFailedMediaCardIds((prev) => {
+      if (prev.has(cardId)) return prev;
+      const next = new Set(prev);
+      next.add(cardId);
+      return next;
+    });
+  }, []);
 
   // One-tap report (docs/media-reporting.md §4.2): the viewer has already
   // suppressed the asset + fired the server report; this just moves the user
@@ -495,10 +593,37 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     [slides.length, totalSlides, factsExhausted, onLoadMoreFacts, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
   );
 
+  const activeSlideCard = slides[activeFactIndex];
+  const activeSlidePrev = activeFactIndex > 0 ? slides[activeFactIndex - 1] : null;
+  const activeSlidePrevMediaKey = activeSlidePrev ? getMediaKey(activeSlidePrev) : null;
+  const activeSlideSuppressMedia =
+    Boolean(activeSlideCard) &&
+    Boolean(activeSlidePrevMediaKey) &&
+    getMediaKey(activeSlideCard!) === activeSlidePrevMediaKey &&
+    (activeSlidePrev?.cardType === 'narrative' || activeSlidePrev?.cardType === 'statement');
+  const activeSlideIsMediaMode = Boolean(
+    activeSlideCard &&
+      activeSlideCard.cardType !== 'summary' &&
+      (activeSlideCard.videoUrl || activeSlideCard.youtubeVideoId || activeSlideCard.mediaUrl) &&
+      activeSlideCard.mediaType !== 'text_dominant' &&
+      !(activeFactIndex > 0 && activeSlideSuppressMedia) &&
+      !failedMediaCardIds.has(activeSlideCard.id)
+  );
+  const activeSourceUrl = activeSlideCard?.sourceUrl || topic.cards[0]?.sourceUrl;
+  const sectionStyle: React.CSSProperties | undefined =
+    isWide && !activeSlideIsMediaMode
+      ? {
+          ...transitionStyle,
+          background: 'linear-gradient(155deg, #F3EEDF 0%, #F7F6F1 45%, #D8E6DA 100%)',
+        }
+      : transitionStyle;
+
   return (
     <section
-      className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE] flex flex-col justify-between"
-      style={transitionStyle}
+      className={`relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden flex flex-col justify-between ${
+        isWide && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'
+      }`}
+      style={sectionStyle}
     >
       {/* Visually hidden, focusable accessibility help control (Section 7) */}
       {isActiveTopic && onOpenHelp && (
@@ -511,6 +636,19 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         </button>
       )}
 
+      {/* Wide-screen persistent TopBar */}
+      {isWide && (
+        <TopBar
+          variant="feed"
+          currentIndex={activeFactIndex}
+          totalSlides={totalSlides}
+          sourceLabel={topic.sourceLabel || 'Wiki'}
+          sourceUrl={activeSourceUrl}
+          showSourceLink={activeSlideIsMediaMode}
+          onSourceClick={() => telemetryQueue.recordWikiClick(canonicalCardId, topic.id)}
+        />
+      )}
+
       {/* Horizontal Snap Scroll Carousel */}
       <div
         ref={horizontalContainerRef}
@@ -520,7 +658,18 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         {slides.map((card, idx) => {
           // Reserved slot: facts for this position are still streaming in
           if (!card) {
-            return <PlaceholderSlide key={`placeholder-${idx}`} />;
+            return (
+              <PlaceholderSlide
+                key={`placeholder-${idx}`}
+                isWide={isWide}
+                cardIndex={idx}
+                totalCards={totalSlides}
+                onPrevFact={handleFooterPrevFact}
+                onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
+                onScrollNextTopic={onScrollNextTopic}
+                isLoadingNextTopic={isLoadingNextTopic}
+              />
+            );
           }
 
           const isNarrativeHook = idx === 0 && card.cardType === 'narrative';
@@ -544,11 +693,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   topic={topic}
                   isActive={isActiveTopic && activeFactIndex === idx}
                   cardIndex={idx}
+                  totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
+                  onMediaFailed={() => markCardMediaFailed(card.id)}
                   tip={isActiveTopic && activeFactIndex === 0 ? contextualTip : null}
                   onDismissTip={onDismissTip}
+                  onPrevFact={handleFooterPrevFact}
+                  onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
+                  onScrollNextTopic={onScrollNextTopic}
+                  isLoadingNextTopic={isLoadingNextTopic}
                 />
               ) : isSummary ? (
                 <SummaryCard
@@ -560,6 +715,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onRelatedTopicClick={onRelatedTopicClick}
                   canonicalCardId={canonicalCardId}
                   cardIndex={idx}
+                  totalCards={totalSlides}
+                  onPrevFact={handleFooterPrevFact}
+                  isLoadingNextTopic={isLoadingNextTopic}
                 />
               ) : (
                 <StatementTwistCard
@@ -568,9 +726,15 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   isActive={isActiveTopic && activeFactIndex === idx}
                   suppressMedia={suppressMedia}
                   cardIndex={idx}
+                  totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
+                  onMediaFailed={() => markCardMediaFailed(card.id)}
+                  onPrevFact={handleFooterPrevFact}
+                  onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
+                  onScrollNextTopic={onScrollNextTopic}
+                  isLoadingNextTopic={isLoadingNextTopic}
                 />
               )}
             </div>
@@ -578,18 +742,20 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         })}
       </div>
 
-      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Option 2) */}
-      <div className="shrink-0 w-full z-30">
-        <TopicCardFooter
-          currentIndex={activeFactIndex}
-          totalCards={totalSlides}
-          onPrevFact={handleFooterPrevFact}
-          onNextFact={activeFactIndex < totalSlides - 1 ? handleFooterNextFact : undefined}
-          onScrollNextTopic={onScrollNextTopic}
-          onSelectCardIndex={handleFooterSelectCardIndex}
-          isLoadingNextTopic={isLoadingNextTopic}
-        />
-      </div>
+      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Mobile & Tablet Portrait only) */}
+      {!isWide && (
+        <div className="shrink-0 w-full z-30">
+          <TopicCardFooter
+            currentIndex={activeFactIndex}
+            totalCards={totalSlides}
+            onPrevFact={handleFooterPrevFact}
+            onNextFact={activeFactIndex < totalSlides - 1 ? handleFooterNextFact : undefined}
+            onScrollNextTopic={onScrollNextTopic}
+            onSelectCardIndex={handleFooterSelectCardIndex}
+            isLoadingNextTopic={isLoadingNextTopic}
+          />
+        </div>
+      )}
     </section>
   );
 };

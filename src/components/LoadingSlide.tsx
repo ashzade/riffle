@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUp, RotateCw } from 'lucide-react';
+import { TopBar } from './TopBar';
+import { useLayoutMode } from '../hooks/useLayoutMode';
 
 interface LoadingSlideProps {
   readTodayCount?: number;
@@ -28,6 +30,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   onRevisitLastTopic,
   onRetryLoadMoreTopics,
 }) => {
+  const { isWide, isStackedWide } = useLayoutMode();
   const isActivelyLoading = isLoadingMoreTopics || isWaitingForNextTopic || !loadMoreFailed;
   const [progress, setProgress] = useState(completing ? 1 : 0.24);
 
@@ -56,6 +59,126 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   }, [completing, isActivelyLoading, loadMoreFailed, isLoadingMoreTopics]);
 
   const showErrorState = loadMoreFailed && !isLoadingMoreTopics;
+
+  if (isWide) {
+    const skeletonCard = (
+      <div
+        className={`w-full bg-white rounded-[24px] p-5 flex flex-col gap-[18px] shadow-[0_8px_28px_rgba(16,35,26,0.06)] ${
+          isStackedWide ? 'max-w-[560px] order-first' : 'flex-[1.1] max-w-[640px]'
+        }`}
+        aria-hidden="true"
+      >
+        <div className={`w-full ${isStackedWide ? 'h-[180px]' : 'h-[240px] xl:h-[300px]'} rounded-[14px] riffle-skeleton-shimmer`} />
+        <div className="h-[14px] w-[110px] rounded-[7px] riffle-skeleton-shimmer" />
+        <div className="flex flex-col gap-2.5">
+          <div className="h-[26px] w-full rounded-[6px] riffle-skeleton-shimmer" />
+          <div className="h-[26px] w-[70%] rounded-[6px] riffle-skeleton-shimmer" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="h-[14px] w-full rounded-[7px] riffle-skeleton-shimmer" />
+          <div className="h-[14px] w-[84%] rounded-[7px] riffle-skeleton-shimmer" />
+        </div>
+      </div>
+    );
+
+    return (
+      <div
+        className="w-full h-full snap-start bg-[#F7F6F1] flex flex-col select-none relative overflow-hidden"
+        role="status"
+        aria-live="polite"
+      >
+        <TopBar variant="loading" />
+
+        <div
+          className={`flex-1 min-h-0 overflow-y-auto no-scrollbar max-w-[1440px] mx-auto w-full flex items-center justify-center ${
+            isStackedWide
+              ? 'flex-col gap-6 px-8 pb-6'
+              : 'flex-row gap-12 xl:gap-20 px-12 xl:px-24 pb-12'
+          }`}
+        >
+          {/* Left Column: Progress & Copy */}
+          <div className={`w-full flex flex-col text-left ${isStackedWide ? 'max-w-[560px] gap-4' : 'flex-1 max-w-[520px] gap-5'}`}>
+            <p className="text-[15px] font-sans font-normal text-[#4F5F55] tabular-nums">
+              {readTodayCount} read today
+            </p>
+
+            <h1 className={`font-display font-semibold text-[#10231A] leading-[1.1] tracking-[-0.02em] text-balance ${
+              isStackedWide ? 'text-[38px]' : 'text-[44px] xl:text-[56px]'
+            }`}>
+              {showErrorState ? 'Archive temporarily quiet' : 'Shuffling new stories'}
+            </h1>
+
+            <p className="text-[18px] xl:text-[19px] font-sans font-normal text-[#4F5F55] leading-[1.5]">
+              {showErrorState
+                ? 'No new stories arrived right now. Try loading again or revisit a previous topic.'
+                : 'Next card is ready in a few seconds.'}
+            </p>
+
+            <div
+              role="progressbar"
+              aria-label="Loading next stories"
+              aria-valuenow={Math.round(progress * 100)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="w-full h-[6px] rounded-[3px] bg-[#DDE4D8] overflow-hidden"
+            >
+              <div
+                className={`h-full w-full rounded-[3px] origin-left transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                  showErrorState ? 'bg-[#5B6B61]/45' : 'bg-[#3E7B52]'
+                }`}
+                style={{ transform: `scaleX(${progress})` }}
+              />
+            </div>
+
+            {showErrorState && (
+              <button
+                type="button"
+                onClick={onRetryLoadMoreTopics}
+                className="self-start inline-flex items-center gap-2 min-h-[44px] px-5 rounded-[14px] bg-[#E8EFE4] hover:bg-[#CFE8D5] text-[#10231A] text-[14px] font-sans font-semibold transition-colors cursor-pointer active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+              >
+                <RotateCw className="w-4 h-4 shrink-0 text-[#1F7A4D]" />
+                <span>Try again</span>
+              </button>
+            )}
+
+            <div className="flex flex-col gap-2.5">
+              <p className="text-[14px] font-sans font-semibold text-[#4F5F55]">
+                Coming up
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {UPCOMING_CATEGORIES.map((item, idx) => (
+                  <span
+                    key={item.label}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#E8EFE4] text-[15px] font-sans font-medium text-[#25422F] whitespace-nowrap shrink-0"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0 bg-[#3E7B52] riffle-dot-pulse"
+                      style={{ animationDelay: `${idx * 0.3}s` }}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onRevisitLastTopic}
+              disabled={!canRevisitLastTopic}
+              className="self-start mt-2 xl:mt-3 min-h-[52px] px-7 rounded-[14px] bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-50 text-white font-sans font-semibold text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+              title="Go back up to the previous topic"
+            >
+              <ArrowUp className="w-4 h-4 shrink-0 stroke-[2.25]" />
+              <span>Revisit previous topics while you wait</span>
+            </button>
+          </div>
+
+          {skeletonCard}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

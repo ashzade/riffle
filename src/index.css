@@ -92,23 +92,46 @@
 /* Gentle warm-sage shimmer for the loading screen skeleton preview */
 @keyframes riffleShimmer {
   0% {
-    background-position: 200% 0;
+    background-position: -400px 0;
   }
   100% {
-    background-position: -200% 0;
+    background-position: 400px 0;
   }
 }
 
 .riffle-skeleton-shimmer {
-  background: linear-gradient(90deg, #E6EAE0 0%, #F2F4EE 50%, #E6EAE0 100%);
-  background-size: 200% 100%;
-  animation: riffleShimmer 2.2s ease-in-out infinite;
+  background: linear-gradient(90deg, #E6E8DF 0%, #F3F4EC 50%, #E6E8DF 100%);
+  background-size: 400px 100%;
+  animation: riffleShimmer 1.4s linear infinite;
+}
+
+@keyframes riffleDotPulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.riffle-dot-pulse {
+  animation: riffleDotPulse 1.2s ease-in-out infinite;
+}
+
+@media (pointer: coarse) {
+  .hide-on-coarse {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .riffle-skeleton-shimmer {
     animation: none;
-    background: #EAEDE4;
+    background: #E6E8DF;
+  }
+  .riffle-dot-pulse {
+    animation: none;
+    opacity: 1;
   }
 }
 

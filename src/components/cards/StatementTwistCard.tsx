@@ -9,6 +9,8 @@ import { stripCitations } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 import { telemetryQueue } from '../../services/telemetryService';
 import { ReplacementMedia } from '../../services/mediaSuppression';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { WideCardFooter } from '../WideCardFooterControls';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -16,11 +18,18 @@ interface StatementTwistCardProps {
   isActive?: boolean;
   suppressMedia?: boolean;
   cardIndex?: number;
+  totalCards?: number;
   canonicalCardId?: string;
   /** User tapped REPORT in the info sheet (docs/media-reporting.md) */
   onMediaReported?: () => void;
   /** Server cascade resolved a replacement asset for a reported card */
   onMediaReplaced?: (media: ReplacementMedia) => void;
+  /** Wide-screen footer callbacks */
+  onPrevFact?: () => void;
+  onNextFact?: () => void;
+  onScrollNextTopic?: () => void;
+  isLoadingNextTopic?: boolean;
+  onMediaFailed?: () => void;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -28,11 +37,18 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   topic,
   isActive = true,
   suppressMedia = false,
-  cardIndex,
+  cardIndex = 0,
+  totalCards = 1,
   canonicalCardId,
   onMediaReported,
   onMediaReplaced,
+  onPrevFact,
+  onNextFact,
+  onScrollNextTopic,
+  isLoadingNextTopic = false,
+  onMediaFailed,
 }) => {
+  const { isWide, isDesktop } = useLayoutMode();
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
     setMediaFailed(false);
@@ -90,6 +106,224 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     </div>
   );
 
+  // ============================================================================
+  // WIDE-SCREEN LAYOUTS (Tablet Landscape 768–1199px + Desktop 1200px+)
+  // ============================================================================
+  if (isWide) {
+    if (isMediaMode) {
+      return (
+        <article className="w-full h-full max-w-[1440px] mx-auto px-8 pb-6 xl:px-12 xl:pb-10 grid grid-cols-2 xl:grid-cols-[1.3fr_1fr] gap-7 xl:gap-12 min-h-0 select-none overflow-hidden">
+          {/* Left Column: Media Pane */}
+          <div className="relative min-h-0 min-w-0 h-full rounded-[28px] overflow-hidden bg-[#C8D2D8]">
+            <RiffleMediaViewer
+              card={card}
+              isActive={isActive}
+              category={topic?.category}
+              topicId={topic?.id}
+              sourceUrl={sourceUrl}
+              onMediaFailed={() => {
+                setMediaFailed(true);
+                onMediaFailed?.();
+              }}
+              onMediaReported={onMediaReported}
+              onMediaReplaced={onMediaReplaced}
+              wideLayout={true}
+            />
+          </div>
+
+          {/* Right Column: Info Card */}
+          <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] shrink-0">
+                <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
+                <span className="truncate">{categoryLabel}</span>
+              </div>
+
+              <h1
+                className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
+                title={topicTitle}
+              >
+                {topicTitle}
+              </h1>
+
+              <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
+                {cleanText}
+              </p>
+
+              {topic && (
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  <FeedbackButtons
+                    cardId={effectiveCardId}
+                    topicId={topic.id}
+                    feedPool={topic.feedPool}
+                    isResurfaced={topic.isResurfaced}
+                    size="wide"
+                    features={{
+                      score: card.score,
+                      focusTag: categoryLabel,
+                      labelSource: card.labelSource,
+                      sourceLabel,
+                      qualityVersion: topic.qualityVersion,
+                      cardType: card.cardType,
+                    }}
+                  />
+                  <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                </div>
+              )}
+            </div>
+
+            <WideCardFooter
+              currentIndex={cardIndex}
+              totalCards={totalCards}
+              onPrevFact={onPrevFact}
+              onNextFact={onNextFact}
+              onScrollNextTopic={onScrollNextTopic}
+              isLoadingNextTopic={isLoadingNextTopic}
+            />
+          </div>
+        </article>
+      );
+    }
+
+    // WIDE MODE B: Text-Only Card
+    return (
+      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
+        <div className="w-full max-w-[1120px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
+          {isDesktop ? (
+            <div className="grid grid-cols-[0.9fr_1.1fr] gap-10 items-stretch">
+              <div className="flex flex-col justify-between gap-4 min-w-0">
+                <div className="flex flex-col gap-4">
+                  <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                    <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
+                    <span className="truncate">{categoryLabel}</span>
+                  </div>
+
+                  <h1
+                    className="font-display font-semibold text-[#10231A] leading-[1.02] tracking-[-0.025em] text-[clamp(2.75rem,4.5vw,4.5rem)] text-balance"
+                    title={topicTitle}
+                  >
+                    {topicTitle}
+                  </h1>
+                </div>
+
+                {topic && sourceUrl && (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleWikiClick}
+                    className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                    title={`Read full article on ${sourceLabel}`}
+                    aria-label={`Read full article on ${sourceLabel}`}
+                  >
+                    <span>{sourceLabel}</span>
+                    <ExternalLink className="w-[15px] h-[15px] shrink-0" />
+                  </a>
+                )}
+              </div>
+
+              <div className="flex flex-col justify-center gap-7 min-w-0">
+                <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                  {cleanText}
+                </p>
+
+                {topic && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <FeedbackButtons
+                      cardId={effectiveCardId}
+                      topicId={topic.id}
+                      feedPool={topic.feedPool}
+                      isResurfaced={topic.isResurfaced}
+                      size="wide"
+                      features={{
+                        score: card.score,
+                        focusTag: categoryLabel,
+                        labelSource: card.labelSource,
+                        sourceLabel,
+                        qualityVersion: topic.qualityVersion,
+                        cardType: card.cardType,
+                      }}
+                    />
+                    <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-6">
+              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
+                <span className="truncate">{categoryLabel}</span>
+              </div>
+
+              <h1
+                className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
+                title={topicTitle}
+              >
+                {topicTitle}
+              </h1>
+
+              {topic && sourceUrl && (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleWikiClick}
+                  className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                  title={`Read full article on ${sourceLabel}`}
+                  aria-label={`Read full article on ${sourceLabel}`}
+                >
+                  <span>{sourceLabel}</span>
+                  <ExternalLink className="w-[15px] h-[15px] shrink-0" />
+                </a>
+              )}
+
+              <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                {cleanText}
+              </p>
+
+              {topic && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <FeedbackButtons
+                    cardId={effectiveCardId}
+                    topicId={topic.id}
+                    feedPool={topic.feedPool}
+                    isResurfaced={topic.isResurfaced}
+                    size="wide"
+                    features={{
+                      score: card.score,
+                      focusTag: categoryLabel,
+                      labelSource: card.labelSource,
+                      sourceLabel,
+                      qualityVersion: topic.qualityVersion,
+                      cardType: card.cardType,
+                    }}
+                  />
+                  <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                </div>
+              )}
+            </div>
+          )}
+          </div>
+
+          <WideCardFooter
+            currentIndex={cardIndex}
+            totalCards={totalCards}
+            onPrevFact={onPrevFact}
+            onNextFact={onNextFact}
+            onScrollNextTopic={onScrollNextTopic}
+            isLoadingNextTopic={isLoadingNextTopic}
+          />
+        </div>
+      </article>
+    );
+  }
+
+  // ============================================================================
+  // MOBILE & TABLET-PORTRAIT LAYOUTS (unchanged)
+  // ============================================================================
+
   // MODE A: Full-Bleed Media + Overlapping Bottom Sheet
   if (isMediaMode) {
     return (
@@ -102,7 +336,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             category={topic?.category}
             topicId={topic?.id}
             sourceUrl={sourceUrl}
-            onMediaFailed={() => setMediaFailed(true)}
+            onMediaFailed={() => {
+              setMediaFailed(true);
+              onMediaFailed?.();
+            }}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
           />

@@ -11,6 +11,8 @@ import {
   subscribeToSuppressionChanges,
   getSuppressionVersion,
 } from '../../services/mediaSuppression';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { WideCardFooter } from '../WideCardFooterControls';
 
 interface SummaryCardProps {
   card: FeedCard;
@@ -33,6 +35,9 @@ interface SummaryCardProps {
   canonicalCardId?: string;
   /** Index of this (takeaways) card within the deck — deep-links the share URL. */
   cardIndex?: number;
+  totalCards?: number;
+  onPrevFact?: () => void;
+  isLoadingNextTopic?: boolean;
 }
 
 /**
@@ -48,8 +53,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   nextTopic,
   onRelatedTopicClick,
   canonicalCardId,
-  cardIndex,
+  cardIndex = 0,
+  totalCards = 1,
+  onPrevFact,
+  isLoadingNextTopic = false,
 }) => {
+  const { isWide, isDesktop } = useLayoutMode();
   const takeaways = useMemo(
     () => getDeckTakeaways(topic),
     [topic.cards, topic.featuredQuote]
@@ -109,6 +118,191 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     e.stopPropagation();
     telemetryQueue.recordWikiClick(effectiveCardId, topic.id);
   };
+
+  if (isWide) {
+    const categoryRow = (
+      <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+        <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
+        <span className="truncate">Key Takeaways</span>
+        {readSeconds ? (
+          <span className="inline-flex items-center gap-1 text-[12px] font-mono normal-case tracking-normal text-[#5B6B61] ml-1 shrink-0 whitespace-nowrap tabular-nums">
+            <Clock className="w-3.5 h-3.5" />
+            {readSeconds}s
+          </span>
+        ) : null}
+      </div>
+    );
+
+    const wikiLink = sourceUrl ? (
+      <a
+        href={sourceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={handleWikiClick}
+        className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+        title={`Read full article on ${sourceLabel}`}
+        aria-label={`Read full article on ${sourceLabel}`}
+      >
+        <span>{sourceLabel}</span>
+        <ExternalLink className="w-[15px] h-[15px] shrink-0" />
+      </a>
+    ) : null;
+
+    const actionRow = (
+      <div className="flex items-center gap-2 flex-wrap">
+        <FeedbackButtons
+          cardId={effectiveCardId}
+          topicId={topic.id}
+          feedPool={topic.feedPool}
+          isResurfaced={topic.isResurfaced}
+          size="wide"
+          features={{
+            focusTag: 'KEY TAKEAWAYS',
+            sourceLabel,
+            qualityVersion: topic.qualityVersion,
+            cardType: card.cardType,
+          }}
+        />
+        <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+      </div>
+    );
+
+    const takeawaysBody = (
+      <>
+        {takeaways.length > 0 ? (
+          <ul className="space-y-3.5">
+            {takeaways.map((t, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="w-6 h-6 shrink-0 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium flex items-center justify-center mt-0.5 tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.6] min-w-0 break-words">
+                  {t}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[17px] font-sans font-normal text-[#5B6B61] leading-[1.6]">
+            End of the archive for this topic.
+          </p>
+        )}
+
+        {nextTopic && (
+          <button
+            type="button"
+            onClick={handleUpNextClick}
+            className="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border border-[#10231A]/12 hover:border-[#1F7A4D]/50 bg-white/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+          >
+            {showNextTopicImage && nextTopic.leadImage ? (
+              <img
+                src={nextTopic.leadImage}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-12 h-12 rounded-xl object-cover border border-[#10231A]/10 shrink-0"
+              />
+            ) : null}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-0.5 truncate">
+                <span>Up Next</span>
+                {nextTopic.feedReason ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="normal-case tracking-normal text-[12px] font-sans font-medium text-[#1F7A4D] truncate">
+                      {nextTopic.feedReason}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+              <div className="truncate text-base font-display font-medium text-[#10231A] leading-[1.15]">
+                {nextTopic.displayName}
+              </div>
+              <div className="truncate text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mt-0.5">
+                {nextTopic.category}
+              </div>
+            </div>
+            <ArrowRight className="w-4 h-4 text-[#5B6B61] shrink-0" />
+          </button>
+        )}
+
+        {topic.relatedTopics && topic.relatedTopics.length > 0 && onRelatedTopicClick && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mr-0.5">
+              Related
+            </span>
+            {topic.relatedTopics.slice(0, 3).map((title) => (
+              <button
+                key={title}
+                type="button"
+                onClick={() => onRelatedTopicClick(title)}
+                className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#CFE8D5]/65 hover:bg-[#CFE8D5] border border-[#1F7A4D]/15 text-[13px] font-sans font-medium text-[#10231A] transition-colors active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+              >
+                {title}
+              </button>
+            ))}
+          </div>
+        )}
+      </>
+    );
+
+    return (
+      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
+        <div className="w-full max-w-[1120px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
+          {isDesktop ? (
+            <div className="grid grid-cols-[0.85fr_1.15fr] gap-10 items-stretch">
+              <div className="flex flex-col justify-between gap-6 min-w-0">
+                <div className="flex flex-col gap-4">
+                  {categoryRow}
+                  <h1
+                    className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.5rem)] text-balance"
+                    title={topic.displayName}
+                  >
+                    {topic.displayName}
+                  </h1>
+                </div>
+
+                <div className="flex flex-col gap-4">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {wikiLink}
+                    {actionRow}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-center gap-5 min-w-0">
+                {takeawaysBody}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {categoryRow}
+              <h1
+                className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] text-balance"
+                title={topic.displayName}
+              >
+                {topic.displayName}
+              </h1>
+              <div className="flex items-center gap-2 flex-wrap">
+                {wikiLink}
+                {actionRow}
+              </div>
+              {takeawaysBody}
+            </div>
+          )}
+          </div>
+
+          <WideCardFooter
+            currentIndex={cardIndex}
+            totalCards={totalCards}
+            onPrevFact={onPrevFact}
+            onScrollNextTopic={onScrollNextTopic}
+            isLoadingNextTopic={isLoadingNextTopic}
+          />
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article

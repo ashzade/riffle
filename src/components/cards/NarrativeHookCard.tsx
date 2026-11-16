@@ -11,12 +11,15 @@ import { telemetryQueue } from '../../services/telemetryService';
 import { ReplacementMedia } from '../../services/mediaSuppression';
 import { ContextualTip, ContextualTipId } from '../../services/contextualTips';
 import { getFeedConfig } from '../../config/feedConfig';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
+import { WideCardFooter } from '../WideCardFooterControls';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
   topic?: TopicDirectoryItem;
   isActive?: boolean;
   cardIndex?: number;
+  totalCards?: number;
   canonicalCardId?: string;
   /** User tapped REPORT in the info sheet (docs/media-reporting.md) */
   onMediaReported?: () => void;
@@ -25,6 +28,12 @@ interface NarrativeHookCardProps {
   /** Optional unboxed contextual tip rendered inline on Slide 0 */
   tip?: ContextualTip | null;
   onDismissTip?: (tipId: ContextualTipId) => void;
+  /** Wide-screen footer callbacks */
+  onPrevFact?: () => void;
+  onNextFact?: () => void;
+  onScrollNextTopic?: () => void;
+  isLoadingNextTopic?: boolean;
+  onMediaFailed?: () => void;
 }
 
 function describeReasonDetail(reason: string): string {
@@ -50,13 +59,20 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   card,
   topic,
   isActive = true,
-  cardIndex,
+  cardIndex = 0,
+  totalCards = 1,
   canonicalCardId,
   onMediaReported,
   onMediaReplaced,
   tip,
   onDismissTip,
+  onPrevFact,
+  onNextFact,
+  onScrollNextTopic,
+  isLoadingNextTopic = false,
+  onMediaFailed,
 }) => {
+  const { isWide, isDesktop } = useLayoutMode();
   const [mediaFailed, setMediaFailed] = useState(false);
   const [reasonExpanded, setReasonExpanded] = useState(false);
   const [dislikePromptOpen, setDislikePromptOpen] = useState(false);
@@ -107,6 +123,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const topicTitle = topic?.displayName || displayHeadline;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
+  const categoryText = topic?.category || card.focusTag || 'PRIMARY OVERVIEW';
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -128,9 +145,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     return <RotateCcw className="w-3.5 h-3.5 shrink-0" />;
   })();
 
-  // Top-left pill badge (mockup: "Something different") — overlays the media
-  // layer in Mode A and the gradient backdrop in Mode B.
-  const reasonPill = feedReason ? (
+  // Mobile reason chip (absolute top-left overlay)
+  const reasonChipOverlay = feedReason ? (
     <div className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 max-w-[calc(100%-2rem)] sm:max-w-[calc(100%-2.5rem)]">
       <button
         type="button"
@@ -143,6 +159,25 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       </button>
       {reasonExpanded && (
         <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/80 backdrop-blur-md border border-white/10 text-[11px] font-sans font-normal text-[#F7F5EE]/85 leading-snug max-w-[240px]">
+          {describeReasonDetail(feedReason)}
+        </p>
+      )}
+    </div>
+  ) : null;
+
+  const wideReasonButton = feedReason ? (
+    <div className="relative flex flex-col items-start">
+      <button
+        type="button"
+        onClick={handleReasonClick}
+        className="inline-flex items-center gap-2 min-h-[44px] pl-3.5 pr-4 rounded-full bg-[#10231A]/78 backdrop-blur-md text-[14px] font-sans font-medium text-white transition-colors hover:bg-[#10231A]/90 cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
+        aria-expanded={reasonExpanded}
+      >
+        {reasonIcon}
+        <span className="truncate">{feedReason}</span>
+      </button>
+      {reasonExpanded && (
+        <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/88 backdrop-blur-md border border-white/10 text-[12px] font-sans font-normal text-[#F7F5EE]/90 leading-snug max-w-[280px] z-30">
           {describeReasonDetail(feedReason)}
         </p>
       )}
@@ -205,7 +240,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     <div className="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
       <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
         <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
-        <span className="truncate">{topic?.category || card.focusTag || 'PRIMARY OVERVIEW'}</span>
+        <span className="truncate">{categoryText}</span>
       </div>
 
       {topic && (
@@ -230,6 +265,249 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     </div>
   );
 
+  // ============================================================================
+  // WIDE-SCREEN LAYOUTS (Tablet Landscape 768–1199px + Desktop 1200px+)
+  // ============================================================================
+  if (isWide) {
+    if (isMediaMode) {
+      return (
+        <article className="w-full h-full max-w-[1440px] mx-auto px-8 pb-6 xl:px-12 xl:pb-10 grid grid-cols-2 xl:grid-cols-[1.3fr_1fr] gap-7 xl:gap-12 min-h-0 select-none overflow-hidden">
+          {/* Left Column: Media Pane */}
+          <div className="relative min-h-0 min-w-0 h-full rounded-[28px] overflow-hidden bg-[#C8D2D8]">
+            <RiffleMediaViewer
+              card={card}
+              isActive={isActive}
+              category={topic?.category}
+              topicId={topic?.id}
+              sourceUrl={sourceUrl}
+              onMediaFailed={() => {
+                setMediaFailed(true);
+                onMediaFailed?.();
+              }}
+              onMediaReported={onMediaReported}
+              onMediaReplaced={onMediaReplaced}
+              wideLayout={true}
+            />
+            {feedReason && (
+              <div className="absolute top-5 left-5 z-20 max-w-[calc(100%-2.5rem)]">
+                {wideReasonButton}
+              </div>
+            )}
+          </div>
+
+          {/* Right Column: Info Card */}
+          <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+              {/* Category label with filled marigold quote glyph */}
+              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] shrink-0">
+                <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
+                <span className="truncate">{categoryText}</span>
+              </div>
+
+              <h1
+                className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
+                title={topicTitle}
+              >
+                {topicTitle}
+              </h1>
+
+              <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
+                {displayExtract}
+              </p>
+
+              {topic && (
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  <FeedbackButtons
+                    cardId={effectiveCardId}
+                    topicId={topic.id}
+                    feedPool={topic.feedPool}
+                    isResurfaced={topic.isResurfaced}
+                    size="wide"
+                    features={{
+                      score: card.score,
+                      focusTag: card.focusTag || 'OVERVIEW',
+                      labelSource: card.labelSource,
+                      sourceLabel,
+                      qualityVersion: topic.qualityVersion,
+                      cardType: card.cardType,
+                    }}
+                  />
+                  <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                </div>
+              )}
+
+              {dislikeReasonBlock}
+              {tipBlock}
+            </div>
+
+            {/* Footer pinned at bottom */}
+            <WideCardFooter
+              currentIndex={cardIndex}
+              totalCards={totalCards}
+              onPrevFact={onPrevFact}
+              onNextFact={onNextFact}
+              onScrollNextTopic={onScrollNextTopic}
+              isLoadingNextTopic={isLoadingNextTopic}
+            />
+          </div>
+        </article>
+      );
+    }
+
+    // WIDE MODE B: Text-Only Card
+    return (
+      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
+        {feedReason && (
+          <div className="w-full max-w-[1120px] flex justify-start shrink-0">
+            {wideReasonButton}
+          </div>
+        )}
+
+        <div className="w-full max-w-[1120px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
+          {isDesktop ? (
+            <div className="grid grid-cols-[0.9fr_1.1fr] gap-10 items-stretch">
+              {/* Left Column: Category + Title + Wiki */}
+              <div className="flex flex-col justify-between gap-4 min-w-0">
+                <div className="flex flex-col gap-4">
+                  <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                    <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
+                    <span className="truncate">{categoryText}</span>
+                  </div>
+
+                  <h1
+                    className="font-display font-semibold text-[#10231A] leading-[1.02] tracking-[-0.025em] text-[clamp(2.75rem,4.5vw,4.5rem)] text-balance"
+                    title={topicTitle}
+                  >
+                    {topicTitle}
+                  </h1>
+                </div>
+
+                {topic && sourceUrl && (
+                  <a
+                    href={sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleWikiClick}
+                    className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                    title={`Read full article on ${sourceLabel}`}
+                    aria-label={`Read full article on ${sourceLabel}`}
+                  >
+                    <span>{sourceLabel}</span>
+                    <ExternalLink className="w-[15px] h-[15px] shrink-0" />
+                  </a>
+                )}
+              </div>
+
+              {/* Right Column: Body + Action Row */}
+              <div className="flex flex-col justify-center gap-7 min-w-0">
+                <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                  {displayExtract}
+                </p>
+
+                {dislikeReasonBlock}
+                {tipBlock}
+
+                {topic && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <FeedbackButtons
+                      cardId={effectiveCardId}
+                      topicId={topic.id}
+                      feedPool={topic.feedPool}
+                      isResurfaced={topic.isResurfaced}
+                      size="wide"
+                      features={{
+                        score: card.score,
+                        focusTag: card.focusTag || 'OVERVIEW',
+                        labelSource: card.labelSource,
+                        sourceLabel,
+                        qualityVersion: topic.qualityVersion,
+                        cardType: card.cardType,
+                      }}
+                    />
+                    <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* Tablet Landscape: single column */
+            <div className="flex flex-col gap-6">
+              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
+                <span className="truncate">{categoryText}</span>
+              </div>
+
+              <h1
+                className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
+                title={topicTitle}
+              >
+                {topicTitle}
+              </h1>
+
+              {topic && sourceUrl && (
+                <a
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleWikiClick}
+                  className="self-start inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                  title={`Read full article on ${sourceLabel}`}
+                  aria-label={`Read full article on ${sourceLabel}`}
+                >
+                  <span>{sourceLabel}</span>
+                  <ExternalLink className="w-[15px] h-[15px] shrink-0" />
+                </a>
+              )}
+
+              <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                {displayExtract}
+              </p>
+
+              {dislikeReasonBlock}
+              {tipBlock}
+
+              {topic && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <FeedbackButtons
+                    cardId={effectiveCardId}
+                    topicId={topic.id}
+                    feedPool={topic.feedPool}
+                    isResurfaced={topic.isResurfaced}
+                    size="wide"
+                    features={{
+                      score: card.score,
+                      focusTag: card.focusTag || 'OVERVIEW',
+                      labelSource: card.labelSource,
+                      sourceLabel,
+                      qualityVersion: topic.qualityVersion,
+                      cardType: card.cardType,
+                    }}
+                  />
+                  <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                </div>
+              )}
+            </div>
+          )}
+          </div>
+
+          <WideCardFooter
+            currentIndex={cardIndex}
+            totalCards={totalCards}
+            onPrevFact={onPrevFact}
+            onNextFact={onNextFact}
+            onScrollNextTopic={onScrollNextTopic}
+            isLoadingNextTopic={isLoadingNextTopic}
+          />
+        </div>
+      </article>
+    );
+  }
+
+  // ============================================================================
+  // MOBILE & TABLET-PORTRAIT LAYOUTS (unchanged)
+  // ============================================================================
+
   // MODE A: Full-Bleed Media + Overlapping Bottom Sheet
   if (isMediaMode) {
     return (
@@ -242,7 +520,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             category={topic?.category}
             topicId={topic?.id}
             sourceUrl={sourceUrl}
-            onMediaFailed={() => setMediaFailed(true)}
+            onMediaFailed={() => {
+              setMediaFailed(true);
+              onMediaFailed?.();
+            }}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
           />
@@ -288,7 +569,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           </div>
         </div>
 
-        {reasonPill}
+        {reasonChipOverlay}
       </article>
     );
   }
@@ -326,7 +607,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
             <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
               <Quote className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" />
-              <span className="truncate">{topic?.category || card.focusTag || 'PRIMARY OVERVIEW'}</span>
+              <span className="truncate">{categoryText}</span>
             </div>
 
             {topic && (
@@ -381,7 +662,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         </div>
       </div>
 
-      {reasonPill}
+      {reasonChipOverlay}
     </article>
   );
 };

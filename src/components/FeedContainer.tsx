@@ -127,6 +127,18 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const onHelpOpenedRef = useRef(onHelpOpened);
   const onVerticalNavigationRef = useRef(onVerticalNavigation);
   const topicsLengthRef = useRef(topics.length);
+  const horizontalNavMapRef = useRef<Map<string, { next: () => void; prev: () => void }>>(new Map());
+
+  const registerHorizontalNav = useCallback(
+    (topicId: string, nav: { next: () => void; prev: () => void } | null) => {
+      if (nav) {
+        horizontalNavMapRef.current.set(topicId, nav);
+      } else {
+        horizontalNavMapRef.current.delete(topicId);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     onActiveTopicChangeRef.current = onActiveTopicChange;
@@ -472,11 +484,21 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     };
   }, [topics, showIntroRow, rowOffset, initialFactIndexFor]);
 
-  // Keyboard navigation for vertical movement and accessible Help shortcuts (Section 7)
+  const handleStartExploring = useCallback(() => {
+    if (!onboardingCompletedRef.current) {
+      onboardingCompletedRef.current = true;
+      telemetryQueue.recordOnboardingCompleted('button');
+      telemetryQueue.recordIntroDismissed('button');
+      onOnboardingCompleteRef.current?.('button');
+    }
+    scrollToTopic(0);
+  }, [scrollToTopic]);
+
+  // Keyboard navigation for vertical movement, horizontal deep dive, and Help shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const targetTag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() || '';
-      if (['input', 'textarea'].includes(targetTag)) {
+      if (['input', 'textarea', 'select'].includes(targetTag)) {
         return;
       }
 
@@ -497,29 +519,63 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         }
       }
 
-      if (
-        e.key === 'ArrowRight' &&
-        activeTopicIndexRef.current >= 0 &&
-        activeFactIndexRef.current === 0 &&
-        cfg.flags.introCadenceAndHelpGesture
-      ) {
-        e.preventDefault();
-        openHelp('keyboard');
+      const container = verticalContainerRef.current;
+      const height = container ? (container.clientHeight || window.innerHeight) : 0;
+      const childIndex = container && height > 0 ? Math.round(container.scrollTop / height) : 0;
+      const isOnLoader = childIndex >= topicsLengthRef.current + rowOffset;
+
+      if (e.key === 'ArrowRight') {
+        if (!isOnLoader && activeTopicIndexRef.current >= 0) {
+          const activeT = topics[activeTopicIndexRef.current];
+          const nav = activeT ? horizontalNavMapRef.current.get(activeT.id) : undefined;
+          if (nav) {
+            e.preventDefault();
+            nav.next();
+          }
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft') {
+        if (!isOnLoader && activeTopicIndexRef.current >= 0) {
+          const activeT = topics[activeTopicIndexRef.current];
+          const nav = activeT ? horizontalNavMapRef.current.get(activeT.id) : undefined;
+          if (nav) {
+            e.preventDefault();
+            nav.prev();
+          }
+        }
         return;
       }
 
       if (e.key === 'ArrowDown' || e.key === 'j' || e.key === 'J') {
         e.preventDefault();
-        scrollToTopic(activeTopicIndexRef.current + 1);
+        if (isOnLoader) return;
+        if (activeTopicIndexRef.current === INTRO_ROW_INDEX) {
+          handleStartExploring();
+        } else {
+          scrollToTopic(activeTopicIndexRef.current + 1);
+        }
       } else if (e.key === 'ArrowUp' || e.key === 'k' || e.key === 'K') {
         e.preventDefault();
-        scrollToTopic(activeTopicIndexRef.current - 1);
+        if (isOnLoader) {
+          pendingAutoAdvanceRef.current = false;
+          isWaitingForNextTopicRef.current = false;
+          setIsWaitingForNextTopic(false);
+          if (topicsLengthRef.current > 0) {
+            scrollToTopic(topicsLengthRef.current - 1);
+          } else if (showIntroRow) {
+            scrollToTopic(-1);
+          }
+        } else {
+          scrollToTopic(activeTopicIndexRef.current - 1);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [scrollToTopic, openHelp, closeHelp]);
+  }, [scrollToTopic, handleStartExploring, openHelp, closeHelp, topics, rowOffset, showIntroRow]);
 
   const activeTopic = topics[activeTopicIndex];
 
@@ -534,16 +590,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       isResurfaced: activeTopic.isResurfaced,
     });
   }, [activeTopic]);
-
-  const handleStartExploring = () => {
-    if (!onboardingCompletedRef.current) {
-      onboardingCompletedRef.current = true;
-      telemetryQueue.recordOnboardingCompleted('button');
-      telemetryQueue.recordIntroDismissed('button');
-      onOnboardingCompleteRef.current?.('button');
-    }
-    scrollToTopic(0);
-  };
 
   return (
     <div className="relative w-full h-[100dvh] flex flex-col">
@@ -615,6 +661,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               contextualTip={idx === activeTopicIndex ? contextualTip : null}
               onDismissTip={onDismissTip}
               transitionStyle={transitionStyle}
+              onRegisterHorizontalNav={registerHorizontalNav}
             />
           );
         })}

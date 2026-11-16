@@ -59,6 +59,7 @@ import { getFeedConfig, configureFeedConfig, FeedFeatureFlags } from './config/f
 import { normalizeTopicKey } from './utils/textCleaner';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
 import { initGlobalMediaSuppression, ReplacementMedia } from './services/mediaSuppression';
+import { useLayoutMode } from './hooks/useLayoutMode';
 
 /**
  * Parse a shared deep-link from the URL (docs/riffle-improvements.md §4):
@@ -97,6 +98,7 @@ function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): T
 }
 
 export default function App() {
+  const { isWide, mode } = useLayoutMode();
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
   const deepLink = useMemo(() => parseDeepLink(), []);
 
@@ -855,18 +857,24 @@ export default function App() {
     []
   );
 
+  const frameClassName = isWide
+    ? 'w-full h-full relative'
+    : mode === 'tablet-portrait'
+      ? 'w-full h-full max-w-[640px] bg-[#F7F5EE] relative'
+      : 'w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative';
+
   return (
     <main className="relative w-full h-[100dvh] bg-[#F7F5EE] flex items-center justify-center overflow-hidden">
       {deepLinkLoading ? (
-        <div className="w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative flex items-center justify-center">
+        <div className={`${frameClassName} flex items-center justify-center`}>
           <div className="flex flex-col items-center gap-3 text-[#5B6B61]">
             <div className="w-8 h-8 border-2 border-[#CFE8D5] border-t-[#1F7A4D] rounded-full animate-spin" />
             <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em]">Loading…</span>
           </div>
         </div>
       ) : (
-        /* Centered Feed Column with Desktop Breathing Room */
-        <div className="w-full h-full max-w-2xl bg-[#F7F5EE] md:shadow-2xl md:border-x md:border-[#10231A]/10 relative">
+        /* Full-width on Desktop / Tablet Landscape, Centered Column on Tablet Portrait & Mobile */
+        <div className={frameClassName}>
           <FeedContainer
             topics={topics}
             savedCardIds={savedCardIds}
