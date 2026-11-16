@@ -34,7 +34,12 @@ function authClient(): ReturnType<typeof OpenverseClient> | null {
   if (!clientId || !clientSecret) return null;
   const forKey = `${clientId}:${clientSecret}`;
   if (!cachedClient || cachedFor !== forKey) {
-    cachedClient = OpenverseClient({ credentials: { clientId, clientSecret } });
+    // Pin the .org base: the client's default (.engineering) does not serve
+    // the OAuth token endpoint (405), so auth would silently fall back to anon.
+    cachedClient = OpenverseClient({
+      baseUrl: 'https://api.openverse.org/',
+      credentials: { clientId, clientSecret },
+    });
     cachedFor = forKey;
   }
   return cachedClient;
@@ -81,7 +86,16 @@ export const openverseAdapter: MediaSourceAdapter = {
   kinds: ['image'] as ('video' | 'image')[],
   applies: () => true, // general source
   requiredEnv: [], // key is optional; without it we simply get a lower rate limit
-  rateLimit: { qps: 1, dailyBudget: 200 },
+  // Throttle adapts to the auth tier actually in effect. Authenticated
+  // Openverse allows 100 req/min + 10k req/day → qps 1.5 (=90/min) stays
+  // under the burst limit. Anonymous is only 20/min → qps 0.3 (=18/min).
+  // dailyBudget documents the API ceiling; it is not enforced locally — the
+  // API's own 429s are the backstop.
+  get rateLimit() {
+    const authed =
+      Boolean(process.env.OPENVERSE_CLIENT_ID) && Boolean(process.env.OPENVERSE_CLIENT_SECRET);
+    return { qps: authed ? 1.5 : 0.3, dailyBudget: authed ? 10000 : 200 };
+  },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     const query = topic.clean;

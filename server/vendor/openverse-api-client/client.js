@@ -45,11 +45,11 @@ const OpenverseClient = ({
       if (finalHeaders.get("content-type") == "application/json") {
         requestConfig["body"] = JSON.stringify(params);
       } else {
-        const form = new FormData();
-        Object.keys(params).forEach((key) => {
-          form.set(key, params[key]);
-        });
-        requestConfig["body"] = form;
+        // PATCH vs upstream: use a URLSearchParams string, not FormData.
+        // fetch() keeps the explicit urlencoded content-type when the body is
+        // FormData (no multipart boundary), so the server can't parse the
+        // fields and the token endpoint replies "unsupported_grant_type".
+        requestConfig["body"] = new URLSearchParams(params);
       }
     } else {
       const search = new URLSearchParams(params);
@@ -85,6 +85,11 @@ const OpenverseClient = ({
           }
         }
       );
+      // PATCH vs upstream: check response.ok. Without it a 4xx error body is
+      // stored as the "token" and requests go out as "Bearer undefined" (401).
+      if (tokenResponse.meta.status >= 400) {
+        throw new Error(`Token request failed: HTTP ${tokenResponse.meta.status}`);
+      }
       tokenExpiry = currTimestamp() + tokenResponse.body.expires_in;
       apiToken = tokenResponse.body;
     } catch (e) {
@@ -108,10 +113,14 @@ const OpenverseClient = ({
       await awaitApiToken();
     }
     const withAuth = new Headers(headers);
-    withAuth.append(
-      "Authorization",
-      `Bearer ${apiToken.access_token}`
-    );
+    // PATCH vs upstream: guard against a missing token (e.g. after a failed
+    // refresh) — proceed unauthenticated rather than sending "Bearer undefined".
+    if (apiToken && apiToken.access_token) {
+      withAuth.append(
+        "Authorization",
+        `Bearer ${apiToken.access_token}`
+      );
+    }
     return withAuth;
   };
   const request = async (endpoint, req) => {
