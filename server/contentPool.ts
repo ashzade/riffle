@@ -673,7 +673,13 @@ export async function fetchWikipediaCard(
     if (!summaryRes.ok) return null;
     const summaryData = await summaryRes.json();
 
-    const canonicalTitle = summaryData.title || pageTitle;
+    // The REST summary's `title` is the DISPLAY title ("The Kola Superdeep
+    // Borehole"), which is NOT a valid page title: Action API calls that need
+    // the exact page title (action=parse for article media, related topics,
+    // section HTML) silently fail with it. Keep the real page title canonical;
+    // the display form is used only for the user-facing card title.
+    const displayTitle = summaryData.title || pageTitle;
+    const canonicalTitle = pageTitle;
     const rawSummaryText = summaryData.extract || '';
     if (rawSummaryText.length < 110 || /is a stub\b|may refer to:\b/i.test(rawSummaryText)) {
       return null;
@@ -815,7 +821,7 @@ export async function fetchWikipediaCard(
 
     const card: RiffleCard = {
       id: cardId,
-      title: canonicalTitle,
+      title: displayTitle,
       sourceUrl,
       imageUrl:
         resolvedMedia.mediaUrl ||

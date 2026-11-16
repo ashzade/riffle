@@ -65,16 +65,29 @@ export async function fetchArticleMedia(
     // silently parses the page literally named "API" and returns near-empty
     // HTML, so the gallery was always empty and every fact fell back to
     // text_dominant. `redirects=1` follows redirect titles.
-    const parseUrl =
-      `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}` +
-      `&redirects=1&prop=text&format=json&formatversion=2`;
-    const res = await fetch(parseUrl, {
-      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-      signal: opts.signal,
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    const html: string = data?.parse?.text || '';
+    const fetchPageHtml = async (page: string): Promise<string> => {
+      const parseUrl =
+        `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(page)}` +
+        `&redirects=1&prop=text&format=json&formatversion=2`;
+      const res = await fetch(parseUrl, {
+        headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+        signal: opts.signal,
+      });
+      if (!res.ok) return '';
+      const data = await res.json();
+      return (data?.parse?.text as string) || '';
+    };
+
+    let html = await fetchPageHtml(pageTitle);
+    if (!html) {
+      // Persisted card titles may be the REST display title ("The Kola
+      // Superdeep Borehole"), which is not a valid action=parse page. Retry
+      // with the leading article stripped (same rule as normalizeTopicKey).
+      const stripped = pageTitle.replace(/^(the|a|an)\s+/i, '');
+      if (stripped.toLowerCase() !== pageTitle.toLowerCase()) {
+        html = await fetchPageHtml(stripped);
+      }
+    }
     if (!html) return [];
 
     // Walk the HTML in document order, tracking the current section heading.

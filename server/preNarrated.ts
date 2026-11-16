@@ -571,7 +571,10 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
 
         const mediaUrl = summary?.originalimage?.source || summary?.thumbnail?.source;
         const hook = entry.statement.replace(/^…?\s*that\s+/i, 'Did you know — ').replace(/\s+/g, ' ').trim();
-        const canonicalTitle = summary?.title || entry.articleTitle;
+        // `entry.articleTitle` is the exact page title (action=parse needs it);
+        // the REST summary's display title ("The X") is user-facing only.
+        const displayTitle = summary?.title || entry.articleTitle;
+        const canonicalTitle = entry.articleTitle;
 
         // Fetch full article HTML so DYK entries pass the 5-fact floor with genuine prose facts
         let extraCandidates: CandidateExtraction[] = [];
@@ -594,7 +597,7 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
 
         const card = buildPreNarratedCard({
           id: `wiki-dyk-${crypto.createHash('sha256').update(entry.statement).digest('hex').slice(0, 12)}`,
-          title: canonicalTitle,
+          title: displayTitle,
           sourceUrl: summary?.content_urls?.desktop?.page || entry.articleUrl,
           narrative: extract,
           hookOverride: hook,
