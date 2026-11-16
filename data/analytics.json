@@ -1,10 +1,10 @@
 {
   "eventCounts": {
-    "topic_view": 641,
-    "card_view": 1983,
-    "card_dwell": 670,
+    "topic_view": 646,
+    "card_view": 2012,
+    "card_dwell": 680,
     "topic_complete": 26,
-    "go_deeper_open": 17,
+    "go_deeper_open": 18,
     "go_deeper_complete": 34,
     "save": 1,
     "more_like_this": 27,
@@ -13,15 +13,15 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 1,
-    "feed_reason_shown": 235,
+    "feed_reason_shown": 237,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 32,
-    "intro_shown": 18,
-    "intro_dismissed": 20,
+    "onboarding_completed": 33,
+    "intro_shown": 19,
+    "intro_dismissed": 21,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1339,
+    "gesture_used": 1355,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -31,7 +31,7 @@
     "up": 10,
     "down": 3,
     "left": 347,
-    "button": 979,
+    "button": 995,
     "right_help": 0
   },
   "helpTriggers": {
@@ -46,9 +46,9 @@
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 42,
+      "views": 44,
       "completions": 2,
-      "goDeeperOpens": 0,
+      "goDeeperOpens": 1,
       "thumbsDown": 0
     }
   },
@@ -58,8 +58,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 143,
-      "engaged": 14
+      "views": 144,
+      "engaged": 15
     }
   },
   "tipStats": {
@@ -100,7 +100,8 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b78e74affcc8508ba11c490fb393871bee011ec35ad99fdbfcdbd668210babcd",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hypatia",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ibn_battuta",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_tunguska"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_tunguska",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b8ca3a6a75ffd2830ff828bb0e7cec7a0e2bd27a8c0bd35549c256edc4f69a11"
   ],
   "viewedPairs": [
     {
@@ -674,6 +675,10 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cb911b2b84fe58d26bfbb4bdaa195ace551f051d0495358d49e49932a568d633",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b8ca3a6a75ffd2830ff828bb0e7cec7a0e2bd27a8c0bd35549c256edc4f69a11",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -685,7 +690,7 @@
         "2026-11-16"
       ],
       "usedFeedback": true,
-      "topicsViewed": 637,
+      "topicsViewed": 642,
       "topicsCompleted": 25,
       "saves": 0,
       "tipAdoption": {
@@ -936,13 +941,13 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794839803865,
-      "lastEventAt": 1794840580777,
-      "topicsViewed": 10,
+      "lastEventAt": 1794840952147,
+      "topicsViewed": 15,
       "topicsCompleted": 3,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_cb911b2b84fe58d26bfbb4bdaa195ace551f051d0495358d49e49932a568d633"
+      "lastTopicId": "topic_aquatic-ape-hypothesis"
     }
   ],
   "feedbackFeatureLog": [

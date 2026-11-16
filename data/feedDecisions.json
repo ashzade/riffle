@@ -16693,5 +16693,35 @@
     "pool": "wildcard",
     "isResurfaced": false,
     "createdAt": "2026-11-16T14:49:29.935Z"
+  },
+  {
+    "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+    "cardId": "127c813de645bad5d5faf4e722acac94192f253a6b5e33ee1734f5bf78d94bc2",
+    "title": "Alatyr (mythology)",
+    "slotIndex": 1,
+    "globalQuality": 0.008,
+    "personalRelevance": 0.6,
+    "finalScore": 0.0072,
+    "reason": "Wildcard",
+    "coldStart": true,
+    "wildcard": true,
+    "pool": "wildcard",
+    "isResurfaced": false,
+    "createdAt": "2026-11-16T14:55:19.679Z"
+  },
+  {
+    "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+    "cardId": "b8ca3a6a75ffd2830ff828bb0e7cec7a0e2bd27a8c0bd35549c256edc4f69a11",
+    "title": "Fountain of Youth",
+    "slotIndex": 2,
+    "globalQuality": 0.0996,
+    "personalRelevance": 0.6,
+    "finalScore": 0.0897,
+    "reason": "Wildcard",
+    "coldStart": true,
+    "wildcard": true,
+    "pool": "wildcard",
+    "isResurfaced": false,
+    "createdAt": "2026-11-16T14:55:19.679Z"
   }
 ]

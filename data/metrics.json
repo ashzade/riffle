@@ -11536,7 +11536,7 @@
     "meaningfulImpressions": 0
   },
   "ibn_fact_01": {
-    "impressions": 8,
+    "impressions": 9,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -12944,7 +12944,7 @@
     "meaningfulImpressions": 0
   },
   "ibn_fact_02": {
-    "impressions": 7,
+    "impressions": 8,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -12960,7 +12960,7 @@
     "meaningfulImpressions": 0
   },
   "ibn_fact_03": {
-    "impressions": 6,
+    "impressions": 7,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -12976,7 +12976,7 @@
     "meaningfulImpressions": 0
   },
   "ibn_fact_04": {
-    "impressions": 5,
+    "impressions": 6,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -12992,7 +12992,7 @@
     "meaningfulImpressions": 0
   },
   "ibn_fact_05": {
-    "impressions": 6,
+    "impressions": 7,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -13008,7 +13008,7 @@
     "meaningfulImpressions": 0
   },
   "ibn_fact_06": {
-    "impressions": 6,
+    "impressions": 7,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -19011,7 +19011,7 @@
     "impressions": 0,
     "swipes": 0,
     "completions": 0,
-    "goDeeper": 0,
+    "goDeeper": 1,
     "saves": 0,
     "shares": 0,
     "positiveFeedback": 1,
@@ -23294,6 +23294,96 @@
     "visitors": 1,
     "returnVisitors": 0,
     "createdAt": "2026-11-16T14:49:44.184Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "d5e47a1b8871fb7ca334144c43e679341ebc0c1d659d165f4ca67d4f5c466d68": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-16T14:55:48.833Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "d5e47a1b8871fb7ca334144c43e679341ebc0c1d659d165f4ca67d4f5c466d68_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-16T14:55:48.834Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "b625a406d3378c05c2a618b0b420721ff8dd62a2baa4bc589cb1d3623a6ba8cc": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-16T14:56:03.938Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "b625a406d3378c05c2a618b0b420721ff8dd62a2baa4bc589cb1d3623a6ba8cc_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-16T14:56:03.938Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "06a75a5bf3f50dee02352ea149a98d581d5ce664c3f3a4ae7dc6be02e66ffc53": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-16T14:56:03.938Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "06a75a5bf3f50dee02352ea149a98d581d5ce664c3f3a4ae7dc6be02e66ffc53_part_2": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "createdAt": "2026-11-16T14:56:03.938Z",
     "downvotes": {},
     "everDampened": false
   }
