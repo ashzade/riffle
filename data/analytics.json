@@ -1,37 +1,37 @@
 {
   "eventCounts": {
-    "topic_view": 885,
-    "card_view": 3080,
-    "card_dwell": 1064,
-    "topic_complete": 28,
+    "topic_view": 914,
+    "card_view": 3176,
+    "card_dwell": 1094,
+    "topic_complete": 29,
     "go_deeper_open": 27,
-    "go_deeper_complete": 38,
+    "go_deeper_complete": 39,
     "save": 1,
-    "more_like_this": 31,
+    "more_like_this": 32,
     "less_like_this": 25,
     "feedback_clear": 1,
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 367,
+    "feed_reason_shown": 395,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 46,
-    "intro_shown": 36,
-    "intro_dismissed": 34,
+    "onboarding_completed": 47,
+    "intro_shown": 37,
+    "intro_dismissed": 35,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 2010,
+    "gesture_used": 2073,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
     "help_gesture_used": 0
   },
   "gestureBreakdown": {
-    "up": 12,
+    "up": 13,
     "down": 5,
-    "left": 350,
-    "button": 1643,
+    "left": 351,
+    "button": 1704,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,14 +40,14 @@
   },
   "poolStats": {
     "matched": {
-      "views": 181,
+      "views": 204,
       "completions": 2,
       "goDeeperOpens": 3,
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 74,
-      "completions": 2,
+      "views": 78,
+      "completions": 3,
       "goDeeperOpens": 3,
       "thumbsDown": 1
     }
@@ -58,8 +58,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 219,
-      "engaged": 26
+      "views": 227,
+      "engaged": 28
     }
   },
   "tipStats": {
@@ -112,7 +112,9 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_abbb4ab821ede9c53a698b1b670ba3eca01b4a4ccc075bb745c8aac28298bf39",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ad239a340c8fc5a2e1e3f103b245cb6f1a0d11edd97f1252c29b1a93e746ce75",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bigfoot"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bigfoot",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-99b284b53996"
   ],
   "viewedPairs": [
     {
@@ -990,6 +992,38 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_482dc0b3a811c53882a9bb9bd2b3769a43f84f7875c91e746047deb9046f1654",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_21b9f198ec44034fb888c20586519e15649c89d7ff028ca1febdeb530acb3e3f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-669b238cc130",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-99b284b53996",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-372e73c3622f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-02961f936156",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-86d639a3e395",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8b97f0c76d8f4d77b52531a41cf6f969f440ddba5dddc189be5e97e4ed67140c",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -1002,8 +1036,8 @@
         "2026-11-17"
       ],
       "usedFeedback": true,
-      "topicsViewed": 881,
-      "topicsCompleted": 27,
+      "topicsViewed": 910,
+      "topicsCompleted": 28,
       "saves": 0,
       "tipAdoption": {
         "feedback_unused": {
@@ -1347,6 +1381,17 @@
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "lastTopicId": "topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794919945177,
+      "lastEventAt": 1794922276965,
+      "topicsViewed": 29,
+      "topicsCompleted": 1,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_7c11e01110f1d062d42656779fa9e29cc129ef2a16637ebbdf52b2d4a43c17a9"
     }
   ],
   "feedbackFeatureLog": [
@@ -1470,6 +1515,19 @@
       "topicId": "topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
       "vote": "up",
       "score": 7.905,
+      "focusTag": "FACT",
+      "labelSource": "default",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "statement"
+    },
+    {
+      "timestamp": 1794920139071,
+      "cardId": "wiki-dyk-99b284b53996",
+      "topicId": "topic_wiki-dyk-99b284b53996",
+      "vote": "up",
+      "score": 6.9,
       "focusTag": "FACT",
       "labelSource": "default",
       "sourceLabel": "Wiki",
