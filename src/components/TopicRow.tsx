@@ -174,6 +174,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const reportedDeepDiveCompleteRef = useRef(false);
   const reportedTopicCompleteRef = useRef(false);
   const lastReportedCardViewRef = useRef<string | null>(null);
+  // V1 funnel (docs/v2/phase_3 task 4): hook slide held >= 3s, fired once per topic.
+  const hook3sFiredRef = useRef(false);
   const buttonTriggeredScrollAtRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const pointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
@@ -349,6 +351,18 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [isActiveTopic, activeFactIndex, slides, topic.id, topic.feedPool, topic.isResurfaced, canonicalCardId]);
 
+  // V1 funnel (docs/v2/phase_3 task 4): the hook slide (index 0) held for
+  // >= 3s while this row is the active topic — the first funnel conversion
+  // after impression. Cancelled if the user advances before 3s.
+  useEffect(() => {
+    if (!isActiveTopic || activeFactIndex !== 0 || hook3sFiredRef.current) return;
+    const t = setTimeout(() => {
+      hook3sFiredRef.current = true;
+      telemetryQueue.recordHookViewed3s(slides[0]?.id ?? canonicalCardId, topic.id);
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [isActiveTopic, activeFactIndex, slides, topic.id, canonicalCardId]);
+
   // Go Deeper depth tracking (docs/riffle-improvements.md §3): the first
   // swipe into the fact track opens the deep dive; reaching the takeaways card
   // completes it. `index` is the slide index (0 = hook, so it equals the
@@ -359,6 +373,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     if (!hasSwipedRef.current) {
       hasSwipedRef.current = true;
       telemetryQueue.recordGoDeeperOpen(slides[0]?.id ?? '', topic.id, {
+        pool: topic.feedPool,
+        isResurfaced: topic.isResurfaced,
+      });
+      // V1 funnel (docs/v2/phase_3 task 4): first advance past the hook slide.
+      telemetryQueue.recordDeckOpened(slides[0]?.id ?? '', topic.id, {
         pool: topic.feedPool,
         isResurfaced: topic.isResurfaced,
       });

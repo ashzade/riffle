@@ -51,6 +51,9 @@ export interface RiffleCardMetadata {
   feedReason?: string | null;
   feedPool?: FeedPoolType;
   isResurfaced?: boolean;
+  // V1 feed ordering flags (docs/v2/phase_3 task 2).
+  isTodaysTopic?: boolean;
+  isNewSinceLastVisit?: boolean;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -321,6 +324,8 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     rankScore: card.metadata.rankScore,
     feedPool: card.metadata.feedPool,
     isResurfaced: card.metadata.isResurfaced,
+    isTodaysTopic: card.metadata.isTodaysTopic,
+    isNewSinceLastVisit: card.metadata.isNewSinceLastVisit,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -345,6 +350,9 @@ export interface FetchFeedOptions {
   skippedTitles?: string[];
   lastVisitAt?: number | null;
   batchSeed?: string | number;
+  // V1 shared-link landing (docs/v2/phase_3 task 2): pin the shared topic
+  // at slot 0 and Today's Topic at slot 1.
+  sharedTopicId?: string;
 }
 
 /**
@@ -369,6 +377,7 @@ export async function fetchRecommendationFeed(
         skippedTitles: options.skippedTitles ?? [],
         lastVisitAt: typeof options.lastVisitAt === 'number' ? options.lastVisitAt : undefined,
         batchSeed: options.batchSeed,
+        sharedTopicId: options.sharedTopicId,
         limit,
         // Device identity for personalization (docs/riffle-improvements.md §2).
         deviceId: getDeviceId(),

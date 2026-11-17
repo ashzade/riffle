@@ -17,7 +17,10 @@ export type MetricEvent =
   | 'save'
   | 'share'
   | 'positiveFeedback'
-  | 'negativeFeedback';
+  | 'negativeFeedback'
+  | 'hookViewed3s'
+  | 'deckOpened'
+  | 'activeDwell';
 
 function emptyMetricRecord(): CardMetricRecord {
   return {
@@ -31,6 +34,9 @@ function emptyMetricRecord(): CardMetricRecord {
     negativeFeedback: 0,
     visitors: 0,
     returnVisitors: 0,
+    hookViewed3s: 0,
+    activeDwellMs: 0,
+    dwellSamples: 0,
     createdAt: new Date().toISOString(),
     downvotes: {},
     everDampened: false,
@@ -63,6 +69,9 @@ export async function initMetricsStore(): Promise<void> {
           ...record,
           impressions: Number(record.impressions) || 0,
           swipes: Number(record.swipes) || 0,
+          hookViewed3s: Number(record.hookViewed3s) || 0,
+          activeDwellMs: Number(record.activeDwellMs) || 0,
+          dwellSamples: Number(record.dwellSamples) || 0,
           createdAt: record.createdAt || new Date().toISOString(),
           downvotes: record.downvotes && typeof record.downvotes === 'object' ? record.downvotes : {},
           everDampened: Boolean(record.everDampened),
@@ -119,7 +128,7 @@ async function persistMetrics(): Promise<void> {
 export function recordMetricEvent(
   cardId: string,
   event: MetricEvent,
-  opts?: { isNewVisitor?: boolean; isReturnVisit?: boolean }
+  opts?: { isNewVisitor?: boolean; isReturnVisit?: boolean; dwellMs?: number }
 ): CardMetricRecord {
   let record = metricsMap.get(cardId);
   if (!record) {
@@ -154,6 +163,20 @@ export function recordMetricEvent(
     case 'negativeFeedback':
       record.negativeFeedback += 1;
       break;
+    case 'hookViewed3s':
+      record.hookViewed3s += 1;
+      break;
+    case 'deckOpened':
+      record.goDeeper += 1; // deck open is a destination (depth) signal
+      break;
+    case 'activeDwell': {
+      const ms = typeof opts?.dwellMs === 'number' && Number.isFinite(opts.dwellMs) ? opts.dwellMs : 0;
+      if (ms > 0) {
+        record.activeDwellMs += ms;
+        record.dwellSamples += 1;
+      }
+      break;
+    }
   }
 
   schedulePersist();

@@ -39,6 +39,7 @@ import {
   initArchiveStore,
   getArchiveStore,
   exportArchiveSnapshot,
+  currentUtcDateStr,
 } from './server/archiveStore.js';
 import {
   refreshSourcedContent,
@@ -120,6 +121,21 @@ async function startServer() {
   // Postgres (auto-seeding it from the JSON snapshot when empty), or index the
   // in-memory pool when the DB layer is disabled.
   await initArchiveStore(getCardsInPool());
+  // V1 (docs/v2/phase_3 task 2): assign the deterministic daily "Today's
+  // Topic" at boot (stable per UTC date, persisted) — the feed engine pins
+  // it at slot 0. Candidates are constrained to the current pool so the pick
+  // is always servable. Fire-and-forget: a failure must not block server start.
+  getArchiveStore()
+    .getOrAssignDailyFeature(
+      currentUtcDateStr(),
+      new Set(getCardsInPool().map((c) => c.id))
+    )
+    .then((t) => {
+      if (t) console.log(`[Archive] today's topic: ${t.title} (${t.id})`);
+    })
+    .catch((err) =>
+      console.warn('[Archive] daily feature assignment failed:', err?.message)
+    );
   initTelemetryQueue();
 
 
@@ -674,6 +690,8 @@ async function startServer() {
             : undefined,
         limit: Number(req.body?.limit) || 10,
         deviceId: typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined,
+        sharedTopicId:
+          typeof req.body?.sharedTopicId === 'string' ? req.body.sharedTopicId : undefined,
       });
 
       res.setHeader('Content-Type', 'application/json');

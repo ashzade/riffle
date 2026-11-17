@@ -59,7 +59,12 @@ export interface RawTelemetryEvent {
     | 'TIP_SHOWN'
     | 'TIP_DISMISSED'
     | 'GESTURE_USED'
-    | 'GESTURE_ERROR';
+    | 'GESTURE_ERROR'
+    // V1 funnel telemetry (docs/v2/phase_3): hook slide held >= 3s, deck
+    // opened (first advance past the hook), related-topic trail click.
+    | 'HOOK_VIEWED_3S'
+    | 'DECK_OPENED'
+    | 'RELATED_TOPIC_CLICK';
   dwellMs?: number;
   metadata?: Record<string, any>;
   // V1 funnel telemetry (docs/v2/phase_3): hook dwell >= 3s, browser session
@@ -75,7 +80,12 @@ export interface RawTelemetryEvent {
 // Telemetry event types that carry no real device identity (legacy / anon).
 const ANON_DEVICE_IDS = new Set(['', 'anonymous_device', 'anonymous_legacy', 'anonymous_unknown', 'anonymous_client']);
 
-/** Map a telemetry event to the global quality-signal it contributes. */
+/** Map a telemetry event to the global quality-signal it contributes.
+ *
+ * V1 rule (docs/v2/phase_3): external source clicks (WIKI_CLICK,
+ * CITATION_CLICK, SOURCE_CLICK) have ZERO quality weight — they are recorded
+ * for debugging only and never mapped to a quality signal.
+ */
 function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEvent | null {
   switch (eventType) {
     case 'IMPRESSION':
@@ -84,6 +94,9 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
       return 'swipe';
     case 'DEEP_DIVE_EXPAND':
     case 'GO_DEEPER_OPEN':
+      return 'goDeeper';
+    case 'RELATED_TOPIC_CLICK':
+      // Related-topic trail clicks are destination (depth) signals — V1 rule.
       return 'goDeeper';
     case 'TOPIC_COMPLETE':
     case 'GO_DEEPER_COMPLETE':
@@ -96,6 +109,11 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
       return 'positiveFeedback';
     case 'LESS_LIKE_THIS':
       return 'negativeFeedback';
+    case 'HOOK_VIEWED_3S':
+      return 'hookViewed3s';
+    case 'DECK_OPENED':
+      return 'deckOpened';
+    // 'DWELL' is applied as activeDwell in applyEventToStores (carries dwellMs).
     default:
       return null;
   }
@@ -241,7 +259,19 @@ function applyEventToStores(event: RawTelemetryEvent): void {
     }
   }
 
-  // 2. Global quality counters — gated on per-device anti-gaming when a device
+  // 2. Active reading dwell (docs/v2/phase_3 task 1): accumulated per-sample,
+  //    clamped at 45s in scoring. Logged outside anti-gaming — dwell is an
+  //    engagement measurement, not a deliberate action.
+  if (eventType === 'DWELL' && typeof event.dwellMs === 'number' && event.dwellMs > 0) {
+    recordMetricEvent(cardId, 'activeDwell', { dwellMs: event.dwellMs });
+  }
+
+  // 3. Hook-viewed-3s conversion carried on the impression itself.
+  if (eventType === 'IMPRESSION' && event.hookViewed3s === true) {
+    recordMetricEvent(cardId, 'hookViewed3s');
+  }
+
+  // 4. Global quality counters — gated on per-device anti-gaming when a device
   //    is present, so one device can't dominate a card's global quality.
   const globalEvent = mapToGlobalEvent(eventType);
   if (globalEvent && (!hasDevice || countedByUser)) {
@@ -269,13 +299,18 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
 
   if (event.deviceId) {
     activeSessions.add(event.deviceId);
+    // Depth Conversion Rate (V1, docs/v2/phase_3): a session "converts" when
+    // it takes a DELIBERATE destination action — deep dive, deck completion,
+    // save, share. External source clicks are explicitly EXCLUDED: they must
+    // never count toward DCR, engagement velocity, or quality.
     if (
       event.eventType === 'DEEP_DIVE_EXPAND' ||
       event.eventType === 'GO_DEEPER_OPEN' ||
-      event.eventType === 'CITATION_CLICK' ||
-      event.eventType === 'WIKI_CLICK' ||
-      event.eventType === 'SOURCE_CLICK' ||
-      event.eventType === 'TOPIC_SAVE'
+      event.eventType === 'DECK_OPENED' ||
+      event.eventType === 'RELATED_TOPIC_CLICK' ||
+      event.eventType === 'TOPIC_COMPLETE' ||
+      event.eventType === 'TOPIC_SAVE' ||
+      event.eventType === 'SHARE'
     ) {
       depthConvertedSessions.add(event.deviceId);
     }

@@ -59,6 +59,10 @@ export interface RiffleCardMetadata {
   feedReason?: string | null;
   feedPool?: FeedPoolType;
   isResurfaced?: boolean;
+  // V1 feed ordering (docs/v2/phase_3 task 2): the pinned daily featured topic
+  // and topics published since this visitor's last visit.
+  isTodaysTopic?: boolean;
+  isNewSinceLastVisit?: boolean;
 }
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';
@@ -279,7 +283,7 @@ export interface CardMetricRecord {
   impressions: number;
   swipes: number;
   completions: number; // topic_complete
-  goDeeper: number; // go_deeper_open
+  goDeeper: number; // go_deeper_open (+ related-topic trail clicks)
   saves: number; // topic_save
   shares: number; // share
   positiveFeedback: number; // more_like_this
@@ -288,6 +292,12 @@ export interface CardMetricRecord {
   // visits) — the inputs for the return-visit rate.
   visitors: number;
   returnVisitors: number;
+  // Active reading engagement (docs/v2/phase_3 task 1): the V1 rule makes
+  // dwell a primary ranking signal — hook slide held >= 3s, and the
+  // accumulated active reading time (clamped per sample at 45s in scoring).
+  hookViewed3s: number;
+  activeDwellMs: number;
+  dwellSamples: number;
   createdAt: string; // ISO 8601 string
   // Per-voter weighted downvote map (capped at 1 active downvote per deviceId).
   downvotes?: Record<string, DownvoteVoteRecord>;
@@ -371,6 +381,12 @@ export interface QualityWeights {
   positiveFeedback: number;
   negativeFeedback: number; // negative = penalty
   returnVisit: number;
+  /**
+   * Active reading dwell (docs/v2/phase_3 task 1) — V1 makes dwell a primary
+   * signal. The input is calibrated engagement (hook_viewed_3s conversion +
+   * normalized per-card active dwell), NOT raw time-in-app: a visitor who
+   * opens and reads earns it, idle tabs do not.
+   */
   dwell: number;
 }
 
@@ -386,6 +402,10 @@ export interface FeedRequest {
   // Device identity for personalization (docs/riffle-improvements.md §2).
   // Optional: when absent, the feed falls back to the global quality prior.
   deviceId?: string;
+  // V1 shared-link landing (docs/v2/phase_3 task 2): when the user opens the
+  // app from `/?t=<topicId>`, pin the shared topic at slot 0 and move
+  // Today's Topic down to slot 1.
+  sharedTopicId?: string;
 }
 
 export interface FeedResponse {

@@ -86,6 +86,10 @@ export interface TopicDirectoryItem {
   rankScore?: number;
   feedPool?: FeedPoolType;
   isResurfaced?: boolean;
+  // V1 feed ordering flags (docs/v2/phase_3 task 2): the pinned daily
+  // "Today's Topic" and topics published since this visitor's last visit.
+  isTodaysTopic?: boolean;
+  isNewSinceLastVisit?: boolean;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;

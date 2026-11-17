@@ -9,8 +9,9 @@ import { CardMetricRecord, QualityWeights, UserSignalRecord } from './types.js';
  * brief's guidance and flagged for product review:
  *
  *  - `weights`: deliberate actions (go-deeper, saves, explicit feedback) are
- *    weighted above passive ones. `dwell` is 0 on purpose — the feed must not
- *    optimize for time-in-app, which would contradict "guilt-free".
+ *    weighted with active reading dwell (V1, docs/v2/phase_3 task 1). Dwell
+ *    is calibrated (hook_viewed_3s + clamped active read time) — idle time
+ *    never scores. External source clicks carry ZERO weight (V1 rule).
  *  - `personalizationStrength` (α): how hard personal relevance re-ranks the
  *    global quality prior. Ramps with the user's signal count (see below) so
  *    new users get a pure global feed (no filter bubble).
@@ -59,14 +60,18 @@ export interface RankingConfig {
 
 export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   weights: {
-    completion: 0.15,
-    goDeeper: 0.25,
-    saves: 0.2,
+    // V1 blend (docs/v2/phase_3 task 1): active reading dwell is a primary
+    // signal alongside destination actions (completion, keep-reading
+    // expansions, related-topic trail clicks, saves, shares). Weights are
+    // relative — the scorer normalizes by their absolute sum.
+    completion: 0.12,
+    goDeeper: 0.22,
+    saves: 0.18,
     shares: 0.1,
-    positiveFeedback: 0.15,
+    positiveFeedback: 0.13,
     negativeFeedback: -0.15, // penalty
-    returnVisit: 0.1,
-    dwell: 0, // deliberately excluded (guilt-free)
+    returnVisit: 0.05,
+    dwell: 0.2, // active reading dwell (calibrated — see calculateActiveDwellEngagement)
   },
   personalizationStrength: 0.5,
   personalizationK: 15,
@@ -155,6 +160,28 @@ function laplaceRate(count: number, impressions: number): number {
 }
 
 /**
+ * Calibrated active-reading engagement (docs/v2/phase_3 task 1), in [0, 1]:
+ *   0.5 · hook_viewed_3s conversion rate   (Slide 0 held for >= 3s)
+ * + 0.5 · normalized per-card active dwell (clamp(dwellMs, 0, 45000) / 45000)
+ * Dwell is gated on the hook actually being read, so idle tabs and accidental
+ * impressions can't inflate it — this is what makes dwell safe to rank on.
+ * External source clicks (WIKI/SOURCE/CITATION) are deliberately NOT part of
+ * this or any quality input (V1 rule: zero ranking weight on source clicks).
+ */
+const MAX_DWELL_MS = 45_000;
+
+export function calculateActiveDwellEngagement(
+  record: CardMetricRecord,
+  now: number = Date.now()
+): number {
+  const imp = Math.max(0, record.impressions);
+  const hook3sRate = laplaceRate(record.hookViewed3s, imp);
+  const avgDwellMs = record.dwellSamples > 0 ? record.activeDwellMs / record.dwellSamples : 0;
+  const normalizedDwell = Math.min(Math.max(avgDwellMs, 0), MAX_DWELL_MS) / MAX_DWELL_MS;
+  return Math.max(0, Math.min(1, 0.5 * hook3sRate + 0.5 * normalizedDwell));
+}
+
+/**
  * Positive-only global quality base (before calibrated disapproval dampener),
  * in [0, 1]. Used by the Section 4 Layer B algorithm:
  *   globalQuality = baseQuality * dampener
@@ -182,7 +209,7 @@ export function calculateBaseGlobalQuality(
     w.shares * shareRate +
     w.positiveFeedback * positiveRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * 0;
+    w.dwell * calculateActiveDwellEngagement(record, now);
 
   const positiveWeightSum =
     Math.abs(w.completion) +
@@ -190,7 +217,8 @@ export function calculateBaseGlobalQuality(
     Math.abs(w.saves) +
     Math.abs(w.shares) +
     Math.abs(w.positiveFeedback) +
-    Math.abs(w.returnVisit);
+    Math.abs(w.returnVisit) +
+    Math.abs(w.dwell);
   if (positiveWeightSum > 0) quality /= positiveWeightSum;
 
   quality = clamp01(quality);
@@ -241,7 +269,7 @@ export function calculateGlobalQuality(
     w.positiveFeedback * positiveRate +
     w.negativeFeedback * negativeRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * 0; // dwell intentionally excluded
+    w.dwell * calculateActiveDwellEngagement(record, now);
 
   // Weights are tuned to sum to ~1 for the positive terms, but normalize to be
   // safe against misconfiguration so the score stays in a stable range.
@@ -251,7 +279,8 @@ export function calculateGlobalQuality(
     Math.abs(w.saves) +
     Math.abs(w.shares) +
     Math.abs(w.positiveFeedback) +
-    Math.abs(w.returnVisit);
+    Math.abs(w.returnVisit) +
+    Math.abs(w.dwell);
   if (positiveWeightSum > 0) quality /= positiveWeightSum;
 
   quality = clamp01(quality);

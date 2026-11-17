@@ -58,3 +58,23 @@ export function logMediaReport(entry: MediaReportEntry): void {
     });
   });
 }
+
+// Report count cache for the V1 quality guardrails (docs/v2/phase_3 task 4).
+// The log is append-only, so the count only grows; a short TTL keeps the
+// dashboard endpoint cheap without re-reading the file on every request.
+let cachedCount: { count: number; at: number } = { count: 0, at: 0 };
+const COUNT_TTL_MS = 30_000;
+
+/** Total user media reports on file (one per log line). */
+export function getMediaReportCount(): number {
+  const now = Date.now();
+  if (now - cachedCount.at < COUNT_TTL_MS) return cachedCount.count;
+  try {
+    const raw = fs.readFileSync(REPORT_LOG_FILE, 'utf8');
+    const count = raw.split('\n').filter((l) => l.trim().length > 0).length;
+    cachedCount = { count, at: now };
+    return count;
+  } catch {
+    return cachedCount.count; // log file missing → keep last known count
+  }
+}

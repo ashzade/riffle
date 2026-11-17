@@ -155,10 +155,25 @@ export interface ClientQueuedEvent {
     | 'TIP_SHOWN'
     | 'TIP_DISMISSED'
     | 'GESTURE_USED'
-    | 'GESTURE_ERROR';
+    | 'GESTURE_ERROR'
+    // V1 funnel telemetry (docs/v2/phase_3)
+    | 'HOOK_VIEWED_3S'
+    | 'DECK_OPENED'
+    | 'RELATED_TOPIC_CLICK';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
+  // Whether this session was opened from a shared `?t=` link (V1 share
+  // landing loop metric — docs/v2/phase_3 task 4).
+  refShare?: boolean;
+}
+
+// V1 share-landing loop metric (docs/v2/phase_3 task 4): set once when the
+// app opens from a `/?t=<cardId>` link; every event from this session is
+// tagged so the server can measure share → 3+ topic read-through.
+let sessionFromShare = false;
+export function markSessionFromShare(): void {
+  sessionFromShare = true;
 }
 
 // Client-Side Telemetry Queue with automatic periodic batching
@@ -180,6 +195,7 @@ class TelemetryClientQueue {
       ...event,
       deviceId,
       timestamp: new Date().toISOString(),
+      ...(sessionFromShare ? { refShare: true } : {}),
     });
 
     if (this.queue.length >= 20) {
@@ -200,6 +216,32 @@ class TelemetryClientQueue {
 
   recordSwipe(cardId: string, topicId?: string) {
     this.enqueue({ cardId, topicId, eventType: 'SWIPE' });
+  }
+
+  // V1 funnel (docs/v2/phase_3 task 4): the hook slide was held for >= 3s —
+  // the first funnel conversion after impression.
+  recordHookViewed3s(cardId: string, topicId?: string) {
+    this.enqueue({ cardId, topicId, eventType: 'HOOK_VIEWED_3S' });
+  }
+
+  // V1 funnel: the deck opened (first advance past the hook slide).
+  recordDeckOpened(cardId: string, topicId?: string, extra?: { pool?: string; isResurfaced?: boolean }) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'DECK_OPENED',
+      metadata: extra ? { ...extra } : undefined,
+    });
+  }
+
+  // V1 funnel: related-topic trail click (a destination/depth signal).
+  recordRelatedTopicClick(cardId: string, topicId?: string, extra?: { relatedTitle?: string }) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'RELATED_TOPIC_CLICK',
+      metadata: extra ? { ...extra } : undefined,
+    });
   }
 
   recordDwellTime(cardId: string, seconds: number, topicId?: string) {

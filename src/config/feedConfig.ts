@@ -221,8 +221,10 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   flags: {
     introCadenceAndHelpGesture: false,
     freshFeedCache: false,
-    poolsVarietyAndResurfacing: false,
-    newThumbsDownAlgorithm: false,
+    // V1 (docs/v2/phase_3): the 5-pool ranking (variety rules + resurfacing)
+    // and the down-weighted thumbs-down algorithm ship ON by default.
+    poolsVarietyAndResurfacing: true,
+    newThumbsDownAlgorithm: true,
     thumbsDownShadowMode: false,
     contextualTips: false,
     optionalDislikeReasonPrompt: false,

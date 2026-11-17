@@ -649,13 +649,19 @@ export class ArchiveStore {
    * deterministically from high-quality, non-retired, illustrated topics not
    * featured within the last DAILY_RECENT_FEATURED_DAYS, and persist the pick.
    */
-  async getOrAssignDailyFeature(utcDate: string): Promise<ArchiveTopicRow | null> {
+  async getOrAssignDailyFeature(
+    utcDate: string,
+    poolIds?: Set<string>
+  ): Promise<ArchiveTopicRow | null> {
     const assignedId = this.dailyByDate.get(utcDate);
     if (assignedId) {
       const assigned = this.byId.get(assignedId);
-      if (assigned && assigned.retiredAt === null) return assigned;
-      // Assigned topic vanished or was retired — fall through to re-pick,
-      // but keep the date claimed so a later re-pick stays deterministic.
+      if (assigned && assigned.retiredAt === null && (!poolIds || poolIds.has(assigned.id))) {
+        return assigned;
+      }
+      // Assigned topic vanished, was retired, or fell out of the current feed
+      // pool — fall through to re-pick, but keep the date claimed so a later
+      // re-pick stays deterministic.
     }
 
     const cutoff = shiftUtcDate(utcDate, -DAILY_RECENT_FEATURED_DAYS);
@@ -664,18 +670,30 @@ export class ArchiveStore {
       if (date > cutoff && date < utcDate) recentlyFeatured.add(id);
     }
 
-    const candidates = this.getActiveTopics().filter(
+    let candidates = this.getActiveTopics().filter(
       (t) => t.hasMedia && !recentlyFeatured.has(t.id)
     );
+    // Prefer topics the feed can actually serve right now (current pool);
+    // fall back to the whole archive when the pool has no candidate.
+    if (poolIds && poolIds.size > 0) {
+      const inPool = candidates.filter((t) => poolIds.has(t.id));
+      if (inPool.length > 0) candidates = inPool;
+    }
+
     const pick = pickDeterministicTopic(candidates, utcDate);
     if (!pick) return null;
 
     this.dailyByDate.set(utcDate, pick.id);
     if (this.dbEnabled) {
+      // Upsert: a stale assignment (topic retired / fell out of the pool) is
+      // replaced by the fresh deterministic pick for this date.
       await db
         .insert(dailyFeatures)
         .values({ featureDate: utcDate, topicId: pick.id })
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: dailyFeatures.featureDate,
+          set: { topicId: pick.id },
+        });
     }
     return pick;
   }
@@ -686,6 +704,21 @@ export class ArchiveStore {
     if (!id) return null;
     const topic = this.byId.get(id);
     return topic && topic.retiredAt === null ? topic : null;
+  }
+
+  /** Test hook: force-assign Today's Topic for a date (no candidate filter). */
+  setDailyFeatureForTesting(utcDate: string, topicId: string): void {
+    this.dailyByDate.set(utcDate, topicId);
+  }
+
+  /**
+   * Test hook: seed the in-memory archive index from cards WITHOUT any DB
+   * writes (unit tests must not touch Postgres).
+   */
+  seedArchiveForTesting(cards: RiffleCard[]): void {
+    for (const card of cards) {
+      this.byId.set(card.id, cardToArchiveRow(card));
+    }
   }
 
   /**

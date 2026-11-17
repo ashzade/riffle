@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { getDampeningStats } from './metricsStore.js';
+import { getMediaReportCount } from './mediaReportLog.js';
+import { getFailedUrls } from './mediaFailureLog.js';
 
 import { DATA_DIR } from './paths.js';
 const ANALYTICS_FILE = path.resolve(DATA_DIR, 'analytics.json');
@@ -33,6 +35,9 @@ export interface SessionRecord {
   hasTopicInteraction: boolean;
   lastTopicId?: string;
   currentTopicCompleted: boolean;
+  // V1 share-landing loop metric (docs/v2/phase_3): session opened from a
+  // shared `?t=` link; deep when it reads >= 3 topics after landing.
+  refShare: boolean;
 }
 
 export interface PoolStatsBucket {
@@ -69,6 +74,19 @@ interface PersistedAnalytics {
   gestureBreakdown: { up: number; down: number; left: number; button: number; right_help: number };
   helpTriggers: { swipe: number; keyboard: number };
   poolStats: Record<string, PoolStatsBucket>;
+  // V1 funnel (docs/v2/phase_3 task 4): impression → hook_viewed_3s →
+  // deck_opened → deck_completed → deeper_action.
+  funnel: {
+    impressions: number;
+    hookViewed3s: number;
+    deckOpened: number;
+    deckCompleted: number;
+    deeperKeepReading: number;
+    deeperRelatedTopic: number;
+    deeperSaved: number;
+    deeperShared: number;
+    shareLandingSessions: number;
+  };
   surfaceSkipStats: {
     resurfaced: { views: number; engaged: number };
     firstTime: { views: number; engaged: number };
@@ -106,6 +124,8 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   tip_dismissed: 0,
   gesture_used: 0,
   gesture_error: 0,
+  hook_viewed_3s: 0,
+  related_topic_click: 0,
 };
 
 let store: PersistedAnalytics = {
@@ -113,6 +133,17 @@ let store: PersistedAnalytics = {
   gestureBreakdown: { up: 0, down: 0, left: 0, button: 0, right_help: 0 },
   helpTriggers: { swipe: 0, keyboard: 0 },
   poolStats: {},
+  funnel: {
+    impressions: 0,
+    hookViewed3s: 0,
+    deckOpened: 0,
+    deckCompleted: 0,
+    deeperKeepReading: 0,
+    deeperRelatedTopic: 0,
+    deeperSaved: 0,
+    deeperShared: 0,
+    shareLandingSessions: 0,
+  },
   surfaceSkipStats: {
     resurfaced: { views: 0, engaged: 0 },
     firstTime: { views: 0, engaged: 0 },
@@ -161,6 +192,17 @@ export async function initAnalyticsStore(): Promise<void> {
           keyboard: parsed.helpTriggers?.keyboard || 0,
         },
         poolStats: parsed.poolStats || {},
+        funnel: {
+          impressions: parsed.funnel?.impressions || 0,
+          hookViewed3s: parsed.funnel?.hookViewed3s || 0,
+          deckOpened: parsed.funnel?.deckOpened || 0,
+          deckCompleted: parsed.funnel?.deckCompleted || 0,
+          deeperKeepReading: parsed.funnel?.deeperKeepReading || 0,
+          deeperRelatedTopic: parsed.funnel?.deeperRelatedTopic || 0,
+          deeperSaved: parsed.funnel?.deeperSaved || 0,
+          deeperShared: parsed.funnel?.deeperShared || 0,
+          shareLandingSessions: parsed.funnel?.shareLandingSessions || 0,
+        },
         surfaceSkipStats: parsed.surfaceSkipStats || {
           resurfaced: { views: 0, engaged: 0 },
           firstTime: { views: 0, engaged: 0 },
@@ -223,6 +265,13 @@ function mapEventName(eventType: string): string | null {
       return 'card_view';
     case 'DWELL':
       return 'card_dwell';
+    case 'HOOK_VIEWED_3S':
+      return 'hook_viewed_3s';
+    case 'RELATED_TOPIC_CLICK':
+      return 'related_topic_click';
+    case 'DECK_OPENED':
+      // Deck open is the same canonical stage as go-deeper open (V1 funnel).
+      return 'go_deeper_open';
     case 'TOPIC_COMPLETE':
       return 'topic_complete';
     case 'GO_DEEPER_OPEN':
@@ -320,6 +369,7 @@ function findOrCreateActiveSession(deviceId: string, now: number): SessionRecord
     saves: 0,
     hasTopicInteraction: false,
     currentTopicCompleted: false,
+    refShare: false,
   };
   store.sessions.push(session);
   if (store.sessions.length > MAX_SESSIONS) {
@@ -335,6 +385,10 @@ export function recordAnalyticsEvent(input: {
   eventType: string;
   metadata?: Record<string, any>;
   timestamp?: string;
+  // V1 funnel extras (docs/v2/phase_3 task 4).
+  hookViewed3s?: boolean;
+  sessionId?: string;
+  refShare?: boolean;
 }): void {
   if (input.eventType === 'DISLIKE_REASON') {
     if (input.cardId && store.feedbackFeatureLog?.length) {
@@ -358,6 +412,30 @@ export function recordAnalyticsEvent(input: {
 
   const now = input.timestamp ? Date.parse(input.timestamp) || Date.now() : Date.now();
   store.eventCounts[canonical] = (store.eventCounts[canonical] || 0) + 1;
+
+  // V1 topic funnel (docs/v2/phase_3 task 4):
+  //   impression → hook_viewed_3s → deck_opened → deck_completed → deeper_action
+  if (canonical === 'topic_view') store.funnel.impressions += 1;
+  if (canonical === 'hook_viewed_3s' || input.hookViewed3s === true) {
+    store.funnel.hookViewed3s += 1;
+  }
+  if (canonical === 'go_deeper_open') store.funnel.deckOpened += 1;
+  if (canonical === 'topic_complete') store.funnel.deckCompleted += 1;
+  switch (canonical) {
+    case 'go_deeper_open':
+      // DEEP_DIVE_EXPAND / GO_DEEPER_OPEN / DECK_OPENED = keep-reading expansion.
+      store.funnel.deeperKeepReading += 1;
+      break;
+    case 'related_topic_click':
+      store.funnel.deeperRelatedTopic += 1;
+      break;
+    case 'save':
+      store.funnel.deeperSaved += 1;
+      break;
+    case 'share':
+      store.funnel.deeperShared += 1;
+      break;
+  }
 
   if (canonical === 'gesture_used') {
     const dir: unknown = input.metadata?.gesture;
@@ -485,6 +563,11 @@ export function recordAnalyticsEvent(input: {
     }
 
     const session = findOrCreateActiveSession(deviceId, now);
+    if (input.refShare === true) {
+      // Mark the session as share-landing; depth (>= 3 topics read) is
+      // evaluated at dashboard read time on the session record.
+      session.refShare = true;
+    }
 
     if (canonical === 'topic_view') {
       dev.topicsViewed += 1;
@@ -570,6 +653,11 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
   const naturalStopSessions = engagedSessions.filter((s) => s.currentTopicCompleted).length;
   const totalSessionSaves = engagedSessions.reduce((acc, s) => acc + s.saves, 0);
 
+  // V1 share-landing loop metric (docs/v2/phase_3 task 4): sessions opened
+  // from a shared `?t=` link; "deep" when the visitor read >= 3 topics.
+  const shareLandingSessions = store.sessions.filter((s) => s.refShare);
+  const shareLandingDeepSessions = shareLandingSessions.filter((s) => s.topicsViewed >= 3);
+
   const topicViews = store.eventCounts.topic_view || 0;
   const topicCompletes = store.eventCounts.topic_complete || 0;
   const goDeeperOpens = store.eventCounts.go_deeper_open || 0;
@@ -624,6 +712,35 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       trackedDevices: devices.length,
       totalSessions: store.sessions.length,
       topicEngagedSessions: engagedSessions.length,
+    },
+    // V1 funnel (docs/v2/phase_3 task 4): impression → hook_viewed_3s →
+    // deck_opened → deck_completed → deeper_action.
+    funnel: {
+      ...store.funnel,
+      hookViewed3sRate: ratio(store.funnel.hookViewed3s, store.funnel.impressions),
+      deckOpenRate: ratio(store.funnel.deckOpened, store.funnel.hookViewed3s),
+      deckCompletionRate: ratio(store.funnel.deckCompleted, store.funnel.deckOpened),
+      deeperActionRate: ratio(
+        store.funnel.deeperKeepReading +
+          store.funnel.deeperRelatedTopic +
+          store.funnel.deeperSaved +
+          store.funnel.deeperShared,
+        store.funnel.deckCompleted
+      ),
+      shareLandingSessions: shareLandingSessions.length,
+      shareLandingDeepSessions: shareLandingDeepSessions.length,
+      shareLandingDeepRate: ratio(shareLandingDeepSessions.length, shareLandingSessions.length),
+    },
+    // V1 quality guardrails (docs/v2/phase_3 task 4): per-1,000-view rates.
+    // Source clicks are tracked but NEVER included in these guardrails.
+    qualityGuardrails: {
+      thumbsDownPer1kViews: ratio(store.eventCounts.less_like_this || 0, topicViews) * 1000,
+      mediaReportsPer1kViews: ratio(getMediaReportCount(), topicViews) * 1000,
+      brokenImagesPer1kViews: ratio(getFailedUrls().size, topicViews) * 1000,
+      thumbsDownTotal: store.eventCounts.less_like_this || 0,
+      mediaReportsTotal: getMediaReportCount(),
+      brokenImagesTotal: getFailedUrls().size,
+      topicViewsTotal: topicViews,
     },
     rates: {
       topicCompletionRate: ratio(topicCompletes, topicViews),

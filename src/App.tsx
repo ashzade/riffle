@@ -9,6 +9,7 @@ import {
   initDeviceHandshake,
   getDeviceId,
   telemetryQueue,
+  markSessionFromShare,
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
 import { FeedContainer } from './components/FeedContainer';
@@ -116,6 +117,12 @@ export default function App() {
     recordSessionVisitStart();
   }, []);
 
+  // V1 share-landing loop metric (docs/v2/phase_3 task 4): tag every
+  // telemetry event from a session opened on a `/?t=<cardId>` link.
+  useEffect(() => {
+    if (deepLink.cardId) markSessionFromShare();
+  }, [deepLink.cardId]);
+
   // Sync rollout flags from the server (source of truth) at boot. Client
   // defaults are all OFF; the server's FF_* env vars win. The intro cadence
   // was evaluated during first render with client defaults, so re-evaluate
@@ -182,6 +189,8 @@ export default function App() {
 
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(initialWarmTopics);
   const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
+  // Current active topic (for related-click telemetry source attribution).
+  const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
   const [deepLinkTopicId, setDeepLinkTopicId] = useState<string | null>(null);
   const [deepLinkLoading, setDeepLinkLoading] = useState(deepLink.cardId !== null);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
@@ -304,6 +313,12 @@ export default function App() {
       }
       if (detail.vote === 'down') {
         evictFromFreshCache(detail.cardId);
+        // V1 (docs/v2/phase_3 task 3): a downvoted topic slides out of the
+        // current feed immediately — down-weighting, never a public ban.
+        setTopics((prev) => {
+          if (prev.length <= 1) return prev;
+          return prev.filter((t) => (t.cardId || t.id) !== detail.cardId);
+        });
       }
     };
     const onTopicShared = (e: Event) => {
@@ -372,6 +387,7 @@ export default function App() {
             markTopicsSeen([shared]);
             setTopics((prev) => [shared, ...prev.filter((p) => p.id !== shared.id)]);
             setActiveTopic(shared);
+            activeTopicRef.current = shared;
             setDeepLinkTopicId(shared.id);
             if (isDeckComplete(shared)) {
               setCompletedFactTopicIds((prev) =>
@@ -397,6 +413,9 @@ export default function App() {
             skippedTitles: excl.skippedTitles,
             lastVisitAt: excl.lastVisitAt,
             batchSeed: seed,
+            // V1 shared-link landing (docs/v2/phase_3 task 2): pin the shared
+            // topic at slot 0, Today's Topic at slot 1.
+            sharedTopicId: deepLink.cardId ?? undefined,
           }
         );
         if (cancelled) return;
@@ -416,6 +435,7 @@ export default function App() {
               skippedTitles: excl.skippedTitles,
               lastVisitAt: excl.lastVisitAt,
               batchSeed: `${seed}_retry`,
+              sharedTopicId: deepLink.cardId ?? undefined,
             }
           );
           if (cancelled) return;
@@ -743,6 +763,11 @@ export default function App() {
     async (title: string) => {
       const key = normalizeTopicKey(title);
       if (seenTopicKeysRef.current.has(key)) return;
+      // V1 funnel (docs/v2/phase_3 task 4): related-topic trail click.
+      const src = activeTopicRef.current;
+      if (src) {
+        telemetryQueue.recordRelatedTopicClick(src.cardId || src.id, src.id, { relatedTitle: title });
+      }
       const related = await fetchRelatedTopic(title);
       if (!related) return;
       const rKey = normalizeTopicKey(related.displayName);
@@ -757,6 +782,7 @@ export default function App() {
   const handleActiveTopicChange = useCallback(
     (topic: TopicDirectoryItem) => {
       setActiveTopic(topic);
+      activeTopicRef.current = topic;
       recordRecentTopicTitle(topic.displayName);
       evictFromFreshCache(topic.cardId || topic.id);
 
