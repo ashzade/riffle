@@ -1,5 +1,16 @@
 import { relations } from 'drizzle-orm';
-import { boolean, integer, pgTable, real, serial, text, timestamp, jsonb } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  real,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 
 // Users table for anonymous device identities
 export const users = pgTable('users', {
@@ -23,7 +34,94 @@ export const topics = pgTable('topics', {
   mediaSource: text('media_source'),
   // Related-topics graph (docs/riffle-improvements.md §3)
   relatedTopicIds: text('related_topic_ids').array(),
+  // Archive provenance (docs/v2/phase_1): display name of the originating
+  // source ('Wikipedia', 'Cleveland Museum of Art', 'NASA APOD', …) and the
+  // short label rendered on source links ('Wiki', 'CMA', 'APOD', …).
+  sourceName: text('source_name'),
+  sourceLabel: text('source_label'),
+  sourceUrl: text('source_url'),
+  // Disputed-claim label (docs/v2/phase_2): 'Legend' | 'Disputed' | 'Myth' | null
+  disputeLabel: text('dispute_label'),
+  tags: text('tags').array(),
   metadata: jsonb('metadata'),
+  // When the topic entered the permanent archive (docs/v2/phase_1). Indexed
+  // for "new since last visit" queries (Phase 3 funnel telemetry).
+  publishedAt: timestamp('published_at').defaultNow(),
+  // Soft retirement (docs/v2/phase_1): a retired topic is never evicted —
+  // shared `/?t=<id>` links resolve to a structured retired payload instead
+  // of a 404. Indexed for active-topic feed queries (`retiredAt IS NULL`).
+  retiredAt: timestamp('retired_at'),
+  createdAt: timestamp('created_at').defaultNow(),
+}, (
+  t,
+) => ({
+  publishedAtIdx: index('idx_topics_published_at').on(t.publishedAt),
+  retiredAtIdx: index('idx_topics_retired_at').on(t.retiredAt),
+}));
+
+/**
+ * Initial deck slides for a topic (docs/v2/phase_1): the hook, the fact
+ * cards, and the end-of-deck summary, stored per-slide so the feed can
+ * assemble a topic's opening deck deterministically from Postgres.
+ */
+export const topicCards = pgTable(
+  'topic_cards',
+  {
+    id: serial('id').primaryKey(),
+    topicId: text('topic_id')
+      .references(() => topics.id, { onDelete: 'cascade' })
+      .notNull(),
+    slideIndex: integer('slide_index').notNull(),
+    // 'hook' | 'fact' | 'summary'
+    cardType: text('card_type').notNull(),
+    headline: text('headline'),
+    body: text('body'),
+    // 'image' | 'video' | 'none'
+    mediaType: text('media_type'),
+    mediaUrl: text('media_url'),
+    mediaAttribution: text('media_attribution'),
+    quote: text('quote'),
+    sourceLabel: text('source_label'),
+    sourceUrl: text('source_url'),
+  },
+  (t) => ({
+    topicSlideUnique: uniqueIndex('uq_topic_cards_topic_slide').on(t.topicId, t.slideIndex),
+  }),
+);
+
+/**
+ * Ordered post-deck article continuations (docs/v2/phase_1): chapter-style
+ * sections streamed by `/api/topics/:id/chapters` so the full article is
+ * never loaded into the feed up front.
+ */
+export const topicChapters = pgTable(
+  'topic_chapters',
+  {
+    id: serial('id').primaryKey(),
+    topicId: text('topic_id')
+      .references(() => topics.id, { onDelete: 'cascade' })
+      .notNull(),
+    chapterIndex: integer('chapter_index').notNull(),
+    sectionTitle: text('section_title'),
+    passages: jsonb('passages').$type<string[]>(),
+    mediaUrl: text('media_url'),
+    mediaType: text('media_type'),
+    mediaAttribution: text('media_attribution'),
+  },
+  (t) => ({
+    topicChapterUnique: uniqueIndex('uq_topic_chapters_topic_chapter').on(t.topicId, t.chapterIndex),
+  }),
+);
+
+/**
+ * Deterministic Today's Topic schedule (docs/v2/phase_1): one featured topic
+ * per UTC date, stable across restarts once persisted.
+ */
+export const dailyFeatures = pgTable('daily_features', {
+  featureDate: text('feature_date').primaryKey(), // 'YYYY-MM-DD' (UTC)
+  topicId: text('topic_id')
+    .references(() => topics.id)
+    .notNull(),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -50,17 +148,25 @@ export const telemetryEvents = pgTable('telemetry_events', {
   topicId: text('topic_id'),
   eventType: text('event_type').notNull(), // 'IMPRESSION', 'SWIPE', 'DWELL', 'DEEP_DIVE_EXPAND', 'CITATION_CLICK', 'TOPIC_SAVE'
   dwellMs: integer('dwell_ms'),
+  // V1 funnel telemetry (docs/v2/phase_3): did the narrative hook stay on
+  // screen for >= 3s? which browser session produced the event, and was the
+  // session opened from a shared link?
+  hookViewed3s: boolean('hook_viewed_3s'),
+  sessionId: text('session_id'),
+  refShare: boolean('ref_share'),
   metadata: jsonb('metadata'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
-// Saved / offline bookmarked topics
+// Saved / offline bookmarked topics. Device-scoped (deviceId, topicId) with a
+// save timestamp (docs/v2/phase_1: device-only Saved drawer reads these).
 export const userBookmarks = pgTable('user_bookmarks', {
   id: serial('id').primaryKey(),
   deviceId: text('device_id').notNull(),
   topicId: text('topic_id')
     .references(() => topics.id)
     .notNull(),
+  savedAt: timestamp('saved_at').defaultNow(),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -97,6 +203,27 @@ export const cardsRelations = relations(cards, ({ one }) => ({
 export const userBookmarksRelations = relations(userBookmarks, ({ one }) => ({
   topic: one(topics, {
     fields: [userBookmarks.topicId],
+    references: [topics.id],
+  }),
+}));
+
+export const topicCardsRelations = relations(topicCards, ({ one }) => ({
+  topic: one(topics, {
+    fields: [topicCards.topicId],
+    references: [topics.id],
+  }),
+}));
+
+export const topicChaptersRelations = relations(topicChapters, ({ one }) => ({
+  topic: one(topics, {
+    fields: [topicChapters.topicId],
+    references: [topics.id],
+  }),
+}));
+
+export const dailyFeaturesRelations = relations(dailyFeatures, ({ one }) => ({
+  topic: one(topics, {
+    fields: [dailyFeatures.topicId],
     references: [topics.id],
   }),
 }));

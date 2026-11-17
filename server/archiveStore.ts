@@ -1,0 +1,695 @@
+/**
+ * Permanent archive store (docs/v2/phase_1).
+ *
+ * Replaces the rotating ~150-topic pool with a non-evicting archive:
+ * PostgreSQL is the source of truth and an in-memory index (hydrated at boot,
+ * refreshed on every ingestion) serves the indexed read queries the feed,
+ * share links, and Today's Topic need:
+ *
+ *   1. Active topics                    (retiredAt IS NULL)
+ *   2. New topics since a timestamp     (retiredAt IS NULL AND publishedAt > since)
+ *   3. Single topic lookup by ID        (active, or a structured `{ status: 'retired', topic }`
+ *                                        payload — never a 404 for retired topics)
+ *   4. Chapter pagination               (getTopicChapters(topicId, afterIndex, limit))
+ *   5. Deterministic Today's Topic      (getOrAssignDailyFeature(utcDateStr), persisted
+ *                                        in daily_features so a restart keeps the same pick)
+ *
+ * No eviction: nothing here ever deletes topics. Topics are only soft-
+ * retired via `retireTopic(id)`, which keeps `/?t=<id>` shared links
+ * resolving to a retired payload (global guardrail: shared URLs never 404).
+ *
+ * When SQL_HOST is not configured the store runs in-memory only (the JSON
+ * content pool / snapshot remains the persistence fallback).
+ */
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { asc, eq } from 'drizzle-orm';
+import { db, pool } from '../src/db/index.ts';
+import {
+  topics,
+  cards,
+  topicCards,
+  topicChapters,
+  dailyFeatures,
+} from '../src/db/schema.ts';
+import { DATA_DIR } from './paths.ts';
+import type { RiffleCard, RiffleFact } from './types.js';
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+export type TopicStatus = 'active' | 'retired';
+export type DisputeLabel = 'Legend' | 'Disputed' | 'Myth';
+
+export interface ArchiveTopicRow {
+  id: string;
+  title: string;
+  category: string;
+  tags: string[];
+  sourceName: string | null;
+  sourceLabel: string | null;
+  sourceUrl: string | null;
+  disputeLabel: DisputeLabel | null;
+  relatedTopicIds: string[];
+  /** Epoch ms — when the topic entered the archive. */
+  publishedAt: number;
+  /** Epoch ms — null while the topic is active. */
+  retiredAt: number | null;
+  /** Topic Quality Score harvested at ingest (higher = better). */
+  qualityScore: number;
+  /** Whether the hook card carries verified media (image or video). */
+  hasMedia: boolean;
+}
+
+export interface ArchiveTopicResult {
+  status: TopicStatus;
+  topic: ArchiveTopicRow;
+}
+
+export interface ArchiveDeckSlide {
+  slideIndex: number;
+  cardType: 'hook' | 'fact' | 'summary';
+  headline: string | null;
+  body: string | null;
+  mediaType: 'image' | 'video' | 'none';
+  mediaUrl: string | null;
+  mediaAttribution: string | null;
+  quote: string | null;
+  sourceLabel: string | null;
+  sourceUrl: string | null;
+}
+
+export interface ArchiveTopicChapter {
+  topicId: string;
+  chapterIndex: number;
+  sectionTitle: string | null;
+  passages: string[];
+  mediaUrl: string | null;
+  mediaType: string | null;
+  mediaAttribution: string | null;
+}
+
+/** Human-readable source provenance (docs/v2/phase_1: sourceName/sourceLabel). */
+const SOURCE_PROVENANCE: Record<string, { name: string; label: string }> = {
+  apod: { name: 'NASA APOD', label: 'APOD' },
+  'wiki-dyk': { name: 'Wikipedia (Did You Know)', label: 'Wiki' },
+  'simple-wiki': { name: 'Simple Wikipedia', label: 'Wiki' },
+  'en-wiki': { name: 'Wikipedia', label: 'Wiki' },
+  dpla: { name: 'Digital Public Library of America', label: 'DPLA' },
+  cleveland: { name: 'Cleveland Museum of Art', label: 'CMA' },
+};
+const DEFAULT_SOURCE = { name: 'Wikipedia', label: 'Wiki' };
+
+// ---------------------------------------------------------------------------
+// Pure mappings (RiffleCard -> archive rows) — exported for tests
+// ---------------------------------------------------------------------------
+
+function toDisputeLabel(value: unknown): DisputeLabel | null {
+  return value === 'Legend' || value === 'Disputed' || value === 'Myth'
+    ? value
+    : null;
+}
+
+/** Maps an ingested RiffleCard onto a permanent archive topic row. */
+export function cardToArchiveRow(card: RiffleCard): ArchiveTopicRow {
+  const sourceKey = card.metadata?.sourceName;
+  const source = (sourceKey && SOURCE_PROVENANCE[sourceKey]) || DEFAULT_SOURCE;
+  const publishedRaw =
+    (card.addedAt as string | undefined) ||
+    (card.sourcedAt as string | undefined) ||
+    new Date().toISOString();
+  const publishedAt = Date.parse(publishedRaw);
+
+  const tags: string[] = [];
+  for (const t of [
+    card.metadata?.narrativeGroup,
+    card.metadata?.parentCategory,
+    card.focusTag,
+  ]) {
+    if (t && !tags.includes(t)) tags.push(t);
+  }
+
+  return {
+    id: card.id,
+    title: card.title,
+    category: card.metadata?.narrativeGroup || 'HISTORICAL_MYSTERY',
+    tags,
+    sourceName: source.name,
+    sourceLabel: source.label,
+    sourceUrl: card.sourceUrl || null,
+    disputeLabel: toDisputeLabel(
+      ((card.metadata as unknown as Record<string, unknown> | undefined) ?? {})?.disputeLabel
+    ),
+    relatedTopicIds: card.relatedTopics ?? [],
+    publishedAt: Number.isFinite(publishedAt) ? publishedAt : Date.now(),
+    retiredAt: null,
+    qualityScore: typeof card.topicQualityScore === 'number' ? card.topicQualityScore : 0,
+    hasMedia: Boolean(card.imageUrl || card.videoUrl || card.youtubeVideoId),
+  };
+}
+
+function slideMediaFor(
+  imageUrl: string | undefined,
+  videoUrl: string | undefined,
+  youtubeVideoId: string | undefined
+): { mediaType: 'image' | 'video' | 'none'; mediaUrl: string | null } {
+  if (videoUrl || youtubeVideoId) {
+    return { mediaType: 'video', mediaUrl: videoUrl || `yt:${youtubeVideoId}` };
+  }
+  if (imageUrl) return { mediaType: 'image', mediaUrl: imageUrl };
+  return { mediaType: 'none', mediaUrl: null };
+}
+
+/** Splits a RiffleCard deck into ordered topic_cards slides (hook, facts, summary). */
+export function cardToDeckSlides(card: RiffleCard): ArchiveDeckSlide[] {
+  const sourceKey = card.metadata?.sourceName;
+  const source = (sourceKey && SOURCE_PROVENANCE[sourceKey]) || DEFAULT_SOURCE;
+  const slides: ArchiveDeckSlide[] = [];
+
+  // Slide 0 — narrative hook.
+  const hookMedia = slideMediaFor(card.imageUrl, card.videoUrl, card.youtubeVideoId);
+  slides.push({
+    slideIndex: 0,
+    cardType: 'hook',
+    headline: card.hookSection?.title || card.title,
+    body: card.hookSection?.rawText || null,
+    mediaType: hookMedia.mediaType,
+    mediaUrl: hookMedia.mediaUrl,
+    mediaAttribution: card.leadAttribution || null,
+    quote: null,
+    sourceLabel: source.label,
+    sourceUrl: card.sourceUrl || null,
+  });
+
+  // Slides 1..N — fact cards.
+  (card.facts || []).forEach((fact: RiffleFact, i: number) => {
+    const factMedia = slideMediaFor(fact.mediaUrl, fact.videoUrl, fact.youtubeVideoId);
+    slides.push({
+      slideIndex: i + 1,
+      cardType: 'fact',
+      headline: fact.title || null,
+      body: fact.text || null,
+      mediaType: factMedia.mediaType,
+      mediaUrl: factMedia.mediaUrl,
+      mediaAttribution: fact.mediaAttribution || null,
+      quote: null,
+      sourceLabel: source.label,
+      sourceUrl: card.sourceUrl || null,
+    });
+  });
+
+  // Final slide — end-of-deck summary (Key Takeaways).
+  if (Array.isArray(card.takeaways) && card.takeaways.length > 0) {
+    slides.push({
+      slideIndex: slides.length,
+      cardType: 'summary',
+      headline: 'Key Takeaways',
+      body: card.takeaways.join('\n'),
+      mediaType: 'none',
+      mediaUrl: null,
+      mediaAttribution: null,
+      quote: null,
+      sourceLabel: source.label,
+      sourceUrl: card.sourceUrl || null,
+    });
+  }
+
+  return slides;
+}
+
+// ---------------------------------------------------------------------------
+// Deterministic Today's Topic selection (pure — exported for tests)
+// ---------------------------------------------------------------------------
+
+/** How many of the top-quality candidates a given date may be drawn from. */
+export const DAILY_FEATURE_CANDIDATE_POOL = 20;
+/** A topic featured within this many UTC days is not featured again. */
+export const DAILY_RECENT_FEATURED_DAYS = 7;
+
+/**
+ * Deterministically picks today's topic from `candidates` (assumed active +
+ * illustrated + not recently featured): ranks by quality score, keeps the top
+ * DAILY_FEATURE_CANDIDATE_POOL, then hashes (date + candidate id list) so the
+ * same date + candidate set always yields the same pick.
+ */
+export function pickDeterministicTopic(
+  candidates: ArchiveTopicRow[],
+  dateStr: string
+): ArchiveTopicRow | null {
+  if (candidates.length === 0) return null;
+  const byQuality = [...candidates].sort(
+    (a, b) => b.qualityScore - a.qualityScore || a.id.localeCompare(b.id)
+  );
+  const pool = byQuality.slice(0, DAILY_FEATURE_CANDIDATE_POOL);
+  const digest = crypto
+    .createHash('sha256')
+    .update(`${dateStr}::${pool.map((t) => t.id).join(',')}`)
+    .digest();
+  return pool[digest.readUInt32BE(0) % pool.length];
+}
+
+/** Current UTC date as 'YYYY-MM-DD' (the daily_features key format). */
+export function currentUtcDateStr(now: Date = new Date()): string {
+  return now.toISOString().slice(0, 10);
+}
+
+function shiftUtcDate(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
+
+function isDbEnabled(): boolean {
+  return Boolean(pool);
+}
+
+function dbRowToArchive(r: typeof topics.$inferSelect): ArchiveTopicRow {
+  const meta = (r.metadata ?? {}) as Record<string, unknown>;
+  return {
+    id: r.id,
+    title: r.title,
+    category: r.category,
+    tags: r.tags ?? [],
+    sourceName: r.sourceName ?? null,
+    sourceLabel: r.sourceLabel ?? null,
+    sourceUrl: r.sourceUrl ?? null,
+    disputeLabel: toDisputeLabel(r.disputeLabel),
+    relatedTopicIds: r.relatedTopicIds ?? [],
+    publishedAt: r.publishedAt ? r.publishedAt.getTime() : Date.now(),
+    retiredAt: r.retiredAt ? r.retiredAt.getTime() : null,
+    qualityScore: typeof meta.topicQualityScore === 'number' ? meta.topicQualityScore : 0,
+    hasMedia: Boolean(r.mediaUrl),
+  };
+}
+
+export class ArchiveStore {
+  readonly dbEnabled: boolean;
+
+  /** id -> archive topic row (the in-memory index; Postgres is source of truth). */
+  private byId = new Map<string, ArchiveTopicRow>();
+  /** topicId -> ordered chapters. */
+  private chaptersByTopic = new Map<string, ArchiveTopicChapter[]>();
+  /** 'YYYY-MM-DD' (UTC) -> featured topicId. */
+  private dailyByDate = new Map<string, string>();
+
+  constructor(dbEnabled: boolean = isDbEnabled()) {
+    this.dbEnabled = dbEnabled;
+  }
+
+  /** Number of topics in the in-memory index. */
+  get size(): number {
+    return this.byId.size;
+  }
+
+  /**
+   * Hydrate the in-memory index from PostgreSQL at server boot. No-op when
+   * the database layer is disabled.
+   */
+  async hydrate(): Promise<number> {
+    if (!this.dbEnabled) return 0;
+    const rows = await db.select().from(topics);
+    for (const r of rows) this.byId.set(r.id, dbRowToArchive(r));
+
+    const chapters = await db
+      .select()
+      .from(topicChapters)
+      .orderBy(asc(topicChapters.topicId), asc(topicChapters.chapterIndex));
+    for (const c of chapters) {
+      const list = this.chaptersByTopic.get(c.topicId) || [];
+      list.push({
+        topicId: c.topicId,
+        chapterIndex: c.chapterIndex,
+        sectionTitle: c.sectionTitle,
+        passages: Array.isArray(c.passages) ? (c.passages as string[]) : [],
+        mediaUrl: c.mediaUrl,
+        mediaType: c.mediaType,
+        mediaAttribution: c.mediaAttribution,
+      });
+      this.chaptersByTopic.set(c.topicId, list);
+    }
+
+    const features = await db.select().from(dailyFeatures);
+    for (const f of features) this.dailyByDate.set(f.featureDate, f.topicId);
+
+    return this.byId.size;
+  }
+
+  /**
+   * Index + persist ingested cards into the permanent archive. Idempotent
+   * (upserts by topic id and by (topicId, slideIndex)); never evicts anything.
+   */
+  async upsertCards(list: RiffleCard[]): Promise<number> {
+    if (list.length === 0) return 0;
+
+    for (const card of list) {
+      const row = cardToArchiveRow(card);
+      this.byId.set(row.id, row);
+    }
+
+    if (this.dbEnabled) {
+      for (const card of list) {
+        const row = this.byId.get(card.id)!;
+        const meta = {
+          ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
+          topicQualityScore: row.qualityScore,
+        };
+        await db
+          .insert(topics)
+          .values({
+            id: row.id,
+            title: row.title,
+            category: row.category,
+            extract: card.hookSection?.rawText ?? null,
+            sectionTitle: card.hookSection?.title ?? null,
+            wordCount: card.hookSection?.rawText
+              ? card.hookSection.rawText.split(/\s+/).length
+              : 0,
+            sectionCount: (card.facts?.length || 0) + 1,
+            mediaUrl: card.imageUrl || card.videoUrl || null,
+            mediaType: card.mediaType || 'image',
+            mediaSource: card.mediaSource || null,
+            relatedTopicIds: row.relatedTopicIds.length ? row.relatedTopicIds : null,
+            sourceName: row.sourceName,
+            sourceLabel: row.sourceLabel,
+            sourceUrl: row.sourceUrl,
+            disputeLabel: row.disputeLabel,
+            tags: row.tags.length ? row.tags : null,
+            metadata: meta,
+            publishedAt: new Date(row.publishedAt),
+          })
+          .onConflictDoUpdate({
+            target: topics.id,
+            set: {
+              title: row.title,
+              category: row.category,
+              extract: card.hookSection?.rawText ?? null,
+              sectionTitle: card.hookSection?.title ?? null,
+              mediaUrl: card.imageUrl || card.videoUrl || null,
+              mediaType: card.mediaType || 'image',
+              mediaSource: card.mediaSource || null,
+              relatedTopicIds: row.relatedTopicIds.length ? row.relatedTopicIds : null,
+              sourceName: row.sourceName,
+              sourceLabel: row.sourceLabel,
+              sourceUrl: row.sourceUrl,
+              disputeLabel: row.disputeLabel,
+              tags: row.tags.length ? row.tags : null,
+              metadata: meta,
+            },
+          });
+
+        // Deck slides (initial deck: hook, facts, summary).
+        const slides = cardToDeckSlides(card);
+        for (const slide of slides) {
+          await db
+            .insert(topicCards)
+            .values({
+              topicId: row.id,
+              slideIndex: slide.slideIndex,
+              cardType: slide.cardType,
+              headline: slide.headline,
+              body: slide.body,
+              mediaType: slide.mediaType,
+              mediaUrl: slide.mediaUrl,
+              mediaAttribution: slide.mediaAttribution,
+              quote: slide.quote,
+              sourceLabel: slide.sourceLabel,
+              sourceUrl: slide.sourceUrl,
+            })
+            .onConflictDoUpdate({
+              target: [topicCards.topicId, topicCards.slideIndex],
+              set: {
+                cardType: slide.cardType,
+                headline: slide.headline,
+                body: slide.body,
+                mediaType: slide.mediaType,
+                mediaUrl: slide.mediaUrl,
+                mediaAttribution: slide.mediaAttribution,
+                quote: slide.quote,
+                sourceLabel: slide.sourceLabel,
+                sourceUrl: slide.sourceUrl,
+              },
+            });
+        }
+      }
+    }
+
+    return list.length;
+  }
+
+  /**
+   * Index cards in memory only (no Postgres) — used at boot when the database
+   * layer is disabled so the archive queries still work off the JSON pool.
+   */
+  hydrateFromCards(list: RiffleCard[]): number {
+    if (list.length === 0) return 0;
+    for (const card of list) this.byId.set(card.id, cardToArchiveRow(card));
+    return this.byId.size;
+  }
+
+  /** Query 1: active topics (retiredAt IS NULL). Never evicts — read-only. */
+  getActiveTopics(): ArchiveTopicRow[] {
+    return [...this.byId.values()].filter((t) => t.retiredAt === null);
+  }
+
+  /** Query 2: active topics published after `sinceMs` (new-since-last-visit). */
+  getTopicsPublishedAfter(sinceMs: number): ArchiveTopicRow[] {
+    return [...this.byId.values()]
+      .filter((t) => t.retiredAt === null && t.publishedAt > sinceMs)
+      .sort((a, b) => a.publishedAt - b.publishedAt);
+  }
+
+  /**
+   * Query 3: single topic lookup by ID. Returns `{ status: 'active', topic }`
+   * or `{ status: 'retired', topic }` — a retired topic is data, not a 404 —
+   * or `undefined` when the id was never in the archive.
+   */
+  getTopic(id: string): ArchiveTopicResult | undefined {
+    const topic = this.byId.get(id);
+    if (!topic) return undefined;
+    return { status: topic.retiredAt ? 'retired' : 'active', topic };
+  }
+
+  /**
+   * Query 4: chapter pagination. Returns chapters with
+   * chapterIndex > afterIndex, ascending, up to `limit`.
+   */
+  getTopicChapters(topicId: string, afterIndex = -1, limit = 10): ArchiveTopicChapter[] {
+    const list = this.chaptersByTopic.get(topicId) || [];
+    return list
+      .filter((c) => c.chapterIndex > afterIndex)
+      .sort((a, b) => a.chapterIndex - b.chapterIndex)
+      .slice(0, limit);
+  }
+
+  /**
+   * Idempotently store post-deck chapters for a topic (Phase 2 ingestion
+   * calls this). Existing chapters at the same index are replaced.
+   */
+  async insertChapters(chapters: ArchiveTopicChapter[]): Promise<number> {
+    if (chapters.length === 0) return 0;
+    for (const ch of chapters) {
+      const list = this.chaptersByTopic.get(ch.topicId) || [];
+      const idx = list.findIndex((c) => c.chapterIndex === ch.chapterIndex);
+      if (idx >= 0) list[idx] = ch;
+      else list.push(ch);
+      list.sort((a, b) => a.chapterIndex - b.chapterIndex);
+      this.chaptersByTopic.set(ch.topicId, list);
+    }
+
+    if (this.dbEnabled) {
+      for (const ch of chapters) {
+        await db
+          .insert(topicChapters)
+          .values({
+            topicId: ch.topicId,
+            chapterIndex: ch.chapterIndex,
+            sectionTitle: ch.sectionTitle,
+            passages: ch.passages,
+            mediaUrl: ch.mediaUrl,
+            mediaType: ch.mediaType,
+            mediaAttribution: ch.mediaAttribution,
+          })
+          .onConflictDoUpdate({
+            target: [topicChapters.topicId, topicChapters.chapterIndex],
+            set: {
+              sectionTitle: ch.sectionTitle,
+              passages: ch.passages,
+              mediaUrl: ch.mediaUrl,
+              mediaType: ch.mediaType,
+              mediaAttribution: ch.mediaAttribution,
+            },
+          });
+      }
+    }
+    return chapters.length;
+  }
+
+  /**
+   * Query 5: deterministic Today's Topic. If `dailyFeatures` has an entry for
+   * the UTC date, it wins (stable across restarts). Otherwise pick
+   * deterministically from high-quality, non-retired, illustrated topics not
+   * featured within the last DAILY_RECENT_FEATURED_DAYS, and persist the pick.
+   */
+  async getOrAssignDailyFeature(utcDate: string): Promise<ArchiveTopicRow | null> {
+    const assignedId = this.dailyByDate.get(utcDate);
+    if (assignedId) {
+      const assigned = this.byId.get(assignedId);
+      if (assigned && assigned.retiredAt === null) return assigned;
+      // Assigned topic vanished or was retired — fall through to re-pick,
+      // but keep the date claimed so a later re-pick stays deterministic.
+    }
+
+    const cutoff = shiftUtcDate(utcDate, -DAILY_RECENT_FEATURED_DAYS);
+    const recentlyFeatured = new Set<string>();
+    for (const [date, id] of this.dailyByDate) {
+      if (date > cutoff && date < utcDate) recentlyFeatured.add(id);
+    }
+
+    const candidates = this.getActiveTopics().filter(
+      (t) => t.hasMedia && !recentlyFeatured.has(t.id)
+    );
+    const pick = pickDeterministicTopic(candidates, utcDate);
+    if (!pick) return null;
+
+    this.dailyByDate.set(utcDate, pick.id);
+    if (this.dbEnabled) {
+      await db
+        .insert(dailyFeatures)
+        .values({ featureDate: utcDate, topicId: pick.id })
+        .onConflictDoNothing();
+    }
+    return pick;
+  }
+
+  /** Today's Topic already assigned for `utcDate`, if any (no assignment). */
+  getDailyFeature(utcDate: string): ArchiveTopicRow | null {
+    const id = this.dailyByDate.get(utcDate);
+    if (!id) return null;
+    const topic = this.byId.get(id);
+    return topic && topic.retiredAt === null ? topic : null;
+  }
+
+  /**
+   * Soft-retire a topic (docs/v2/phase_1): shared links keep resolving to a
+   * structured retired payload instead of 404ing, and the topic is excluded
+   * from active feeds. Returns false when the id is unknown or already retired.
+   */
+  async retireTopic(id: string): Promise<boolean> {
+    const row = this.byId.get(id);
+    if (!row || row.retiredAt !== null) return false;
+    row.retiredAt = Date.now();
+    if (this.dbEnabled) {
+      await db.update(topics).set({ retiredAt: new Date() }).where(eq(topics.id, id));
+    }
+    return true;
+  }
+
+  /**
+   * Full RiffleCard payload for an archived topic (from the `cards` content
+   * blob) — lets shared deep-links reconstruct a deck even when the live pool
+   * no longer holds it.
+   */
+  async getTopicCardPayload(id: string): Promise<RiffleCard | null> {
+    if (!this.dbEnabled) return null;
+    const rows = await db
+      .select({ content: cards.content })
+      .from(cards)
+      .where(eq(cards.id, id))
+      .limit(1);
+    if (rows.length === 0) return null;
+    return (rows[0].content as RiffleCard) || null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// JSON snapshot fallback (data/archive-snapshot.json)
+// ---------------------------------------------------------------------------
+
+const ARCHIVE_SNAPSHOT_FILE = path.resolve(DATA_DIR, 'archive-snapshot.json');
+
+/**
+ * Export the current archive (as RiffleCards) to the JSON backup file so the
+ * permanent archive is always recoverable without Postgres.
+ */
+export async function exportArchiveSnapshot(list: RiffleCard[]): Promise<string> {
+  const payload = {
+    schema: 'riffle-archive-snapshot/v1',
+    exportedAt: new Date().toISOString(),
+    count: list.length,
+    cards: list,
+  };
+  await fs.promises.mkdir(path.dirname(ARCHIVE_SNAPSHOT_FILE), { recursive: true });
+  await fs.promises.writeFile(
+    ARCHIVE_SNAPSHOT_FILE,
+    JSON.stringify(payload, null, 2),
+    'utf-8'
+  );
+  return ARCHIVE_SNAPSHOT_FILE;
+}
+
+/**
+ * Load the JSON seed/snapshot: archive-snapshot.json when present, otherwise
+ * the legacy contentPool.json seed. Returns [] when neither exists.
+ */
+export async function loadArchiveSnapshot(): Promise<RiffleCard[]> {
+  const candidates = [
+    ARCHIVE_SNAPSHOT_FILE,
+    path.resolve(DATA_DIR, 'contentPool.json'),
+  ];
+  for (const file of candidates) {
+    try {
+      if (!fs.existsSync(file)) continue;
+      const raw = await fs.promises.readFile(file, 'utf-8');
+      const parsed = JSON.parse(raw);
+      const arr = Array.isArray(parsed) ? parsed : parsed?.cards;
+      if (Array.isArray(arr) && arr.length > 0) return arr as RiffleCard[];
+    } catch {
+      // Corrupt snapshot — try the next source.
+    }
+  }
+  return [];
+}
+
+// ---------------------------------------------------------------------------
+// Singleton + boot
+// ---------------------------------------------------------------------------
+
+let _store: ArchiveStore | undefined;
+
+export function getArchiveStore(): ArchiveStore {
+  if (!_store) _store = new ArchiveStore();
+  return _store;
+}
+
+/**
+ * Boot the archive (called from server.ts after initContentPool):
+ *  - Postgres enabled: hydrate the in-memory index; when the topics table is
+ *    empty, auto-hydrate from the local JSON seed/snapshot and persist it.
+ *  - Postgres disabled: index the in-memory pool (JSON stays the fallback).
+ */
+export async function initArchiveStore(poolCards: RiffleCard[]): Promise<number> {
+  const store = getArchiveStore();
+  if (store.dbEnabled) {
+    await store.hydrate();
+    if (store.size === 0 && poolCards.length > 0) {
+      const seeded = await loadArchiveSnapshot();
+      const source = seeded.length > 0 ? seeded : poolCards;
+      await store.upsertCards(source);
+      console.log(
+        `[Archive] Postgres topics empty — hydrated permanent archive from JSON seed (${store.size} topics).`
+      );
+    } else {
+      console.log(`[Archive] hydrated in-memory index: ${store.size} topics (Postgres).`);
+    }
+  } else {
+    store.hydrateFromCards(poolCards);
+    console.log(`[Archive] in-memory mode (no SQL_HOST): ${store.size} topics indexed.`);
+  }
+  return store.size;
+}

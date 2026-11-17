@@ -62,6 +62,11 @@ export interface RawTelemetryEvent {
     | 'GESTURE_ERROR';
   dwellMs?: number;
   metadata?: Record<string, any>;
+  // V1 funnel telemetry (docs/v2/phase_3): hook dwell >= 3s, browser session
+  // id, and whether the session was opened from a shared link.
+  hookViewed3s?: boolean;
+  sessionId?: string;
+  refShare?: boolean;
   // Direction for feedback events (MORE_LIKE_THIS = true, LESS_LIKE_THIS = false).
   positive?: boolean;
   timestamp?: string;
@@ -347,6 +352,9 @@ async function flushTelemetryQueueOnce(): Promise<{
       topicId: ev.topicId || null,
       eventType: ev.eventType,
       dwellMs: ev.dwellMs ? Math.round(ev.dwellMs) : null,
+      hookViewed3s: typeof ev.hookViewed3s === 'boolean' ? ev.hookViewed3s : null,
+      sessionId: typeof ev.sessionId === 'string' && ev.sessionId ? ev.sessionId : null,
+      refShare: typeof ev.refShare === 'boolean' ? ev.refShare : null,
       metadata: ev.metadata || null,
       createdAt: ev.timestamp ? new Date(ev.timestamp) : new Date(),
     }));

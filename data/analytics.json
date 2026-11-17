@@ -1,10 +1,10 @@
 {
   "eventCounts": {
-    "topic_view": 940,
-    "card_view": 3206,
-    "card_dwell": 1097,
+    "topic_view": 971,
+    "card_view": 3258,
+    "card_dwell": 1107,
     "topic_complete": 29,
-    "go_deeper_open": 27,
+    "go_deeper_open": 28,
     "go_deeper_complete": 39,
     "save": 1,
     "more_like_this": 32,
@@ -13,7 +13,7 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 416,
+    "feed_reason_shown": 419,
     "feed_reason_clicked": 1,
     "onboarding_completed": 48,
     "intro_shown": 38,
@@ -21,7 +21,7 @@
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 2103,
+    "gesture_used": 2144,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -29,9 +29,9 @@
   },
   "gestureBreakdown": {
     "up": 13,
-    "down": 6,
-    "left": 351,
-    "button": 1733,
+    "down": 7,
+    "left": 352,
+    "button": 1772,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,13 +40,13 @@
   },
   "poolStats": {
     "matched": {
-      "views": 224,
+      "views": 225,
       "completions": 2,
       "goDeeperOpens": 3,
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 82,
+      "views": 84,
       "completions": 3,
       "goDeeperOpens": 3,
       "thumbsDown": 1
@@ -58,8 +58,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 228,
-      "engaged": 28
+      "views": 241,
+      "engaged": 29
     }
   },
   "tipStats": {
@@ -114,7 +114,8 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_bigfoot",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-99b284b53996"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-99b284b53996",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_youth-authority"
   ],
   "viewedPairs": [
     {
@@ -1028,6 +1029,58 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_e6d75e967368923259c2bf29c71764c67ed18d42b6e2976510973e5aadc473d7",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_youth-authority",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2012-indian-grand-prix",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_philipp-netzer",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_402a6b736da1653e2fe21f3f2d7b09ffcd92c7d8b09089839a196c94967ba241",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_roza-shanina",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_eliot-hall-reed-college-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_poet-artist-single-album-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cameron-dantzler",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_rock-bridge-high-school",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_morning-glory-texas",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_diseworth-heritage-centre",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b2ab462081d899fd56308b35ef42c3c2b05bc947c5c659b40735e02887b787b6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_06455b7775740322137cdf443631a7945bbd72dcf384dae38f550cba9cea71e5",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -1040,7 +1093,7 @@
         "2026-11-17"
       ],
       "usedFeedback": true,
-      "topicsViewed": 936,
+      "topicsViewed": 967,
       "topicsCompleted": 28,
       "saves": 0,
       "tipAdoption": {
@@ -1400,13 +1453,13 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794924464701,
-      "lastEventAt": 1794924501111,
-      "topicsViewed": 26,
+      "lastEventAt": 1794924938213,
+      "topicsViewed": 57,
       "topicsCompleted": 0,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
-      "lastTopicId": "topic_719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11"
+      "lastTopicId": "topic_fountain-of-youth"
     }
   ],
   "feedbackFeatureLog": [

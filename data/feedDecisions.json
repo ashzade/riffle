@@ -21636,5 +21636,50 @@
     "pool": "wildcard",
     "isResurfaced": false,
     "createdAt": "2026-11-17T14:08:08.947Z"
+  },
+  {
+    "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+    "cardId": "402a6b736da1653e2fe21f3f2d7b09ffcd92c7d8b09089839a196c94967ba241",
+    "title": "Anna Gyllander",
+    "slotIndex": 1,
+    "globalQuality": 0.4211,
+    "personalRelevance": 0.0615,
+    "finalScore": 0.3223,
+    "reason": "Wildcard",
+    "coldStart": true,
+    "wildcard": true,
+    "pool": "wildcard",
+    "isResurfaced": false,
+    "createdAt": "2026-11-17T14:08:45.894Z"
+  },
+  {
+    "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+    "cardId": "b2ab462081d899fd56308b35ef42c3c2b05bc947c5c659b40735e02887b787b6",
+    "title": "Rosemarie Pence",
+    "slotIndex": 1,
+    "globalQuality": 0.4211,
+    "personalRelevance": 0.0649,
+    "finalScore": 0.3226,
+    "reason": "New topic",
+    "coldStart": true,
+    "wildcard": false,
+    "pool": "matched",
+    "isResurfaced": false,
+    "createdAt": "2026-11-17T14:15:20.481Z"
+  },
+  {
+    "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+    "cardId": "06455b7775740322137cdf443631a7945bbd72dcf384dae38f550cba9cea71e5",
+    "title": "Loveyapa",
+    "slotIndex": 2,
+    "globalQuality": 0.4211,
+    "personalRelevance": 0,
+    "finalScore": 0.3158,
+    "reason": "Wildcard",
+    "coldStart": true,
+    "wildcard": true,
+    "pool": "wildcard",
+    "isResurfaced": false,
+    "createdAt": "2026-11-17T14:15:20.481Z"
   }
 ]

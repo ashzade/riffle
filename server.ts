@@ -24,7 +24,7 @@ import {
   getCardsInPool,
   getCardById,
   getCuratedCardByTitle,
-  syncCardsToDatabase,
+  persistCardsToArchive,
   reresolveFailedMedia,
   applyIndexedReplacementToCard,
   persistPoolNow,
@@ -35,6 +35,11 @@ import {
   isVerbatimCard,
   queueLiveTopicUpgrade,
 } from './server/contentPool.js';
+import {
+  initArchiveStore,
+  getArchiveStore,
+  exportArchiveSnapshot,
+} from './server/archiveStore.js';
 import {
   refreshSourcedContent,
   getSourcingReviewQueue,
@@ -111,16 +116,31 @@ async function startServer() {
   await initAnalyticsStore();
   await initReportedMediaStore();
   await initContentPool();
+  // Permanent archive (docs/v2/phase_1): hydrate the in-memory index from
+  // Postgres (auto-seeding it from the JSON snapshot when empty), or index the
+  // in-memory pool when the DB layer is disabled.
+  await initArchiveStore(getCardsInPool());
   initTelemetryQueue();
 
 
-  // W1: Scheduled 24-hour pool refresh & rotation timer (evict-oldest)
+  // Scheduled 24-hour pool REFRESH (docs/v2/phase_1: no rotation/eviction —
+  // the harvest only adds new topics to the permanent archive).
   const POOL_REFRESH_HOURS = Math.max(0.01, Number(process.env.POOL_REFRESH_INTERVAL_HOURS ?? 24));
   const rotationTimer = setInterval(() => {
-    console.log(`[Server] Triggering scheduled ${POOL_REFRESH_HOURS}h pool refresh & rotation...`);
+    console.log(`[Server] Triggering scheduled ${POOL_REFRESH_HOURS}h pool refresh...`);
     refreshContentPool().catch((err) => console.error('[Pool] scheduled refresh failed:', err?.message || err));
   }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
   rotationTimer.unref();
+
+  // Archive JSON snapshot (docs/v2/phase_1): export the permanent archive to
+  // data/archive-snapshot.json daily so it is recoverable without Postgres.
+  const ARCHIVE_SNAPSHOT_HOURS = Math.max(1, Number(process.env.ARCHIVE_SNAPSHOT_INTERVAL_HOURS ?? 24));
+  const archiveSnapshotTimer = setInterval(() => {
+    exportArchiveSnapshot(getCardsInPool())
+      .then((file) => console.log(`[Archive] JSON snapshot exported: ${file}`))
+      .catch((err) => console.error('[Archive] snapshot export failed:', err?.message || err));
+  }, ARCHIVE_SNAPSHOT_HOURS * 60 * 60 * 1000);
+  archiveSnapshotTimer.unref();
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
   // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
@@ -730,7 +750,7 @@ async function startServer() {
 
   // API Route: High-Throughput Ingestion Queue Event (PRD § 3.1 - 60s batched to Cloud SQL)
   app.post('/api/telemetry/event', (req, res) => {
-    const { deviceId, cardId, topicId, eventType, dwellMs, metadata } = req.body || {};
+    const { deviceId, cardId, topicId, eventType, dwellMs, metadata, sessionId, refShare, hookViewed3s } = req.body || {};
     if (!eventType) {
       res.status(400).json({ error: 'Missing eventType parameter' });
       return;
@@ -744,6 +764,9 @@ async function startServer() {
         eventType,
         dwellMs,
         metadata,
+        sessionId,
+        refShare,
+        hookViewed3s,
       });
       res.json({ success: true });
     } catch (err: any) {
@@ -826,7 +849,7 @@ async function startServer() {
       if (existing.length === 0) {
         const poolCard = getCardsInPool().find((c) => c.id === topicId);
         if (poolCard) {
-          await syncCardsToDatabase([poolCard]);
+          await persistCardsToArchive([poolCard]);
         }
       }
 
@@ -970,21 +993,43 @@ async function startServer() {
 
   // API Route: Resolve a shared deep-link back to its card (docs/riffle-
   // improvements.md §4). The client uses this to reconstruct a topic from a
-  // shared `?t=<cardId>` URL. Returns the card, or 404 if it is not (currently)
-  // in the pool (e.g. evicted by rotation) so the client can degrade gracefully.
-  app.get('/api/share/topic', (req, res) => {
+  // shared `?t=<cardId>` URL. Live pool first; otherwise the permanent
+  // archive (docs/v2/phase_1) — a RETIRED topic resolves to a structured
+  // `{ status: 'retired', topic }` payload instead of a 404, so shared links
+  // never die. 404 only when the id was never in the archive.
+  app.get('/api/share/topic', async (req, res) => {
     const cardId = typeof req.query.cardId === 'string' ? req.query.cardId : '';
     if (!cardId) {
       res.status(400).json({ error: 'Missing cardId' });
       return;
     }
     const rawCard = getCardById(cardId);
-    if (!rawCard || (!meetsMinFacts(rawCard) && !isVerbatimCard(rawCard))) {
-      res.status(404).json({ error: 'Topic not found', cardId });
+    if (rawCard && (meetsMinFacts(rawCard) || isVerbatimCard(rawCard))) {
+      const { card } = stripReportedMediaFromCard(rawCard);
+      res.json({ card });
       return;
     }
-    const { card } = stripReportedMediaFromCard(rawCard);
-    res.json({ card });
+
+    // Permanent-archive fallback (non-evicting, soft retirement).
+    try {
+      const archive = getArchiveStore().getTopic(cardId);
+      if (archive?.status === 'retired') {
+        res.json({ status: 'retired', topic: archive.topic });
+        return;
+      }
+      if (archive?.status === 'active') {
+        const archivedCard = await getArchiveStore().getTopicCardPayload(cardId);
+        if (archivedCard && (meetsMinFacts(archivedCard) || isVerbatimCard(archivedCard))) {
+          const { card } = stripReportedMediaFromCard(archivedCard);
+          res.json({ card });
+          return;
+        }
+      }
+    } catch (err) {
+      console.warn('[Share] Archive topic lookup failed:', (err as Error)?.message || err);
+    }
+
+    res.status(404).json({ error: 'Topic not found', cardId });
   });
 
   const server = http.createServer(app);

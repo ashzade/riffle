@@ -339,6 +339,7 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
 import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
 import { eq } from 'drizzle-orm';
+import { getArchiveStore } from './archiveStore.js';
 
 export const SECTION_HEADER_HOOKS = [
   'misconception',
@@ -353,42 +354,19 @@ export const SECTION_HEADER_HOOKS = [
   'origin',
 ];
 
-export const POOL_SIZE_MIN = 120;
-export const POOL_SIZE_MAX = 180;
-
-
-// In-memory pool of cached cards
+// In-memory pool of cached cards. The pool is a view over the PERMANENT
+// archive (docs/v2/phase_1): it is non-evicting — topics are never deleted
+// or rotated out, only soft-retired (archiveStore.retireTopic), so shared
+// `/?t=<id>` links keep resolving indefinitely.
 let cardPool: RiffleCard[] = [];
 let isRefreshing = false;
 
 /**
- * Evicts the oldest cards from the pool until the pool size <= targetSize.
- * Sorts cards by addedAt ascending so oldest ingested articles are evicted first.
- */
-export function evictOldest(targetSize: number): number {
-  if (cardPool.length <= targetSize) return 0;
-  const evictCount = cardPool.length - targetSize;
-  cardPool.sort((a, b) => {
-    const timeA = a.addedAt ? new Date(a.addedAt).getTime() : 0;
-    const timeB = b.addedAt ? new Date(b.addedAt).getTime() : 0;
-    return timeA - timeB;
-  });
-  const evicted = cardPool.splice(0, evictCount);
-  console.log(`[ContentPool] Evicted ${evicted.length} oldest cards from pool. Remaining: ${cardPool.length}`);
-  return evicted.length;
-}
-
-export function trimPool(): void {
-  if (cardPool.length > POOL_SIZE_MAX) {
-    evictOldest(POOL_SIZE_MAX);
-  }
-}
-
-/**
  * Merges externally-sourced cards into the pool (Content Sourcing pipeline,
  * docs/content_sourcing_prd.md §4). Dedupes by card id and normalized title
- * (same guards as the harvest path), trims to the pool cap, and persists.
- * Returns the number of cards actually added.
+ * (same guards as the harvest path) and persists. Nothing is ever evicted —
+ * the archive is permanent (docs/v2/phase_1). Returns the number of cards
+ * actually added.
  */
 export function mergeCardsIntoPool(cards: RiffleCard[]): number {
   if (cards.length === 0) return 0;
@@ -405,7 +383,6 @@ export function mergeCardsIntoPool(cards: RiffleCard[]): number {
   }
   if (added > 0) {
     console.log(`[ContentPool] Merged ${added} externally-sourced card(s). Pool size: ${cardPool.length}`);
-    trimPool();
     persistPoolNow();
   }
   return added;
@@ -1191,8 +1168,8 @@ export async function initContentPool(): Promise<void> {
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
     console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid unique cards.`);
 
-    // Sync cards to PostgreSQL in background
-    syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB sync warning:', err));
+    // Sync cards to the permanent archive in background (never evicts)
+    persistCardsToArchive(cardPool).catch((err) => console.warn('[ContentPool] Archive sync warning:', err));
 
     // Re-resolve any media that failed while the server was down
     setTimeout(() => {
@@ -1214,7 +1191,7 @@ export async function initContentPool(): Promise<void> {
   } catch (err) {
     console.error('[ContentPool] Initialization failed:', err);
     cardPool = await buildSeedCards();
-    syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB fallback sync warning:', err));
+    persistCardsToArchive(cardPool).catch((err) => console.warn('[ContentPool] Archive fallback sync warning:', err));
   }
 }
 
@@ -1352,7 +1329,7 @@ export async function runAsyncPoolCleanup(options: {
       } catch (err) {
         console.warn('[PoolCleaner] Persist failed:', err);
       }
-      syncCardsToDatabase(cardPool).catch(() => {});
+      persistCardsToArchive(cardPool).catch(() => {});
     }
     console.log(
       `[PoolCleaner] v${CURRENT_QUALITY_VERSION} cleanup: inspected=${stats.inspected}, upgraded=${stats.upgraded}, droppedTopics=${stats.droppedTopics}, prunedFacts=${stats.prunedFacts}, reasons=${JSON.stringify(stats.rejectCounts)}`
@@ -1360,6 +1337,17 @@ export async function runAsyncPoolCleanup(options: {
   }
 
   return stats;
+}
+
+/**
+ * Persists cards into the PERMANENT archive (docs/v2/phase_1): the legacy
+ * `cards` content blob + `topics` row (via syncCardsToDatabase), plus the
+ * archive topic row (source provenance, tags, publishedAt), the initial deck
+ * slides (topic_cards), and the in-memory archive index. Idempotent.
+ */
+export async function persistCardsToArchive(cardsToSync: RiffleCard[]): Promise<void> {
+  await syncCardsToDatabase(cardsToSync);
+  await getArchiveStore().upsertCards(cardsToSync);
 }
 
 /**
@@ -1452,11 +1440,8 @@ export async function refreshContentPool(): Promise<void> {
   console.log('[ContentPool] Starting background Wikipedia category harvest...');
 
   try {
-    // W1: Evict oldest cards down to POOL_SIZE_MIN to ensure headroom for up to 36 new cards
-    if (cardPool.length > POOL_SIZE_MIN) {
-      evictOldest(POOL_SIZE_MIN);
-    }
-
+    // Non-evicting archive (docs/v2/phase_1): refreshes only ADD topics —
+    // the oldest are never rotated out to make room.
     const existingIds = new Set(cardPool.map((c) => c.id));
     const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
     const newCards: RiffleCard[] = [];
@@ -1545,7 +1530,7 @@ export async function refreshContentPool(): Promise<void> {
 
     // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
     // refresh up to 36 new cards with APOD / Wikipedia-DYK / DPLA items when the
-    // Wikipedia harvest came up short. trimPool() keeps the pool <= 180.
+    // Wikipedia harvest came up short. The pool is non-evicting (docs/v2/phase_1).
     if (newCards.length < TARGET_NEW_CARDS) {
       const preNarrated = await harvestPreNarrated(existingIds, TARGET_NEW_CARDS - newCards.length);
       for (const c of preNarrated) {
@@ -1560,10 +1545,9 @@ export async function refreshContentPool(): Promise<void> {
 
     if (newCards.length > 0) {
       cardPool = [...cardPool, ...newCards];
-      trimPool();
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
-      syncCardsToDatabase(newCards).catch((err) => console.warn('[ContentPool] DB harvest sync notice:', err));
+      persistCardsToArchive(newCards).catch((err) => console.warn('[ContentPool] Archive harvest sync notice:', err));
     }
 
     // Replace any pool media that died since the last pass (failure log).
@@ -2053,7 +2037,7 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
     }
 
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-    syncCardsToDatabase(batch).catch(() => {});
+    persistCardsToArchive(batch).catch(() => {});
     console.log(`[UpgradeWeakMedia] attempted ${batch.length}, upgraded ${upgraded}`);
     return { attempted: batch.length, upgraded };
   } catch (err) {
@@ -2083,7 +2067,7 @@ export async function backfillFactMedia(
   if (isBackfillingFactMedia) return { attempted: 0, imagedFacts: 0 };
   isBackfillingFactMedia = true;
   try {
-    const budget = opts.budget ?? 200; // full pool in one pass (pool caps ~120)
+    const budget = opts.budget ?? 200; // full pool in one pass (archive is unbounded, docs/v2/phase_1)
     const log = (m: string) => {
       if (!opts.quiet) console.log(m);
     };
@@ -2227,7 +2211,7 @@ export async function backfillFactMedia(
  * Pre-narrated-only refresh (docs/pre-narrated-sources-plan.md §5): the 6h
  * timer in server.ts calls this so APOD / DYK content rotates on the
  * PRD's cadence without re-running the full Wikipedia harvest. Dedupes
- * against the pool, trims to POOL_SIZE_MAX, and persists.
+ * against the pool and persists. The pool is non-evicting (docs/v2/phase_1).
  */
 let isRefreshingPreNarrated = false;
 
@@ -2245,10 +2229,9 @@ export async function refreshPreNarrated(): Promise<void> {
     });
     if (fresh.length > 0) {
       cardPool = [...cardPool, ...fresh];
-      trimPool();
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Pre-narrated refresh: +${fresh.length}. Total pool: ${cardPool.length}`);
-      syncCardsToDatabase(fresh).catch((err) => console.warn('[ContentPool] DB pre-narrated sync notice:', err));
+      persistCardsToArchive(fresh).catch((err) => console.warn('[ContentPool] Archive pre-narrated sync notice:', err));
     }
   } catch (err) {
     console.error('[ContentPool] Pre-narrated refresh failed:', err);
@@ -2352,11 +2335,10 @@ export function queueLiveTopicUpgrade(
         cardPool[idx] = upgraded;
       } else {
         cardPool = [...cardPool, upgraded];
-        trimPool();
       }
       await fs.promises.mkdir(path.dirname(CONTENT_POOL_FILE), { recursive: true });
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-      syncCardsToDatabase([upgraded]).catch(() => {});
+      persistCardsToArchive([upgraded]).catch(() => {});
       console.log(`[LiveUpgrade] Upgraded "${upgraded.title}" to qualityVersion=${upgraded.qualityVersion}`);
     } catch (err) {
       console.warn(`[LiveUpgrade] Failed upgrading "${cleanTitle}":`, err);
