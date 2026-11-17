@@ -8,7 +8,10 @@ import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
 import { ensureTerminalPunctuation } from '../../utils/sentenceChunk';
 import { telemetryQueue } from '../../services/telemetryService';
-import { ReplacementMedia } from '../../services/mediaSuppression';
+import {
+  ReplacementMedia,
+  isMediaSuppressed,
+} from '../../services/mediaSuppression';
 import { ContextualTip, ContextualTipId } from '../../services/contextualTips';
 import { getFeedConfig } from '../../config/feedConfig';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
@@ -132,9 +135,49 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     }
   };
 
-  // Determine whether this slide is Mode A (Media) or Mode B (Text-Only)
-  const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
-  const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !mediaFailed;
+  // Determine whether this slide is Mode A (Media) or Mode B (Text-Only).
+  // A topic's first card should always carry media (docs/mixed-media.md §3.3):
+  // when the hook's own media is missing, text-only-typed, or has failed at
+  // runtime (dead video + poster), fall back to the topic's image — the lead
+  // image, or the first image on a fact card. Mode B (text-only) renders only
+  // when the topic has no usable image at all.
+  const hasOwnMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
+  const ownMediaUsable =
+    hasOwnMediaSource && card.mediaType !== 'text_dominant' && !mediaFailed;
+
+  const fallbackImage = useMemo(() => {
+    if (ownMediaUsable) return null;
+    const deadUrls = new Set<string>(
+      [card.mediaUrl, card.videoThumbnailUrl].filter((u): u is string => Boolean(u))
+    );
+    const options: { url: string; attribution?: string }[] = [
+      ...(topic?.leadImage
+        ? [{ url: topic.leadImage, attribution: topic.leadAttribution || undefined }]
+        : []),
+      ...(topic?.cards ?? [])
+        .map((c) => ({ url: c.mediaUrl || c.videoThumbnailUrl || '', attribution: c.mediaAttribution }))
+        .filter((o) => Boolean(o.url)),
+    ];
+    return options.find((o) => o.url && !deadUrls.has(o.url) && !isMediaSuppressed(o.url)) ?? null;
+  }, [ownMediaUsable, card.mediaUrl, card.videoThumbnailUrl, topic]);
+
+  const isMediaMode = ownMediaUsable || Boolean(fallbackImage);
+
+  // What the media viewer renders: the hook's own media when usable,
+  // otherwise the topic's fallback image as a plain image card.
+  const mediaCard = ownMediaUsable
+    ? card
+    : {
+        ...card,
+        mediaUrl: fallbackImage?.url,
+        mediaType: 'image' as const,
+        mediaTier: undefined,
+        mediaSource: 'Wikimedia Commons',
+        videoUrl: undefined,
+        videoThumbnailUrl: undefined,
+        youtubeVideoId: undefined,
+        mediaAttribution: fallbackImage?.attribution || 'Via Wikipedia',
+      };
 
   const reasonIcon = (() => {
     if (!feedReason) return null;
@@ -290,7 +333,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {/* Left Column: Media Pane */}
           <div className="relative min-h-0 min-w-0 h-full rounded-[28px] overflow-hidden bg-[#C8D2D8]">
             <RiffleMediaViewer
-              card={card}
+              card={mediaCard}
               isActive={isActive}
               category={topic?.category}
               topicId={topic?.id}
@@ -499,7 +542,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         {/* Background Media Layer (z-0): edge-to-edge, tucks 28px behind sheet corners */}
         <div className="flex-1 min-h-[42%] w-full relative z-0 -mb-7 overflow-hidden">
           <RiffleMediaViewer
-            card={card}
+            card={mediaCard}
             isActive={isActive}
             category={topic?.category}
             topicId={topic?.id}

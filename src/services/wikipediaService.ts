@@ -420,9 +420,27 @@ async function buildLiveTopic(
     internalLinksDegree: 42,
   }));
 
-  // Mixed media: pair each fact with a distinct archival image from the article's gallery
+  // Mixed media: pair each fact with a distinct archival image from the article's gallery.
+  // Card 0 (the topic hook) should carry an image whenever the topic has one —
+  // some summaries lack a lead thumbnail, and the first card must not render
+  // text-only while the fact cards show gallery media. When the lead image is
+  // absent, the hook takes the first available gallery image; text-only remains
+  // the fallback only when the topic has no images at all.
   const gallery = await fetchPageImages(title, safeImageUrl);
   const usedUrls = new Set<string>([safeImageUrl].filter((u): u is string => Boolean(u)));
+
+  if (!card0.mediaUrl && card0.mediaType === 'text_dominant') {
+    const hookImg = gallery.find((g) => !usedUrls.has(g.url));
+    if (hookImg) {
+      card0.mediaUrl = hookImg.url;
+      card0.mediaType = 'image';
+      card0.mediaTier = 4;
+      card0.mediaSource = 'Wikimedia Commons';
+      card0.mediaAttribution = hookImg.attribution;
+      card0.mediaCaption = hookImg.caption;
+      usedUrls.add(hookImg.url);
+    }
+  }
   const factCardsWithMedia = assignFactMedia(factCards, gallery, usedUrls);
 
   const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
@@ -444,8 +462,8 @@ async function buildLiveTopic(
     featuredQuote,
     takeaways: getDeckTakeaways({ cards, featuredQuote }),
     estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote }),
-    leadImage: safeImageUrl || '',
-    leadAttribution: safeImageUrl ? attribution : '',
+    leadImage: card0.mediaUrl || '',
+    leadAttribution: card0.mediaAttribution || (safeImageUrl ? attribution : ''),
     wikipediaSlug: title,
     qualityVersion: CURRENT_QUALITY_VERSION,
     cards,

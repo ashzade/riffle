@@ -164,8 +164,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   const isVerbatim = card.metadata?.sourceOrigin === 'verbatim';
   const cleanExtract = isVerbatim ? card.hookSection.rawText : stripCitations(card.hookSection.rawText);
 
-  // Overview / narrative hook card (Slot Card 0)
-  const hookCard: FeedCard = {
+  // Overview / narrative hook card (Slot Card 0). Like the fact cards below,
+  // it runs through applyTextOnlyFallback: a hook typed text_dominant that
+  // still holds a usable image is promoted back to an image card
+  // (docs/mixed-media.md §3.3) — the first card shows the topic's image
+  // instead of falling back to text-only.
+  const hookCardBase: FeedCard = {
     id: card.id,
     topicId: `topic_${card.id}`,
     topicSlug: slug,
@@ -205,6 +209,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     articleWordCount: isVerbatim ? (card.wordCount ?? cleanExtract.split(/\s+/).filter(Boolean).length) : 3400,
     internalLinksDegree: isVerbatim ? 0 : 42,
   };
+  const hookCard: FeedCard = applyTextOnlyFallback([hookCardBase])[0];
 
   // Facts cards for horizontal swiping (Cards 1..N) with citations stripped.
   // Mixed media (docs/mixed-media.md §3.1/§3.2): each fact card uses its OWN
