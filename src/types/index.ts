@@ -95,6 +95,10 @@ export interface TopicDirectoryItem {
   /** Display label for the header source link (e.g. 'NASA', 'DPLA', 'Wiki') */
   sourceLabel?: string;
   qualityVersion?: number;
+  // Content Sourcing provenance (docs/content_sourcing_prd.md §3.2):
+  // 'verbatim' topics are single-slide and bypass the 5-fact floor,
+  // modularization, and summary card.
+  sourceOrigin?: 'pre_narrated' | 'verbatim';
   cards: FeedCard[];
 }
 

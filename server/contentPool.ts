@@ -28,6 +28,7 @@ export {
   MIN_FACTS,
   MAX_FACTS,
   meetsMinFacts,
+  isVerbatimCard,
 } from './textUtils.js';
 import {
   sanitizeText,
@@ -40,6 +41,7 @@ import {
   MAX_FACTS,
   MIN_FACTS,
   meetsMinFacts,
+  isVerbatimCard,
 } from './textUtils.js';
 import {
   CURRENT_QUALITY_VERSION,
@@ -380,6 +382,33 @@ export function trimPool(): void {
   if (cardPool.length > POOL_SIZE_MAX) {
     evictOldest(POOL_SIZE_MAX);
   }
+}
+
+/**
+ * Merges externally-sourced cards into the pool (Content Sourcing pipeline,
+ * docs/content_sourcing_prd.md §4). Dedupes by card id and normalized title
+ * (same guards as the harvest path), trims to the pool cap, and persists.
+ * Returns the number of cards actually added.
+ */
+export function mergeCardsIntoPool(cards: RiffleCard[]): number {
+  if (cards.length === 0) return 0;
+  const byId = new Set(cardPool.map((c) => c.id));
+  const byTitle = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
+  let added = 0;
+  for (const card of cards) {
+    const key = normalizeTopicKey(card.title);
+    if (byId.has(card.id) || byTitle.has(key)) continue;
+    cardPool.push(card);
+    byId.add(card.id);
+    byTitle.add(key);
+    added++;
+  }
+  if (added > 0) {
+    console.log(`[ContentPool] Merged ${added} externally-sourced card(s). Pool size: ${cardPool.length}`);
+    trimPool();
+    persistPoolNow();
+  }
+  return added;
 }
 
 /**
@@ -890,6 +919,14 @@ const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|
 
 export function cleanCard(c: RiffleCard): RiffleCard | null {
   const { card: unReported } = stripReportedMediaFromCard(c);
+
+  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2): the text is
+  // the source passage byte-for-byte — never sanitize, bound, or re-chunk
+  // it, and never re-derive facts/takeaways. Media stripping still applies
+  // (a client-reported dead image is removed like any other).
+  if (isVerbatimCard(unReported)) {
+    return { ...unReported, takeaways: [] };
+  }
 
   let hookTitle = sanitizeText(unReported.hookSection.title);
   if (!hookTitle || GENERIC_TITLES.test(hookTitle.trim()) || hookTitle.length < 5) {

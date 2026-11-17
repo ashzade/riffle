@@ -42,8 +42,11 @@ export interface RiffleCardMetadata {
   // Pre-narrated source provenance (docs/pre-narrated-sources-plan.md §1):
   // lets the dead-media re-resolution pass re-fetch from the originating
   // source instead of burning the YouTube/Smithsonian cascade.
-  sourceOrigin?: 'pre_narrated';
-  sourceName?: 'apod' | 'dpla' | 'wiki-dyk';
+  // 'verbatim' (docs/content_sourcing_prd.md §3.2): the card text is the
+  // source passage byte-for-byte — the feed engine, pool cleanup, and client
+  // all special-case it (no fact gating, no text re-processing).
+  sourceOrigin?: 'pre_narrated' | 'verbatim';
+  sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason, surfaced for the "why you're
   // seeing this" UI (item 1) and audit.
@@ -227,6 +230,13 @@ export interface RiffleCard {
   addedAt?: string;
   qualityVersion?: number;
   topicQualityScore?: number;
+  // Content Sourcing provenance (docs/content_sourcing_prd.md §3.2): the
+  // passage's license, and its word count (40–70 window, never trimmed).
+  license?: string;
+  licenseUrl?: string;
+  wordCount?: number;
+  /** ISO timestamp of when the passage was sourced from its origin. */
+  sourcedAt?: string;
   // Media-resolution instrumentation (docs/media-improvements.md Phase 0).
   // All optional so old persisted cards keep working; backfilled on re-resolve.
   /** ISO timestamp of the last media resolution for this card. */

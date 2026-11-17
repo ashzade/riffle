@@ -1,0 +1,604 @@
+{
+  "simple-wiki:64870": {
+    "source": "simple-wiki",
+    "itemId": "64870",
+    "title": "Prostitution",
+    "status": "rejected",
+    "reason": "blocklist",
+    "decidedAt": "2026-11-17T08:51:06.525Z"
+  },
+  "simple-wiki:152876": {
+    "source": "simple-wiki",
+    "itemId": "152876",
+    "title": "Buhl, Idaho",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:06.526Z"
+  },
+  "simple-wiki:238189": {
+    "source": "simple-wiki",
+    "itemId": "238189",
+    "title": "Atropine",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.526Z",
+    "expiresAt": "2027-02-15T08:51:06.526Z"
+  },
+  "simple-wiki:410930": {
+    "source": "simple-wiki",
+    "itemId": "410930",
+    "title": "Bernadette Lafont",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.528Z",
+    "expiresAt": "2027-02-15T08:51:06.528Z"
+  },
+  "simple-wiki:414403": {
+    "source": "simple-wiki",
+    "itemId": "414403",
+    "title": "Tommy Chong",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.529Z",
+    "expiresAt": "2027-02-15T08:51:06.529Z"
+  },
+  "simple-wiki:450863": {
+    "source": "simple-wiki",
+    "itemId": "450863",
+    "title": "Frank Church",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.529Z",
+    "expiresAt": "2027-02-15T08:51:06.529Z"
+  },
+  "simple-wiki:466673": {
+    "source": "simple-wiki",
+    "itemId": "466673",
+    "title": "Bloom filter",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.529Z",
+    "expiresAt": "2027-02-15T08:51:06.529Z"
+  },
+  "simple-wiki:527928": {
+    "source": "simple-wiki",
+    "itemId": "527928",
+    "title": "Mystery shopper",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.530Z",
+    "expiresAt": "2027-02-15T08:51:06.530Z"
+  },
+  "simple-wiki:586764": {
+    "source": "simple-wiki",
+    "itemId": "586764",
+    "title": "Maur, Switzerland",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.530Z",
+    "expiresAt": "2027-02-15T08:51:06.530Z"
+  },
+  "simple-wiki:890354": {
+    "source": "simple-wiki",
+    "itemId": "890354",
+    "title": "Segnitz",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:06.531Z"
+  },
+  "simple-wiki:895781": {
+    "source": "simple-wiki",
+    "itemId": "895781",
+    "title": "Markt Erlbach",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.531Z",
+    "expiresAt": "2027-02-15T08:51:06.531Z"
+  },
+  "simple-wiki:1032186": {
+    "source": "simple-wiki",
+    "itemId": "1032186",
+    "title": "Víctor Patíñez",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.532Z",
+    "expiresAt": "2027-02-15T08:51:06.532Z"
+  },
+  "simple-wiki:1131839": {
+    "source": "simple-wiki",
+    "itemId": "1131839",
+    "title": "Bolama question",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.532Z",
+    "expiresAt": "2027-02-15T08:51:06.532Z"
+  },
+  "simple-wiki:1152113": {
+    "source": "simple-wiki",
+    "itemId": "1152113",
+    "title": "Matiullah Jan",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.532Z",
+    "expiresAt": "2027-02-15T08:51:06.532Z"
+  },
+  "simple-wiki:82580": {
+    "source": "simple-wiki",
+    "itemId": "82580",
+    "title": "Freeport, Texas",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:06.535Z"
+  },
+  "simple-wiki:609286": {
+    "source": "simple-wiki",
+    "itemId": "609286",
+    "title": "Sargans",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:06.535Z"
+  },
+  "simple-wiki:1224970": {
+    "source": "simple-wiki",
+    "itemId": "1224970",
+    "title": "Claus Offe",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:06.538Z",
+    "expiresAt": "2027-02-15T08:51:06.538Z"
+  },
+  "simple-wiki:49": {
+    "source": "simple-wiki",
+    "itemId": "49",
+    "title": "Architecture",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.741Z",
+    "expiresAt": "2027-02-15T08:51:07.741Z"
+  },
+  "simple-wiki:38079": {
+    "source": "simple-wiki",
+    "itemId": "38079",
+    "title": "Bauhaus",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.742Z",
+    "expiresAt": "2027-02-15T08:51:07.742Z"
+  },
+  "simple-wiki:63311": {
+    "source": "simple-wiki",
+    "itemId": "63311",
+    "title": "Infrastructure",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.743Z",
+    "expiresAt": "2027-02-15T08:51:07.743Z"
+  },
+  "simple-wiki:234631": {
+    "source": "simple-wiki",
+    "itemId": "234631",
+    "title": "Building code",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.746Z",
+    "expiresAt": "2027-02-15T08:51:07.746Z"
+  },
+  "simple-wiki:270750": {
+    "source": "simple-wiki",
+    "itemId": "270750",
+    "title": "Constructivism",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.747Z",
+    "expiresAt": "2027-02-15T08:51:07.747Z"
+  },
+  "simple-wiki:339642": {
+    "source": "simple-wiki",
+    "itemId": "339642",
+    "title": "Architecture of Singapore",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.748Z",
+    "expiresAt": "2027-02-15T08:51:07.748Z"
+  },
+  "simple-wiki:810428": {
+    "source": "simple-wiki",
+    "itemId": "810428",
+    "title": "Classical architecture",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.749Z",
+    "expiresAt": "2027-02-15T08:51:07.749Z"
+  },
+  "simple-wiki:927976": {
+    "source": "simple-wiki",
+    "itemId": "927976",
+    "title": "Chateauesque",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.750Z",
+    "expiresAt": "2027-02-15T08:51:07.750Z"
+  },
+  "simple-wiki:929198": {
+    "source": "simple-wiki",
+    "itemId": "929198",
+    "title": "Crenellation",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.751Z",
+    "expiresAt": "2027-02-15T08:51:07.751Z"
+  },
+  "simple-wiki:1089415": {
+    "source": "simple-wiki",
+    "itemId": "1089415",
+    "title": "American modern architecture",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.751Z",
+    "expiresAt": "2027-02-15T08:51:07.751Z"
+  },
+  "simple-wiki:1209240": {
+    "source": "simple-wiki",
+    "itemId": "1209240",
+    "title": "Cupola",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.752Z",
+    "expiresAt": "2027-02-15T08:51:07.752Z"
+  },
+  "simple-wiki:1257672": {
+    "source": "simple-wiki",
+    "itemId": "1257672",
+    "title": "Humpy",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.753Z",
+    "expiresAt": "2027-02-15T08:51:07.753Z"
+  },
+  "simple-wiki:278991": {
+    "source": "simple-wiki",
+    "itemId": "278991",
+    "title": "Alachua County, Florida",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.753Z",
+    "expiresAt": "2027-02-15T08:51:07.753Z"
+  },
+  "simple-wiki:348743": {
+    "source": "simple-wiki",
+    "itemId": "348743",
+    "title": "Interior design",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.755Z",
+    "expiresAt": "2027-02-15T08:51:07.755Z"
+  },
+  "simple-wiki:482992": {
+    "source": "simple-wiki",
+    "itemId": "482992",
+    "title": "Boris Nemtsov",
+    "status": "rejected",
+    "reason": "blocklist",
+    "decidedAt": "2026-11-17T08:51:07.755Z"
+  },
+  "simple-wiki:484993": {
+    "source": "simple-wiki",
+    "itemId": "484993",
+    "title": "Camila Sodi",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.756Z",
+    "expiresAt": "2027-02-15T08:51:07.756Z"
+  },
+  "simple-wiki:612949": {
+    "source": "simple-wiki",
+    "itemId": "612949",
+    "title": "Gotthard Base Tunnel",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.756Z",
+    "expiresAt": "2027-02-15T08:51:07.756Z"
+  },
+  "simple-wiki:704504": {
+    "source": "simple-wiki",
+    "itemId": "704504",
+    "title": "Simone Signoret",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:07.765Z"
+  },
+  "simple-wiki:741634": {
+    "source": "simple-wiki",
+    "itemId": "741634",
+    "title": "William Thomas Hart",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:07.766Z"
+  },
+  "simple-wiki:776122": {
+    "source": "simple-wiki",
+    "itemId": "776122",
+    "title": "Bettendorf, Luxembourg",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.766Z",
+    "expiresAt": "2027-02-15T08:51:07.766Z"
+  },
+  "simple-wiki:788563": {
+    "source": "simple-wiki",
+    "itemId": "788563",
+    "title": "Landscape architecture",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.767Z",
+    "expiresAt": "2027-02-15T08:51:07.767Z"
+  },
+  "simple-wiki:788565": {
+    "source": "simple-wiki",
+    "itemId": "788565",
+    "title": "Landscape urbanism",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.767Z",
+    "expiresAt": "2027-02-15T08:51:07.767Z"
+  },
+  "simple-wiki:789444": {
+    "source": "simple-wiki",
+    "itemId": "789444",
+    "title": "Jane's Walk",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.767Z",
+    "expiresAt": "2027-02-15T08:51:07.767Z"
+  },
+  "simple-wiki:827353": {
+    "source": "simple-wiki",
+    "itemId": "827353",
+    "title": "Creil",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.768Z",
+    "expiresAt": "2027-02-15T08:51:07.768Z"
+  },
+  "simple-wiki:857913": {
+    "source": "simple-wiki",
+    "itemId": "857913",
+    "title": "The Last Full Measure (2019 movie)",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.768Z",
+    "expiresAt": "2027-02-15T08:51:07.768Z"
+  },
+  "simple-wiki:919293": {
+    "source": "simple-wiki",
+    "itemId": "919293",
+    "title": "Abbenans",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.769Z",
+    "expiresAt": "2027-02-15T08:51:07.769Z"
+  },
+  "simple-wiki:929945": {
+    "source": "simple-wiki",
+    "itemId": "929945",
+    "title": "Mathematics and architecture",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.769Z",
+    "expiresAt": "2027-02-15T08:51:07.769Z"
+  },
+  "simple-wiki:952762": {
+    "source": "simple-wiki",
+    "itemId": "952762",
+    "title": "João Gomes (singer)",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:07.769Z"
+  },
+  "simple-wiki:1081595": {
+    "source": "simple-wiki",
+    "itemId": "1081595",
+    "title": "Rosario, La Union",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.770Z",
+    "expiresAt": "2027-02-15T08:51:07.770Z"
+  },
+  "simple-wiki:1281494": {
+    "source": "simple-wiki",
+    "itemId": "1281494",
+    "title": "Calakmul",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.770Z",
+    "expiresAt": "2027-02-15T08:51:07.770Z"
+  },
+  "simple-wiki:194283": {
+    "source": "simple-wiki",
+    "itemId": "194283",
+    "title": "Gresham's law",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.770Z",
+    "expiresAt": "2027-02-15T08:51:07.770Z"
+  },
+  "simple-wiki:257766": {
+    "source": "simple-wiki",
+    "itemId": "257766",
+    "title": "Maks Ćatović",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.771Z",
+    "expiresAt": "2027-02-15T08:51:07.771Z"
+  },
+  "simple-wiki:377326": {
+    "source": "simple-wiki",
+    "itemId": "377326",
+    "title": "Australian Labor Party (NSW)",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.771Z",
+    "expiresAt": "2027-02-15T08:51:07.771Z"
+  },
+  "simple-wiki:778856": {
+    "source": "simple-wiki",
+    "itemId": "778856",
+    "title": "Shyamal Chakraborty",
+    "status": "rejected",
+    "reason": "boring_opener",
+    "decidedAt": "2026-11-17T08:51:07.772Z"
+  },
+  "simple-wiki:811644": {
+    "source": "simple-wiki",
+    "itemId": "811644",
+    "title": "Lotte Lenya",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.772Z",
+    "expiresAt": "2027-02-15T08:51:07.772Z"
+  },
+  "simple-wiki:844469": {
+    "source": "simple-wiki",
+    "itemId": "844469",
+    "title": "Creola, Louisiana",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.772Z",
+    "expiresAt": "2027-02-15T08:51:07.772Z"
+  },
+  "simple-wiki:870984": {
+    "source": "simple-wiki",
+    "itemId": "870984",
+    "title": "Lone Jack, Missouri",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.772Z",
+    "expiresAt": "2027-02-15T08:51:07.772Z"
+  },
+  "simple-wiki:949667": {
+    "source": "simple-wiki",
+    "itemId": "949667",
+    "title": "Gabon women's national football team",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.773Z",
+    "expiresAt": "2027-02-15T08:51:07.773Z"
+  },
+  "simple-wiki:1230987": {
+    "source": "simple-wiki",
+    "itemId": "1230987",
+    "title": "Saint Asonia (album)",
+    "status": "rejected",
+    "reason": "length",
+    "decidedAt": "2026-11-17T08:51:07.773Z",
+    "expiresAt": "2027-02-15T08:51:07.773Z"
+  },
+  "simple-wiki:83486": {
+    "source": "simple-wiki",
+    "itemId": "83486",
+    "title": "Floor plan",
+    "status": "rejected",
+    "reason": "category",
+    "decidedAt": "2026-11-17T08:51:07.847Z"
+  },
+  "simple-wiki:109670": {
+    "source": "simple-wiki",
+    "itemId": "109670",
+    "title": "Anglo-Saxon architecture",
+    "status": "rejected",
+    "reason": "category",
+    "decidedAt": "2026-11-17T08:51:07.848Z"
+  },
+  "simple-wiki:131842": {
+    "source": "simple-wiki",
+    "itemId": "131842",
+    "title": "Chinese architecture",
+    "status": "rejected",
+    "reason": "category",
+    "decidedAt": "2026-11-17T08:51:07.849Z"
+  },
+  "simple-wiki:7714": {
+    "source": "simple-wiki",
+    "itemId": "7714",
+    "title": "Invention",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.852Z"
+  },
+  "simple-wiki:50194": {
+    "source": "simple-wiki",
+    "itemId": "50194",
+    "title": "Aurora",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.853Z"
+  },
+  "simple-wiki:351891": {
+    "source": "simple-wiki",
+    "itemId": "351891",
+    "title": "Silver End",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.854Z"
+  },
+  "simple-wiki:764951": {
+    "source": "simple-wiki",
+    "itemId": "764951",
+    "title": "Madonna and Child with Two Angels (Pittoni)",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.855Z"
+  },
+  "simple-wiki:793603": {
+    "source": "simple-wiki",
+    "itemId": "793603",
+    "title": "The Awful Truth",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.855Z"
+  },
+  "simple-wiki:819015": {
+    "source": "simple-wiki",
+    "itemId": "819015",
+    "title": "Incendiary Blonde",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.856Z"
+  },
+  "simple-wiki:19347": {
+    "source": "simple-wiki",
+    "itemId": "19347",
+    "title": "Loreto Region",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.857Z"
+  },
+  "simple-wiki:739641": {
+    "source": "simple-wiki",
+    "itemId": "739641",
+    "title": "Taipan",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.858Z"
+  },
+  "simple-wiki:938762": {
+    "source": "simple-wiki",
+    "itemId": "938762",
+    "title": "Michael Jelenic",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.858Z"
+  },
+  "simple-wiki:210065": {
+    "source": "simple-wiki",
+    "itemId": "210065",
+    "title": "Contemporary architecture",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.859Z"
+  },
+  "simple-wiki:256408": {
+    "source": "simple-wiki",
+    "itemId": "256408",
+    "title": "Building model",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.860Z"
+  },
+  "simple-wiki:348833": {
+    "source": "simple-wiki",
+    "itemId": "348833",
+    "title": "Chinoiserie",
+    "status": "pending_review",
+    "decidedAt": "2026-11-17T08:51:07.860Z"
+  }
+}

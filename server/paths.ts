@@ -44,6 +44,10 @@ const SEEDABLE_FILES = [
   'youtubeSources.json',
   'youtubeLocalIndex.json',
   'entityCache.json',
+  // Content Sourcing pipeline (docs/content_sourcing_prd.md)
+  'sourcingConfig.json',
+  'sourcedItems.json',
+  'reviewQueue.json',
 ];
 
 if (path.resolve(DATA_DIR) !== path.resolve(REPO_ROOT, 'data')) {

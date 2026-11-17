@@ -1,8 +1,8 @@
 {
   "eventCounts": {
-    "topic_view": 862,
-    "card_view": 3045,
-    "card_dwell": 1057,
+    "topic_view": 885,
+    "card_view": 3080,
+    "card_dwell": 1064,
     "topic_complete": 28,
     "go_deeper_open": 27,
     "go_deeper_complete": 38,
@@ -13,15 +13,15 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 349,
+    "feed_reason_shown": 367,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 44,
-    "intro_shown": 32,
-    "intro_dismissed": 32,
+    "onboarding_completed": 46,
+    "intro_shown": 36,
+    "intro_dismissed": 34,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 1980,
+    "gesture_used": 2010,
     "gesture_error": 0,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -29,9 +29,9 @@
   },
   "gestureBreakdown": {
     "up": 12,
-    "down": 4,
+    "down": 5,
     "left": 350,
-    "button": 1614,
+    "button": 1643,
     "right_help": 0
   },
   "helpTriggers": {
@@ -40,13 +40,13 @@
   },
   "poolStats": {
     "matched": {
-      "views": 164,
+      "views": 181,
       "completions": 2,
       "goDeeperOpens": 3,
       "thumbsDown": 0
     },
     "wildcard": {
-      "views": 71,
+      "views": 74,
       "completions": 2,
       "goDeeperOpens": 3,
       "thumbsDown": 1
@@ -58,7 +58,7 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 216,
+      "views": 219,
       "engaged": 26
     }
   },
@@ -978,6 +978,18 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_irene-lieblich",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_915155e145dbe9362ecfe3fc9114b16f35b227b343284b3070c22fc53174caed",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_10e3745e736287fcca07625f2406909cecd9e414be0e20b7ee1067a482de1328",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -986,10 +998,11 @@
       "activeDays": [
         "2026-11-13",
         "2026-11-15",
-        "2026-11-16"
+        "2026-11-16",
+        "2026-11-17"
       ],
       "usedFeedback": true,
-      "topicsViewed": 858,
+      "topicsViewed": 881,
       "topicsCompleted": 27,
       "saves": 0,
       "tipAdoption": {
@@ -1305,13 +1318,35 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1794867176360,
-      "lastEventAt": 1794868959986,
+      "lastEventAt": 1794870221362,
       "topicsViewed": 99,
       "topicsCompleted": 2,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "lastTopicId": "topic_5a58c1de16cb7a71718bc436dbe310fce1ec75e179c020fe8c2ab7991860b470"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794878566134,
+      "lastEventAt": 1794879487636,
+      "topicsViewed": 1,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_ibn_battuta"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1794883877729,
+      "lastEventAt": 1794884575358,
+      "topicsViewed": 22,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "lastTopicId": "topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47"
     }
   ],
   "feedbackFeatureLog": [

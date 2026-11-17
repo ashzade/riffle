@@ -32,8 +32,14 @@ import {
   backfillFactMedia,
   stripReportedMediaFromPool,
   meetsMinFacts,
+  isVerbatimCard,
   queueLiveTopicUpgrade,
 } from './server/contentPool.js';
+import {
+  refreshSourcedContent,
+  getSourcingReviewQueue,
+  decideSourcingReview,
+} from './server/sourcing/index.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { getCachedMedia, setCachedMedia, startCacheEviction, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from './server/proxyCache.js';
@@ -124,6 +130,16 @@ async function startServer() {
     refreshPreNarrated().catch((err) => console.error('[Pool] scheduled pre-narrated refresh failed:', err?.message || err));
   }, PRE_NARRATED_REFRESH_HOURS * 60 * 60 * 1000);
   preNarratedTimer.unref();
+
+  // Content Sourcing pipeline (docs/content_sourcing_prd.md §5): verbatim
+  // passages from Simple Wikipedia + Cleveland Museum of Art (and, once
+  // enabled, English Wikipedia). Runs on its own cadence, independent of the
+  // 24h Wikipedia harvest; a failed upstream source degrades to zero new items.
+  const SOURCING_REFRESH_HOURS = Math.max(1, Number(process.env.SOURCING_REFRESH_HOURS ?? 6));
+  const sourcingTimer = setInterval(() => {
+    refreshSourcedContent().catch((err) => console.error('[Sourcing] scheduled refresh failed:', err?.message || err));
+  }, SOURCING_REFRESH_HOURS * 60 * 60 * 1000);
+  sourcingTimer.unref();
 
   // Weak-media upgrade pass (docs/media-improvements.md Phase 1.2): re-resolve
   // tier-4 / text-dominant cards on a bounded, backoff-scheduled daily pass so
@@ -897,7 +913,31 @@ async function startServer() {
   app.post('/api/feed/refresh', async (_req, res) => {
     refreshContentPool().catch((err) => console.error('Harvest error:', err));
     refreshPreNarrated().catch((err) => console.error('Pre-narrated refresh error:', err));
-    res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated refresh running in background' });
+    refreshSourcedContent().catch((err) => console.error('Sourcing refresh error:', err));
+    res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated + sourcing refresh running in background' });
+  });
+
+  // Content Sourcing human review gate (docs/content_sourcing_prd.md §5):
+  // review-mode sources (Simple Wikipedia, Cleveland) land here for a human
+  // approve/reject decision.
+  app.get('/api/sourcing/review-queue', (_req, res) => {
+    res.json({ items: getSourcingReviewQueue() });
+  });
+
+  app.post('/api/sourcing/review', (req, res) => {
+    const source = typeof req.body?.source === 'string' ? req.body.source.trim() : '';
+    const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId.trim() : '';
+    const decision = req.body?.decision === 'approve' || req.body?.decision === 'reject' ? req.body.decision : '';
+    if (!source || !itemId || !decision) {
+      res.status(400).json({ error: 'Missing source, itemId, or decision (approve|reject)' });
+      return;
+    }
+    const result = decideSourcingReview(source, itemId, decision);
+    if (!result.ok) {
+      res.status(404).json({ error: result.error ?? 'Could not resolve item' });
+      return;
+    }
+    res.json({ status: decision, cardId: result.card?.id });
   });
 
   // API Route: Queue background HTML + AI curation upgrade for a live-discovered topic
@@ -920,7 +960,7 @@ async function startServer() {
       return;
     }
     const rawCard = getCuratedCardByTitle(title);
-    if (!rawCard || !meetsMinFacts(rawCard)) {
+    if (!rawCard || (!meetsMinFacts(rawCard) && !isVerbatimCard(rawCard))) {
       res.status(404).json({ error: 'Curated topic not ready', title });
       return;
     }
@@ -939,7 +979,7 @@ async function startServer() {
       return;
     }
     const rawCard = getCardById(cardId);
-    if (!rawCard || !meetsMinFacts(rawCard)) {
+    if (!rawCard || (!meetsMinFacts(rawCard) && !isVerbatimCard(rawCard))) {
       res.status(404).json({ error: 'Topic not found', cardId });
       return;
     }

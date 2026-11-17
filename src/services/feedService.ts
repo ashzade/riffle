@@ -43,7 +43,8 @@ export interface RiffleCardMetadata {
   slotIndex: number;
   narrativeGroup?: string;
   parentCategory?: string;
-  sourceName?: 'apod' | 'dpla' | 'wiki-dyk';
+  sourceOrigin?: 'pre_narrated' | 'verbatim';
+  sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
@@ -57,6 +58,10 @@ const SOURCE_LABELS: Record<string, string> = {
   apod: 'NASA',
   dpla: 'DPLA',
   'wiki-dyk': 'Wiki',
+  // Content Sourcing pipeline (docs/content_sourcing_prd.md)
+  'simple-wiki': 'Wiki',
+  'en-wiki': 'Wiki',
+  cleveland: 'CMA',
 };
 
 /**
@@ -113,6 +118,11 @@ export interface RiffleCard {
   addedAt?: string;
   qualityVersion?: number;
   topicQualityScore?: number;
+  // Content Sourcing provenance (docs/content_sourcing_prd.md §3.2)
+  license?: string;
+  licenseUrl?: string;
+  wordCount?: number;
+  sourcedAt?: string;
 }
 
 export interface FeedResponse {
@@ -147,7 +157,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 
   // Sanitize headline hook to prevent naked generic section words ("Career", "Characteristics", etc.)
   const headlineHook = sanitizeHeadlineHook(card.hookSection.title, card.title);
-  const cleanExtract = stripCitations(card.hookSection.rawText);
+
+  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2): the passage
+  // is the source text byte-for-byte — no citation stripping, no modularization,
+  // no takeaways. It is a single-slide topic.
+  const isVerbatim = card.metadata?.sourceOrigin === 'verbatim';
+  const cleanExtract = isVerbatim ? card.hookSection.rawText : stripCitations(card.hookSection.rawText);
 
   // Overview / narrative hook card (Slot Card 0)
   const hookCard: FeedCard = {
@@ -178,15 +193,17 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     pacingReason: card.pacingReason,
     mediaAttribution: card.leadAttribution || 'Via Wikipedia',
     sourceUrl: card.sourceUrl,
-    citationsCount: card.citationsCount || 48,
-    historicalRevisions: 1420,
-    globalDailyReaders: card.globalDailyReaders || 65000,
-    wikipediaClicks: 450,
-    citationClicks: 210,
+    // Verbatim passages carry no Wikipedia citation metadata — show none
+    // rather than the harvested defaults (PRD §3.2: no invented metadata).
+    citationsCount: isVerbatim ? 0 : card.citationsCount || 48,
+    historicalRevisions: isVerbatim ? 0 : 1420,
+    globalDailyReaders: isVerbatim ? 0 : card.globalDailyReaders || 65000,
+    wikipediaClicks: isVerbatim ? 0 : 450,
+    citationClicks: isVerbatim ? 0 : 210,
     dwellTimeSeconds: 1.8,
     attentionVelocity: 4.2,
-    articleWordCount: 3400,
-    internalLinksDegree: 42,
+    articleWordCount: isVerbatim ? (card.wordCount ?? cleanExtract.split(/\s+/).filter(Boolean).length) : 3400,
+    internalLinksDegree: isVerbatim ? 0 : 42,
   };
 
   // Facts cards for horizontal swiping (Cards 1..N) with citations stripped.
@@ -268,8 +285,11 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
-  const cards = modularizeTopicCards([hookCard, ...pacedFactCards]);
-  const featuredQuote = verbatimExcerpt(card.hookSection.rawText, 120);
+  // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): the single
+  // hook card IS the deck — never modularized (the passage must not be
+  // re-chunked or bounded) and never followed by a summary card.
+  const cards = isVerbatim ? [hookCard] : modularizeTopicCards([hookCard, ...pacedFactCards]);
+  const featuredQuote = isVerbatim ? '' : verbatimExcerpt(card.hookSection.rawText, 120);
 
   const topic: TopicDirectoryItem = {
     id: `topic_${card.id}`,
@@ -283,9 +303,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
     featuredQuote,
-    takeaways: getDeckTakeaways({ cards, featuredQuote }),
-    estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote }),
-    declaredCardCount: card.declaredCardCount,
+    // Verbatim topics have no takeaways (PRD §3.2) and a single declared slide.
+    takeaways: isVerbatim ? [] : getDeckTakeaways({ cards, featuredQuote }),
+    estimatedReadSeconds: isVerbatim
+      ? (card.estimatedReadSeconds ?? Math.max(15, Math.round(cleanExtract.split(/\s+/).filter(Boolean).length / 2.5)))
+      : getDeckReadSeconds({ cards, featuredQuote }),
+    declaredCardCount: isVerbatim ? 1 : card.declaredCardCount,
     relatedTopics: card.relatedTopics,
     // Ranking transparency (docs/riffle-improvements.md §2): surfaced for
     // the "why you're seeing this" UI (item 1) — data only, not rendered yet.
@@ -301,6 +324,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     wikipediaSlug: card.title,
     sourceLabel: deriveSourceLabel(card),
     qualityVersion: card.qualityVersion,
+    sourceOrigin: card.metadata?.sourceOrigin,
     cards,
   };
 
@@ -354,8 +378,12 @@ export async function fetchRecommendationFeed(
     const rawCards = data.cards || [];
     // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
     // and share endpoints; this client-side filter is the final backstop so a
-    // sub-5 topic can never render from any source.
-    const topics = rawCards.map(transformCardToTopic).filter((t) => meetsMinFactCards(t));
+    // sub-5 topic can never render from any source. Verbatim sourced topics
+    // (docs/content_sourcing_prd.md §3.2) are single-slide by design and are
+    // admitted on their sourceOrigin flag instead of the fact floor.
+    const topics = rawCards
+      .map(transformCardToTopic)
+      .filter((t) => meetsMinFactCards(t) || t.sourceOrigin === 'verbatim');
 
     return { topics, rawCards };
   } catch (err) {
@@ -378,7 +406,7 @@ export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryIt
     const data: { card?: RiffleCard } = await res.json();
     if (!data.card) return null;
     const topic = transformCardToTopic(data.card);
-    return meetsMinFactCards(topic) ? topic : null;
+    return meetsMinFactCards(topic) || topic.sourceOrigin === 'verbatim' ? topic : null;
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
     return null;

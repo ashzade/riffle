@@ -32,8 +32,13 @@ export const MIN_FACT_CARDS = 5;
  * True when the deck's fact cards (content cards minus the narrative hook)
  * meet the 5-fact floor. Modularization can only *add* cards (long facts
  * split into several), so this is a reliable client-side check.
+ *
+ * Verbatim sourced topics (docs/content_sourcing_prd.md §3.2) are
+ * single-slide by design — callers gate on `sourceOrigin === 'verbatim'`
+ * instead of this floor.
  */
-export function meetsMinFactCards(topic: Pick<TopicDirectoryItem, 'cards'>): boolean {
+export function meetsMinFactCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): boolean {
+  if (topic.sourceOrigin === 'verbatim') return false;
   const factCards = getDeckContentCards(topic).filter((c) => c.cardType !== 'narrative');
   return factCards.length >= MIN_FACT_CARDS;
 }
@@ -137,8 +142,13 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
 /**
  * Returns the exact non-summary cards rendered in this topic's deck (hook +
  * modularized fact cards capped at MAX_FACT_CARDS).
+ *
+ * Verbatim sourced topics (docs/content_sourcing_prd.md §3.2) bypass
+ * modularization entirely: the passage is a fixed 40–70 word source text and
+ * must never be re-chunked or bounded.
  */
-export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards'>): FeedCard[] {
+export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): FeedCard[] {
+  if (topic.sourceOrigin === 'verbatim') return topic.cards;
   return modularizeTopicCards(topic.cards).slice(0, MAX_FACT_CARDS);
 }
 
@@ -178,6 +188,11 @@ export function getDeckReadSeconds(topic: Pick<TopicDirectoryItem, 'cards' | 'fe
  * logic are all unaffected.
  */
 export function buildTopicDeck(topic: TopicDirectoryItem): FeedCard[] {
+  // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): a single
+  // slide — the passage IS the deck. No summary card, no modularization.
+  if (topic.sourceOrigin === 'verbatim') {
+    return topic.cards.map((c) => stripSuppressedMedia(c));
+  }
   const factCards = getDeckContentCards(topic).map((c) => stripSuppressedMedia(c));
   return [...factCards, buildSummaryCard(topic, factCards[factCards.length - 1])];
 }

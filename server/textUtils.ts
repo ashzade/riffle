@@ -31,6 +31,17 @@ export function meetsMinFacts(card: { facts?: RiffleFact[] }): boolean {
 }
 
 /**
+ * Content Sourcing (docs/content_sourcing_prd.md §3.2): true for cards whose
+ * text is a verbatim source passage. Such cards are single-slide, factless,
+ * and must never be re-processed (no fact gating, no text sanitization,
+ * no snippet-pipeline re-scoring) — the feed engine and pool cleanup skip
+ * them on this flag.
+ */
+export function isVerbatimCard(card: { metadata?: { sourceOrigin?: string } }): boolean {
+  return card.metadata?.sourceOrigin === 'verbatim';
+}
+
+/**
  * Standardizes a card's fact list to the 5–10 card structure
  * (docs/riffle-improvements.md §3):
  *  - facts longer than the 160–220 char target are split at sentence
