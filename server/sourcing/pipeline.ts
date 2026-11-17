@@ -28,6 +28,7 @@ import {
   SOURCING_SOURCES,
 } from './types.js';
 import { blockedCategory, runCheapFilters } from './filters.js';
+import { evaluateTopicEligibility } from '../eligibility.js';
 import { isKnown, mark, purgeExpired, registryKey } from './registry.js';
 import { logRejection } from './rejectionLog.js';
 import { fetchWikiCategories, sourceFetchers, SourceFetcher } from './sources.js';
@@ -137,6 +138,23 @@ async function runSourceRound(
   } else {
     accepted.push(...cheapSurvivors);
   }
+
+  // 4. Phase 2 hard eligibility gate (docs/v2/phase_2): zero violence /
+  //    atrocity / death, zero living-person biographies — enforced on top of
+  //    the category blocklist for EVERY source (including museum items).
+  const eligible: SourcedItem[] = [];
+  for (const c of accepted) {
+    const el = evaluateTopicEligibility({ title: c.title, text: c.text, categories: c.categories });
+    if (!el.ok) {
+      bumpRejected(stats, 'eligibility');
+      logRejection({ source, itemId: c.itemId, title: c.title, reason: 'eligibility', detail: el.reasons.join('|'), wordCount: c.wordCount });
+      mark(source, c.itemId, 'rejected', { reason: 'eligibility', title: c.title });
+      continue;
+    }
+    eligible.push(c);
+  }
+  accepted.length = 0;
+  accepted.push(...eligible);
 
   // Reserve every accepted key so a later round in this run can't re-accept
   // it (the registry is updated by the caller once items are routed).

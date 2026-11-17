@@ -9,7 +9,9 @@ import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
-import { orderFactsChronologically, buildTakeaways, estimateReadSeconds } from './chronology.js';
+import { buildTakeaways, estimateReadSeconds } from './chronology.js';
+import { evaluateTopicEligibility, detectDisputeLabel } from './eligibility.js';
+import { buildArticleChapters, deckTextsFromFacts } from './chapterExtraction.js';
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
@@ -76,6 +78,8 @@ export interface GalleryImage {
   caption: string;
   filename?: string; // bare filename (no extension) — used for keyword relevance scoring
   section?: string; // article section the image appears under (Phase 3.4 section matching)
+  /** 'video' items embed as open-licensed video cards (docs/v2/phase_2 task 4). */
+  kind?: 'image' | 'video';
 }
 
 // MediaWiki interface artifacts that must never be displayed as fact media.
@@ -167,11 +171,11 @@ export async function fetchPageGallery(
  * between the fact text and the image's filename + caption. A match needs
  * >= 2 overlapping tokens.
  *
- * Rule (docs/mixed-media.md §3.3): every card gets an image by default —
- * facts that no section/keyword match claimed still receive a remaining
- * in-article image (in-article media is on-topic by construction) rather
- * than falling back to text-only. Only facts with no image available at all
- * (empty gallery) are marked text_dominant.
+ * There is NO second-pass fallback (docs/v2/phase_2 task 4): facts without
+ * verified media stay `text_dominant` (Text Card). The old round-robin that
+ * cycled spare in-article images onto unrelated cards was removed — no
+ * unrelated fallback images, no logos/flags/icons (filtered upstream by
+ * GALLERY_FILENAME_BLOCKLIST).
  */
 function tokenizeForMatching(text: string): Set<string> {
   return new Set(
@@ -184,7 +188,8 @@ function tokenizeForMatching(text: string): Set<string> {
 
 /**
  * Maps in-article media (with section context) to the gallery shape used by
- * assignFactMedia (Phase 3.4). Excludes the card's lead image and reported files.
+ * assignFactMedia (Phase 3.4). Includes open-licensed video items (Phase 2
+ * task 4) alongside images. Excludes the card's lead image and reported files.
  */
 export function galleryFromArticleMedia(
   items: ArticleMediaItem[],
@@ -193,7 +198,7 @@ export function galleryFromArticleMedia(
   return items
     .filter(
       (it) =>
-        it.type === 'image' &&
+        (it.type === 'image' || it.type === 'video') &&
         it.url &&
         it.url !== excludeUrl &&
         !isMediaReported(it.url) &&
@@ -207,6 +212,7 @@ export function galleryFromArticleMedia(
       caption: it.caption || '',
       filename: it.filename,
       section: it.section || undefined,
+      kind: it.type === 'video' ? ('video' as const) : ('image' as const),
     }));
 }
 
@@ -246,19 +252,20 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
         }
       });
       if (kwIdx >= 0 && kwScore >= 2) img = gallery[kwIdx];
-      // 3. No relevance match: keep the fact unassigned for now — a second
-      //    pass below hands it a remaining in-article image (every card gets
-      //    an image by default; text-only is the last resort).
+      // No verified media for this fact → honest Text Card (docs/v2/phase_2).
+      // (No round-robin fallback — the second pass was removed.)
     }
 
     if (!img) {
       return { ...fact, mediaType: 'text_dominant' as const };
     }
     used.add(gallery.indexOf(img));
+    const isVideo = img.kind === 'video';
     return {
       ...fact,
       mediaUrl: img.url,
-      mediaType: 'image' as const,
+      videoUrl: isVideo ? img.url : fact.videoUrl,
+      mediaType: (isVideo ? 'video' : 'image') as RiffleFact['mediaType'],
       mediaTier: 4 as const,
       mediaSource: 'Wikimedia Commons',
       mediaAttribution: img.attribution,
@@ -266,37 +273,63 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
     };
   });
 
-  // Second pass: facts that matched nothing still get an in-article image so
-  // only genuinely media-less topics end up text-dominant. When there are
-  // more facts than images we cycle the gallery round-robin, never repeating
-  // the same image on two consecutive facts (TopicRow suppresses consecutive
-  // duplicate media keys back to text-only).
-  let gi = -1;
-  let prevUrl: string | undefined;
-  const withFallback = assigned.map((fact) => {
-    if (fact.mediaType !== 'text_dominant' || fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) {
-      prevUrl = fact.mediaUrl || prevUrl;
-      return fact;
-    }
-    if (gallery.length === 0) return fact; // no image available at all
-    let tries = 0;
-    do {
-      gi = (gi + 1) % gallery.length;
-      tries += 1;
-    } while (gallery.length > 1 && gallery[gi].url === prevUrl && tries <= gallery.length);
-    const img = gallery[gi];
-    prevUrl = img.url;
-    return {
-      ...fact,
-      mediaUrl: img.url,
-      mediaType: 'image' as const,
-      mediaTier: 4 as const,
-      mediaSource: 'Wikimedia Commons',
-      mediaAttribution: img.attribution,
-      mediaCaption: img.caption,
-    };
+  return applyTextOnlyFallback(assigned);
+}
+
+/**
+ * Restores source-document order for LLM-ordered fact cards (docs/v2/phase_2
+ * task 1). The LLM may emit facts in any order; each returned fact is
+ * re-anchored to the shortlisted candidate it came from by best token
+ * overlap, then the facts are sorted strictly by that candidate's
+ * sourceOrder (Setup -> Turn -> Consequence). Facts that match no candidate
+ * keep their relative order at the end.
+ */
+export function reorderFactsToSourceOrder(
+  facts: RiffleFact[],
+  candidates: Array<{ text: string; sourceOrder?: number }>
+): RiffleFact[] {
+  const used = new Set<number>();
+  const orderOf = (fact: RiffleFact): number | null => {
+    const tokens = new Set(
+      (fact.text || '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length > 3)
+    );
+    if (tokens.size === 0) return null;
+    let best = -1;
+    let bestScore = 0;
+    candidates.forEach((c, i) => {
+      if (used.has(i)) return;
+      const cSet = new Set(
+        (c.text || '')
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .filter((w) => w.length > 3)
+      );
+      let score = 0;
+      for (const t of tokens) if (cSet.has(t)) score++;
+      if (score > bestScore) {
+        bestScore = score;
+        best = i;
+      }
+    });
+    // Require a majority of the fact's tokens to match — otherwise the LLM
+    // paraphrased; leave it in the unanchored tail.
+    if (best < 0 || bestScore < Math.min(4, Math.ceil(tokens.size * 0.5))) return null;
+    used.add(best);
+    return candidates[best].sourceOrder ?? best;
+  };
+
+  const anchored: Array<{ fact: RiffleFact; order: number }> = [];
+  const unanchored: RiffleFact[] = [];
+  facts.forEach((fact) => {
+    const order = orderOf(fact);
+    if (order == null) unanchored.push(fact);
+    else anchored.push({ fact, order });
   });
-  return applyTextOnlyFallback(withFallback);
+  anchored.sort((a, b) => a.order - b.order);
+  return [...anchored.map((a) => a.fact), ...unanchored];
 }
 
 export const NARRATIVE_GROUPS = [
@@ -323,7 +356,6 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
     'Category:Cryptids',
   ],
   BIOGRAPHICAL_INTRIGUE: [
-    'Category:Lists of unusual deaths',
     'Category:Impostors',
     'Category:Hermits',
     'Category:People who disappeared mysteriously',
@@ -587,6 +619,8 @@ interface BatchTopicMetadata {
   recentPageviews?: number;
   isFeatured?: boolean;
   isGood?: boolean;
+  /** Lowercased category names (Phase 2 eligibility + dispute detection). */
+  categories?: string[];
 }
 
 async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, BatchTopicMetadata>> {
@@ -615,6 +649,7 @@ async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, Ba
         recentPageviews,
         isFeatured: cats.some((c) => c.includes('featured articles')),
         isGood: cats.some((c) => c.includes('good articles')),
+        categories: cats,
       });
     }
   } catch {
@@ -696,15 +731,31 @@ export async function fetchWikipediaCard(
       return null;
     }
 
+    // Batched article metadata (quality scoring + Phase 2 eligibility categories).
+    const meta = precomputedMeta || (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
+
+    // Phase 2 hard eligibility gate (docs/v2/phase_2): zero violence/atrocity/
+    // death, zero living-person biographies, minimum depth. Categories come
+    // from the batched metadata fetch.
+    const eligibility = evaluateTopicEligibility({
+      title: canonicalTitle,
+      text: rawSummaryText,
+      categories: meta?.categories,
+      lengthBytes: meta?.lengthBytes,
+    });
+    if (!eligibility.ok) {
+      console.log(`[Eligibility] Rejected "${canonicalTitle}": ${eligibility.reasons.join(', ')}`);
+      return null;
+    }
+
     const imageUrl = summaryData.thumbnail?.source || summaryData.originalimage?.source;
     const sourceUrl =
       summaryData.content_urls?.desktop?.page ||
       `https://en.wikipedia.org/wiki/${encodeURIComponent(canonicalTitle)}`;
 
-    // 2. Fetch full article HTML & metadata (structure-aware extraction, Decision 2)
+    // 2. Fetch full article HTML (structure-aware extraction, Decision 2)
     const { html, sectionTitles } = await fetchArticleHtml(canonicalTitle);
 
-    const meta = precomputedMeta || (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
     const topicQuality = scoreTopicQuality({
       title: canonicalTitle,
       extract: rawSummaryText,
@@ -746,7 +797,9 @@ export async function fetchWikipediaCard(
       rawSummaryText,
       canonicalTitle,
       'Lead',
-      isCuratedArticle ? 'featured' : 'wikipedia_summary'
+      isCuratedArticle ? 'featured' : 'wikipedia_summary',
+      // Lead precedes every body section in the source document.
+      -1000
     );
 
     // 4. Shared deterministic gate + surprise scoring + MMR selection
@@ -790,6 +843,8 @@ export async function fetchWikipediaCard(
     }
 
     if (finalFacts.length < MIN_FACTS) {
+      // pipeline.selected is already in strict source order (Setup -> Turn ->
+      // Consequence) — docs/v2/phase_2.
       finalFacts = pipeline.selected.map((item, idx) => ({
         id: generateCardId(canonicalTitle, 200 + idx),
         title: `${canonicalTitle} — Insight ${idx + 1}`,
@@ -798,17 +853,20 @@ export async function fetchWikipediaCard(
         score: item.score,
         labelSource: item.labelSource,
       }));
+    } else {
+      // LLM-curation path: the model may emit facts in any order — re-anchor
+      // each to its source candidate and restore the article's section order.
+      finalFacts = reorderFactsToSourceOrder(finalFacts, pipeline.shortlisted);
     }
 
     // Hard 5-fact floor: never pad with weak sentences
     if (finalFacts.length < MIN_FACTS) return null;
 
-    // Pair per-fact archival media (section-aware, Phase 3.4), preserve
-    // content-derived labels after chronology ordering.
+    // Pair per-fact archival media (section-aware, keyword-verified —
+    // Phase 2: no round-robin fallback; unverified facts stay text-only).
     const articleMedia = await fetchArticleMedia(canonicalTitle, { limit: 12 });
     const gallery = galleryFromArticleMedia(articleMedia, imageUrl);
-    const orderedFacts = orderFactsChronologically(finalFacts);
-    const factsWithMedia = assignFactMedia(orderedFacts, gallery);
+    const factsWithMedia = assignFactMedia(finalFacts, gallery);
 
     const relatedTopicsPromise = fetchRelatedTopics(canonicalTitle, canonicalTitle);
     const cardId = generateCardId(canonicalTitle, 1);
@@ -852,6 +910,7 @@ export async function fetchWikipediaCard(
         slotIndex: 0,
         narrativeGroup,
         parentCategory,
+        disputeLabel: detectDisputeLabel(displayTitle, rawSummaryText, meta?.categories) ?? undefined,
       },
       facts: factsWithMedia,
       takeaways: buildTakeaways(hookSnippet, factsWithMedia),
@@ -870,13 +929,39 @@ export async function fetchWikipediaCard(
     const standardized = standardizeFacts(card);
     if (standardized.facts.length < MIN_FACTS) return null;
 
-    return {
+    const finishedCard: RiffleCard = {
       ...standardized,
       qualityVersion: CURRENT_QUALITY_VERSION,
       topicQualityScore: topicQuality.score,
       takeaways: buildTakeaways(hookSnippet, standardized.facts),
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
     };
+
+    // Keep reading (docs/v2/phase_2 task 2): package the remaining vetted
+    // article sections into ordered chapters. Idempotent upsert — fire and
+    // forget so a slow DB never blocks the ingest path.
+    if (htmlCandidates.length > 0) {
+      const built = buildArticleChapters(htmlCandidates, deckTextsFromFacts(finishedCard.facts), {
+        articleTitle: canonicalTitle,
+      });
+      if (built.length > 0) {
+        getArchiveStore()
+          .insertChapters(
+            built.map((ch) => ({
+              topicId: cardId,
+              chapterIndex: ch.chapterIndex,
+              sectionTitle: ch.sectionTitle,
+              passages: ch.passages,
+              mediaUrl: null,
+              mediaType: null,
+              mediaAttribution: null,
+            }))
+          )
+          .catch((err) => console.warn(`[Chapters] Failed to store chapters for "${canonicalTitle}":`, err?.message || err));
+      }
+    }
+
+    return finishedCard;
   } catch {
     return null;
   }
@@ -1369,7 +1454,9 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
         mediaUrl: card.imageUrl || card.videoUrl || null,
         mediaType: card.mediaType || 'image',
         mediaSource: card.mediaSource || null,
-        relatedTopicIds: card.relatedTopics?.length ? card.relatedTopics : null,
+        // relatedTopicIds / disputeLabel are owned by the archive store
+        // (docs/v2/phase_2): the graph holds topic IDs computed from the
+        // archive, not the LLM's related-titles — never write them here.
         metadata: card.metadata,
       };
 

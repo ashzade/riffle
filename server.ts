@@ -947,7 +947,7 @@ async function startServer() {
     res.json({ items: getSourcingReviewQueue() });
   });
 
-  app.post('/api/sourcing/review', (req, res) => {
+  app.post('/api/sourcing/review', async (req, res) => {
     const source = typeof req.body?.source === 'string' ? req.body.source.trim() : '';
     const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId.trim() : '';
     const decision = req.body?.decision === 'approve' || req.body?.decision === 'reject' ? req.body.decision : '';
@@ -955,7 +955,7 @@ async function startServer() {
       res.status(400).json({ error: 'Missing source, itemId, or decision (approve|reject)' });
       return;
     }
-    const result = decideSourcingReview(source, itemId, decision);
+    const result = await decideSourcingReview(source, itemId, decision);
     if (!result.ok) {
       res.status(404).json({ error: result.error ?? 'Could not resolve item' });
       return;

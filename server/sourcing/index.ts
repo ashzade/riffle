@@ -14,6 +14,7 @@
 import { loadSourcingConfig } from './config.js';
 import { runSourcingPipeline, PipelineOptions } from './pipeline.js';
 import { buildSourcedCard, sourceCardId } from './cardBuilder.js';
+import { expandVerbatimItem } from './expand.js';
 import { enqueueItems, pendingItems, dequeueItem, queueSize } from './reviewQueue.js';
 import { mark, retireCard } from './registry.js';
 import { logRejection } from './rejectionLog.js';
@@ -47,7 +48,11 @@ export async function refreshSourcedContent(opts: PipelineOptions = {}): Promise
   for (const item of result.accepted) {
     const mode = cfg.sources[item.source].mode;
     if (mode === 'publish') {
-      const card = buildSourcedCard(item);
+      // Verbatim auto-expansion (docs/v2/phase_2 task 3): publish-mode items
+      // become full 5+ card decks from the English Wikipedia article, with the
+      // verbatim card as fallback.
+      const expanded = await expandVerbatimItem(item).catch(() => null);
+      const card = expanded ?? buildSourcedCard(item);
       const added = mergeCardsIntoPool([card]);
       if (added > 0) {
         mark(item.source, item.itemId, 'published', { title: item.title, cardId: card.id });
@@ -83,11 +88,11 @@ export function getSourcingQueueSize(): number {
  * Resolves one queued item. Approve → build card + publish into the pool.
  * Reject → permanent registry entry. Returns the published card on approve.
  */
-export function decideSourcingReview(
+export async function decideSourcingReview(
   source: string,
   itemId: string,
   decision: 'approve' | 'reject'
-): { ok: boolean; card?: RiffleCard; error?: string } {
+): Promise<{ ok: boolean; card?: RiffleCard; error?: string }> {
   const item = dequeueItem(source, itemId);
   if (!item) {
     return { ok: false, error: 'Item not found in review queue' };
@@ -99,7 +104,13 @@ export function decideSourcingReview(
     return { ok: true };
   }
 
-  const card = buildSourcedCard(item);
+  // Verbatim auto-expansion (docs/v2/phase_2 task 3): the approved single-card
+  // item becomes a full 5+ card deck from the English Wikipedia article. If
+  // expansion fails (no article, gated, rate-limited), keep the verbatim card.
+  let card = buildSourcedCard(item);
+  const expanded = await expandVerbatimItem(item).catch(() => null);
+  if (expanded) card = expanded;
+
   const added = mergeCardsIntoPool([card]);
   if (added === 0) {
     // Duplicate of an existing pool card — treat as rejected-duplicate.

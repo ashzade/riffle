@@ -43,7 +43,7 @@ if (!decision) {
   process.exit(1);
 }
 
-const result = decideSourcingReview(item.source, item.itemId, decision);
+const result = await decideSourcingReview(item.source, item.itemId, decision);
 if (!result.ok) {
   console.error(`Failed: ${result.error}`);
   process.exit(1);

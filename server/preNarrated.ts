@@ -48,6 +48,7 @@ import {
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
+import { evaluateTopicEligibility, detectDisputeLabel } from './eligibility.js';
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
@@ -119,6 +120,15 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
 
   if (clean.length < 50 || sentences.length < 2) return null;
 
+  // Phase 2 hard eligibility gate (docs/v2/phase_2): pre-narrated sources
+  // (APOD / DYK / DPLA) go through the SAME zero-violence / zero-living-
+  // person validator as the Wikipedia harvest, before any work is spent.
+  const eligibility = evaluateTopicEligibility({ title: input.title, text: clean });
+  if (!eligibility.ok) {
+    console.log(`[PreNarrated] Rejected "${input.title}": ${eligibility.reasons.join(', ')}`);
+    return null;
+  }
+
   // Media gates (PRD §5.2 + the app's 800x600 rule, which wins over the PRD's 600px).
   const mediaUrl = input.mediaUrl || undefined;
   if (!mediaUrl) return null;
@@ -137,6 +147,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
       sectionTitle: input.sourceLabel,
       paragraphIndex: 0,
       sourceKind,
+      sourceOrder: i,
     }));
 
     const combinedCandidates: CandidateExtraction[] = [
@@ -198,6 +209,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     parentCategory: input.sourceLabel,
     sourceOrigin: 'pre_narrated',
     sourceName: input.sourceName,
+    disputeLabel: detectDisputeLabel(input.title, clean) ?? undefined,
   };
 
   // Standardized 5–10 fact structure + declared total

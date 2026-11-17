@@ -43,7 +43,7 @@ export interface RiffleCardMetadata {
   slotIndex: number;
   narrativeGroup?: string;
   parentCategory?: string;
-  sourceOrigin?: 'pre_narrated' | 'verbatim';
+  sourceOrigin?: 'pre_narrated' | 'verbatim' | 'verbatim-expanded';
   sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason from the feed engine.

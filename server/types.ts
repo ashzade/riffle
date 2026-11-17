@@ -45,8 +45,13 @@ export interface RiffleCardMetadata {
   // 'verbatim' (docs/content_sourcing_prd.md §3.2): the card text is the
   // source passage byte-for-byte — the feed engine, pool cleanup, and client
   // all special-case it (no fact gating, no text re-processing).
-  sourceOrigin?: 'pre_narrated' | 'verbatim';
+  sourceOrigin?: 'pre_narrated' | 'verbatim' | 'verbatim-expanded';
   sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
+  // Dispute / myth labeling (docs/v2/phase_2 task 5).
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
+  // Auto-expansion provenance (docs/v2/phase_2 task 3): single-card verbatim
+  // items expanded into a full 5+ card deck from the English Wikipedia article.
+  expandedFrom?: { source: string; itemId: string };
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason, surfaced for the "why you're
   // seeing this" UI (item 1) and audit.

@@ -19,6 +19,7 @@ export type SourcingRejectReason =
   | 'disambiguation' // disambiguation page
   | 'narrative' // no narrative cue word (PRD §6 heuristic)
   | 'category' // Wikipedia category blocklist
+  | 'eligibility' // Phase 2 hard gate: violence/death or living-person topic
   | 'museum_blocklist' // museum graphic-imagery blocklist
   | 'license' // item license does not permit reuse
   | 'duplicate' // already ingested / rejected / retired

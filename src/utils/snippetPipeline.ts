@@ -36,6 +36,14 @@ export interface CandidateExtraction {
   paragraphIndex: number;
   sourceKind: SnippetSourceKind;
   isLeadParagraph?: boolean;
+  /**
+   * Absolute position in the SOURCE document (docs/v2/phase_2): monotonically
+   * increasing through the article in reading order. The final deck is sorted
+   * strictly by this (Setup -> Turn -> Consequence), never by score. When
+   * omitted (hand-built candidates), the pipeline falls back to input-array
+   * position.
+   */
+  sourceOrder?: number;
 }
 
 export interface GateResult {
@@ -100,6 +108,8 @@ export interface ScoredCandidate {
   features: CandidateFeatures;
   label: string;
   labelSource: LabelSource;
+  /** Source document position — the deck is ordered by this (docs/v2/phase_2). */
+  sourceOrder?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -363,6 +373,7 @@ export function extractParagraphsFromMediaWikiHtml(
   const blockRe = /<(h[2-4]|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   let currentSection = 'Lead';
   let paragraphIndex = 0;
+  let sourceOrder = 0;
   let m: RegExpExecArray | null;
 
   while ((m = blockRe.exec(proseHtml)) !== null) {
@@ -402,6 +413,7 @@ export function extractParagraphsFromMediaWikiHtml(
         paragraphIndex,
         sourceKind,
         isLeadParagraph: isLead,
+        sourceOrder: sourceOrder++,
       });
 
       // Also offer a natural 2-sentence combined candidate when both sentences
@@ -418,6 +430,7 @@ export function extractParagraphsFromMediaWikiHtml(
           paragraphIndex,
           sourceKind,
           isLeadParagraph: isLead,
+          sourceOrder: sourceOrder++,
         });
       }
     }
@@ -436,7 +449,9 @@ export function extractCandidatesFromText(
   text: string,
   articleTitle: string,
   sectionTitle = 'Lead',
-  sourceKind: SnippetSourceKind = 'wikipedia_summary'
+  sourceKind: SnippetSourceKind = 'wikipedia_summary',
+  /** Base for sourceOrder — e.g. a negative offset so lead candidates sort before body sections. */
+  startOrder = 0
 ): CandidateExtraction[] {
   if (!text) return [];
   const paragraphs = text
@@ -445,6 +460,7 @@ export function extractCandidatesFromText(
     .filter((p) => p.length >= 30);
 
   const candidates: CandidateExtraction[] = [];
+  let order = startOrder;
   paragraphs.forEach((p, paragraphIndex) => {
     const sentences = splitSentencesSafe(p, articleTitle);
     for (let i = 0; i < sentences.length; i++) {
@@ -455,6 +471,7 @@ export function extractCandidatesFromText(
         paragraphIndex,
         sourceKind,
         isLeadParagraph: sectionTitle === 'Lead' && paragraphIndex === 0,
+        sourceOrder: order++,
       });
     }
   });
@@ -1198,6 +1215,7 @@ export function scoreCandidate(
     features,
     label,
     labelSource,
+    sourceOrder: candidate.sourceOrder,
   };
 }
 
@@ -1327,7 +1345,12 @@ export function runDeterministicPipeline(
   const gated: CandidateExtraction[] = [];
   const seenNorm = new Set<string>();
 
-  for (const cand of rawCandidates) {
+  for (let rawIdx = 0; rawIdx < rawCandidates.length; rawIdx++) {
+    const cand = rawCandidates[rawIdx];
+    // Preserve the source document order (docs/v2/phase_2): the final deck is
+    // sorted by this, not by score. Hand-built candidates fall back to their
+    // position in the input array, which reflects reading order.
+    const sourceOrder = cand.sourceOrder ?? rawIdx;
     const opener = resolveOpenerConservatively(cand.text, cand.priorSentence);
     if (!opener.resolved) {
       recordReject(opener.rejectReason || 'dangling_pronoun');
@@ -1344,7 +1367,7 @@ export function runDeterministicPipeline(
     if (!fp || seenNorm.has(fp)) continue;
     seenNorm.add(fp);
 
-    gated.push({ ...cand, text: gate.text });
+    gated.push({ ...cand, text: gate.text, sourceOrder });
   }
 
   const idfMap = buildIdfMap(
@@ -1364,6 +1387,11 @@ export function runDeterministicPipeline(
     leadSummary: options.leadSummary,
     idfMap,
   });
+
+  // Narrative ordering (docs/v2/phase_2): MMR only chooses WHICH passages
+  // (diversity), the deck is presented strictly in source order —
+  // Setup -> Turn -> Consequence — never shuffled by surprise score.
+  selected.sort((a, b) => (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0));
 
   return {
     selected,

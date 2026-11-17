@@ -24,8 +24,9 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { db, pool } from '../src/db/index.ts';
+import { detectDisputeLabel } from './eligibility.js';
 import {
   topics,
   cards,
@@ -53,6 +54,8 @@ export interface ArchiveTopicRow {
   sourceUrl: string | null;
   disputeLabel: DisputeLabel | null;
   relatedTopicIds: string[];
+  /** Lead extract (hook text) — used by the dispute-label backfill. */
+  extract?: string;
   /** Epoch ms — when the topic entered the archive. */
   publishedAt: number;
   /** Epoch ms — null while the topic is active. */
@@ -142,12 +145,55 @@ export function cardToArchiveRow(card: RiffleCard): ArchiveTopicRow {
     disputeLabel: toDisputeLabel(
       ((card.metadata as unknown as Record<string, unknown> | undefined) ?? {})?.disputeLabel
     ),
-    relatedTopicIds: card.relatedTopics ?? [],
+    relatedTopicIds: [], // filled by the strongly-related graph step (IDs only, not titles)
+    extract: card.hookSection?.rawText ?? '',
     publishedAt: Number.isFinite(publishedAt) ? publishedAt : Date.now(),
     retiredAt: null,
     qualityScore: typeof card.topicQualityScore === 'number' ? card.topicQualityScore : 0,
     hasMedia: Boolean(card.imageUrl || card.videoUrl || card.youtubeVideoId),
   };
+}
+
+/**
+ * Strongly related active topic graph (docs/v2/phase_2 task 6): returns 3–5
+ * archive topic IDs that are strongly related to `topic` — shared tags
+ * (weight 4), same category (2), title-token overlap (2 each, capped 4), and
+ * mutual links (2). Only topics that exist in the archive are returned; the
+ * list is deterministically ordered by score so reloads are stable.
+ */
+export function computeRelatedTopicIds(
+  topic: Pick<ArchiveTopicRow, 'id' | 'title' | 'category' | 'tags' | 'relatedTopicIds'>,
+  all: Array<Pick<ArchiveTopicRow, 'id' | 'title' | 'category' | 'tags' | 'relatedTopicIds'>>,
+  opts?: { minScore?: number; max?: number }
+): string[] {
+  const minScore = opts?.minScore ?? 3;
+  const max = opts?.max ?? 5;
+  if (all.length < 2) return [];
+
+  const titleTokens = new Set(
+    (topic.title || '').toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 3)
+  );
+  const myTags = new Set((topic.tags || []).map((t) => t.toLowerCase()));
+
+  const scored: Array<{ id: string; score: number }> = [];
+  for (const other of all) {
+    if (other.id === topic.id) continue;
+    let score = 0;
+    const oTags = new Set((other.tags || []).map((t) => t.toLowerCase()));
+    for (const t of myTags) if (oTags.has(t)) score += 4; // shared tags
+    if (other.category && other.category === topic.category) score += 2; // same category
+    const oTokens = (other.title || '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length > 3);
+    let overlap = 0;
+    for (const t of oTokens) if (titleTokens.has(t)) overlap++;
+    score += Math.min(4, overlap * 2); // title token overlap
+    if ((other.relatedTopicIds || []).includes(topic.id)) score += 2; // mutual link
+    if (score >= minScore) scored.push({ id: other.id, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  return scored.slice(0, max).map((s) => s.id);
 }
 
 function slideMediaFor(
@@ -281,6 +327,7 @@ function dbRowToArchive(r: typeof topics.$inferSelect): ArchiveTopicRow {
     sourceUrl: r.sourceUrl ?? null,
     disputeLabel: toDisputeLabel(r.disputeLabel),
     relatedTopicIds: r.relatedTopicIds ?? [],
+    extract: r.extract ?? '',
     publishedAt: r.publishedAt ? r.publishedAt.getTime() : Date.now(),
     retiredAt: r.retiredAt ? r.retiredAt.getTime() : null,
     qualityScore: typeof meta.topicQualityScore === 'number' ? meta.topicQualityScore : 0,
@@ -352,6 +399,16 @@ export class ArchiveStore {
       this.byId.set(row.id, row);
     }
 
+    // Strongly related active topic graph (docs/v2/phase_2 task 6): 3–5 topic
+    // IDs that exist in the archive and are strongly related (shared tags,
+    // same category, title overlap, mutual links).
+    const archiveTopics = [...this.byId.values()];
+    for (const card of list) {
+      const row = this.byId.get(card.id)!;
+      const related = computeRelatedTopicIds(row, archiveTopics);
+      if (related.length > 0) row.relatedTopicIds = related;
+    }
+
     if (this.dbEnabled) {
       for (const card of list) {
         const row = this.byId.get(card.id)!;
@@ -393,11 +450,13 @@ export class ArchiveStore {
               mediaUrl: card.imageUrl || card.videoUrl || null,
               mediaType: card.mediaType || 'image',
               mediaSource: card.mediaSource || null,
-              relatedTopicIds: row.relatedTopicIds.length ? row.relatedTopicIds : null,
+              // Preserve the backfilled graph / dispute label when the
+              // re-ingested card doesn't carry one (docs/v2/phase_2).
+              relatedTopicIds: sql`COALESCE(excluded.related_topic_ids, ${topics}.related_topic_ids)`,
+              disputeLabel: sql`COALESCE(excluded.dispute_label, ${topics}.dispute_label)`,
               sourceName: row.sourceName,
               sourceLabel: row.sourceLabel,
               sourceUrl: row.sourceUrl,
-              disputeLabel: row.disputeLabel,
               tags: row.tags.length ? row.tags : null,
               metadata: meta,
             },
@@ -449,7 +508,61 @@ export class ArchiveStore {
   hydrateFromCards(list: RiffleCard[]): number {
     if (list.length === 0) return 0;
     for (const card of list) this.byId.set(card.id, cardToArchiveRow(card));
+    // Full related-topic graph pass over the hydrated set (boot, memory mode).
+    const rows = [...this.byId.values()];
+    for (const row of rows) {
+      const related = computeRelatedTopicIds(row, rows);
+      if (related.length > 0) row.relatedTopicIds = related;
+    }
     return this.byId.size;
+  }
+
+  /**
+   * One-shot backfill (docs/v2/phase_2 tasks 5 + 6): recompute the strongly
+   * related topic graph for every ACTIVE topic (the column must contain
+   * archive topic IDs — early rows held related-title strings), and fill
+   * missing dispute labels from the stored title + lead extract. Idempotent:
+   * only rows that actually change are written.
+   */
+  async recomputeGraphAndLabels(): Promise<{ graph: number; labels: number }> {
+    const active = this.getActiveTopics();
+    if (active.length === 0) return { graph: 0, labels: 0 };
+    const rows = active.map((t) => ({
+      id: t.id,
+      title: t.title,
+      category: t.category,
+      tags: t.tags,
+      relatedTopicIds: t.relatedTopicIds,
+    }));
+
+    let graph = 0;
+    let labels = 0;
+    for (const t of active) {
+      const related = computeRelatedTopicIds(t, rows);
+      const label = detectDisputeLabel(t.title, t.extract || '', t.tags);
+      const set: {
+        relatedTopicIds?: string[] | null;
+        disputeLabel?: import('./eligibility.js').DisputeLabel | null;
+      } = {};
+      // Always normalize to the computed graph (even to null) — early rows
+      // held related-TITLE strings, which must not survive in an ID column.
+      const currentRel = t.relatedTopicIds.length ? t.relatedTopicIds : null;
+      const nextRel = related.length > 0 ? related : null;
+      if (JSON.stringify(nextRel) !== JSON.stringify(currentRel)) {
+        set.relatedTopicIds = nextRel;
+      }
+      if (label && t.disputeLabel === null) set.disputeLabel = label;
+      if (Object.keys(set).length === 0) continue;
+
+      if (this.dbEnabled) {
+        await db.update(topics).set(set).where(eq(topics.id, t.id));
+      }
+      if (set.relatedTopicIds !== undefined) t.relatedTopicIds = set.relatedTopicIds ?? [];
+      if (set.disputeLabel) t.disputeLabel = set.disputeLabel;
+      if (set.relatedTopicIds) graph++;
+      if (set.disputeLabel) labels++;
+    }
+    return { graph, labels };
   }
 
   /** Query 1: active topics (retiredAt IS NULL). Never evicts — read-only. */
@@ -691,5 +804,14 @@ export async function initArchiveStore(poolCards: RiffleCard[]): Promise<number>
     store.hydrateFromCards(poolCards);
     console.log(`[Archive] in-memory mode (no SQL_HOST): ${store.size} topics indexed.`);
   }
+  // Phase 2: normalize the related-topic graph (IDs, not titles) and fill
+  // dispute labels for pre-existing rows. Fire-and-forget — a slow DB must
+  // not block boot.
+  store
+    .recomputeGraphAndLabels()
+    .then(({ graph, labels }) => {
+      if (graph || labels) console.log(`[Archive] graph/label backfill: ${graph} topics relinked, ${labels} labeled.`);
+    })
+    .catch((err) => console.warn('[Archive] graph/label backfill failed:', err?.message || err));
   return store.size;
 }
