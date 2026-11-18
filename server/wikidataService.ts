@@ -182,3 +182,79 @@ export async function resolveEntity(
     return null;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Entity-type routing helpers (docs/v2/phase_7 shims for mediaSources/routing)
+// ---------------------------------------------------------------------------
+
+/**
+ * `WikidataEntityInfo` — a resolved entity with the P10/P18 file lists
+ * pre-extracted into arrays for the Commons adapter (the resolver keeps the
+ * raw single-value fields; the adapter wants file lists).
+ */
+export interface WikidataEntityInfo extends Omit<WikidataEntity, 'p18Image' | 'p10Video'> {
+  p18Images: string[];
+  p10Videos: string[];
+}
+
+const SPACE_QIDS = new Set([
+  'Q30205', // space
+  'Q44110', // outer space
+  'Q1074', // planet
+  'Q1268', // moon
+  'Q22351', // asteroid
+  'Q183177', // star
+  'Q5119', // galaxy
+  'Q7042207', // black hole
+]);
+
+const ART_QIDS = new Set([
+  'Q3884', // painting
+  'Q51822', // sculpture
+  'Q3305213', // artwork
+  'Q386724', // mosaic
+]);
+
+const TAXON_QIDS = new Set([
+  'Q7433', // species
+  'Q27069304', // genus
+  'Q1671526', // biological classification
+  'Q41298', // organism
+  'Q18035919', // animalia
+]);
+
+const PERSON_QIDS = new Set(['Q5', 'Q3624078', 'Q19088']);
+
+export const EARTH_SCIENCE_QIDS = new Set([
+  'Q41242', // volcano
+  'Q175504', // glacier
+  'Q852841', // earthquake
+  'Q852090', // hurricane
+  'Q1458682', // tsunami
+  'Q1195', // mountain
+  'Q12264', // river
+  'Q126838', // ocean
+  'Q170073', // coral reef
+  'Q144688', // tornado
+]);
+
+export function isSpaceEntity(
+  instanceOf: string[],
+  _category: string,
+  _title: string,
+  _labels: string[] = []
+): boolean {
+  return instanceOf.some((q) => SPACE_QIDS.has(q));
+}
+
+export function isArtEntity(instanceOf: string[], _category: string, _title: string): boolean {
+  return instanceOf.some((q) => ART_QIDS.has(q));
+}
+
+export function isTaxonEntity(instanceOf: string[], _category: string, _title: string): boolean {
+  return instanceOf.some((q) => TAXON_QIDS.has(q));
+}
+
+export function isPersonEntity(instanceOf: string[]): boolean {
+  return instanceOf.some((q) => PERSON_QIDS.has(q));
+}

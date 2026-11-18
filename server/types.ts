@@ -80,6 +80,31 @@ export interface RelatedTopicRef {
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';
 export type RiffleMediaTier = 1 | 2 | 3 | 4;
+
+/** A downloadable rendition of a source video (Phase 6 media shims, docs/v2/phase_7). */
+export interface VideoTranscodeOption {
+  url: string;
+  height?: number;
+  width?: number;
+  fps?: number;
+  sizeBytes?: number;
+  mime?: string;
+  label?: string;
+  qualityLabel?: string;
+}
+
+/** Outcome of one media-source step (or the whole resolution). */
+export type MediaResolutionStatus = 'hit' | 'empty' | 'timeout' | 'error' | 'quota' | 'skipped';
+
+/** One traced step in the media-resolution pipeline (mediaTrace). */
+export interface ResolutionTraceStep {
+  tier: 1 | 2 | 3 | 4;
+  source: string;
+  status: MediaResolutionStatus;
+  candidates: number;
+  rejected: Array<{ reason: MediaRejectionReason; id: string }>;
+  ms: number;
+}
 export type ArcStage = 'background' | 'event' | 'outcome';
 
 // ---------------------------------------------------------------------------
@@ -132,6 +157,7 @@ export type MediaRejectionReason =
   | 'reported' // in the reported-media store
   | 'blocked' // manually blocked id
   | 'not_gated' // source not applicable to this topic (e.g. NASA non-space)
+  | 'visual'; // visual-score gate failed (screens/graphics, not a real photo)
 
 export interface MediaTraceStep {
   tier: RiffleMediaTier;

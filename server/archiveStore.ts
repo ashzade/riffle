@@ -710,27 +710,38 @@ export class ArchiveStore {
 
     if (this.dbEnabled) {
       for (const ch of chapters) {
-        await db
-          .insert(topicChapters)
-          .values({
-            topicId: ch.topicId,
-            chapterIndex: ch.chapterIndex,
-            sectionTitle: ch.sectionTitle,
-            passages: ch.passages,
-            mediaUrl: ch.mediaUrl,
-            mediaType: ch.mediaType,
-            mediaAttribution: ch.mediaAttribution,
-          })
-          .onConflictDoUpdate({
-            target: [topicChapters.topicId, topicChapters.chapterIndex],
-            set: {
-              sectionTitle: ch.sectionTitle,
-              passages: ch.passages,
-              mediaUrl: ch.mediaUrl,
-              mediaType: ch.mediaType,
-              mediaAttribution: ch.mediaAttribution,
-            },
-          });
+        // Idempotent upsert + one retry: the backfill's 50-topic bursts hit
+        // transient pooler failures on chapter writes while deck writes land
+        // (docs/v2/phase_7). Retrying a conflict-upsert is safe.
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            await db
+              .insert(topicChapters)
+              .values({
+                topicId: ch.topicId,
+                chapterIndex: ch.chapterIndex,
+                sectionTitle: ch.sectionTitle,
+                passages: ch.passages,
+                mediaUrl: ch.mediaUrl,
+                mediaType: ch.mediaType,
+                mediaAttribution: ch.mediaAttribution,
+              })
+              .onConflictDoUpdate({
+                target: [topicChapters.topicId, topicChapters.chapterIndex],
+                set: {
+                  sectionTitle: ch.sectionTitle,
+                  passages: ch.passages,
+                  mediaUrl: ch.mediaUrl,
+                  mediaType: ch.mediaType,
+                  mediaAttribution: ch.mediaAttribution,
+                },
+              });
+            break;
+          } catch (err) {
+            if (attempt === 1) throw err;
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        }
       }
     }
     return chapters.length;

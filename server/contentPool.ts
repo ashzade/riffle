@@ -391,6 +391,18 @@ import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { getArchiveStore } from './archiveStore.js';
+import { dedupeActiveTopics } from './archiveDedupe.js';
+
+/**
+ * Durable dedupe after an archive sync (docs/v2/phase_7): harvesters race —
+ * two of them can pass the title check before either commits. Retiring
+ * same-title twins right after every ingest keeps the active set clean.
+ */
+function dedupeArchiveAfterSync(tag: string): void {
+  dedupeActiveTopics({ by: `phase_7_${tag}` }).catch((err) =>
+    console.warn(`[ContentPool] archive dedupe (${tag}) notice:`, err),
+  );
+}
 
 export const SECTION_HEADER_HOOKS = [
   'misconception',
@@ -1681,7 +1693,9 @@ export async function refreshContentPool(): Promise<void> {
       cardPool = [...cardPool, ...newCards];
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
-      persistCardsToArchive(newCards).catch((err) => console.warn('[ContentPool] Archive harvest sync notice:', err));
+      persistCardsToArchive(newCards)
+        .then(() => dedupeArchiveAfterSync('harvest'))
+        .catch((err) => console.warn('[ContentPool] Archive harvest sync notice:', err));
     }
 
     // Replace any pool media that died since the last pass (failure log).
@@ -2369,7 +2383,9 @@ export async function refreshPreNarrated(): Promise<void> {
       cardPool = [...cardPool, ...fresh];
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
       console.log(`[ContentPool] Pre-narrated refresh: +${fresh.length}. Total pool: ${cardPool.length}`);
-      persistCardsToArchive(fresh).catch((err) => console.warn('[ContentPool] Archive pre-narrated sync notice:', err));
+      persistCardsToArchive(fresh)
+        .then(() => dedupeArchiveAfterSync('pre_narrated'))
+        .catch((err) => console.warn('[ContentPool] Archive pre-narrated sync notice:', err));
     }
   } catch (err) {
     console.error('[ContentPool] Pre-narrated refresh failed:', err);

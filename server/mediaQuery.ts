@@ -45,6 +45,22 @@ export function tokenizeTopic(text: string): string[] {
   );
 }
 
+/**
+ * Tokenizer with an explicit minimum length (mediaJudge shims, docs/v2/phase_7):
+ * the original helper was lost in the media-refactor; `minLen` mirrors the
+ * historical behaviour where judges tokenized with `minLen: 3`.
+ */
+export function tokenizeNormalized(text: string, opts: { minLen?: number } = {}): string[] {
+  const min = opts.minLen ?? 3;
+  return Array.from(
+    new Set(
+      stripDiacritics((text || '').toLowerCase())
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= min && !STOPWORDS.has(w))
+    )
+  );
+}
+
 export interface NormalizedTopic {
   clean: string;
   disambiguator?: string;
@@ -120,6 +136,12 @@ export async function fetchWikipediaAliases(title: string, signal?: AbortSignal)
  *
  * Duplicate rungs are dropped; `maxRungs` bounds latency/quota per source.
  */
+export interface QueryLadderRung {
+  query: string;
+  rung: number;
+  reason: string;
+}
+
 export function buildQueryLadder(
   topic: NormalizedTopic,
   opts: { alias?: string; parent?: string; maxRungs?: number } = {}
@@ -153,4 +175,23 @@ export function nameCoverage(
   const bonusMatched = disambiguatorTokens.filter((t) => cands.has(t) || cands.has(singularize(t)));
   const bonus = disambiguatorTokens.length > 0 ? 0.1 * (bonusMatched.length / disambiguatorTokens.length) : 0;
   return { coverage, bonus };
+}
+
+/**
+ * Coverage of a normalized topic's tokens in candidate text (mediaSources
+ * shim, docs/v2/phase_7): `matchedClean`/`matchedDisamb` are the raw counts
+ * the sourcing reject rules compare against zero, `coverage` the ratio the
+ * ranker consumes.
+ */
+export function computeTokenOverlapCoverage(
+  topic: NormalizedTopic,
+  candidateText: string
+): { coverage: number; matchedClean: number; matchedDisamb: number } {
+  const cands = new Set(tokenizeTopic(candidateText));
+  const cleanTokens = topic.tokens.length > 0 ? topic.tokens : tokenizeTopic(topic.clean);
+  const cleanMatched = cleanTokens.filter((t) => cands.has(t) || cands.has(singularize(t)));
+  const disambTokens = topic.disambiguator ? tokenizeTopic(topic.disambiguator) : [];
+  const disambMatched = disambTokens.filter((t) => cands.has(t) || cands.has(singularize(t)));
+  const coverage = cleanTokens.length === 0 ? 1 : cleanMatched.length / cleanTokens.length;
+  return { coverage, matchedClean: cleanMatched.length, matchedDisamb: disambMatched.length };
 }

@@ -1,19 +1,19 @@
 {
   "eventCounts": {
-    "topic_view": 1006,
-    "card_view": 3353,
-    "card_dwell": 1135,
-    "topic_complete": 30,
-    "go_deeper_open": 30,
-    "go_deeper_complete": 40,
-    "save": 1,
-    "more_like_this": 32,
-    "less_like_this": 25,
-    "feedback_clear": 1,
+    "topic_view": 1216,
+    "card_view": 3758,
+    "card_dwell": 1241,
+    "topic_complete": 34,
+    "go_deeper_open": 40,
+    "go_deeper_complete": 44,
+    "save": 8,
+    "more_like_this": 43,
+    "less_like_this": 30,
+    "feedback_clear": 2,
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 435,
+    "feed_reason_shown": 463,
     "feed_reason_clicked": 1,
     "onboarding_completed": 50,
     "intro_shown": 40,
@@ -21,19 +21,19 @@
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 2208,
+    "gesture_used": 2531,
     "gesture_error": 0,
-    "hook_viewed_3s": 10,
-    "related_topic_click": 0,
+    "hook_viewed_3s": 83,
+    "related_topic_click": 1,
     "topic_skip": 4,
     "meaningful_impression": 0,
     "help_gesture_used": 0
   },
   "gestureBreakdown": {
-    "up": 16,
-    "down": 8,
-    "left": 354,
-    "button": 1830,
+    "up": 30,
+    "down": 12,
+    "left": 358,
+    "button": 2131,
     "right_help": 0
   },
   "helpTriggers": {
@@ -42,32 +42,38 @@
   },
   "poolStats": {
     "matched": {
-      "views": 246,
-      "completions": 3,
-      "goDeeperOpens": 5,
-      "thumbsDown": 0
+      "views": 295,
+      "completions": 5,
+      "goDeeperOpens": 7,
+      "thumbsDown": 1
     },
     "wildcard": {
-      "views": 90,
+      "views": 110,
       "completions": 3,
       "goDeeperOpens": 3,
       "thumbsDown": 1
     },
     "anchor": {
-      "views": 3,
+      "views": 18,
+      "completions": 1,
+      "goDeeperOpens": 2,
+      "thumbsDown": 0
+    },
+    "new_arrivals": {
+      "views": 7,
       "completions": 0,
       "goDeeperOpens": 0,
       "thumbsDown": 0
     }
   },
   "funnel": {
-    "impressions": 20,
-    "hookViewed3s": 10,
-    "deckOpened": 2,
-    "deckCompleted": 0,
-    "deeperKeepReading": 2,
-    "deeperRelatedTopic": 0,
-    "deeperSaved": 0,
+    "impressions": 230,
+    "hookViewed3s": 83,
+    "deckOpened": 12,
+    "deckCompleted": 4,
+    "deeperKeepReading": 12,
+    "deeperRelatedTopic": 1,
+    "deeperSaved": 7,
     "deeperShared": 0,
     "shareLandingSessions": 0
   },
@@ -77,8 +83,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 246,
-      "engaged": 30
+      "views": 318,
+      "engaged": 48
     }
   },
   "tipStats": {
@@ -135,7 +141,25 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-99b284b53996",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_youth-authority",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_890a01a99330d368962878592c46d02671a47f744c498d71c9662f98fea1fb9e"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_890a01a99330d368962878592c46d02671a47f744c498d71c9662f98fea1fb9e",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ebe90cc8b10331533501082c355d2a4d4b194bd9fb8785e56c5d9b9d7bfceaf9",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_150f309d3d018637fed1b9225cd6459b03cb5f1eb61ff1f0b033cf23b2761370",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_99878bca04255c2aefbcd9fd2e972e00b2517ba66ec0687d66bb5661a7c31275",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_1167cd55249afd3686279f7ebd66dae343be8762ff67b00f6f422dd315a21acb",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-dadf6d5aece8",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_5a58c1de16cb7a71718bc436dbe310fce1ec75e179c020fe8c2ab7991860b470",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_aquatic-ape-hypothesis",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_fountain-of-youth",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_aurora-aircraft-",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wow-signal",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_chung-ling-soo",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_gregor-macgregor",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_nazi-gold-train",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_this-man",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_time-travel-claims-and-urban-legends",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_the-yes-men",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_midnight-ghost-show"
   ],
   "viewedPairs": [
     {
@@ -1121,6 +1145,294 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_b91f7fd48314285e320587b43ea4cb17df094f86239b46c27b027456ed18310c",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-1246b78e2727",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-ccb13b99fd98",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_3333f34fe39f3560470a9f0fd924c2a011adfdb680845db834daebc31a25feb4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-4b30e036c30d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_57cfb166c8e316331bd3ddd1b8173bb857cc75ea2fc09c68d61611a626ce2d39",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_f4a8c501da97cfedfb6b01bd7febd1473e89ddc965377df4757a4c950ace60d9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-dadf6d5aece8",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_2d9d72eaf510d3f2cb9992f47ea45fa7a377fb91333aed3170e101720cb9c475",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_wiki-dyk-b5e0c22aa1f8",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_129e778cec9c4b3791f1500bd70b2852a464f6098fe5fa642ae7d6239b0af769",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_79bfbfa0d1074c93ce150add699202c2c1eb00236044123ca5bee1382d0f8df2",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_11481f315112192ce7d7046db1dcd895dfe97dfef0b4d1e4734bcd00bc816978",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_f5ac687c0865e47d7bdb36c2cdc019777472a37b93f166a8cc9965288bff1b6c",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_imperial-regalia-of-japan",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_383df2849358300fac8feff3952f0bee2704ef82648faa7a6e1d34dc2a4e49fa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_hans-jendretzky",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ward-churchill",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_rachel-dolezal",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cow-tipping",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_cleveland-sports-curse",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_104becab9a3a4e26e67b9ced8d2c31fb8501f9cbcb88610175e1ede95ecb7f7d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_jennette-lee",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_markocice-bogatynia",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_big-walk",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_robert-hendy-freegard",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_evil-clown",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_elvis-presley-death-conspiracy-theories",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_eskimo-words-for-snow",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ashley-brewer",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_jerri-sloan-truhill",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_alghoza",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_green-lake-airport",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_clarence-king",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_gregor-macgregor",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_military-impostor",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_lemming",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_momo-challenge-hoax",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_mmr-vaccine-and-autism",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_maria-monk",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_alon-towers",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_euclideon",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_pholcidae",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_nazi-gold-train",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_nuclear-gandhi",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_sad-satan",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_george-psalmanazar",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_lobsang-rampa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_17028773727fa22a2a7fbad2f0e125c5ba661d86dc13672e3024463ab7f35133",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_solifugae",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_sports-related-curses",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_jean-claude-romand",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_frederick-rolfe",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_marekerk",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_attari-wagah-border-ceremony",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_this-man",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_john-titor",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_time-travel-claims-and-urban-legends",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_mamoru-samuragochi",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_andriy-slyusarchuk",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_sandra-l-calvert",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_vanishing-hitchhiker",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_tichborne-case",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_biosolids",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_ridinilazole",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_c-d-euzkadi",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_likir-monastery",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_the-yes-men",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_alexander-wilson-english-writer-",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_huatulco",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_elisha-m-pease",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_midnight-ghost-show",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -1134,9 +1446,9 @@
         "2026-11-18"
       ],
       "usedFeedback": true,
-      "topicsViewed": 1002,
-      "topicsCompleted": 29,
-      "saves": 0,
+      "topicsViewed": 1212,
+      "topicsCompleted": 33,
+      "saves": 7,
       "tipAdoption": {
         "feedback_unused": {
           "before": true,
@@ -1546,6 +1858,66 @@
       "currentTopicCompleted": false,
       "refShare": false,
       "lastTopicId": "topic_10e3745e736287fcca07625f2406909cecd9e414be0e20b7ee1067a482de1328"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1795003700569,
+      "lastEventAt": 1795003731607,
+      "topicsViewed": 11,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": false,
+      "lastTopicId": "topic_c0719c789150be7194d18a1e39e716820d46ecd2a14cfe0926555fad78be53b2"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1795007062050,
+      "lastEventAt": 1795007068732,
+      "topicsViewed": 2,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": false,
+      "lastTopicId": "topic_ibn_battuta"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1795009649583,
+      "lastEventAt": 1795009650988,
+      "topicsViewed": 0,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": false,
+      "lastTopicId": "topic_ibn_battuta"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1795015603132,
+      "lastEventAt": 1795017696817,
+      "topicsViewed": 191,
+      "topicsCompleted": 4,
+      "saves": 7,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": false,
+      "lastTopicId": "topic_5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00"
+    },
+    {
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "startedAt": 1795021677082,
+      "lastEventAt": 1795021686853,
+      "topicsViewed": 6,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": false,
+      "lastTopicId": "topic_22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933"
     }
   ],
   "feedbackFeatureLog": [
@@ -1688,6 +2060,170 @@
       "pool": "matched",
       "qualityVersion": 2,
       "cardType": "statement"
+    },
+    {
+      "timestamp": 1795016787273,
+      "cardId": "live_fountain-of-youth_00",
+      "topicId": "topic_fountain-of-youth",
+      "vote": "up",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795016882801,
+      "cardId": "live_blue-whale-challenge_00",
+      "topicId": "topic_blue-whale-challenge",
+      "vote": "down",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795016917313,
+      "cardId": "live_wow-signal_00",
+      "topicId": "topic_wow-signal",
+      "vote": "up",
+      "focusTag": "SCIENTIFIC PHENOMENON",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795016962017,
+      "cardId": "live_wow-signal_00",
+      "topicId": "topic_wow-signal",
+      "vote": "up",
+      "focusTag": "SCIENTIFIC PHENOMENON",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795016994487,
+      "cardId": "live_chung-ling-soo_00",
+      "topicId": "topic_chung-ling-soo",
+      "vote": "up",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017040079,
+      "cardId": "282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259",
+      "topicId": "topic_282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259",
+      "vote": "down",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017048540,
+      "cardId": "26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+      "topicId": "topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+      "vote": "up",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017074435,
+      "cardId": "live_markocice-bogatynia_00",
+      "topicId": "topic_markocice-bogatynia",
+      "vote": "down",
+      "focusTag": "DISTRICT OF BOGATYNIA, POLAND",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017303083,
+      "cardId": "live_gregor-macgregor_00",
+      "topicId": "topic_gregor-macgregor",
+      "vote": "up",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017327615,
+      "cardId": "live_alon-towers_00",
+      "topicId": "topic_alon-towers",
+      "vote": "down",
+      "focusTag": "SKYSCRPAER COMPLEX IN TEL AVIV, ISRAEL",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017333304,
+      "cardId": "live_euclideon_00",
+      "topicId": "topic_euclideon",
+      "vote": "down",
+      "focusTag": "AUSTRALIAN COMPUTER GRAPHICS COMPANY",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017341037,
+      "cardId": "live_nazi-gold-train_00",
+      "topicId": "topic_nazi-gold-train",
+      "vote": "up",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017437888,
+      "cardId": "live_this-man_00",
+      "topicId": "topic_this-man",
+      "vote": "up",
+      "score": 6.345,
+      "focusTag": "CONTROVERSY",
+      "labelSource": "content",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "statement"
+    },
+    {
+      "timestamp": 1795017445234,
+      "cardId": "live_time-travel-claims-and-urban-legends_00",
+      "topicId": "topic_time-travel-claims-and-urban-legends",
+      "vote": "up",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017499551,
+      "cardId": "live_the-yes-men_00",
+      "topicId": "topic_the-yes-men",
+      "vote": "up",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795017625832,
+      "cardId": "live_midnight-ghost-show_00",
+      "topicId": "topic_midnight-ghost-show",
+      "vote": "up",
+      "focusTag": "TRAVELING HORROR-THEMED STAGE SHOWS",
+      "sourceLabel": "Wiki",
+      "qualityVersion": 2,
+      "cardType": "narrative"
     }
   ]
 }

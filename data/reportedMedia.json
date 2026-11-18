@@ -160,7 +160,25 @@
     "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Islamia_College_Lahore_1.jpg/960px-Islamia_College_Lahore_1.jpg",
     "commons-file:islamia_college_lahore_1.jpg",
     "https://i.ytimg.com/vi/Fx_Qv2D0O0o/hqdefault.jpg",
-    "yt:Fx_Qv2D0O0o"
+    "yt:Fx_Qv2D0O0o",
+    "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
+    "yt:fuDMqXHk5Pc",
+    "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png",
+    "commons-file:cox_truecrime.png",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg",
+    "commons-file:aah_pharmaceuticals_lorry.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm",
+    "commons-file:wp25_times_square_billboard.webm",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/WP25_Times_Square_billboard.webm/960px--WP25_Times_Square_billboard.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/WP25_Times_Square_billboard.webm/960px--WP25_Times_Square_billboard.webm.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/f/f3/Aurora_Borealis_in_the_steppes_of_Kazakhstan._October_10%2C_2024.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "https://upload.wikimedia.org/wikipedia/commons/f/f3/Aurora_Borealis_in_the_steppes_of_Kazakhstan._October_10%2C_2024.webm",
+    "commons-file:aurora_borealis_in_the_steppes_of_kazakhstan._october_10,_2024.webm",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Aurora_Borealis_in_the_steppes_of_Kazakhstan._October_10%2C_2024.webm/960px--Aurora_Borealis_in_the_steppes_of_Kazakhstan._October_10%2C_2024.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Aurora_Borealis_in_the_steppes_of_Kazakhstan._October_10%2C_2024.webm/960px--Aurora_Borealis_in_the_steppes_of_Kazakhstan._October_10%2C_2024.webm.jpg"
   ],
   "reports": {
     "rm_742d7666bac2cb43e5c4ea1fe117855fee4dd719": {
@@ -426,6 +444,63 @@
       "sourceUrl": "https://en.wikipedia.org/wiki/Loch_Ness_Monster",
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "reportedAt": "2026-11-18T01:25:12.661Z"
+    },
+    "rm_46df9cba46d12917a0be2e79776a76e0d3342be9": {
+      "reportId": "rm_46df9cba46d12917a0be2e79776a76e0d3342be9",
+      "mediaId": "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
+      "mediaUrl": "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
+      "mediaKeys": [
+        "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
+        "yt:fuDMqXHk5Pc"
+      ],
+      "topicId": "topic_ebe90cc8b10331533501082c355d2a4d4b194bd9fb8785e56c5d9b9d7bfceaf9",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Flyby_anomaly",
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "reportedAt": "2026-11-18T12:08:30.705Z"
+    },
+    "rm_6a8ba653df9aa1a1ad5675509a9f8cdada255e27": {
+      "reportId": "rm_6a8ba653df9aa1a1ad5675509a9f8cdada255e27",
+      "mediaId": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+      "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png",
+      "mediaKeys": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png",
+        "commons-file:cox_truecrime.png"
+      ],
+      "topicId": "topic_150f309d3d018637fed1b9225cd6459b03cb5f1eb61ff1f0b033cf23b2761370",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Matthew_Cox",
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "reportedAt": "2026-11-18T15:39:41.616Z"
+    },
+    "rm_71f3143bf28498ed8ac561701df58fa2a5b0e1a4": {
+      "reportId": "rm_71f3143bf28498ed8ac561701df58fa2a5b0e1a4",
+      "mediaId": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg",
+      "mediaKeys": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg",
+        "commons-file:aah_pharmaceuticals_lorry.jpg"
+      ],
+      "topicId": "topic_aquatic-ape-hypothesis",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Aquatic%20ape%20hypothesis",
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "reportedAt": "2026-11-18T15:43:03.383Z"
+    },
+    "rm_1142d7d5b06926ed102f58d46b1015a6f84a1e58": {
+      "reportId": "rm_1142d7d5b06926ed102f58d46b1015a6f84a1e58",
+      "mediaId": "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm",
+      "mediaKeys": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+        "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm",
+        "commons-file:wp25_times_square_billboard.webm",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/WP25_Times_Square_billboard.webm/960px--WP25_Times_Square_billboard.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/WP25_Times_Square_billboard.webm/960px--WP25_Times_Square_billboard.webm.jpg"
+      ],
+      "topicId": "topic_birthday-effect",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Birthday%20effect",
+      "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
+      "reportedAt": "2026-11-18T15:43:18.280Z"
     }
   }
 }

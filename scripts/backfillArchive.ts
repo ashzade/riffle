@@ -30,6 +30,7 @@ loadEnv({ quiet: true });
 
 const pool = await import('../server/contentPool.ts');
 const { getArchiveStore, exportArchiveSnapshot } = await import('../server/archiveStore.ts');
+const { dedupeActiveTopics } = await import('../server/archiveDedupe.ts');
 const { buildArticleChapters, deckTextsFromFacts } = await import('../server/chapterExtraction.ts');
 const { normalizeTopicKey: normKey } = await import('../src/utils/textCleaner.ts');
 
@@ -64,6 +65,10 @@ if (!store.dbEnabled) {
   process.exit(1);
 }
 await store.hydrate();
+
+// Durable dedupe (docs/v2/phase_7): the 6h refreshes may have raced a
+// previous backfill run; retire any same-title twins before we add more.
+await dedupeActiveTopics({ by: 'phase_7_backfill_pre' });
 
 const allTopics = store.getActiveTopics();
 const existingKeys = new Set(allTopics.map((t) => normKey(t.title)));
@@ -315,6 +320,10 @@ if (!DRY_RUN && ingested > 0) {
   } catch (err: unknown) {
     console.warn('[Backfill] graph refresh failed:', err instanceof Error ? err.message : err);
   }
+  // Post-run dedupe: a 6h refresh may have committed the same titles while
+  // this run was in flight (docs/v2/phase_7).
+  const dedupe = await dedupeActiveTopics({ by: 'phase_7_backfill_post' });
+  if (dedupe.retired.length > 0) console.log(`[Backfill] post-run dedupe retired ${dedupe.retired.length}`);
 }
 
 // JSON backup snapshot (docs/v2/phase_6 task 1.3): the permanent archive is

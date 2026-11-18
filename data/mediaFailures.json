@@ -518,5 +518,93 @@
     "sources": [
       "client"
     ]
+  },
+  "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T12:08:30.705Z",
+    "lastAt": "2026-11-18T12:08:30.705Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "yt:fuDMqXHk5Pc": {
+    "count": 1,
+    "firstAt": "2026-11-18T12:08:30.706Z",
+    "lastAt": "2026-11-18T12:08:30.706Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:39:41.619Z",
+    "lastAt": "2026-11-18T15:39:41.619Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:39:41.620Z",
+    "lastAt": "2026-11-18T15:39:41.620Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:43:03.388Z",
+    "lastAt": "2026-11-18T15:43:03.388Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/AAH_Pharmaceuticals_Lorry.jpg/960px-AAH_Pharmaceuticals_Lorry.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:43:03.388Z",
+    "lastAt": "2026-11-18T15:43:03.388Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:43:18.280Z",
+    "lastAt": "2026-11-18T15:43:18.280Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/c/cd/WP25_Times_Square_billboard.webm": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:43:18.280Z",
+    "lastAt": "2026-11-18T15:43:18.280Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/WP25_Times_Square_billboard.webm/960px--WP25_Times_Square_billboard.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:43:18.280Z",
+    "lastAt": "2026-11-18T15:43:18.280Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/WP25_Times_Square_billboard.webm/960px--WP25_Times_Square_billboard.webm.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T15:43:18.280Z",
+    "lastAt": "2026-11-18T15:43:18.280Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://i.ytimg.com/vi/tmTy1u5QiLY/hqdefault.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T16:01:15.379Z",
+    "lastAt": "2026-11-18T16:01:15.379Z",
+    "sources": [
+      "client"
+    ]
   }
 }

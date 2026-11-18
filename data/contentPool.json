@@ -355,6 +355,9 @@
     "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "Wikipedia",
+    "videoUrl": "https://i.ytimg.com/vi/sdEYYhULyKk/hqdefault.jpg",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/sdEYYhULyKk/hqdefault.jpg",
+    "youtubeVideoId": "sdEYYhULyKk",
     "hookSection": {
       "title": "Ibn Battuta",
       "rawText": "Ibn Battuta was a Maghrebi Muslim traveller, explorer, and scholar from Tangier, Morocco. Over a 30-year period (1325–1354) he visited much of Africa, Asia, and the Iberian Peninsula."
@@ -447,10 +450,7 @@
     "id": "5f1feb3ad97148adf014e7fb85dc2f55124d3f8863edda30bbf93216b2becd00",
     "title": "Mansa Musa’s 1324 Caravan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Mansa_Musa",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg/960px-Catalan_Atlas_BNF_Sheet_6_Mansa_Musa_%28cropped%29.jpg",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
+    "mediaType": "text_dominant",
     "hookSection": {
       "title": "Mansa Musa",
       "rawText": "Mansa Musa was the ninth Mansa of the Mali Empire, which reached its territorial peak during his reign. Musa's reign is often regarded as the zenith of Mali's power and prestige, although he features less in Mandinka oral traditions than his predecessors."
@@ -523,7 +523,6 @@
         "mediaCaption": "Mansa Musa depicted on the 1339 nautical chart by Angelino Dulcert"
       }
     ],
-    "leadAttribution": "Via Wikipedia",
     "focusTag": "MEDIEVAL ECONOMICS",
     "citationsCount": 64,
     "globalDailyReaders": 148000,
@@ -761,7 +760,9 @@
     "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "commons",
+    "videoUrl": "https://i.ytimg.com/vi/d81N-PXYWi4/hqdefault.jpg",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Voynich_Manuscript_%28178%29.jpg/960px-Voynich_Manuscript_%28178%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "youtubeVideoId": "d81N-PXYWi4",
     "hookSection": {
       "title": "Voynich manuscript",
       "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438)."
@@ -880,7 +881,9 @@
     "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "commons",
+    "videoUrl": "https://i.ytimg.com/vi/tmTy1u5QiLY/hqdefault.jpg",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Cicero_And_The_Fall_Of_The_Roman_Republic.djvu/page1-960px-Cicero_And_The_Fall_Of_The_Roman_Republic.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "youtubeVideoId": "tmTy1u5QiLY",
     "hookSection": {
       "title": "Didius Julianus",
       "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard."
@@ -4908,12 +4911,7 @@
         "score": 6.9,
         "labelSource": "default",
         "arcStage": "background",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaType": "image",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Koncrete Media · CC BY 4.0 · via Wikipedia",
-        "mediaCaption": "Matthew Cox's interview on KONCRETE media. 10/19"
+        "mediaType": "text_dominant"
       },
       {
         "id": "6c2b90b3ff7873cdf601ed87ae1e08de98c7ce0787c33f90bd9e184d43270d57_part_2",
@@ -4937,12 +4935,7 @@
         "score": 6.5,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Koncrete Media · CC BY 4.0 · via Wikipedia",
-        "mediaCaption": "Matthew Cox's interview on KONCRETE media. 10/19"
+        "mediaType": "text_dominant"
       },
       {
         "id": "8396f7e031069e2ba60692c3360ddd5530bd08e019177129238fd1bfa8a6926b",
@@ -4966,12 +4959,7 @@
         "score": 8.355,
         "labelSource": "content",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Koncrete Media · CC BY 4.0 · via Wikipedia",
-        "mediaCaption": "Matthew Cox's interview on KONCRETE media. 10/19"
+        "mediaType": "text_dominant"
       },
       {
         "id": "1d610fcc68c079b66a6a1f720ccf3b8fe9e887490c2b49f5c96b66ce2eb53fa7",
@@ -4995,12 +4983,7 @@
         "score": 6.66,
         "labelSource": "default",
         "arcStage": "event",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Koncrete Media · CC BY 4.0 · via Wikipedia",
-        "mediaCaption": "Matthew Cox's interview on KONCRETE media. 10/19"
+        "mediaType": "text_dominant"
       },
       {
         "id": "890f2bd9b17494d88e715c7d58557a0ec458227e847f6ea89ffa0ff155bfae60",
@@ -5024,12 +5007,7 @@
         "score": 6.6,
         "labelSource": "content",
         "arcStage": "outcome",
-        "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Cox_TrueCrime.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-        "mediaTier": 4,
-        "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Koncrete Media · CC BY 4.0 · via Wikipedia",
-        "mediaCaption": "Matthew Cox's interview on KONCRETE media. 10/19"
+        "mediaType": "text_dominant"
       }
     ],
     "takeaways": [
@@ -18476,13 +18454,11 @@
     "id": "abbb4ab821ede9c53a698b1b670ba3eca01b4a4ccc075bb745c8aac28298bf39",
     "title": "Kambo (drug)",
     "sourceUrl": "https://en.wikipedia.org/wiki/Kambo_(drug)",
-    "imageUrl": "https://i.ytimg.com/vi/Xlu_kf6agt4/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/Xlu_kf6agt4/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/Xlu_kf6agt4/hqdefault.jpg",
-    "youtubeVideoId": "Xlu_kf6agt4",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kambo_stasjon_TRS_061129_010.jpg/960px-Kambo_stasjon_TRS_061129_010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Kambo_stasjon_TRS_061129_010.jpg/960px-Kambo_stasjon_TRS_061129_010.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Kambo (drug)",
       "rawText": "Kambo, also known as sapo or vacina-do-sapo, is substance derived from the natural secretions of an amphibian belonging to the Phyllomedusa family."
@@ -18651,7 +18627,7 @@
       "In 1984, non-academic researcher and writer Peter Gorman made first contact with the Matsés people."
     ],
     "estimatedReadSeconds": 69,
-    "leadAttribution": "Christian Van Camp 🌞 Natural Vitality & Wellness · CC",
+    "leadAttribution": "Trond Strandsberg · CC BY-SA 3.0 · via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 33,
     "globalDailyReaders": 33826,
@@ -18674,13 +18650,11 @@
     "id": "8b2ab7fc12e8698cb658a74ccd60f46f50ba7efccd692982b74946fc4ae217a3",
     "title": "Fractional quantum Hall effect",
     "sourceUrl": "https://en.wikipedia.org/wiki/Fractional_quantum_Hall_effect",
-    "imageUrl": "https://i.ytimg.com/vi/u8L_P4XfQYc/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/u8L_P4XfQYc/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/u8L_P4XfQYc/hqdefault.jpg",
-    "youtubeVideoId": "u8L_P4XfQYc",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/FQHE_Hall.png/960px-FQHE_Hall.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/FQHE_Hall.png/960px-FQHE_Hall.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Fractional quantum Hall effect",
       "rawText": "The fractional quantum Hall effect is the observation of precisely quantized plateaus in the Hall conductance of 2-dimensional (2D) electrons at fractional values of, where e is the electron charge and h is the Planck constant."
@@ -18815,7 +18789,7 @@
       "In 1997, two groups of physicists at the Weizmann Institute of Science in Rehovot, Israel, and at the Commissariat à l'énergie atomique laboratory near Paris, detected such quasiparticles carrying an electric current, through measuring quantum shot noise Both of these experiments have been confirmed with certainty."
     ],
     "estimatedReadSeconds": 69,
-    "leadAttribution": "Condensed Conference · CC",
+    "leadAttribution": "Jakubtr · CC BY-SA 3.0 · via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 42,
     "globalDailyReaders": 21259,
@@ -18838,13 +18812,11 @@
     "id": "ebe90cc8b10331533501082c355d2a4d4b194bd9fb8785e56c5d9b9d7bfceaf9",
     "title": "Flyby anomaly",
     "sourceUrl": "https://en.wikipedia.org/wiki/Flyby_anomaly",
-    "imageUrl": "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/fuDMqXHk5Pc/hqdefault.jpg",
-    "youtubeVideoId": "fuDMqXHk5Pc",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Mimas_PIA12569.jpg/960px-Mimas_PIA12569.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/eb/Mimas_PIA12569.jpg/960px-Mimas_PIA12569.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Flyby anomaly",
       "rawText": "The flyby anomaly is a discrepancy between current scientific models and the actual increase in speed observed during a planetary flyby by a spacecraft."
@@ -19008,7 +18980,7 @@
       "Time Explorer and Quantum Equivalence Principle Space Test), also would use an advantageous highly elliptical orbit which should be able to distinguish a flyby anomaly from statistical flight path measurement errors."
     ],
     "estimatedReadSeconds": 75,
-    "leadAttribution": "La prière · CC",
+    "leadAttribution": "NASA / Jet Propulsion Lab / Space Science Institute · Public domain · via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 58,
     "globalDailyReaders": 48819,
@@ -19031,13 +19003,13 @@
     "id": "62146eae81d673f38fa8139b43648d208f11d6861d46c17baa443afbef568c3a",
     "title": "IPTF14hls",
     "sourceUrl": "https://en.wikipedia.org/wiki/IPTF14hls",
-    "imageUrl": "https://i.ytimg.com/vi/OOznuJ1-Dmo/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/TrgCKKIJsww/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/OOznuJ1-Dmo/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/OOznuJ1-Dmo/hqdefault.jpg",
-    "youtubeVideoId": "OOznuJ1-Dmo",
+    "videoUrl": "https://i.ytimg.com/vi/TrgCKKIJsww/hqdefault.jpg",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/TrgCKKIJsww/hqdefault.jpg",
+    "youtubeVideoId": "TrgCKKIJsww",
     "hookSection": {
       "title": "IPTF14hls",
       "rawText": "iPTF14hls is an unusual supernova star that erupted continuously for about 1,000 days beginning in September 2014 before becoming a remnant nebula. It had previously erupted in 1954."
@@ -19191,7 +19163,7 @@
       "In 2017, the expansion speed was constrained to approximately 1,000 km/s."
     ],
     "estimatedReadSeconds": 78,
-    "leadAttribution": "Deep Field · CC",
+    "leadAttribution": "NeuroCiencia · CC",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 15,
     "globalDailyReaders": 63364,
@@ -19411,13 +19383,11 @@
     "id": "8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
     "title": "Chung Ling Soo",
     "sourceUrl": "https://en.wikipedia.org/wiki/Chung_Ling_Soo",
-    "imageUrl": "https://i.ytimg.com/vi/MAfPEFEIwo0/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/MAfPEFEIwo0/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/MAfPEFEIwo0/hqdefault.jpg",
-    "youtubeVideoId": "MAfPEFEIwo0",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/The_costume_of_Chung_Ling_Soo_at_the_Magic_Circle_-_geograph.org.uk_-_8244092.jpg/960px-The_costume_of_Chung_Ling_Soo_at_the_Magic_Circle_-_geograph.org.uk_-_8244092.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/The_costume_of_Chung_Ling_Soo_at_the_Magic_Circle_-_geograph.org.uk_-_8244092.jpg/960px-The_costume_of_Chung_Ling_Soo_at_the_Magic_Circle_-_geograph.org.uk_-_8244092.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Chung Ling Soo",
       "rawText": "William Ellsworth Robinson was an American magician who went by the stage name Chung Ling Soo."
@@ -19571,7 +19541,7 @@
       "After Chung Ling Soo's death, the public was shocked to learn that he was not Chinese."
     ],
     "estimatedReadSeconds": 69,
-    "leadAttribution": "Did You Catch This? · CC",
+    "leadAttribution": "Marathon · CC BY-SA 2.0 · via Wikimedia Commons",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 39,
     "globalDailyReaders": 41372,
@@ -19786,13 +19756,13 @@
     "id": "d4d06fe70b44b0c2f8a3335f49041bfa42169c0cd8d480266317614cba0810e5",
     "title": "Imperial Regalia of Japan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Imperial_Regalia_of_Japan",
-    "imageUrl": "https://i.ytimg.com/vi/dmfVxaEPkxI/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/Kufjbgx2j-Q/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/dmfVxaEPkxI/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/dmfVxaEPkxI/hqdefault.jpg",
-    "youtubeVideoId": "dmfVxaEPkxI",
+    "videoUrl": "https://i.ytimg.com/vi/Kufjbgx2j-Q/hqdefault.jpg",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/Kufjbgx2j-Q/hqdefault.jpg",
+    "youtubeVideoId": "Kufjbgx2j-Q",
     "hookSection": {
       "title": "Imperial Regalia of Japan: Legend",
       "rawText": "The Three Sacred Treasures are the imperial regalia of Japan and consist of the sword Kusanagi no Tsurugi (草薙劍), the mirror Yata no Kagami (八咫鏡), and the jewel Yasakani no Magatama (八尺瓊勾玉)."
@@ -19961,7 +19931,7 @@
       "The Three Sacred Treasures are the imperial regalia of Japan and consist of the sword Kusanagi no Tsurugi (草薙劍), the mirror Yata no Kagami (八咫鏡), and the jewel Yasakani no Magatama (八尺瓊勾玉)."
     ],
     "estimatedReadSeconds": 95,
-    "leadAttribution": "The Japanalyst · CC",
+    "leadAttribution": "Lost Crown Jewels · CC",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 36,
     "globalDailyReaders": 26402,
@@ -20513,13 +20483,13 @@
     "id": "4a7348c4dbf7807d1f17f56e285f9d532b123eb1ba6fda5df2e409774e5953a5",
     "title": "2016 clown sightings",
     "sourceUrl": "https://en.wikipedia.org/wiki/2016_clown_sightings",
-    "imageUrl": "https://i.ytimg.com/vi/KWvFQOc3clo/hqdefault.jpg",
+    "imageUrl": "https://i.ytimg.com/vi/8H2XEnBT1J8/hqdefault.jpg",
     "mediaType": "video",
     "mediaTier": 3,
     "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/KWvFQOc3clo/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/KWvFQOc3clo/hqdefault.jpg",
-    "youtubeVideoId": "KWvFQOc3clo",
+    "videoUrl": "https://i.ytimg.com/vi/8H2XEnBT1J8/hqdefault.jpg",
+    "videoThumbnailUrl": "https://i.ytimg.com/vi/8H2XEnBT1J8/hqdefault.jpg",
+    "youtubeVideoId": "8H2XEnBT1J8",
     "hookSection": {
       "title": "2016 clown sightings",
       "rawText": "In 2016, there were reports of people disguised as evil clowns in incongruous settings, such as near forests, schools and neighborhoods."
@@ -20654,7 +20624,7 @@
       "On 12 October, the Russian Embassy in London issued a warning to Russian and British citizens because of the clown scare."
     ],
     "estimatedReadSeconds": 68,
-    "leadAttribution": "CallMeMing · CC",
+    "leadAttribution": "NBC News · CC",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 39,
     "globalDailyReaders": 52915,
@@ -20677,13 +20647,11 @@
     "id": "402a6b736da1653e2fe21f3f2d7b09ffcd92c7d8b09089839a196c94967ba241",
     "title": "Anna Gyllander",
     "sourceUrl": "https://en.wikipedia.org/wiki/Anna_Gyllander",
-    "imageUrl": "https://i.ytimg.com/vi/hNk6CZ77ags/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/hNk6CZ77ags/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/hNk6CZ77ags/hqdefault.jpg",
-    "youtubeVideoId": "hNk6CZ77ags",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Post-_och_Inrikes_Tidningar_1837-07-03.djvu/page1-960px-Post-_och_Inrikes_Tidningar_1837-07-03.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Post-_och_Inrikes_Tidningar_1837-07-03.djvu/page1-960px-Post-_och_Inrikes_Tidningar_1837-07-03.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Anna Gyllander",
       "rawText": "Anna Gyllander was a Swedish imposter, who during the reign of King Charles X Gustav of Sweden, presented herself to be the abdicated queen Christina of Sweden."
@@ -20792,7 +20760,7 @@
       "Anna Gyllander was a Swedish imposter, who during the reign of King Charles X Gustav of Sweden, presented herself to be the abdicated queen Christina of Sweden."
     ],
     "estimatedReadSeconds": 64,
-    "leadAttribution": "Eurovision Song Contest · CC",
+    "leadAttribution": "Post- och Inrikes Tidningar · Public domain · via Wikimedia Commons",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 54,
     "globalDailyReaders": 58985,
@@ -20806,13 +20774,11 @@
     "id": "3a72518a4f13dd7653b07a41c9e3ff2416933d47ed943c08b95a6e0c0e807dd8",
     "title": "Roza Shanina",
     "sourceUrl": "https://en.wikipedia.org/wiki/Roza_Shanina",
-    "imageUrl": "https://i.ytimg.com/vi/l6bfByeWMIE/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/l6bfByeWMIE/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/l6bfByeWMIE/hqdefault.jpg",
-    "youtubeVideoId": "l6bfByeWMIE",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Roza_Shanina%27s_diary.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Roza_Shanina%27s_diary.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
     "hookSection": {
       "title": "Roza Shanina",
       "rawText": "Roza Georgiyevna Shanina was a Soviet sniper during World War II who was credited with over 50 kills. Shanina volunteered for the military after the death of her brother in 1941 and chose to be a sniper on the front line."
@@ -20966,7 +20932,7 @@
       "In 2000, Shanina's name appeared on the war memorial stone of the Siberian State Technological University."
     ],
     "estimatedReadSeconds": 79,
-    "leadAttribution": "Military Schedule · CC",
+    "leadAttribution": "Roza Shanina · Public domain · via Wikimedia Commons",
     "focusTag": "HISTORICAL MYSTERY",
     "citationsCount": 31,
     "globalDailyReaders": 11738,
@@ -20989,13 +20955,11 @@
     "id": "93ee217336c7dc6bef5c4d23363dfb9c1f312ae2dd0e2119ec3965ff4f667994",
     "title": "Sluggish schizophrenia",
     "sourceUrl": "https://en.wikipedia.org/wiki/Sluggish_schizophrenia",
-    "imageUrl": "https://i.ytimg.com/vi/rBcBmK9YbqM/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/rBcBmK9YbqM/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/rBcBmK9YbqM/hqdefault.jpg",
-    "youtubeVideoId": "rBcBmK9YbqM",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Alians_PL_SluggishlyProgressingSchizophrenia%2C05_07_2009%2C13_VII-LISTofDOCUMENTS_21_m_strona1.jpg/960px-Alians_PL_SluggishlyProgressingSchizophrenia%2C05_07_2009%2C13_VII-LISTofDOCUMENTS_21_m_strona1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Alians_PL_SluggishlyProgressingSchizophrenia%2C05_07_2009%2C13_VII-LISTofDOCUMENTS_21_m_strona1.jpg/960px-Alians_PL_SluggishlyProgressingSchizophrenia%2C05_07_2009%2C13_VII-LISTofDOCUMENTS_21_m_strona1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Sluggish schizophrenia",
       "rawText": "Sluggish schizophrenia or slow progressive schizophrenia was a diagnostic category used in the Soviet Union to describe what was claimed to be a form of schizophrenia characterized by a slowly progressive course."
@@ -21164,7 +21128,7 @@
       "Stone stated that Western criticism of Soviet psychiatry focused on Snezhnevsky personally because he was responsible for the diagnosis of sluggish schizophrenia for \"reformism\" and other such symptoms."
     ],
     "estimatedReadSeconds": 86,
-    "leadAttribution": "EverydayHorror · CC",
+    "leadAttribution": "Rzeczpospolita Polska (Wyrok Sądu Apelacyjnego). Document scan Alians PL · Public domain · via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 46,
     "globalDailyReaders": 32736,
@@ -21385,13 +21349,7 @@
     "id": "b2ab462081d899fd56308b35ef42c3c2b05bc947c5c659b40735e02887b787b6",
     "title": "Rosemarie Pence",
     "sourceUrl": "https://en.wikipedia.org/wiki/Rosemarie_Pence",
-    "imageUrl": "https://i.ytimg.com/vi/OfTlwRs-bdU/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/OfTlwRs-bdU/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/OfTlwRs-bdU/hqdefault.jpg",
-    "youtubeVideoId": "OfTlwRs-bdU",
+    "mediaType": "text_dominant",
     "hookSection": {
       "title": "Rosemarie Pence",
       "rawText": "Rosemarie Pence is a German-American woman who posed as a child Holocaust survivor from the Dachau Concentration Camp. Pence became the subject of a fake biography titled Hannah: From Dachau to the Olympics and Beyond published in 2005."
@@ -21490,7 +21448,6 @@
       "Jean Goodwin Messinger, a local Colorado author, wrote a biography on Pence in 2005."
     ],
     "estimatedReadSeconds": 60,
-    "leadAttribution": "المجد العربي - Arabic Glory · CC",
     "focusTag": "BIOGRAPHICAL INTRIGUE",
     "citationsCount": 31,
     "globalDailyReaders": 43796,
@@ -21504,13 +21461,11 @@
     "id": "06455b7775740322137cdf443631a7945bbd72dcf384dae38f550cba9cea71e5",
     "title": "Loveyapa",
     "sourceUrl": "https://en.wikipedia.org/wiki/Loveyapa",
-    "imageUrl": "https://i.ytimg.com/vi/J8mdRXot8T4/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/J8mdRXot8T4/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/J8mdRXot8T4/hqdefault.jpg",
-    "youtubeVideoId": "J8mdRXot8T4",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Nitanshi_Goel_at_the_special_screening_of_Loveyapa_at_Excel_Entertainment%E2%80%99s_office.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikimedia Commons Archive",
+    "videoThumbnailUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Nitanshi_Goel_at_the_special_screening_of_Loveyapa_at_Excel_Entertainment%E2%80%99s_office.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
     "hookSection": {
       "title": "Loveyapa",
       "rawText": "Loveyapa is a 2025 Indian Hindi-language romantic comedy film directed by Advait Chandan. A remake of the 2022 Tamil film Love Today, it stars Khushi Kapoor and Junaid Khan."
@@ -21609,7 +21564,7 @@
       "Junaid Khan and Khushi Kapoor were announced in September 2024 as the leads along with Advait Chandan as the director, with the film's title revealed as Loveyapa."
     ],
     "estimatedReadSeconds": 75,
-    "leadAttribution": "Zee Music Company · CC",
+    "leadAttribution": "Bollywood Hungama · CC BY 3.0 · via Wikimedia Commons",
     "focusTag": "HISTORICAL MYSTERY",
     "citationsCount": 58,
     "globalDailyReaders": 12018,
@@ -21814,13 +21769,11 @@
     "id": "26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
     "title": "Beale ciphers",
     "sourceUrl": "https://en.wikipedia.org/wiki/Beale_ciphers",
-    "imageUrl": "https://i.ytimg.com/vi/6AgQzcqucdA/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/6AgQzcqucdA/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/6AgQzcqucdA/hqdefault.jpg",
-    "youtubeVideoId": "6AgQzcqucdA",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Beale_1.svg/960px-Beale_1.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/55/Beale_1.svg/960px-Beale_1.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Beale ciphers",
       "rawText": "The Beale ciphers are a set of three ciphertexts, one of which allegedly states the location of a buried treasure of gold, silver and jewels estimated to be worth over $60 million as of January 2025."
@@ -21974,7 +21927,7 @@
       "The Beale ciphers are a set of three ciphertexts, one of which allegedly states the location of a buried treasure of gold, silver and jewels estimated to be worth over $60 million as of January 2025."
     ],
     "estimatedReadSeconds": 80,
-    "leadAttribution": "Decoding the Unknown · CC",
+    "leadAttribution": "Historicair · CC BY-SA 3.0 · via Wikipedia",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 59,
     "globalDailyReaders": 20917,
@@ -21997,13 +21950,11 @@
     "id": "6679d06ef02a04178001c6cb79941d298370e12704bd1313096d936b50d4d49d",
     "title": "Ian Stevenson",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ian_Stevenson",
-    "imageUrl": "https://i.ytimg.com/vi/9w2MCpzE8u0/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/9w2MCpzE8u0/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/9w2MCpzE8u0/hqdefault.jpg",
-    "youtubeVideoId": "9w2MCpzE8u0",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/A_%E2%80%98replica%E2%80%99_of_Ian_Fairweather%E2%80%99s_raft_by_Michael_Stevenson_at_the_Queensland_Art_Gallery.jpg/960px-A_%E2%80%98replica%E2%80%99_of_Ian_Fairweather%E2%80%99s_raft_by_Michael_Stevenson_at_the_Queensland_Art_Gallery.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/52/A_%E2%80%98replica%E2%80%99_of_Ian_Fairweather%E2%80%99s_raft_by_Michael_Stevenson_at_the_Queensland_Art_Gallery.jpg/960px-A_%E2%80%98replica%E2%80%99_of_Ian_Fairweather%E2%80%99s_raft_by_Michael_Stevenson_at_the_Queensland_Art_Gallery.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Ian Stevenson",
       "rawText": "Ian Pretyman Stevenson was a Canadian-born American psychiatrist, the founder and director of the Division of Perceptual Studies at the University of Virginia School of Medicine."
@@ -22167,7 +22118,7 @@
       "Ian Pretyman Stevenson was a Canadian-born American psychiatrist, the founder and director of the Division of Perceptual Studies at the University of Virginia School of Medicine."
     ],
     "estimatedReadSeconds": 74,
-    "leadAttribution": "Walter Semkiw · CC",
+    "leadAttribution": "Kgbo · CC BY-SA 4.0 · via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 21,
     "globalDailyReaders": 48390,
@@ -22190,13 +22141,7 @@
     "id": "1618d2bdd90bae00ce6079c5aa153be59dd9cd49514eb3b3d41c4d8b954f9b5a",
     "title": "American Academy of Anti-Aging Medicine",
     "sourceUrl": "https://en.wikipedia.org/wiki/American_Academy_of_Anti-Aging_Medicine",
-    "imageUrl": "https://i.ytimg.com/vi/ytX-PnRkJxY/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/ytX-PnRkJxY/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/ytX-PnRkJxY/hqdefault.jpg",
-    "youtubeVideoId": "ytX-PnRkJxY",
+    "mediaType": "text_dominant",
     "hookSection": {
       "title": "American Academy of Anti-Aging Medicine: Human growth hormone controversy",
       "rawText": "The American Academy of Anti-Aging Medicine (A4M) is a United States 501(c)(3) nonprofit organization, that promotes the field of anti-aging medicine, and the organization trains and certifies physicians in this specialty."
@@ -22360,7 +22305,6 @@
       "In 2003 the New England Journal of Medicine published two articles that strongly and clearly stated that there was insufficient medical and scientific evidence to support use of HGH as anti-aging drug."
     ],
     "estimatedReadSeconds": 80,
-    "leadAttribution": "Dr. Efi Roboti · CC",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 25,
     "globalDailyReaders": 59387,
@@ -22383,13 +22327,11 @@
     "id": "ec41a73799b2f4be3176407e81aa74f5d97f61697b1a85d10c23261b32847adb",
     "title": "Vertebral subluxation",
     "sourceUrl": "https://en.wikipedia.org/wiki/Vertebral_subluxation",
-    "imageUrl": "https://i.ytimg.com/vi/IPYdSQpGBOA/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/IPYdSQpGBOA/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/IPYdSQpGBOA/hqdefault.jpg",
-    "youtubeVideoId": "IPYdSQpGBOA",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4a/Commons-logo.svg/960px-Commons-logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4a/Commons-logo.svg/960px-Commons-logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Vertebral subluxation",
       "rawText": "In chiropractic, a vertebral subluxation means pressure on nerves, abnormal functions creating a lesion in some portion of the body, either in its action or makeup. Chiropractors claim subluxations are not necessarily visible on X-rays."
@@ -22558,7 +22500,7 @@
       "The main problem we often run into is the bone out of place (BOOP) concept."
     ],
     "estimatedReadSeconds": 76,
-    "leadAttribution": "FlemingtonChiro · CC",
+    "leadAttribution": "Via Wikipedia · CC-BY-SA-3.0",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 53,
     "globalDailyReaders": 48810,
@@ -23985,6 +23927,2877 @@
       "electronvolts",
       "joule"
     ],
+    "qualityVersion": 2,
+    "topicQualityScore": 40,
+    "declaredCardCount": 12
+  },
+  {
+    "id": "wiki-dyk-b0cef0285191",
+    "title": "Marcelle Bunlet",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Marcelle_Bunlet",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Bunlet_Harcourt_1937_3.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Marcelle Bunlet",
+      "rawText": "... that opera singer Marcelle Bunlet (pictured) has been described as one of the most prominent French high dramatic sopranos of her era?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_1",
+        "title": "Marcelle Bunlet — Insight 1",
+        "text": "Marcelle Bunlet was a French dramatic soprano and voice teacher. She had a career in concerts and operas from 1926 until her retirement in 1950.",
+        "focusTag": "FACT",
+        "score": 6.127,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_2",
+        "title": "Marcelle Bunlet — Insight 2",
+        "text": "In the 1928–1929 season she performed the role of Isolde in Wagner's Tristan und Isolde at La Monnaie in Brussels, returning there in 1930 to perform Brünnhilde in the complete Ring cycle.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Bunlet_Harcourt_1937_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Studio Harcourt · Public domain · via Wikipedia",
+        "mediaCaption": "Studio photo"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_3",
+        "title": "Marcelle Bunlet — Insight 3",
+        "text": "In 1931 she performed the role of Kundry in Wagner's Parsifal at the Bayreuth Festival under Arturo Toscanini.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_4",
+        "title": "Marcelle Bunlet — Insight 4",
+        "text": "Despite being well reviewed in her initial Bayreuth appearance, she only returned there in 1933 to sing supporting roles, portraying a Rhine Maiden in Die Walküre and a Flower Maiden in Parsifal.",
+        "focusTag": "FACT",
+        "score": 8.83,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Bunlet_Harcourt_1937_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Studio Harcourt · Public domain · via Wikipedia",
+        "mediaCaption": "Studio photo"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_5",
+        "title": "Marcelle Bunlet — Insight 5",
+        "text": "In 1934 Bunlet repeated the role of Dukas's Ariane for her debut at the Teatro Colón in Buenos Aires where she also performed the title role in Gluck's Alceste.",
+        "focusTag": "FACT",
+        "score": 6.412,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_6",
+        "title": "Marcelle Bunlet — Insight 6",
+        "text": "In 1937-1938 she returned to La Monnaie to reprise Brünnhilde.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Bunlet_Harcourt_1937_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Studio Harcourt · Public domain · via Wikipedia",
+        "mediaCaption": "Studio photo"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_7",
+        "title": "Marcelle Bunlet — Insight 7",
+        "text": "Messiaen composed three song cycles with Bunlet's voice in mind, including his Poèmes pour Mi (composed in 1936–1937).",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-b0cef0285191_fact_8",
+        "title": "Marcelle Bunlet — Insight 8",
+        "text": "Bunlet retired from performance in 1950. She ended her career as a professor of singing at the Conservatoire de Strasbourg.",
+        "focusTag": "FACT",
+        "score": 6.362,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/Bunlet_Harcourt_1937_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Studio Harcourt · Public domain · via Wikipedia",
+        "mediaCaption": "Studio photo"
+      }
+    ],
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-18T07:22:32.388Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 10,
+    "takeaways": [
+      "In the 1928–1929 season she performed the role of Isolde in Wagner's Tristan und Isolde at La Monnaie in Brussels, returning there in 1930 to perform Brünnhilde in the complete Ring cycle.",
+      "In 1931 she performed the role of Kundry in Wagner's Parsifal at the Bayreuth Festival under Arturo Toscanini.",
+      "Despite being well reviewed in her initial Bayreuth appearance, she only returned there in 1933 to sing supporting roles, portraying a Rhine Maiden in Die Walküre and a Flower Maiden in Parsifal."
+    ],
+    "estimatedReadSeconds": 62
+  },
+  {
+    "id": "wiki-dyk-1246b78e2727",
+    "title": "Adelaide Town Hall",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Adelaide_Town_Hall",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Adelaide_Town_Hall_in_July_2026_%28028A8353%29.jpg/3840px-Adelaide_Town_Hall_in_July_2026_%28028A8353%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Adelaide Town Hall",
+      "rawText": "... that money raised to buy a pipe organ for Adelaide Town Hall was instead used to pay for its tower bells?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "SCIENTIFIC_PHENOMENON",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_1",
+        "title": "Adelaide Town Hall — Insight 1",
+        "text": "Adelaide City Council was re-established in 1852, with James Hurtle Fisher as mayor.",
+        "focusTag": "ORIGIN",
+        "score": 6.5,
+        "labelSource": "content",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg/960px-Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "E A Archbald · Public domain · via Wikipedia",
+        "mediaCaption": "The Adelaide Town Hall, before the clock was installed, with flags decorating the tower. Adelaide Town Hall was designed by Edmund Wright an"
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_2",
+        "title": "Adelaide Town Hall — Insight 2",
+        "text": "In 1904, it was the site of a riot during a speech by John Alexander Dowie, with thousands reportedly gathered outside in protest.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Adelaide_Town_Hall_in_July_2026_%28028A8353%29.jpg/960px-Adelaide_Town_Hall_in_July_2026_%28028A8353%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Yu Chu Chin · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Adelaide Town Hall in South Australia on 13 July 2026."
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_3",
+        "title": "Adelaide Town Hall — Insight 3",
+        "text": "Although the Albert Tower was originally conceived as a clock tower, it remained without a clock for several decades following its construction.",
+        "focusTag": "FACT",
+        "score": 6.72,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg/960px-Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "E A Archbald · Public domain · via Wikipedia",
+        "mediaCaption": "The Adelaide Town Hall, before the clock was installed, with flags decorating the tower. Adelaide Town Hall was designed by Edmund Wright an"
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_4",
+        "title": "Adelaide Town Hall — Insight 4",
+        "text": "Duratec, in collaboration with Swanbury Penglase Architects, undertook the project, which initial reports described as an A$ 4.6 million program of façade conservation and structural repairs.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Auditorium_of_the_Adelaide_Town_Hall%2C_June_2026_%28DSCF7355%29.jpg/960px-Auditorium_of_the_Adelaide_Town_Hall%2C_June_2026_%28DSCF7355%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Yu Chu Chin · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Interior of the Adelaide Town Hall on 3 June 2026."
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_5",
+        "title": "Adelaide Town Hall — Insight 5",
+        "text": "Mechanical upgrades were introduced over time, including the replacement of its hydraulic engine with an electric motor in 1923, although these modifications did not fully modernise the instrument.",
+        "focusTag": "FACT",
+        "score": 8.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg/960px-Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "E A Archbald · Public domain · via Wikipedia",
+        "mediaCaption": "The Adelaide Town Hall, before the clock was installed, with flags decorating the tower. Adelaide Town Hall was designed by Edmund Wright an"
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_6",
+        "title": "Adelaide Town Hall — Insight 6",
+        "text": "The building has a frontage of 73 feet (22 m) to King William Street and rises 55 feet above the colonnade.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/The_Beatles_on_the_balcony_of_the_Adelaide_Town_Hall%2C_June_2026_%28DSCF8512%29.jpg/960px-The_Beatles_on_the_balcony_of_the_Adelaide_Town_Hall%2C_June_2026_%28DSCF8512%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Yu Chu Chin · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "The balcony of the Adelaide Town Hall on 3 June 2026."
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_7",
+        "title": "Adelaide Town Hall — Insight 7",
+        "text": "Constructed primarily of bluestone with cornices, plinths, and dressed stone quoins, the tower was ornamented on its principal façade.",
+        "focusTag": "FACT",
+        "score": 6.825,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg/960px-Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "E A Archbald · Public domain · via Wikipedia",
+        "mediaCaption": "The Adelaide Town Hall, before the clock was installed, with flags decorating the tower. Adelaide Town Hall was designed by Edmund Wright an"
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_7_part_2",
+        "title": "Adelaide Town Hall — Insight 7",
+        "text": "Decoration on the sides was kept relatively simple because adjoining commercial buildings were expected to obscure them.",
+        "focusTag": "FACT",
+        "score": 6.825,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Adelaide_Town_Hall_in_June_2026_%28DSCF7614%29.jpg/960px-Adelaide_Town_Hall_in_June_2026_%28DSCF7614%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Yu Chu Chin · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Adelaide Town Hall in South Australia on 8 June 2026."
+      },
+      {
+        "id": "wiki-dyk-1246b78e2727_fact_8",
+        "title": "Adelaide Town Hall — Insight 8",
+        "text": "A watercolour of the town hall by Edmund Gouldsmith was featured on a 43-cent postage stamp issued by the Australian Post Office in 1990.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg/960px-Adelaide_Town_Hall%2C_King_William_Street_circa_1866%28GN03044%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "E A Archbald · Public domain · via Wikipedia",
+        "mediaCaption": "The Adelaide Town Hall, before the clock was installed, with flags decorating the tower. Adelaide Town Hall was designed by Edmund Wright an"
+      }
+    ],
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "SCIENTIFIC PHENOMENON",
+    "addedAt": "2026-11-18T07:22:32.634Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 11,
+    "takeaways": [
+      "A watercolour of the town hall by Edmund Gouldsmith was featured on a 43-cent postage stamp issued by the Australian Post Office in 1990.",
+      "The building has a frontage of 73 feet (22 m) to King William Street and rises 55 feet above the colonnade.",
+      "Adelaide City Council was re-established in 1852, with James Hurtle Fisher as mayor."
+    ],
+    "estimatedReadSeconds": 68
+  },
+  {
+    "id": "wiki-dyk-46ff2160112b",
+    "title": "Yee Leng Xiong",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Yee_Leng_Xiong",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/2/21/Yee_Leng_Xiong.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Yee Leng Xiong",
+      "rawText": "... that Yee Leng Xiong is the first Hmong American to be elected to statewide office?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_1",
+        "title": "Yee Leng Xiong — Insight 1",
+        "text": "Since 2016, he has served as a member of the board of supervisors of Marathon County, Wisconsin.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_2",
+        "title": "Yee Leng Xiong — Insight 2",
+        "text": "Xiong graduated from D.C. Everest Senior High School in Schofield, Wisconsin, in 2012. Xiong attended the University of Wisconsin–Marathon County before leaving to focus on work in the community.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Yee_Leng_Xiong.jpg/960px-Yee_Leng_Xiong.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Pnxiongk · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Yee Leng Xiong"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_3",
+        "title": "Yee Leng Xiong — Insight 3",
+        "text": "Xiong ran for a position on the D.C. Everest School District school board in 2014, and won.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_4",
+        "title": "Yee Leng Xiong — Insight 4",
+        "text": "In 2019, Governor Tony Evers named Xiong to the Governor's Financial Literacy Council.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Yee_Leng_Xiong.jpg/960px-Yee_Leng_Xiong.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Pnxiongk · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Yee Leng Xiong"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_5",
+        "title": "Yee Leng Xiong — Insight 5",
+        "text": "Xiong became the executive director of the Hmong American Center in Wausau in 2016 and held the role until 2024.",
+        "focusTag": "FACT",
+        "score": 6.25,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_5_part_2",
+        "title": "Yee Leng Xiong — Insight 5",
+        "text": "Later stating that the organization went from $50,000 in debt to a $1.9 million annual budget during his tenure.",
+        "focusTag": "FACT",
+        "score": 6.25,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Yee_Leng_Xiong.jpg/960px-Yee_Leng_Xiong.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Pnxiongk · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Yee Leng Xiong"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_6",
+        "title": "Yee Leng Xiong — Insight 6",
+        "text": "In 2024, Xiong ran for the Wisconsin State Assembly in the 85th district as a member of the Democratic Party.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_7",
+        "title": "Yee Leng Xiong — Insight 7",
+        "text": "Xiong stated that his priorities included overseeing the Common School Fund, supporting low-interest municipal infrastructure loans, returning unclaimed property to residents.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Yee_Leng_Xiong.jpg/960px-Yee_Leng_Xiong.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Pnxiongk · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Yee Leng Xiong"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_7_part_2",
+        "title": "Yee Leng Xiong — Insight 7",
+        "text": "Promoting financial literacy, and act out state-level regulations for data centers, arguing that these functions could help address rising household costs.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-46ff2160112b_fact_8",
+        "title": "Yee Leng Xiong — Insight 8",
+        "text": "During the primary, Xiong was endorsed by U.S. Senator Tammy Baldwin and defeated Dylan Ray Helmenstine in the democratic primary election in July as well as Republican John Leiber in the November general election.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Yee_Leng_Xiong.jpg/960px-Yee_Leng_Xiong.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Pnxiongk · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Yee Leng Xiong"
+      }
+    ],
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-18T07:22:33.275Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 12,
+    "takeaways": [
+      "Xiong became the executive director of the Hmong American Center in Wausau in 2016 and held the role until 2024.",
+      "Xiong graduated from D.C. Everest Senior High School in Schofield, Wisconsin, in 2012.",
+      "In 2019, Governor Tony Evers named Xiong to the Governor's Financial Literacy Council."
+    ],
+    "estimatedReadSeconds": 72
+  },
+  {
+    "id": "wiki-dyk-ccb13b99fd98",
+    "title": "Casa Madrona",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Casa_Madrona",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c2/William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Casa Madrona",
+      "rawText": "... that a California house was once called a \"French country inn with a Spanish accent\"?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_1",
+        "title": "Casa Madrona — Insight 1",
+        "text": "The hotel opened in 1910 and has been repeatedly resold since then.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Location_map_San_Francisco_Bay_Area_2.svg/960px-Location_map_San_Francisco_Bay_Area_2.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Justinkunimune · CC0 · via Wikipedia",
+        "mediaCaption": "Location map of the San Francisco Bay Area, showing coastlines, county boundaries, and highways. Geographic data comes from the US Census's "
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_2",
+        "title": "Casa Madrona — Insight 2",
+        "text": "Robert Deschamps took over operation of Casa Madrona in 1959.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG/960px-William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sanfranman59 · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "National Register of Historic Places in Marin County, California. William G Barrett House, 156 Bulkley Ave., Sausalito, CA. Photographed fro"
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_3",
+        "title": "Casa Madrona — Insight 3",
+        "text": "Visitors included actor Dick Van Dyke and his first wife Margie, who stayed for their second wedding anniversary in 1966; Le Vivoir, which was undergoing renovations at the time, was reopened specifically for them.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Location_map_San_Francisco_Bay_Area_2.svg/960px-Location_map_San_Francisco_Bay_Area_2.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Justinkunimune · CC0 · via Wikipedia",
+        "mediaCaption": "Location map of the San Francisco Bay Area, showing coastlines, county boundaries, and highways. Geographic data comes from the US Census's "
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_4",
+        "title": "Casa Madrona — Insight 4",
+        "text": "In response, local residents raised $14,000 to help fund repairs.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/USA_California_location_map.svg/960px-USA_California_location_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "NordNordWest · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Location map of California , USA"
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_5",
+        "title": "Casa Madrona — Insight 5",
+        "text": "Although the mudslide had not caused cracking in the structure, the exterior had deteriorated, with paint flaking off the exterior.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Location_map_San_Francisco_Bay_Area_2.svg/960px-Location_map_San_Francisco_Bay_Area_2.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Justinkunimune · CC0 · via Wikipedia",
+        "mediaCaption": "Location map of the San Francisco Bay Area, showing coastlines, county boundaries, and highways. Geographic data comes from the US Census's "
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_6",
+        "title": "Casa Madrona — Insight 6",
+        "text": "The Casa Madrona addition, which cost $3 million, was completed in 1982.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG/960px-William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sanfranman59 · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "National Register of Historic Places in Marin County, California. William G Barrett House, 156 Bulkley Ave., Sausalito, CA. Photographed fro"
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_7",
+        "title": "Casa Madrona — Insight 7",
+        "text": "Vail Resorts acquired Casa Madrona in 2001 as part of its purchase of Olympus's properties.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f9/USA_California_location_map.svg/960px-USA_California_location_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "NordNordWest · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Location map of California , USA"
+      },
+      {
+        "id": "wiki-dyk-ccb13b99fd98_fact_8",
+        "title": "Casa Madrona — Insight 8",
+        "text": "In 2019, Casa Madrona was again renovated, and a lobby, coworking space, courtyard, and fitness and wellness rooms were added.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG/960px-William_G_Barrett_House_156_Bulkley_Ave_Sausalito_CA_3-21-2010_11-59-16_AM.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sanfranman59 · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "National Register of Historic Places in Marin County, California. William G Barrett House, 156 Bulkley Ave., Sausalito, CA. Photographed fro"
+      }
+    ],
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-18T07:22:33.932Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 10,
+    "takeaways": [
+      "Visitors included actor Dick Van Dyke and his first wife Margie, who stayed for their second wedding anniversary in 1966.",
+      "The Casa Madrona addition, which cost $3 million, was completed in 1982.",
+      "Vail Resorts acquired Casa Madrona in 2001 as part of its purchase of Olympus's properties."
+    ],
+    "estimatedReadSeconds": 46
+  },
+  {
+    "id": "wiki-dyk-778c4dd5f553",
+    "title": "Letchworth-Love Mounds Archaeological State Park",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Letchworth-Love_Mounds_Archaeological_State_Park",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Letchworth_Mound_1_Main.jpg/3840px-Letchworth_Mound_1_Main.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Letchworth-Love Mounds Archaeological State Park",
+      "rawText": "... that Letchworth-Love Mounds Archaeological State Park preserves the tallest prehistoric earthen construction in Florida?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_1",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 1",
+        "text": "Earlier writers referred to the principal earthwork by other names: the historian Mark F. Boyd called it the \"Miccosukee mound\" in 1939, and the archaeologist Hale G.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/LetchworthPanorama.jpg/960px-LetchworthPanorama.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Letchworth-Love Mounds Plaza Panorama"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_2",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 2",
+        "text": "Despite this early attention, the land stayed under private ownership and the site was not recorded until April 1975, when Jeanne Fryman noted that six of the eight smaller mounds had been disturbed by farming.",
+        "focusTag": "DISCOVERY",
+        "score": 8.4,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Letchworth_Mound_1_Main.jpg/960px-Letchworth_Mound_1_Main.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Front view of Mound 1 at Letchworth Love Mounds Archaeological State Park"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_3",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 3",
+        "text": "Artifacts from the site suggest that humans used the area at least intermittently for as long as 10,000 years, though the majority date to the Weeden Island period.",
+        "focusTag": "FACT",
+        "score": 8.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/USA_Florida_relief_location_map.jpg/960px-USA_Florida_relief_location_map.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eric Gaba ( Sting - fr:Sting ) · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Blank physical map of the State of Florida , USA , for geo-location purpose, with counties boundaries."
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_4",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 4",
+        "text": "Other major Weeden Island ceremonial centers include the McKeithen site in Columbia County, Florida and Kolomoki in Early County, Georgia, along with, possibly, Crystal River.",
+        "focusTag": "FACT",
+        "score": 6.818,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Letchworth_Mound_1_Main.jpg/960px-Letchworth_Mound_1_Main.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Front view of Mound 1 at Letchworth Love Mounds Archaeological State Park"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_4_part_2",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 4",
+        "text": "All lie at the peripheries of the cultural area rather than at its center.",
+        "focusTag": "FACT",
+        "score": 6.818,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Usa_edcp_relief_location_map.png/960px-Usa_edcp_relief_location_map.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Uwe Dedering · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Relief location map of the USA (without Hawaii and Alaska). EquiDistantConicProjection : Central parallel : * N: 37.0° N Central meridian : "
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_5",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 5",
+        "text": "Most of its postholes were about 3.9 inches (10 cm) across, indicating a frame of narrow, bent (\"flexed\") poles rather than rigid upright posts.",
+        "focusTag": "FACT",
+        "score": 8.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Letchworth_Mound_1_Main.jpg/960px-Letchworth_Mound_1_Main.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Front view of Mound 1 at Letchworth Love Mounds Archaeological State Park"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_6",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 6",
+        "text": "The building measured approximately 14 feet (4.3 m) in diameter and enclosed about 156 square feet (14.5 m ) of interior space, with a central hearth and six interior storage pits.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/LetchworthMound601.jpg/960px-LetchworthMound601.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Letchworth-Love Mounds Mound 6-1"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_7",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 7",
+        "text": "A concentration of stone artifacts near a swampy area in the southwest corner of the survey area suggests that a chert quarry source may lie nearby.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Letchworth_Mound_1_Main.jpg/960px-Letchworth_Mound_1_Main.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Front view of Mound 1 at Letchworth Love Mounds Archaeological State Park"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_7_part_2",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 7",
+        "text": "No chert was seen exposed at the surface and auger testing encountered no limestone.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/LetchworthPanorama.jpg/960px-LetchworthPanorama.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Letchworth-Love Mounds Plaza Panorama"
+      },
+      {
+        "id": "wiki-dyk-778c4dd5f553_fact_8",
+        "title": "Letchworth-Love Mounds Archaeological State Park — Insight 8",
+        "text": "Because Lake Miccosukee lies just to the north, the wetlands also draw wading birds.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/34/Letchworth_Mound_1_Main.jpg/960px-Letchworth_Mound_1_Main.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Operator 16 · CC0 · via Wikipedia",
+        "mediaCaption": "Front view of Mound 1 at Letchworth Love Mounds Archaeological State Park"
+      }
+    ],
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "CULTURAL LORE",
+    "addedAt": "2026-11-18T07:22:34.370Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 12,
+    "takeaways": [
+      "The building measured approximately 14 feet (4.3 m) in diameter and enclosed about 156 square feet (14.5 m ) of interior space, with a central hearth and six interior storage pits.",
+      "Despite this early attention, the land stayed under private ownership and the site was not recorded until April 1975, when Jeanne Fryman noted that six of the eight smaller mounds had been disturbed by farming.",
+      "Artifacts from the site suggest that humans used the area at least intermittently for as long as 10,000 years, though the majority date to the Weeden Island period."
+    ],
+    "estimatedReadSeconds": 78
+  },
+  {
+    "id": "wiki-dyk-60b24cdfbff6",
+    "title": "Agnès Adjaho",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Agn%C3%A8s_Adjaho",
+    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/1/13/Agn%C3%A8s_Avognon_Adjaho.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Agnès Adjaho",
+      "rawText": "... that an ambassador to the Vatican reflected fondly on her time as a \"Catholic and Marxist revolutionary\"?"
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Wikipedia DYK",
+      "sourceOrigin": "pre_narrated",
+      "sourceName": "wiki-dyk"
+    },
+    "facts": [
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_1",
+        "title": "Agnès Adjaho — Insight 1",
+        "text": "Agnès Avognon Adjaho is a Beninese diplomat, bookseller, nonprofit administrator, and author.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_2",
+        "title": "Agnès Adjaho — Insight 2",
+        "text": "While in France, she served as secretary general of the International Movement for the Apostolate of Children and then served as president for the same organization.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Agn%C3%A8s_Avognon_Adjaho.jpg/960px-Agn%C3%A8s_Avognon_Adjaho.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ajeannoel · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Agnès Avognon Adjaho"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_3",
+        "title": "Agnès Adjaho — Insight 3",
+        "text": "Upon returning to France in 1982, she became closely associated with Isidore de Souza, who was then the coadjutor archbishop of Cotonou and would go on to become the archbishop.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_4",
+        "title": "Agnès Adjaho — Insight 4",
+        "text": "The two worked on infrastructure and training programs together: she has fondly remembered the time as them being \"Catholic and Marxist revolutionaries\".",
+        "focusTag": "FACT",
+        "score": 3.813,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Agn%C3%A8s_Avognon_Adjaho.jpg/960px-Agn%C3%A8s_Avognon_Adjaho.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ajeannoel · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Agnès Avognon Adjaho"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_5",
+        "title": "Agnès Adjaho — Insight 5",
+        "text": "At the point she took over, it was a procurator's office without much books, but by 2000 it had three stories and a thriving library.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_6",
+        "title": "Agnès Adjaho — Insight 6",
+        "text": "In 1994, she was a member of the Holy See's delegation to the International Conference on Population and Development.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Agn%C3%A8s_Avognon_Adjaho.jpg/960px-Agn%C3%A8s_Avognon_Adjaho.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ajeannoel · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Agnès Avognon Adjaho"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_7",
+        "title": "Agnès Adjaho — Insight 7",
+        "text": "When discussing the role, she reflected on the importance of her Catholic faith to her life and career.",
+        "focusTag": "FACT",
+        "score": 3.817,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "wiki-dyk-60b24cdfbff6_fact_8",
+        "title": "Agnès Adjaho — Insight 8",
+        "text": "During her ambassadorship, Beninese official Adrien Houngbédji asked her to work on ensuring women's equality.",
+        "focusTag": "FACT",
+        "score": 4.275,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/13/Agn%C3%A8s_Avognon_Adjaho.jpg/960px-Agn%C3%A8s_Avognon_Adjaho.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ajeannoel · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Agnès Avognon Adjaho"
+      }
+    ],
+    "leadAttribution": "Wikipedia (Did you know)",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "addedAt": "2026-11-18T07:22:34.536Z",
+    "qualityVersion": 2,
+    "declaredCardCount": 10,
+    "takeaways": [
+      "In 1994, she was a member of the Holy See's delegation to the International Conference on Population and Development.",
+      "Upon returning to France in 1982, she became closely associated with Isidore de Souza, who was then the coadjutor archbishop of Cotonou and would go on to become the archbishop.",
+      "While in France, she served as secretary general of the International Movement for the Apostolate of Children and then served as president for the same organization."
+    ],
+    "estimatedReadSeconds": 58
+  },
+  {
+    "id": "79bfbfa0d1074c93ce150add699202c2c1eb00236044123ca5bee1382d0f8df2",
+    "title": "Honoré Jackson",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Honor%C3%A9_Jackson",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/HonoreJackson.jpg/330px-HonoreJackson.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Honoré Jackson",
+      "rawText": "William Henry Jackson, also known as Honoré Jackson or Jaxon, was secretary to Louis Riel during the North-West Rebellion in Canada in 1885. He was married to Aimée, a former teacher in Chicago."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors"
+    },
+    "facts": [
+      {
+        "id": "9d6f2732703cc1b8868e039a4071406369e01bdeb2a86ca79e5dbf06abab6486",
+        "title": "Honoré Jackson — Insight 1",
+        "text": "Jackson later attended the University of Toronto for three years; however, due to his father's bankruptcy, he was unable to complete his last year.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8351bc691ef8741d16fab40cc053e8a4ad868a9338bff4545a51cde7b1cfb1da",
+        "title": "Honoré Jackson — Insight 2",
+        "text": "In 1881 he moved to Prince Albert in the North-West Territories ' District of Saskatchewan.",
+        "focusTag": "FACT",
+        "score": 6.723,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2c/HonoreJackson.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Honoré Jackson, Chicago, Illinois"
+      },
+      {
+        "id": "8351bc691ef8741d16fab40cc053e8a4ad868a9338bff4545a51cde7b1cfb1da_part_2",
+        "title": "Honoré Jackson — Insight 2",
+        "text": "He soon began to sympathize with the Métis and their struggle against the Canadian government, though he was not a Métis himself.",
+        "focusTag": "FACT",
+        "score": 6.723,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "b50d857cf3d649989851dce694f5e7cd083aff53ab6298b83be6b5b56f5de8b6",
+        "title": "Honoré Jackson — Insight 3",
+        "text": "Jackson became personal secretary to Louis Riel when Riel returned to Canada in 1884, and the two organized a Métis militia and planned a provisional government.",
+        "focusTag": "FACT",
+        "score": 3.993,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2c/HonoreJackson.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Honoré Jackson, Chicago, Illinois"
+      },
+      {
+        "id": "4bc5b88673112762d0d59ce88e040744cc7f90dac5407b733dfcfc2fee2b9194",
+        "title": "Honoré Jackson — Insight 4",
+        "text": "Open fighting broke out between the disgruntled Métis and the North-West Mounted Police along with hastily raised militia on March 18 at Duck Lake.",
+        "focusTag": "FACT",
+        "score": 2.288,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "971287daa0a409fcd92136020948481ac75ccd3841a9ae37c0ba0204e2d3fc3f",
+        "title": "Honoré Jackson — Insight 5",
+        "text": "Once there, he changed his name to Honoré Jaxon and joined the labour union movement in Chicago, Illinois, and was active in socialist circles as well.",
+        "focusTag": "FACT",
+        "score": 2.252,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2c/HonoreJackson.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Honoré Jackson, Chicago, Illinois"
+      },
+      {
+        "id": "b0b201bf1b9e361887329d540748a95f4f43a72a27f5005838ff57123b1ba267",
+        "title": "Honoré Jackson — Insight 6",
+        "text": "In 1894 he was part of Coxey's Army, which marched to Washington, DC, to demand an eight-hour workday.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ca680436f90a826aadebd662ca592c1deb262d6b40cac09eb2bd53ce9104ef18",
+        "title": "Honoré Jackson — Insight 7",
+        "text": "In 1897 he converted to the Baháʼí Faith and oriented his concerns to Canada.",
+        "focusTag": "FACT",
+        "score": 4.295,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2c/HonoreJackson.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Honoré Jackson, Chicago, Illinois"
+      },
+      {
+        "id": "7305f2fb23af3a5ee0bb77b6d3cb1bad9f691b99a4b70e981b6c9f159bfba4b5",
+        "title": "Honoré Jackson — Insight 8",
+        "text": "Jackson is remembered in the song \"Honoré\" by Canadian singer James Keelaghan on his 1995 album A Recent Future.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "William Henry Jackson, also known as Honoré Jackson or Jaxon, was secretary to Louis Riel during the North-West Rebellion in Canada in 1885.",
+      "In 1881 he moved to Prince Albert in the North-West Territories ' District of Saskatchewan.",
+      "Jackson is remembered in the song \"Honoré\" by Canadian singer James Keelaghan on his 1995 album A Recent Future."
+    ],
+    "estimatedReadSeconds": 66,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 59,
+    "globalDailyReaders": 31342,
+    "addedAt": "2026-11-18T15:43:38.336Z",
+    "relatedTopics": [],
+    "qualityVersion": 2,
+    "topicQualityScore": 28,
+    "declaredCardCount": 11
+  },
+  {
+    "id": "129e778cec9c4b3791f1500bd70b2852a464f6098fe5fa642ae7d6239b0af769",
+    "title": "Josephine Janina Mehlberg",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Josephine_Janina_Mehlberg",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Josephine Janina Mehlberg: Legacy",
+      "rawText": "Josephine Janina Mehlberg (1905–1969) was a Polish-American Jewish mathematician. Using the fictional identity of Countess Janina Suchodolska, she helped thousands of people avoid death at the Majdanek concentration camp during World War II."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors"
+    },
+    "facts": [
+      {
+        "id": "04bf1ff59f824d4d10fbc3878465fff48bcc7348ba998d2ebc4d8f1f2da9b67b",
+        "title": "Josephine Janina Mehlberg — Insight 1",
+        "text": "Mehlberg earned her D.Phil. under the supervision of Kazimierz Twardowski from the University of Lwów (now Lviv ) in 1928.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "c6760deb640c9a1ef56243082ba5302e53a420353b31b510f0c08a1d9e8b9ec3",
+        "title": "Josephine Janina Mehlberg — Insight 2",
+        "text": "In 1939, the Nazis invaded Poland, but the city was under Soviet control until 1941, at which point Nazi officials began moving the city's Jews into a ghetto.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "32972ee7935213b6faaf2022cf9662d09dc266d37cc014f024df2c4a4063bfdb",
+        "title": "Josephine Janina Mehlberg — Insight 3",
+        "text": "Mehlberg was not able to aid Jewish prisoners due to the restraints of the RGO. Within the RGO, she also kept her Jewish identity secret for the duration of the war.",
+        "focusTag": "FACT",
+        "score": 4.145,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "e58bbfdb455688ece1ca837c67d558d8e0d6230de2daae059c39c0d31c37aa95",
+        "title": "Josephine Janina Mehlberg — Insight 4",
+        "text": "Although not religious, both Janina and Henry participated in Jewish community events in Chicago.",
+        "focusTag": "FACT",
+        "score": 4.738,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "1e87a015c8a043e603c5743e87206838e0a03959b3a13b087111e441cfb64d3c",
+        "title": "Josephine Janina Mehlberg — Insight 5",
+        "text": "Late in her life, she wrote a memoir of her life during World War II; it was not published before her death in 1969.",
+        "focusTag": "LEGACY",
+        "score": 5.235,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "62c672e353930ba2862b81e074e6d9eead1ef77c0612e8b842e07fbfa50bf5c5",
+        "title": "Josephine Janina Mehlberg — Insight 6",
+        "text": "The manuscript was passed on to history professor Arthur Funk, and then to historian Elizabeth B.",
+        "focusTag": "LEGACY",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d51a3e56ab28786974d02dd1e919505743644cc3a6337e1119caa10e59e845df",
+        "title": "Josephine Janina Mehlberg — Insight 7",
+        "text": "White, who used the manuscript as the foundation of her biography of Mehlberg, co-authored with historian Joanna Sliwa.",
+        "focusTag": "LEGACY",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "6663459655425efb8506021463e2cd8c8d36daac95596524a6d90a040c929b02",
+        "title": "Josephine Janina Mehlberg — Insight 8",
+        "text": "The biography was published in 2024 under the title The Counterfeit Countess.",
+        "focusTag": "LEGACY",
+        "score": 5.758,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Josephine Janina Mehlberg (1905–1969) was a Polish-American Jewish mathematician.",
+      "In 1939, the Nazis invaded Poland, but the city was under Soviet control until 1941, at which point Nazi officials began moving the city's Jews into a ghetto.",
+      "under the supervision of Kazimierz Twardowski from the University of Lwów (now Lviv ) in 1928."
+    ],
+    "estimatedReadSeconds": 60,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 57,
+    "globalDailyReaders": 14671,
+    "addedAt": "2026-11-18T15:43:40.998Z",
+    "relatedTopics": [],
+    "qualityVersion": 2,
+    "topicQualityScore": 28,
+    "declaredCardCount": 10
+  },
+  {
+    "id": "f5ac687c0865e47d7bdb36c2cdc019777472a37b93f166a8cc9965288bff1b6c",
+    "title": "Pholcidae",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Pholcidae",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Cassandra_mit_der_dritten_Fliege.webm/500px--Cassandra_mit_der_dritten_Fliege.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Cassandra_mit_der_dritten_Fliege.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/Cassandra_mit_der_dritten_Fliege.webm/500px--Cassandra_mit_der_dritten_Fliege.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Pholcidae: Misconceptions",
+      "rawText": "The Pholcidae are a family of araneomorph spiders."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends",
+      "disputeLabel": "Legend"
+    },
+    "facts": [
+      {
+        "id": "ea56c04f3d0f21490039980a1618a992dfa6d8604e478c6e9bc0fbf72847d70f",
+        "title": "Pholcidae — Insight 1",
+        "text": "The family contains more than 2,000 individual species of pholcids, including those commonly known as cellar spider, daddy long-legs spider, carpenter spider, daddy long-legger, vibrating spider, gyrating spider, long daddy, money spider, and angel spider.",
+        "focusTag": "FACT",
+        "score": 4.35,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Pholcidae_range_map.svg/960px-Pholcidae_range_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sarefo · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Range map of spider family Pholcidae . Blue shows reported distribution by country, according to the World Spider Catalog. Green shows globa"
+      },
+      {
+        "id": "763c85b27708ef053912a88c0d122f1ab24dacc7cbc45deed4874b3e03179ac2",
+        "title": "Pholcidae — Insight 2",
+        "text": "The family, first described by Carl Ludwig Koch in 1850, is divided into 94 genera.",
+        "focusTag": "FACT",
+        "score": 4.183,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Smeringopus_natalensis_301141651_542639013.jpg/960px-Smeringopus_natalensis_301141651_542639013.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Peter Webb · CC BY 4.0 · via Wikipedia",
+        "mediaCaption": "female adult Smeringopus natalensis in Irene, South Africa"
+      },
+      {
+        "id": "de9322f081f16d5d523c362a815db44539e7065b1bf0c983a7949c960a671b68",
+        "title": "Pholcidae — Insight 3",
+        "text": "The web of pholcids has no adhesive properties and instead relies on its irregular structure to trap prey.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Cellar_Spider_preying_upon_house_spider.jpg/960px-Cellar_Spider_preying_upon_house_spider.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "GingerBarnes · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "A cellar spider which has captured a bulkier house spider, in a domestic house, Chesham, UK, Aug 2021. The predator spider has noticeably gr"
+      },
+      {
+        "id": "9086be38fdae3946b447be62240264641818f1ee141d9903efd2485b9ab2bdb3",
+        "title": "Pholcidae — Insight 4",
+        "text": "Although they do eat insects, certain species of these spiders invade webs of other spiders to eat the host, the eggs, or the prey.",
+        "focusTag": "FACT",
+        "score": 4.665,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Pholcidae_range_map.svg/960px-Pholcidae_range_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sarefo · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Range map of spider family Pholcidae . Blue shows reported distribution by country, according to the World Spider Catalog. Green shows globa"
+      },
+      {
+        "id": "c5765b64843143eff4fb96223bd5c01e925e1c1a18bd445a2723fd6e27572e67",
+        "title": "Pholcidae — Insight 5",
+        "text": "While Pholcidae are indeed capable of biting humans, their venom is not medically significant, and neither harvestmen nor crane flies have any venom or fangs to speak of.",
+        "focusTag": "FACT",
+        "score": 4,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/Pholcus_phalangioides_MHNT_male.jpg/960px-Pholcus_phalangioides_MHNT_male.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Didier Descouens · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Daddy longlegs , male with prey."
+      },
+      {
+        "id": "2accd9b2bb9119e33c2ae05399cdab6d3fb6b2e1605a39fa4d8b3c75fcdfbead",
+        "title": "Pholcidae — Insight 6",
+        "text": "Possible explanations include the following.",
+        "focusTag": "FACT",
+        "score": 3.907,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Two_Crossopriza_lyoni_egg_bundle_magnified.jpg/960px-Two_Crossopriza_lyoni_egg_bundle_magnified.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Obsidian Soul · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Crossopriza lyoni . The female carrying the egg bundle magnified."
+      },
+      {
+        "id": "2accd9b2bb9119e33c2ae05399cdab6d3fb6b2e1605a39fa4d8b3c75fcdfbead_part_2",
+        "title": "Pholcidae — Insight 6",
+        "text": "Pholcid venom is not toxic to humans; pholcid uncate are smaller than those of brown recluse.",
+        "focusTag": "FACT",
+        "score": 3.907,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Patrick Edwin Moran · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Spermophora senoculata male, 1 mm.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Spermophora_senoculata_pedipalps.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      {
+        "id": "2accd9b2bb9119e33c2ae05399cdab6d3fb6b2e1605a39fa4d8b3c75fcdfbead_part_2_part_2",
+        "title": "Pholcidae — Insight 6",
+        "text": "Or there is a musculature difference between the two arachnids, with recluses, being hunting spiders, possessing stronger muscles for fang penetration.",
+        "focusTag": "FACT",
+        "score": 3.907,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sarefo · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Range map of spider family Pholcidae . Blue shows reported distribution by country, according to the World Spider Catalog. Green shows globa",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Pholcidae_range_map.svg/960px-Pholcidae_range_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      {
+        "id": "5209d5591790a1549670fc78a7a619ec023c909b3f37ee1b2bad9d87da3a49ce",
+        "title": "Pholcidae — Insight 7",
+        "text": "In reality, it is able to cast lengths of silk onto its prey, incapacitating them from a safe distance.",
+        "focusTag": "FACT",
+        "score": 6.4,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Two_Crossopriza_lyoni_egg_bundle_magnified.jpg/960px-Two_Crossopriza_lyoni_egg_bundle_magnified.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Obsidian Soul · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Crossopriza lyoni . The female carrying the egg bundle magnified."
+      },
+      {
+        "id": "d6274ea765f3f46589ce9a091952111b4a373a182c9f916faabad3080ea2c98f",
+        "title": "Pholcidae — Insight 8",
+        "text": "As of January 2026, this family includes 97 genera and 2,055 species.",
+        "focusTag": "FACT",
+        "score": 4.09,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Pholcidae_range_map.svg/960px-Pholcidae_range_map.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Sarefo · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Range map of spider family Pholcidae . Blue shows reported distribution by country, according to the World Spider Catalog. Green shows globa"
+      }
+    ],
+    "takeaways": [
+      "As of January 2026, this family includes 97 genera and 2,055 species.",
+      "The family, first described by Carl Ludwig Koch in 1850, is divided into 94 genera.",
+      "The family contains more than 2,000 individual species of pholcids, including those commonly known as cellar spider, daddy long-legs spider, carpenter spider, daddy long-legger, vibrating spider, gyrating spider, long daddy, money spider, and angel spider."
+    ],
+    "estimatedReadSeconds": 63,
+    "leadAttribution": "Auseineranderenzeit · CC BY-SA 4.0 · via Wikimedia Commons",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 47,
+    "globalDailyReaders": 64581,
+    "addedAt": "2026-11-18T15:44:28.592Z",
+    "relatedTopics": [
+      "Carl Ludwig Koch",
+      "Opiliones",
+      "Modisimus",
+      "Spermophora",
+      "Spermophorides",
+      "Pholcus",
+      "Micropholcus",
+      "Holocnemus"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 51,
+    "declaredCardCount": 12
+  },
+  {
+    "id": "11481f315112192ce7d7046db1dcd895dfe97dfef0b4d1e4734bcd00bc816978",
+    "title": "Nuclear Gandhi",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Nuclear_Gandhi",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "hookSection": {
+      "title": "Nuclear Gandhi: Urban legend",
+      "rawText": "Nuclear Gandhi is a video game urban legend purporting the existence of a software bug in the 1991 strategy video game Civilization that would eventually force the pacifist leader Mahatma Gandhi to become extremely aggressive and make heavy use of nuclear weapons."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends",
+      "disputeLabel": "Legend"
+    },
+    "facts": [
+      {
+        "id": "9b80031c5576d27f33c63bc9e3eb3c979a45ae2519949aff1c1ec92c25caa2e1",
+        "title": "Nuclear Gandhi — Insight 1",
+        "text": "In reality, according to the Civilization II lead game designer Brian Reynolds, there were only three possible aggression levels in Civilization.",
+        "focusTag": "FACT",
+        "score": 4.755,
+        "labelSource": "default",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
+      },
+      {
+        "id": "9b80031c5576d27f33c63bc9e3eb3c979a45ae2519949aff1c1ec92c25caa2e1_part_2",
+        "title": "Nuclear Gandhi — Insight 1",
+        "text": "Even though Gandhi's AI had the lowest possible aggression level, he shared it with one third of all leaders.",
+        "focusTag": "FACT",
+        "score": 4.755,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Facenapalm · Public domain · via Wikipedia",
+        "mediaCaption": "An example of the Internet meme about Nuclear Gandhi.",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      {
+        "id": "d58ab27e72cc6a719c17911494a5d5bc134c34082a0841cf260c45afa30c1bbc",
+        "title": "Nuclear Gandhi — Insight 2",
+        "text": "One possible origin of the legend could be India's tendency to discover nuclear technology before most of its opponents because of the peaceful scientific nature of this civilization.",
+        "focusTag": "FACT",
+        "score": 4.707,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012.",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      {
+        "id": "a97593de388b6a652b7ee0e9c6bd8bd9651d3e8dd63cc34674299d24adb0a348",
+        "title": "Nuclear Gandhi — Insight 3",
+        "text": "Civilization VI introduced a secret agenda mechanic that regulates the artificial intelligence behavior.",
+        "focusTag": "FACT",
+        "score": 4.457,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
+      },
+      {
+        "id": "8e71389bf5469413531afceb2d4b00f69a32e7d29fabf7e469e2091a665bb2c6",
+        "title": "Nuclear Gandhi — Insight 4",
+        "text": "In 2012, 21 years after the original Civilization was released.",
+        "focusTag": "MISCONCEPTION",
+        "score": 5.777,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Facenapalm · Public domain · via Wikipedia",
+        "mediaCaption": "An example of the Internet meme about Nuclear Gandhi."
+      },
+      {
+        "id": "8e71389bf5469413531afceb2d4b00f69a32e7d29fabf7e469e2091a665bb2c6_part_2",
+        "title": "Nuclear Gandhi — Insight 4",
+        "text": "The TV Tropes page for Civilization was edited by user Tunafish to add a claim that a software bug caused Gandhi to act much more aggressively, but did not include any proof for the claim.",
+        "focusTag": "MISCONCEPTION",
+        "score": 5.777,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
+      },
+      {
+        "id": "0e89f1a38924ae41038d957b79822da09864e2887993840b5a688f7d6ec58b34",
+        "title": "Nuclear Gandhi — Insight 5",
+        "text": "In 2014, the story gained publicity after a reposted Critical Miss comic caused a discussion in the comment section on Reddit over why Gandhi was made that aggressive.",
+        "focusTag": "MISCONCEPTION",
+        "score": 5.893,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Facenapalm · Public domain · via Wikipedia",
+        "mediaCaption": "An example of the Internet meme about Nuclear Gandhi."
+      },
+      {
+        "id": "861adb6a455d7c2ef38a0127fb3c3c382870d8079959a875f125ff8118d32991",
+        "title": "Nuclear Gandhi — Insight 6",
+        "text": "Bratt then contacted ex-Firaxis game designer Bruce Shelley, who stated that he did not remember whether the glitch existed, since the development of Civilization was 30 years ago.",
+        "focusTag": "MISCONCEPTION",
+        "score": 5.832,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
+      },
+      {
+        "id": "861adb6a455d7c2ef38a0127fb3c3c382870d8079959a875f125ff8118d32991_part_2",
+        "title": "Nuclear Gandhi — Insight 6",
+        "text": "\"I vaguely remember an issue with Gandhi, but the guy you would have to speak with is Sid [Meier].\"",
+        "focusTag": "MISCONCEPTION",
+        "score": 5.832,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Facenapalm · Public domain · via Wikipedia",
+        "mediaCaption": "An example of the Internet meme about Nuclear Gandhi."
+      },
+      {
+        "id": "e89a85d058435c677ade23cbf0a0eddb243b3333695f276c9ae11efef1346028",
+        "title": "Nuclear Gandhi — Insight 7",
+        "text": "The next person Bratt contacted was lead Civilization II game designer Brian Reynolds, who replied.",
+        "focusTag": "MISCONCEPTION",
+        "score": 8.213,
+        "labelSource": "section",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
+      }
+    ],
+    "takeaways": [
+      "Nuclear Gandhi is a video game urban legend purporting the existence of a software bug in the 1991 strategy video game Civilization that would eventually force the pacifist leader Mahatma Gandhi to become extremely aggressive and make heavy use of nuclear weapons.",
+      "In 2014, the story gained publicity after a reposted Critical Miss comic caused a discussion in the comment section on Reddit over why Gandhi was made that aggressive.",
+      "Bratt then contacted ex-Firaxis game designer Bruce Shelley, who stated that he did not remember whether the glitch existed, since the development of Civilization was 30 years ago."
+    ],
+    "estimatedReadSeconds": 81,
+    "leadAttribution": "Facenapalm · Public domain · via Wikipedia",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 23,
+    "globalDailyReaders": 53892,
+    "addedAt": "2026-11-18T15:44:30.930Z",
+    "relatedTopics": [
+      "Sid Meier",
+      "Civilization V",
+      "Civilization II",
+      "urban legend",
+      "software bug",
+      "Civilization (video game)",
+      "Mahatma Gandhi",
+      "nuclear weapon"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 48,
+    "declaredCardCount": 12
+  },
+  {
+    "id": "383df2849358300fac8feff3952f0bee2704ef82648faa7a6e1d34dc2a4e49fa",
+    "title": "Maria Monk",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Maria_Monk",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Midway_Atoll_-_Bird_Sightings_-_Mar-Apr_2015.webm/960px--Midway_Atoll_-_Bird_Sightings_-_Mar-Apr_2015.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Midway_Atoll_-_Bird_Sightings_-_Mar-Apr_2015.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Midway_Atoll_-_Bird_Sightings_-_Mar-Apr_2015.webm/960px--Midway_Atoll_-_Bird_Sightings_-_Mar-Apr_2015.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Maria Monk",
+      "rawText": "Maria Monk was a Canadian woman whose book Awful Disclosures of Maria Monk, or."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "BIOGRAPHICAL_INTRIGUE",
+      "parentCategory": "Category:Impostors",
+      "disputeLabel": "Disputed"
+    },
+    "facts": [
+      {
+        "id": "ecf3df54cba6bcd659b59fe38419d5dcf5913eb206bf9ecbf27fd3fdf5353d8e",
+        "title": "Maria Monk — Insight 1",
+        "text": "The priests supposedly entered the convent through a secret tunnel.",
+        "focusTag": "FACT",
+        "score": 4.6,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Mariamonk.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikipedia · Public domain",
+        "mediaCaption": ""
+      },
+      {
+        "id": "0c7206e905a8c4c92904398997d77910ee87417e3a55894381202f7cffca64db",
+        "title": "Maria Monk — Insight 2",
+        "text": "In 1835, Rebecca Reed published an anti-Catholic, gothic novel, a highly-colored account of her six months as an Episcopalian charity pupil at the Ursuline convent school in Charlestown, Massachusetts.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/046CupolaSPietro.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "MarkusMark · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Città del Vaticano - Cupola della Basilica di S. Pietro"
+      },
+      {
+        "id": "9096f50511142b13063ba03b3d729bc5353772dd55b0e26cc66792507339caca",
+        "title": "Maria Monk — Insight 3",
+        "text": "Monk claimed that she had lived in the convent for seven years, became pregnant, and fled because she did not want her baby destroyed.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Mariamonk.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikipedia · Public domain",
+        "mediaCaption": ""
+      },
+      {
+        "id": "66ebcb5bb261392a56530c3a6854bb6dc1205bd3b184463dc509e0f1bc239d52",
+        "title": "Maria Monk — Insight 4",
+        "text": "The inquiry found no evidence to support the claims, though many American Protestants refused to accept the conclusion and accused the bishop of dishonesty.",
+        "focusTag": "CONTROVERSY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/046CupolaSPietro.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "MarkusMark · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Città del Vaticano - Cupola della Basilica di S. Pietro"
+      },
+      {
+        "id": "109710e8194554e54f92a68db759f3d470e8b9bfe3f214d3ae1e1f4a51057aa3",
+        "title": "Maria Monk — Insight 5",
+        "text": "Monk disappeared from the public view. It was later discovered that she had spent the seven-year period in question in the Magdalen Asylum for Wayward Girls.",
+        "focusTag": "MYSTERY",
+        "score": 4.6,
+        "labelSource": "content",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Mariamonk.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikipedia · Public domain",
+        "mediaCaption": ""
+      },
+      {
+        "id": "107f0e4ced22cfe4d5e86af3c0a8cef09023ea0159ff143e8d191577aa47233e",
+        "title": "Maria Monk — Insight 6",
+        "text": "One critic points out that a nun character in her book, Jane Ray, was actually residing with Monk at the Magdalen Asylum, rather than at the Hotel Dieu Nunnery.",
+        "focusTag": "FACT",
+        "score": 4.795,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/046CupolaSPietro.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "MarkusMark · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Città del Vaticano - Cupola della Basilica di S. Pietro"
+      },
+      {
+        "id": "fe5c84b92cb91f3b690b816fb80a78f4a19a67b7de533d8ff5d2cda18d042b7c",
+        "title": "Maria Monk — Insight 7",
+        "text": "There appear to have been two Australian editions (1920, 1940). The last recorded unsupplemented facsimile edition was published in 1977.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Mariamonk.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikipedia · Public domain",
+        "mediaCaption": ""
+      },
+      {
+        "id": "e25de235d4d1751573d10b5cb80e3423056abec50923841325a8de3294b2fb63",
+        "title": "Maria Monk — Insight 8",
+        "text": "In 1975, a microform format was made available from New Haven, Connecticut.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/046CupolaSPietro.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "MarkusMark · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Città del Vaticano - Cupola della Basilica di S. Pietro"
+      }
+    ],
+    "takeaways": [
+      "In 1835, Rebecca Reed published an anti-Catholic, gothic novel, a highly-colored account of her six months as an Episcopalian charity pupil at the Ursuline convent school in Charlestown, Massachusetts.",
+      "There appear to have been two Australian editions (1920, 1940).",
+      "In 1975, a microform format was made available from New Haven, Connecticut."
+    ],
+    "estimatedReadSeconds": 59,
+    "leadAttribution": "Forest Starr and Kim Starr · CC BY 2.0 · via Wikimedia Commons",
+    "focusTag": "BIOGRAPHICAL INTRIGUE",
+    "citationsCount": 15,
+    "globalDailyReaders": 52346,
+    "addedAt": "2026-11-18T15:46:18.034Z",
+    "relatedTopics": [
+      "Montreal",
+      "Roosevelt Island",
+      "hoax",
+      "Religious Hospitallers of St. Joseph",
+      "Hôtel-Dieu de Montréal",
+      "Ursuline Convent Riots",
+      "anti-Catholicism",
+      "gothic novel"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 31,
+    "declaredCardCount": 10
+  },
+  {
+    "id": "998a407d44faeb732e27e35484ec7edd5c63a20e422cd38e4252d515c21a9dc1",
+    "title": "Aurora (aircraft)",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Aurora_(aircraft)",
+    "mediaType": "text_dominant",
+    "hookSection": {
+      "title": "Aurora (aircraft)",
+      "rawText": "Aurora is a rumored mid-1980s American reconnaissance aircraft. There is no substantial evidence that it was ever built or flown and it has been termed a myth."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "CULTURAL_LORE",
+      "disputeLabel": "Legend"
+    },
+    "facts": [
+      {
+        "id": "6a566b6cc6c20e38d97943631801e9482908e0de0e94c81c3a6cb05b3a0cb050",
+        "title": "Aurora (aircraft) — Insight 1",
+        "text": "Former Skunk Works director Ben Rich confirmed that \"Aurora\" was simply a myth in Skunk Works, a 1994 book detailing his time as director.",
+        "focusTag": "MISCONCEPTION",
+        "score": 4.453,
+        "labelSource": "content",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Aurora_x-plane_3.jpg/960px-Aurora_x-plane_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) and Foxbat . · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "SR-91 Aurora in X-Plane 8.60"
+      },
+      {
+        "id": "323205cf127e24cc17d31ddc00137baf473cb6d0b13fe7542f2a5bbd877c95be",
+        "title": "Aurora (aircraft) — Insight 2",
+        "text": "When the sighting was made public in 1992, the British Defence Secretary Tom King was told, \"There is no knowledge in the MoD of a 'black' program of this nature.",
+        "focusTag": "FACT",
+        "score": 6.833,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Aurora_spyplane_3-view.jpg/960px-Aurora_spyplane_3-view.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) (textures), Foxbat (3D model). · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Aurora 3-view."
+      },
+      {
+        "id": "323205cf127e24cc17d31ddc00137baf473cb6d0b13fe7542f2a5bbd877c95be_part_2",
+        "title": "Aurora (aircraft) — Insight 2",
+        "text": "It would not surprise the relevant desk officers in the Air Staff and Defence Intelligence Staff if it did exist.\"",
+        "focusTag": "FACT",
+        "score": 6.833,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) and Foxbat . · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "SR-91 Aurora in X-Plane 8.60",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Aurora_x-plane_3.jpg/960px-Aurora_x-plane_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      {
+        "id": "22c60f292ed8a48d56575ab4fd27407dcfd24ed45b1973139b3264303c222e70",
+        "title": "Aurora (aircraft) — Insight 3",
+        "text": "More recent analysis, however, indicates that the Boscombe Down crash was a towed missile decoy.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Aurora_spyplane_3-view.jpg/960px-Aurora_spyplane_3-view.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) (textures), Foxbat (3D model). · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Aurora 3-view."
+      },
+      {
+        "id": "9f77fdf0dca11dd84d4215c2aa5d70b074b29cc53398f088706db450585a4aa3",
+        "title": "Aurora (aircraft) — Insight 4",
+        "text": "In 2005 the information was used in a BBC report about the Aurora project.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Aurora_x-plane_3.jpg/960px-Aurora_x-plane_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) and Foxbat . · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "SR-91 Aurora in X-Plane 8.60"
+      },
+      {
+        "id": "d6a0ffe46582da97705894950e9a66ab3043948bb5bc2eae07fdb070e07177df",
+        "title": "Aurora (aircraft) — Insight 5",
+        "text": "The sonic booms were characteristic of a smaller vehicle, rather than of the 37-meter long Space Shuttle orbiter.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Aurora_spyplane_3-view.jpg/960px-Aurora_spyplane_3-view.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) (textures), Foxbat (3D model). · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Aurora 3-view."
+      },
+      {
+        "id": "caff5a32b8f908a62506c30ede7c2db85a9d119a99d47506a6a290a1d4fcc137",
+        "title": "Aurora (aircraft) — Insight 6",
+        "text": "\"You're at 67,000 feet, 81 miles out\" was heard, followed by \"70 miles out now, 36,000 ft, above glideslope.\"",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Aurora_x-plane_3.jpg/960px-Aurora_x-plane_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) and Foxbat . · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "SR-91 Aurora in X-Plane 8.60"
+      },
+      {
+        "id": "03b4f2dd6672820dcbc10c14b8a24190cfd5e3f1bda3778e86aa1ab7a9872e89",
+        "title": "Aurora (aircraft) — Insight 7",
+        "text": "I didn't hear it because the wind was blowing from behind me toward the base.\"",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Aurora_spyplane_3-view.jpg/960px-Aurora_spyplane_3-view.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) (textures), Foxbat (3D model). · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Aurora 3-view."
+      },
+      {
+        "id": "8581c7a6bc05f72a590ea472e068d46a0be15ce401eef3fb9a13d724e0309e50",
+        "title": "Aurora (aircraft) — Insight 8",
+        "text": "In 2000, Aberdeen Press and Journal writer Nic Outterside wrote a piece on US stealth technology in Scotland.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/Aurora_x-plane_3.jpg/960px-Aurora_x-plane_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "User:Henrickson (English Wikipedia user) and Foxbat . · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "SR-91 Aurora in X-Plane 8.60"
+      }
+    ],
+    "takeaways": [
+      "\"You're at 67,000 feet, 81 miles out\" was heard, followed by \"70 miles out now, 36,000 ft, above glideslope.\"",
+      "Former Skunk Works director Ben Rich confirmed that \"Aurora\" was simply a myth in Skunk Works, a 1994 book detailing his time as director.",
+      "When the sighting was made public in 1992, the British Defence Secretary Tom King was told, \"There is no knowledge in the MoD of a 'black' program of this nature."
+    ],
+    "estimatedReadSeconds": 58,
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 57,
+    "globalDailyReaders": 20836,
+    "addedAt": "2026-11-18T15:46:29.668Z",
+    "relatedTopics": [
+      "sonic boom",
+      "Skunk Works",
+      "Ben Rich (engineer)",
+      "Northrop Grumman B-2 Spirit",
+      "black project",
+      "Lockheed SR-71 Blackbird",
+      "contrail",
+      "Jane's ATF: Advanced Tactical Fighters"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 32,
+    "declaredCardCount": 11
+  },
+  {
+    "id": "b3081fd4fb2af9620f57c2cdf673eae4a775bc3dde00a2e92e2e6885e9512676",
+    "title": "Alghoza",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Alghoza",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Man_with_his_Alghoza.jpg/960px-Man_with_his_Alghoza.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Man_with_his_Alghoza.jpg/960px-Man_with_his_Alghoza.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "hookSection": {
+      "title": "Alghoza: Origin",
+      "rawText": "Alghoza also called Beenon is a paired woodwind traditional musical instrument of Sindhi culture, also used by Kutchi, Saraiki, Punjabi, Rajasthani and Baloch folk musicians. It consists of two joined beak flutes, one for melody, the second for drone."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Woodwind instrument used in South Asia"
+    },
+    "facts": [
+      {
+        "id": "c6ccf1bd14516a765c7344961d23a32e849d5ae292088658200fe580007b1a97",
+        "title": "Alghoza — Insight 1",
+        "text": "The flutes are either tied together or may be held together loosely with the hands.",
+        "focusTag": "FACT",
+        "score": 2.32,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "472d659b990ad65abfd7a9e809992d409128cd0d065239ea35a9c706e9df9c89",
+        "title": "Alghoza — Insight 2",
+        "text": "A continuous flow of air is necessary as the player blows into the two flutes simultaneously.",
+        "focusTag": "FACT",
+        "score": 2.2,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "6c39ae08ad7aa18ce65eeb129d07455d217332150dc7e246ea14bb6dfbf06065",
+        "title": "Alghoza — Insight 3",
+        "text": "The quick recapturing of breath on each beat creates a bouncing, swinging rhythm.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "15e72249619675dcf46739b64dd39b4494295a066cc35cc0a1cbbb7993b25381",
+        "title": "Alghoza — Insight 4",
+        "text": "The wooden instrument initially comprised two flute pipes of the same length but over time, one of them was shortened for sound purposes.",
+        "focusTag": "FACT",
+        "score": 2.223,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
+      },
+      {
+        "id": "5e2248a4a645af94f295719e6129bc2c4c97bdb21284f4b716508eda3da6daae",
+        "title": "Alghoza — Insight 5",
+        "text": "With the use of beeswax, the instrument can be scaled to any tune.",
+        "focusTag": "FACT",
+        "score": 2.308,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "037cd07e318b10940411f26cadd2218f8ccce42fd012df594b459d1bfc7648c0",
+        "title": "Alghoza — Insight 6",
+        "text": "Some Mesopotamian archaic paintings contain a musical instrument very similar to alghoza.",
+        "focusTag": "ORIGIN",
+        "score": 3.66,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "a0e50cf9daa3e0685866099812a964f1969523cda824160da281d3a2825faac0",
+        "title": "Alghoza — Insight 7",
+        "text": "In Mesopotamia, this instrument was called \"Al-Joza\", which literally means, \"The dwin\".",
+        "focusTag": "ORIGIN",
+        "score": 3.617,
+        "labelSource": "section",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
+      },
+      {
+        "id": "91c2d56360695091a6e98772794d3bc36abe5677aca2c4d8078cc348b5bc2a3e",
+        "title": "Alghoza — Insight 8",
+        "text": "As it reached the Indian subcontinent, the \"J\" in \"Al-Joza\" became \"gh\" and eventually the modified form of this instrument which reached the subcontinent came to be known as alghoza.",
+        "focusTag": "ORIGIN",
+        "score": 3.887,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Alghoza also called Beenon is a paired woodwind traditional musical instrument of Sindhi culture, also used by Kutchi, Saraiki, Punjabi, Rajasthani and Baloch folk musicians.",
+      "In Mesopotamia, this instrument was called \"Al-Joza\", which literally means, \"The dwin\".",
+      "Some Mesopotamian archaic paintings contain a musical instrument very similar to alghoza."
+    ],
+    "estimatedReadSeconds": 54,
+    "leadAttribution": "Clément Bardot · CC BY-SA 4.0 · via Wikimedia Commons",
+    "focusTag": "HISTORICAL MYSTERY",
+    "citationsCount": 20,
+    "globalDailyReaders": 45444,
+    "addedAt": "2026-11-18T15:52:08.455Z",
+    "relatedTopics": [
+      "Indian subcontinent",
+      "woodwind instrument",
+      "Sindhis",
+      "Kutchi people",
+      "Saraiki people",
+      "Punjabi people",
+      "Rajasthani people",
+      "Baloch people"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 28,
+    "declaredCardCount": 10
+  },
+  {
+    "id": "add4154c90c5e37953c4601e10cf02365ef7baac6c976a04e3f3f9d596d994ed",
+    "title": "Sad Satan",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Sad_Satan",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/330px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Sad Satan: Original game",
+      "rawText": "Sad Satan is a horror game released for Microsoft Windows in 2015. The game was allegedly created by a dark web user operating under the pseudonym \"ZK\"."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "CULTURAL_LORE",
+      "disputeLabel": "Legend"
+    },
+    "facts": [
+      {
+        "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd",
+        "title": "Sad Satan — Insight 1",
+        "text": "Listeners have identified some samples as altered recordings involving Charles Manson, \" I Love Beijing Tiananmen \", the interval signal of the Swedish Rhapsody numbers station.",
+        "focusTag": "DISCOVERY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/960px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
+        "mediaCaption": "Sad Satan Title Screen"
+      },
+      {
+        "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd_part_2",
+        "title": "Sad Satan — Insight 1",
+        "text": "The Doors ’ rendition of \" Alabama Song \", although reliable independent sourcing for these exact identifications is limited.",
+        "focusTag": "DISCOVERY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaType": "text_dominant",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
+        "mediaCaption": "Sad Satan Title Screen"
+      },
+      {
+        "id": "ca3c9027e3ed7628f1b2ae147ad75c3bf455a5de859b3697e4d3fbb0b099ae14",
+        "title": "Sad Satan — Insight 2",
+        "text": "Kennedy, and a photograph by Roger Ballen. Several publications interpreted the recurring images of children and convicted or alleged child abusers as references to child abuse.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg/960px-John_F._Kennedy%2C_White_House_color_photo_portrait.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Cecil W. Stoughton · Public domain · via Wikipedia",
+        "mediaCaption": "John F. Kennedy , photograph in the Oval Office."
+      },
+      {
+        "id": "53a84988b2ed644c458d48322cc87a77e8c85cbc31eec0e71724944cf5faeb5a",
+        "title": "Sad Satan — Insight 3",
+        "text": "Jamie did not provide the link to Kotaku, which stated that this made his account less credible.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/960px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
+        "mediaCaption": "Sad Satan Title Screen"
+      },
+      {
+        "id": "d4988739a20cb2124ea276cbaf1925908c49629e77dc0600624ba664ccfe1ad5",
+        "title": "Sad Satan — Insight 4",
+        "text": "Vice reported that users examining its files discovered photographs of mutilated corpses and child pornography, while other users who executed it reported computer issues symptomatic of malware.",
+        "focusTag": "DISCOVERY",
+        "score": 4.6,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "cea1948a33bf21b11014c5e8d06a8b161a0dc10ab6002a53a7acda0d450314a6",
+        "title": "Sad Satan — Insight 5",
+        "text": "Although rumours attributed the clone to OHC, Welt reported that its creator and motive remained unknown.",
+        "focusTag": "MYSTERY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f534acd04edfadbe4166699c1b0c9eb556370dd5d7745e1419a64b32aeea854e",
+        "title": "Sad Satan — Insight 6",
+        "text": "Some Reddit users speculated that OHC had created Sad Satan as a publicity stunt, although Jamie denied creating either the original game or the clone.",
+        "focusTag": "LEGACY",
+        "score": 6.125,
+        "labelSource": "section",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg/960px-John_F._Kennedy%2C_White_House_color_photo_portrait.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Cecil W. Stoughton · Public domain · via Wikipedia",
+        "mediaCaption": "John F. Kennedy , photograph in the Oval Office."
+      },
+      {
+        "id": "da97cb877c02ae281a4ef9ae748f1b697819badff59b7500654ffe350918d106",
+        "title": "Sad Satan — Insight 7",
+        "text": "In January 2016, Jamie told Vice that activity on the channel had ceased amid harassment, while leaving open the possibility of uploading additional videos.",
+        "focusTag": "LEGACY",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ecd11c8d813790e686622762a2946b816b7794c0a42ae686c0e59597f60c4f11",
+        "title": "Sad Satan — Insight 8",
+        "text": "The sanitized version brought the game further attention and was played by PewDiePie in August 2015.⁠.",
+        "focusTag": "LEGACY",
+        "score": 3.605,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Sad Satan is a horror game released for Microsoft Windows in 2015.",
+      "In January 2016, Jamie told Vice that activity on the channel had ceased amid harassment, while leaving open the possibility of uploading additional videos.",
+      "Listeners have identified some samples as altered recordings involving Charles Manson, \" I Love Beijing Tiananmen \", the interval signal of the Swedish Rhapsody numbers station."
+    ],
+    "estimatedReadSeconds": 72,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 27,
+    "globalDailyReaders": 52718,
+    "addedAt": "2026-11-18T15:55:27.216Z",
+    "relatedTopics": [
+      "YouTube",
+      "Reddit",
+      "dark web",
+      "child abuse",
+      "Kotaku",
+      "Vice (magazine)",
+      "horror game",
+      "Microsoft Windows"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 37,
+    "declaredCardCount": 11
+  },
+  {
+    "id": "17028773727fa22a2a7fbad2f0e125c5ba661d86dc13672e3024463ab7f35133",
+    "title": "Rumor",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Rumor",
+    "imageUrl": "https://api.openverse.org/v1/images/0ecaf402-b7ed-439c-b26a-02941cc02dbd/thumb/",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "openverse",
+    "videoThumbnailUrl": "https://api.openverse.org/v1/images/0ecaf402-b7ed-439c-b26a-02941cc02dbd/thumb/",
+    "hookSection": {
+      "title": "Rumor",
+      "rawText": "A rumor, or rumour, is an unverified piece of information circulating among people, especially without solid evidence."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends",
+      "disputeLabel": "Legend"
+    },
+    "facts": [
+      {
+        "id": "881eb7198b516f0ebb3ef06ff98a5ccc969713c61aa402c7bebd378e86130a86",
+        "title": "Rumor — Insight 1",
+        "text": "Rumors are also often discussed with regard to misinformation and disinformation or fake news (the former often seen as simply false and the latter seen as deliberately false, though usually from a government source given to the media or a foreign government).",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "bb1c2b73fc472ff7b55b76a44d344ca20ec08b24b8f9dea0da68c0b94af010ac",
+        "title": "Rumor — Insight 2",
+        "text": "French and German social science research on rumor locates the modern scholarly definition of it to the pioneering work of the German William Stern in 1902.",
+        "focusTag": "LEGACY",
+        "score": 4.5,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "384a2b7b6fed1c137b097f31ef4132e9285bea564ad33b402f33ce26beddf753",
+        "title": "Rumor — Insight 3",
+        "text": "Knapp in 1944, in which he reports on his analysis of over one thousand rumors during World War II that were printed in the Boston Herald ' s \" Rumor Clinic \" Column.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "13e5af988a272a635851a9d7fb3591a391ed336927aa8b9471878401f23fe63b",
+        "title": "Rumor — Insight 4",
+        "text": "From myth and legend it is distinguished by its emphasis on the topical.",
+        "focusTag": "MISCONCEPTION",
+        "score": 4.6,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "01efb02a45d9071eb852ede14fc7e8e6e5c46ecaac73301b4e475b3918b48706",
+        "title": "Rumor — Insight 5",
+        "text": "In 2004, Prashant Bordia and Nicholas DiFonzo published their Problem Solving in Social Interactions on the Internet.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "01efb02a45d9071eb852ede14fc7e8e6e5c46ecaac73301b4e475b3918b48706_part_2",
+        "title": "Rumor — Insight 5",
+        "text": "Rumor As Social Cognition and found that rumor transmission is probably reflective of a \"collective explanation process.\"",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ff686543d1205ad83397d5825f88afb7fbc306f92600b1e5504334cf72e43507",
+        "title": "Rumor — Insight 6",
+        "text": "Scholarly attention to political rumors is at least as old as Aristotle's Rhetoric.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ff686543d1205ad83397d5825f88afb7fbc306f92600b1e5504334cf72e43507_part_2",
+        "title": "Rumor — Insight 6",
+        "text": "However, not until recently has any sustained attention and conceptual development been directed at political uses of rumor, outside of its role in war situations.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8b996e09e102f2011fa6243f4421fa25cdd918256092e8d023c6db3a0a2b0917",
+        "title": "Rumor — Insight 7",
+        "text": "Nor had previous research taken into consideration the particular form or style of deliberately chosen rumors for political purposes in particular circumstances (even though significant attention to the power of rumor for mass-media-diffused war propaganda has been in vogue since World War I; see Lasswell 1927).",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "008ae6655ad8010a86f8a52eb354d917876b85ea249e85be9c4cf084191cfaff",
+        "title": "Rumor — Insight 8",
+        "text": "In the early part of the 21st century, some legal scholars have attended to political uses of rumor.",
+        "focusTag": "FACT",
+        "score": 4.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Knapp in 1944, in which he reports on his analysis of over one thousand rumors during World War II that were printed in the Boston Herald ' s \" Rumor Clinic \" Column.",
+      "In 2004, Prashant Bordia and Nicholas DiFonzo published their Problem Solving in Social Interactions on the Internet.",
+      "French and German social science research on rumor locates the modern scholarly definition of it to the pioneering work of the German William Stern in 1902."
+    ],
+    "estimatedReadSeconds": 84,
+    "leadAttribution": "Unknown artist · CC0 · via Openverse",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 16,
+    "globalDailyReaders": 29601,
+    "addedAt": "2026-11-18T15:55:28.680Z",
+    "relatedTopics": [],
+    "qualityVersion": 2,
+    "topicQualityScore": 34,
+    "declaredCardCount": 12
+  },
+  {
+    "id": "add4154c90c5e37953c4601e10cf02365ef7baac6c976a04e3f3f9d596d994ed",
+    "title": "Sad Satan",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Sad_Satan",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/330px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Sad Satan: Original game",
+      "rawText": "Sad Satan is a horror game released for Microsoft Windows in 2015. The game was allegedly created by a dark web user operating under the pseudonym \"ZK\"."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends"
+    },
+    "facts": [
+      {
+        "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd",
+        "title": "Sad Satan — Insight 1",
+        "text": "Listeners have identified some samples as altered recordings involving Charles Manson, \" I Love Beijing Tiananmen \", the interval signal of the Swedish Rhapsody numbers station.",
+        "focusTag": "DISCOVERY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd_part_2",
+        "title": "Sad Satan — Insight 1",
+        "text": "The Doors ’ rendition of \" Alabama Song \", although reliable independent sourcing for these exact identifications is limited.",
+        "focusTag": "DISCOVERY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ca3c9027e3ed7628f1b2ae147ad75c3bf455a5de859b3697e4d3fbb0b099ae14",
+        "title": "Sad Satan — Insight 2",
+        "text": "Kennedy, and a photograph by Roger Ballen. Several publications interpreted the recurring images of children and convicted or alleged child abusers as references to child abuse.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "53a84988b2ed644c458d48322cc87a77e8c85cbc31eec0e71724944cf5faeb5a",
+        "title": "Sad Satan — Insight 3",
+        "text": "Jamie did not provide the link to Kotaku, which stated that this made his account less credible.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d4988739a20cb2124ea276cbaf1925908c49629e77dc0600624ba664ccfe1ad5",
+        "title": "Sad Satan — Insight 4",
+        "text": "Vice reported that users examining its files discovered photographs of mutilated corpses and child pornography, while other users who executed it reported computer issues symptomatic of malware.",
+        "focusTag": "DISCOVERY",
+        "score": 4.6,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "cea1948a33bf21b11014c5e8d06a8b161a0dc10ab6002a53a7acda0d450314a6",
+        "title": "Sad Satan — Insight 5",
+        "text": "Although rumours attributed the clone to OHC, Welt reported that its creator and motive remained unknown.",
+        "focusTag": "MYSTERY",
+        "score": 4.9,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f534acd04edfadbe4166699c1b0c9eb556370dd5d7745e1419a64b32aeea854e",
+        "title": "Sad Satan — Insight 6",
+        "text": "Some Reddit users speculated that OHC had created Sad Satan as a publicity stunt, although Jamie denied creating either the original game or the clone.",
+        "focusTag": "LEGACY",
+        "score": 6.125,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "da97cb877c02ae281a4ef9ae748f1b697819badff59b7500654ffe350918d106",
+        "title": "Sad Satan — Insight 7",
+        "text": "In January 2016, Jamie told Vice that activity on the channel had ceased amid harassment, while leaving open the possibility of uploading additional videos.",
+        "focusTag": "LEGACY",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "ecd11c8d813790e686622762a2946b816b7794c0a42ae686c0e59597f60c4f11",
+        "title": "Sad Satan — Insight 8",
+        "text": "The sanitized version brought the game further attention and was played by PewDiePie in August 2015.⁠.",
+        "focusTag": "LEGACY",
+        "score": 3.605,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "Sad Satan is a horror game released for Microsoft Windows in 2015.",
+      "In January 2016, Jamie told Vice that activity on the channel had ceased amid harassment, while leaving open the possibility of uploading additional videos.",
+      "Listeners have identified some samples as altered recordings involving Charles Manson, \" I Love Beijing Tiananmen \", the interval signal of the Swedish Rhapsody numbers station."
+    ],
+    "estimatedReadSeconds": 72,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 37,
+    "globalDailyReaders": 52439,
+    "addedAt": "2026-11-18T15:55:32.460Z",
+    "relatedTopics": [],
+    "qualityVersion": 2,
+    "topicQualityScore": 28,
+    "declaredCardCount": 11
+  },
+  {
+    "id": "f57509b2fa959241a6fa3c293aa0973f2924de1496c5ef8bb62dd671197cfa8b",
+    "title": "Sports-related curses",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Sports-related_curses",
+    "mediaType": "text_dominant",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "Sports-related curses: Argentina national team (The curse of Tilcara)",
+      "rawText": "A sports-related curse is a superstitious belief in the effective action of some malevolent power that is used to explain the failures or misfortunes of specific sports teams, players, or cities."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "CULTURAL_LORE"
+    },
+    "facts": [
+      {
+        "id": "0448dff9e17b142e96305f483d3b4e9fb0ad7f4b4fa8115879c2fda9a4a87b29",
+        "title": "Sports-related curses — Insight 1",
+        "text": "While Cruz Azul won the 2013 Clausura edition of the Copa MX and the CONCACAF Champions League in 2014, the club had yet to win their first league championship since 1997.",
+        "focusTag": "FACT",
+        "score": 8.4,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "66b87de1ce7c032257042c762ea0eed0727dda56aae5ded523a788f1d4fd9c06",
+        "title": "Sports-related curses — Insight 2",
+        "text": "The KFA tried to undo the curse by giving medals to the surviving players of 1960 and their relatives (still not completed), but as of the 2023 AFC Asian Cup, they have yet to win it again.",
+        "focusTag": "FACT",
+        "score": 8.35,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "14bcae06e1be39d0ae667fad4b8a65fc1cb364c928db446217ed48358bde3b22",
+        "title": "Sports-related curses — Insight 3",
+        "text": "Smith was soon reinstated after fan backlash and a collapse in the team's performance, however the damage was done and his relationship with the Melbourne board was ruined, he left for good in 1967.",
+        "focusTag": "FACT",
+        "score": 8.4,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "8f028787200581046240726ef161c5f8356b7c145fb2ee64bad7ddc04454a383",
+        "title": "Sports-related curses — Insight 4",
+        "text": "In 2022, Leclerc again achieved pole position, but lost the race because of a strategy error.",
+        "focusTag": "FACT",
+        "score": 8.4,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d5d73d817bdc96c5b3eb2cd6589272845bbe6f07b86882b741cb7a0fa203d24c",
+        "title": "Sports-related curses — Insight 5",
+        "text": "Since he won the inaugural World Table Tennis (WTT) showpiece competition in Macao, China in 2020.",
+        "focusTag": "FACT",
+        "score": 8.4,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d5d73d817bdc96c5b3eb2cd6589272845bbe6f07b86882b741cb7a0fa203d24c_part_2",
+        "title": "Sports-related curses — Insight 5",
+        "text": "Chinese Table Tennis player Ma Long has been unable to win an official WTT Singles title despite reaching six finals in WTT competitions as of November 2024 and winning 28 ITTF World Tour competitions before 2020.",
+        "focusTag": "FACT",
+        "score": 8.4,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "c16d9091b3ca85ba3a8a1c46f4bbdbe4b4989586ccb86ebe485dda64408c7ea1",
+        "title": "Sports-related curses — Insight 6",
+        "text": "The Olympics went on in 2021 as planned, although the events were held without audience or with a reduced audience.",
+        "focusTag": "FACT",
+        "score": 8.4,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "5d12a942a006b766c7b0c95e980e771d9910ddce189f3648b68956b488ef8594",
+        "title": "Sports-related curses — Insight 7",
+        "text": "In 2019, after the Toronto Raptors defeated the Philadelphia 76ers with a buzzer-beater from Kawhi Leonard, it was revealed Drake was wearing 76ers shorts in order to use the curse to his advantage.",
+        "focusTag": "FACT",
+        "score": 8.03,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "d4245945f2d1f05b8cfa7915fa8eb0f71b246aeea9cc331ac1627517a0ef8b41",
+        "title": "Sports-related curses — Insight 8",
+        "text": "In 2004, the Chargers finished 12-4 and hosted the New York Jets in the Wild Card Game, losing the game in overtime 20-17, despite rallying from a 17-7 fourth quarter deficit.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "In 2004, the Chargers finished 12-4 and hosted the New York Jets in the Wild Card Game, losing the game in overtime 20-17, despite rallying from a 17-7 fourth quarter deficit.",
+      "While Cruz Azul won the 2013 Clausura edition of the Copa MX and the CONCACAF Champions League in 2014, the club had yet to win their first league championship since 1997.",
+      "Chinese Table Tennis player Ma Long has been unable to win an official WTT Singles title despite reaching six finals in WTT competitions as of November 2024 and winning 28 ITTF World Tour competitions before 2020."
+    ],
+    "estimatedReadSeconds": 83,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 49,
+    "globalDailyReaders": 49053,
+    "addedAt": "2026-11-18T15:55:51.766Z",
+    "relatedTopics": [
+      "2018 FIFA World Cup",
+      "2010 FIFA World Cup",
+      "2006 FIFA World Cup",
+      "Germany national football team",
+      "2022 FIFA World Cup",
+      "Super Bowl",
+      "San Francisco 49ers",
+      "2002 FIFA World Cup"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 48,
+    "declaredCardCount": 11
+  },
+  {
+    "id": "b0bc54c0cd800f7c10d45373e1405b9cc7a9ca72931a14db26c11c9f3c979a5e",
+    "title": "Attari–Wagah border ceremony",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Attari%E2%80%93Wagah_border_ceremony",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Wagah_Border_Ceremony_from_Pakistani_Side.webm/960px--Wagah_Border_Ceremony_from_Pakistani_Side.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "video",
+    "mediaTier": 1,
+    "mediaSource": "commons",
+    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/6/67/Wagah_Border_Ceremony_from_Pakistani_Side.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/67/Wagah_Border_Ceremony_from_Pakistani_Side.webm/960px--Wagah_Border_Ceremony_from_Pakistani_Side.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "hookSection": {
+      "title": "Attari–Wagah border ceremony",
+      "rawText": "The ceremony at the Attari–Wagah border is a daily ceremony that the security forces of India and Pakistan have jointly followed since 1959. The drill is characterized by elaborate and rapid dance-like manoeuvres and raising legs as high as possible."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "Daily military border ceremony involving India and Pakistan"
+    },
+    "facts": [
+      {
+        "id": "14133190a9c4401f74d44712ff9d7d9be14515467a70d7e303cd0888ebf6ee54",
+        "title": "Attari–Wagah border ceremony — Insight 1",
+        "text": "The ceremony was founded by Brigadier (later Major General) Mohinder Singh Chopra and Brigadier Nazir Ahmed on 11 October 1947.",
+        "focusTag": "ORIGIN",
+        "score": 2.5,
+        "labelSource": "content",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Wagha_Marching.jpg/960px-Wagha_Marching.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Samir103 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Two Indian Soldier marching during flag ceremony at Wagah Border"
+      },
+      {
+        "id": "fc1db9c76e351a3c181301d54e2730cba7dcc6f4e653b3de9ae215e3e5d1e16a",
+        "title": "Attari–Wagah border ceremony — Insight 2",
+        "text": "Prior to the opening of the Aman Setu in Kashmir in 1999, it was the only road link between these two countries.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Wagha_Marching.jpg/960px-Wagha_Marching.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Samir103 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Two Indian Soldier marching during flag ceremony at Wagah Border"
+      },
+      {
+        "id": "d964db432ec21ffb05ab7ce0b1d53dfbbe8dbface7988003b12780ec03a58b40",
+        "title": "Attari–Wagah border ceremony — Insight 3",
+        "text": "One infantryman stands at attention on each side of the gate. As the sun sets, the iron gates at the border are opened and the two flags are lowered simultaneously.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Pakistani_border_rangers_at_Wagah_border_near_Lahore_5.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rangbaz · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Pakistani border rangers at Wagah border near Lahore, also can be seen Indian border guards in the background"
+      },
+      {
+        "id": "474986868b239caa5fcd75e4a2645b172469376671ba3ff7f435483d158e720f",
+        "title": "Attari–Wagah border ceremony — Insight 4",
+        "text": "In 2010, the ceremony was made less hostile by both sides; the ceremony now includes a handshake and a smile.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Women_personnel_of_India%27s_Border_Security_Force.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Koshy Koshy · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Women personnel of India's Border Security Force (BSF) taking part in the ceremonial retreat at the India-Pakistan border at Atari."
+      },
+      {
+        "id": "2b3b7a51eab21b5b54ed90ee0d11ef111c6eb0a7e7a30f9570f6b1052c253898",
+        "title": "Attari–Wagah border ceremony — Insight 5",
+        "text": "The soldiers of this ceremony are specially appointed and trained for this ceremony.",
+        "focusTag": "FACT",
+        "score": 2.5,
+        "labelSource": "default",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Women_personnel_of_India%27s_Border_Security_Force.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Koshy Koshy · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Women personnel of India's Border Security Force (BSF) taking part in the ceremonial retreat at the India-Pakistan border at Atari."
+      },
+      {
+        "id": "d931082e654218031f7e206e9e1fe87b12e1fb207733b41f601008383e7e994b",
+        "title": "Attari–Wagah border ceremony — Insight 6",
+        "text": "On 2 November 2014, approximately 60 people were killed and at least 110 people were injured in a suicide attack on the Pakistan side of Attari–Wagah border.",
+        "focusTag": "FACT",
+        "score": 4.37,
+        "labelSource": "default",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/Wagah_Border2014.jpg/960px-Wagah_Border2014.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaType": "image",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Stefan Krasowski · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "טקס סגירת הגבול בין הודו לפקיסטן - 2014 מקור: https://www.flickr.com/photos/rapidtravelchai/13799414314/in/photostream/"
+      },
+      {
+        "id": "1369802e6d78f89ebd70cea29342411bd3cd755cd0451fe2d81fcda4613c2ed6",
+        "title": "Attari–Wagah border ceremony — Insight 7",
+        "text": "A suicide bomber detonated a 25 kg (55 lb) explosive in his vest 600 metres (2,000 ft) from the crossing point in the evening after the ceremony ended.",
+        "focusTag": "FACT",
+        "score": 4.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f32f743ccb0fa4304f27c77c5e213e05da9cf81523f18bf03a9fca6955a59d38",
+        "title": "Attari–Wagah border ceremony — Insight 8",
+        "text": "As a sign of the increased tensions, the BSF did not exchange sweets and greetings with Pakistani Rangers on Diwali that year, despite a long tradition of doing so on major religious festivals like Bakr-Eid and Diwali, and also during Independence Days of both countries.",
+        "focusTag": "FACT",
+        "score": 4.815,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "On 2 November 2014, approximately 60 people were killed and at least 110 people were injured in a suicide attack on the Pakistan side of Attari–Wagah border.",
+      "The ceremony was founded by Brigadier (later Major General) Mohinder Singh Chopra and Brigadier Nazir Ahmed on 11 October 1947.",
+      "A suicide bomber detonated a 25 kg (55 lb) explosive in his vest 600 metres (2,000 ft) from the crossing point in the evening after the ceremony ended."
+    ],
+    "estimatedReadSeconds": 72,
+    "leadAttribution": "mangostani · CC BY 3.0 · via Wikimedia Commons",
+    "focusTag": "HISTORICAL MYSTERY",
+    "citationsCount": 27,
+    "globalDailyReaders": 65017,
+    "addedAt": "2026-11-18T15:56:12.634Z",
+    "relatedTopics": [
+      "Attari",
+      "Wagah",
+      "Border Security Force",
+      "India",
+      "Pakistan Rangers",
+      "Mohinder Singh Chopra",
+      "Diwali",
+      "2025 Pahalgam attack"
+    ],
+    "qualityVersion": 2,
+    "topicQualityScore": 37,
+    "declaredCardCount": 10
+  },
+  {
+    "id": "3ec0bffaa18981079a0ec918035d5983c0c6d9da9e9feb4879ee2e809d5e573a",
+    "title": "The Silver Train of Stockholm",
+    "sourceUrl": "https://en.wikipedia.org/wiki/The_Silver_Train_of_Stockholm",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/330px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "Wikipedia",
+    "hookSection": {
+      "title": "The Silver Train of Stockholm: Legend",
+      "rawText": "The Silver Train, also known as the Silver Arrow, is an urban legend about a silver-colored ghost train that traffics the Stockholm Metro. The legend is one of several surrounding the Stockholm Metro involving ghost phenomena."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "CULTURAL_LORE",
+      "parentCategory": "Category:Urban legends",
+      "disputeLabel": "Legend"
+    },
+    "facts": [
+      {
+        "id": "1e13389df83a7a313822c27e0a5f73d94fd8e232e668bc720b1b0c949963e0be",
+        "title": "The Silver Train of Stockholm — Insight 1",
+        "text": "The modern railway network, which was inaugurated in 1950, has racked up several mythical urban legends over the years, especially of the horror genre, of which the silver train is the most famous.",
+        "focusTag": "LEGACY",
+        "score": 4.272,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "abc7edfb23bdc946a2099890ed43e9fc34e9cf934716b63520db2d405336ea51",
+        "title": "The Silver Train of Stockholm — Insight 2",
+        "text": "Anyone who dares to get on the train is said to end up in the underworld and never come back.",
+        "focusTag": "MISCONCEPTION",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "240b770c9875ea6b75f88b0275b720c48a444c7cb799eae09ffc2de5f1a90aa8",
+        "title": "The Silver Train of Stockholm — Insight 3",
+        "text": "When the doors close, the traveler is supposedly stranded and embarks on a one-way journey to the realm of the dead.",
+        "focusTag": "MISCONCEPTION",
+        "score": 3.857,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "36e44a015ffa26dad0b68406509b9fc2ce176262d41d81c5514cd8affa088367",
+        "title": "The Silver Train of Stockholm — Insight 4",
+        "text": "Another variation says that the train never stops and continues forever. In addition to the silver color, the train is also characterized by the fact that its passengers (the deceased) have expressionless, dead eyes.",
+        "focusTag": "MISCONCEPTION",
+        "score": 3.887,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "85e1526317787ca78792840161b25b2d6afba43cccc50b71c0d9d87cddffef9d",
+        "title": "The Silver Train of Stockholm — Insight 5",
+        "text": "According to some variants, a train filled with deceased passengers means that the victim will survive and be released.",
+        "focusTag": "MISCONCEPTION",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "7fd6876df7313c8f5de595d8f80e20b3a48f6645d0256da5ba4684ef41bd55c2",
+        "title": "The Silver Train of Stockholm — Insight 6",
+        "text": "If the train is empty, it means that the train is there to pick up the victim, causing that one's face to become blank and to stop responding to relatives.",
+        "focusTag": "MISCONCEPTION",
+        "score": 3.87,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "00971246f9f338c27752fd8ba5ad901f42d16a99b15ba474b8c19c2009ee5990",
+        "title": "The Silver Train of Stockholm — Insight 7",
+        "text": "The girl was supposed to get off at T-Centralen, but the train did not stop even though she pulled the emergency brake – \"she had boarded the Silver Arrow\".",
+        "focusTag": "MISCONCEPTION",
+        "score": 6.287,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "4016b8e89a1a3f3359824cbc80c5791edcc18af8439f8f1841e0ead5bd7d8138",
+        "title": "The Silver Train of Stockholm — Insight 8",
+        "text": "When the train finally stops and she gets off, she sees a sign in front of her: Kymlinge.",
+        "focusTag": "MISCONCEPTION",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "4016b8e89a1a3f3359824cbc80c5791edcc18af8439f8f1841e0ead5bd7d8138_part_2",
+        "title": "The Silver Train of Stockholm — Insight 8",
+        "text": "She walks with her fellow passengers up the stairs where she is met by a locked door, which does not stop her fellow passengers, who continue straight through the door.",
+        "focusTag": "MISCONCEPTION",
+        "score": 4,
+        "labelSource": "section",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "The Silver Train, also known as the Silver Arrow, is an urban legend about a silver-colored ghost train that traffics the Stockholm Metro.",
+      "The modern railway network, which was inaugurated in 1950, has racked up several mythical urban legends over the years, especially of the horror genre, of which the silver train is the most famous.",
+      "The girl was supposed to get off at T-Centralen, but the train did not stop even though she pulled the emergency brake – \"she had boarded the Silver Arrow\"."
+    ],
+    "estimatedReadSeconds": 77,
+    "leadAttribution": "Via Wikipedia",
+    "focusTag": "CULTURAL LORE",
+    "citationsCount": 55,
+    "globalDailyReaders": 20835,
+    "addedAt": "2026-11-18T15:58:20.813Z",
+    "relatedTopics": [],
+    "qualityVersion": 2,
+    "topicQualityScore": 30,
+    "declaredCardCount": 11
+  },
+  {
+    "id": "e0a8a829e8d0f667ebe6153ad737f48ebe8e928e0b93e868ba93860d4e59db16",
+    "title": "Peter's Progress",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Peter's_Progress",
+    "imageUrl": "https://ids.si.edu/ids/deliveryService?id=CHSDM-2C0A7BC6DA2C2-000001",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "smithsonian",
+    "videoThumbnailUrl": "https://ids.si.edu/ids/deliveryService?id=CHSDM-2C0A7BC6DA2C2-000001",
+    "hookSection": {
+      "title": "Peter's Progress",
+      "rawText": "\"Peter's Progress\" is the 16th and final episode in the seventh season of the American animated television series Family Guy. It originally aired on Fox in the United States on May 17, 2009."
+    },
+    "metadata": {
+      "curationType": "automatic",
+      "slotIndex": 0,
+      "narrativeGroup": "HISTORICAL_MYSTERY",
+      "parentCategory": "16th episode of the 7th season of Family Guy"
+    },
+    "facts": [
+      {
+        "id": "1f090ceb0a4d676d980164805b2aee7a6db01975851bb0aca85bb2a112a41d00",
+        "title": "Peter's Progress — Insight 1",
+        "text": "According to Nielsen ratings, it was viewed in 7.33 million homes in its original airing.",
+        "focusTag": "FACT",
+        "score": 6.5,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "577cfff0a3b3c2b13afab4da9d802fcbe78206945eb17b816d496446370d49bc",
+        "title": "Peter's Progress — Insight 2",
+        "text": "After Peter suggests that he was a strawberry in a past life, Claude reads Peter's palm, she discovers that he was Griffin Peterson.",
+        "focusTag": "MISCONCEPTION",
+        "score": 6.6,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "577cfff0a3b3c2b13afab4da9d802fcbe78206945eb17b816d496446370d49bc_part_2",
+        "title": "Peter's Progress — Insight 2",
+        "text": "The supposed founder of Quahog where the previously mentioned history of Quahog was a myth.",
+        "focusTag": "MISCONCEPTION",
+        "score": 6.6,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "38c51f99ee7d5300324e3c0d922e4fb203bad44381fa2e2e8c2dbe61ccd25d18",
+        "title": "Peter's Progress — Insight 3",
+        "text": "While Griffin Peterson is on the way to his wedding, Stewart secretly kidnaps him, exiling him to the New World on one of the outgoing ships.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "9161e1da2adfe02fec139949a1385a7f535abf53449d08d45c451c73d1fc6bd3",
+        "title": "Peter's Progress — Insight 4",
+        "text": "King Stewart orders Cockney First Lieutenant ( Chris ) to search every house for them. Upon being discovered by the First Lieutenant, Griffin Peterson and Lady Redbush are confronted by King Stewart.",
+        "focusTag": "DISCOVERY",
+        "score": 6.6,
+        "labelSource": "content",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "e8c3f5af48a03d5c3cae6d7104c40735ec2cd9512f7d7662d9bc1679711d617b",
+        "title": "Peter's Progress — Insight 5",
+        "text": "For his act, King Stewart steals his jester's mostly unfunny jokes about his Aunt Frieda.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "e8c3f5af48a03d5c3cae6d7104c40735ec2cd9512f7d7662d9bc1679711d617b_part_2",
+        "title": "Peter's Progress — Insight 5",
+        "text": "However, Griffin, Quagmire, Joe, Cleveland, Mort, and Seamus effectively steal the show with a techno-rock number from Revenge of the Nerds.",
+        "focusTag": "FACT",
+        "score": 6.9,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "64e5be1c2fd928e50a39a5a882e3713216d3ade3202a8a44c4ee6dd03ea6a300",
+        "title": "Peter's Progress — Insight 6",
+        "text": "Griffin Peterson says that he is the happiest guy in the world because he's on his way to get married and there are \"290 years separating me from the films of Kevin Smith.\"",
+        "focusTag": "FACT",
+        "score": 8.793,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "f72cb50b7dd4c31db2b5c3bfcee9d392de4384c80a716459ddd0d099bdd82a11",
+        "title": "Peter's Progress — Insight 7",
+        "text": "A clip is shown of Madonna celebrating her 16th birthday, suggesting she is over 300 years old.",
+        "focusTag": "FACT",
+        "score": 6.332,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      },
+      {
+        "id": "88941c517ee9e1f1c29005d5a3dcf76223566b6b45afe17eeba16e3a973097b9",
+        "title": "Peter's Progress — Insight 8",
+        "text": "Robin Pierson of The TV Critic gave the episode a positive review, stating: \"Good fun story, good fun jokes\", but said that the end \"felt flat\" because of the Revenge of the Nerds music sequence.",
+        "focusTag": "FACT",
+        "score": 6.835,
+        "labelSource": "default",
+        "mediaType": "text_dominant"
+      }
+    ],
+    "takeaways": [
+      "It originally aired on Fox in the United States on May 17, 2009.",
+      "After Peter suggests that he was a strawberry in a past life, Claude reads Peter's palm, she discovers that he was Griffin Peterson.",
+      "While Griffin Peterson is on the way to his wedding, Stewart secretly kidnaps him, exiling him to the New World on one of the outgoing ships."
+    ],
+    "estimatedReadSeconds": 77,
+    "leadAttribution": "Cooper Hewitt, Smithsonian Design Museum · CC0 · via Smithsonian Open Access",
+    "focusTag": "HISTORICAL MYSTERY",
+    "citationsCount": 42,
+    "globalDailyReaders": 60730,
+    "addedAt": "2026-11-18T15:58:22.732Z",
+    "relatedTopics": [],
     "qualityVersion": 2,
     "topicQualityScore": 40,
     "declaredCardCount": 12

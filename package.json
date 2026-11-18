@@ -13,6 +13,8 @@
     "test": "DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/*.test.ts",
     "eval:quality": "tsx server/evalQuality.ts",
     "sourcing:run": "tsx scripts/sourcing-run.ts",
+    "archive:dedupe": "tsx scripts/dedupeArchive.ts",
+    "archive:stats": "tsx scripts/archiveStats.ts",
     "sourcing:review": "tsx scripts/sourcing-review.ts",
     "media:funnel": "tsx scripts/media-funnel-report.ts",
     "media:regression": "tsx scripts/media-regression-run.ts",
