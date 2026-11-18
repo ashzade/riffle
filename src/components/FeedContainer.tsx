@@ -37,10 +37,21 @@ interface FeedContainerProps {
   /** Saved slide index for a topic (resume support, v2 §4.2) */
   initialFactIndexFor?: (topicId: string) => number;
   /**
-   * Related-topics graph (docs/riffle-improvements.md §3): resolves a
-   * related title (from the summary card's related chips) into a live topic.
+   * Related-topics graph (docs/riffle-improvements.md §3) + V1 rabbit hole
+   * (docs/v2/phase_5 task 1): `id` present = server-resolved related topic.
    */
-  onRelatedTopicClick?: (title: string) => void;
+  onRelatedTopicClick?: (title: string, id?: string) => void;
+  /** V1 device-only Save toggle (docs/v2/phase_5 task 2): saved topic ids. */
+  savedTopicIds?: ReadonlySet<string>;
+  onToggleSave?: (topicId: string) => void;
+  /**
+   * V1 rabbit-hole / back-to-feed / saved-drawer navigation (docs/v2/phase_5
+   * task 1): command a smooth vertical jump to a topic row by id. When
+   * `resetToFirst`, the row's horizontal deck is also re-centered on Slide 0.
+   * Absent/unchanged nonce = no-op; unknown topic id = no-op (App inserts
+   * the topic first when needed).
+   */
+  jumpToTopicRequest?: { topicId: string; resetToFirst?: boolean; nonce: number };
   /**
    * Deep-link target (docs/riffle-improvements.md §4): the id of the topic
    * to land on immediately (skipping the intro row) when a shared `/?t=` link
@@ -84,8 +95,8 @@ interface FeedContainerProps {
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
   topics,
-  savedCardIds: _savedCardIds,
-  onSaveToggle: _onSaveToggle,
+  savedCardIds,
+  onSaveToggle,
   onLoadMoreTopics,
   onLoadMoreFactsForTopic,
   onActiveTopicChange,
@@ -96,6 +107,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   onActiveFactIndexChange,
   initialFactIndexFor,
   onRelatedTopicClick,
+  savedTopicIds,
+  onToggleSave,
+  jumpToTopicRequest,
   initialTopicId,
   onMediaReplaced,
   showIntroRow = true,
@@ -353,6 +367,27 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }, [topics, onLoadMoreTopics, showIntroRow, rowOffset]);
+
+  // V1 rabbit-hole / back-to-feed / saved-drawer jump (docs/v2/phase_5 task 1):
+  // command a smooth vertical jump to a topic row by id, optionally re-centering
+  // the row's horizontal deck on Slide 0. The App owns the request (with a
+  // monotonic nonce); this effect is a pure translator to row indices.
+  const jumpSlideTargetRef = useRef<{ topicId: string; cardId: string; nonce: number } | null>(null);
+  const prevJumpNonceRef = useRef(0);
+  useEffect(() => {
+    if (!jumpToTopicRequest) return;
+    if (jumpToTopicRequest.nonce === prevJumpNonceRef.current) return;
+    prevJumpNonceRef.current = jumpToTopicRequest.nonce;
+    const { topicId, resetToFirst } = jumpToTopicRequest;
+    const idx = topics.findIndex((t) => t.id === topicId);
+    if (idx < 0) return; // topic not in the feed yet (App inserts first)
+    scrollToTopic(idx);
+    if (resetToFirst) {
+      const firstSlideId = topics[idx].cards?.[0]?.id ?? topics[idx].cardId ?? topics[idx].id;
+      jumpSlideTargetRef.current = { topicId, cardId: firstSlideId, nonce: jumpToTopicRequest.nonce };
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jumpToTopicRequest?.nonce]);
 
   // Automatically advance from the loading slide to the newly fetched topic
   // with an upward swipe-like transition. Disabling scroll-snap across layout
@@ -750,6 +785,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               }}
               onMediaReplaced={onMediaReplaced}
               onOpenHelp={openHelp}
+              savedTopicIds={savedTopicIds ?? savedCardIds}
+              onToggleSave={onToggleSave ?? onSaveToggle}
               // V1 "Keep reading" (docs/v2/phase_4 task 4)
               hasMoreChapters={(() => {
                 const st = keepReadingTopicState?.[topic.id];
@@ -759,9 +796,13 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               keepReadingLoading={keepReadingTopicState?.[topic.id]?.loading ?? false}
               onKeepReading={keepReadingForTopic ? () => keepReadingForTopic(topic.id) : undefined}
               keepReadingAdvance={
-                keepReadingAdvanceTopic && keepReadingAdvanceTopic.topicId === topic.id
-                  ? keepReadingAdvanceTopic
-                  : undefined
+                jumpSlideTargetRef.current &&
+                jumpSlideTargetRef.current.topicId === topic.id &&
+                jumpSlideTargetRef.current.nonce === jumpToTopicRequest?.nonce
+                  ? jumpSlideTargetRef.current
+                  : keepReadingAdvanceTopic && keepReadingAdvanceTopic.topicId === topic.id
+                    ? keepReadingAdvanceTopic
+                    : undefined
               }
               fullArticleCovered={
                 chaptersSeenTopicIds?.has(topic.id) &&

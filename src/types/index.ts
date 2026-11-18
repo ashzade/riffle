@@ -57,6 +57,13 @@ export type FeedPoolType =
   | 'matched'
   | 'probation';
 
+/** V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): a resolved related topic. */
+export interface RelatedTopicRef {
+  id: string;
+  title: string;
+  category: string | null;
+}
+
 export interface TopicDirectoryItem {
   id: string;
   // Canonical content-pool card id (the deck's hook card). This is the stable
@@ -81,6 +88,9 @@ export interface TopicDirectoryItem {
   declaredCardCount?: number;
   // Related-topics graph (docs/riffle-improvements.md §3)
   relatedTopics?: string[];
+  // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
+  // valid, non-retired related topics stamped server-side at delivery.
+  relatedResolved?: RelatedTopicRef[];
   // Ranking transparency (docs/riffle-improvements.md §2): the honest
   // reason this topic was selected and its blended rank score. Rendered by the
   // "why you're seeing this" UI (item 1); null = no honest reason, show nothing.

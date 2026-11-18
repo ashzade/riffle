@@ -75,7 +75,8 @@ import {
 } from './server/auth.js';
 import { db } from './src/db/index.js';
 import { userBookmarks, topics } from './src/db/schema.js';
-import { eq, desc } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
+import { withRelatedTopics } from './server/relatedTopics.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -724,7 +725,11 @@ async function startServer() {
       // V1 "Keep reading" (docs/v2/phase_4 task 4): expose how much of the
       // article remains past the initial deck so the client can render the
       // chapter CTA. (Absent = the initial deck covers the article.)
-      for (const card of feedResult.cards || []) withChapterMetadata(card);
+      // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): stamp 3–5
+      // resolved, valid, non-retired related topics for the end-of-deck list.
+      feedResult.cards = (feedResult.cards || []).map((card) =>
+        withRelatedTopics(withChapterMetadata(card))
+      );
 
       res.setHeader('Content-Type', 'application/json');
       res.json(feedResult);
@@ -969,6 +974,18 @@ async function startServer() {
         }
       }
 
+      // Idempotent save: an existing bookmark for (deviceId, topicId) is
+      // returned, never duplicated (docs/v2/phase_5 task 2).
+      const prior = await db
+        .select({ id: userBookmarks.id, deviceId: userBookmarks.deviceId, topicId: userBookmarks.topicId, createdAt: userBookmarks.createdAt })
+        .from(userBookmarks)
+        .where(and(eq(userBookmarks.deviceId, deviceId), eq(userBookmarks.topicId, topicId)))
+        .limit(1);
+      if (prior.length > 0) {
+        res.json({ success: true, bookmark: prior[0] });
+        return;
+      }
+
       const inserted = await db
         .insert(userBookmarks)
         .values({
@@ -988,6 +1005,25 @@ async function startServer() {
     } catch (err: any) {
       console.error('Failed to add bookmark:', err);
       res.status(500).json({ error: 'Failed to bookmark topic' });
+    }
+  });
+
+  // V1 device-only bookmarks (docs/v2/phase_5 task 2): remove a saved topic
+  // for this anonymous device.
+  app.delete('/api/bookmarks', async (req, res) => {
+    const { deviceId, topicId } = req.body || {};
+    if (!deviceId || !topicId) {
+      res.status(400).json({ error: 'Missing deviceId or topicId' });
+      return;
+    }
+    try {
+      await db
+        .delete(userBookmarks)
+        .where(and(eq(userBookmarks.deviceId, deviceId), eq(userBookmarks.topicId, topicId)));
+      res.json({ success: true, topicId });
+    } catch (err: any) {
+      console.error('Failed to remove bookmark:', err);
+      res.status(500).json({ error: 'Failed to remove bookmark' });
     }
   });
 
@@ -1122,7 +1158,7 @@ async function startServer() {
     const rawCard = getCardById(cardId);
     if (rawCard && (meetsMinFacts(rawCard) || isVerbatimCard(rawCard))) {
       const { card } = stripReportedMediaFromCard(rawCard);
-      res.json({ card: withChapterMetadata(card) });
+      res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
       return;
     }
 
@@ -1137,7 +1173,7 @@ async function startServer() {
         const archivedCard = await getArchiveStore().getTopicCardPayload(cardId);
         if (archivedCard && (meetsMinFacts(archivedCard) || isVerbatimCard(archivedCard))) {
           const { card } = stripReportedMediaFromCard(archivedCard);
-          res.json({ card: withChapterMetadata(card) });
+          res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
           return;
         }
       }

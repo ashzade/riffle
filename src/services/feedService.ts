@@ -57,6 +57,16 @@ export interface RiffleCardMetadata {
   // V1 "Keep reading" (docs/v2/phase_4 task 4): chapters remaining past the
   // initial deck (absent = the article is fully covered by the deck).
   chaptersRemaining?: number;
+  // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
+  // valid, non-retired related topics stamped server-side at delivery.
+  relatedResolved?: RelatedTopicRef[];
+}
+
+/** V1 Related Topics rabbit hole (docs/v2/phase_5 task 1). */
+export interface RelatedTopicRef {
+  id: string;
+  title: string;
+  category: string | null;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -119,6 +129,7 @@ export interface RiffleCard {
   // Standardized topic structure (docs/riffle-improvements.md §3)
   declaredCardCount?: number;
   relatedTopics?: string[];
+  relatedResolved?: RelatedTopicRef[];
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;
@@ -323,6 +334,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
       : getDeckReadSeconds({ cards, featuredQuote }),
     declaredCardCount: isVerbatim ? 1 : card.declaredCardCount,
     relatedTopics: card.relatedTopics,
+    relatedResolved: card.relatedResolved ?? card.metadata.relatedResolved,
     // Ranking transparency (docs/riffle-improvements.md §2): surfaced for
     // the "why you're seeing this" UI (item 1) — data only, not rendered yet.
     feedReason: card.metadata.feedReason ?? null,

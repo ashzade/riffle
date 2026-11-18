@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { ArrowRight, Clock, ExternalLink, Quote } from 'lucide-react';
+import { SaveButton } from '../SaveButton';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { ShareButton } from '../ShareButton';
@@ -26,13 +27,16 @@ interface SummaryCardProps {
    * related title into a scrollable live topic. When absent, the related
    * chips are not rendered.
    */
-  onRelatedTopicClick?: (title: string) => void;
+  onRelatedTopicClick?: (title: string, id?: string) => void;
   /**
    * Canonical feed card id (the deck's hook card) — the key the ranking engine
    * scores. The summary card's own id is a synthetic `…::summary` id, so the
    * feedback control must be attributed to this id to affect ranking.
    */
   canonicalCardId?: string;
+  /** V1 device-only Save toggle (docs/v2/phase_5 task 2). */
+  saved?: boolean;
+  onToggleSave?: (topicId: string) => void;
   /** Index of this (takeaways) card within the deck — deep-links the share URL. */
   cardIndex?: number;
   totalCards?: number;
@@ -70,8 +74,72 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   keepReadingLoading,
   onKeepReading,
   fullArticleCovered,
+  saved = false,
+  onToggleSave,
 }) => {
   const { isWide, isDesktop } = useLayoutMode();
+  const saveTopicId = canonicalCardId ?? topic.cardId ?? topic.id;
+
+  /**
+   * V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): the end-of-deck
+   * related list. Prefers the server-resolved 3–5 valid, non-retired topics
+   * (clean editorial rows: category + title, ≥ 44px tap height); falls back
+   * to the legacy title chips when no resolved list was stamped.
+   */
+  const renderRelatedTopics = () => {
+    if (!onRelatedTopicClick) return null;
+    const resolved = topic.relatedResolved?.filter((r) => r && r.id && r.title) ?? [];
+    if (resolved.length > 0) {
+      return (
+        <div className="w-full">
+          <div className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-1.5">
+            Related stories
+          </div>
+          <ul className="flex flex-col gap-0.5">
+            {resolved.slice(0, 5).map((ref) => (
+              <li key={ref.id}>
+                <button
+                  type="button"
+                  onClick={() => onRelatedTopicClick(ref.title, ref.id)}
+                  className="min-h-11 w-full rounded-xl px-3 py-1.5 flex items-center justify-between gap-3 text-left hover:bg-[#1F7A4D]/[0.06] transition-colors active:scale-[0.995] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-1"
+                >
+                  <span className="min-w-0 flex flex-col gap-0.5">
+                    <span className="text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+                      {ref.category || topic.category}
+                    </span>
+                    <span className="font-display text-[16px] font-medium leading-tight text-[#10231A] truncate">
+                      {ref.title}
+                    </span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-[#5B6B61] shrink-0" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    }
+    if (topic.relatedTopics && topic.relatedTopics.length > 0) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mr-0.5">
+            Related
+          </span>
+          {topic.relatedTopics.slice(0, 3).map((title) => (
+            <button
+              key={title}
+              type="button"
+              onClick={() => onRelatedTopicClick(title)}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#CFE8D5]/65 hover:bg-[#CFE8D5] border border-[#1F7A4D]/15 text-[13px] font-sans font-medium text-[#10231A] transition-colors active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
   const takeaways = useMemo(
     () => getDeckTakeaways(topic),
     [topic.cards, topic.featuredQuote]
@@ -205,6 +273,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           }}
         />
         <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+        <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
       </div>
     );
 
@@ -266,24 +335,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </button>
         )}
 
-        {topic.relatedTopics && topic.relatedTopics.length > 0 && onRelatedTopicClick && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mr-0.5">
-              Related
-            </span>
-            {topic.relatedTopics.slice(0, 3).map((title) => (
-              <button
-                key={title}
-                type="button"
-                onClick={() => onRelatedTopicClick(title)}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#CFE8D5]/65 hover:bg-[#CFE8D5] border border-[#1F7A4D]/15 text-[13px] font-sans font-medium text-[#10231A] transition-colors active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-              >
-                {title}
-              </button>
-            ))}
-          </div>
-        )}
-      </>
+        {renderRelatedTopics()}      </>
     );
 
     return (
@@ -405,6 +457,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                 }}
               />
               <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
+              <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
             </div>
           </div>
 
@@ -486,24 +539,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </button>
           )}
 
-          {/* Related-topics graph (Mint chips) */}
-          {topic.relatedTopics && topic.relatedTopics.length > 0 && onRelatedTopicClick && (
-            <div className="mt-4 flex flex-wrap items-center gap-1.5 relative z-10">
-              <span className="text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mr-0.5">
-                Related
-              </span>
-              {topic.relatedTopics.slice(0, 3).map((title) => (
-                <button
-                  key={title}
-                  type="button"
-                  onClick={() => onRelatedTopicClick(title)}
-                  className="px-2.5 py-1 rounded-full bg-[#CFE8D5]/65 hover:bg-[#CFE8D5] border border-[#1F7A4D]/15 text-[12px] font-sans font-medium text-[#10231A] transition-colors active:scale-95 cursor-pointer"
-                >
-                  {title}
-                </button>
-              ))}
-            </div>
-          )}
+          {/* Related-topics graph — V1 rabbit hole (docs/v2/phase_5 task 1) */}
+          {renderRelatedTopics()}
         </div>
       </div>
     </article>

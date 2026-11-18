@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { Bookmark, X } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
 import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic } from './services/wikipediaService';
@@ -12,6 +13,17 @@ import {
   markSessionFromShare,
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic, fetchTopicChapters } from './services/feedService';
+import {
+  upsertSavedMeta,
+  removeSavedMeta,
+  getSavedMeta,
+  isFirstSaveUnseen,
+  markFirstSaveSeen,
+  loadDeviceSavedIds,
+  getAllSavedMeta,
+} from './services/bookmarkService';
+import { insertTopicBelowCurrent, pushTrail, popTrail } from './utils/trailNav';
+import { SavedDrawer } from './components/SavedDrawer';
 import { chaptersToFeedCards } from './utils/chapterCards';
 import { FeedContainer } from './components/FeedContainer';
 import { FEEDBACK_SYNC_EVENT } from './components/FeedbackButtons';
@@ -189,6 +201,14 @@ export default function App() {
   }, [initialRecentTitles]);
 
   const [topics, setTopics] = useState<TopicDirectoryItem[]>(initialWarmTopics);
+  const topicsRef = useRef(topics);
+  useEffect(() => {
+    topicsRef.current = topics;
+  }, [topics]);
+  const userSessionRef = useRef(userSession);
+  useEffect(() => {
+    userSessionRef.current = userSession;
+  }, [userSession]);
   const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   // Current active topic (for related-click telemetry source attribution).
   const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
@@ -199,6 +219,64 @@ export default function App() {
   // silently re-injecting it into the feed.
   const [retiredLanding, setRetiredLanding] = useState(false);
   const [retiredTopicTitle, setRetiredTopicTitle] = useState<string | null>(null);
+
+  // V1 rabbit-hole trail stack (docs/v2/phase_5 task 1): origin topic ids
+  // pushed on every related-link / saved-topic jump; "← Back to feed" pops
+  // one and scrolls back to that row (its horizontal position is preserved
+  // in the DOM, so the reader lands exactly where they left off).
+  const [trail, setTrail] = useState<string[]>([]);
+  // Jump command to FeedContainer (related jump / back-to-feed / saved drawer).
+  const [jumpRequest, setJumpRequest] = useState<{
+    topicId: string;
+    resetToFirst?: boolean;
+    nonce: number;
+  } | null>(null);
+  const jumpNonceRef = useRef(0);
+  const requestJump = useCallback((topicId: string, resetToFirst = true) => {
+    jumpNonceRef.current += 1;
+    setJumpRequest({ topicId, resetToFirst, nonce: jumpNonceRef.current });
+  }, []);
+
+  // V1 device-only bookmarks (docs/v2/phase_5 tasks 2–3): the Saved drawer,
+  // the one-time first-save disclosure, and drawer metadata for saved topics
+  // (the session's savedCards list is the optimistic source of truth).
+  const [savedDrawerOpen, setSavedDrawerOpen] = useState(false);
+  const [firstSaveNotice, setFirstSaveNotice] = useState(false);
+  const [savedMetaVersion, setSavedMetaVersion] = useState(0);
+
+  // The Saved drawer's list: saved ids (newest-first metadata) — ids without
+  // local metadata fall back to a neutral "Saved story" row.
+  const savedDrawerEntries = useMemo(() => {
+    void savedMetaVersion; // recompute when metadata changes
+    const byId = new Map(getAllSavedMeta().map((m) => [m.topicId, m]));
+    const ids = [...userSession.savedCards];
+    const metaEntries = ids
+      .map((id) => byId.get(id))
+      .filter((m): m is NonNullable<typeof m> => Boolean(m))
+      .map((m) => {
+        const live = topics.find((t) => t.id === m.topicId || t.cardId === m.topicId);
+        return live
+          ? { ...m, title: live.displayName, category: live.category }
+          : m;
+      })
+      .sort((a, b) => b.savedAt - a.savedAt);
+    const plain = ids
+      .filter((id) => !byId.has(id))
+      .map((id) => {
+        const live = topics.find((t) => t.id === id || t.cardId === id);
+        return live
+          ? { topicId: id, title: live.displayName, category: live.category, savedAt: 0 }
+          : { topicId: id, title: 'Saved story', category: null, savedAt: 0 };
+      });
+    return [...metaEntries, ...plain];
+  }, [userSession.savedCards, savedMetaVersion, topics]);
+
+  // Auto-dismiss the first-save notice (non-blocking, ~4.5s).
+  useEffect(() => {
+    if (!firstSaveNotice) return;
+    const timer = setTimeout(() => setFirstSaveNotice(false), 4500);
+    return () => clearTimeout(timer);
+  }, [firstSaveNotice]);
 
   // V1 "Keep reading" (docs/v2/phase_4 task 4): per-topic chapter state.
   //   lastIndex   — last chapterIndex served (pagination cursor)
@@ -367,6 +445,27 @@ export default function App() {
     };
   }, []);
 
+  // Rehydrate the device's saved list from the server mirror on load
+  // (local cache ∪ server rows — same device, no account).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const merged = await loadDeviceSavedIds(userSession.savedCards);
+      if (cancelled) return;
+      setUserSession((prev) => {
+        const added = [...merged].filter((id) => !prev.savedCards.includes(id));
+        if (added.length === 0) return prev;
+        const updated: UserSession = { ...prev, savedCards: [...prev.savedCards, ...added] };
+        saveUserSession(updated);
+        return updated;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Track next-only sessions on unload for the `swipe_next_topic` contextual tip
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -395,13 +494,20 @@ export default function App() {
             if (!cancelled && res.ok) {
               const serverBookmarks: Array<{ topicId: string }> = await res.json();
               if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
+                const ids = new Set(serverBookmarks.map((b) => b.topicId));
                 setUserSession((prev) => {
-                  const merged = Array.from(
-                    new Set([...prev.savedCards, ...serverBookmarks.map((b) => b.topicId)])
-                  );
-                  const updated = { ...prev, savedCards: merged };
+                  const missing = [...ids].filter((id) => !prev.savedCards.includes(id));
+                  if (missing.length === 0) return prev;
+                  const updated = { ...prev, savedCards: [...prev.savedCards, ...missing] };
                   saveUserSession(updated);
                   return updated;
+                });
+                // V1 (docs/v2/phase_5 task 3): the Saved drawer needs a title
+                // per saved topic — record metadata for anything not yet known.
+                serverBookmarks.forEach((b) => {
+                  if (b.topicId && !userSessionRef.current.savedCards.includes(b.topicId)) {
+                    upsertSavedMeta(b.topicId, '', null);
+                  }
                 });
               }
             }
@@ -550,11 +656,41 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ deviceId, topicId: cardId }),
         }).catch((err) => console.warn('Cloud bookmark persist notice:', err));
+      } else {
+        // V1 (docs/v2/phase_5 task 2): un-saving mirrors to the server too.
+        const deviceId = getDeviceId();
+        fetch('/api/bookmarks', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId, topicId: cardId }),
+        }).catch((err) => console.warn('Cloud bookmark unpersist notice:', err));
       }
 
       return updated;
     });
-  }, []);
+
+    // V1 (docs/v2/phase_5 task 2): drawer metadata + one-time first-save
+    // disclosure. Runs outside the state updater (updaters must stay pure).
+    const nowSaving = !savedCardIds.has(cardId);
+    if (nowSaving) {
+      // Title from the feed when the topic is loaded, otherwise keep the
+      // drawer's recorded metadata (or the neutral fallback row).
+      const topic = topicsRef.current.find((t) => t.cardId === cardId || t.id === cardId);
+      const existing = getSavedMeta(cardId);
+      upsertSavedMeta(
+        cardId,
+        topic?.displayName || existing?.title || '',
+        topic?.category ?? existing?.category ?? null
+      );
+      if (isFirstSaveUnseen()) {
+        markFirstSaveSeen();
+        setFirstSaveNotice(true);
+      }
+    } else {
+      removeSavedMeta(cardId);
+    }
+    setSavedMetaVersion((v) => v + 1);
+  }, [savedCardIds]);
 
   const handleLoadMoreTopics = useCallback(async (options?: { force?: boolean }) => {
     const force = Boolean(options?.force);
@@ -884,34 +1020,99 @@ export default function App() {
     [topics]
   );
 
+  // V1 rabbit hole (docs/v2/phase_5 task 1): a topic the reader is being
+  // jumped into (related link / saved drawer) starts fresh on Slide 0 — the
+  // mount-time resume index for those rows is forced to 0.
+  const jumpFreshTopicIdRef = useRef<string | null>(null);
+
   const handleFactIndexFor = useCallback(
     (topicId: string) => {
+      if (topicId === jumpFreshTopicIdRef.current) return 0;
       if (deepLinkTopicId && topicId === deepLinkTopicId) return deepLink.cardIndex;
       return resumeIndexFor(topicId, progressMap);
     },
     [deepLinkTopicId, deepLink, progressMap]
   );
 
+  /**
+   * V1 rabbit-hole descent (docs/v2/phase_5 task 1): resolve the target
+   * (server-resolved id first, title fallback otherwise), then EITHER jump to
+   * the row if the topic is already in the feed OR insert it immediately
+   * below the reader's current row — and in both cases push the origin onto
+   * the trail stack and snap-scroll straight to Slide 0 of the target.
+   */
+  const descendIntoTopic = useCallback(
+    (origin: TopicDirectoryItem | null, target: TopicDirectoryItem) => {
+      setTopics((prev) => {
+        const result = insertTopicBelowCurrent(
+          prev,
+          origin?.id ?? null,
+          target
+        );
+        if (!result.alreadyPresent) {
+          jumpFreshTopicIdRef.current = target.id;
+        }
+        return result.topics;
+      });
+      setTrail((prev) => pushTrail(prev, origin?.id ?? null));
+      requestJump(target.id, true);
+    },
+    [requestJump]
+  );
+
   const handleRelatedTopicClick = useCallback(
-    async (title: string) => {
-      const key = normalizeTopicKey(title);
-      if (seenTopicKeysRef.current.has(key)) return;
+    async (title: string, relatedId?: string) => {
       // V1 funnel (docs/v2/phase_3 task 4): related-topic trail click.
       const src = activeTopicRef.current;
       if (src) {
-        telemetryQueue.recordRelatedTopicClick(src.cardId || src.id, src.id, { relatedTitle: title });
+        telemetryQueue.recordRelatedTopicClick(src.cardId || src.id, src.id, {
+          relatedTitle: title,
+          ...(relatedId ? { relatedId } : {}),
+        });
       }
-      const related = await fetchRelatedTopic(title);
+
+      let related: TopicDirectoryItem | null = null;
+      if (relatedId) {
+        // Server-resolved related link (docs/v2/phase_5 task 1): fetch by id —
+        // resolves both live pool and permanent-archive topics.
+        const shared = await fetchSharedTopic(relatedId);
+        if (shared && shared.kind === "topic") related = shared.topic;
+      }
+      if (!related) related = await fetchRelatedTopic(title);
       if (!related) return;
-      const rKey = normalizeTopicKey(related.displayName);
-      const rSlugKey = normalizeTopicKey(related.slug);
-      if (seenTopicKeysRef.current.has(rKey) || seenTopicKeysRef.current.has(rSlugKey)) return;
-      markTopicsSeen([related]);
-      setTopics((prev) => [...prev, related]);
+      descendIntoTopic(src, related);
     },
-    [markTopicsSeen]
+    [descendIntoTopic]
   );
 
+  /** V1 "← Back to feed" (docs/v2/phase_5 task 1): pop the trail and return. */
+  const handleBackToFeed = useCallback(() => {
+    setTrail((prev) => {
+      const { trail: next, popped } = popTrail(prev);
+      if (popped) requestJump(popped, false);
+      return next;
+    });
+  }, [requestJump]);
+
+  /**
+   * V1 Saved drawer tap (docs/v2/phase_5 task 3): close the drawer and jump
+   * into that topic in the reader (inserting it below the current row when it
+   * is not loaded) — with "← Back to feed" available to return.
+   */
+  const handleJumpToSavedTopic = useCallback(
+    async (topicId: string, title: string) => {
+      setSavedDrawerOpen(false);
+      let target: TopicDirectoryItem | null = topicsRef.current.find((t) => t.id === topicId || t.cardId === topicId) ?? null;
+      if (!target) {
+        const shared = await fetchSharedTopic(topicId);
+        if (shared && shared.kind === "topic") target = shared.topic;
+      }
+      if (!target) target = await fetchRelatedTopic(title);
+      if (!target) return;
+      descendIntoTopic(activeTopicRef.current, target);
+    },
+    [descendIntoTopic]
+  );
   const handleActiveTopicChange = useCallback(
     (topic: TopicDirectoryItem) => {
       setActiveTopic(topic);
@@ -1056,12 +1257,78 @@ export default function App() {
             keepReadingTopicState={keepReading}
             keepReadingForTopic={(topicId) => void handleKeepReading(topicId)}
             keepReadingAdvanceTopic={keepReadingAdvance ?? undefined}
+            jumpToTopicRequest={jumpRequest ?? undefined}
             chaptersSeenTopicIds={chaptersSeenTopics}
             onOnboardingComplete={handleOnboardingComplete}
             onHelpOpened={handleHelpOpened}
             onVerticalNavigation={handleVerticalNavigation}
             readTodayCount={readTodayCount}
           />
+        </div>
+      )}
+
+      {/* V1 rabbit-hole top chrome (docs/v2/phase_5 task 1): the quiet
+          "← Back to feed" pill (visible only while the trail stack is
+          non-empty) + the Saved entry point with its count badge. */}
+      {!deepLinkLoading && (
+        <div className="fixed top-3 right-3 md:top-4 md:right-4 z-[70] flex items-center gap-2">
+          {trail.length > 0 && (
+            <button
+              type="button"
+              onClick={handleBackToFeed}
+              className="h-11 min-h-[44px] md:h-9 px-4 rounded-full bg-[#10231A] text-[#F7F5EE] text-[13px] font-medium shadow-[0_6px_20px_rgba(16,35,26,0.25)] flex items-center gap-1.5 cursor-pointer hover:bg-[#1F7A4D] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+              aria-label="Back to feed"
+            >
+              <span aria-hidden="true">←</span> Back to feed
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSavedDrawerOpen(true)}
+            aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
+            title="Saved topics"
+            className="relative h-11 w-11 md:h-9 md:w-9 rounded-full bg-[#F7F5EE]/95 backdrop-blur border border-[#10231A]/10 shadow-[0_6px_20px_rgba(16,35,26,0.15)] flex items-center justify-center cursor-pointer hover:border-[#1F7A4D] transition-colors active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+          >
+            <Bookmark className={`w-[18px] h-[18px] ${savedCardIds.size > 0 ? 'text-[#1F7A4D] fill-current' : 'text-[#5B6B61]'}`} />
+            {savedCardIds.size > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#1F7A4D] text-white text-[10px] font-mono font-medium flex items-center justify-center">
+                {savedCardIds.size}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* V1 Saved drawer (docs/v2/phase_5 task 3) */}
+      <SavedDrawer
+        open={savedDrawerOpen}
+        onClose={() => setSavedDrawerOpen(false)}
+        entries={savedDrawerEntries}
+        onJump={(topicId, title) => void handleJumpToSavedTopic(topicId, title)}
+        onRemove={(topicId) => handleSaveToggle(topicId)}
+      />
+
+      {/* V1 first-save disclosure (docs/v2/phase_5 task 2): one-time,
+          non-blocking, per device. */}
+      {firstSaveNotice && (
+        <div
+          role="status"
+          className="fixed bottom-5 inset-x-0 z-[90] flex justify-center px-4 pointer-events-none"
+        >
+          <div className="pointer-events-auto flex items-center gap-3 bg-[#10231A] text-[#F7F5EE] rounded-full pl-4 pr-2 py-2 shadow-[0_10px_30px_rgba(16,35,26,0.35)] animate-[riffle-drawer-up_240ms_cubic-bezier(0.22,1,0.36,1)] max-w-[440px]">
+            <Bookmark className="w-4 h-4 text-[#C6F04A] fill-current shrink-0" />
+            <span className="text-[13px] leading-snug">
+              Saved on this device only — no account required.
+            </span>
+            <button
+              type="button"
+              onClick={() => setFirstSaveNotice(false)}
+              aria-label="Dismiss"
+              className="h-9 w-9 rounded-full flex items-center justify-center text-[#F7F5EE]/70 hover:text-[#F7F5EE] hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
     </main>

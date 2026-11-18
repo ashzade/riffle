@@ -1,0 +1,122 @@
+import { getDeviceId, initDeviceHandshake } from './telemetryService';
+
+/**
+ * V1 device-only bookmarks (docs/v2/phase_5 tasks 2–3).
+ *
+ * Bookmarks are strictly anonymous and device-scoped. The optimistic source
+ * of truth is the user session's `savedCards` list in `localStorage`
+ * (updated synchronously by App before the UI re-renders — the ≤ 100ms
+ * guarantee); this module adds the two things the session list cannot carry:
+ *  - per-topic metadata (title / category / savedAt) for the Saved drawer;
+ *  - the server durability mirror (`GET/POST/DELETE /api/bookmarks` keyed by
+ *    the anonymous deviceId) so a saved list survives cache clears on the
+ *    same device and rehydrates on load.
+ * No accounts, no sync story, no collection/search bloat — and the UI always
+ * stays honest: "Saved on this device only".
+ */
+
+const LS_KEY_METADATA = 'riffle_v2_bookmarks_meta';
+const LS_KEY_FIRST_SAVE_SEEN = 'riffle_v2_first_save_seen';
+
+export interface SavedTopicMeta {
+  topicId: string;
+  title: string;
+  category: string | null;
+  savedAt: number;
+}
+
+function readMetaMap(): Record<string, SavedTopicMeta> {
+  try {
+    const raw = localStorage.getItem(LS_KEY_METADATA);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeMetaMap(map: Record<string, SavedTopicMeta>): void {
+  try {
+    localStorage.setItem(LS_KEY_METADATA, JSON.stringify(map));
+  } catch {
+    // Storage unavailable — metadata degrades to "Saved story" in the drawer.
+  }
+}
+
+/** Drawer metadata for one saved topic (falls back to a neutral entry). */
+export function getSavedMeta(topicId: string, title?: string, category?: string | null): SavedTopicMeta {
+  return readMetaMap()[topicId] ?? {
+    topicId,
+    title: title || 'Saved story',
+    category: category ?? null,
+    savedAt: Date.now(),
+  };
+}
+
+/** Records/refreshes drawer metadata when a topic is saved. */
+export function upsertSavedMeta(topicId: string, title: string, category: string | null): void {
+  const map = readMetaMap();
+  const existing = map[topicId];
+  map[topicId] = existing && existing.savedAt
+    ? { ...existing, title: title || existing.title, category: category ?? existing.category }
+    : { topicId, title: title || 'Saved story', category: category ?? null, savedAt: Date.now() };
+  writeMetaMap(map);
+}
+
+/** Drops drawer metadata when a topic is un-saved. */
+export function removeSavedMeta(topicId: string): void {
+  const map = readMetaMap();
+  if (!map[topicId]) return;
+  delete map[topicId];
+  writeMetaMap(map);
+}
+
+/** All known metadata entries (newest first) for the Saved drawer. */
+export function getAllSavedMeta(): SavedTopicMeta[] {
+  return Object.values(readMetaMap()).sort((a, b) => b.savedAt - a.savedAt);
+}
+
+/** First-save disclosure state (docs/v2/phase_5 task 2): one-time, per device. */
+export function isFirstSaveUnseen(): boolean {
+  try {
+    return localStorage.getItem(LS_KEY_FIRST_SAVE_SEEN) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markFirstSaveSeen(): void {
+  try {
+    localStorage.setItem(LS_KEY_FIRST_SAVE_SEEN, '1');
+  } catch {
+    // Non-fatal — the notice may show again next visit.
+  }
+}
+
+/**
+ * Rehydrates this device's saved list: the session's local ids ∪ server
+ * mirror records (server rows may survive a local cache clear on the same
+ * device). Returns the merged set; App folds it into `userSession.savedCards`.
+ */
+export async function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promise<Set<string>> {
+  const merged = new Set(localSavedIds);
+  try {
+    let deviceId = getDeviceId();
+    if (!deviceId || deviceId === 'anonymous_client') {
+      const hs = await initDeviceHandshake();
+      deviceId = hs.deviceId || getDeviceId();
+    }
+    if (!deviceId || deviceId === 'anonymous_client') return merged;
+    const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
+    if (!res.ok) return merged;
+    const records: Array<{ topicId?: string }> = await res.json();
+    if (!Array.isArray(records)) return merged;
+    for (const rec of records) {
+      if (rec?.topicId) merged.add(rec.topicId);
+    }
+    return merged;
+  } catch {
+    // Offline / server down — local list only.
+    return merged;
+  }
+}

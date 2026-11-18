@@ -3,6 +3,7 @@ import { ExternalLink, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { ShareButton } from '../ShareButton';
+import { SaveButton } from '../SaveButton';
 import { FeedbackButtons } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations } from '../../utils/textCleaner';
@@ -37,6 +38,9 @@ interface StatementTwistCardProps {
   onScrollNextTopic?: () => void;
   isLoadingNextTopic?: boolean;
   onMediaFailed?: () => void;
+  /** V1 device-only Save toggle (docs/v2/phase_5 task 2). */
+  saved?: boolean;
+  onToggleSave?: (topicId: string) => void;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -57,8 +61,11 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   onScrollNextTopic,
   isLoadingNextTopic = false,
   onMediaFailed,
+  saved = false,
+  onToggleSave,
 }) => {
   const { isWide, isDesktop } = useLayoutMode();
+  const saveTopicId = canonicalCardId ?? (topic?.cardId ?? topic?.id);
   const [mediaFailed, setMediaFailed] = useState(false);
   useEffect(() => {
     setMediaFailed(false);
@@ -136,6 +143,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             }}
           />
           <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
+          <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
         </div>
       )}
     </div>
@@ -233,6 +241,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                     }}
                   />
                   <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                  <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                 </div>
               )}
             </div>
@@ -297,6 +306,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                         }}
                       />
                       <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                      <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                     </div>
                   )}
                 </div>
@@ -332,6 +342,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                       }}
                     />
                     <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                    <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                   </div>
                 )}
               </div>
@@ -481,6 +492,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   }}
                 />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
+                <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
               </div>
             )}
           </div>

@@ -66,6 +66,16 @@ export interface RiffleCardMetadata {
   // V1 "Keep reading" (docs/v2/phase_4 task 4): how many chapters of the
   // source article remain past the initial deck (absent = fully covered).
   chaptersRemaining?: number;
+  // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
+  // valid, non-retired related topics stamped server-side at delivery.
+  relatedResolved?: RelatedTopicRef[];
+}
+
+/** V1 Related Topics rabbit hole (docs/v2/phase_5 task 1). */
+export interface RelatedTopicRef {
+  id: string;
+  title: string;
+  category: string | null;
 }
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';

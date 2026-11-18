@@ -29,10 +29,14 @@ interface TopicRowProps {
   /** Reports horizontal progress for the persistent header + state manager */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
   /**
-   * Related-topics graph (docs/riffle-improvements.md §3): forwarded to
-   * the summary card's related chips.
+   * Related-topics graph (docs/riffle-improvements.md §3) + V1 rabbit hole
+   * (docs/v2/phase_5 task 1): forwarded to the summary card's related list.
+   * `id` present = server-resolved related topic (fetch by id).
    */
-  onRelatedTopicClick?: (title: string) => void;
+  onRelatedTopicClick?: (title: string, id?: string) => void;
+  /** V1 device-only Save toggle (docs/v2/phase_5 task 2): saved topic ids. */
+  savedTopicIds?: ReadonlySet<string>;
+  onToggleSave?: (topicId: string) => void;
   /**
    * Replacement media for a reported card (docs/media-reporting.md): the
    * server cascade resolved a new asset; App merges it into topics state.
@@ -168,6 +172,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onRelatedTopicClick,
   onMediaReplaced,
   onOpenHelp,
+  savedTopicIds,
+  onToggleSave,
   hasMoreChapters,
   keepReadingLoading,
   onKeepReading,
@@ -754,6 +760,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
                   onScrollNextTopic={onScrollNextTopic}
                   isLoadingNextTopic={isLoadingNextTopic}
+                  saved={Boolean(savedTopicIds?.has(canonicalCardId ?? topic.id))}
+                  onToggleSave={onToggleSave}
                 />
               ) : isSummary ? (
                 <SummaryCard
@@ -772,6 +780,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   fullArticleCovered={fullArticleCovered}
                   onPrevFact={handleFooterPrevFact}
                   isLoadingNextTopic={isLoadingNextTopic}
+                  saved={Boolean(savedTopicIds?.has(canonicalCardId ?? topic.id))}
+                  onToggleSave={onToggleSave}
                 />
               ) : (
                 <StatementTwistCard
@@ -796,6 +806,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
                   onScrollNextTopic={onScrollNextTopic}
                   isLoadingNextTopic={isLoadingNextTopic}
+                  saved={Boolean(savedTopicIds?.has(canonicalCardId ?? topic.id))}
+                  onToggleSave={onToggleSave}
                 />
               )}
             </div>

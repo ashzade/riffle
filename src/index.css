@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+/* V1 rabbit-hole drawer (docs/v2/phase_5 task 3): mount animations for the
+   Saved drawer — bottom sheet (mobile) / right slide-over (desktop). */
+@keyframes riffle-drawer-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes riffle-drawer-left {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
 @theme {
   --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

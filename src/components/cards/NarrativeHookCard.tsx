@@ -3,6 +3,7 @@ import { Compass, ExternalLink, Quote, RotateCcw, Shuffle, Sparkles, TrendingUp 
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { ShareButton } from '../ShareButton';
+import { SaveButton } from '../SaveButton';
 import { FeedbackButtons, FEEDBACK_SYNC_EVENT } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations, sanitizeHeadlineHook } from '../../utils/textCleaner';
@@ -33,6 +34,9 @@ interface NarrativeHookCardProps {
   onScrollNextTopic?: () => void;
   isLoadingNextTopic?: boolean;
   onMediaFailed?: () => void;
+  /** V1 device-only Save toggle (docs/v2/phase_5 task 2). */
+  saved?: boolean;
+  onToggleSave?: (topicId: string) => void;
 }
 
 function describeReasonDetail(reason: string): string {
@@ -68,8 +72,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   onScrollNextTopic,
   isLoadingNextTopic = false,
   onMediaFailed,
+  saved = false,
+  onToggleSave,
 }) => {
   const { isWide, isDesktop } = useLayoutMode();
+  const saveTopicId = canonicalCardId ?? topic?.cardId ?? topic?.id;
   const [mediaFailed, setMediaFailed] = useState(false);
   const [reasonExpanded, setReasonExpanded] = useState(false);
   const [dislikePromptOpen, setDislikePromptOpen] = useState(false);
@@ -294,6 +301,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             }}
           />
           <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
+          <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
         </div>
       )}
     </div>
@@ -385,6 +393,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                     }}
                   />
                   <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                  <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                 </div>
               )}
 
@@ -467,6 +476,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                         }}
                       />
                       <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                      <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                     </div>
                   )}
                 </div>
@@ -510,6 +520,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                       }}
                     />
                     <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+                    <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                   </div>
                 )}
               </div>
@@ -656,6 +667,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   }}
                 />
                 <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
+                <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
               </div>
             )}
           </div>

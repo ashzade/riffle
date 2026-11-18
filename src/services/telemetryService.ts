@@ -235,7 +235,7 @@ class TelemetryClientQueue {
   }
 
   // V1 funnel: related-topic trail click (a destination/depth signal).
-  recordRelatedTopicClick(cardId: string, topicId?: string, extra?: { relatedTitle?: string }) {
+  recordRelatedTopicClick(cardId: string, topicId?: string, extra?: { relatedTitle?: string; relatedId?: string }) {
     this.enqueue({
       cardId,
       topicId,
