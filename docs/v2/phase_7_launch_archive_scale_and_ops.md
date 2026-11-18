@@ -83,7 +83,7 @@ V1 media subsystem — lost helpers in `mediaQuery`, missing routing shims in
 
 ### 4. Sustained backfill
 
-The backfill CLI is unchanged (offset rotation + title dedupe +
+The backfill CLI is unchanged in shape (offset rotation + title dedupe +
 `preserveDeck`); scale is driven by repeated runs:
 
 ```
@@ -95,6 +95,17 @@ metadata → full acceptance pipeline → 7+ slide decks + chapters → graph +
 dispute labels → JSON snapshot → post-run dedupe. Rate-limit etiquette is
 unchanged (batched calls, 250/300 ms pacing, clean abort on 403/429).
 
+Two robustness fixes surfaced by the sustained runs in this phase:
+
+- **offset rotation wraps** — `--offset` values beyond the plan length
+  previously crashed (zero themes selected); they now continue the rotation
+  from `offset % plan length`.
+- **chapter writes retry once** — 50-topic bursts hit transient pooler
+  failures on `topic_chapters` upserts while deck writes landed (47/55
+  topics lost chapter coverage on the first 50-run); the upsert is
+  idempotent, so one retry with 500 ms backoff is safe. Decks remain the
+  hard guarantee; chapters stay best-effort.
+
 ## Exit criteria
 
 - [x] `npm run tsc` / `lint` green (17 pre-existing errors fixed)
@@ -105,4 +116,8 @@ unchanged (batched calls, 250/300 ms pacing, clean abort on 403/429).
 - [x] backfill runs cleanly (ingest + dedupe + snapshot + stats verified)
 - [ ] archive ≥ 1,000 active — sustained by repeated backfill runs; the CLI,
       the dedupe hooks and the stats command make this a matter of run count,
-      not new code. Current trajectory recorded in the phase-7 commit log.
+      not new code. Phase-7 state: **373 active** (from 305 at phase start;
+      273 full-deck, 115 with chapters, 279 with 3+ related, 0 dupe groups,
+      0 safety flags). Per-50-run acceptance runs 0–50 depending on which
+      theme slices the offset lands on (strict gates reject most: living
+      persons, violence, insufficient depth).

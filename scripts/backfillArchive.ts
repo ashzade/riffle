@@ -91,8 +91,13 @@ for (const group of NARRATIVE_GROUPS) {
 const offsetIdx = argv.indexOf('--offset');
 const OFFSET = offsetIdx >= 0 ? Math.max(0, Math.floor(Number(argv[offsetIdx + 1]) || 0)) : 0;
 const CATS_PER_RUN = 4;
-const catsThisRun = Array.from({ length: Math.min(CATS_PER_RUN, Math.max(0, CAT_PLAN.length - OFFSET)) }, (_, i) =>
-  CAT_PLAN[(OFFSET + i) % CAT_PLAN.length]
+// Rotation wraps: --offset values beyond the plan length continue the
+// rotation from offset % plan length instead of yielding zero themes
+// (docs/v2/phase_7).
+const planOffset = OFFSET % CAT_PLAN.length;
+const catsThisRun = Array.from(
+  { length: Math.min(CATS_PER_RUN, CAT_PLAN.length) },
+  (_, i) => CAT_PLAN[(planOffset + i) % CAT_PLAN.length]
 );
 
 const candidates: { title: string; category: string; group: string }[] = [];
