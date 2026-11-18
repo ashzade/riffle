@@ -1,8 +1,8 @@
 {
   "eventCounts": {
-    "topic_view": 1216,
-    "card_view": 3758,
-    "card_dwell": 1241,
+    "topic_view": 1219,
+    "card_view": 3765,
+    "card_dwell": 1243,
     "topic_complete": 34,
     "go_deeper_open": 40,
     "go_deeper_complete": 44,
@@ -13,7 +13,7 @@
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 463,
+    "feed_reason_shown": 465,
     "feed_reason_clicked": 1,
     "onboarding_completed": 50,
     "intro_shown": 40,
@@ -21,9 +21,9 @@
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 2531,
+    "gesture_used": 2536,
     "gesture_error": 0,
-    "hook_viewed_3s": 83,
+    "hook_viewed_3s": 84,
     "related_topic_click": 1,
     "topic_skip": 4,
     "meaningful_impression": 0,
@@ -33,7 +33,7 @@
     "up": 30,
     "down": 12,
     "left": 358,
-    "button": 2131,
+    "button": 2136,
     "right_help": 0
   },
   "helpTriggers": {
@@ -42,13 +42,13 @@
   },
   "poolStats": {
     "matched": {
-      "views": 295,
+      "views": 296,
       "completions": 5,
       "goDeeperOpens": 7,
       "thumbsDown": 1
     },
     "wildcard": {
-      "views": 110,
+      "views": 112,
       "completions": 3,
       "goDeeperOpens": 3,
       "thumbsDown": 1
@@ -67,8 +67,8 @@
     }
   },
   "funnel": {
-    "impressions": 230,
-    "hookViewed3s": 83,
+    "impressions": 233,
+    "hookViewed3s": 84,
     "deckOpened": 12,
     "deckCompleted": 4,
     "deeperKeepReading": 12,
@@ -1446,7 +1446,7 @@
         "2026-11-18"
       ],
       "usedFeedback": true,
-      "topicsViewed": 1212,
+      "topicsViewed": 1215,
       "topicsCompleted": 33,
       "saves": 7,
       "tipAdoption": {
@@ -1910,14 +1910,14 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1795021677082,
-      "lastEventAt": 1795021686853,
-      "topicsViewed": 6,
+      "lastEventAt": 1795023451181,
+      "topicsViewed": 9,
       "topicsCompleted": 0,
       "saves": 0,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "refShare": false,
-      "lastTopicId": "topic_22411eb9a399b14201f64a8ebb84f2c7a66147bed58f57cf6aaf5d14b1fe3933"
+      "lastTopicId": "topic_wiki-dyk-764e40c3701d"
     }
   ],
   "feedbackFeatureLog": [
