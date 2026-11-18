@@ -54,6 +54,9 @@ export interface RiffleCardMetadata {
   // V1 feed ordering flags (docs/v2/phase_3 task 2).
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
+  // V1 "Keep reading" (docs/v2/phase_4 task 4): chapters remaining past the
+  // initial deck (absent = the article is fully covered by the deck).
+  chaptersRemaining?: number;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -90,6 +93,8 @@ export interface RiffleCard {
   id: string;
   title: string;
   sourceUrl: string;
+  /** Dispute kicker (V1, docs/v2/phase_4 task 3). */
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
   imageUrl?: string;
   mediaType?: 'video' | 'image' | 'text_dominant';
   mediaTier?: 1 | 2 | 3 | 4;
@@ -326,6 +331,9 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isResurfaced: card.metadata.isResurfaced,
     isTodaysTopic: card.metadata.isTodaysTopic,
     isNewSinceLastVisit: card.metadata.isNewSinceLastVisit,
+    // V1 (docs/v2/phase_4): dispute kicker + Keep-reading availability.
+    disputeLabel: card.disputeLabel,
+    chaptersRemaining: card.metadata?.chaptersRemaining,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -406,23 +414,79 @@ export async function fetchRecommendationFeed(
   }
 }
 
+/** Outcome of resolving a shared `/?t=<cardId>` deep link. */
+export type SharedTopicResult =
+  | { kind: 'topic'; topic: TopicDirectoryItem }
+  | { kind: 'retired'; title: string | null }
+  | { kind: 'unknown' };
+
 /**
  * Resolve a shared deep-link back to a topic (docs/riffle-improvements.md §4).
  * Fetches a single card by its canonical id and transforms it into a topic.
- * Returns `null` if the card cannot be resolved (e.g. evicted from the pool) so
- * the caller can fall back to the normal feed.
+ * V1 (docs/v2/phase_4 task 2): archived/retired or unknown ids resolve to
+ * the retired landing (the title is returned best-effort from the archive so
+ * the landing card can name the topic); the archived card is NEVER returned
+ * for re-injection into the feed from the retired path.
  */
-export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryItem | null> {
-  if (!cardId) return null;
+export async function fetchSharedTopic(cardId: string): Promise<SharedTopicResult> {
+  if (!cardId) return { kind: 'unknown' };
   try {
     const res = await fetch(`/api/share/topic?cardId=${encodeURIComponent(cardId)}`);
-    if (!res.ok) return null;
-    const data: { card?: RiffleCard } = await res.json();
-    if (!data.card) return null;
+    if (!res.ok) return { kind: 'unknown' };
+    const data: {
+      card?: RiffleCard;
+      status?: string;
+      topic?: { title?: string; displayName?: string };
+    } = await res.json();
+    if (data.status === 'retired') {
+      return {
+        kind: 'retired',
+        title: data.topic?.displayName || data.topic?.title || null,
+      };
+    }
+    if (!data.card) return { kind: 'unknown' };
     const topic = transformCardToTopic(data.card);
-    return meetsMinFactCards(topic) || topic.sourceOrigin === 'verbatim' ? topic : null;
+    return meetsMinFactCards(topic) || topic.sourceOrigin === 'verbatim'
+      ? { kind: 'topic', topic }
+      : { kind: 'unknown' };
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
+    return { kind: 'unknown' };
+  }
+}
+
+/** Ordered post-deck chapter (docs/v2/phase_2 task 2 ingestion). */
+export interface TopicChapterDTO {
+  chapterIndex: number;
+  sectionTitle: string | null;
+  passages: string[];
+  mediaUrl?: string | null;
+  mediaType?: 'video' | 'image' | 'text_dominant' | null;
+  mediaAttribution?: string | null;
+}
+
+export interface ChaptersResponse {
+  chapters: TopicChapterDTO[];
+  hasMore: boolean;
+}
+
+/**
+ * "Keep reading" (docs/v2/phase_4 task 4): fetch the next batch of chapters
+ * of a topic's source article, paginated after `afterIndex`.
+ */
+export async function fetchTopicChapters(
+  topicId: string,
+  afterIndex = -1,
+  limit = 10
+): Promise<ChaptersResponse | null> {
+  try {
+    const res = await fetch(
+      `/api/topics/${encodeURIComponent(topicId)}/chapters?afterIndex=${afterIndex}&limit=${limit}`
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as ChaptersResponse;
+  } catch (err) {
+    console.warn('Failed to fetch topic chapters:', err);
     return null;
   }
 }

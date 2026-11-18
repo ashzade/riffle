@@ -1,0 +1,173 @@
+/**
+ * Phase 4 (strict) — reader experience: first-visit-only intro, retired
+ * landing, unboxed metadata, and "Keep reading" chapter extension.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { chaptersToFeedCards } from '../src/utils/chapterCards.js';
+import type { TopicChapterDTO } from '../src/services/feedService.js';
+import { getDeckContentCards, MAX_FACT_CARDS } from '../src/utils/topicDeck.js';
+import { getArchiveStore } from '../server/archiveStore.js';
+import type { FeedCard } from '../src/types/index.js';
+
+// ============================================================================
+// 4.4 Keep reading — chapter → slide conversion
+// ============================================================================
+
+const CHAPTERS: TopicChapterDTO[] = [
+  {
+    chapterIndex: 0,
+    sectionTitle: 'Aftermath',
+    passages: [
+      'The discovery reshaped how historians understand the era entirely.',
+      'New evidence surfaced decades later in a forgotten attic.',
+      '', // empty passage must be skipped
+      'Archives confirm the account with three independent sources.',
+    ],
+    mediaUrl: 'https://example.org/ch0.mp4',
+    mediaType: 'video',
+    mediaAttribution: 'NASA',
+  },
+  {
+    chapterIndex: 1,
+    sectionTitle: 'Legacy',
+    passages: [
+      'Its legacy persists in modern research and public memory today.',
+      'Museums now display the original artifacts from the site.',
+    ],
+  },
+];
+
+test('chaptersToFeedCards: one passage = one slide, stable ids, empty skipped', () => {
+  const cards = chaptersToFeedCards(CHAPTERS, 'topic_a', 'Topic A', 'https://en.wikipedia.org/wiki/Topic_A');
+  // 3 non-empty + 2 non-empty
+  assert.equal(cards.length, 5);
+  assert.equal(cards[0].id, 'topic_a::chapter-0-0');
+  assert.equal(cards[2].id, 'topic_a::chapter-0-3'); // empty passage 1 skipped; ids track the passage slot
+  assert.equal(cards[3].id, 'topic_a::chapter-1-0');
+  assert.ok(cards.every((c) => c.topicId === 'topic_a'));
+  assert.ok(cards.every((c) => c.cardType === 'statement'));
+  assert.ok(cards.every((c) => c.sourceUrl === 'https://en.wikipedia.org/wiki/Topic_A'));
+});
+
+test('chaptersToFeedCards: chapter media rides on the first slide only', () => {
+  const cards = chaptersToFeedCards(CHAPTERS, 'topic_a', 'Topic A', 'https://x');
+  assert.equal(cards[0].mediaUrl, 'https://example.org/ch0.mp4');
+  assert.equal(cards[0].mediaType, 'video');
+  assert.equal(cards[0].mediaAttribution, 'NASA');
+  // Second slide of the same chapter: no duplicate media
+  assert.equal(cards[1].mediaUrl, undefined);
+  // Chapter 1 has no media
+  assert.equal(cards[3].mediaUrl, undefined);
+});
+
+test('chaptersToFeedCards: stable across calls (append-only identity)', () => {
+  const a = chaptersToFeedCards(CHAPTERS, 't', 'T', 'u');
+  const b = chaptersToFeedCards(CHAPTERS, 't', 'T', 'u');
+  assert.deepEqual(a.map((c) => c.id), b.map((c) => c.id));
+});
+
+// ============================================================================
+// 4.4 Keep reading — deck cap removal
+// ============================================================================
+
+function makeContentCard(id: string): FeedCard {
+  return {
+    id,
+    topicId: 'big',
+    topicSlug: '',
+    topicDisplayName: 'Big',
+    cardType: 'statement',
+    title: id,
+    focusTag: 'CHAPTER',
+    extractText: `Passage body for ${id} with enough words to stand alone as a slide.`,
+    sourceUrl: 'https://x',
+    citationsCount: 0,
+    historicalRevisions: 0,
+    globalDailyReaders: 0,
+    wikipediaClicks: 0,
+    citationClicks: 0,
+    dwellTimeSeconds: 0,
+    attentionVelocity: 0,
+    articleWordCount: 12,
+    internalLinksDegree: 0,
+  };
+}
+
+test('getDeckContentCards: no fixed 11-card ceiling (deck grows with chapters)', () => {
+  const cards = Array.from({ length: 16 }, (_, i) => makeContentCard(`c${i}`));
+  const content = getDeckContentCards({ cards, sourceOrigin: 'pre_narrated' as const });
+  assert.ok(
+    content.length > MAX_FACT_CARDS,
+    `expected > ${MAX_FACT_CARDS} content cards, got ${content.length}`
+  );
+});
+
+test('getDeckContentCards: verbatim decks pass through untouched', () => {
+  const cards = Array.from({ length: 15 }, (_, i) => makeContentCard(`v${i}`));
+  const content = getDeckContentCards({ cards, sourceOrigin: 'verbatim' as const });
+  assert.equal(content.length, 15);
+});
+
+// ============================================================================
+// 4.4 Keep reading — chapter pagination + hasMore (archive store, in-memory)
+// ============================================================================
+
+test('archive: chapter pagination is ordered and hasMore reflects the remainder', async () => {
+  const archive = getArchiveStore();
+  const topicId = 'phase4_chapters';
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    topicId,
+    chapterIndex: i,
+    sectionTitle: `Section ${i}`,
+    passages: [`Passage for section ${i}.`],
+    mediaUrl: null,
+    mediaType: null,
+    mediaAttribution: null,
+  }));
+  archive.seedChaptersForTesting(rows);
+
+  const first = archive.getTopicChapters(topicId, -1, 3);
+  assert.deepEqual(first.map((c) => c.chapterIndex), [0, 1, 2]);
+  assert.equal(archive.getTopicChapterCount(topicId, 2), 4); // hasMore
+
+  const second = archive.getTopicChapters(topicId, 2, 3);
+  assert.deepEqual(second.map((c) => c.chapterIndex), [3, 4, 5]);
+  assert.equal(archive.getTopicChapterCount(topicId, 5), 1); // hasMore
+
+  const last = archive.getTopicChapters(topicId, 5, 3);
+  assert.deepEqual(last.map((c) => c.chapterIndex), [6]);
+  assert.equal(archive.getTopicChapterCount(topicId, 6), 0); // deck finished
+});
+
+test('archive: re-inserting a chapter index replaces it (idempotent ingestion)', async () => {
+  const archive = getArchiveStore();
+  const topicId = 'phase4_chapters_idem';
+  archive.seedChaptersForTesting([
+    {
+      topicId,
+      chapterIndex: 0,
+      sectionTitle: 'Original',
+      passages: ['v1'],
+      mediaUrl: null,
+      mediaType: null,
+      mediaAttribution: null,
+    },
+  ]);
+  archive.seedChaptersForTesting([
+    {
+      topicId,
+      chapterIndex: 0,
+      sectionTitle: 'Revised',
+      passages: ['v2'],
+      mediaUrl: 'https://example.org/x.jpg',
+      mediaType: 'image',
+      mediaAttribution: 'DPLA',
+    },
+  ]);
+  const all = archive.getTopicChapters(topicId, -1, 10);
+  assert.equal(all.length, 1);
+  assert.equal(all[0].sectionTitle, 'Revised');
+  assert.equal(all[0].mediaAttribution, 'DPLA');
+});

@@ -38,6 +38,15 @@ interface SummaryCardProps {
   totalCards?: number;
   onPrevFact?: () => void;
   isLoadingNextTopic?: boolean;
+  /**
+   * V1 "Keep reading" (docs/v2/phase_4 task 4): the article continues past
+   * this deck — render the primary "Keep reading — Next chapter" CTA.
+   */
+  hasMoreChapters?: boolean;
+  keepReadingLoading?: boolean;
+  onKeepReading?: () => void;
+  /** The deck now covers the full article (no chapters remain). */
+  fullArticleCovered?: boolean;
 }
 
 /**
@@ -57,6 +66,10 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   totalCards = 1,
   onPrevFact,
   isLoadingNextTopic = false,
+  hasMoreChapters,
+  keepReadingLoading,
+  onKeepReading,
+  fullArticleCovered,
 }) => {
   const { isWide, isDesktop } = useLayoutMode();
   const takeaways = useMemo(
@@ -73,6 +86,34 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const sourceLabel = topic.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
   const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
+
+  // V1 (docs/v2/phase_4 task 4): primary "Keep reading — Next chapter" CTA.
+  // When hasMore === false, the End-of-Deck card instead confirms the full
+  // article is covered (replacing the old "Load more facts" affordance).
+  const keepReadingCta = hasMoreChapters && onKeepReading ? (
+    <button
+      type="button"
+      onClick={onKeepReading}
+      disabled={keepReadingLoading}
+      className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait"
+      aria-label="Keep reading — load the next chapter"
+    >
+      {keepReadingLoading ? (
+        <>
+          <span
+            className="w-3 h-3 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin"
+            aria-hidden
+          />
+          Loading chapter…
+        </>
+      ) : (
+        <>
+          <span>Keep reading — Next chapter</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </>
+      )}
+    </button>
+  ) : null;
 
   const showNextTopicImage = useMemo(() => {
     void suppressionVersion;
@@ -332,6 +373,16 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
               <Quote className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" />
               <span className="truncate">Key Takeaways</span>
+              <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+              <span className="tabular-nums whitespace-nowrap shrink-0">
+                {cardIndex + 1} of {totalCards}
+              </span>
+              {topic.disputeLabel && (
+                <>
+                  <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+                  <span className="whitespace-nowrap shrink-0 text-[#B98A2F]">{topic.disputeLabel}</span>
+                </>
+              )}
               {readSeconds ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-mono normal-case tracking-normal text-[#5B6B61] ml-1 shrink-0 whitespace-nowrap tabular-nums">
                   <Clock className="w-3 h-3" />
@@ -375,7 +426,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </ul>
           ) : (
             <p className="text-[15px] font-sans font-normal text-[#5B6B61] leading-[1.6] mb-5 relative z-10">
-              End of the archive for this topic.
+              That's the full deck for this topic.
+            </p>
+          )}
+
+          {/* V1 (docs/v2/phase_4 task 4): keep reading CTA or full-coverage note */}
+          {keepReadingCta}
+          {fullArticleCovered && !keepReadingCta && (
+            <p className="mb-4 text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] relative z-10">
+              Full article covered
             </p>
           )}
 

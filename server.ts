@@ -52,7 +52,7 @@ import { getCachedMedia, setCachedMedia, startCacheEviction, MAX_IMAGE_BYTES, MA
 import { summarizeSourceOutcomes } from './server/sourceOutcomes.js';
 import { recordSignal } from './server/mediaIndex.js';
 import { extractMediaKeys } from './src/utils/mediaIdentity.js';
-import type { MediaSignalEvent } from './server/types.js';
+import type { MediaSignalEvent, RiffleCard } from './server/types.js';
 import { logMediaReport } from './server/mediaReportLog.js';
 import {
   initReportedMediaStore,
@@ -98,6 +98,33 @@ process.on('SIGTERM', () => {
   console.log('\n[Server] SIGTERM received, shutting down...');
   process.exit(0);
 });
+
+/**
+ * V1 "Keep reading" (docs/v2/phase_4 task 4): stamp how much of the article
+ * remains past the initial deck onto the card's metadata so the client can
+ * render the chapter CTA. No-op (0/absent) when the topic has no chapters.
+ */
+function withChapterMetadata(card: RiffleCard): RiffleCard {
+  try {
+    const remaining = getArchiveStore().getTopicChapterCount(card.id);
+    if (remaining > 0) {
+      card.metadata = { ...card.metadata, chaptersRemaining: remaining };
+    }
+  } catch {
+    // Chapter count is best-effort; never block a card on it.
+  }
+  return card;
+}
+
+/**
+ * V1 "Keep reading" (docs/v2/phase_4 task 4): per-chapter media cache for the
+ * on-demand enrichment in the chapters route (topic-appropriate, attributed —
+ * never a generic image). Null = the cascade found nothing (remembered miss).
+ */
+const chapterMediaCache = new Map<
+  string,
+  { mediaUrl: string; mediaType: 'video' | 'image'; mediaAttribution: string | null } | null
+>();
 
 async function startServer() {
   const app = express();
@@ -694,11 +721,82 @@ async function startServer() {
           typeof req.body?.sharedTopicId === 'string' ? req.body.sharedTopicId : undefined,
       });
 
+      // V1 "Keep reading" (docs/v2/phase_4 task 4): expose how much of the
+      // article remains past the initial deck so the client can render the
+      // chapter CTA. (Absent = the initial deck covers the article.)
+      for (const card of feedResult.cards || []) withChapterMetadata(card);
+
       res.setHeader('Content-Type', 'application/json');
       res.json(feedResult);
     } catch (err: any) {
       console.error('Feed generation error:', err);
       res.status(500).json({ error: 'Failed to generate recommendation feed', message: err?.message });
+    }
+  });
+
+  // API Route (V1 "Keep reading", docs/v2/phase_4 task 4): the next batch of
+  // chapters for a topic — the ordered post-deck sections of the source
+  // article (docs/v2/phase_2 task 2 ingestion), paginated by chapterIndex.
+  // The first media-less chapter in a batch is enriched on demand via the
+  // standard media cascade (topic-appropriate, attributed) and cached so a
+  // re-fetch of the same batch never re-hits the stock API.
+  app.get('/api/topics/:id/chapters', async (req, res) => {
+    const topicId = String(req.params?.id || '');
+    if (!topicId) {
+      res.status(400).json({ error: 'Missing topic id' });
+      return;
+    }
+    const afterIndex = Number(req.query?.afterIndex ?? -1);
+    const limit = Math.min(Math.max(Number(req.query?.limit ?? 10) || 10, 1), 40);
+    try {
+      const archive = getArchiveStore();
+      const chapters = archive.getTopicChapters(topicId, afterIndex, limit).map((ch) => ({
+        chapterIndex: ch.chapterIndex,
+        sectionTitle: ch.sectionTitle,
+        passages: ch.passages,
+        mediaUrl: ch.mediaUrl,
+        mediaType: ch.mediaType as 'video' | 'image' | 'text_dominant' | null,
+        mediaAttribution: ch.mediaAttribution,
+      }));
+      const lastIndex = chapters.length > 0 ? chapters[chapters.length - 1].chapterIndex : afterIndex;
+      const hasMore = archive.getTopicChapterCount(topicId, lastIndex) > 0;
+
+      // Enrich the first media-less chapter (best effort, ~1s budget).
+      const target = chapters.find((ch) => !ch.mediaUrl);
+      if (target) {
+        const cacheKey = `${topicId}:${target.chapterIndex}`;
+        let cached = chapterMediaCache.get(cacheKey);
+        if (!cached) {
+          try {
+            const query = (target.sectionTitle || topicId).slice(0, 80);
+            const media = await resolveMediaForCard(query, '', false, undefined, 'chapter', { mode: 'interactive' });
+            const url = media?.videoUrl || media?.mediaUrl;
+            if (url && media?.mediaType !== 'text_dominant') {
+              cached = {
+                mediaUrl: url,
+                mediaType: media.mediaType === 'video' ? 'video' : 'image',
+                mediaAttribution: media.attribution || null,
+              };
+            } else {
+              cached = null; // remember the miss, don't retry forever
+            }
+            chapterMediaCache.set(cacheKey, cached);
+          } catch {
+            // Media is best-effort — the slide renders as text.
+          }
+        }
+        if (cached) {
+          target.mediaUrl = cached.mediaUrl;
+          target.mediaType = cached.mediaType;
+          target.mediaAttribution = cached.mediaAttribution;
+        }
+      }
+
+      res.setHeader('Content-Type', 'application/json');
+      res.json({ chapters, hasMore });
+    } catch (err: any) {
+      console.error('Chapters query error:', err);
+      res.status(500).json({ error: 'Failed to load chapters', message: err?.message });
     }
   });
 
@@ -1024,7 +1122,7 @@ async function startServer() {
     const rawCard = getCardById(cardId);
     if (rawCard && (meetsMinFacts(rawCard) || isVerbatimCard(rawCard))) {
       const { card } = stripReportedMediaFromCard(rawCard);
-      res.json({ card });
+      res.json({ card: withChapterMetadata(card) });
       return;
     }
 
@@ -1039,7 +1137,7 @@ async function startServer() {
         const archivedCard = await getArchiveStore().getTopicCardPayload(cardId);
         if (archivedCard && (meetsMinFacts(archivedCard) || isVerbatimCard(archivedCard))) {
           const { card } = stripReportedMediaFromCard(archivedCard);
-          res.json({ card });
+          res.json({ card: withChapterMetadata(card) });
           return;
         }
       }

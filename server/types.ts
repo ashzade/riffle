@@ -63,6 +63,9 @@ export interface RiffleCardMetadata {
   // and topics published since this visitor's last visit.
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
+  // V1 "Keep reading" (docs/v2/phase_4 task 4): how many chapters of the
+  // source article remain past the initial deck (absent = fully covered).
+  chaptersRemaining?: number;
 }
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';

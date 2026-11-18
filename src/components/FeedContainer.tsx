@@ -2,11 +2,11 @@ import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from
 import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
+import { RetiredLandingCard } from './RetiredLandingCard';
 import { LoadingSlide } from './LoadingSlide';
 import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
-import { ContextualTip, ContextualTipId } from '../services/contextualTips';
 
 // Row layout inside the vertical snap container when showIntroRow is true:
 //   children[0]                 → IntroCard (onboarding)
@@ -54,15 +54,30 @@ interface FeedContainerProps {
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
   /** Section 2: Whether the full-screen IntroCard mounts as Row 0 */
   showIntroRow?: boolean;
+  /**
+   * V1 retired shared-link landing (docs/v2/phase_4 task 2): the deep-linked
+   * topic was retired/unknown — mount the landing card as the first row.
+   */
+  retiredLanding?: boolean;
+  /** Topic title from the shared URL for the landing card (best effort). */
+  retiredTopicTitle?: string | null;
   /** Called once onboarding is dismissed via CTA button or vertical swipe */
   onOnboardingComplete?: (method: 'button' | 'swipe') => void;
   /** Called whenever the on-demand Help overlay is opened */
   onHelpOpened?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
   /** Called when vertical topic navigation occurs (swipe vs button) */
   onVerticalNavigation?: (method: 'swipe' | 'button') => void;
-  /** Optional contextual tip rendered inline on active Slide 0 */
-  contextualTip?: ContextualTip | null;
-  onDismissTip?: (tipId: ContextualTipId) => void;
+  /**
+   * V1 "Keep reading" (docs/v2/phase_4 task 4): per-topic chapter state
+   * (App-owned) — hasMore drives the CTA, loading the inline spinner.
+   */
+  keepReadingTopicState?: Record<string, { lastIndex: number; hasMore: boolean; loading: boolean }>;
+  /** Fetch the next chapter batch for a topic. */
+  keepReadingForTopic?: (topicId: string) => void;
+  /** Advance request for the horizontal carousel (first new slide). */
+  keepReadingAdvanceTopic?: { topicId: string; cardId: string; nonce: number };
+  /** Topics whose decks are chapter-extended (full-coverage note target). */
+  chaptersSeenTopicIds?: Set<string>;
   /** Number of topics read today, shown on the terminal loading screen */
   readTodayCount?: number;
 }
@@ -84,20 +99,27 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   initialTopicId,
   onMediaReplaced,
   showIntroRow = true,
+  retiredLanding = false,
+  retiredTopicTitle,
   onOnboardingComplete,
   onHelpOpened,
   onVerticalNavigation,
-  contextualTip,
-  onDismissTip,
+  keepReadingTopicState,
+  keepReadingForTopic,
+  keepReadingAdvanceTopic,
+  chaptersSeenTopicIds,
   readTodayCount = 0,
 }) => {
-  const rowOffset = showIntroRow ? 1 : 0;
+  // V1 (docs/v2/phase_4 task 2): the retired landing card takes the same
+  // "front row" slot as the intro (they are mutually exclusive in practice).
+  const hasFrontRow = retiredLanding || showIntroRow;
+  const rowOffset = hasFrontRow ? 1 : 0;
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState<number>(() =>
-    initialTopicId ? 0 : showIntroRow ? INTRO_ROW_INDEX : 0
+    initialTopicId ? 0 : hasFrontRow ? INTRO_ROW_INDEX : 0
   );
   const activeTopicIndexRef = useRef<number>(
-    initialTopicId ? 0 : showIntroRow ? INTRO_ROW_INDEX : 0
+    initialTopicId ? 0 : hasFrontRow ? INTRO_ROW_INDEX : 0
   );
   const activeFactIndexRef = useRef<number>(0);
   const pendingAutoAdvanceRef = useRef(false);
@@ -444,8 +466,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           }
         }
 
-        // childIndex 0 is the intro card only when showIntroRow is true
-        if (showIntroRow && childIndex === 0) {
+        // childIndex 0 is the front row (intro or retired landing) when hasFrontRow
+        if (hasFrontRow && childIndex === 0) {
           if (activeTopicIndexRef.current !== INTRO_ROW_INDEX) {
             const wasButton = Date.now() - buttonTriggeredVerticalAtRef.current < 900;
             if (!wasButton) {
@@ -520,7 +542,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       if (Math.abs(dy) <= 45 || Math.abs(dy) <= Math.abs(dx) * 1.4) return;
 
       const idx = activeTopicIndexRef.current;
-      if (dy > 45 && ((showIntroRow && idx === INTRO_ROW_INDEX) || (!showIntroRow && idx === 0))) {
+      if (dy > 45 && ((hasFrontRow && idx === INTRO_ROW_INDEX) || (!hasFrontRow && idx === 0))) {
         telemetryQueue.recordGestureError('down');
       } else if (
         dy < -45 &&
@@ -623,7 +645,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           setIsWaitingForNextTopic(false);
           if (topicsLengthRef.current > 0) {
             scrollToTopic(topicsLengthRef.current - 1);
-          } else if (showIntroRow) {
+          } else if (hasFrontRow) {
             scrollToTopic(-1);
           }
         } else {
@@ -665,6 +687,17 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory no-scrollbar select-none bg-[#F7F5EE]"
         style={{ WebkitOverflowScrolling: 'touch', overflowAnchor: 'none' }}
       >
+        {/* V1 retired shared-link landing (docs/v2/phase_4 task 2) */}
+        {retiredLanding && (
+          <RetiredLandingCard
+            topicTitle={retiredTopicTitle}
+            onExplore={() => {
+              const todayIdx = topics.findIndex((t) => t.isTodaysTopic);
+              scrollToTopic(todayIdx >= 0 ? todayIdx : 0);
+            }}
+          />
+        )}
+
         {/* Onboarding Intro Card — mounted as Row 0 only when shouldShowIntro is true */}
         {showIntroRow && <IntroCard onStartExploring={handleStartExploring} />}
 
@@ -717,8 +750,23 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               }}
               onMediaReplaced={onMediaReplaced}
               onOpenHelp={openHelp}
-              contextualTip={idx === activeTopicIndex ? contextualTip : null}
-              onDismissTip={onDismissTip}
+              // V1 "Keep reading" (docs/v2/phase_4 task 4)
+              hasMoreChapters={(() => {
+                const st = keepReadingTopicState?.[topic.id];
+                if (st) return st.hasMore;
+                return (topic.chaptersRemaining ?? 0) > 0;
+              })()}
+              keepReadingLoading={keepReadingTopicState?.[topic.id]?.loading ?? false}
+              onKeepReading={keepReadingForTopic ? () => keepReadingForTopic(topic.id) : undefined}
+              keepReadingAdvance={
+                keepReadingAdvanceTopic && keepReadingAdvanceTopic.topicId === topic.id
+                  ? keepReadingAdvanceTopic
+                  : undefined
+              }
+              fullArticleCovered={
+                chaptersSeenTopicIds?.has(topic.id) &&
+                !keepReadingTopicState?.[topic.id]?.hasMore
+              }
               transitionStyle={transitionStyle}
               onRegisterHorizontalNav={registerHorizontalNav}
             />

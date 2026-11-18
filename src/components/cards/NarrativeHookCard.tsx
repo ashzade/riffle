@@ -12,7 +12,6 @@ import {
   ReplacementMedia,
   isMediaSuppressed,
 } from '../../services/mediaSuppression';
-import { ContextualTip, ContextualTipId } from '../../services/contextualTips';
 import { getFeedConfig } from '../../config/feedConfig';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
@@ -28,9 +27,6 @@ interface NarrativeHookCardProps {
   onMediaReported?: () => void;
   /** Server cascade resolved a replacement asset for a reported card */
   onMediaReplaced?: (media: ReplacementMedia) => void;
-  /** Optional unboxed contextual tip rendered inline on Slide 0 */
-  tip?: ContextualTip | null;
-  onDismissTip?: (tipId: ContextualTipId) => void;
   /** Wide-screen footer callbacks */
   onPrevFact?: () => void;
   onNextFact?: () => void;
@@ -67,8 +63,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   canonicalCardId,
   onMediaReported,
   onMediaReplaced,
-  tip,
-  onDismissTip,
   onPrevFact,
   onNextFact,
   onScrollNextTopic,
@@ -227,26 +221,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     </div>
   ) : null;
 
-  const tipBlock = tip ? (
-    <div className="mb-2 shrink-0 relative z-10 flex items-baseline justify-between gap-3">
-      <span className="text-[11px] font-sans font-medium text-[#1F7A4D] leading-snug">
-        {tip.text}
-      </span>
-      {onDismissTip && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDismissTip(tip.id);
-          }}
-          className="text-[11px] font-sans font-normal text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          aria-label="Dismiss tip"
-        >
-          Dismiss
-        </button>
-      )}
-    </div>
-  ) : null;
+  // V1 (docs/v2/phase_4 task 3): Slide 0 kicker — "Today's topic" for the
+  // pinned daily feature, "New" for topics published since last visit.
+  const kicker = topic?.isTodaysTopic ? "Today's topic" : topic?.isNewSinceLastVisit ? 'New' : null;
+  const deckPos = cardIndex + 1;
+  const dispute = topic?.disputeLabel;
 
   const dislikeReasonBlock =
     dislikePromptOpen && topic ? (
@@ -281,9 +260,21 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   const metadataRow = (
     <div className="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
+      {/* V1 (docs/v2/phase_4 task 3): unboxed middot metadata — category ·
+          deck position · dispute label. */}
       <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
         <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
         <span className="truncate">{categoryText}</span>
+        <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+        <span className="tabular-nums whitespace-nowrap shrink-0">
+          {deckPos} of {totalCards}
+        </span>
+        {dispute && (
+          <>
+            <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+            <span className="whitespace-nowrap shrink-0 text-[#B98A2F]">{dispute}</span>
+          </>
+        )}
       </div>
 
       {topic && (
@@ -398,7 +389,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               )}
 
               {dislikeReasonBlock}
-              {tipBlock}
             </div>
 
             {/* Footer pinned at bottom */}
@@ -438,6 +428,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               <div className="grid grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-12 items-start">
                 {/* Left Column: Title */}
                 <div className="flex flex-col gap-4 min-w-0">
+                  {kicker && (
+                    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+                      {kicker}
+                    </p>
+                  )}
                   <h1
                     className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]"
                     title={topicTitle}
@@ -453,7 +448,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   </p>
 
                   {dislikeReasonBlock}
-                  {tipBlock}
 
                   {topic && (
                     <div className="flex items-center gap-2 flex-wrap">
@@ -480,6 +474,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             ) : (
               /* Tablet Landscape: single column */
               <div className="flex flex-col gap-6">
+                {kicker && (
+                  <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+                    {kicker}
+                  </p>
+                )}
                 <h1
                   className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
                   title={topicTitle}
@@ -492,7 +491,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 </p>
 
                 {dislikeReasonBlock}
-                {tipBlock}
 
                 {topic && (
                   <div className="flex items-center gap-2 flex-wrap">
@@ -559,6 +557,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         {/* Bottom Overlay Content Sheet (z-10) */}
         <div className="relative z-10 shrink-0 w-full min-h-[34%] max-h-[58%] bg-[#F7F5EE] rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-col">
+            {kicker && (
+              <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+                {kicker}
+              </p>
+            )}
             {/* Zone 1: Topic Title + source link (inline, right side) */}
             <div className="flex items-start justify-between gap-2 mb-2.5 shrink-0">
               <h1
@@ -587,7 +590,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {metadataRow}
 
             {dislikeReasonBlock}
-            {tipBlock}
 
             {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
             <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
@@ -659,26 +661,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           </div>
 
           {dislikeReasonBlock}
-          {tip && (
-            <div className="mt-2 shrink-0 relative z-10 flex items-baseline justify-between gap-3">
-              <span className="text-[11px] font-sans font-medium text-[#1F7A4D] leading-snug">
-                {tip.text}
-              </span>
-              {onDismissTip && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDismissTip(tip.id);
-                  }}
-                  className="text-[11px] font-sans font-normal text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  aria-label="Dismiss tip"
-                >
-                  Dismiss
-                </button>
-              )}
-            </div>
-          )}
 
           <hr className="border-0 border-t border-[#10231A]/10 my-4 sm:my-5 shrink-0" />
 

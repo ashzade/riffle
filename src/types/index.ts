@@ -45,6 +45,8 @@ export interface FeedCard {
   attentionVelocity: number;
   articleWordCount: number;
   internalLinksDegree: number;
+  /** Dispute kicker (V1, docs/v2/phase_4 task 3): Legend / Disputed / Myth. */
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
 }
 
 export type FeedPoolType =
@@ -90,6 +92,10 @@ export interface TopicDirectoryItem {
   // "Today's Topic" and topics published since this visitor's last visit.
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
+  // V1 (docs/v2/phase_4): dispute kicker (Legend / Disputed / Myth) and the
+  // number of chapters remaining past the initial deck ("Keep reading").
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
+  chaptersRemaining?: number;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;

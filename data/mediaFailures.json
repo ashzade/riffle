@@ -486,5 +486,37 @@
     "sources": [
       "client"
     ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Islamia_College_Lahore_1.jpg/960px-Islamia_College_Lahore_1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail": {
+    "count": 1,
+    "firstAt": "2026-11-18T01:25:01.679Z",
+    "lastAt": "2026-11-18T01:25:01.679Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Islamia_College_Lahore_1.jpg/960px-Islamia_College_Lahore_1.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T01:25:01.679Z",
+    "lastAt": "2026-11-18T01:25:01.679Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://i.ytimg.com/vi/Fx_Qv2D0O0o/hqdefault.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T01:25:12.665Z",
+    "lastAt": "2026-11-18T01:25:12.665Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "yt:Fx_Qv2D0O0o": {
+    "count": 1,
+    "firstAt": "2026-11-18T01:25:12.665Z",
+    "lastAt": "2026-11-18T01:25:12.665Z",
+    "sources": [
+      "client"
+    ]
   }
 }

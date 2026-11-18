@@ -11,7 +11,8 @@ import {
   telemetryQueue,
   markSessionFromShare,
 } from './services/telemetryService';
-import { fetchRecommendationFeed, fetchSharedTopic } from './services/feedService';
+import { fetchRecommendationFeed, fetchSharedTopic, fetchTopicChapters } from './services/feedService';
+import { chaptersToFeedCards } from './utils/chapterCards';
 import { FeedContainer } from './components/FeedContainer';
 import { FEEDBACK_SYNC_EVENT } from './components/FeedbackButtons';
 import {
@@ -193,6 +194,38 @@ export default function App() {
   const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
   const [deepLinkTopicId, setDeepLinkTopicId] = useState<string | null>(null);
   const [deepLinkLoading, setDeepLinkLoading] = useState(deepLink.cardId !== null);
+  // V1 retired shared-link landing (docs/v2/phase_4 task 2): the deep-linked
+  // topic was archived/unknown — show the landing card instead of 404 or
+  // silently re-injecting it into the feed.
+  const [retiredLanding, setRetiredLanding] = useState(false);
+  const [retiredTopicTitle, setRetiredTopicTitle] = useState<string | null>(null);
+
+  // V1 "Keep reading" (docs/v2/phase_4 task 4): per-topic chapter state.
+  //   lastIndex   — last chapterIndex served (pagination cursor)
+  //   hasMore     — server reports chapters remain past the current deck
+  //   loading     — a chapter fetch is in flight (inline button state)
+  const [keepReading, setKeepReading] = useState<
+    Record<string, { lastIndex: number; hasMore: boolean; loading: boolean }>
+  >({});
+  const keepReadingRef = useRef(keepReading);
+  useEffect(() => {
+    keepReadingRef.current = keepReading;
+  }, [keepReading]);
+  // Topics whose decks are extended by server chapters (excludes the legacy
+  // Wikipedia "load more facts" path).
+  const [chaptersSeenTopics, setChaptersSeenTopics] = useState<Set<string>>(new Set());
+  const chaptersSeenTopicsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    chaptersSeenTopicsRef.current = chaptersSeenTopics;
+  }, [chaptersSeenTopics]);
+  // Advance request: after a chapter batch appends, scroll the horizontal
+  // carousel of the target topic to the first new slide.
+  const [keepReadingAdvance, setKeepReadingAdvance] = useState<{
+    topicId: string;
+    cardId: string;
+    nonce: number;
+  } | null>(null);
+  const advanceNonceRef = useRef(0);
   const [isLoadingMoreTopics, setIsLoadingMoreTopics] = useState(false);
   const [loadMoreFailed, setLoadMoreFailed] = useState(false);
 
@@ -383,17 +416,24 @@ export default function App() {
         if (deepLink.cardId) {
           const shared = await fetchSharedTopic(deepLink.cardId);
           if (cancelled) return;
-          if (shared) {
-            markTopicsSeen([shared]);
-            setTopics((prev) => [shared, ...prev.filter((p) => p.id !== shared.id)]);
-            setActiveTopic(shared);
-            activeTopicRef.current = shared;
-            setDeepLinkTopicId(shared.id);
-            if (isDeckComplete(shared)) {
+          if (shared.kind === 'topic') {
+            const t = shared.topic;
+            markTopicsSeen([t]);
+            setTopics((prev) => [t, ...prev.filter((p) => p.id !== t.id)]);
+            setActiveTopic(t);
+            activeTopicRef.current = t;
+            setDeepLinkTopicId(t.id);
+            if (isDeckComplete(t)) {
               setCompletedFactTopicIds((prev) =>
-                prev.has(shared.id) ? prev : new Set(prev).add(shared.id)
+                prev.has(t.id) ? prev : new Set(prev).add(t.id)
               );
             }
+          } else {
+            // V1 (docs/v2/phase_4 task 2): retired or unknown id → the
+            // landing card with the title from the archive when known; the
+            // archived card is never auto-injected into the feed.
+            setRetiredLanding(true);
+            setRetiredTopicTitle(shared.kind === 'retired' ? shared.title : null);
           }
           setDeepLinkLoading(false);
         }
@@ -673,6 +713,14 @@ export default function App() {
         return;
       }
 
+      // V1 (docs/v2/phase_4 task 4): topics whose articles are ingested as
+      // chapters extend via "Keep reading" instead of the legacy Wikipedia
+      // fact fetch — that affordance is fully removed for them.
+      const target = topics.find((t) => t.id === topicId);
+      if (target && ((target.chaptersRemaining ?? 0) > 0 || chaptersSeenTopicsRef.current.has(topicId))) {
+        return;
+      }
+
       const targetTopic = topics.find((t) => t.id === topicId);
       if (!targetTopic) return;
 
@@ -721,6 +769,91 @@ export default function App() {
       }
     },
     [topics, markFactsCompleted]
+  );
+
+  // V1 "Keep reading" (docs/v2/phase_4 task 4): fetch the next batch of
+  // ingested chapters for a topic, append them ahead of the End-of-Deck
+  // summary card (append-only — existing slides keep identity), and advance
+  // the horizontal carousel to the first new slide. When the server reports
+  // no chapters remain, the deck is finished (the summary card confirms the
+  // full article is covered).
+  const handleKeepReading = useCallback(
+    async (topicId: string) => {
+      const st = keepReadingRef.current[topicId];
+      if (st?.loading || (st && !st.hasMore)) return;
+      const targetTopic = topics.find((t) => t.id === topicId);
+      if (!targetTopic) return;
+      const lastIndex = st?.lastIndex ?? -1;
+
+      setKeepReading((prev) => ({
+        ...prev,
+        [topicId]: { lastIndex, hasMore: true, loading: true },
+      }));
+
+      try {
+        const data = await fetchTopicChapters(topicId, lastIndex, 10);
+        const fetched = data?.chapters ?? [];
+        if (fetched.length === 0) {
+          // No chapters available (article not ingested) → treat as covered.
+          setKeepReading((prev) => ({
+            ...prev,
+            [topicId]: { lastIndex, hasMore: false, loading: false },
+          }));
+          return;
+        }
+
+        const newCards = chaptersToFeedCards(
+          fetched,
+          topicId,
+          targetTopic.displayName,
+          targetTopic.cards[0]?.sourceUrl || ''
+        );
+        const firstNewCardId = newCards[0]?.id;
+        const hasMore = data?.hasMore ?? false;
+
+        setTopics((prev) =>
+          prev.map((t) => {
+            if (t.id !== topicId) return t;
+            const existingIds = new Set(t.cards.map((c) => c.id));
+            const unique = newCards.filter((c) => !existingIds.has(c.id));
+            if (unique.length === 0) return t;
+            const cards = [...t.cards, ...unique];
+            return {
+              ...t,
+              cards,
+              declaredCardCount: cards.length,
+              takeaways: getDeckTakeaways({ cards, featuredQuote: t.featuredQuote }),
+              estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote: t.featuredQuote }),
+              chaptersRemaining: hasMore ? Math.max(1, (t.chaptersRemaining ?? 1) - fetched.length) : 0,
+            };
+          })
+        );
+
+        const newLastIndex = Math.max(lastIndex, ...fetched.map((c) => c.chapterIndex));
+        setKeepReading((prev) => ({
+          ...prev,
+          [topicId]: { lastIndex: newLastIndex, hasMore, loading: false },
+        }));
+        setChaptersSeenTopics((prev) => new Set(prev).add(topicId));
+
+        // Article fully covered → the deck is complete (stops the legacy
+        // resurfacing reservation + marks completion semantics).
+        if (!hasMore) {
+          setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
+        }
+
+        if (firstNewCardId) {
+          advanceNonceRef.current += 1;
+          setKeepReadingAdvance({ topicId, cardId: firstNewCardId, nonce: advanceNonceRef.current });
+        }
+      } finally {
+        setKeepReading((prev) => {
+          const cur = prev[topicId];
+          return cur ? { ...prev, [topicId]: { ...cur, loading: false } } : prev;
+        });
+      }
+    },
+    [topics]
   );
 
   // Deck progress reporting (v2 §4.2 + Section 6 tip signals)
@@ -918,11 +1051,15 @@ export default function App() {
             initialTopicId={deepLinkTopicId ?? undefined}
             onMediaReplaced={handleMediaReplaced}
             showIntroRow={cadence.shouldShowIntro}
+            retiredLanding={retiredLanding}
+            retiredTopicTitle={retiredTopicTitle}
+            keepReadingTopicState={keepReading}
+            keepReadingForTopic={(topicId) => void handleKeepReading(topicId)}
+            keepReadingAdvanceTopic={keepReadingAdvance ?? undefined}
+            chaptersSeenTopicIds={chaptersSeenTopics}
             onOnboardingComplete={handleOnboardingComplete}
             onHelpOpened={handleHelpOpened}
             onVerticalNavigation={handleVerticalNavigation}
-            contextualTip={activeTip}
-            onDismissTip={handleDismissTip}
             readTodayCount={readTodayCount}
           />
         </div>

@@ -1,4 +1,4 @@
-import { FeedConfig, getFeedConfig } from '../config/feedConfig';
+import { FeedConfig } from '../config/feedConfig';
 
 export interface VisitMeta {
   introSeenAt: number | null;
@@ -49,10 +49,11 @@ export function saveVisitMeta(meta: VisitMeta): void {
 }
 
 /**
- * Pure cadence evaluator (Section 2):
- * Show the full-screen Intro Card automatically on first visit or when
- * returning after >= 14 days (INTRO_RETURN_DAYS) away. Deep links (`?t=`)
- * always bypass the intro row.
+ * Pure cadence evaluator (V1, docs/v2/phase_4 task 1):
+ * The Row 0 Intro card is FIRST-VISIT-ONLY — shown once when `introSeenAt` is
+ * null, then permanently. There is no return timer (the old 14-day re-show
+ * was removed: onboarding must never nag again). Deep links (`?t=`) always
+ * bypass the intro row.
  */
 export function evaluateIntroCadence(params: {
   meta: VisitMeta;
@@ -60,7 +61,7 @@ export function evaluateIntroCadence(params: {
   now?: number;
   config?: FeedConfig;
 }): IntroCadenceResult {
-  const { meta, hasDeepLink, now = Date.now(), config = getFeedConfig() } = params;
+  const { meta, hasDeepLink } = params;
   const isRepeatVisit = meta.introSeenAt !== null;
 
   if (hasDeepLink) {
@@ -72,22 +73,9 @@ export function evaluateIntroCadence(params: {
     };
   }
 
-  if (!config.flags.introCadenceAndHelpGesture) {
-    return {
-      shouldShowIntro: true,
-      previousVisitAt: meta.lastVisitAt,
-      isRepeatVisit,
-      repeatVisitCount: meta.repeatVisitCount,
-    };
-  }
-
-  const awayDurationMs =
-    meta.lastVisitAt !== null ? Math.max(0, now - meta.lastVisitAt) : Number.POSITIVE_INFINITY;
-  const shouldShowIntro =
-    !meta.introSeenAt || !meta.lastVisitAt || awayDurationMs >= config.introReturnMs;
-
+  // First visit only — permanently once `introSeenAt` is set.
   return {
-    shouldShowIntro,
+    shouldShowIntro: meta.introSeenAt === null,
     previousVisitAt: meta.lastVisitAt,
     isRepeatVisit,
     repeatVisitCount: meta.repeatVisitCount,

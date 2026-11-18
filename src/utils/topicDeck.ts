@@ -149,7 +149,9 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
  */
 export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): FeedCard[] {
   if (topic.sourceOrigin === 'verbatim') return topic.cards;
-  return modularizeTopicCards(topic.cards).slice(0, MAX_FACT_CARDS);
+  // V1 (docs/v2/phase_4 task 4): no fixed deck ceiling — the deck grows with
+  // every "Keep reading" chapter batch until the article is covered.
+  return modularizeTopicCards(topic.cards);
 }
 
 /**

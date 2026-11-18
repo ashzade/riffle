@@ -24,6 +24,13 @@ interface StatementTwistCardProps {
   onMediaReported?: () => void;
   /** Server cascade resolved a replacement asset for a reported card */
   onMediaReplaced?: (media: ReplacementMedia) => void;
+  /**
+   * V1 "Keep reading" (docs/v2/phase_4 task 4): unobtrusive trigger shown on
+   * the last fact slide when the article continues past this deck.
+   */
+  showKeepReading?: boolean;
+  keepReadingLoading?: boolean;
+  onKeepReading?: () => void;
   /** Wide-screen footer callbacks */
   onPrevFact?: () => void;
   onNextFact?: () => void;
@@ -42,6 +49,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   canonicalCardId,
   onMediaReported,
   onMediaReplaced,
+  showKeepReading,
+  keepReadingLoading,
+  onKeepReading,
   onPrevFact,
   onNextFact,
   onScrollNextTopic,
@@ -62,6 +72,31 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   const topicTitle = topic?.displayName || card.title;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
+
+  // V1 (docs/v2/phase_4 task 4): "Keep reading" trigger on the last fact
+  // slide. The loading state flips inline under 100ms (App sets it
+  // synchronously on click).
+  const keepReadingButton = showKeepReading && onKeepReading ? (
+    <button
+      type="button"
+      onClick={onKeepReading}
+      disabled={keepReadingLoading}
+      className="mt-3 shrink-0 inline-flex items-center gap-1.5 text-[13px] font-sans font-medium text-[#1F7A4D] hover:text-[#10231A] disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-wait"
+      aria-label="Keep reading — load the next chapter"
+    >
+      {keepReadingLoading ? (
+        <>
+          <span
+            className="w-3 h-3 rounded-full border-[1.5px] border-[#1F7A4D]/30 border-t-[#1F7A4D] animate-spin"
+            aria-hidden
+          />
+          Loading…
+        </>
+      ) : (
+        'Keep reading ↓'
+      )}
+    </button>
+  ) : null;
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
   // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
   const categoryLabel = (card.focusTag || 'FACT').toUpperCase();
@@ -153,6 +188,16 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
                   <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
                   <span className="truncate">{categoryLabel}</span>
+                  <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+                  <span className="tabular-nums whitespace-nowrap shrink-0">
+                    {cardIndex + 1} of {totalCards}
+                  </span>
+                  {topic?.disputeLabel && (
+                    <>
+                      <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+                      <span className="whitespace-nowrap shrink-0 text-[#B98A2F]">{topic.disputeLabel}</span>
+                    </>
+                  )}
                 </div>
                 {wideSourceLink}
               </div>
@@ -167,6 +212,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
                 {cleanText}
               </p>
+
+              {keepReadingButton}
 
               {topic && (
                 <div className="flex items-center gap-2 flex-wrap shrink-0">
@@ -400,9 +447,21 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
           {/* Zone 2: Metadata Row */}
           <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
+            {/* V1 (docs/v2/phase_4 task 3): unboxed middot metadata —
+                category · deck position · dispute label. */}
             <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
               <Quote className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" />
               <span className="truncate">{categoryLabel}</span>
+              <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+              <span className="tabular-nums whitespace-nowrap shrink-0">
+                {cardIndex + 1} of {totalCards}
+              </span>
+              {topic?.disputeLabel && (
+                <>
+                  <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
+                  <span className="whitespace-nowrap shrink-0 text-[#B98A2F]">{topic.disputeLabel}</span>
+                </>
+              )}
             </div>
 
             {topic && (
@@ -432,6 +491,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <p className="max-w-[54ch] text-[18px] sm:text-[21px] font-sans font-normal text-[#10231A] leading-[1.58] select-text break-words">
             {cleanText}
           </p>
+
+          {keepReadingButton}
         </div>
       </div>
     </article>

@@ -42,15 +42,6 @@ import {
   markTopicShared,
   ProgressMap,
 } from '../src/services/topicProgress.js';
-import {
-  createEmptyTipsState,
-  selectContextualTip,
-  recordTipDisplayed,
-  dismissContextualTip,
-  markHelpGestureUsed,
-  markGoDeeperUsed,
-  markFeedbackUsed,
-} from '../src/services/contextualTips.js';
 import { RiffleCard } from '../server/types.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -420,7 +411,7 @@ test('Section 1: 24h resurface cooldown, same-session exclusion, and 2-resurface
   assert.equal(engagedRes.seenIds.includes('c'), true);
 });
 
-test('Section 2: 14-day intro return interval and deep-link bypass', () => {
+test('Section 2: first-visit-only intro and deep-link bypass (V1: no 14-day re-show)', () => {
   configureFeedConfig({ flags: { introCadenceAndHelpGesture: true } });
   const t0 = 1_700_000_000_000;
 
@@ -432,7 +423,7 @@ test('Section 2: 14-day intro return interval and deep-link bypass', () => {
   });
   assert.equal(first.shouldShowIntro, true);
 
-  // Repeat visit 13 days later -> skip intro
+  // Repeat visit 13 days later -> never shown again
   const day13 = evaluateIntroCadence({
     meta: { introSeenAt: t0, lastVisitAt: t0, repeatVisitCount: 1 },
     hasDeepLink: false,
@@ -440,13 +431,20 @@ test('Section 2: 14-day intro return interval and deep-link bypass', () => {
   });
   assert.equal(day13.shouldShowIntro, false);
 
-  // Return 14 days later -> show intro
+  // V1: returning 14+ days later must NOT re-show onboarding
   const day14 = evaluateIntroCadence({
     meta: { introSeenAt: t0, lastVisitAt: t0, repeatVisitCount: 1 },
     hasDeepLink: false,
     now: t0 + 14 * DAY_MS,
   });
-  assert.equal(day14.shouldShowIntro, true);
+  assert.equal(day14.shouldShowIntro, false);
+
+  const day90 = evaluateIntroCadence({
+    meta: { introSeenAt: t0, lastVisitAt: t0 + 89 * DAY_MS, repeatVisitCount: 5 },
+    hasDeepLink: false,
+    now: t0 + 90 * DAY_MS,
+  });
+  assert.equal(day90.shouldShowIntro, false);
 
   // Deep link always bypasses intro even on cold visit
   const deep = evaluateIntroCadence({
@@ -591,175 +589,6 @@ test('Section 5: catalogue saturation shifts remaining capacity toward new arriv
   // Saturated feed grants +1 new arrival slot (3 vs normal cap 2) and weaves skipped
   assert.ok((res.stats.newArrivalsCount || 0) >= 3);
   assert.ok((res.stats.skippedResurfacedCount || 0) >= 1);
-});
-
-// ============================================================================
-// 4. Contextual Tips Caps & Trigger Rules
-// ============================================================================
-
-test('Section 6: contextual tips enforce Slide 0, non-first-topic, 1-per-session, max-2 lifetime, and permanent dismissal', () => {
-  configureFeedConfig({ flags: { contextualTips: true } });
-  let state = createEmptyTipsState();
-  const baseSession = {
-    topicsViewedInSession: 2,
-    tipsShownInSession: 0,
-    usedNextOnlyInSession: false,
-    usedGoDeeperInSession: false,
-  };
-
-  // Never on first topic of session
-  const firstTopicTip = selectContextualTip({
-    state,
-    session: { ...baseSession, topicsViewedInSession: 1 },
-    isRepeatVisit: true,
-    repeatVisitCount: 1,
-    activeSlideIndex: 0,
-  });
-  assert.equal(firstTopicTip, null);
-
-  // Never on Slide > 0
-  const slideOneTip = selectContextualTip({
-    state,
-    session: baseSession,
-    isRepeatVisit: true,
-    repeatVisitCount: 1,
-    activeSlideIndex: 1,
-  });
-  assert.equal(slideOneTip, null);
-
-  // Repeat visit <= 3 shows help_gesture
-  const tip1 = selectContextualTip({
-    state,
-    session: baseSession,
-    isRepeatVisit: true,
-    repeatVisitCount: 1,
-    activeSlideIndex: 0,
-  });
-  assert.equal(tip1?.id, 'help_gesture');
-
-  // Max 1 tip per session
-  const secondInSameSession = selectContextualTip({
-    state,
-    session: { ...baseSession, tipsShownInSession: 1 },
-    isRepeatVisit: true,
-    repeatVisitCount: 1,
-    activeSlideIndex: 0,
-  });
-  assert.equal(secondInSameSession, null);
-
-  // Max 2 lifetime shows per tip
-  state = recordTipDisplayed(state, 'help_gesture');
-  state = recordTipDisplayed(state, 'help_gesture');
-  const thirdShow = selectContextualTip({
-    state,
-    session: baseSession,
-    isRepeatVisit: true,
-    repeatVisitCount: 2,
-    activeSlideIndex: 0,
-  });
-  assert.equal(thirdShow, null);
-
-  // Permanent dismissal prevents showing even at count 0
-  let sDismiss = createEmptyTipsState();
-  sDismiss = dismissContextualTip(sDismiss, 'help_gesture');
-  assert.equal(
-    selectContextualTip({
-      state: sDismiss,
-      session: baseSession,
-      isRepeatVisit: true,
-      repeatVisitCount: 1,
-      activeSlideIndex: 0,
-    }),
-    null
-  );
-
-  // Using help gesture stops help_gesture permanently
-  let sUsed = createEmptyTipsState();
-  sUsed = markHelpGestureUsed(sUsed);
-  assert.equal(
-    selectContextualTip({
-      state: sUsed,
-      session: baseSession,
-      isRepeatVisit: true,
-      repeatVisitCount: 1,
-      activeSlideIndex: 0,
-    }),
-    null
-  );
-});
-
-test('Section 6: contextual tip triggers for swipe_next_topic, go_deeper_swipe_left, and feedback_unused', () => {
-  configureFeedConfig({ flags: { contextualTips: true } });
-  const session = {
-    topicsViewedInSession: 2,
-    tipsShownInSession: 0,
-    usedNextOnlyInSession: false,
-    usedGoDeeperInSession: false,
-  };
-
-  // swipe_next_topic after 3 next-only sessions
-  const sNext = createEmptyTipsState();
-  sNext.lifetime.consecutiveNextOnlySessions = 3;
-  assert.equal(
-    selectContextualTip({
-      state: sNext,
-      session,
-      isRepeatVisit: false,
-      repeatVisitCount: 0,
-      activeSlideIndex: 0,
-    })?.id,
-    'swipe_next_topic'
-  );
-
-  // go_deeper_swipe_left after 3 completed topics without swipe-left
-  let sDeep = createEmptyTipsState();
-  sDeep.lifetime.completedTopicsWithoutGoDeeper = 3;
-  assert.equal(
-    selectContextualTip({
-      state: sDeep,
-      session,
-      isRepeatVisit: false,
-      repeatVisitCount: 0,
-      activeSlideIndex: 0,
-    })?.id,
-    'go_deeper_swipe_left'
-  );
-  sDeep = markGoDeeperUsed(sDeep);
-  assert.equal(
-    selectContextualTip({
-      state: sDeep,
-      session,
-      isRepeatVisit: false,
-      repeatVisitCount: 0,
-      activeSlideIndex: 0,
-    }),
-    null
-  );
-
-  // feedback_unused after 5 topics with no feedback action
-  let sFeedback = createEmptyTipsState();
-  sFeedback.lifetime.topicsWithoutFeedback = 5;
-  assert.equal(
-    selectContextualTip({
-      state: sFeedback,
-      session,
-      isRepeatVisit: false,
-      repeatVisitCount: 0,
-      activeSlideIndex: 0,
-    })?.id,
-    'feedback_unused'
-  );
-  sFeedback = markFeedbackUsed(sFeedback);
-  assert.equal(
-    selectContextualTip({
-      state: sFeedback,
-      session,
-      isRepeatVisit: false,
-      repeatVisitCount: 0,
-      activeSlideIndex: 0,
-    }),
-    null
-  );
 });
 
 test('Legacy feed path tops up full requested limit from cold-start pool when established pool is exhausted', () => {

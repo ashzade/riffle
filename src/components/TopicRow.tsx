@@ -9,7 +9,6 @@ import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
-import { ContextualTip, ContextualTipId } from '../services/contextualTips';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 import { TopBar } from './TopBar';
 import { WideCardFooter } from './WideCardFooterControls';
@@ -41,9 +40,23 @@ interface TopicRowProps {
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
   /** Open the on-demand Help overlay (swipe-right on Slide 0 or a11y control) */
   onOpenHelp?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
-  /** Optional contextual tip shown inline on Slide 0 */
-  contextualTip?: ContextualTip | null;
-  onDismissTip?: (tipId: ContextualTipId) => void;
+  /**
+   * V1 "Keep reading" (docs/v2/phase_4 task 4): the article continues past
+   * the current deck (server chapters remain). False/absent = the deck
+   * already covers the full article.
+   */
+  hasMoreChapters?: boolean;
+  /** A chapter batch is being fetched right now (inline button loading state). */
+  keepReadingLoading?: boolean;
+  /** Fetch the next chapter batch and append it ahead of the summary card. */
+  onKeepReading?: () => void;
+  /**
+   * After a chapter batch was appended: advance the carousel to the first
+   * new slide. `nonce` re-triggers the effect for repeat loads.
+   */
+  keepReadingAdvance?: { topicId: string; cardId: string; nonce: number };
+  /** V1 (docs/v2/phase_4 task 4): the deck now covers the full article. */
+  fullArticleCovered?: boolean;
   /** Optional compositor transform/transition style when sliding in from loader */
   transitionStyle?: React.CSSProperties;
   /** Register horizontal next/prev keyboard navigation handlers for the active topic */
@@ -155,8 +168,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onRelatedTopicClick,
   onMediaReplaced,
   onOpenHelp,
-  contextualTip,
-  onDismissTip,
+  hasMoreChapters,
+  keepReadingLoading,
+  onKeepReading,
+  keepReadingAdvance,
+  fullArticleCovered,
   transitionStyle,
   onRegisterHorizontalNav,
 }) => {
@@ -255,6 +271,26 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       setActiveFactIndex(newIdx);
     }
   }, [slides]);
+
+  // V1 "Keep reading" (docs/v2/phase_4 task 4): after a chapter batch is
+  // appended, smoothly advance the horizontal carousel to the first new
+  // slide (the vertical scroll position is untouched — only the horizontal
+  // container scrolls, so the topic stays in view).
+  const advanceNonceRef = useRef<number>(0);
+  useEffect(() => {
+    if (!keepReadingAdvance || keepReadingAdvance.topicId !== topic.id) return;
+    if (keepReadingAdvance.nonce === advanceNonceRef.current) return;
+    advanceNonceRef.current = keepReadingAdvance.nonce;
+    const idx = slides.findIndex((s) => s?.id === keepReadingAdvance.cardId);
+    if (idx < 0) return;
+    setActiveFactIndex(idx);
+    const container = horizontalContainerRef.current;
+    const target = container?.children[idx] as HTMLElement | undefined;
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keepReadingAdvance?.nonce, topic.id]);
 
   // Resume at the saved slide index (v2 §4.2): instant jump, no smooth animation
   useEffect(() => {
@@ -714,8 +750,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                   onMediaFailed={() => markCardMediaFailed(card.id)}
-                  tip={isActiveTopic && activeFactIndex === 0 ? contextualTip : null}
-                  onDismissTip={onDismissTip}
                   onPrevFact={handleFooterPrevFact}
                   onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
                   onScrollNextTopic={onScrollNextTopic}
@@ -732,6 +766,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   canonicalCardId={canonicalCardId}
                   cardIndex={idx}
                   totalCards={totalSlides}
+                  hasMoreChapters={hasMoreChapters}
+                  keepReadingLoading={keepReadingLoading}
+                  onKeepReading={onKeepReading}
+                  fullArticleCovered={fullArticleCovered}
                   onPrevFact={handleFooterPrevFact}
                   isLoadingNextTopic={isLoadingNextTopic}
                 />
@@ -744,6 +782,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   cardIndex={idx}
                   totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
+                  // V1 (docs/v2/phase_4 task 4): unobtrusive trigger on the
+                  // LAST fact slide (the summary card carries the primary CTA).
+                  showKeepReading={
+                    hasMoreChapters && Boolean(onKeepReading) && idx === totalSlides - 2
+                  }
+                  keepReadingLoading={keepReadingLoading}
+                  onKeepReading={onKeepReading}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                   onMediaFailed={() => markCardMediaFailed(card.id)}

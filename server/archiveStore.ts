@@ -601,6 +601,18 @@ export class ArchiveStore {
   }
 
   /**
+   * Query 4b: how many chapters remain after `afterIndex` (Phase 4 "Keep
+   * reading" availability — the feed/share payloads expose this so the
+   * client knows the article continues past the initial deck).
+   */
+  getTopicChapterCount(topicId: string, afterIndex = -1): number {
+    const list = this.chaptersByTopic.get(topicId) || [];
+    let n = 0;
+    for (const c of list) if (c.chapterIndex > afterIndex) n += 1;
+    return n;
+  }
+
+  /**
    * Idempotently store post-deck chapters for a topic (Phase 2 ingestion
    * calls this). Existing chapters at the same index are replaced.
    */
@@ -718,6 +730,21 @@ export class ArchiveStore {
   seedArchiveForTesting(cards: RiffleCard[]): void {
     for (const card of cards) {
       this.byId.set(card.id, cardToArchiveRow(card));
+    }
+  }
+
+  /**
+   * Test hook: seed the in-memory chapter index WITHOUT any DB writes (the
+   * topics FK would reject synthetic topic ids in the shared test DB).
+   */
+  seedChaptersForTesting(chapters: ArchiveTopicChapter[]): void {
+    for (const ch of chapters) {
+      const list = this.chaptersByTopic.get(ch.topicId) || [];
+      const idx = list.findIndex((c) => c.chapterIndex === ch.chapterIndex);
+      if (idx >= 0) list[idx] = ch;
+      else list.push(ch);
+      list.sort((a, b) => a.chapterIndex - b.chapterIndex);
+      this.chaptersByTopic.set(ch.topicId, list);
     }
   }
 
