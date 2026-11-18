@@ -196,10 +196,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
                   <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
                   <span className="truncate">{categoryLabel}</span>
-                  <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
-                  <span className="tabular-nums whitespace-nowrap shrink-0">
-                    {cardIndex + 1} of {totalCards}
-                  </span>
                   {topic?.disputeLabel && (
                     <>
                       <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>

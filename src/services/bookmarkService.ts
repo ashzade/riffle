@@ -54,12 +54,17 @@ export function getSavedMeta(topicId: string, title?: string, category?: string 
 }
 
 /** Records/refreshes drawer metadata when a topic is saved. */
-export function upsertSavedMeta(topicId: string, title: string, category: string | null): void {
+export function upsertSavedMeta(
+  topicId: string,
+  title: string,
+  category: string | null,
+  savedAt?: number,
+): void {
   const map = readMetaMap();
   const existing = map[topicId];
   map[topicId] = existing && existing.savedAt
     ? { ...existing, title: title || existing.title, category: category ?? existing.category }
-    : { topicId, title: title || 'Saved story', category: category ?? null, savedAt: Date.now() };
+    : { topicId, title: title || 'Saved story', category: category ?? null, savedAt: savedAt ?? Date.now() };
   writeMetaMap(map);
 }
 
@@ -109,10 +114,26 @@ export async function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promi
     if (!deviceId || deviceId === 'anonymous_client') return merged;
     const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
     if (!res.ok) return merged;
-    const records: Array<{ topicId?: string }> = await res.json();
+    const records: Array<{
+      topicId?: string;
+      createdAt?: string | number;
+      topic?: { title?: string | null; category?: string | null } | null;
+    }> = await res.json();
     if (!Array.isArray(records)) return merged;
     for (const rec of records) {
-      if (rec?.topicId) merged.add(rec.topicId);
+      if (!rec?.topicId) continue;
+      merged.add(rec.topicId);
+      // The drawer needs a title per saved topic: refresh metadata from the
+      // server's joined topic row so rehydrated rows show the real title
+      // instead of the neutral "Saved story" fallback. Empty server titles
+      // keep whatever the local metadata already has.
+      const savedAt = rec.createdAt ? Date.parse(String(rec.createdAt)) : NaN;
+      upsertSavedMeta(
+        rec.topicId,
+        rec.topic?.title ?? '',
+        rec.topic?.category ?? null,
+        Number.isFinite(savedAt) ? savedAt : undefined,
+      );
     }
     return merged;
   } catch {

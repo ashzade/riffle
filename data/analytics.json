@@ -1,19 +1,19 @@
 {
   "eventCounts": {
-    "topic_view": 1219,
-    "card_view": 3765,
-    "card_dwell": 1243,
-    "topic_complete": 34,
-    "go_deeper_open": 40,
-    "go_deeper_complete": 44,
-    "save": 8,
+    "topic_view": 1273,
+    "card_view": 3849,
+    "card_dwell": 1259,
+    "topic_complete": 35,
+    "go_deeper_open": 42,
+    "go_deeper_complete": 45,
+    "save": 12,
     "more_like_this": 43,
     "less_like_this": 30,
     "feedback_clear": 2,
     "share": 2,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 465,
+    "feed_reason_shown": 475,
     "feed_reason_clicked": 1,
     "onboarding_completed": 50,
     "intro_shown": 40,
@@ -21,19 +21,19 @@
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 2536,
+    "gesture_used": 2600,
     "gesture_error": 0,
-    "hook_viewed_3s": 84,
+    "hook_viewed_3s": 92,
     "related_topic_click": 1,
     "topic_skip": 4,
     "meaningful_impression": 0,
     "help_gesture_used": 0
   },
   "gestureBreakdown": {
-    "up": 30,
+    "up": 31,
     "down": 12,
     "left": 358,
-    "button": 2136,
+    "button": 2199,
     "right_help": 0
   },
   "helpTriggers": {
@@ -42,19 +42,19 @@
   },
   "poolStats": {
     "matched": {
-      "views": 296,
+      "views": 323,
       "completions": 5,
-      "goDeeperOpens": 7,
+      "goDeeperOpens": 9,
       "thumbsDown": 1
     },
     "wildcard": {
-      "views": 112,
+      "views": 122,
       "completions": 3,
       "goDeeperOpens": 3,
       "thumbsDown": 1
     },
     "anchor": {
-      "views": 18,
+      "views": 25,
       "completions": 1,
       "goDeeperOpens": 2,
       "thumbsDown": 0
@@ -67,13 +67,13 @@
     }
   },
   "funnel": {
-    "impressions": 233,
-    "hookViewed3s": 84,
-    "deckOpened": 12,
-    "deckCompleted": 4,
-    "deeperKeepReading": 12,
+    "impressions": 287,
+    "hookViewed3s": 92,
+    "deckOpened": 14,
+    "deckCompleted": 5,
+    "deeperKeepReading": 14,
     "deeperRelatedTopic": 1,
-    "deeperSaved": 7,
+    "deeperSaved": 11,
     "deeperShared": 0,
     "shareLandingSessions": 0
   },
@@ -83,8 +83,8 @@
       "engaged": 0
     },
     "firstTime": {
-      "views": 318,
-      "engaged": 48
+      "views": 319,
+      "engaged": 50
     }
   },
   "tipStats": {
@@ -159,7 +159,9 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_this-man",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_time-travel-claims-and-urban-legends",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_the-yes-men",
-    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_midnight-ghost-show"
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_midnight-ghost-show",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_antikythera",
+    "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff"
   ],
   "viewedPairs": [
     {
@@ -1433,6 +1435,10 @@
     {
       "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_midnight-ghost-show",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -1446,9 +1452,9 @@
         "2026-11-18"
       ],
       "usedFeedback": true,
-      "topicsViewed": 1215,
-      "topicsCompleted": 33,
-      "saves": 7,
+      "topicsViewed": 1269,
+      "topicsCompleted": 34,
+      "saves": 11,
       "tipAdoption": {
         "feedback_unused": {
           "before": true,
@@ -1910,14 +1916,14 @@
     {
       "deviceId": "dev_229a1bfb-458b-48d5-bc22-636564b6db33",
       "startedAt": 1795021677082,
-      "lastEventAt": 1795023451181,
-      "topicsViewed": 9,
-      "topicsCompleted": 0,
-      "saves": 0,
+      "lastEventAt": 1795026758178,
+      "topicsViewed": 63,
+      "topicsCompleted": 1,
+      "saves": 4,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
       "refShare": false,
-      "lastTopicId": "topic_wiki-dyk-764e40c3701d"
+      "lastTopicId": "topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523"
     }
   ],
   "feedbackFeatureLog": [

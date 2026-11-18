@@ -599,10 +599,34 @@
       "client"
     ]
   },
-  "https://i.ytimg.com/vi/tmTy1u5QiLY/hqdefault.jpg": {
+  "https://upload.wikimedia.org/wikipedia/commons/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original": {
     "count": 1,
-    "firstAt": "2026-11-18T16:01:15.379Z",
-    "lastAt": "2026-11-18T16:01:15.379Z",
+    "firstAt": "2026-11-18T18:32:13.510Z",
+    "lastAt": "2026-11-18T18:32:13.510Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://upload.wikimedia.org/wikipedia/commons/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm": {
+    "count": 1,
+    "firstAt": "2026-11-18T18:32:13.510Z",
+    "lastAt": "2026-11-18T18:32:13.510Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm/960px--Rens_trips_on_magic_mushrooms_-_Drugslab.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo": {
+    "count": 1,
+    "firstAt": "2026-11-18T18:32:13.510Z",
+    "lastAt": "2026-11-18T18:32:13.510Z",
+    "sources": [
+      "client"
+    ]
+  },
+  "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm/960px--Rens_trips_on_magic_mushrooms_-_Drugslab.webm.jpg": {
+    "count": 1,
+    "firstAt": "2026-11-18T18:32:13.510Z",
+    "lastAt": "2026-11-18T18:32:13.510Z",
     "sources": [
       "client"
     ]

@@ -231,7 +231,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // V1 (docs/v2/phase_4 task 3): Slide 0 kicker — "Today's topic" for the
   // pinned daily feature, "New" for topics published since last visit.
   const kicker = topic?.isTodaysTopic ? "Today's topic" : topic?.isNewSinceLastVisit ? 'New' : null;
-  const deckPos = cardIndex + 1;
   const dispute = topic?.disputeLabel;
 
   const dislikeReasonBlock =
@@ -272,10 +271,6 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
         <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
         <span className="truncate">{categoryText}</span>
-        <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>
-        <span className="tabular-nums whitespace-nowrap shrink-0">
-          {deckPos} of {totalCards}
-        </span>
         {dispute && (
           <>
             <span aria-hidden className="text-[#5B6B61]/40 select-none">·</span>

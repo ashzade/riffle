@@ -205,10 +205,6 @@ export default function App() {
   useEffect(() => {
     topicsRef.current = topics;
   }, [topics]);
-  const userSessionRef = useRef(userSession);
-  useEffect(() => {
-    userSessionRef.current = userSession;
-  }, [userSession]);
   const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   // Current active topic (for related-click telemetry source attribution).
   const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
@@ -459,6 +455,9 @@ export default function App() {
         saveUserSession(updated);
         return updated;
       });
+      // loadDeviceSavedIds may have refreshed drawer metadata (titles from
+      // the server's joined topic rows) — recompute the drawer list.
+      setSavedMetaVersion((v) => v + 1);
     })();
     return () => {
       cancelled = true;
@@ -492,9 +491,14 @@ export default function App() {
           if (!cancelled && deviceId) {
             const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
             if (!cancelled && res.ok) {
-              const serverBookmarks: Array<{ topicId: string }> = await res.json();
+              const serverBookmarks: Array<{
+                topicId?: string;
+                topic?: { title?: string | null; category?: string | null } | null;
+              }> = await res.json();
               if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
-                const ids = new Set(serverBookmarks.map((b) => b.topicId));
+                const ids = new Set(
+                  serverBookmarks.map((b) => b.topicId).filter((id): id is string => Boolean(id)),
+                );
                 setUserSession((prev) => {
                   const missing = [...ids].filter((id) => !prev.savedCards.includes(id));
                   if (missing.length === 0) return prev;
@@ -503,12 +507,16 @@ export default function App() {
                   return updated;
                 });
                 // V1 (docs/v2/phase_5 task 3): the Saved drawer needs a title
-                // per saved topic — record metadata for anything not yet known.
+                // per saved topic — record/repair metadata from the server's
+                // joined topic row for every bookmark (empty titles keep the
+                // existing metadata, so rehydrated rows stop showing the
+                // neutral "Saved story" fallback once the title is known).
                 serverBookmarks.forEach((b) => {
-                  if (b.topicId && !userSessionRef.current.savedCards.includes(b.topicId)) {
-                    upsertSavedMeta(b.topicId, '', null);
+                  if (b.topicId) {
+                    upsertSavedMeta(b.topicId, b.topic?.title ?? '', b.topic?.category ?? null);
                   }
                 });
+                setSavedMetaVersion((v) => v + 1);
               }
             }
           }
@@ -1105,10 +1113,42 @@ export default function App() {
       let target: TopicDirectoryItem | null = topicsRef.current.find((t) => t.id === topicId || t.cardId === topicId) ?? null;
       if (!target) {
         const shared = await fetchSharedTopic(topicId);
-        if (shared && shared.kind === "topic") target = shared.topic;
+        if (shared.kind === 'retired') {
+          // Same as a shared deep link to a retired id: the story can't be
+          // opened — land on the retired card (named from the archive when
+          // known) instead of doing nothing.
+          setRetiredLanding(true);
+          setRetiredTopicTitle(shared.title);
+          return;
+        }
+        if (shared.kind === 'topic') target = shared.topic;
       }
       if (!target) target = await fetchRelatedTopic(title);
-      if (!target) return;
+      if (!target) {
+        // The story is gone (unknown id, no Wikipedia fallback) — drop the
+        // dead bookmark so the row stops appearing in the drawer. Guarded by
+        // navigator.onLine so an offline miss never deletes a live bookmark.
+        if (typeof navigator === 'undefined' || navigator.onLine) {
+          setUserSession((prev) => {
+            if (!prev.savedCards.includes(topicId)) return prev;
+            const updated: UserSession = {
+              ...prev,
+              savedCards: prev.savedCards.filter((id) => id !== topicId),
+            };
+            saveUserSession(updated);
+            return updated;
+          });
+          removeSavedMeta(topicId);
+          setSavedMetaVersion((v) => v + 1);
+          const deviceId = getDeviceId();
+          fetch('/api/bookmarks', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deviceId, topicId }),
+          }).catch(() => {});
+        }
+        return;
+      }
       descendIntoTopic(activeTopicRef.current, target);
     },
     [descendIntoTopic]

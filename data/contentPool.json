@@ -760,9 +760,7 @@
     "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "commons",
-    "videoUrl": "https://i.ytimg.com/vi/d81N-PXYWi4/hqdefault.jpg",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/Voynich_Manuscript_%28178%29.jpg/960px-Voynich_Manuscript_%28178%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "youtubeVideoId": "d81N-PXYWi4",
     "hookSection": {
       "title": "Voynich manuscript",
       "rawText": "The Voynich manuscript is an illustrated codex, hand-written in an undeciphered script referred to as \"Voynichese\". The vellum on which it is written has been carbon-dated to the early 15th century (1404–1438)."
@@ -881,9 +879,7 @@
     "mediaType": "image",
     "mediaTier": 4,
     "mediaSource": "commons",
-    "videoUrl": "https://i.ytimg.com/vi/tmTy1u5QiLY/hqdefault.jpg",
     "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Cicero_And_The_Fall_Of_The_Roman_Republic.djvu/page1-960px-Cicero_And_The_Fall_Of_The_Roman_Republic.djvu.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "youtubeVideoId": "tmTy1u5QiLY",
     "hookSection": {
       "title": "Didius Julianus",
       "rawText": "Marcus Didius Julianus was Roman emperor from March to June 193, during the Year of the Five Emperors. He is known for having purchased the title of emperor in an auction run by the Praetorian Guard."
@@ -14680,12 +14676,7 @@
     "id": "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
     "title": "21 grams experiment",
     "sourceUrl": "https://en.wikipedia.org/wiki/21_grams_experiment",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm/960px--Rens_trips_on_magic_mushrooms_-_Drugslab.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
-    "mediaType": "video",
-    "mediaTier": 1,
-    "mediaSource": "commons",
-    "videoUrl": "https://upload.wikimedia.org/wikipedia/commons/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
-    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Rens_trips_on_magic_mushrooms_-_Drugslab.webm/960px--Rens_trips_on_magic_mushrooms_-_Drugslab.webm.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo",
+    "mediaType": "text_dominant",
     "hookSection": {
       "title": "21 grams experiment",
       "rawText": "The 21 grams experiment refers to a study published in 1907 by Duncan MacDougall, a physician from Haverhill, Massachusetts."
@@ -14849,7 +14840,6 @@
       "In 2009, Hollander Jr.'s experiment was subjected to critical review by Masayoshi Ishida in the same journal."
     ],
     "estimatedReadSeconds": 78,
-    "leadAttribution": "Drugslab · CC BY 3.0 · via Wikimedia Commons",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 40,
     "globalDailyReaders": 18681,
@@ -19003,13 +18993,11 @@
     "id": "62146eae81d673f38fa8139b43648d208f11d6861d46c17baa443afbef568c3a",
     "title": "IPTF14hls",
     "sourceUrl": "https://en.wikipedia.org/wiki/IPTF14hls",
-    "imageUrl": "https://i.ytimg.com/vi/TrgCKKIJsww/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/TrgCKKIJsww/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/TrgCKKIJsww/hqdefault.jpg",
-    "youtubeVideoId": "TrgCKKIJsww",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/IPTF14hlsLightCurve.png/960px-IPTF14hlsLightCurve.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "wikipedia",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/IPTF14hlsLightCurve.png/960px-IPTF14hlsLightCurve.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "IPTF14hls",
       "rawText": "iPTF14hls is an unusual supernova star that erupted continuously for about 1,000 days beginning in September 2014 before becoming a remnant nebula. It had previously erupted in 1954."
@@ -19163,7 +19151,7 @@
       "In 2017, the expansion speed was constrained to approximately 1,000 km/s."
     ],
     "estimatedReadSeconds": 78,
-    "leadAttribution": "NeuroCiencia · CC",
+    "leadAttribution": "PopePompus · CC BY-SA 4.0 · via Wikipedia",
     "focusTag": "SCIENTIFIC PHENOMENON",
     "citationsCount": 15,
     "globalDailyReaders": 63364,
@@ -19756,13 +19744,11 @@
     "id": "d4d06fe70b44b0c2f8a3335f49041bfa42169c0cd8d480266317614cba0810e5",
     "title": "Imperial Regalia of Japan",
     "sourceUrl": "https://en.wikipedia.org/wiki/Imperial_Regalia_of_Japan",
-    "imageUrl": "https://i.ytimg.com/vi/Kufjbgx2j-Q/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/Kufjbgx2j-Q/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/Kufjbgx2j-Q/hqdefault.jpg",
-    "youtubeVideoId": "Kufjbgx2j-Q",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Meiji-tenno_among_kami_and_emperors.JPG/960px-Meiji-tenno_among_kami_and_emperors.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Meiji-tenno_among_kami_and_emperors.JPG/960px-Meiji-tenno_among_kami_and_emperors.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Imperial Regalia of Japan: Legend",
       "rawText": "The Three Sacred Treasures are the imperial regalia of Japan and consist of the sword Kusanagi no Tsurugi (草薙劍), the mirror Yata no Kagami (八咫鏡), and the jewel Yasakani no Magatama (八尺瓊勾玉)."
@@ -19931,7 +19917,7 @@
       "The Three Sacred Treasures are the imperial regalia of Japan and consist of the sword Kusanagi no Tsurugi (草薙劍), the mirror Yata no Kagami (八咫鏡), and the jewel Yasakani no Magatama (八尺瓊勾玉)."
     ],
     "estimatedReadSeconds": 95,
-    "leadAttribution": "Lost Crown Jewels · CC",
+    "leadAttribution": "Toyohara Chikanobu · Public domain · via Wikimedia Commons",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 36,
     "globalDailyReaders": 26402,
@@ -20483,13 +20469,11 @@
     "id": "4a7348c4dbf7807d1f17f56e285f9d532b123eb1ba6fda5df2e409774e5953a5",
     "title": "2016 clown sightings",
     "sourceUrl": "https://en.wikipedia.org/wiki/2016_clown_sightings",
-    "imageUrl": "https://i.ytimg.com/vi/8H2XEnBT1J8/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/8H2XEnBT1J8/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/8H2XEnBT1J8/hqdefault.jpg",
-    "youtubeVideoId": "8H2XEnBT1J8",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Green_Bay_Clown_Sighting_CCTV.jpg/960px-Green_Bay_Clown_Sighting_CCTV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Green_Bay_Clown_Sighting_CCTV.jpg/960px-Green_Bay_Clown_Sighting_CCTV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "2016 clown sightings",
       "rawText": "In 2016, there were reports of people disguised as evil clowns in incongruous settings, such as near forests, schools and neighborhoods."
@@ -20624,7 +20608,7 @@
       "On 12 October, the Russian Embassy in London issued a warning to Russian and British citizens because of the clown scare."
     ],
     "estimatedReadSeconds": 68,
-    "leadAttribution": "NBC News · CC",
+    "leadAttribution": "Fox 47 News · CC BY 4.0 · via Wikimedia Commons",
     "focusTag": "CULTURAL LORE",
     "citationsCount": 39,
     "globalDailyReaders": 52915,
@@ -25315,11 +25299,11 @@
         "score": 4.457,
         "labelSource": "default",
         "mediaType": "image",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
-        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
+        "mediaAttribution": "Facenapalm · Public domain · via Wikipedia",
+        "mediaCaption": "An example of the Internet meme about Nuclear Gandhi."
       },
       {
         "id": "8e71389bf5469413531afceb2d4b00f69a32e7d29fabf7e469e2091a665bb2c6",
@@ -25786,7 +25770,12 @@
         "focusTag": "FACT",
         "score": 2.32,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
       },
       {
         "id": "472d659b990ad65abfd7a9e809992d409128cd0d065239ea35a9c706e9df9c89",
@@ -25795,7 +25784,12 @@
         "focusTag": "FACT",
         "score": 2.2,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Toonba_and_algoza.JPG/960px-Toonba_and_algoza.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ravideep1971 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "ਇਹ ਪੰਜਾਬ ਦੀ ਲੋਪ ਹੋ ਰਹੀ ਰਵਾਇਤੀ ਗਾਇਕੀ ਹੈ ਜੋ ਕੇ ਹੁਣ ਕੁਝ ਮੇਲਿਆਂ ਤੱਕ ਹੀ ਸੀਮਤ ਰਹਿ ਗਈ ਹੈ ਇਹ ਤੂੰਬੇ ਤੇ ਅਲਗੋਜ਼ੇ ਨਾਲ ਹੀਰ ਵਾਰਸ਼ ਸ਼ਾਹ ਗਾ ਰਹੇ ਨੇ ਮੇਲੇ ਜਰਗ "
       },
       {
         "id": "6c39ae08ad7aa18ce65eeb129d07455d217332150dc7e246ea14bb6dfbf06065",
@@ -25804,7 +25798,12 @@
         "focusTag": "FACT",
         "score": 2.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
       },
       {
         "id": "15e72249619675dcf46739b64dd39b4494295a066cc35cc0a1cbbb7993b25381",
@@ -25827,7 +25826,12 @@
         "focusTag": "FACT",
         "score": 2.308,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Toonba_and_algoza.JPG/960px-Toonba_and_algoza.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ravideep1971 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "ਇਹ ਪੰਜਾਬ ਦੀ ਲੋਪ ਹੋ ਰਹੀ ਰਵਾਇਤੀ ਗਾਇਕੀ ਹੈ ਜੋ ਕੇ ਹੁਣ ਕੁਝ ਮੇਲਿਆਂ ਤੱਕ ਹੀ ਸੀਮਤ ਰਹਿ ਗਈ ਹੈ ਇਹ ਤੂੰਬੇ ਤੇ ਅਲਗੋਜ਼ੇ ਨਾਲ ਹੀਰ ਵਾਰਸ਼ ਸ਼ਾਹ ਗਾ ਰਹੇ ਨੇ ਮੇਲੇ ਜਰਗ "
       },
       {
         "id": "037cd07e318b10940411f26cadd2218f8ccce42fd012df594b459d1bfc7648c0",
@@ -25836,7 +25840,12 @@
         "focusTag": "ORIGIN",
         "score": 3.66,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
       },
       {
         "id": "a0e50cf9daa3e0685866099812a964f1969523cda824160da281d3a2825faac0",
@@ -25859,7 +25868,12 @@
         "focusTag": "ORIGIN",
         "score": 3.887,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Toonba_and_algoza.JPG/960px-Toonba_and_algoza.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Ravideep1971 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "ਇਹ ਪੰਜਾਬ ਦੀ ਲੋਪ ਹੋ ਰਹੀ ਰਵਾਇਤੀ ਗਾਇਕੀ ਹੈ ਜੋ ਕੇ ਹੁਣ ਕੁਝ ਮੇਲਿਆਂ ਤੱਕ ਹੀ ਸੀਮਤ ਰਹਿ ਗਈ ਹੈ ਇਹ ਤੂੰਬੇ ਤੇ ਅਲਗੋਜ਼ੇ ਨਾਲ ਹੀਰ ਵਾਰਸ਼ ਸ਼ਾਹ ਗਾ ਰਹੇ ਨੇ ਮੇਲੇ ਜਰਗ "
       }
     ],
     "takeaways": [
@@ -25914,12 +25928,12 @@
         "focusTag": "DISCOVERY",
         "score": 4.9,
         "labelSource": "content",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/960px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Rolf_Harris.jpg/960px-Rolf_Harris.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
-        "mediaCaption": "Sad Satan Title Screen"
+        "mediaAttribution": "Zuzanna Neziri · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Rolf Harris at Sheffield Doc/Fest 2010"
       },
       {
         "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd_part_2",
@@ -25928,11 +25942,12 @@
         "focusTag": "DISCOVERY",
         "score": 4.9,
         "labelSource": "content",
-        "mediaType": "text_dominant",
+        "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
-        "mediaCaption": "Sad Satan Title Screen"
+        "mediaCaption": "Sad Satan Title Screen",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/960px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "ca3c9027e3ed7628f1b2ae147ad75c3bf455a5de859b3697e4d3fbb0b099ae14",
@@ -25969,7 +25984,12 @@
         "focusTag": "DISCOVERY",
         "score": 4.6,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/John_F._Kennedy%2C_White_House_color_photo_portrait.jpg/960px-John_F._Kennedy%2C_White_House_color_photo_portrait.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Cecil W. Stoughton · Public domain · via Wikipedia",
+        "mediaCaption": "John F. Kennedy , photograph in the Oval Office."
       },
       {
         "id": "cea1948a33bf21b11014c5e8d06a8b161a0dc10ab6002a53a7acda0d450314a6",
@@ -25978,7 +25998,12 @@
         "focusTag": "MYSTERY",
         "score": 4.9,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/960px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
+        "mediaCaption": "Sad Satan Title Screen"
       },
       {
         "id": "f534acd04edfadbe4166699c1b0c9eb556370dd5d7745e1419a64b32aeea854e",
@@ -26001,7 +26026,12 @@
         "focusTag": "LEGACY",
         "score": 4,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/960px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Allegedly \"ZK\" · Public domain · via Wikipedia",
+        "mediaCaption": "Sad Satan Title Screen"
       },
       {
         "id": "ecd11c8d813790e686622762a2946b816b7794c0a42ae686c0e59597f60c4f11",
@@ -26010,7 +26040,12 @@
         "focusTag": "LEGACY",
         "score": 3.605,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Rolf_Harris.jpg/960px-Rolf_Harris.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Zuzanna Neziri · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Rolf Harris at Sheffield Doc/Fest 2010"
       }
     ],
     "takeaways": [
@@ -26066,7 +26101,12 @@
         "focusTag": "FACT",
         "score": 4.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/WPA-Rumor-Poster.jpg/960px-WPA-Rumor-Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Works Progress Administration, Federal Art Project;, designed by Vera Bock · Public domain · via Wikipedia",
+        "mediaCaption": "Poster showing a man with WPA shovel attacking wolf labeled rumor."
       },
       {
         "id": "bb1c2b73fc472ff7b55b76a44d344ca20ec08b24b8f9dea0da68c0b94af010ac",
@@ -26084,7 +26124,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/WPA-Rumor-Poster.jpg/960px-WPA-Rumor-Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Works Progress Administration, Federal Art Project;, designed by Vera Bock · Public domain · via Wikipedia",
+        "mediaCaption": "Poster showing a man with WPA shovel attacking wolf labeled rumor."
       },
       {
         "id": "13e5af988a272a635851a9d7fb3591a391ed336927aa8b9471878401f23fe63b",
@@ -26102,7 +26147,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/WPA-Rumor-Poster.jpg/960px-WPA-Rumor-Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Works Progress Administration, Federal Art Project;, designed by Vera Bock · Public domain · via Wikipedia",
+        "mediaCaption": "Poster showing a man with WPA shovel attacking wolf labeled rumor."
       },
       {
         "id": "01efb02a45d9071eb852ede14fc7e8e6e5c46ecaac73301b4e475b3918b48706_part_2",
@@ -26120,7 +26170,12 @@
         "focusTag": "FACT",
         "score": 4.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/WPA-Rumor-Poster.jpg/960px-WPA-Rumor-Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Works Progress Administration, Federal Art Project;, designed by Vera Bock · Public domain · via Wikipedia",
+        "mediaCaption": "Poster showing a man with WPA shovel attacking wolf labeled rumor."
       },
       {
         "id": "ff686543d1205ad83397d5825f88afb7fbc306f92600b1e5504334cf72e43507_part_2",
@@ -26138,7 +26193,12 @@
         "focusTag": "FACT",
         "score": 4.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/WPA-Rumor-Poster.jpg/960px-WPA-Rumor-Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Works Progress Administration, Federal Art Project;, designed by Vera Bock · Public domain · via Wikipedia",
+        "mediaCaption": "Poster showing a man with WPA shovel attacking wolf labeled rumor."
       },
       {
         "id": "008ae6655ad8010a86f8a52eb354d917876b85ea249e85be9c4cf084191cfaff",
@@ -26167,123 +26227,6 @@
     "declaredCardCount": 12
   },
   {
-    "id": "add4154c90c5e37953c4601e10cf02365ef7baac6c976a04e3f3f9d596d994ed",
-    "title": "Sad Satan",
-    "sourceUrl": "https://en.wikipedia.org/wiki/Sad_Satan",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Sad_Satan_Title_Screen_HQ.png/330px-Sad_Satan_Title_Screen_HQ.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
-    "mediaType": "image",
-    "mediaTier": 4,
-    "mediaSource": "Wikipedia",
-    "hookSection": {
-      "title": "Sad Satan: Original game",
-      "rawText": "Sad Satan is a horror game released for Microsoft Windows in 2015. The game was allegedly created by a dark web user operating under the pseudonym \"ZK\"."
-    },
-    "metadata": {
-      "curationType": "automatic",
-      "slotIndex": 0,
-      "narrativeGroup": "CULTURAL_LORE",
-      "parentCategory": "Category:Urban legends"
-    },
-    "facts": [
-      {
-        "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd",
-        "title": "Sad Satan — Insight 1",
-        "text": "Listeners have identified some samples as altered recordings involving Charles Manson, \" I Love Beijing Tiananmen \", the interval signal of the Swedish Rhapsody numbers station.",
-        "focusTag": "DISCOVERY",
-        "score": 4.9,
-        "labelSource": "content",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "403fa51f97b9658223b5b2d749e98c3353b1c836ba00b30ee24479d028a4b7dd_part_2",
-        "title": "Sad Satan — Insight 1",
-        "text": "The Doors ’ rendition of \" Alabama Song \", although reliable independent sourcing for these exact identifications is limited.",
-        "focusTag": "DISCOVERY",
-        "score": 4.9,
-        "labelSource": "content",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "ca3c9027e3ed7628f1b2ae147ad75c3bf455a5de859b3697e4d3fbb0b099ae14",
-        "title": "Sad Satan — Insight 2",
-        "text": "Kennedy, and a photograph by Roger Ballen. Several publications interpreted the recurring images of children and convicted or alleged child abusers as references to child abuse.",
-        "focusTag": "FACT",
-        "score": 2.5,
-        "labelSource": "default",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "53a84988b2ed644c458d48322cc87a77e8c85cbc31eec0e71724944cf5faeb5a",
-        "title": "Sad Satan — Insight 3",
-        "text": "Jamie did not provide the link to Kotaku, which stated that this made his account less credible.",
-        "focusTag": "FACT",
-        "score": 2.5,
-        "labelSource": "default",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "d4988739a20cb2124ea276cbaf1925908c49629e77dc0600624ba664ccfe1ad5",
-        "title": "Sad Satan — Insight 4",
-        "text": "Vice reported that users examining its files discovered photographs of mutilated corpses and child pornography, while other users who executed it reported computer issues symptomatic of malware.",
-        "focusTag": "DISCOVERY",
-        "score": 4.6,
-        "labelSource": "content",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "cea1948a33bf21b11014c5e8d06a8b161a0dc10ab6002a53a7acda0d450314a6",
-        "title": "Sad Satan — Insight 5",
-        "text": "Although rumours attributed the clone to OHC, Welt reported that its creator and motive remained unknown.",
-        "focusTag": "MYSTERY",
-        "score": 4.9,
-        "labelSource": "content",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "f534acd04edfadbe4166699c1b0c9eb556370dd5d7745e1419a64b32aeea854e",
-        "title": "Sad Satan — Insight 6",
-        "text": "Some Reddit users speculated that OHC had created Sad Satan as a publicity stunt, although Jamie denied creating either the original game or the clone.",
-        "focusTag": "LEGACY",
-        "score": 6.125,
-        "labelSource": "section",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "da97cb877c02ae281a4ef9ae748f1b697819badff59b7500654ffe350918d106",
-        "title": "Sad Satan — Insight 7",
-        "text": "In January 2016, Jamie told Vice that activity on the channel had ceased amid harassment, while leaving open the possibility of uploading additional videos.",
-        "focusTag": "LEGACY",
-        "score": 4,
-        "labelSource": "section",
-        "mediaType": "text_dominant"
-      },
-      {
-        "id": "ecd11c8d813790e686622762a2946b816b7794c0a42ae686c0e59597f60c4f11",
-        "title": "Sad Satan — Insight 8",
-        "text": "The sanitized version brought the game further attention and was played by PewDiePie in August 2015.⁠.",
-        "focusTag": "LEGACY",
-        "score": 3.605,
-        "labelSource": "section",
-        "mediaType": "text_dominant"
-      }
-    ],
-    "takeaways": [
-      "Sad Satan is a horror game released for Microsoft Windows in 2015.",
-      "In January 2016, Jamie told Vice that activity on the channel had ceased amid harassment, while leaving open the possibility of uploading additional videos.",
-      "Listeners have identified some samples as altered recordings involving Charles Manson, \" I Love Beijing Tiananmen \", the interval signal of the Swedish Rhapsody numbers station."
-    ],
-    "estimatedReadSeconds": 72,
-    "leadAttribution": "Via Wikipedia",
-    "focusTag": "CULTURAL LORE",
-    "citationsCount": 37,
-    "globalDailyReaders": 52439,
-    "addedAt": "2026-11-18T15:55:32.460Z",
-    "relatedTopics": [],
-    "qualityVersion": 2,
-    "topicQualityScore": 28,
-    "declaredCardCount": 11
-  },
-  {
     "id": "f57509b2fa959241a6fa3c293aa0973f2924de1496c5ef8bb62dd671197cfa8b",
     "title": "Sports-related curses",
     "sourceUrl": "https://en.wikipedia.org/wiki/Sports-related_curses",
@@ -26308,7 +26251,12 @@
         "focusTag": "FACT",
         "score": 8.4,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth"
       },
       {
         "id": "66b87de1ce7c032257042c762ea0eed0727dda56aae5ded523a788f1d4fd9c06",
@@ -26326,7 +26274,12 @@
         "focusTag": "FACT",
         "score": 8.4,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth"
       },
       {
         "id": "8f028787200581046240726ef161c5f8356b7c145fb2ee64bad7ddc04454a383",
@@ -26344,7 +26297,12 @@
         "focusTag": "FACT",
         "score": 8.4,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth"
       },
       {
         "id": "d5d73d817bdc96c5b3eb2cd6589272845bbe6f07b86882b741cb7a0fa203d24c_part_2",
@@ -26362,7 +26320,12 @@
         "focusTag": "FACT",
         "score": 8.4,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth"
       },
       {
         "id": "5d12a942a006b766c7b0c95e980e771d9910ddce189f3648b68956b488ef8594",
@@ -26380,7 +26343,12 @@
         "focusTag": "FACT",
         "score": 6.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/99/Question_book-new.svg/960px-Question_book-new.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Tkgd2007 · Cc-by-sa-3.0 · via Wikipedia",
+        "mediaCaption": "English: A new incarnation of Image:Question_book-3.svg , which was uploaded by user AzaToth"
       }
     ],
     "takeaways": [
@@ -26450,12 +26418,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Wagha_Marching.jpg/960px-Wagha_Marching.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Amritsar_20180906_161613.jpg/960px-Amritsar_20180906_161613.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Samir103 · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Two Indian Soldier marching during flag ceremony at Wagah Border"
+        "mediaAttribution": "Vengolis · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Amritsar"
       },
       {
         "id": "d964db432ec21ffb05ab7ce0b1d53dfbbe8dbface7988003b12780ec03a58b40",
@@ -26492,12 +26460,12 @@
         "focusTag": "FACT",
         "score": 2.5,
         "labelSource": "default",
-        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Women_personnel_of_India%27s_Border_Security_Force.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Wagha_Marching.jpg/960px-Wagha_Marching.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Koshy Koshy · CC BY 2.0 · via Wikipedia",
-        "mediaCaption": "Women personnel of India's Border Security Force (BSF) taking part in the ceremonial retreat at the India-Pakistan border at Atari."
+        "mediaAttribution": "Samir103 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Two Indian Soldier marching during flag ceremony at Wagah Border"
       },
       {
         "id": "d931082e654218031f7e206e9e1fe87b12e1fb207733b41f601008383e7e994b",
@@ -26520,7 +26488,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/Wagha_Marching.jpg/960px-Wagha_Marching.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Samir103 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Two Indian Soldier marching during flag ceremony at Wagah Border"
       },
       {
         "id": "f32f743ccb0fa4304f27c77c5e213e05da9cf81523f18bf03a9fca6955a59d38",
@@ -26529,7 +26502,12 @@
         "focusTag": "FACT",
         "score": 4.815,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/8/87/Pakistani_border_rangers_at_Wagah_border_near_Lahore_5.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Rangbaz · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Pakistani border rangers at Wagah border near Lahore, also can be seen Indian border guards in the background"
       }
     ],
     "takeaways": [
@@ -26584,7 +26562,12 @@
         "focusTag": "LEGACY",
         "score": 4.272,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/C5-Silverpilen.jpg/960px-C5-Silverpilen.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maad Dogg 97 at en.wikipedia · Public domain · via Wikipedia",
+        "mediaCaption": "A Picture of The C5/Silverpilen (\"The Silver Arrow\") at Telefonplan Metro station in Stockholm"
       },
       {
         "id": "abc7edfb23bdc946a2099890ed43e9fc34e9cf934716b63520db2d405336ea51",
@@ -26593,7 +26576,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 4,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/960px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
       },
       {
         "id": "240b770c9875ea6b75f88b0275b720c48a444c7cb799eae09ffc2de5f1a90aa8",
@@ -26602,7 +26590,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 3.857,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/C5-Silverpilen.jpg/960px-C5-Silverpilen.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maad Dogg 97 at en.wikipedia · Public domain · via Wikipedia",
+        "mediaCaption": "A Picture of The C5/Silverpilen (\"The Silver Arrow\") at Telefonplan Metro station in Stockholm"
       },
       {
         "id": "36e44a015ffa26dad0b68406509b9fc2ce176262d41d81c5514cd8affa088367",
@@ -26611,7 +26604,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 3.887,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/960px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
       },
       {
         "id": "85e1526317787ca78792840161b25b2d6afba43cccc50b71c0d9d87cddffef9d",
@@ -26620,7 +26618,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 4,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/C5-Silverpilen.jpg/960px-C5-Silverpilen.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maad Dogg 97 at en.wikipedia · Public domain · via Wikipedia",
+        "mediaCaption": "A Picture of The C5/Silverpilen (\"The Silver Arrow\") at Telefonplan Metro station in Stockholm"
       },
       {
         "id": "7fd6876df7313c8f5de595d8f80e20b3a48f6645d0256da5ba4684ef41bd55c2",
@@ -26629,7 +26632,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 3.87,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/960px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
       },
       {
         "id": "00971246f9f338c27752fd8ba5ad901f42d16a99b15ba474b8c19c2009ee5990",
@@ -26638,7 +26646,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 6.287,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/C5-Silverpilen.jpg/960px-C5-Silverpilen.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maad Dogg 97 at en.wikipedia · Public domain · via Wikipedia",
+        "mediaCaption": "A Picture of The C5/Silverpilen (\"The Silver Arrow\") at Telefonplan Metro station in Stockholm"
       },
       {
         "id": "4016b8e89a1a3f3359824cbc80c5791edcc18af8439f8f1841e0ead5bd7d8138",
@@ -26647,7 +26660,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 4,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/960px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
       },
       {
         "id": "4016b8e89a1a3f3359824cbc80c5791edcc18af8439f8f1841e0ead5bd7d8138_part_2",
@@ -26656,7 +26674,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 4,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/aa/C5-Silverpilen.jpg/960px-C5-Silverpilen.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maad Dogg 97 at en.wikipedia · Public domain · via Wikipedia",
+        "mediaCaption": "A Picture of The C5/Silverpilen (\"The Silver Arrow\") at Telefonplan Metro station in Stockholm"
       }
     ],
     "takeaways": [
@@ -26702,7 +26725,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/John_Viener_by_Gage_Skidmore.jpg/960px-John_Viener_by_Gage_Skidmore.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Gage Skidmore · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "John Viener at the 2011 Comic Con in San Diego"
       },
       {
         "id": "577cfff0a3b3c2b13afab4da9d802fcbe78206945eb17b816d496446370d49bc",
@@ -26720,7 +26748,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 6.6,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/John_Viener_by_Gage_Skidmore.jpg/960px-John_Viener_by_Gage_Skidmore.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Gage Skidmore · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "John Viener at the 2011 Comic Con in San Diego"
       },
       {
         "id": "38c51f99ee7d5300324e3c0d922e4fb203bad44381fa2e2e8c2dbe61ccd25d18",
@@ -26738,7 +26771,12 @@
         "focusTag": "DISCOVERY",
         "score": 6.6,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/John_Viener_by_Gage_Skidmore.jpg/960px-John_Viener_by_Gage_Skidmore.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Gage Skidmore · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "John Viener at the 2011 Comic Con in San Diego"
       },
       {
         "id": "e8c3f5af48a03d5c3cae6d7104c40735ec2cd9512f7d7662d9bc1679711d617b",
@@ -26756,7 +26794,12 @@
         "focusTag": "FACT",
         "score": 6.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/John_Viener_by_Gage_Skidmore.jpg/960px-John_Viener_by_Gage_Skidmore.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Gage Skidmore · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "John Viener at the 2011 Comic Con in San Diego"
       },
       {
         "id": "64e5be1c2fd928e50a39a5a882e3713216d3ade3202a8a44c4ee6dd03ea6a300",
@@ -26774,7 +26817,12 @@
         "focusTag": "FACT",
         "score": 6.332,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/John_Viener_by_Gage_Skidmore.jpg/960px-John_Viener_by_Gage_Skidmore.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Gage Skidmore · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "John Viener at the 2011 Comic Con in San Diego"
       },
       {
         "id": "88941c517ee9e1f1c29005d5a3dcf76223566b6b45afe17eeba16e3a973097b9",
