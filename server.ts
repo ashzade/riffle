@@ -1,6 +1,8 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import http from 'http';
+import fs from 'fs';
+import { DATA_DIR } from './server/paths.js';
 
 // Load .env with override so the file's values win over any pre-existing
 // shell/deploy env vars (e.g. a stale YOUTUBE_API_KEY that would otherwise
@@ -118,14 +120,45 @@ function withChapterMetadata(card: RiffleCard): RiffleCard {
 }
 
 /**
- * V1 "Keep reading" (docs/v2/phase_4 task 4): per-chapter media cache for the
- * on-demand enrichment in the chapters route (topic-appropriate, attributed —
- * never a generic image). Null = the cascade found nothing (remembered miss).
+ * V1 "Keep reading" (docs/v2/phase_4 task 4): per-chapter media cache for
+ * the on-demand enrichment in the chapters route (topic-appropriate,
+ * attributed — never a generic image). Null = the cascade found nothing
+ * (remembered miss). The media cache persists across server restarts via
+ * `data/chapterMedia.json` (shaped identically to the in-memory map), so a
+ * previously-missed chapter isn't re-queried forever and a resolved one
+ * survives a restart (docs/v2/phase_6 task 3: the enrichment must be
+ * cached, not per-request).
  */
-const chapterMediaCache = new Map<
-  string,
-  { mediaUrl: string; mediaType: 'video' | 'image'; mediaAttribution: string | null } | null
->();
+const CHAPTER_MEDIA_FILE = path.resolve(DATA_DIR, 'chapterMedia.json');
+
+function loadChapterMediaCache(): Map<string, ChapterMediaHit | null> {
+  const out = new Map<string, ChapterMediaHit | null>();
+  try {
+    const raw = JSON.parse(fs.readFileSync(CHAPTER_MEDIA_FILE, 'utf-8')) as Record<string, ChapterMediaHit | null>;
+    for (const [k, v] of Object.entries(raw)) out.set(k, v);
+  } catch {
+    // First run / corrupt file — start empty.
+  }
+  return out;
+}
+
+let chapterMediaSaveTimer: NodeJS.Timeout | null = null;
+function scheduleChapterMediaSave(): void {
+  if (chapterMediaSaveTimer) return; // coalesce bursts into one write
+  chapterMediaSaveTimer = setTimeout(() => {
+    chapterMediaSaveTimer = null;
+    const obj: Record<string, ChapterMediaHit | null> = {};
+    chapterMediaCache.forEach((v, k) => (obj[k] = v));
+    fs.promises
+      .writeFile(CHAPTER_MEDIA_FILE, JSON.stringify(obj), 'utf-8')
+      .catch((err) => console.warn('[Chapters] media cache persist failed:', (err as Error).message));
+  }, 2000);
+  chapterMediaSaveTimer.unref?.();
+}
+
+const chapterMediaCache = loadChapterMediaCache();
+
+type ChapterMediaHit = { mediaUrl: string; mediaType: 'video' | 'image'; mediaAttribution: string | null };
 
 async function startServer() {
   const app = express();
@@ -786,6 +819,7 @@ async function startServer() {
               cached = null; // remember the miss, don't retry forever
             }
             chapterMediaCache.set(cacheKey, cached);
+            scheduleChapterMediaSave();
           } catch {
             // Media is best-effort — the slide renders as text.
           }

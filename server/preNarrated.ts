@@ -608,7 +608,7 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
         }
 
         const card = buildPreNarratedCard({
-          id: `wiki-dyk-${crypto.createHash('sha256').update(entry.statement).digest('hex').slice(0, 12)}`,
+          id: `wiki-dyk-${crypto.createHash('sha256').update(canonicalTitle).digest('hex').slice(0, 12)}`,
           title: displayTitle,
           sourceUrl: summary?.content_urls?.desktop?.page || entry.articleUrl,
           narrative: extract,

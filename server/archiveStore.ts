@@ -24,12 +24,18 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { asc, eq, sql } from 'drizzle-orm';
+import {
+  asc,
+  count,
+  eq,
+  inArray,
+  and,
+  sql,
+} from 'drizzle-orm';
 import { db, pool } from '../src/db/index.ts';
 import { detectDisputeLabel } from './eligibility.js';
 import {
   topics,
-  cards,
   topicCards,
   topicChapters,
   dailyFeatures,
@@ -43,6 +49,13 @@ import type { RiffleCard, RiffleFact } from './types.js';
 
 export type TopicStatus = 'active' | 'retired';
 export type DisputeLabel = 'Legend' | 'Disputed' | 'Myth';
+
+/** Resolved related-topic reference (docs/v2/phase_5 task 1). */
+export interface ArchiveRelatedRef {
+  id: string;
+  title: string;
+  category: string | null;
+}
 
 export interface ArchiveTopicRow {
   id: string;
@@ -64,6 +77,12 @@ export interface ArchiveTopicRow {
   qualityScore: number;
   /** Whether the hook card carries verified media (image or video). */
   hasMedia: boolean;
+  /**
+   * Card count for this topic (topic_cards rows, including the summary
+   * slide). Filled lazily in DB mode by {@link ArchiveStore.cardCounts};
+   * used by the Phase 6 backfill to target single-card/zero-card rows.
+   */
+  cardCount?: number;
 }
 
 export interface ArchiveTopicResult {
@@ -340,6 +359,13 @@ export class ArchiveStore {
 
   /** id -> archive topic row (the in-memory index; Postgres is source of truth). */
   private byId = new Map<string, ArchiveTopicRow>();
+
+  /**
+   * Hydrated card counts (topicId -> topic_cards row count). Filled lazily
+   * by {@link cardCounts} (docs/v2/phase_6 task 1); read by the backfill to
+   * target single-card / zero-card rows.
+   */
+  private cardCountsById = new Map<string, number>();
   /** topicId -> ordered chapters. */
   private chaptersByTopic = new Map<string, ArchiveTopicChapter[]>();
   /** 'YYYY-MM-DD' (UTC) -> featured topicId. */
@@ -349,9 +375,49 @@ export class ArchiveStore {
     this.dbEnabled = dbEnabled;
   }
 
+  /**
+   * Per-topic deck-slide counts from `topic_cards` (docs/v2/phase_6 task 1):
+   * the backfill uses this to find single-card / zero-card rows that need a
+   * real 5+ fact deck. In-memory rows (DB disabled) always report 0 — the
+   * backfill is DB-only either way.
+   */
+  async cardCounts(ids: string[]): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    if (!this.dbEnabled || ids.length === 0) return out;
+    const rows = await db
+      .select({ topicId: topicCards.topicId, n: count() })
+      .from(topicCards)
+      .where(inArray(topicCards.topicId, ids))
+      .groupBy(topicCards.topicId);
+    for (const r of rows) out.set(r.topicId, r.n);
+    this.cardCountsById = out;
+    return out;
+  }
+
+  /** Cached card count for a topic (0 when unknown / DB disabled). */
+  cardCount(id: string): number {
+    return this.cardCountsById.get(id) ?? 0;
+  }
+
   /** Number of topics in the in-memory index. */
   get size(): number {
     return this.byId.size;
+  }
+
+  /**
+   * Per-topic `topic_cards` slide counts (docs/v2/phase_6 task 1) — the
+   * backfill targets rows with fewer than 5 facts (card count < 7).
+   */
+  async slideCountsFor(ids: string[]): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    if (!this.dbEnabled || ids.length === 0) return out;
+    const rows = await db
+      .select({ topicId: topicCards.topicId, n: count() })
+      .from(topicCards)
+      .where(inArray(topicCards.topicId, ids))
+      .groupBy(topicCards.topicId);
+    for (const r of rows) out.set(r.topicId, r.n);
+    return out;
   }
 
   /**
@@ -362,6 +428,13 @@ export class ArchiveStore {
     if (!this.dbEnabled) return 0;
     const rows = await db.select().from(topics);
     for (const r of rows) this.byId.set(r.id, dbRowToArchive(r));
+
+    // Card counts for the backfill's targeting (docs/v2/phase_6 task 1).
+    const countRows = await db
+      .select({ topicId: topicCards.topicId, n: count() })
+      .from(topicCards)
+      .groupBy(topicCards.topicId);
+    this.cardCountsById = new Map(countRows.map((r) => [r.topicId, r.n]));
 
     const chapters = await db
       .select()
@@ -391,7 +464,7 @@ export class ArchiveStore {
    * Index + persist ingested cards into the permanent archive. Idempotent
    * (upserts by topic id and by (topicId, slideIndex)); never evicts anything.
    */
-  async upsertCards(list: RiffleCard[]): Promise<number> {
+  async upsertCards(list: RiffleCard[], opts: { preserveDeck?: boolean } = {}): Promise<number> {
     if (list.length === 0) return 0;
 
     for (const card of list) {
@@ -454,8 +527,10 @@ export class ArchiveStore {
               // re-ingested card doesn't carry one (docs/v2/phase_2).
               relatedTopicIds: sql`COALESCE(excluded.related_topic_ids, ${topics}.related_topic_ids)`,
               disputeLabel: sql`COALESCE(excluded.dispute_label, ${topics}.dispute_label)`,
-              sourceName: row.sourceName,
-              sourceLabel: row.sourceLabel,
+              // Legacy rows carry no provenance; keep the harvested value on
+              // idempotent re-runs (docs/v2/phase_6 task 1).
+              sourceName: row.sourceName ? row.sourceName : sql`${topics}.source_name`,
+              sourceLabel: row.sourceLabel ? row.sourceLabel : sql`${topics}.source_label`,
               sourceUrl: row.sourceUrl,
               tags: row.tags.length ? row.tags : null,
               metadata: meta,
@@ -463,7 +538,13 @@ export class ArchiveStore {
           });
 
         // Deck slides (initial deck: hook, facts, summary).
-        const slides = cardToDeckSlides(card);
+        // Idempotent re-ingest of an already-decked topic (docs/v2/phase_6
+        // task 1) preserves the existing slides — slides are NOT deleted on
+        // conflict, so skipping the re-insert avoids duplicates.
+        const slides =
+          opts.preserveDeck && (await this.slideCountsFor([row.id])).get(row.id)! > 0
+            ? []
+            : cardToDeckSlides(card);
         for (const slide of slides) {
           await db
             .insert(topicCards)
@@ -770,13 +851,55 @@ export class ArchiveStore {
    */
   async getTopicCardPayload(id: string): Promise<RiffleCard | null> {
     if (!this.dbEnabled) return null;
+    // The initial deck is the stored card payload: slide 0 = hook, the rest
+    // are fact/summary slides. Rebuild the minimum RiffleCard shape the
+    // share/deep-link path needs. (No separate content blob column exists —
+    // the slide rows ARE the stored deck, docs/v2/phase_1.)
     const rows = await db
-      .select({ content: cards.content })
-      .from(cards)
-      .where(eq(cards.id, id))
-      .limit(1);
+      .select()
+      .from(topicCards)
+      .where(eq(topicCards.topicId, id))
+      .orderBy(topicCards.slideIndex)
+      .limit(20);
     if (rows.length === 0) return null;
-    return (rows[0].content as RiffleCard) || null;
+    const hook = rows.find((r) => r.cardType === 'hook') || rows[0];
+    return {
+      id,
+      title: hook.headline || id,
+      hookSection: { title: hook.headline || id, rawText: hook.body || '' },
+      facts: rows
+        .filter((r) => r.cardType === 'fact')
+        .map((r, i) => ({
+          id: `${id}_fact_${i + 1}`,
+          title: r.headline || '',
+          text: r.body || '',
+          focusTag: null,
+          score: 0,
+          labelSource: null,
+          mediaType: 'text_dominant',
+          mediaUrl: r.mediaUrl,
+          mediaAttribution: r.mediaAttribution,
+          sourceUrl: r.sourceUrl,
+        })),
+      imageUrl: rows.find((r) => r.mediaType === 'image')?.mediaUrl || undefined,
+      sourceUrl: hook.sourceUrl || undefined,
+      metadata: {},
+    } as unknown as RiffleCard;
+  }
+
+  /**
+   * Full archive as RiffleCards for the JSON backup snapshot (one card per
+   * active topic; the stored deck — slide 0 hook, facts, summary — is the
+   * payload).
+   */
+  async exportSnapshot(): Promise<RiffleCard[]> {
+    const out: RiffleCard[] = [];
+    for (const row of this.byId.values()) {
+      if (row.retiredAt) continue;
+      const payload = await this.getTopicCardPayload(row.id);
+      if (payload) out.push(payload);
+    }
+    return out;
   }
 }
 

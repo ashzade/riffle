@@ -64,9 +64,28 @@ import {
 import { curateArticleWithAi, isAiCurationEnabled } from './aiCurator.js';
 
 import { DATA_DIR } from './paths.js';
+
+export { DATA_DIR };
+
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
+export { WIKIMEDIA_USER_AGENT, extractParagraphsFromMediaWikiHtml };
+/**
+ * Resolve the REST summary `title` (the canonical page title after redirects
+ * — e.g. "Transits of Venus" for "Transit of Venus") or fall back to the
+ * requested key when the API didn't echo one. docs/v2/phase_6 task 2: the
+ * requested key may carry wikimarkup ("Format=2") or non-wikitable spelling
+ * ("73,000-mile"), so the authoritative title always comes from the API.
+ */
+export function wikiCanonicalTitle(
+  requestedKey: string,
+  summaryTitle: string | null | undefined
+): string {
+  const t = (summaryTitle || '').trim();
+  if (!t || t === 'None') return requestedKey;
+  return t;
+}
 
 /**
  * A distinct archival image harvested from a Wikipedia article's gallery
@@ -450,6 +469,13 @@ function getAttributionForTopic(_title: string, _group: string): string {
  * discovery pipeline) is rendered text-dominant; no specific topic is
  * hardcoded to a media type.
  */
+export const GROUP_TO_CATEGORY: Record<NarrativeGroup, string> = {
+  HISTORICAL_MYSTERY: 'Historical Enigmas',
+  SCIENTIFIC_PHENOMENON: 'Oceanic Anomalies',
+  BIOGRAPHICAL_INTRIGUE: 'Global Exploration',
+  CULTURAL_LORE: 'Medieval Economics',
+};
+
 async function buildSeedCards(): Promise<RiffleCard[]> {
   const categoryToGroup: Record<string, NarrativeGroup> = {
     'Ancient Engineering': 'HISTORICAL_MYSTERY',
@@ -623,7 +649,7 @@ interface BatchTopicMetadata {
   categories?: string[];
 }
 
-async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, BatchTopicMetadata>> {
+export async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, BatchTopicMetadata>> {
   const out = new Map<string, BatchTopicMetadata>();
   if (titles.length === 0) return out;
   try {
@@ -658,7 +684,7 @@ async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, Ba
   return out;
 }
 
-async function fetchArticleHtml(pageTitle: string): Promise<{ html: string; sectionTitles: string[] }> {
+export async function fetchArticleHtml(pageTitle: string): Promise<{ html: string; sectionTitles: string[] }> {
   let html = '';
   let sectionTitles: string[] = [];
 
@@ -706,7 +732,17 @@ export async function fetchWikipediaCard(
   precomputedMeta?: BatchTopicMetadata
 ): Promise<RiffleCard | null> {
   try {
-    // 1. Fetch Summary for image & base extract
+    // 1. Fetch Summary for image & base extract.
+    // The summary endpoint resolves REDIRECTS: when `pageTitle` is a redirect
+    // (e.g. "Transits of Venus" → "Transit of Venus") the summary's `title`
+    // carries the canonical target, and the REST /page/html endpoint — used
+    // next for full-article extraction — DOES follow redirects (it returns
+    // the target article's HTML, HTTP 200, verified 2026-07). The
+    // "73,000-mile"-class failure was a separate Article-HTML-blob delivery
+    // anomaly, not a redirect issue; fetchArticleHtml falls back to the
+    // Mobile HTML bundle on partial delivery, so redirect titles are safe.
+    // Canonicalising from the summary title keeps display title, Action API
+    // lookups, and the card ID honest.
     const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`;
     const summaryRes = await fetch(summaryUrl, {
       headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
@@ -714,13 +750,12 @@ export async function fetchWikipediaCard(
     if (!summaryRes.ok) return null;
     const summaryData = await summaryRes.json();
 
-    // The REST summary's `title` is the DISPLAY title ("The Kola Superdeep
-    // Borehole"), which is NOT a valid page title: Action API calls that need
-    // the exact page title (action=parse for article media, related topics,
-    // section HTML) silently fail with it. Keep the real page title canonical;
-    // the display form is used only for the user-facing card title.
-    const displayTitle = summaryData.title || pageTitle;
-    const canonicalTitle = pageTitle;
+    // The REST summary's `title` is the page title AFTER redirects — the
+    // authoritative source for everything downstream (display title, Action
+    // API lookups, card ID). When it matches the requested key there was no
+    // redirect and the canonical title equals it.
+    const canonicalTitle = wikiCanonicalTitle(pageTitle, summaryData.title);
+    const displayTitle = canonicalTitle;
     const rawSummaryText = summaryData.extract || '';
     if (rawSummaryText.length < 110 || /is a stub\b|may refer to:\b/i.test(rawSummaryText)) {
       return null;
@@ -732,7 +767,10 @@ export async function fetchWikipediaCard(
     }
 
     // Batched article metadata (quality scoring + Phase 2 eligibility categories).
-    const meta = precomputedMeta || (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
+    const meta =
+      (precomputedMeta &&
+        Object.entries(precomputedMeta).find(([, v]) => v.title === canonicalTitle)?.[1]) ||
+      (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
 
     // Phase 2 hard eligibility gate (docs/v2/phase_2): zero violence/atrocity/
     // death, zero living-person biographies, minimum depth. Categories come
@@ -957,7 +995,7 @@ export async function fetchWikipediaCard(
               mediaAttribution: null,
             }))
           )
-          .catch((err) => console.warn(`[Chapters] Failed to store chapters for "${canonicalTitle}":`, err?.message || err));
+          .catch((err) => console.warn(`[Chapters] store failed for "${canonicalTitle}" (deck is safe; chapters are best-effort):`, err?.message || err));
       }
     }
 
@@ -1531,6 +1569,15 @@ export async function refreshContentPool(): Promise<void> {
     // the oldest are never rotated out to make room.
     const existingIds = new Set(cardPool.map((c) => c.id));
     const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
+    // Dedupe must also see the POSTGRES archive (docs/v2/phase_6): the
+    // pre-narrated DYK/APOD/DPLA harvests run on a 6h cadence independent of
+    // the 24h pool refresh, and id-scheme clashes (same article harvested
+    // twice under different id prefixes) would otherwise mint duplicate
+    // topic rows. Archived titles are never in the live pool, so this is
+    // the only place they are seen.
+    for (const t of getArchiveStore().getActiveTopics()) {
+      existingTitles.add(normalizeTopicKey(t.title));
+    }
     const newCards: RiffleCard[] = [];
     const TARGET_NEW_CARDS = 36;
     const PER_GROUP_CAP = 9;
@@ -2308,6 +2355,10 @@ export async function refreshPreNarrated(): Promise<void> {
   try {
     const existingIds = new Set(cardPool.map((c) => c.id));
     const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
+    // See the archive (docs/v2/phase_6) — same reason as refreshContentPool.
+    for (const t of getArchiveStore().getActiveTopics()) {
+      existingTitles.add(normalizeTopicKey(t.title));
+    }
     const fresh = (await harvestPreNarrated(existingIds)).filter((c) => {
       const key = normalizeTopicKey(c.title);
       if (existingTitles.has(key)) return false;

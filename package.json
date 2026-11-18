@@ -17,7 +17,9 @@
     "media:funnel": "tsx scripts/media-funnel-report.ts",
     "media:regression": "tsx scripts/media-regression-run.ts",
     "db:generate": "drizzle-kit generate --config src/db/drizzle.config.ts",
-    "db:migrate": "drizzle-kit migrate --config src/db/drizzle.config.ts"
+    "db:migrate": "drizzle-kit migrate --config src/db/drizzle.config.ts",
+    "archive:backfill": "tsx scripts/backfillArchive.ts",
+    "archive:backfill:dry": "tsx scripts/backfillArchive.ts --dry-run"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
