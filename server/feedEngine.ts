@@ -34,6 +34,7 @@ import {
 } from './userSignals.js';
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
+import { cardDisplayCategory, normalizeCategoryKey } from '../src/utils/categoryCadence.js';
 import { meetsMinFacts, isVerbatimCard, normalizeTopicKey } from './textUtils.js';
 import { getFeedConfig } from '../src/config/feedConfig.js';
 import {
@@ -77,6 +78,9 @@ export function getCardCategoryKey(card: RiffleCard): string {
 interface ScoredCard {
   card: RiffleCard;
   categoryKey: string;
+  // User-visible category (card header), normalized — the key the Section 5
+  // category-cadence rule compares (see src/utils/categoryCadence.ts).
+  displayCategoryKey: string;
   dominantMediaType: DominantMediaType;
   globalQuality: number;
   personalRelevance: number;
@@ -191,65 +195,144 @@ function derivePoolReason(
 
 /**
  * Enforce Section 5 variety rules on an ordered batch:
- *  - No more than 2 consecutive topics from the same category.
+ *  - Adjacent topics must be from DIFFERENT categories (max 1 consecutive).
  *  - Avoid 3 or more consecutive topics with the same dominant media type.
- * Pinned slots (e.g. Slot 0 anchor, skipped slots when possible) are respected
- * unless a violation requires swapping with the nearest compliant non-pinned neighbor.
+ *
+ * Categories are compared by normalized user-visible key (`displayCategoryKey`)
+ * so `Category: X` / `X` / `X_Y` / `x y` all count as the same category.
+ *
+ * `prefixCategories` are the display categories of the last few topics already
+ * in the client's feed (oldest → newest). They act as a virtual prefix so a new
+ * batch never OPENS with the same category as the feed's current tail — the
+ * variety rule holds across the batch boundary, not just within a batch.
+ *
+ * Pinned slots (Slot 0 anchor, pinned slot-1 card, swapped-in video slots) never
+ * move. Repair is a forward-swap to a fixed point; if a category violation still
+ * survives (a batch dominated by one category), non-pinned slots are reorganized
+ * frequency-greedy (most-frequent-category-first, ties by rank) so the feed
+ * alternates wherever a compliant arrangement exists.
  */
 export function enforceVarietyRules(
   ordered: ScoredCard[],
   maxConsecutiveCategory: number,
   maxConsecutiveMedia: number,
-  pinnedIndices: Set<number> = new Set([0])
+  pinnedIndices: Set<number> = new Set([0]),
+  prefixCategories: string[] = []
 ): ScoredCard[] {
   const result = [...ordered];
-  const violatesAt = (arr: ScoredCard[], idx: number, candidate: ScoredCard): boolean => {
-    // Check backward run up to idx
-    let catRun = 1;
-    for (let i = idx - 1; i >= 0 && arr[i].categoryKey === candidate.categoryKey; i--) {
-      catRun += 1;
-    }
-    if (catRun > maxConsecutiveCategory) return true;
+  const prefix = prefixCategories.map((c) => normalizeCategoryKey(c));
+  const catKey = (sc: ScoredCard) => sc.displayCategoryKey;
 
-    let mediaRun = 1;
-    for (
-      let i = idx - 1;
-      i >= 0 && arr[i].dominantMediaType === candidate.dominantMediaType;
-      i--
-    ) {
-      mediaRun += 1;
+  // Backward run of `cand`'s category / media type ending at `idx`. A category
+  // run that reaches the head of the batch continues into the virtual prefix.
+  const runAt = (idx: number, cand: ScoredCard, kind: 'cat' | 'media'): number => {
+    const val = kind === 'cat' ? catKey(cand) : cand.dominantMediaType;
+    let run = 1;
+    let i = idx - 1;
+    for (; i >= 0; i--) {
+      const v = kind === 'cat' ? catKey(result[i]) : result[i].dominantMediaType;
+      if (v !== val) break;
+      run += 1;
     }
-    if (mediaRun > maxConsecutiveMedia) return true;
+    if (i === -1 && kind === 'cat') {
+      for (let p = prefix.length - 1; p >= 0; p--) {
+        if (prefix[p] !== val) break;
+        run += 1;
+      }
+    }
+    return run;
+  };
 
+  const violatesAt = (idx: number, cand: ScoredCard): boolean =>
+    runAt(idx, cand, 'cat') > maxConsecutiveCategory ||
+    runAt(idx, cand, 'media') > maxConsecutiveMedia;
+
+  const catViolatesAt = (idx: number): boolean =>
+    runAt(idx, result[idx], 'cat') > maxConsecutiveCategory;
+
+  // Local repair to a fixed point: swap a violating slot with the first forward
+  // card that complies there (non-pinned first, then any). Pinned slots never
+  // move. Bounded so a pathological batch can't loop forever.
+  const localRepair = (): void => {
+    for (let pass = 0; pass <= result.length; pass++) {
+      let progress = false;
+      for (let i = 1; i < result.length; i++) {
+        if (pinnedIndices.has(i) || !violatesAt(i, result[i])) continue;
+        let swapIdx = -1;
+        for (let j = i + 1; j < result.length; j++) {
+          if (pinnedIndices.has(j)) continue;
+          if (!violatesAt(i, result[j])) {
+            swapIdx = j;
+            break;
+          }
+        }
+        if (swapIdx === -1) {
+          for (let j = i + 1; j < result.length; j++) {
+            if (!violatesAt(i, result[j])) {
+              swapIdx = j;
+              break;
+            }
+          }
+        }
+        if (swapIdx !== -1) {
+          [result[i], result[swapIdx]] = [result[swapIdx], result[i]];
+          progress = true;
+        }
+      }
+      if (!progress) break;
+    }
+  };
+
+  localRepair();
+
+  // Frequency-greedy fallback: if a category violation survives the local pass
+  // (a batch dominated by one category), reorganize the non-pinned slots —
+  // most-frequent-category-first, ties by rank score — so the feed still
+  // alternates categories wherever a compliant arrangement exists. Pinned slots
+  // stay fixed and act as anchors for the "last placed" category.
+  const hasCatViolation = (): boolean => {
+    for (let i = 0; i < result.length; i++) {
+      if (catViolatesAt(i)) return true;
+    }
     return false;
   };
 
-  for (let i = 1; i < result.length; i++) {
-    if (!violatesAt(result, i, result[i])) continue;
-
-    // Search forward first for a swap candidate that fixes `i` without breaking `i`
-    let swapIdx = -1;
-    for (let j = i + 1; j < result.length; j++) {
-      if (pinnedIndices.has(j)) continue;
-      if (!violatesAt(result, i, result[j])) {
-        swapIdx = j;
-        break;
+  if (hasCatViolation()) {
+    const remaining = result.filter((sc, i) => !pinnedIndices.has(i));
+    const out: ScoredCard[] = new Array(result.length);
+    result.forEach((sc, i) => {
+      if (pinnedIndices.has(i)) out[i] = sc;
+    });
+    let last: string | null = prefix.length > 0 ? prefix[prefix.length - 1] : null;
+    for (let i = 0; i < result.length; i++) {
+      if (out[i]) {
+        last = catKey(out[i]);
+        continue;
       }
-    }
-
-    // If forward search didn't find a non-pinned swap, allow swapping any forward element
-    if (swapIdx === -1) {
-      for (let j = i + 1; j < result.length; j++) {
-        if (!violatesAt(result, i, result[j])) {
-          swapIdx = j;
-          break;
+      const counts = new Map<string, number>();
+      for (const sc of remaining) {
+        const k = catKey(sc);
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+      let bestIdx = -1;
+      let bestCount = -1;
+      for (let r = 0; r < remaining.length; r++) {
+        const sc = remaining[r];
+        if (last !== null && catKey(sc) === last) continue;
+        const c = counts.get(catKey(sc)) ?? 0;
+        if (c > bestCount) {
+          bestCount = c;
+          bestIdx = r;
         }
       }
+      if (bestIdx === -1) bestIdx = 0; // unavoidable adjacency
+      const picked = remaining.splice(bestIdx, 1)[0];
+      out[i] = picked;
+      last = catKey(picked);
     }
-
-    if (swapIdx !== -1) {
-      [result[i], result[swapIdx]] = [result[swapIdx], result[i]];
-    }
+    result.length = 0;
+    result.push(...out);
+    localRepair(); // re-fix any media runs the reorganization introduced
   }
 
   return result;
@@ -314,7 +397,8 @@ function applyVideoQuota(
   selected: ScoredCard[],
   scoredCards: ScoredCard[],
   feedCfg: { videoQuotaPerBatch: number; maxConsecutiveSameCategory: number; maxConsecutiveSameMediaType: number },
-  protectedPrefix = 1
+  protectedPrefix = 1,
+  prefixCategories: string[] = []
 ): ScoredCard[] {
   const quota = feedCfg.videoQuotaPerBatch;
   if (quota <= 0 || selected.length === 0) return selected;
@@ -345,7 +429,8 @@ function applyVideoQuota(
     result,
     feedCfg.maxConsecutiveSameCategory,
     feedCfg.maxConsecutiveSameMediaType,
-    new Set([0, ...swappedIn])
+    new Set([0, ...swappedIn]),
+    prefixCategories
   );
 }
 
@@ -364,6 +449,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     lastVisitAt,
     batchSeed,
     limit = getFeedConfig().defaultBatchSize,
+    tailCategories = [],
   } = request;
 
   const feedCfg = getFeedConfig();
@@ -560,6 +646,9 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     return {
       card,
       categoryKey,
+      displayCategoryKey: normalizeCategoryKey(
+        cardDisplayCategory(card.metadata?.parentCategory, card.metadata?.narrativeGroup)
+      ),
       dominantMediaType,
       globalQuality: useNewScoring ? calibratedGlobalQuality : legacyGlobalQuality,
       personalRelevance: useNewScoring ? softPers.rel : legacyPers.rel,
@@ -662,6 +751,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       legacyMode: true,
       now,
       lastVisitAt: request.lastVisitAt,
+      tailCategories,
       shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
     });
   }
@@ -713,6 +803,27 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   );
   if (anchorPicks[0]) {
     batchSlots[0] = anchorPicks[0];
+  }
+
+  // Section 5 category cadence: the anchor opens the batch — never open with
+  // the same category as the feed's current tail when a different-category
+  // alternative exists (the variety guard's prefix can't move the pinned
+  // anchor, so avoid the collision at selection time instead).
+  const tailCat =
+    tailCategories.length > 0
+      ? normalizeCategoryKey(tailCategories[tailCategories.length - 1])
+      : null;
+  if (tailCat && anchorPicks[0] && anchorPicks[0].displayCategoryKey === tailCat) {
+    const alt = (anchorPool.length > 0 ? anchorPool : anchorFallbackPool).find(
+      (sc) => !picked.has(sc.card.id) && sc.displayCategoryKey !== tailCat
+    );
+    if (alt) {
+      picked.delete(anchorPicks[0].card.id);
+      picked.add(alt.card.id);
+      alt.pool = 'anchor';
+      anchorPicks[0] = alt;
+      batchSlots[0] = alt;
+    }
   }
 
   // 2. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), or shifted when saturated
@@ -846,6 +957,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     legacyMode: false,
     now,
     lastVisitAt: request.lastVisitAt,
+    tailCategories,
     shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
   });
 }
@@ -863,6 +975,9 @@ function finalizeFeedResponse(params: {
   now: number;
   lastVisitAt?: number;
   shadowMode: boolean;
+  // Section 5 category cadence: virtual prefix for the variety guard (see
+  // FeedRequest.tailCategories). Newest last.
+  tailCategories?: string[];
 }): FeedResponse {
   const {
     selected,
@@ -877,6 +992,7 @@ function finalizeFeedResponse(params: {
     now,
     lastVisitAt,
     shadowMode,
+    tailCategories = [],
   } = params;
 
   // V1 feed ordering (docs/v2/phase_3 task 2): pinned cards hold slots 0..pinned.length-1
@@ -895,7 +1011,13 @@ function finalizeFeedResponse(params: {
   // Video quota: guarantee the batch surfaces at least N video topics (see
   // applyVideoQuota). Runs on both the legacy and 5-pool paths. Pinned
   // slot-0/1 cards are protected from displacement.
-  const finalSelected = applyVideoQuota(dedupedSelected, scoredCards, getFeedConfig(), 1 + pinned.length);
+  const finalSelected = applyVideoQuota(
+    dedupedSelected,
+    scoredCards,
+    getFeedConfig(),
+    1 + pinned.length,
+    tailCategories
+  );
 
   // Re-enforce the variety guard over the combined list (pins + remainder):
   // pinned indices are never swapped, so a same-category remainder card right
@@ -904,7 +1026,8 @@ function finalizeFeedResponse(params: {
     finalSelected,
     getFeedConfig().maxConsecutiveSameCategory,
     getFeedConfig().maxConsecutiveSameMediaType,
-    new Set(pinned.map((_, i) => i))
+    new Set(pinned.map((_, i) => i)),
+    tailCategories
   );
 
   const topGlobalQuality = varietyOrderedFinal.reduce((m, sc) => Math.max(m, sc.globalQuality), 0);

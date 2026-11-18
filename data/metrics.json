@@ -2519,7 +2519,7 @@
     "saves": 0,
     "shares": 0,
     "positiveFeedback": 0,
-    "negativeFeedback": 1,
+    "negativeFeedback": 2,
     "visitors": 0,
     "returnVisitors": 0,
     "hookViewed3s": 0,
@@ -2530,16 +2530,20 @@
       "dev_229a1bfb-458b-48d5-bc22-636564b6db33": {
         "votedAt": 1795017040079,
         "fitFactor": 1
+      },
+      "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f": {
+        "votedAt": 1795036290254,
+        "fitFactor": 1
       }
     },
-    "everDampened": false
+    "everDampened": true
   },
   "26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf": {
     "impressions": 0,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
-    "saves": 1,
+    "saves": 2,
     "shares": 0,
     "positiveFeedback": 1,
     "negativeFeedback": 0,
@@ -3169,14 +3173,19 @@
     "saves": 0,
     "shares": 0,
     "positiveFeedback": 0,
-    "negativeFeedback": 0,
+    "negativeFeedback": 1,
     "visitors": 0,
     "returnVisitors": 0,
     "hookViewed3s": 0,
     "activeDwellMs": 30000,
     "dwellSamples": 1,
     "createdAt": "2026-11-18T18:07:56.679Z",
-    "downvotes": {},
+    "downvotes": {
+      "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f": {
+        "votedAt": 1795036275290,
+        "fitFactor": 1
+      }
+    },
     "everDampened": false
   },
   "7b9c4a9bc22ae65bd487c75b356fcdd3103c68d48add707e626fe30d5dac075e": {
@@ -3222,19 +3231,19 @@
     "goDeeper": 1,
     "saves": 0,
     "shares": 0,
-    "positiveFeedback": 0,
+    "positiveFeedback": 1,
     "negativeFeedback": 0,
     "visitors": 0,
     "returnVisitors": 0,
     "hookViewed3s": 0,
-    "activeDwellMs": 30580,
-    "dwellSamples": 2,
+    "activeDwellMs": 60580,
+    "dwellSamples": 3,
     "createdAt": "2026-11-18T18:32:21.674Z",
     "downvotes": {},
     "everDampened": false
   },
   "ff7a7970f1b58c119153cf71d571aa5a6d9b40c39edb8cded2b580ca57e9f2f7": {
-    "impressions": 1,
+    "impressions": 2,
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
@@ -3242,11 +3251,11 @@
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
-    "visitors": 1,
+    "visitors": 2,
     "returnVisitors": 0,
     "hookViewed3s": 0,
-    "activeDwellMs": 0,
-    "dwellSamples": 0,
+    "activeDwellMs": 1010,
+    "dwellSamples": 1,
     "createdAt": "2026-11-18T18:32:21.675Z",
     "downvotes": {},
     "everDampened": false
@@ -3256,7 +3265,7 @@
     "swipes": 0,
     "completions": 0,
     "goDeeper": 0,
-    "saves": 1,
+    "saves": 2,
     "shares": 0,
     "positiveFeedback": 0,
     "negativeFeedback": 0,
@@ -3284,6 +3293,24 @@
     "activeDwellMs": 0,
     "dwellSamples": 0,
     "createdAt": "2026-11-18T18:32:38.284Z",
+    "downvotes": {},
+    "everDampened": false
+  },
+  "06c6f711739a8c16a297afd4480d2a1ea08516e43667e142caa6cf74bec88087": {
+    "impressions": 1,
+    "swipes": 0,
+    "completions": 0,
+    "goDeeper": 0,
+    "saves": 0,
+    "shares": 0,
+    "positiveFeedback": 0,
+    "negativeFeedback": 0,
+    "visitors": 1,
+    "returnVisitors": 0,
+    "hookViewed3s": 0,
+    "activeDwellMs": 0,
+    "dwellSamples": 0,
+    "createdAt": "2026-11-18T21:11:08.927Z",
     "downvotes": {},
     "everDampened": false
   }

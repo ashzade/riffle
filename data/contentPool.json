@@ -122,13 +122,11 @@
     "id": "b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
     "title": "Ada Lovelace & The Analytical Engine",
     "sourceUrl": "https://en.wikipedia.org/wiki/Ada_Lovelace",
-    "imageUrl": "https://i.ytimg.com/vi/ZItMGIy0oZo/hqdefault.jpg",
-    "mediaType": "video",
-    "mediaTier": 3,
-    "mediaSource": "youtube",
-    "videoUrl": "https://i.ytimg.com/vi/ZItMGIy0oZo/hqdefault.jpg",
-    "videoThumbnailUrl": "https://i.ytimg.com/vi/ZItMGIy0oZo/hqdefault.jpg",
-    "youtubeVideoId": "ZItMGIy0oZo",
+    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Houghton_AC85.Su662.Zz843m_-_inscription.jpg/960px-Houghton_AC85.Su662.Zz843m_-_inscription.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "mediaType": "image",
+    "mediaTier": 4,
+    "mediaSource": "commons",
+    "videoThumbnailUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Houghton_AC85.Su662.Zz843m_-_inscription.jpg/960px-Houghton_AC85.Su662.Zz843m_-_inscription.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
     "hookSection": {
       "title": "Ada Lovelace",
       "rawText": "Augusta Ada King, Countess of Lovelace, also known as Ada Lovelace, was an English mathematician and writer chiefly known for work on Charles Babbage's proposed mechanical general-purpose computer, the analytical engine."
@@ -225,7 +223,7 @@
         "mediaCaption": "Ada Byron at seventeen by Alfred Edward Chalon"
       }
     ],
-    "leadAttribution": "The History Narrator · CC",
+    "leadAttribution": "Charles Sumner · Public domain · via Wikimedia Commons",
     "focusTag": "COMPUTATIONAL HISTORY",
     "citationsCount": 78,
     "globalDailyReaders": 165000,
@@ -25313,11 +25311,11 @@
         "score": 5.777,
         "labelSource": "section",
         "mediaType": "image",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Nuclear_Gandhi.png/960px-Nuclear_Gandhi.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Jon_Shafer_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Facenapalm · Public domain · via Wikipedia",
-        "mediaCaption": "An example of the Internet meme about Nuclear Gandhi."
+        "mediaAttribution": "Jon Shafer · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Profile picture of game design Jon Shafer, taken in 2012."
       },
       {
         "id": "8e71389bf5469413531afceb2d4b00f69a32e7d29fabf7e469e2091a665bb2c6_part_2",
@@ -25812,12 +25810,12 @@
         "focusTag": "FACT",
         "score": 2.223,
         "labelSource": "default",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Toonba_and_algoza.JPG/960px-Toonba_and_algoza.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
+        "mediaAttribution": "Ravideep1971 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "ਇਹ ਪੰਜਾਬ ਦੀ ਲੋਪ ਹੋ ਰਹੀ ਰਵਾਇਤੀ ਗਾਇਕੀ ਹੈ ਜੋ ਕੇ ਹੁਣ ਕੁਝ ਮੇਲਿਆਂ ਤੱਕ ਹੀ ਸੀਮਤ ਰਹਿ ਗਈ ਹੈ ਇਹ ਤੂੰਬੇ ਤੇ ਅਲਗੋਜ਼ੇ ਨਾਲ ਹੀਰ ਵਾਰਸ਼ ਸ਼ਾਹ ਗਾ ਰਹੇ ਨੇ ਮੇਲੇ ਜਰਗ "
       },
       {
         "id": "5e2248a4a645af94f295719e6129bc2c4c97bdb21284f4b716508eda3da6daae",
@@ -25854,12 +25852,12 @@
         "focusTag": "ORIGIN",
         "score": 3.617,
         "labelSource": "section",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Cultural_Music.jpg/960px-Cultural_Music.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Toonba_and_algoza.JPG/960px-Toonba_and_algoza.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Qasim Mehmood · CC BY-SA 3.0 · via Wikipedia",
-        "mediaCaption": "This is a photo of a monument in Pakistan identified as the"
+        "mediaAttribution": "Ravideep1971 · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "ਇਹ ਪੰਜਾਬ ਦੀ ਲੋਪ ਹੋ ਰਹੀ ਰਵਾਇਤੀ ਗਾਇਕੀ ਹੈ ਜੋ ਕੇ ਹੁਣ ਕੁਝ ਮੇਲਿਆਂ ਤੱਕ ਹੀ ਸੀਮਤ ਰਹਿ ਗਈ ਹੈ ਇਹ ਤੂੰਬੇ ਤੇ ਅਲਗੋਜ਼ੇ ਨਾਲ ਹੀਰ ਵਾਰਸ਼ ਸ਼ਾਹ ਗਾ ਰਹੇ ਨੇ ਮੇਲੇ ਜਰਗ "
       },
       {
         "id": "91c2d56360695091a6e98772794d3bc36abe5677aca2c4d8078cc348b5bc2a3e",

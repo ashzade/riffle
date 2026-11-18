@@ -71,6 +71,7 @@ import {
 } from './services/contextualTips';
 import { getFeedConfig, configureFeedConfig, FeedFeatureFlags } from './config/feedConfig';
 import { normalizeTopicKey } from './utils/textCleaner';
+import { separateByCategory } from './utils/categoryCadence';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
 import { initGlobalMediaSuppression, ReplacementMedia } from './services/mediaSuppression';
 import { useLayoutMode } from './hooks/useLayoutMode';
@@ -732,6 +733,15 @@ export default function App() {
     const CHUNK_SIZE = 2;
     let acceptedTotal = 0;
 
+    // Section 5 category cadence: track the feed's current tail category so
+    // (a) the server's variety guard (virtual prefix) never opens the batch
+    // with the same category as the feed's tail, and (b) the client can keep
+    // the discovery / random top-up topics in different categories from each
+    // other and from the tail. `tailCategory` evolves as topics are appended.
+    const tailTopics = topicsRef.current.slice(-3);
+    const tailCategories = tailTopics.map((t) => t.category).filter(Boolean);
+    let tailCategory = tailTopics[tailTopics.length - 1]?.category ?? '';
+
     const acceptAndAppend = (candidates: TopicDirectoryItem[]): number => {
       const accepted: TopicDirectoryItem[] = [];
       for (const t of candidates) {
@@ -749,19 +759,27 @@ export default function App() {
 
       if (accepted.length === 0) return 0;
 
-      topUpFreshCache(accepted, {
+      // Reorder so no two adjacent topics share a category, given the feed's
+      // current tail. The server already separates its own batch; this is the
+      // client-side guarantee for the discovery / random top-up topics (and a
+      // harmless no-op when the server batch is already separated).
+      const separated = separateByCategory(accepted, tailCategory, (t) => t.category);
+      const last = separated[separated.length - 1];
+      if (last) tailCategory = last.category;
+
+      topUpFreshCache(separated, {
         excludedIds: seenCardIdsRef.current,
         excludedTitles: seenTitlesRef.current,
       });
-      markTopicsSeen(accepted);
-      setTopics((prev) => [...prev, ...accepted]);
-      acceptedTotal += accepted.length;
+      markTopicsSeen(separated);
+      setTopics((prev) => [...prev, ...separated]);
+      acceptedTotal += separated.length;
 
       // Clear foreground loading state as soon as the first 1-3 topics arrive;
       // remaining topics continue loading in the background.
       setLoadMoreFailed(false);
       setIsLoadingMoreTopics(false);
-      return accepted.length;
+      return separated.length;
     };
 
     try {
@@ -783,6 +801,7 @@ export default function App() {
           skippedTitles: excl.skippedTitles,
           lastVisitAt: excl.lastVisitAt,
           batchSeed: seed,
+          tailCategories,
         }
       );
       if (rawCards.length > 0) {

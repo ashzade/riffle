@@ -142,8 +142,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               cardType: card.cardType,
             }}
           />
-          <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
           <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
+          <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
         </div>
       )}
     </div>
@@ -236,8 +236,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                       cardType: card.cardType,
                     }}
                   />
+                  <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size="wide" />
                   <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                  <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                 </div>
               )}
             </div>
@@ -301,8 +301,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                           cardType: card.cardType,
                         }}
                       />
+                      <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size="wide" />
                       <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                      <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                     </div>
                   )}
                 </div>
@@ -337,8 +337,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                         cardType: card.cardType,
                       }}
                     />
+                    <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size="wide" />
                     <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                    <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
                   </div>
                 )}
               </div>
@@ -487,8 +487,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                     cardType: card.cardType,
                   }}
                 />
-                <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
                 <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} />
+                <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
               </div>
             )}
           </div>

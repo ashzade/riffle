@@ -3262,6 +3262,154 @@
         "daySwipes": 0,
         "lastOneShot": {}
       }
+    },
+    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f": {
+      "26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf": {
+        "visits": 0,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 1,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 0,
+        "lastVisitAt": 1795035009024,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 1,
+        "dayShares": 0,
+        "dayFeedback": 0,
+        "dayImpressions": 0,
+        "daySwipes": 0,
+        "lastOneShot": {
+          "save": 1795035009024
+        }
+      },
+      "8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523": {
+        "visits": 0,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 1,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 0,
+        "lastVisitAt": 1795036241057,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 1,
+        "dayShares": 0,
+        "dayFeedback": 0,
+        "dayImpressions": 0,
+        "daySwipes": 0,
+        "lastOneShot": {
+          "save": 1795036241057
+        }
+      },
+      "ff7a7970f1b58c119153cf71d571aa5a6d9b40c39edb8cded2b580ca57e9f2f7": {
+        "visits": 1,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 0,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 0,
+        "lastVisitAt": 1795036257041,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 0,
+        "dayShares": 0,
+        "dayFeedback": 0,
+        "dayImpressions": 1,
+        "daySwipes": 0,
+        "lastOneShot": {}
+      },
+      "06c6f711739a8c16a297afd4480d2a1ea08516e43667e142caa6cf74bec88087": {
+        "visits": 1,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 0,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 0,
+        "lastVisitAt": 1795036258051,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 0,
+        "dayShares": 0,
+        "dayFeedback": 0,
+        "dayImpressions": 1,
+        "daySwipes": 0,
+        "lastOneShot": {}
+      },
+      "7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff": {
+        "visits": 0,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 0,
+        "shares": 0,
+        "positiveFeedback": 1,
+        "negativeFeedback": 0,
+        "lastVisitAt": 1795036260316,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 0,
+        "dayShares": 0,
+        "dayFeedback": 1,
+        "dayImpressions": 0,
+        "daySwipes": 0,
+        "lastOneShot": {
+          "feedback": 1795036260316
+        },
+        "lastFeedbackVote": "up"
+      },
+      "f4a8c501da97cfedfb6b01bd7febd1473e89ddc965377df4757a4c950ace60d9": {
+        "visits": 0,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 0,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 1,
+        "lastVisitAt": 1795036275290,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 0,
+        "dayShares": 0,
+        "dayFeedback": 1,
+        "dayImpressions": 0,
+        "daySwipes": 0,
+        "lastOneShot": {
+          "feedback": 1795036275290
+        },
+        "lastFeedbackVote": "down"
+      },
+      "282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259": {
+        "visits": 0,
+        "completions": 0,
+        "goDeeper": 0,
+        "saves": 0,
+        "shares": 0,
+        "positiveFeedback": 0,
+        "negativeFeedback": 1,
+        "lastVisitAt": 1795036290254,
+        "dayKey": "2026-11-18",
+        "dayCompletions": 0,
+        "dayGoDeeper": 0,
+        "daySaves": 0,
+        "dayShares": 0,
+        "dayFeedback": 1,
+        "dayImpressions": 0,
+        "daySwipes": 0,
+        "lastOneShot": {
+          "feedback": 1795036290254
+        },
+        "lastFeedbackVote": "down"
+      }
     }
   },
   "downvoteHistory": {
@@ -3317,6 +3465,48 @@
         "category": "UNKNOWN",
         "tags": [],
         "votedAt": 1795017333304
+      }
+    ],
+    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f": [
+      {
+        "cardId": "f4a8c501da97cfedfb6b01bd7febd1473e89ddc965377df4757a4c950ace60d9",
+        "category": "BIOGRAPHICAL_INTRIGUE",
+        "tags": [
+          "biographical_intrigue",
+          "impostors",
+          "biographical intrigue",
+          "norway",
+          "drammen",
+          "korsnäs, falun",
+          "falun",
+          "säter",
+          "murder in swedish law",
+          "exoneration",
+          "swedes",
+          "fact",
+          "mystery"
+        ],
+        "votedAt": 1795036275290
+      },
+      {
+        "cardId": "282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259",
+        "category": "CULTURAL_LORE",
+        "tags": [
+          "cultural_lore",
+          "urban legends",
+          "cultural lore",
+          "novaya gazeta",
+          "vk (social networking)",
+          "kenya",
+          "new zealand",
+          "youtube",
+          "google",
+          "facebook",
+          "social network",
+          "fact",
+          "controversy"
+        ],
+        "votedAt": 1795036290254
       }
     ]
   },

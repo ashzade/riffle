@@ -19,6 +19,7 @@ import { getArchiveStore, currentUtcDateStr } from '../server/archiveStore.js';
 import { enqueueTelemetryEvent } from '../server/telemetryQueue.js';
 import { getAnalyticsDashboardMetrics } from '../server/analyticsStore.js';
 import { resetFeedConfig } from '../src/config/feedConfig.js';
+import { normalizeCategoryKey, separateByCategory, cardDisplayCategory } from '../src/utils/categoryCadence.js';
 import { RiffleCard } from '../server/types.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -262,6 +263,79 @@ test('feed: variety guard never emits 3 consecutive same-category topics', () =>
       `three consecutive same-category at index ${i}`
     );
   }
+});
+
+test('feed: adjacent topics are always from different categories (max 1 consecutive)', () => {
+  // 8 cards, one category holds 3 of 8 — a fully-separated arrangement exists
+  // (maxCount 3 <= ceil(8/2)), so the guard must return zero adjacent duplicates.
+  const at = new Date(NOW).toISOString();
+  const cards = [
+    makeCard('a1', { group: 'HISTORY_MYSTERY', addedAt: at }),
+    makeCard('a2', { group: 'HISTORY_MYSTERY', addedAt: at }),
+    makeCard('a3', { group: 'HISTORY_MYSTERY', addedAt: at }),
+    makeCard('b1', { group: 'ASTRONOMY', addedAt: at }),
+    makeCard('b2', { group: 'ASTRONOMY', addedAt: at }),
+    makeCard('c1', { group: 'OCEANOGRAPHY', addedAt: at }),
+    makeCard('d1', { group: 'GEOLOGY', addedAt: at }),
+    makeCard('e1', { group: 'BOTANY', addedAt: at }),
+  ];
+  setCardsInPoolForTesting(cards);
+  for (const c of cards) recordMetricEvent(c.id, 'impression');
+  const res = generateFeed({ deviceId: 'dev_g', limit: 8, batchSeed: 's7' }, NOW);
+  assert.ok(res.cards.length >= 5, `expected >=5 cards, got ${res.cards.length}`);
+  const cats = res.cards.map((c) =>
+    normalizeCategoryKey(c.metadata?.parentCategory || c.metadata?.narrativeGroup || '')
+  );
+  for (let i = 1; i < cats.length; i++) {
+    assert.notEqual(cats[i], cats[i - 1], `adjacent same-category at index ${i}: ${cats[i]}`);
+  }
+});
+
+test('categoryCadence: normalizeCategoryKey unifies category spellings', () => {
+  assert.equal(normalizeCategoryKey('Category: Scientific Phenomenon'), 'scientific phenomenon');
+  assert.equal(normalizeCategoryKey('SCIENTIFIC_PHENOMENON'), 'scientific phenomenon');
+  assert.equal(normalizeCategoryKey('Scientific-Phenomenon'), 'scientific phenomenon');
+  assert.equal(normalizeCategoryKey('scientific   phenomenon'), 'scientific phenomenon');
+  assert.equal(normalizeCategoryKey(''), 'UNKNOWN');
+  assert.equal(normalizeCategoryKey(null), 'UNKNOWN');
+});
+
+test('categoryCadence: cardDisplayCategory mirrors the client transform', () => {
+  assert.equal(cardDisplayCategory('Category: Science', 'SCIENTIFIC_PHENOMENON'), 'Science');
+  assert.equal(cardDisplayCategory(null, 'SCIENTIFIC_PHENOMENON'), 'SCIENTIFIC PHENOMENON');
+  assert.equal(cardDisplayCategory(null, null), 'Historical Archive');
+});
+
+test('categoryCadence: separateByCategory keeps adjacent topics in different categories', () => {
+  // Dominated by 'imposter' (3 of 8) but separable; the tail is 'astronomy',
+  // so index 0 must not be 'astronomy' either.
+  const input = [
+    'imposter', 'imposter', 'imposter', 'astronomy',
+    'oceanography', 'geology', 'botany', 'astronomy',
+  ];
+  const out = separateByCategory(input, 'astronomy', (s) => s);
+  assert.equal(out.length, input.length);
+  assert.deepEqual([...out].sort(), [...input].sort());
+  let prev = 'astronomy';
+  for (const v of out) {
+    assert.notEqual(v, prev, `adjacent duplicate: ${prev} -> ${v}`);
+    prev = v;
+  }
+});
+
+test('categoryCadence: separateByCategory is best-effort when one category dominates', () => {
+  // 5 of 6 are 'imposter' — no fully-separated arrangement exists, but all
+  // items are preserved and adjacent duplicates are minimized (<= 3).
+  const input = ['imposter', 'imposter', 'imposter', 'imposter', 'imposter', 'astronomy'];
+  const out = separateByCategory(input, 'oceanography', (s) => s);
+  assert.deepEqual([...out].sort(), [...input].sort());
+  let dups = 0;
+  let prev = 'oceanography';
+  for (const v of out) {
+    if (v === prev) dups += 1;
+    prev = v;
+  }
+  assert.ok(dups <= 3, `expected <=3 adjacent dups, got ${dups}`);
 });
 
 // ============================================================================

@@ -373,6 +373,11 @@ export interface FetchFeedOptions {
   // V1 shared-link landing (docs/v2/phase_3 task 2): pin the shared topic
   // at slot 0 and Today's Topic at slot 1.
   sharedTopicId?: string;
+  // Section 5 category cadence: display categories of the last few topics
+  // already in the feed (oldest → newest). The server's variety guard uses
+  // them as a virtual prefix so the new batch never opens with the same
+  // category as the feed's current tail.
+  tailCategories?: string[];
 }
 
 /**
@@ -398,6 +403,7 @@ export async function fetchRecommendationFeed(
         lastVisitAt: typeof options.lastVisitAt === 'number' ? options.lastVisitAt : undefined,
         batchSeed: options.batchSeed,
         sharedTopicId: options.sharedTopicId,
+        tailCategories: options.tailCategories ?? [],
         limit,
         // Device identity for personalization (docs/riffle-improvements.md §2).
         deviceId: getDeviceId(),

@@ -445,6 +445,11 @@ export interface FeedRequest {
   // app from `/?t=<topicId>`, pin the shared topic at slot 0 and move
   // Today's Topic down to slot 1.
   sharedTopicId?: string;
+  // Section 5 category cadence: the display categories of the last few topics
+  // already in the client's feed (oldest → newest). The variety guard treats
+  // them as a virtual prefix so a new batch never opens with the same category
+  // as the feed's current tail.
+  tailCategories?: string[];
 }
 
 export interface FeedResponse {

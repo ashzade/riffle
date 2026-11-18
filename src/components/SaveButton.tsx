@@ -6,6 +6,8 @@ interface SaveButtonProps {
   topicId?: string;
   saved: boolean;
   onToggle?: (topicId: string) => void;
+  /** Match the neighbouring FeedbackButtons / ShareButton size. */
+  size?: 'compact' | 'wide';
   className?: string;
 }
 
@@ -15,11 +17,22 @@ interface SaveButtonProps {
  * Purely presentational + optimistic: `saved` comes from the App's local
  * bookmark map (localStorage is the source of truth, updated synchronously
  * by bookmarkService before the UI re-renders — the ≤ 100ms guarantee).
- * Filled Riffle Green (#1F7A4D) when saved. ≥ 44×44px touch target on
- * mobile (compact on desktop), alongside Thumbs-Up/Down and Share.
+ * Filled Riffle Green (#1F7A4D) when saved. Sized to exactly match the
+ * adjacent Thumbs-Up/Down pair (same `size`) and sits just left of Share.
  */
-export const SaveButton: React.FC<SaveButtonProps> = ({ topicId, saved, onToggle, className = '' }) => {
+export const SaveButton: React.FC<SaveButtonProps> = ({
+  topicId,
+  saved,
+  onToggle,
+  size = 'compact',
+  className = '',
+}) => {
   if (!topicId) return null;
+  const isWide = size === 'wide';
+  // Mirror FeedbackButtons' box + icon sizes exactly so the bookmark is always
+  // the same size as the thumbs-up/down pair in the same layout.
+  const base = `${isWide ? 'w-11 h-11' : 'w-7 h-7'} rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`;
+  const iconClass = isWide ? 'w-4 h-4' : 'w-3.5 h-3.5';
   return (
     <button
       type="button"
@@ -27,13 +40,13 @@ export const SaveButton: React.FC<SaveButtonProps> = ({ topicId, saved, onToggle
       aria-pressed={saved}
       aria-label={saved ? 'Remove from saved topics' : 'Save this topic on this device'}
       title={saved ? 'Saved on this device' : 'Save on this device'}
-      className={`h-11 w-11 md:h-7 md:w-7 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
+      className={`${base} ${
         saved
           ? 'border-[#1F7A4D] bg-[#1F7A4D] text-white'
           : 'border-[#10231A]/15 bg-[#F7F5EE] text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D]'
       } ${className}`}
     >
-      <Bookmark className={saved ? 'w-4 h-4 fill-current' : 'w-3.5 h-3.5'} />
+      <Bookmark className={`${iconClass} ${saved ? 'fill-current' : ''}`.trim()} />
     </button>
   );
 };
