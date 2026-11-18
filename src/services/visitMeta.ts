@@ -1,14 +1,15 @@
-import { FeedConfig, getFeedConfig } from '../config/feedConfig';
+import { FeedConfig } from '../config/feedConfig';
 
 export interface VisitMeta {
-  introSeenAt: number | null;
-  lastVisitAt: number | null;
+  introSeenAt: string | number | null;
+  lastVisitAt: string | number | null;
   repeatVisitCount: number;
 }
 
 export interface IntroCadenceResult {
   shouldShowIntro: boolean;
   previousVisitAt: number | null;
+  previousVisitAtIso: string | null;
   isRepeatVisit: boolean;
   repeatVisitCount: number;
 }
@@ -21,6 +22,25 @@ const EMPTY_META: VisitMeta = {
   repeatVisitCount: 0,
 };
 
+function parseTimestampValue(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim()) {
+    const parsed = Date.parse(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
+function normalizeTimestampField(value: unknown): string | number | null {
+  if (typeof value === 'string' && value.trim() && Number.isFinite(Date.parse(value))) {
+    return value;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return new Date(value).toISOString();
+  }
+  return null;
+}
+
 export function loadVisitMeta(): VisitMeta {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -28,8 +48,8 @@ export function loadVisitMeta(): VisitMeta {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return { ...EMPTY_META };
     return {
-      introSeenAt: typeof parsed.introSeenAt === 'number' ? parsed.introSeenAt : null,
-      lastVisitAt: typeof parsed.lastVisitAt === 'number' ? parsed.lastVisitAt : null,
+      introSeenAt: normalizeTimestampField(parsed.introSeenAt),
+      lastVisitAt: normalizeTimestampField(parsed.lastVisitAt),
       repeatVisitCount:
         typeof parsed.repeatVisitCount === 'number' && parsed.repeatVisitCount >= 0
           ? parsed.repeatVisitCount
@@ -42,17 +62,21 @@ export function loadVisitMeta(): VisitMeta {
 
 export function saveVisitMeta(meta: VisitMeta): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+    const normalized: VisitMeta = {
+      introSeenAt: normalizeTimestampField(meta.introSeenAt),
+      lastVisitAt: normalizeTimestampField(meta.lastVisitAt),
+      repeatVisitCount: meta.repeatVisitCount,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
   } catch {
     // Storage unavailable (private browsing / quota)
   }
 }
 
 /**
- * Pure cadence evaluator (Section 2):
- * Show the full-screen Intro Card automatically on first visit or when
- * returning after >= 14 days (INTRO_RETURN_DAYS) away. Deep links (`?t=`)
- * always bypass the intro row.
+ * First-visit-only intro evaluator:
+ * Show the full-screen Intro Card automatically ONLY on a visitor's first visit
+ * (`introSeenAt === null`). Deep links (`?t=`) and all returning visitors bypass it.
  */
 export function evaluateIntroCadence(params: {
   meta: VisitMeta;
@@ -60,35 +84,26 @@ export function evaluateIntroCadence(params: {
   now?: number;
   config?: FeedConfig;
 }): IntroCadenceResult {
-  const { meta, hasDeepLink, now = Date.now(), config = getFeedConfig() } = params;
+  const { meta, hasDeepLink } = params;
   const isRepeatVisit = meta.introSeenAt !== null;
+  const previousVisitMs = parseTimestampValue(meta.lastVisitAt);
+  const previousVisitAtIso =
+    previousVisitMs !== null ? new Date(previousVisitMs).toISOString() : null;
 
-  if (hasDeepLink) {
+  if (hasDeepLink || isRepeatVisit) {
     return {
       shouldShowIntro: false,
-      previousVisitAt: meta.lastVisitAt,
+      previousVisitAt: previousVisitMs,
+      previousVisitAtIso,
       isRepeatVisit,
       repeatVisitCount: meta.repeatVisitCount,
     };
   }
-
-  if (!config.flags.introCadenceAndHelpGesture) {
-    return {
-      shouldShowIntro: true,
-      previousVisitAt: meta.lastVisitAt,
-      isRepeatVisit,
-      repeatVisitCount: meta.repeatVisitCount,
-    };
-  }
-
-  const awayDurationMs =
-    meta.lastVisitAt !== null ? Math.max(0, now - meta.lastVisitAt) : Number.POSITIVE_INFINITY;
-  const shouldShowIntro =
-    !meta.introSeenAt || !meta.lastVisitAt || awayDurationMs >= config.introReturnMs;
 
   return {
-    shouldShowIntro,
-    previousVisitAt: meta.lastVisitAt,
+    shouldShowIntro: true,
+    previousVisitAt: previousVisitMs,
+    previousVisitAtIso,
     isRepeatVisit,
     repeatVisitCount: meta.repeatVisitCount,
   };
@@ -102,7 +117,7 @@ export function recordSessionVisitStart(now: number = Date.now()): VisitMeta {
   const current = loadVisitMeta();
   const next: VisitMeta = {
     introSeenAt: current.introSeenAt,
-    lastVisitAt: now,
+    lastVisitAt: new Date(now).toISOString(),
     repeatVisitCount: current.introSeenAt !== null ? current.repeatVisitCount + 1 : current.repeatVisitCount,
   };
   saveVisitMeta(next);
@@ -111,9 +126,10 @@ export function recordSessionVisitStart(now: number = Date.now()): VisitMeta {
 
 export function markIntroSeen(now: number = Date.now()): VisitMeta {
   const current = loadVisitMeta();
+  const iso = new Date(now).toISOString();
   const next: VisitMeta = {
-    introSeenAt: now,
-    lastVisitAt: current.lastVisitAt ?? now,
+    introSeenAt: iso,
+    lastVisitAt: current.lastVisitAt ?? iso,
     repeatVisitCount: current.repeatVisitCount,
   };
   saveVisitMeta(next);

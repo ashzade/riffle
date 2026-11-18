@@ -134,6 +134,7 @@ export interface ClientQueuedEvent {
     | 'DEEP_DIVE_EXPAND'
     | 'CITATION_CLICK'
     | 'TOPIC_SAVE'
+    | 'DECK_OPENED'
     | 'GO_DEEPER_OPEN'
     | 'GO_DEEPER_COMPLETE'
     | 'MORE_LIKE_THIS'
@@ -155,7 +156,12 @@ export interface ClientQueuedEvent {
     | 'TIP_SHOWN'
     | 'TIP_DISMISSED'
     | 'GESTURE_USED'
-    | 'GESTURE_ERROR';
+    | 'GESTURE_ERROR'
+    | 'KEEP_READING'
+    | 'HOOK_VIEWED_3S'
+    | 'RELATED_TOPIC_CLICK'
+    | 'MEDIA_REPORT'
+    | 'MEDIA_FAIL';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
@@ -202,13 +208,14 @@ class TelemetryClientQueue {
     this.enqueue({ cardId, topicId, eventType: 'SWIPE' });
   }
 
-  recordDwellTime(cardId: string, seconds: number, topicId?: string) {
-    const capped = Math.min(Math.max(seconds, 0.1), 30.0);
+  recordDwellTime(cardId: string, seconds: number, topicId?: string, slideIndex?: number) {
+    const capped = Math.min(Math.max(seconds, 0.1), 45.0);
     this.enqueue({
       cardId,
       topicId,
       eventType: 'DWELL',
       dwellMs: Math.round(capped * 1000),
+      metadata: typeof slideIndex === 'number' ? { slideIndex } : undefined,
     });
   }
 
@@ -235,7 +242,7 @@ class TelemetryClientQueue {
   recordTopicView(
     cardId: string,
     topicId?: string,
-    extra?: { pool?: string; isResurfaced?: boolean }
+    extra?: { pool?: string; isResurfaced?: boolean; ref?: 'share' }
   ) {
     this.enqueue({
       cardId,
@@ -245,12 +252,69 @@ class TelemetryClientQueue {
     });
   }
 
-  recordCardView(cardId: string, topicId?: string, cardIndex?: number) {
+  recordHookViewed3s(
+    cardId: string,
+    topicId?: string,
+    extra?: { pool?: string; isResurfaced?: boolean; ref?: 'share' }
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'HOOK_VIEWED_3S',
+      metadata: extra ? { ...extra } : undefined,
+    });
+  }
+
+  recordKeepReading(cardId: string, topicId?: string, sectionIndex?: number) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'KEEP_READING',
+      metadata: sectionIndex !== undefined ? { sectionIndex } : undefined,
+    });
+  }
+
+  recordRelatedTopicClick(cardId: string, topicId?: string, relatedTitle?: string) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'RELATED_TOPIC_CLICK',
+      metadata: relatedTitle ? { relatedTitle } : undefined,
+    });
+  }
+
+  recordMediaReport(cardId: string, topicId?: string, mediaId?: string) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'MEDIA_REPORT',
+      metadata: mediaId ? { mediaId } : undefined,
+    });
+  }
+
+  recordMediaFail(cardId: string, topicId?: string, url?: string) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'MEDIA_FAIL',
+      metadata: url ? { url } : undefined,
+    });
+  }
+
+  recordCardView(
+    cardId: string,
+    topicId?: string,
+    cardIndex?: number,
+    extra?: { ref?: 'share' }
+  ) {
     this.enqueue({
       cardId,
       topicId,
       eventType: 'CARD_VIEW',
-      metadata: cardIndex !== undefined ? { cardIndex } : undefined,
+      metadata: {
+        ...(cardIndex !== undefined ? { cardIndex } : {}),
+        ...(extra || {}),
+      },
     });
   }
 
@@ -373,6 +437,19 @@ class TelemetryClientQueue {
    * Go Deeper open (docs/riffle-improvements.md §3): the first horizontal
    * swipe into the fact track — the deep dive begins.
    */
+  recordDeckOpened(
+    cardId: string,
+    topicId?: string,
+    extra?: { pool?: string; isResurfaced?: boolean }
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'DECK_OPENED',
+      metadata: extra ? { ...extra } : undefined,
+    });
+  }
+
   recordGoDeeperOpen(
     cardId: string,
     topicId?: string,
@@ -466,18 +543,9 @@ class TelemetryClientQueue {
   }
 
   calculateAttentionVelocity(card: FeedCard): number {
-    const dwell = card.dwellTimeSeconds || 1.8;
-    const impressions = Math.max(card.globalDailyReaders ? Math.floor(card.globalDailyReaders / 1000) : 10, 10);
-    const wikiClicks = card.wikipediaClicks || 0;
-    const citationClicks = card.citationClicks || 0;
-
-    const wikiCtrPercent = (wikiClicks / (impressions * 100)) * 100;
-    const citationCtrPercent = (citationClicks / (impressions * 100)) * 100;
-
-    const normalizedWikiCtr = Math.min(wikiCtrPercent / 10, 1.5);
-    const normalizedCitationCtr = Math.min(citationCtrPercent / 10, 1.5);
-
-    const score = dwell * 1.5 + normalizedWikiCtr * 1.0 + normalizedCitationCtr * 1.5;
+    // Outbound Wiki/source/citation clicks must not inflate ranking or velocity.
+    const dwell = Math.min(Math.max(card.dwellTimeSeconds || 1.8, 0), 45);
+    const score = dwell * 1.5;
     return Number(score.toFixed(2));
   }
 }

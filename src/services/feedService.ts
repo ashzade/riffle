@@ -118,7 +118,12 @@ export interface RiffleCard {
   addedAt?: string;
   qualityVersion?: number;
   topicQualityScore?: number;
-  // Content Sourcing provenance (docs/content_sourcing_prd.md §3.2)
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth' | null;
+  isTodayFeature?: boolean;
+  isTodaysTopic?: boolean;
+  isNewSinceLastVisit?: boolean;
+  hasMoreChapters?: boolean;
+  // Content Sourcing provenance (no sourceRevisionId)
   license?: string;
   licenseUrl?: string;
   wordCount?: number;
@@ -197,17 +202,15 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     pacingReason: card.pacingReason,
     mediaAttribution: card.leadAttribution || 'Via Wikipedia',
     sourceUrl: card.sourceUrl,
-    // Verbatim passages carry no Wikipedia citation metadata — show none
-    // rather than the harvested defaults (PRD §3.2: no invented metadata).
-    citationsCount: isVerbatim ? 0 : card.citationsCount || 48,
-    historicalRevisions: isVerbatim ? 0 : 1420,
-    globalDailyReaders: isVerbatim ? 0 : card.globalDailyReaders || 65000,
-    wikipediaClicks: isVerbatim ? 0 : 450,
-    citationClicks: isVerbatim ? 0 : 210,
+    citationsCount: card.citationsCount || 0,
+    historicalRevisions: 0,
+    globalDailyReaders: card.globalDailyReaders || 0,
+    wikipediaClicks: 0,
+    citationClicks: 0,
     dwellTimeSeconds: 1.8,
-    attentionVelocity: 4.2,
-    articleWordCount: isVerbatim ? (card.wordCount ?? cleanExtract.split(/\s+/).filter(Boolean).length) : 3400,
-    internalLinksDegree: isVerbatim ? 0 : 42,
+    attentionVelocity: 2.7,
+    articleWordCount: isVerbatim ? (card.wordCount ?? cleanExtract.split(/\s+/).filter(Boolean).length) : (card.wordCount || 1800),
+    internalLinksDegree: 0,
   };
   const hookCard: FeedCard = applyTextOnlyFallback([hookCardBase])[0];
 
@@ -321,6 +324,14 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     rankScore: card.metadata.rankScore,
     feedPool: card.metadata.feedPool,
     isResurfaced: card.metadata.isResurfaced,
+    isTodayFeature: Boolean(card.isTodayFeature || card.isTodaysTopic || card.metadata.feedPool === 'today_feature'),
+    isTodaysTopic: Boolean(card.isTodaysTopic || card.isTodayFeature || card.metadata.feedPool === 'today_feature'),
+    isNewSinceLastVisit: Boolean(card.isNewSinceLastVisit),
+    disputeLabel: card.disputeLabel ?? null,
+    hasMoreChapters:
+      typeof card.hasMoreChapters === 'boolean'
+        ? card.hasMoreChapters
+        : card.metadata?.sourceName !== 'apod' && card.metadata?.sourceName !== 'cleveland',
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',
     videoUrl: card.videoUrl,
@@ -344,7 +355,10 @@ export interface FetchFeedOptions {
   skippedIds?: string[];
   skippedTitles?: string[];
   lastVisitAt?: number | null;
+  since?: string | null;
+  sharedTopicId?: string | null;
   batchSeed?: string | number;
+  includeTodayFeature?: boolean;
 }
 
 /**
@@ -358,6 +372,12 @@ export async function fetchRecommendationFeed(
   options: FetchFeedOptions = {}
 ): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> {
   try {
+    const sinceIso =
+      options.since ??
+      (typeof options.lastVisitAt === 'number' && Number.isFinite(options.lastVisitAt)
+        ? new Date(options.lastVisitAt).toISOString()
+        : undefined);
+
     const res = await fetch('/api/feed', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -368,6 +388,9 @@ export async function fetchRecommendationFeed(
         skippedIds: options.skippedIds ?? [],
         skippedTitles: options.skippedTitles ?? [],
         lastVisitAt: typeof options.lastVisitAt === 'number' ? options.lastVisitAt : undefined,
+        since: sinceIso,
+        sharedTopicId: options.sharedTopicId ?? undefined,
+        includeTodayFeature: options.includeTodayFeature !== false,
         batchSeed: options.batchSeed,
         limit,
         // Device identity for personalization (docs/riffle-improvements.md §2).
@@ -383,9 +406,7 @@ export async function fetchRecommendationFeed(
     const rawCards = data.cards || [];
     // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
     // and share endpoints; this client-side filter is the final backstop so a
-    // sub-5 topic can never render from any source. Verbatim sourced topics
-    // (docs/content_sourcing_prd.md §3.2) are single-slide by design and are
-    // admitted on their sourceOrigin flag instead of the fact floor.
+    // sub-5 topic can never render from any source.
     const topics = rawCards
       .map(transformCardToTopic)
       .filter((t) => meetsMinFactCards(t) || t.sourceOrigin === 'verbatim');
@@ -397,24 +418,172 @@ export async function fetchRecommendationFeed(
   }
 }
 
-/**
- * Resolve a shared deep-link back to a topic (docs/riffle-improvements.md §4).
- * Fetches a single card by its canonical id and transforms it into a topic.
- * Returns `null` if the card cannot be resolved (e.g. evicted from the pool) so
- * the caller can fall back to the normal feed.
- */
-export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryItem | null> {
-  if (!cardId) return null;
+export type SharedTopicResolution =
+  | { status: 'found'; topic: TopicDirectoryItem }
+  | {
+      status: 'retired';
+      cardId: string;
+      title?: string | null;
+      retiredAt?: string | null;
+      todayTopic?: TopicDirectoryItem | null;
+    }
+  | { status: 'missing' };
+
+export async function fetchSharedTopicStatus(cardId: string): Promise<SharedTopicResolution> {
+  if (!cardId) return { status: 'missing' };
   try {
     const res = await fetch(`/api/share/topic?cardId=${encodeURIComponent(cardId)}`);
-    if (!res.ok) return null;
-    const data: { card?: RiffleCard } = await res.json();
-    if (!data.card) return null;
-    const topic = transformCardToTopic(data.card);
-    return meetsMinFactCards(topic) || topic.sourceOrigin === 'verbatim' ? topic : null;
+    if (!res.ok) return { status: 'missing' };
+    const data: {
+      card?: RiffleCard;
+      retired?: boolean;
+      cardId?: string;
+      title?: string | null;
+      retiredAt?: string | null;
+      todayTopic?: RiffleCard | null;
+    } = await res.json();
+
+    if (data.card) {
+      const topic = transformCardToTopic(data.card);
+      if (meetsMinFactCards(topic) || topic.sourceOrigin === 'verbatim') {
+        return { status: 'found', topic };
+      }
+    }
+
+    if (data.retired) {
+      const todayTopic = data.todayTopic ? transformCardToTopic(data.todayTopic) : null;
+      return {
+        status: 'retired',
+        cardId: data.cardId || cardId,
+        title: data.title ?? null,
+        retiredAt: data.retiredAt ?? null,
+        todayTopic:
+          todayTopic && (meetsMinFactCards(todayTopic) || todayTopic.sourceOrigin === 'verbatim')
+            ? todayTopic
+            : null,
+      };
+    }
+
+    return { status: 'missing' };
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
-    return null;
+    return { status: 'missing' };
+  }
+}
+
+/**
+ * Resolve a shared deep-link back to a topic (docs/riffle-improvements.md §4).
+ */
+export async function fetchSharedTopic(cardId: string): Promise<TopicDirectoryItem | null> {
+  const result = await fetchSharedTopicStatus(cardId);
+  return result.status === 'found' ? result.topic : null;
+}
+
+export async function fetchTopicChapters(
+  cardIdOrTopicId: string,
+  afterSection = 0,
+  limit = 3
+): Promise<{
+  chapters: Array<{
+    sectionIndex: number;
+    sectionTitle: string;
+    passages: string[];
+    mediaUrl?: string;
+    mediaType?: 'video' | 'image' | 'text_dominant';
+    mediaAttribution?: string;
+  }>;
+  hasMore: boolean;
+  nextAfterSection: number;
+}> {
+  const cleanId = cardIdOrTopicId.replace(/^topic_/, '');
+  if (!cleanId) return { chapters: [], hasMore: false, nextAfterSection: afterSection };
+  try {
+    const res = await fetch(
+      `/api/topics/${encodeURIComponent(cleanId)}/chapters?afterIndex=${encodeURIComponent(
+        String(afterSection)
+      )}&limit=${encodeURIComponent(String(limit))}`
+    );
+    if (!res.ok) return { chapters: [], hasMore: false, nextAfterSection: afterSection };
+    const data = await res.json();
+    const rawChapters = Array.isArray(data?.chapters) ? data.chapters : [];
+    const chapters = rawChapters
+      .map((ch: any) => ({
+        sectionIndex: typeof ch?.sectionIndex === 'number' ? ch.sectionIndex : afterSection + 1,
+        sectionTitle: typeof ch?.sectionTitle === 'string' && ch.sectionTitle ? ch.sectionTitle : 'Further Reading',
+        passages: Array.isArray(ch?.passages)
+          ? ch.passages.filter((p: unknown): p is string => typeof p === 'string' && p.trim().length > 0)
+          : Array.isArray(ch?.facts)
+            ? ch.facts
+                .map((f: any) => (typeof f?.text === 'string' ? f.text : ''))
+                .filter((p: string) => p.trim().length > 0)
+            : [],
+        mediaUrl: typeof ch?.mediaUrl === 'string' && ch.mediaUrl.trim() ? ch.mediaUrl : undefined,
+        mediaType:
+          ch?.mediaType === 'image' || ch?.mediaType === 'video' || ch?.mediaType === 'text_dominant'
+            ? ch.mediaType
+            : undefined,
+        mediaAttribution:
+          typeof ch?.mediaAttribution === 'string' && ch.mediaAttribution.trim()
+            ? ch.mediaAttribution
+            : undefined,
+      }))
+      .filter((ch: { passages: string[] }) => ch.passages.length > 0);
+
+    const lastSectionFromPayload =
+      typeof data?.nextSectionIndex === 'number'
+        ? data.nextSectionIndex
+        : typeof data?.nextAfterSection === 'number'
+          ? data.nextAfterSection
+          : chapters.length > 0
+            ? chapters[chapters.length - 1].sectionIndex
+            : afterSection;
+
+    return {
+      chapters,
+      hasMore: Boolean(data?.hasMore),
+      nextAfterSection: lastSectionFromPayload,
+    };
+  } catch {
+    return { chapters: [], hasMore: false, nextAfterSection: afterSection };
+  }
+}
+
+const SAVED_TOPICS_CACHE_KEY = 'riffle:saved_topics_cache';
+
+export function loadSavedTopicsCache(): TopicDirectoryItem[] {
+  try {
+    const raw = localStorage.getItem(SAVED_TOPICS_CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((t): t is TopicDirectoryItem => Boolean(t && typeof t.id === 'string'))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSavedTopicsCache(items: TopicDirectoryItem[]): void {
+  try {
+    localStorage.setItem(SAVED_TOPICS_CACHE_KEY, JSON.stringify(items.slice(0, 100)));
+  } catch {
+    // Storage unavailable
+  }
+}
+
+export async function deleteServerBookmark(deviceId: string, topicId: string): Promise<void> {
+  if (!deviceId || !topicId) return;
+  try {
+    await fetch(
+      `/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}&topicId=${encodeURIComponent(topicId)}`,
+      {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ deviceId, topicId }),
+      }
+    );
+  } catch {
+    // Non-blocking device cleanup
   }
 }
 

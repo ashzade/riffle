@@ -72,12 +72,12 @@ export function assertDeckIntegrity(topic: TopicDirectoryItem): void {
 }
 
 /**
- * True when the deck has reached its declared size (or the cap) — no further
- * fact streaming is expected, so the deck total is final and the reserved
- * placeholder slots never render.
+ * True when the deck has reached its declared base size (or meets the 5-fact
+ * floor for vetted pool items) — prevents unneeded empty placeholder slides.
  */
 export function isDeckComplete(topic: TopicDirectoryItem): boolean {
   const deck = buildTopicDeck(topic).length;
+  if (meetsMinFactCards(topic)) return true;
   const target = topic.declaredCardCount ? Math.min(topic.declaredCardCount, DECK_CAP) : DECK_CAP;
   return deck >= target;
 }
@@ -149,7 +149,11 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
  */
 export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): FeedCard[] {
   if (topic.sourceOrigin === 'verbatim') return topic.cards;
-  return modularizeTopicCards(topic.cards).slice(0, MAX_FACT_CARDS);
+  const baseCards = topic.cards.filter((c) => !c.isChapterCard);
+  const chapterCards = topic.cards.filter((c) => c.isChapterCard);
+  const modularBase = modularizeTopicCards(baseCards).slice(0, MAX_FACT_CARDS);
+  const modularChapters = chapterCards.length > 0 ? modularizeTopicCards(chapterCards) : [];
+  return [...modularBase, ...modularChapters];
 }
 
 /**

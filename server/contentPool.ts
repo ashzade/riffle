@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { RiffleCard, RiffleFact, MediaOutcome } from './types.js';
+import { RiffleCard, RiffleFact, MediaOutcome, TopicChapter } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
 import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
 import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
@@ -47,6 +47,7 @@ import {
   CURRENT_QUALITY_VERSION,
   RejectReason,
   extractParagraphsFromMediaWikiHtml,
+  extractArticleChaptersFromHtml,
   extractCandidatesFromText,
   runDeterministicPipeline,
   evaluateStructuralGate,
@@ -54,7 +55,10 @@ import {
   scoreCandidate,
   assignContentLabel,
   scoreTopicQuality,
+  detectDisputeLabel,
+  evaluateTopicEligibility,
   isDisallowedContemporaryTopic,
+  isDisallowedViolenceOrDeathTopic,
   BOILERPLATE_PATTERNS,
   DEFAULT_MIN_FACT_SCORE,
   CandidateExtraction,
@@ -63,6 +67,8 @@ import { curateArticleWithAi, isAiCurationEnabled } from './aiCurator.js';
 
 import { DATA_DIR } from './paths.js';
 const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
+const ARCHIVE_SNAPSHOT_FILE = path.resolve(DATA_DIR, 'archive-snapshot.json');
+const DAILY_FEATURES_FILE = path.resolve(DATA_DIR, 'dailyFeatures.json');
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
@@ -76,11 +82,29 @@ export interface GalleryImage {
   caption: string;
   filename?: string; // bare filename (no extension) — used for keyword relevance scoring
   section?: string; // article section the image appears under (Phase 3.4 section matching)
+  mediaType?: 'image' | 'video';
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
 }
 
-// MediaWiki interface artifacts that must never be displayed as fact media.
-const GALLERY_FILENAME_BLOCKLIST =
-  /(ambox|disambig|edit-|crystal_clear|icon|logo|flag|map of|commons-logo|wikipedia)/i;
+// MediaWiki interface artifacts & decorative flags/seals that must never be displayed
+// unless the topic itself is explicitly about flags, seals, coats of arms, or emblems.
+const GALLERY_INTERFACE_BLOCKLIST =
+  /(ambox|disambig|edit-|crystal_clear|icon|logo|map of|commons-logo|wikipedia)/i;
+const GALLERY_SYMBOL_BLOCKLIST =
+  /(flag|coat_of_arms|coat of arms|seal of|emblem|crest)/i;
+const TOPIC_FLAG_OR_EMBLEM_RE =
+  /\b(flag|coat of arms|seal|emblem|heraldry|banner|ensign)\b/i;
+
+export function isBlockedGalleryFilename(filename: string, topicTitle?: string): boolean {
+  if (!filename) return false;
+  if (GALLERY_INTERFACE_BLOCKLIST.test(filename)) return true;
+  if (GALLERY_SYMBOL_BLOCKLIST.test(filename)) {
+    if (topicTitle && TOPIC_FLAG_OR_EMBLEM_RE.test(topicTitle)) return false;
+    return true;
+  }
+  return false;
+}
 
 const PERMISSIVE_IMAGE_LICENSE = /public domain|cc0|cc by/i;
 
@@ -106,7 +130,7 @@ export async function fetchPageGallery(
 
     const titles: string[] = (data?.query?.pages?.[0]?.images || [])
       .map((im: { title: string }) => im.title)
-      .filter((t: string) => /^File:/i.test(t) && !GALLERY_FILENAME_BLOCKLIST.test(t))
+      .filter((t: string) => /^File:/i.test(t) && !isBlockedGalleryFilename(t, pageTitle))
       .slice(0, limit * 3);
 
     if (titles.length === 0) return [];
@@ -188,25 +212,27 @@ function tokenizeForMatching(text: string): Set<string> {
  */
 export function galleryFromArticleMedia(
   items: ArticleMediaItem[],
-  excludeUrl?: string
+  excludeUrl?: string,
+  topicTitle?: string
 ): GalleryImage[] {
   return items
     .filter(
       (it) =>
-        it.type === 'image' &&
+        (it.type === 'image' || (it.type === 'video' && /\.(webm|mp4|ogv)(\?|$)/i.test(it.url))) &&
         it.url &&
         it.url !== excludeUrl &&
         !isMediaReported(it.url) &&
-        // Same artifact filtering as fetchPageGallery: in-article Wikimedia
-        // project logos / UI icons are not fact media.
-        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '')
+        !isBlockedGalleryFilename(it.filename || '', topicTitle)
     )
     .map((it) => ({
-      url: it.thumbUrl || it.url,
+      url: it.type === 'video' ? it.url : (it.thumbUrl || it.url),
       attribution: it.artist ? `${it.artist} · ${it.license} · via Wikipedia` : `Wikipedia · ${it.license}`,
       caption: it.caption || '',
       filename: it.filename,
       section: it.section || undefined,
+      mediaType: it.type === 'video' ? 'video' : 'image',
+      videoUrl: it.type === 'video' ? it.url : undefined,
+      videoThumbnailUrl: it.type === 'video' ? (it.thumbUrl || undefined) : undefined,
     }));
 }
 
@@ -215,8 +241,7 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
   const assigned = facts.map((fact) => {
     const factTokens = tokenizeForMatching(`${fact.title} ${fact.text}`);
 
-    // 1. Section match (Phase 3.4): prefer an image in the section the fact is
-    //    about — the strongest relevance signal for per-fact media.
+    // 1. Section match (Phase 3.4): prefer media in the section the fact belongs to.
     let bestIdx = -1;
     let bestScore = 0;
     gallery.forEach((img, gi) => {
@@ -233,7 +258,7 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
     if (bestIdx >= 0 && bestScore >= 2) {
       img = gallery[bestIdx];
     } else {
-      // 2. Keyword-relevant image: score unused gallery images against the fact text.
+      // 2. Keyword-relevant media: score unused gallery items against the fact text.
       let kwIdx = -1;
       let kwScore = 0;
       gallery.forEach((img2, gi) => {
@@ -246,15 +271,27 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
         }
       });
       if (kwIdx >= 0 && kwScore >= 2) img = gallery[kwIdx];
-      // 3. No relevance match: keep the fact unassigned for now — a second
-      //    pass below hands it a remaining in-article image (every card gets
-      //    an image by default; text-only is the last resort).
     }
 
+    // V1 Media rule: never force random/repeated images onto unmatched facts;
+    // keep unmatched facts cleanly text_dominant instead of repeating gallery cycling.
     if (!img) {
-      return { ...fact, mediaType: 'text_dominant' as const };
+      return { ...fact, mediaUrl: undefined, mediaType: 'text_dominant' as const };
     }
     used.add(gallery.indexOf(img));
+    if (img.mediaType === 'video' && img.videoUrl) {
+      return {
+        ...fact,
+        mediaType: 'video' as const,
+        mediaTier: 1 as const,
+        mediaSource: 'Wikimedia Commons Video',
+        videoUrl: img.videoUrl,
+        videoThumbnailUrl: img.videoThumbnailUrl,
+        mediaUrl: img.videoThumbnailUrl || img.videoUrl,
+        mediaAttribution: img.attribution,
+        mediaCaption: img.caption,
+      };
+    }
     return {
       ...fact,
       mediaUrl: img.url,
@@ -266,37 +303,7 @@ export function assignFactMedia(facts: RiffleFact[], gallery: GalleryImage[]): R
     };
   });
 
-  // Second pass: facts that matched nothing still get an in-article image so
-  // only genuinely media-less topics end up text-dominant. When there are
-  // more facts than images we cycle the gallery round-robin, never repeating
-  // the same image on two consecutive facts (TopicRow suppresses consecutive
-  // duplicate media keys back to text-only).
-  let gi = -1;
-  let prevUrl: string | undefined;
-  const withFallback = assigned.map((fact) => {
-    if (fact.mediaType !== 'text_dominant' || fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) {
-      prevUrl = fact.mediaUrl || prevUrl;
-      return fact;
-    }
-    if (gallery.length === 0) return fact; // no image available at all
-    let tries = 0;
-    do {
-      gi = (gi + 1) % gallery.length;
-      tries += 1;
-    } while (gallery.length > 1 && gallery[gi].url === prevUrl && tries <= gallery.length);
-    const img = gallery[gi];
-    prevUrl = img.url;
-    return {
-      ...fact,
-      mediaUrl: img.url,
-      mediaType: 'image' as const,
-      mediaTier: 4 as const,
-      mediaSource: 'Wikimedia Commons',
-      mediaAttribution: img.attribution,
-      mediaCaption: img.caption,
-    };
-  });
-  return applyTextOnlyFallback(withFallback);
+  return applyTextOnlyFallback(assigned);
 }
 
 export const NARRATIVE_GROUPS = [
@@ -323,7 +330,8 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
     'Category:Cryptids',
   ],
   BIOGRAPHICAL_INTRIGUE: [
-    'Category:Lists of unusual deaths',
+    'Category:Polymaths',
+    'Category:Cartographers',
     'Category:Impostors',
     'Category:Hermits',
     'Category:People who disappeared mysteriously',
@@ -337,8 +345,8 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
 };
 
 import { db } from '../src/db/index.ts';
-import { topics, cards } from '../src/db/schema.ts';
-import { eq } from 'drizzle-orm';
+import { topics, cards, dailyFeatures, topicChapters } from '../src/db/schema.ts';
+import { eq, isNull, desc, and, gt, asc } from 'drizzle-orm';
 
 export const SECTION_HEADER_HOOKS = [
   'misconception',
@@ -353,49 +361,25 @@ export const SECTION_HEADER_HOOKS = [
   'origin',
 ];
 
-export const POOL_SIZE_MIN = 120;
-export const POOL_SIZE_MAX = 180;
+export const POOL_SIZE_MIN = 1000;
 
-
-// In-memory pool of cached cards
+// In-memory index of permanent archive cards
 let cardPool: RiffleCard[] = [];
 let isRefreshing = false;
 
-/**
- * Evicts the oldest cards from the pool until the pool size <= targetSize.
- * Sorts cards by addedAt ascending so oldest ingested articles are evicted first.
- */
-export function evictOldest(targetSize: number): number {
-  if (cardPool.length <= targetSize) return 0;
-  const evictCount = cardPool.length - targetSize;
-  cardPool.sort((a, b) => {
-    const timeA = a.addedAt ? new Date(a.addedAt).getTime() : 0;
-    const timeB = b.addedAt ? new Date(b.addedAt).getTime() : 0;
-    return timeA - timeB;
-  });
-  const evicted = cardPool.splice(0, evictCount);
-  console.log(`[ContentPool] Evicted ${evicted.length} oldest cards from pool. Remaining: ${cardPool.length}`);
-  return evicted.length;
-}
-
-export function trimPool(): void {
-  if (cardPool.length > POOL_SIZE_MAX) {
-    evictOldest(POOL_SIZE_MAX);
-  }
-}
+let isTestingPool = false;
 
 /**
- * Merges externally-sourced cards into the pool (Content Sourcing pipeline,
- * docs/content_sourcing_prd.md §4). Dedupes by card id and normalized title
- * (same guards as the harvest path), trims to the pool cap, and persists.
+ * Merges externally-sourced cards into the permanent archive.
+ * Dedupes by card id and normalized title and persists without evicting older topics.
  * Returns the number of cards actually added.
  */
-export function mergeCardsIntoPool(cards: RiffleCard[]): number {
-  if (cards.length === 0) return 0;
+export function mergeCardsIntoPool(cardsToMerge: RiffleCard[]): number {
+  if (cardsToMerge.length === 0) return 0;
   const byId = new Set(cardPool.map((c) => c.id));
   const byTitle = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
   let added = 0;
-  for (const card of cards) {
+  for (const card of cardsToMerge) {
     const key = normalizeTopicKey(card.title);
     if (byId.has(card.id) || byTitle.has(key)) continue;
     cardPool.push(card);
@@ -403,10 +387,11 @@ export function mergeCardsIntoPool(cards: RiffleCard[]): number {
     byTitle.add(key);
     added++;
   }
-  if (added > 0) {
-    console.log(`[ContentPool] Merged ${added} externally-sourced card(s). Pool size: ${cardPool.length}`);
-    trimPool();
+  if (added > 0 && !isTestingPool) {
+    rebuildRelatedTopicGraph(cardPool);
+    console.log(`[ContentPool] Merged ${added} externally-sourced card(s). Archive size: ${cardPool.length}`);
     persistPoolNow();
+    syncCardsToDatabase(cardsToMerge).catch(() => {});
   }
   return added;
 }
@@ -510,6 +495,12 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         resolvedMedia.mediaUrl || resolvedMedia.videoUrl || resolvedMedia.youtubeVideoId
       );
 
+      const hookText = boundHookText(sanitizeText(card0?.extractText || topic.featuredQuote));
+      const disputeLabel = detectDisputeLabel(
+        `${hookText} ${facts.map((f) => f.text).join(' ')}`,
+        [topic.category]
+      );
+
       const card: RiffleCard = {
         id: cardId,
         title: topic.displayName,
@@ -525,7 +516,7 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         instanceOf: resolvedMedia.instanceOf,
         hookSection: {
           title: card0?.headlineHook || topic.displayName,
-          rawText: boundHookText(sanitizeText(card0?.extractText || topic.featuredQuote)),
+          rawText: hookText,
         },
         metadata: {
           curationType: 'automatic',
@@ -536,9 +527,10 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
         facts,
         leadAttribution: resolvedMedia.attribution || topic.leadAttribution || getAttributionForTopic(topic.displayName, narrativeGroup),
         focusTag: card0?.focusTag || narrativeGroup.replace('_', ' '),
-        citationsCount: card0?.citationsCount || 42,
-        globalDailyReaders: card0?.globalDailyReaders || 85000,
         addedAt: '2026-01-01T00:00:00.000Z',
+        publishedAt: '2026-01-01T00:00:00.000Z',
+        disputeLabel,
+        hasMoreChapters: true,
         qualityVersion: CURRENT_QUALITY_VERSION,
       };
 
@@ -549,21 +541,6 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
   );
 }
 
-/**
- * Parses article sections and extracts the best matching hook section
- */
-/**
- * Related-topics graph (docs/riffle-improvements.md §3): the most
- * frequently linked articles in the page body.
- *
- * The parse `prop=links` endpoint is dominated by reference redlinks (source
- * names that have no article), so instead we fetch the page wikitext, strip
- * `<ref>` and `{{template}}` blocks, and count the remaining `[[...]]` body
- * links. The top-N by frequency are the genuinely related articles.
- *
- * Returns [] on any failure — related topics are a nice-to-have and must
- * never fail the harvest.
- */
 async function fetchRelatedTopics(pageTitle: string, canonicalTitle: string): Promise<string[]> {
   try {
     const url = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=wikitext&format=json&origin=*`;
@@ -583,11 +560,10 @@ async function fetchRelatedTopics(pageTitle: string, canonicalTitle: string): Pr
     let m: RegExpExecArray | null;
     while ((m = linkRe.exec(wikitext)) !== null) {
       const title = m[1].trim();
-      // Skip namespace-prefixed links (File:, Category:, Template:, …) and
-      // self-links. Only a specific prefix list, so legitimate "Title:
-      // Subtitle" articles are kept.
       if (!title || title.toLowerCase() === canonical) continue;
       if (/^(file|image|category|template|help|wikipedia|portal|wikiuser|wikinews|wiktionary|wikisource|wikibooks|wikidata|wikivoyage|media|user|property|schema|draft):/i.test(title)) continue;
+      if (/^(list of|timeline of)/i.test(title)) continue;
+      if (isDisallowedViolenceOrDeathTopic(title)) continue;
       const key = title.toLowerCase();
       const entry = counts.get(key);
       if (entry) entry.count += 1;
@@ -596,7 +572,7 @@ async function fetchRelatedTopics(pageTitle: string, canonicalTitle: string): Pr
 
     return [...counts.values()]
       .sort((a, b) => b.count - a.count)
-      .slice(0, 8)
+      .slice(0, 5)
       .map((e) => e.title);
   } catch {
     return [];
@@ -610,6 +586,7 @@ interface BatchTopicMetadata {
   recentPageviews?: number;
   isFeatured?: boolean;
   isGood?: boolean;
+  categories?: string[];
 }
 
 async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, BatchTopicMetadata>> {
@@ -619,7 +596,7 @@ async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, Ba
     const chunk = titles.slice(0, 20);
     const url =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(chunk.join('|'))}` +
-      `&prop=info|langlinks|pageviews|categories&lllimit=max&pvipdays=7&cllimit=20&format=json&formatversion=2`;
+      `&prop=info|langlinks|pageviews|categories&lllimit=max&pvipdays=7&cllimit=50&format=json&formatversion=2`;
     const res = await fetch(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!res.ok) return out;
     const data = await res.json();
@@ -630,14 +607,16 @@ async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, Ba
         (sum, v) => sum + (typeof v === 'number' ? v : 0),
         0
       );
-      const cats: string[] = (p.categories || []).map((c: { title?: string }) => (c.title || '').toLowerCase());
+      const rawCats: string[] = (p.categories || []).map((c: { title?: string }) => c.title || '').filter(Boolean);
+      const catsLower = rawCats.map((c) => c.toLowerCase());
       out.set(p.title, {
         title: p.title,
         lengthBytes: typeof p.length === 'number' ? p.length : undefined,
         langLinksCount: Array.isArray(p.langlinks) ? p.langlinks.length : 0,
         recentPageviews,
-        isFeatured: cats.some((c) => c.includes('featured articles')),
-        isGood: cats.some((c) => c.includes('good articles')),
+        isFeatured: catsLower.some((c) => c.includes('featured articles')),
+        isGood: catsLower.some((c) => c.includes('good articles')),
+        categories: rawCats,
       });
     }
   } catch {
@@ -714,8 +693,17 @@ export async function fetchWikipediaCard(
       return null;
     }
 
-    // Disallow living contemporary pop celebrities
-    if (isDisallowedContemporaryTopic(rawSummaryText) || isDisallowedContemporaryTopic(canonicalTitle)) {
+    const meta = precomputedMeta || (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
+    const categories = meta?.categories || [parentCategory];
+
+    // Strict V1 safety & depth gate via shared evaluateTopicEligibility
+    const preEligibility = evaluateTopicEligibility({
+      title: canonicalTitle,
+      extract: rawSummaryText,
+      categories,
+      lengthBytes: meta?.lengthBytes,
+    });
+    if (!preEligibility.eligible) {
       return null;
     }
 
@@ -727,7 +715,17 @@ export async function fetchWikipediaCard(
     // 2. Fetch full article HTML & metadata (structure-aware extraction, Decision 2)
     const { html, sectionTitles } = await fetchArticleHtml(canonicalTitle);
 
-    const meta = precomputedMeta || (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
+    const fullEligibility = evaluateTopicEligibility({
+      title: canonicalTitle,
+      extract: rawSummaryText,
+      categories,
+      infoboxOrHtml: html ? html.slice(0, 6000) : '',
+      lengthBytes: meta?.lengthBytes,
+    });
+    if (!fullEligibility.eligible) {
+      return null;
+    }
+
     const topicQuality = scoreTopicQuality({
       title: canonicalTitle,
       extract: rawSummaryText,
@@ -820,25 +818,51 @@ export async function fetchWikipediaCard(
         focusTag: item.label,
         score: item.score,
         labelSource: item.labelSource,
+        sectionIndex: item.sectionIndex,
+        sectionTitle: item.sectionTitle,
+        paragraphIndex: item.paragraphIndex,
+        orderIndex: item.orderIndex,
       }));
     }
 
     // Hard 5-fact floor: never pad with weak sentences
     if (finalFacts.length < MIN_FACTS) return null;
 
-    // Pair per-fact archival media (section-aware, Phase 3.4), preserve
-    // content-derived labels after chronology ordering.
+    // Pair per-fact archival media (section-aware, Phase 3.4), preserving
+    // original structural Setup -> Turn -> Consequence ordering.
     const articleMedia = await fetchArticleMedia(canonicalTitle, { limit: 12 });
-    const gallery = galleryFromArticleMedia(articleMedia, imageUrl);
+    const gallery = galleryFromArticleMedia(articleMedia, imageUrl, canonicalTitle);
     const orderedFacts = orderFactsChronologically(finalFacts);
     const factsWithMedia = assignFactMedia(orderedFacts, gallery);
+
+    const usedMediaUrls = new Set<string>(
+      [
+        imageUrl,
+        ...factsWithMedia.map((f) => f.mediaUrl),
+        ...factsWithMedia.map((f) => f.videoUrl),
+      ].filter((u): u is string => Boolean(u))
+    );
+
+    const chapters: TopicChapter[] = html
+      ? extractArticleChaptersFromHtml(
+          html,
+          canonicalTitle,
+          [hookSnippet, ...factsWithMedia.map((f) => f.text)],
+          articleMedia,
+          usedMediaUrls
+        )
+      : [];
+
+    const disputeLabel = detectDisputeLabel(
+      `${hookSnippet} ${factsWithMedia.map((f) => f.text).join(' ')}`,
+      categories,
+      sectionTitles
+    );
 
     const relatedTopicsPromise = fetchRelatedTopics(canonicalTitle, canonicalTitle);
     const cardId = generateCardId(canonicalTitle, 1);
 
     const safeImageUrl = isMediaReported(imageUrl) ? undefined : imageUrl;
-    // Phase 1.1: resolve real media for every topic; text-only is a pure
-    // fallback (applyTextOnlyFallback), not a random ingest-time flip.
     const resolvedMedia = await resolveMediaForCard(
       canonicalTitle,
       parentCategory,
@@ -848,6 +872,7 @@ export async function fetchWikipediaCard(
       { mode: 'ingest' }
     );
 
+    const nowIso = new Date().toISOString();
     const card: RiffleCard = {
       id: cardId,
       title: displayTitle,
@@ -875,6 +900,7 @@ export async function fetchWikipediaCard(
         slotIndex: 0,
         narrativeGroup,
         parentCategory,
+        sourceName: 'en-wiki',
       },
       facts: factsWithMedia,
       takeaways: buildTakeaways(hookSnippet, factsWithMedia),
@@ -882,9 +908,11 @@ export async function fetchWikipediaCard(
       leadAttribution:
         resolvedMedia.attribution || getAttributionForTopic(canonicalTitle, narrativeGroup),
       focusTag: narrativeGroup.replace('_', ' '),
-      citationsCount: Math.floor(Math.random() * 45) + 15,
-      globalDailyReaders: Math.floor(Math.random() * 60000) + 10000,
-      addedAt: new Date().toISOString(),
+      addedAt: nowIso,
+      publishedAt: nowIso,
+      disputeLabel,
+      chapters: chapters.length > 0 ? chapters : undefined,
+      hasMoreChapters: chapters.length > 0,
       relatedTopics: await relatedTopicsPromise,
       qualityVersion: CURRENT_QUALITY_VERSION,
       topicQualityScore: topicQuality.score,
@@ -896,7 +924,6 @@ export async function fetchWikipediaCard(
     return {
       ...standardized,
       qualityVersion: CURRENT_QUALITY_VERSION,
-      topicQualityScore: topicQuality.score,
       takeaways: buildTakeaways(hookSnippet, standardized.facts),
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
     };
@@ -912,6 +939,10 @@ function isValidCard(c: RiffleCard): boolean {
   if (/references|see also|external links|sources|notes/i.test(title)) return false;
   if (raw.includes('is a stub') || raw.includes('missing information') || raw.includes('skin-vector')) return false;
   if (c.hookSection.rawText.length < 50) return false;
+  const cats = c.metadata?.parentCategory ? [c.metadata.parentCategory] : [];
+  if (!evaluateTopicEligibility({ title: c.title, extract: c.hookSection.rawText, categories: cats }).eligible) {
+    return false;
+  }
   return true;
 }
 
@@ -920,10 +951,19 @@ const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|
 export function cleanCard(c: RiffleCard): RiffleCard | null {
   const { card: unReported } = stripReportedMediaFromCard(c);
 
-  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2): the text is
-  // the source passage byte-for-byte — never sanitize, bound, or re-chunk
-  // it, and never re-derive facts/takeaways. Media stripping still applies
-  // (a client-reported dead image is removed like any other).
+  const cats = unReported.metadata?.parentCategory ? [unReported.metadata.parentCategory] : [];
+  if (
+    !evaluateTopicEligibility({
+      title: unReported.title,
+      extract: unReported.hookSection?.rawText || '',
+      categories: cats,
+    }).eligible
+  ) {
+    return null;
+  }
+
+  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2): keep test compatibility
+  // in cleanCard unit calls; production pool initialization expands legacy verbatim items.
   if (isVerbatimCard(unReported)) {
     return { ...unReported, takeaways: [] };
   }
@@ -1082,6 +1122,12 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
   // facts so Key Takeaways never cites facts omitted from the card deck.
   const takeaways = buildTakeaways(hookText, standardized.facts);
   const estimatedReadSeconds = estimateReadSeconds(hookText, standardized.facts);
+  const disputeLabel =
+    unReported.disputeLabel ??
+    detectDisputeLabel(
+      `${hookText} ${standardized.facts.map((f) => f.text).join(' ')}`,
+      cats
+    );
 
   return {
     ...standardized,
@@ -1096,11 +1142,24 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
     },
     takeaways,
     estimatedReadSeconds,
+    disputeLabel,
+    chapters: unReported.chapters,
+    hasMoreChapters:
+      typeof unReported.hasMoreChapters === 'boolean'
+        ? unReported.hasMoreChapters
+        : Boolean(
+            (unReported.chapters && unReported.chapters.length > 0) ||
+              (unReported.sourceUrl && /wikipedia\.org\/wiki\//i.test(unReported.sourceUrl))
+          ),
+    publishedAt: unReported.publishedAt || unReported.addedAt,
+    retiredAt: unReported.retiredAt ?? undefined,
   };
 }
 
 /**
- * Reads from data/contentPool.json or seeds and initiates background enrichment
+ * Reads permanent vetted topics from PostgreSQL + data/contentPool.json + seeds,
+ * enforces safety exclusions (living people & violence/atrocity/death), and expands
+ * legacy single-card verbatim records asynchronously.
  */
 export async function initContentPool(): Promise<void> {
   try {
@@ -1111,102 +1170,170 @@ export async function initContentPool(): Promise<void> {
     const seedCards = (await buildSeedCards()).map(cleanCard).filter((c): c is RiffleCard => c !== null);
     const existingById = new Map<string, RiffleCard>();
     const existingByTitle = new Map<string, RiffleCard>();
+    const seedIds = new Set<string>();
+    const seedTitleKeys = new Set<string>();
     seedCards.forEach((c) => {
       existingById.set(c.id, c);
       existingByTitle.set(normalizeTopicKey(c.title), c);
+      seedIds.add(c.id);
+      seedTitleKeys.add(normalizeTopicKey(c.title));
     });
 
-    if (fs.existsSync(CONTENT_POOL_FILE)) {
-      const raw = await fs.promises.readFile(CONTENT_POOL_FILE, 'utf-8');
-      const loaded: RiffleCard[] = JSON.parse(raw);
-      if (Array.isArray(loaded)) {
-        loaded.forEach((c) => {
-          const cleaned = cleanCard(c);
-          if (!cleaned) return; // sub-5-fact card — rejected by the 5-fact floor
-          const titleKey = normalizeTopicKey(cleaned.title);
-          if (existingById.has(c.id) || existingByTitle.has(titleKey)) {
-            // Preserve resolved/replaced/stripped media state on seed cards across restarts
-            const seedCard = existingById.get(c.id) || existingByTitle.get(titleKey)!;
-            const cleanedIsTextOnly =
-              cleaned.mediaType === 'text_dominant' &&
-              !cleaned.imageUrl &&
-              !cleaned.videoUrl &&
-              !cleaned.youtubeVideoId;
-            if (cleanedIsTextOnly) {
-              seedCard.mediaType = 'text_dominant';
-              seedCard.imageUrl = undefined;
-              seedCard.videoUrl = undefined;
-              seedCard.videoThumbnailUrl = undefined;
-              seedCard.youtubeVideoId = undefined;
-              seedCard.mediaTier = undefined;
-              seedCard.mediaSource = undefined;
-              seedCard.leadAttribution = undefined;
-            } else {
-              if (cleaned.youtubeVideoId) {
-                seedCard.youtubeVideoId = cleaned.youtubeVideoId;
-                seedCard.mediaType = 'video';
-              }
-              if (cleaned.videoUrl) {
-                seedCard.videoUrl = cleaned.videoUrl;
-                seedCard.mediaType = 'video';
-              }
-              if (cleaned.imageUrl) {
-                seedCard.imageUrl = cleaned.imageUrl;
-              }
-              if (cleaned.videoThumbnailUrl) {
-                seedCard.videoThumbnailUrl = cleaned.videoThumbnailUrl;
-              }
-              if (cleaned.mediaType) seedCard.mediaType = cleaned.mediaType;
-              if (cleaned.mediaTier) seedCard.mediaTier = cleaned.mediaTier;
-              if (cleaned.mediaSource) seedCard.mediaSource = cleaned.mediaSource;
-              if (cleaned.leadAttribution) seedCard.leadAttribution = cleaned.leadAttribution;
-            }
-            // Preserve per-fact media replacements/stripping on seed facts
-            const cleanedFactById = new Map((cleaned.facts || []).map((f) => [f.id, f]));
-            seedCard.facts = (seedCard.facts || []).map((sf) => {
-              const savedFact = cleanedFactById.get(sf.id);
-              if (!savedFact) return sf;
-              return {
-                ...sf,
-                mediaUrl: savedFact.mediaUrl,
-                mediaType: savedFact.mediaType,
-                mediaTier: savedFact.mediaTier,
-                mediaSource: savedFact.mediaSource,
-                videoUrl: savedFact.videoUrl,
-                videoThumbnailUrl: savedFact.videoThumbnailUrl,
-                youtubeVideoId: savedFact.youtubeVideoId,
-                mediaAttribution: savedFact.mediaAttribution,
-                mediaCaption: savedFact.mediaCaption,
-              };
-            });
-          } else if (isValidCard(cleaned) && (!cleaned.metadata?.slotIndex || cleaned.metadata.slotIndex === 0)) {
-            existingById.set(c.id, cleaned);
-            existingByTitle.set(titleKey, cleaned);
+    const mergeLoadedCard = (c: RiffleCard) => {
+      const cleaned = cleanCard(c);
+      if (!cleaned) return;
+      const titleKey = normalizeTopicKey(cleaned.title);
+      if (seedIds.has(c.id) || seedTitleKeys.has(titleKey)) {
+        const seedCard = existingById.get(c.id) || existingByTitle.get(titleKey)!;
+        const cleanedIsTextOnly =
+          cleaned.mediaType === 'text_dominant' &&
+          !cleaned.imageUrl &&
+          !cleaned.videoUrl &&
+          !cleaned.youtubeVideoId;
+        if (cleanedIsTextOnly) {
+          seedCard.mediaType = 'text_dominant';
+          seedCard.imageUrl = undefined;
+          seedCard.videoUrl = undefined;
+          seedCard.videoThumbnailUrl = undefined;
+          seedCard.youtubeVideoId = undefined;
+          seedCard.mediaTier = undefined;
+          seedCard.mediaSource = undefined;
+          seedCard.leadAttribution = undefined;
+        } else {
+          if (cleaned.youtubeVideoId) {
+            seedCard.youtubeVideoId = cleaned.youtubeVideoId;
+            seedCard.mediaType = 'video';
           }
+          if (cleaned.videoUrl) {
+            seedCard.videoUrl = cleaned.videoUrl;
+            seedCard.mediaType = 'video';
+          }
+          if (cleaned.imageUrl) seedCard.imageUrl = cleaned.imageUrl;
+          if (cleaned.videoThumbnailUrl) seedCard.videoThumbnailUrl = cleaned.videoThumbnailUrl;
+          if (cleaned.mediaType) seedCard.mediaType = cleaned.mediaType;
+          if (cleaned.mediaTier) seedCard.mediaTier = cleaned.mediaTier;
+          if (cleaned.mediaSource) seedCard.mediaSource = cleaned.mediaSource;
+          if (cleaned.leadAttribution) seedCard.leadAttribution = cleaned.leadAttribution;
+        }
+        if (cleaned.chapters && cleaned.chapters.length > 0 && !seedCard.chapters?.length) {
+          seedCard.chapters = cleaned.chapters;
+          seedCard.hasMoreChapters = true;
+        }
+        const cleanedFactById = new Map((cleaned.facts || []).map((f) => [f.id, f]));
+        seedCard.facts = (seedCard.facts || []).map((sf) => {
+          const savedFact = cleanedFactById.get(sf.id);
+          if (!savedFact) return sf;
+          return {
+            ...sf,
+            mediaUrl: savedFact.mediaUrl,
+            mediaType: savedFact.mediaType,
+            mediaTier: savedFact.mediaTier,
+            mediaSource: savedFact.mediaSource,
+            videoUrl: savedFact.videoUrl,
+            videoThumbnailUrl: savedFact.videoThumbnailUrl,
+            youtubeVideoId: savedFact.youtubeVideoId,
+            mediaAttribution: savedFact.mediaAttribution,
+            mediaCaption: savedFact.mediaCaption,
+          };
         });
+      } else if (isValidCard(cleaned) && !cleaned.retiredAt) {
+        if (!existingByTitle.has(titleKey)) {
+          existingById.set(cleaned.id, cleaned);
+          existingByTitle.set(titleKey, cleaned);
+        }
+      }
+    };
+
+    // 0. If PostgreSQL topics table is empty on boot, automatically hydrate from local JSON snapshot/seed
+    try {
+      const existingTopicRow = await db.select({ id: topics.id }).from(topics).limit(1);
+      if (existingTopicRow.length === 0) {
+        await hydrateArchiveFromSnapshot();
+      }
+    } catch {
+      // Offline / no-DB test mode
+    }
+
+    // 1. Load non-retired archive from PostgreSQL first (primary permanent store)
+    const retiredIdsInDb = new Set<string>();
+    try {
+      const dbRows = await db
+        .select({
+          cardContent: cards.content,
+          retiredAt: topics.retiredAt,
+          chapters: topics.chapters,
+          disputeLabel: topics.disputeLabel,
+          publishedAt: topics.publishedAt,
+          tags: topics.tags,
+          sourceLabel: topics.sourceLabel,
+          relatedTopicIds: topics.relatedTopicIds,
+        })
+        .from(cards)
+        .innerJoin(topics, eq(cards.topicId, topics.id));
+
+      for (const row of dbRows) {
+        const rawCard = row.cardContent as RiffleCard | null;
+        if (!rawCard?.id) continue;
+        if (row.retiredAt) {
+          retiredIdsInDb.add(rawCard.id);
+          continue;
+        }
+        mergeLoadedCard({
+          ...rawCard,
+          chapters: Array.isArray(row.chapters) ? (row.chapters as TopicChapter[]) : rawCard.chapters,
+          disputeLabel: (row.disputeLabel as RiffleCard['disputeLabel']) ?? rawCard.disputeLabel,
+          publishedAt: row.publishedAt ? new Date(row.publishedAt).toISOString() : rawCard.publishedAt,
+          tags: Array.isArray(row.tags) ? row.tags : rawCard.tags,
+          sourceLabel: row.sourceLabel ?? rawCard.sourceLabel,
+          relatedTopicIds:
+            Array.isArray(row.relatedTopicIds) && row.relatedTopicIds.length > 0
+              ? row.relatedTopicIds
+              : rawCard.relatedTopicIds,
+        });
+      }
+    } catch (dbLoadErr) {
+      console.warn('[ContentPool] Could not preload archive from PostgreSQL, falling back to JSON:', dbLoadErr);
+    }
+
+    // 2. Merge JSON snapshot / contentPool backup (excluding explicitly retired DB topics)
+    const fallbackFiles = [ARCHIVE_SNAPSHOT_FILE, CONTENT_POOL_FILE];
+    for (const filePath of fallbackFiles) {
+      if (!fs.existsSync(filePath)) continue;
+      try {
+        const raw = await fs.promises.readFile(filePath, 'utf-8');
+        const parsed = JSON.parse(raw);
+        const loaded: RiffleCard[] = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed?.topics)
+          ? parsed.topics
+          : [];
+        for (const c of loaded) {
+          if (!c?.id || retiredIdsInDb.has(c.id)) continue;
+          mergeLoadedCard(c);
+        }
+      } catch {
+        // ignore malformed fallback snapshot
       }
     }
 
     cardPool = Array.from(existingByTitle.values()).map((c) => stripReportedMediaFromCard(c).card);
+    rebuildRelatedTopicGraph(cardPool);
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-    console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid unique cards.`);
+    await exportArchiveSnapshot(ARCHIVE_SNAPSHOT_FILE);
+    console.log(`[ContentPool] Initialized permanent archive with ${cardPool.length} valid unique cards.`);
 
-    // Sync cards to PostgreSQL in background
     syncCardsToDatabase(cardPool).catch((err) => console.warn('[ContentPool] DB sync warning:', err));
 
-    // Re-resolve any media that failed while the server was down
     setTimeout(() => {
       reresolveFailedMedia().catch((err) => console.error('[ContentPool] Media re-resolution error:', err));
     }, 30000);
 
-    // Versioned, asynchronous pool cleanup (Decision 11): re-validates only cards
-    // below CURRENT_QUALITY_VERSION without blocking server startup.
     setImmediate(() => {
       runAsyncPoolCleanup().catch((err) => console.error('[PoolCleaner] Async cleanup error:', err));
     });
 
-    // If pool has fewer than 40 cards, trigger a background refresh to ingest more
-    if (cardPool.length < 40) {
+    // Replenish when small so the permanent archive continuously builds toward 1,000+ topics
+    if (cardPool.length < 150) {
       setTimeout(() => {
         refreshContentPool().catch((err) => console.error('[ContentPool] Background fetch error:', err));
       }, 2000);
@@ -1252,6 +1379,41 @@ export async function runAsyncPoolCleanup(options: {
   let mutated = false;
 
   for (const card of cardPool) {
+    // Strictly enforce safety exclusions even on already-versioned cards
+    const cats = card.metadata?.parentCategory ? [card.metadata.parentCategory] : [];
+    if (
+      !evaluateTopicEligibility({
+        title: card.title,
+        extract: card.hookSection?.rawText || '',
+        categories: cats,
+      }).eligible
+    ) {
+      stats.droppedTopics += 1;
+      mutated = true;
+      softRetireTopicInDb(card.id).catch(() => {});
+      continue;
+    }
+
+    // Auto-expand any legacy single-card verbatim entries into complete 5+ card decks
+    if (isVerbatimCard(card) || (card.facts?.length ?? 0) < MIN_FACTS) {
+      stats.inspected += 1;
+      mutated = true;
+      try {
+        const { expandVerbatimCardToDeck } = await import('./sourcing/cardBuilder.js');
+        const expanded = await expandVerbatimCardToDeck(card);
+        if (expanded && expanded.facts.length >= MIN_FACTS) {
+          stats.upgraded += 1;
+          nextPool.push(expanded);
+          continue;
+        }
+      } catch {
+        // Unable to expand
+      }
+      stats.droppedTopics += 1;
+      softRetireTopicInDb(card.id).catch(() => {});
+      continue;
+    }
+
     const version = card.qualityVersion ?? 0;
     if (version >= CURRENT_QUALITY_VERSION) {
       stats.skippedUpToDate += 1;
@@ -1266,6 +1428,7 @@ export async function runAsyncPoolCleanup(options: {
     if (hookText.length < 50 || BOILERPLATE_PATTERNS.some((re) => re.test(hookText))) {
       stats.droppedTopics += 1;
       stats.rejectCounts.boilerplate = (stats.rejectCounts.boilerplate || 0) + 1;
+      softRetireTopicInDb(card.id).catch(() => {});
       continue;
     }
 
@@ -1362,18 +1525,135 @@ export async function runAsyncPoolCleanup(options: {
   return stats;
 }
 
+async function softRetireTopicInDb(topicId: string): Promise<void> {
+  try {
+    await db
+      .update(topics)
+      .set({ retiredAt: new Date() })
+      .where(eq(topics.id, topicId));
+  } catch {
+    // best-effort when DB unavailable
+  }
+}
+
+function deriveCompactSourceLabel(card: RiffleCard): string {
+  if (card.sourceLabel) return card.sourceLabel;
+  const sName = card.metadata?.sourceName;
+  if (sName === 'apod') return 'NASA';
+  if (sName === 'cleveland') return 'CMA';
+  if (sName === 'wiki-dyk' || sName === 'simple-wiki' || sName === 'en-wiki') return 'Wiki';
+  if (card.sourceUrl && /nasa\.gov/i.test(card.sourceUrl)) return 'NASA';
+  if (card.sourceUrl && /clevelandart\.org/i.test(card.sourceUrl)) return 'CMA';
+  return 'Wiki';
+}
+
+function deriveCardTags(card: RiffleCard): string[] {
+  if (Array.isArray(card.tags) && card.tags.length > 0) return card.tags.slice(0, 12);
+  const set = new Set<string>();
+  if (card.metadata?.narrativeGroup) set.add(card.metadata.narrativeGroup);
+  if (card.metadata?.parentCategory) {
+    set.add(card.metadata.parentCategory.replace(/^Category:\s*/i, ''));
+  }
+  for (const f of card.facts || []) {
+    if (f.focusTag) set.add(f.focusTag);
+  }
+  return Array.from(set).slice(0, 12);
+}
+
+const GRAPH_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'were', 'was', 'are', 'into',
+  'about', 'history', 'historical', 'fact', 'insight', 'record', 'detail', 'mystery',
+]);
+
+function extractEntityTokens(card: RiffleCard): Set<string> {
+  const raw = `${card.title} ${card.hookSection?.rawText || ''}`.toLowerCase();
+  return new Set(
+    raw
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length >= 4 && !GRAPH_STOPWORDS.has(w))
+  );
+}
+
 /**
- * Upserts content pool cards and topics into PostgreSQL
+ * Computes 3–5 strongly related active archive topic IDs for a given card
+ * using shared tags, parentCategory, narrativeGroup, wiki-link overlap, and
+ * title/hook entity tokens. Only active (non-retired) archive IDs are emitted.
+ */
+export function computeRelatedArchiveIds(
+  targetCard: RiffleCard,
+  pool: RiffleCard[],
+  limit = 5
+): string[] {
+  const activePool = pool.filter((c) => !c.retiredAt && c.id !== targetCard.id);
+  if (activePool.length === 0) return [];
+
+  const targetTags = new Set(deriveCardTags(targetCard).map((t) => t.toLowerCase()));
+  const targetTokens = extractEntityTokens(targetCard);
+  const targetLinks = new Set((targetCard.relatedTopics || []).map((t) => normalizeTopicKey(t)));
+  const targetCat = (targetCard.metadata?.parentCategory || '').toLowerCase();
+  const targetGroup = targetCard.metadata?.narrativeGroup || '';
+
+  const scored = activePool.map((candidate) => {
+    let score = 0;
+    const candTags = deriveCardTags(candidate).map((t) => t.toLowerCase());
+    for (const tag of candTags) {
+      if (targetTags.has(tag)) score += 2.0;
+    }
+    if (targetCat && (candidate.metadata?.parentCategory || '').toLowerCase() === targetCat) {
+      score += 3.0;
+    }
+    if (targetGroup && candidate.metadata?.narrativeGroup === targetGroup) {
+      score += 2.0;
+    }
+    if (targetLinks.has(normalizeTopicKey(candidate.title))) {
+      score += 5.0;
+    }
+    const candTokens = extractEntityTokens(candidate);
+    for (const tok of candTokens) {
+      if (targetTokens.has(tok)) score += 1.5;
+    }
+    return { candidate, score };
+  });
+
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (b.candidate.topicQualityScore ?? 0) - (a.candidate.topicQualityScore ?? 0) ||
+      a.candidate.id.localeCompare(b.candidate.id)
+  );
+
+  const desiredCount = Math.min(Math.max(3, Math.min(5, limit)), activePool.length);
+  return scored.slice(0, desiredCount).map((entry) => entry.candidate.id);
+}
+
+/**
+ * Recomputes `relatedTopicIds` (3–5 active archive topic IDs per topic) across
+ * the archive so End-of-Deck rabbit-hole recommendations resolve natively within
+ * Riffle without leaving the app.
+ */
+export function rebuildRelatedTopicGraph(pool: RiffleCard[] = cardPool): RiffleCard[] {
+  const active = pool.filter((c) => !c.retiredAt);
+  for (const card of active) {
+    card.relatedTopicIds = computeRelatedArchiveIds(card, active, 5);
+  }
+  return pool;
+}
+
+/**
+ * Upserts permanent archive cards, topics, and topic_chapters into PostgreSQL (no sourceRevisionId).
  */
 export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<void> {
   try {
     for (const card of cardsToSync) {
       const topicId = card.id;
       const slugId = card.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const cardTags = deriveCardTags(card);
+      const sourceLabel = deriveCompactSourceLabel(card);
 
       const topicValues = {
         title: card.title,
         category: card.metadata?.narrativeGroup || 'HISTORICAL_MYSTERY',
+        tags: cardTags,
         extract: card.hookSection.rawText,
         sectionTitle: card.hookSection.title,
         wordCount: card.hookSection.rawText.split(/\s+/).length,
@@ -1381,7 +1661,18 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
         mediaUrl: card.imageUrl || card.videoUrl || null,
         mediaType: card.mediaType || 'image',
         mediaSource: card.mediaSource || null,
-        relatedTopicIds: card.relatedTopics?.length ? card.relatedTopics : null,
+        sourceName: card.metadata?.sourceName || card.metadata?.parentCategory || 'Wikipedia',
+        sourceLabel,
+        sourceUrl: card.sourceUrl || null,
+        disputeLabel: card.disputeLabel || null,
+        chapters: card.chapters && card.chapters.length > 0 ? card.chapters : null,
+        publishedAt: card.publishedAt ? new Date(card.publishedAt) : (card.addedAt ? new Date(card.addedAt) : new Date()),
+        retiredAt: card.retiredAt ? new Date(card.retiredAt) : null,
+        relatedTopicIds: card.relatedTopicIds?.length
+          ? card.relatedTopicIds
+          : card.relatedTopics?.length
+            ? card.relatedTopics
+            : null,
         metadata: card.metadata,
       };
 
@@ -1411,6 +1702,7 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
           });
       }
 
+      // 3. Upsert card deck JSONB payload
       await db
         .insert(cards)
         .values({
@@ -1431,6 +1723,35 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
             updatedAt: new Date(),
           },
         });
+
+      // 4. Sync normalized topicChapters rows for paginated Keep Reading queries
+      if (Array.isArray(card.chapters) && card.chapters.length > 0) {
+        for (const ch of card.chapters) {
+          const chapterId = `${topicId}_ch_${ch.sectionIndex}`;
+          await db
+            .insert(topicChapters)
+            .values({
+              id: chapterId,
+              topicId,
+              chapterIndex: ch.sectionIndex,
+              sectionTitle: ch.sectionTitle,
+              passages: ch.passages,
+              mediaUrl: ch.mediaUrl || null,
+              mediaType: ch.mediaType || 'none',
+              mediaAttribution: ch.mediaAttribution || null,
+            })
+            .onConflictDoUpdate({
+              target: topicChapters.id,
+              set: {
+                sectionTitle: ch.sectionTitle,
+                passages: ch.passages,
+                mediaUrl: ch.mediaUrl || null,
+                mediaType: ch.mediaType || 'none',
+                mediaAttribution: ch.mediaAttribution || null,
+              },
+            });
+        }
+      }
     }
   } catch (err) {
     console.warn('[ContentPool] Background DB sync notice:', err);
@@ -1444,7 +1765,8 @@ const serverCategoryContinue = new Map<string, string | null>();
 
 /**
  * Background auto-refresh: walks categories across all 4 narrative groups,
- * pulls new member articles, and merges them into the pool
+ * pulls new member articles, and permanently merges them into the archive
+ * (no destructive pool eviction).
  */
 export async function refreshContentPool(): Promise<void> {
   if (isRefreshing) return;
@@ -1452,10 +1774,6 @@ export async function refreshContentPool(): Promise<void> {
   console.log('[ContentPool] Starting background Wikipedia category harvest...');
 
   try {
-    // W1: Evict oldest cards down to POOL_SIZE_MIN to ensure headroom for up to 36 new cards
-    if (cardPool.length > POOL_SIZE_MIN) {
-      evictOldest(POOL_SIZE_MIN);
-    }
 
     const existingIds = new Set(cardPool.map((c) => c.id));
     const existingTitles = new Set(cardPool.map((c) => normalizeTopicKey(c.title)));
@@ -1544,8 +1862,7 @@ export async function refreshContentPool(): Promise<void> {
     }
 
     // Pre-narrated sources (docs/pre-narrated-sources-plan.md §3): top the
-    // refresh up to 36 new cards with APOD / Wikipedia-DYK / DPLA items when the
-    // Wikipedia harvest came up short. trimPool() keeps the pool <= 180.
+    // refresh with APOD / Wikipedia-DYK items when the Wikipedia harvest came up short.
     if (newCards.length < TARGET_NEW_CARDS) {
       const preNarrated = await harvestPreNarrated(existingIds, TARGET_NEW_CARDS - newCards.length);
       for (const c of preNarrated) {
@@ -1560,9 +1877,9 @@ export async function refreshContentPool(): Promise<void> {
 
     if (newCards.length > 0) {
       cardPool = [...cardPool, ...newCards];
-      trimPool();
+      rebuildRelatedTopicGraph(cardPool);
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-      console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Total pool: ${cardPool.length}`);
+      console.log(`[ContentPool] Harvest complete. Ingested ${newCards.length} new cards. Permanent archive: ${cardPool.length}`);
       syncCardsToDatabase(newCards).catch((err) => console.warn('[ContentPool] DB harvest sync notice:', err));
     }
 
@@ -2113,7 +2430,7 @@ export async function backfillFactMedia(
 
     for (const card of candidates) {
       const articleMedia = await fetchArticleMedia(card.title, { limit: 12 });
-      const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl);
+      const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl, card.title);
       if (gallery.length === 0) continue; // no in-article gallery: text-only is correct
 
       const facts = card.facts || [];
@@ -2122,7 +2439,6 @@ export async function backfillFactMedia(
         card.videoUrl,
         card.youtubeVideoId
       );
-      const uses = new Map<number, number>();
       let changed = false;
 
       for (const fact of facts) {
@@ -2135,8 +2451,7 @@ export async function backfillFactMedia(
         let pick = -1;
         let pickScore = 0;
 
-        // 1) Section match — the strongest relevance signal (same gate as
-        //    assignFactMedia: ≥2 token overlap).
+        // 1) Section match — >=2 token overlap.
         gallery.forEach((img, gi) => {
           if (!img.section) return;
           const sectionTokens = tokenizeForMatching(img.section);
@@ -2159,24 +2474,9 @@ export async function backfillFactMedia(
           });
         }
 
-        // A relevance match on the previous card's asset would be suppressed
-        // at render time — fall through to cycling instead.
+        // Prevent consecutive duplicate media; otherwise leave text_dominant
         if (pick >= 0 && extractMediaKeys(gallery[pick].url).some((k) => prevKeys.has(k))) {
           pick = -1;
-        }
-
-        // 3) Cycle the gallery: least-used image, never the previous card's
-        //    asset (TopicRow suppresses consecutive duplicates to text-only).
-        if (pick < 0) {
-          let bestCount = Infinity;
-          gallery.forEach((img, gi) => {
-            if (extractMediaKeys(img.url).some((k) => prevKeys.has(k))) return;
-            const n = uses.get(gi) ?? 0;
-            if (n < bestCount) {
-              bestCount = n;
-              pick = gi;
-            }
-          });
         }
 
         if (pick >= 0) {
@@ -2187,12 +2487,9 @@ export async function backfillFactMedia(
           fact.mediaSource = 'Wikimedia Commons';
           fact.mediaAttribution = img.attribution;
           fact.mediaCaption = img.caption;
-          uses.set(pick, (uses.get(pick) ?? 0) + 1);
           imagedFacts++;
           changed = true;
         }
-        // Assigned facts carry the picked image; unassigned facts render
-        // text-only, which resets the adjacency run for the next fact.
         prevKeys = pick >= 0 ? new Set(extractMediaKeys(gallery[pick].url)) : new Set<string>();
       }
 
@@ -2224,10 +2521,8 @@ export async function backfillFactMedia(
 }
 
 /**
- * Pre-narrated-only refresh (docs/pre-narrated-sources-plan.md §5): the 6h
- * timer in server.ts calls this so APOD / DYK content rotates on the
- * PRD's cadence without re-running the full Wikipedia harvest. Dedupes
- * against the pool, trims to POOL_SIZE_MAX, and persists.
+ * Pre-narrated-only refresh: appends fresh APOD / DYK items without evicting
+ * existing permanent archive topics.
  */
 let isRefreshingPreNarrated = false;
 
@@ -2245,9 +2540,9 @@ export async function refreshPreNarrated(): Promise<void> {
     });
     if (fresh.length > 0) {
       cardPool = [...cardPool, ...fresh];
-      trimPool();
+      rebuildRelatedTopicGraph(cardPool);
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-      console.log(`[ContentPool] Pre-narrated refresh: +${fresh.length}. Total pool: ${cardPool.length}`);
+      console.log(`[ContentPool] Pre-narrated refresh: +${fresh.length}. Permanent archive: ${cardPool.length}`);
       syncCardsToDatabase(fresh).catch((err) => console.warn('[ContentPool] DB pre-narrated sync notice:', err));
     }
   } catch (err) {
@@ -2258,26 +2553,201 @@ export async function refreshPreNarrated(): Promise<void> {
 }
 
 /**
- * Returns all cards currently in the content pool
+ * Returns all cards currently in the permanent archive (including soft-retired if injected in tests)
  */
 export function getCardsInPool(): RiffleCard[] {
   return cardPool;
 }
 
-/** Exposed for unit tests to inject synthetic card pools safely. */
+/**
+ * Indexed active topics (`retiredAt` unset).
+ */
+export function getActiveArchiveTopics(): RiffleCard[] {
+  return cardPool.filter((c) => !c.retiredAt);
+}
+
+/**
+ * Indexed new topics since a given timestamp (`retiredAt` unset AND `publishedAt > since`).
+ */
+export function getTopicsPublishedSince(since: Date | number | string): RiffleCard[] {
+  const sinceMs = since instanceof Date ? since.getTime() : typeof since === 'number' ? since : Date.parse(since);
+  if (!Number.isFinite(sinceMs) || sinceMs <= 0) return [];
+  return cardPool
+    .filter((c) => {
+      if (c.retiredAt) return false;
+      const pub = c.publishedAt || c.addedAt;
+      if (!pub) return false;
+      const pubMs = Date.parse(pub);
+      return Number.isFinite(pubMs) && pubMs > sinceMs;
+    })
+    .sort((a, b) => Date.parse(b.publishedAt || b.addedAt || '0') - Date.parse(a.publishedAt || a.addedAt || '0'));
+}
+
+/**
+ * PostgreSQL-backed query for active topics published after `since`.
+ */
+export async function queryTopicsPublishedSinceFromDb(since: Date): Promise<RiffleCard[]> {
+  try {
+    const rows = await db
+      .select({ cardContent: cards.content })
+      .from(cards)
+      .innerJoin(topics, eq(cards.topicId, topics.id))
+      .where(and(isNull(topics.retiredAt), gt(topics.publishedAt, since)))
+      .orderBy(desc(topics.publishedAt));
+    return rows.map((r) => r.cardContent as RiffleCard).filter((c) => Boolean(c?.id));
+  } catch {
+    return getTopicsPublishedSince(since);
+  }
+}
+
+/**
+ * Exposed for unit tests to inject synthetic card pools safely.
+ */
 export function setCardsInPoolForTesting(cards: RiffleCard[]): void {
+  isTestingPool = true;
   cardPool = cards;
 }
 
 /**
- * Look up a single card by its canonical id (docs/riffle-improvements.md
- * §4). Used to resolve shared deep-links (`/?t=<cardId>`) back to content and
- * to build link previews. Returns undefined if the card is not (currently) in
- * the pool — e.g. it was evicted by rotation.
+ * Look up a single card by its canonical id (only active non-retired topics).
  */
 export function getCardById(cardId: string): RiffleCard | undefined {
   if (!cardId) return undefined;
-  return cardPool.find((c) => c.id === cardId);
+  return cardPool.find((c) => c.id === cardId && !c.retiredAt);
+}
+
+/**
+ * Archive lookup by topic ID: returns `{ status: 'active', card }` when live,
+ * `{ status: 'retired', topic }` when soft-retired (`retiredAt` set) rather than 404,
+ * or `{ status: 'missing' }` when unknown.
+ */
+export async function getTopicArchiveLookup(topicId: string): Promise<
+  | { status: 'active'; card: RiffleCard }
+  | { status: 'retired'; topic: { id: string; title: string; retiredAt: string; category?: string } }
+  | { status: 'missing' }
+> {
+  if (!topicId) return { status: 'missing' };
+
+  const memCard = cardPool.find((c) => c.id === topicId);
+  if (memCard) {
+    if (memCard.retiredAt) {
+      return {
+        status: 'retired',
+        topic: {
+          id: memCard.id,
+          title: memCard.title,
+          retiredAt: memCard.retiredAt,
+          category: memCard.metadata?.narrativeGroup,
+        },
+      };
+    }
+    return { status: 'active', card: memCard };
+  }
+
+  try {
+    const rows = await db
+      .select({
+        id: topics.id,
+        title: topics.title,
+        category: topics.category,
+        retiredAt: topics.retiredAt,
+        cardContent: cards.content,
+      })
+      .from(topics)
+      .leftJoin(cards, eq(cards.topicId, topics.id))
+      .where(eq(topics.id, topicId))
+      .limit(1);
+
+    const row = rows[0];
+    if (row) {
+      if (row.retiredAt) {
+        return {
+          status: 'retired',
+          topic: {
+            id: row.id,
+            title: row.title,
+            retiredAt: new Date(row.retiredAt).toISOString(),
+            category: row.category,
+          },
+        };
+      }
+      if (row.cardContent) {
+        return { status: 'active', card: row.cardContent as RiffleCard };
+      }
+    }
+  } catch {
+    // offline fallback
+  }
+
+  return { status: 'missing' };
+}
+
+/**
+ * Export the current PostgreSQL archive (or in-memory archive if DB is unavailable)
+ * to a JSON snapshot fallback file (`data/archive-snapshot.json` by default).
+ */
+export async function exportArchiveSnapshot(targetPath: string = ARCHIVE_SNAPSHOT_FILE): Promise<number> {
+  let snapshotCards: RiffleCard[] = cardPool;
+  try {
+    const dbRows = await db
+      .select({
+        cardContent: cards.content,
+        retiredAt: topics.retiredAt,
+        chapters: topics.chapters,
+        disputeLabel: topics.disputeLabel,
+        publishedAt: topics.publishedAt,
+      })
+      .from(cards)
+      .innerJoin(topics, eq(cards.topicId, topics.id));
+    if (dbRows.length > cardPool.length) {
+      snapshotCards = dbRows
+        .filter((r) => !r.retiredAt)
+        .map((r) => {
+          const raw = r.cardContent as RiffleCard;
+          return {
+            ...raw,
+            chapters: Array.isArray(r.chapters) ? (r.chapters as TopicChapter[]) : raw.chapters,
+            disputeLabel: (r.disputeLabel as RiffleCard['disputeLabel']) ?? raw.disputeLabel,
+            publishedAt: r.publishedAt ? new Date(r.publishedAt).toISOString() : raw.publishedAt,
+          };
+        });
+    }
+  } catch {
+    // use in-memory cardPool
+  }
+
+  await fs.promises.mkdir(path.dirname(targetPath), { recursive: true });
+  await fs.promises.writeFile(targetPath, JSON.stringify(snapshotCards, null, 2), 'utf-8');
+  return snapshotCards.length;
+}
+
+/**
+ * Hydrate PostgreSQL from a JSON archive snapshot (or `contentPool.json`) when the
+ * PostgreSQL `topics` table is empty.
+ */
+export async function hydrateArchiveFromSnapshot(sourcePath: string = ARCHIVE_SNAPSHOT_FILE): Promise<number> {
+  const candidates = [sourcePath, CONTENT_POOL_FILE];
+  for (const file of candidates) {
+    if (!fs.existsSync(file)) continue;
+    try {
+      const raw = await fs.promises.readFile(file, 'utf-8');
+      const parsed = JSON.parse(raw);
+      const list: RiffleCard[] = Array.isArray(parsed)
+        ? parsed
+        : Array.isArray(parsed?.topics)
+        ? parsed.topics
+        : [];
+      const cleaned = list.map(cleanCard).filter((c): c is RiffleCard => c !== null && !c.retiredAt);
+      if (cleaned.length > 0) {
+        await syncCardsToDatabase(cleaned);
+        console.log(`[ContentPool] Hydrated ${cleaned.length} topics into PostgreSQL from ${path.basename(file)}.`);
+        return cleaned.length;
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  return 0;
 }
 
 /**
@@ -2323,6 +2793,9 @@ export function queueLiveTopicUpgrade(
   const cleanTitle = (title || '').trim();
   const key = normalizeTopicKey(cleanTitle);
   if (!key) return { queued: false, reason: 'invalid_title' };
+  if (isDisallowedViolenceOrDeathTopic(cleanTitle)) {
+    return { queued: false, reason: 'safety_disallowed' };
+  }
 
   const existing = cardPool.find((c) => normalizeTopicKey(c.title) === key);
   if (
@@ -2352,7 +2825,6 @@ export function queueLiveTopicUpgrade(
         cardPool[idx] = upgraded;
       } else {
         cardPool = [...cardPool, upgraded];
-        trimPool();
       }
       await fs.promises.mkdir(path.dirname(CONTENT_POOL_FILE), { recursive: true });
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
@@ -2366,6 +2838,254 @@ export function queueLiveTopicUpgrade(
   });
 
   return { queued: true };
+}
+
+// ---------------------------------------------------------------------------
+// Daily Featured "Today's topic" (global per UTC day, pinned Slot #0)
+// ---------------------------------------------------------------------------
+
+function readDailyFeaturesJson(): Record<string, string> {
+  try {
+    if (fs.existsSync(DAILY_FEATURES_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(DAILY_FEATURES_FILE, 'utf-8'));
+      if (parsed && typeof parsed === 'object') return parsed as Record<string, string>;
+    }
+  } catch {
+    // ignore corrupt fallback file
+  }
+  return {};
+}
+
+function writeDailyFeaturesJson(map: Record<string, string>): void {
+  try {
+    fs.mkdirSync(path.dirname(DAILY_FEATURES_FILE), { recursive: true });
+    fs.writeFileSync(DAILY_FEATURES_FILE, JSON.stringify(map, null, 2), 'utf-8');
+  } catch {
+    // non-fatal
+  }
+}
+
+export async function getOrSelectDailyFeatureTopic(
+  utcDate: string = new Date().toISOString().slice(0, 10)
+): Promise<RiffleCard | null> {
+  const jsonMap = readDailyFeaturesJson();
+
+  // 1. Try existing Postgres record first
+  try {
+    const existing = await db
+      .select({ topicId: dailyFeatures.topicId })
+      .from(dailyFeatures)
+      .where(eq(dailyFeatures.featureDate, utcDate))
+      .limit(1);
+
+    if (existing[0]?.topicId) {
+      const card = getCardById(existing[0].topicId);
+      if (card && meetsMinFacts(card) && !card.retiredAt) {
+        return card;
+      }
+    }
+  } catch {
+    // DB optional in offline test mode
+  }
+
+  // 2. Fallback to disk JSON mapping
+  if (jsonMap[utcDate]) {
+    const card = getCardById(jsonMap[utcDate]);
+    if (card && meetsMinFacts(card) && !card.retiredAt) {
+      return card;
+    }
+  }
+
+  // 3. Deterministic global selection among highest-quality complete topics
+  const eligible = cardPool.filter((c) => {
+    if (!meetsMinFacts(c) || isVerbatimCard(c) || c.retiredAt) return false;
+    const cats = c.metadata?.parentCategory ? [c.metadata.parentCategory] : [];
+    if (isDisallowedViolenceOrDeathTopic(c.title, c.hookSection?.rawText || '', cats)) return false;
+    if (isDisallowedContemporaryTopic(`${c.title} ${c.hookSection?.rawText || ''}`, cats)) return false;
+    return true;
+  });
+  if (eligible.length === 0) return null;
+
+  const recentIds = new Set(Object.values(jsonMap).slice(-14));
+  const freshEligible = eligible.filter((c) => !recentIds.has(c.id));
+  const candidates = freshEligible.length > 0 ? freshEligible : eligible;
+
+  const scored = [...candidates].sort((a, b) => {
+    const scoreOf = (c: RiffleCard): number => {
+      let s = c.topicQualityScore ?? 0.5;
+      if (c.videoUrl || c.youtubeVideoId) s += 0.35;
+      else if (c.imageUrl) s += 0.25;
+      if (c.chapters && c.chapters.length > 0) s += 0.15;
+      if (c.facts.length >= 6) s += 0.1;
+      return s;
+    };
+    const diff = scoreOf(b) - scoreOf(a);
+    if (Math.abs(diff) > 1e-4) return diff;
+    return a.id.localeCompare(b.id);
+  });
+
+  // Deterministic daily rotation across top tier so the feature stays fresh & global
+  let dateHash = 0;
+  for (let i = 0; i < utcDate.length; i++) {
+    dateHash = (dateHash * 31 + utcDate.charCodeAt(i)) >>> 0;
+  }
+  const topSlice = scored.slice(0, Math.min(20, scored.length));
+  const chosen = topSlice[dateHash % topSlice.length];
+  if (!chosen) return null;
+
+  jsonMap[utcDate] = chosen.id;
+  writeDailyFeaturesJson(jsonMap);
+
+  try {
+    await syncCardsToDatabase([chosen]);
+    await db
+      .insert(dailyFeatures)
+      .values({ featureDate: utcDate, topicId: chosen.id })
+      .onConflictDoUpdate({
+        target: dailyFeatures.featureDate,
+        set: { topicId: chosen.id },
+      });
+  } catch {
+    // non-fatal when DB unavailable (offline unit tests)
+  }
+
+  return chosen;
+}
+
+/**
+ * Synchronous lookup used inside feedEngine.generateFeed(): checks dailyFeatures JSON cache
+ * or picks the deterministic daily feature when DB/async selection already primed it.
+ */
+export function getCachedDailyFeatureTopicId(
+  utcDate: string = new Date().toISOString().slice(0, 10)
+): string | null {
+  const jsonMap = readDailyFeaturesJson();
+  if (jsonMap[utcDate]) {
+    const card = getCardById(jsonMap[utcDate]);
+    if (card && meetsMinFacts(card) && !card.retiredAt) return card.id;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Ordered Article Chapters for Keep Reading (streaming remaining sections)
+// ---------------------------------------------------------------------------
+
+function extractWikiTitleFromUrl(sourceUrl?: string): { title: string; domain: 'en' | 'simple' } | null {
+  if (!sourceUrl) return null;
+  const match = sourceUrl.match(/^https?:\/\/(en|simple)\.wikipedia\.org\/wiki\/([^?#]+)/i);
+  if (!match) return null;
+  const domain = match[1].toLowerCase() === 'simple' ? 'simple' : 'en';
+  try {
+    return { title: decodeURIComponent(match[2]).replace(/_/g, ' '), domain };
+  } catch {
+    return { title: match[2].replace(/_/g, ' '), domain };
+  }
+}
+
+export async function getTopicChapters(
+  topicId: string,
+  afterSection: number = 0,
+  batchSize: number = 2
+): Promise<{
+  topicId: string;
+  title: string;
+  chapters: TopicChapter[];
+  nextSectionIndex: number | null;
+  hasMore: boolean;
+  sourceUrl?: string;
+} | null> {
+  const card = getCardById(topicId);
+  if (!card) return null;
+
+  let allChapters: TopicChapter[] = Array.isArray(card.chapters) ? card.chapters : [];
+
+  // Query PostgreSQL topic_chapters table if not hydrated in-memory yet
+  if (allChapters.length === 0) {
+    try {
+      const dbChapters = await db
+        .select()
+        .from(topicChapters)
+        .where(eq(topicChapters.topicId, topicId))
+        .orderBy(asc(topicChapters.chapterIndex));
+      if (dbChapters.length > 0) {
+        allChapters = dbChapters.map((row) => ({
+          sectionIndex: row.chapterIndex,
+          sectionTitle: row.sectionTitle,
+          passages: Array.isArray(row.passages) ? row.passages : [],
+          mediaUrl: row.mediaUrl || undefined,
+          mediaType: (row.mediaType as TopicChapter['mediaType']) || undefined,
+          mediaAttribution: row.mediaAttribution || undefined,
+        }));
+        card.chapters = allChapters;
+        card.hasMoreChapters = allChapters.length > 0;
+      }
+    } catch {
+      // DB optional in offline test mode
+    }
+  }
+
+  // Lazy extraction for seed/older archive topics whose chapters haven't been cached yet
+  if (allChapters.length === 0 && card.sourceUrl) {
+    const wiki = extractWikiTitleFromUrl(card.sourceUrl);
+    if (wiki) {
+      const apiBase = `https://${wiki.domain}.wikipedia.org/w/api.php`;
+      try {
+        const res = await fetch(
+          `${apiBase}?action=parse&page=${encodeURIComponent(wiki.title)}&redirects=1&prop=text&format=json&origin=*`,
+          { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const html: string = data?.parse?.text?.['*'] || '';
+          if (html) {
+            allChapters = extractArticleChaptersFromHtml(html, wiki.title, [
+              card.hookSection?.rawText || '',
+              ...(card.facts || []).map((f) => f.text),
+            ]);
+            card.chapters = allChapters;
+            card.hasMoreChapters = allChapters.length > 0;
+            persistPoolNow();
+            syncCardsToDatabase([card]).catch(() => {});
+          }
+        }
+      } catch {
+        // Fallback gracefully to empty chapters
+      }
+    }
+  }
+
+  const remaining = allChapters.filter((ch) => ch.sectionIndex > afterSection);
+  const slice = remaining.slice(0, Math.max(1, batchSize));
+  const lastDelivered = slice.length > 0 ? slice[slice.length - 1].sectionIndex : afterSection;
+  const hasMore = remaining.length > slice.length;
+
+  return {
+    topicId: card.id,
+    title: card.title,
+    chapters: slice,
+    nextSectionIndex: hasMore ? lastDelivered : null,
+    hasMore,
+    sourceUrl: card.sourceUrl,
+  };
+}
+
+/**
+ * Look up a soft-retired topic record from memory or PostgreSQL so shared `/?t=<id>`
+ * links to retired topics render a calm archival notice instead of a dead 404.
+ */
+export async function getRetiredTopicRecord(
+  cardId: string
+): Promise<{ id: string; title: string; retiredAt: string } | null> {
+  const lookup = await getTopicArchiveLookup(cardId);
+  if (lookup.status === 'retired') {
+    return {
+      id: lookup.topic.id,
+      title: lookup.topic.title,
+      retiredAt: lookup.topic.retiredAt,
+    };
+  }
+  return null;
 }
 
 /**

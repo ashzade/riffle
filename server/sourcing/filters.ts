@@ -85,9 +85,8 @@ export function boringOpener(text: string, patterns: string[]): boolean {
 }
 
 /**
- * Wikipedia category blocklist (PRD §6). Substring match against category
- * names, case-insensitive. Deliberately does NOT include generic
- * "deaths by year" categories so historical figures remain eligible.
+ * Wikipedia category blocklist (strict V1 exclusion of living people and any
+ * topic categorized as violence, atrocity, or death).
  */
 export function blockedCategory(categories: string[], blocklist: string[]): string | null {
   for (const cat of categories) {

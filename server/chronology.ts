@@ -92,22 +92,41 @@ export function classifyArcStage(sentence: string, positionalHint: ArcStage): Ar
  * relative order (Wikipedia prose is already roughly chronological).
  */
 export function orderFactsChronologically(facts: RiffleFact[]): RiffleFact[] {
+  const hasStructuralOrder = facts.some(
+    (f) => typeof f.sectionIndex === 'number' || typeof f.paragraphIndex === 'number' || typeof f.orderIndex === 'number'
+  );
+
   const staged = facts.map((fact, index) => {
     const stage = classifyArcStage(fact.text, positionalStage(index, facts.length));
     return {
       fact,
       stage,
+      sectionOrder: typeof fact.sectionIndex === 'number' ? fact.sectionIndex : Number.MAX_SAFE_INTEGER,
+      paragraphOrder: typeof fact.paragraphIndex === 'number' ? fact.paragraphIndex : Number.MAX_SAFE_INTEGER,
+      docOrder: typeof fact.orderIndex === 'number' ? fact.orderIndex : index,
       firstYear: extractTemporalMarkers(fact.text).years[0] ?? Number.MAX_SAFE_INTEGER,
       index,
     };
   });
 
-  staged.sort(
-    (a, b) =>
-      ARC_STAGE_RANK[a.stage] - ARC_STAGE_RANK[b.stage] ||
-      a.firstYear - b.firstYear ||
-      a.index - b.index
-  );
+  if (hasStructuralOrder) {
+    // Natural narrative order (Setup -> Turn -> Consequence): strictly follow
+    // source section/paragraph progression rather than shuffling by heuristics.
+    staged.sort(
+      (a, b) =>
+        a.sectionOrder - b.sectionOrder ||
+        a.paragraphOrder - b.paragraphOrder ||
+        a.docOrder - b.docOrder ||
+        a.index - b.index
+    );
+  } else {
+    staged.sort(
+      (a, b) =>
+        ARC_STAGE_RANK[a.stage] - ARC_STAGE_RANK[b.stage] ||
+        a.firstYear - b.firstYear ||
+        a.index - b.index
+    );
+  }
 
   return staged.map((s) => ({ ...s.fact, arcStage: s.stage }));
 }

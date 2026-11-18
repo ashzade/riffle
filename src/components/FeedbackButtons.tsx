@@ -107,7 +107,7 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({
   const isWide = size === 'wide';
   const base = isWide
     ? 'w-11 h-11 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
-    : 'w-7 h-7 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0';
+    : 'w-11 h-11 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0';
   const idle = isWide
     ? 'border-[#C9CFC8] bg-transparent text-[#10231A] hover:text-[#1F7A4D] hover:border-[#1F7A4D]'
     : 'border-[#10231A]/15 bg-[#F7F5EE] text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D]';

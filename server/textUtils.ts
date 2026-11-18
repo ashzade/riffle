@@ -19,7 +19,7 @@ import { cleanSnippetText, splitSentencesSafe } from '../src/utils/snippetPipeli
  * — a topic that cannot reach 5 facts is never published.
  */
 export const MIN_FACTS = 5;
-export const MAX_FACTS = 10;
+export const MAX_FACTS = 8;
 
 /**
  * True when a card meets the 5-fact floor (docs/riffle-improvements.md §3).

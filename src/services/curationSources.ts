@@ -57,7 +57,8 @@ export const DISCOVERY_GROUPS: NarrativeGroupMeta[] = [
     label: 'BIOGRAPHICAL_INTRIGUE',
     displayLabel: 'Biographical Intrigue & High Drama',
     categories: [
-      'Category:Lists of unusual deaths',
+      'Category:Polymaths',
+      'Category:Cartographers',
       'Category:Impostors',
       'Category:Hermits',
       'Category:People who disappeared mysteriously',

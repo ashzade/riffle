@@ -15,6 +15,7 @@ export interface DeviceCohortRecord {
   usedFeedback: boolean;
   topicsViewed: number;
   topicsCompleted: number;
+  openedDeck?: boolean;
   saves: number;
   /** Per-tip first shown timestamp for before/after gesture adoption analysis. */
   tipShownAt?: Record<string, number>;
@@ -32,7 +33,9 @@ export interface SessionRecord {
   saves: number;
   hasTopicInteraction: boolean;
   lastTopicId?: string;
+  viewedTopicIds?: string[];
   currentTopicCompleted: boolean;
+  isShareLanding?: boolean;
 }
 
 export interface PoolStatsBucket {
@@ -86,9 +89,13 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   topic_view: 0,
   card_view: 0,
   card_dwell: 0,
+  hook_viewed_3s: 0,
+  deck_opened: 0,
   topic_complete: 0,
   go_deeper_open: 0,
   go_deeper_complete: 0,
+  kept_reading: 0,
+  related_topic_click: 0,
   save: 0,
   more_like_this: 0,
   less_like_this: 0,
@@ -96,6 +103,8 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   share: 0,
   wiki_click: 0,
   source_click: 0,
+  media_report: 0,
+  media_fail: 0,
   feed_reason_shown: 0,
   feed_reason_clicked: 0,
   onboarding_completed: 0,
@@ -128,6 +137,27 @@ let store: PersistedAnalytics = {
 const engagedPairSet = new Set<string>();
 const viewedPairMap = new Map<string, boolean>();
 let isSaveScheduled = false;
+
+export function resetAnalyticsStoreForTesting(): void {
+  store = {
+    eventCounts: { ...DEFAULT_EVENT_COUNTS },
+    gestureBreakdown: { up: 0, down: 0, left: 0, button: 0, right_help: 0 },
+    helpTriggers: { swipe: 0, keyboard: 0 },
+    poolStats: {},
+    surfaceSkipStats: {
+      resurfaced: { views: 0, engaged: 0 },
+      firstTime: { views: 0, engaged: 0 },
+    },
+    tipStats: {},
+    engagedPairs: [],
+    viewedPairs: [],
+    devices: {},
+    sessions: [],
+    feedbackFeatureLog: [],
+  };
+  engagedPairSet.clear();
+  viewedPairMap.clear();
+}
 
 function utcDayKey(ts: number): string {
   return new Date(ts).toISOString().slice(0, 10);
@@ -220,17 +250,33 @@ function mapEventName(eventType: string): string | null {
       return 'topic_view';
     case 'CARD_VIEW':
     case 'IMPRESSION':
+    case 'impression':
       return 'card_view';
     case 'DWELL':
       return 'card_dwell';
+    case 'HOOK_VIEWED_3S':
+    case 'hook_viewed_3s':
+      return 'hook_viewed_3s';
+    case 'DECK_OPENED':
+    case 'deck_opened':
+      return 'deck_opened';
     case 'TOPIC_COMPLETE':
+    case 'DECK_COMPLETED':
+    case 'deck_completed':
       return 'topic_complete';
     case 'GO_DEEPER_OPEN':
     case 'DEEP_DIVE_EXPAND':
       return 'go_deeper_open';
+    case 'KEEP_READING':
+    case 'keep_reading':
+      return 'kept_reading';
+    case 'RELATED_TOPIC_CLICK':
+    case 'related_topic':
+      return 'related_topic_click';
     case 'GO_DEEPER_COMPLETE':
       return 'go_deeper_complete';
     case 'TOPIC_SAVE':
+    case 'saved':
       return 'save';
     case 'MORE_LIKE_THIS':
       return 'more_like_this';
@@ -239,12 +285,19 @@ function mapEventName(eventType: string): string | null {
     case 'FEEDBACK_CLEAR':
       return 'feedback_clear';
     case 'SHARE':
+    case 'shared':
       return 'share';
     case 'WIKI_CLICK':
     case 'CITATION_CLICK':
+    case 'wiki_click':
       return 'wiki_click';
     case 'SOURCE_CLICK':
+    case 'source_click':
       return 'source_click';
+    case 'MEDIA_REPORT':
+      return 'media_report';
+    case 'MEDIA_FAIL':
+      return 'media_fail';
     case 'FEED_REASON_SHOWN':
       return 'feed_reason_shown';
     case 'FEED_REASON_CLICKED':
@@ -333,6 +386,9 @@ export function recordAnalyticsEvent(input: {
   cardId?: string;
   topicId?: string;
   eventType: string;
+  hookViewed3s?: boolean;
+  dwellMs?: number;
+  refShare?: string | boolean;
   metadata?: Record<string, any>;
   timestamp?: string;
 }): void {
@@ -470,6 +526,8 @@ export function recordAnalyticsEvent(input: {
         else store.surfaceSkipStats.firstTime.views += 1;
       } else if (
         (canonical === 'go_deeper_open' ||
+          canonical === 'kept_reading' ||
+          canonical === 'related_topic_click' ||
           canonical === 'topic_complete' ||
           canonical === 'save' ||
           canonical === 'share' ||
@@ -485,21 +543,54 @@ export function recordAnalyticsEvent(input: {
     }
 
     const session = findOrCreateActiveSession(deviceId, now);
+    if (
+      Boolean(input.refShare) ||
+      Boolean(input.metadata?.refShare) ||
+      input.metadata?.ref === 'share' ||
+      input.metadata?.isShareLanding
+    ) {
+      session.isShareLanding = true;
+    }
 
+    if (
+      canonical === 'card_dwell' &&
+      (input.hookViewed3s === true ||
+        ((input.metadata?.slideIndex === 0 || input.metadata?.cardIndex === 0) &&
+          typeof input.dwellMs === 'number' &&
+          input.dwellMs >= 3000))
+    ) {
+      store.eventCounts.hook_viewed_3s = (store.eventCounts.hook_viewed_3s || 0) + 1;
+    }
+
+    if (canonical === 'deck_opened' || canonical === 'go_deeper_open' || canonical === 'kept_reading') {
+      dev.openedDeck = true;
+    }
+
+    const activeTopicId = input.topicId || input.cardId;
     if (canonical === 'topic_view') {
       dev.topicsViewed += 1;
       session.topicsViewed += 1;
       session.hasTopicInteraction = true;
-      session.lastTopicId = input.topicId || input.cardId;
+      session.lastTopicId = activeTopicId;
+      if (activeTopicId) {
+        if (!session.viewedTopicIds) session.viewedTopicIds = [];
+        if (!session.viewedTopicIds.includes(activeTopicId)) session.viewedTopicIds.push(activeTopicId);
+      }
       session.currentTopicCompleted = false;
     } else if (canonical === 'card_view') {
       session.hasTopicInteraction = true;
-      if (input.topicId && input.topicId !== session.lastTopicId) {
-        session.lastTopicId = input.topicId;
+      if ((Number(input.metadata?.slideIndex ?? input.metadata?.cardIndex ?? 0) || 0) >= 1) {
+        dev.openedDeck = true;
+      }
+      if (activeTopicId && activeTopicId !== session.lastTopicId) {
+        session.lastTopicId = activeTopicId;
         session.currentTopicCompleted = false;
+        if (!session.viewedTopicIds) session.viewedTopicIds = [];
+        if (!session.viewedTopicIds.includes(activeTopicId)) session.viewedTopicIds.push(activeTopicId);
       }
     } else if (canonical === 'topic_complete') {
       dev.topicsCompleted += 1;
+      dev.openedDeck = true;
       session.topicsCompleted += 1;
       session.hasTopicInteraction = true;
       session.currentTopicCompleted = true;
@@ -618,6 +709,16 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     };
   }
 
+  const totalCardViews = store.eventCounts.card_view || 0;
+  const firstVisitDevices = devices.length;
+  const firstVisitOpenedDeck = devices.filter(
+    (d) => d.openedDeck || d.topicsCompleted > 0
+  ).length;
+  const shareSessions = store.sessions.filter((s) => s.isShareLanding);
+  const shareDepth3Plus = shareSessions.filter(
+    (s) => Math.max(s.topicsViewed, s.viewedTopicIds?.length || 0) >= 3
+  ).length;
+
   return {
     generatedAt: new Date(now).toISOString(),
     totals: {
@@ -625,10 +726,23 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       totalSessions: store.sessions.length,
       topicEngagedSessions: engagedSessions.length,
     },
+    funnel: {
+      impressions: store.eventCounts.card_view || 0,
+      hookViewed3s: store.eventCounts.hook_viewed_3s || 0,
+      deckOpened: Math.max(store.eventCounts.deck_opened || 0, goDeeperOpens),
+      deckCompleted: topicCompletes,
+      deeperActions: {
+        keepReading: store.eventCounts.kept_reading || 0,
+        relatedTopic: store.eventCounts.related_topic_click || 0,
+        saved: store.eventCounts.save || 0,
+        shared: store.eventCounts.share || 0,
+      },
+    },
     rates: {
       topicCompletionRate: ratio(topicCompletes, topicViews),
       deepDiveRate: ratio(goDeeperOpens, topicViews),
       deepDiveCompletionRate: ratio(goDeeperCompletes, goDeeperOpens),
+      keptReadingRate: ratio(store.eventCounts.kept_reading || 0, topicViews),
       d1ReturnRate: ratio(d1Returned, d1Eligible),
       d1EligibleDevices: d1Eligible,
       d7ReturnRate: ratio(d7Returned, d7Eligible),
@@ -646,6 +760,17 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       helpGestureUsageRate: ratio(helpGestureDevices, devices.length),
       resurfacedSkipRate: ratio(resurfacedSkips, resurfacedViews),
       firstTimeSkipRate: ratio(firstTimeSkips, firstTimeViews),
+      firstVisitDeckOpenRate: ratio(firstVisitOpenedDeck, firstVisitDevices),
+      thumbsDownPer1k:
+        totalCardViews > 0
+          ? Number((((store.eventCounts.less_like_this || 0) / totalCardViews) * 1000).toFixed(2))
+          : 0,
+      reportPer1k:
+        totalCardViews > 0
+          ? Number((((store.eventCounts.media_report || 0) / totalCardViews) * 1000).toFixed(2))
+          : 0,
+      missingMediaShare: ratio(store.eventCounts.media_fail || 0, totalCardViews),
+      shareDepth3PlusRate: ratio(shareDepth3Plus, shareSessions.length),
     },
     helpTriggers: { ...store.helpTriggers },
     poolMetrics,

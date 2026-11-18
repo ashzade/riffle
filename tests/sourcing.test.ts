@@ -145,12 +145,12 @@ test('boring openers catch generic encyclopedic filler', () => {
   assert.ok(!boringOpener('The lighthouse was built in 1852 to guide ships.', patterns));
 });
 
-test('category blocklist: substring match, year-of-death stays eligible', () => {
+test('category blocklist: strict blocking of violence, atrocity, death, and living people', () => {
   const list = cfg.wikiCategoryBlocklist;
   assert.ok(blockedCategory(['Category:People', 'Category:Suicides in 1990'], list));
   assert.ok(blockedCategory(['Category:Living people'], list));
-  // Historical figures must remain eligible (PRD §6).
-  assert.equal(blockedCategory(['Category:People', 'Category:Deaths in 1543'], list), null);
+  assert.ok(blockedCategory(['Category:People', 'Category:Deaths in 1543'], list));
+  assert.ok(blockedCategory(['Category:Atrocities in Asia'], list));
   assert.equal(blockedCategory(['Category:Inventions'], list), null);
 });
 

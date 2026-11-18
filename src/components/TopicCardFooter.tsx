@@ -60,21 +60,21 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             <button
               type="button"
               onClick={onPrevFact}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
               title="Go to previous slide"
               aria-label="Go to previous slide"
             >
-              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <ArrowLeft className="w-4 h-4 shrink-0" />
             </button>
           )}
         </div>
 
-        {/* Center: Topic ↓ + progress dot bar indicator + 1/N monospace counter */}
-        <div className="flex items-center justify-center gap-2.5 shrink-0">
+        {/* Center: Topic ↓ + progress dot bar indicator + X/Y monospace counter */}
+        <div className="flex items-center justify-center gap-2 shrink-0">
           <button
             type="button"
             onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+            className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
             title="Jump down to next topic in feed"
           >
             <span>Topic</span>
@@ -121,12 +121,12 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           </div>
         </div>
 
-        {/* Right: Primary CTA pill button (Next → / Done ✓) in Riffle Green */}
+        {/* Right: Primary CTA button (Next → / Done ✓) in Riffle Green */}
         <div className="flex items-center justify-end shrink-0">
           <button
             type="button"
             onClick={hasNext ? onNextFact : onScrollNextTopic}
-            className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
+            className="min-h-[44px] px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
             title={hasNext ? 'Advance to next slide' : 'Finished topic — jump to next topic'}
           >
             {isLoadingNextTopic && !hasNext ? (

@@ -9,7 +9,6 @@ import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
-import { ContextualTip, ContextualTipId } from '../services/contextualTips';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 import { TopBar } from './TopBar';
 import { WideCardFooter } from './WideCardFooterControls';
@@ -18,9 +17,18 @@ interface TopicRowProps {
   topic: TopicDirectoryItem;
   topicIndex: number;
   isActiveTopic: boolean;
+  isSaved?: boolean;
+  onSaveToggle?: (cardId: string) => void;
+  savedCount?: number;
+  onOpenSaved?: () => void;
+  canReturnToFeed?: boolean;
+  onBackToFeed?: () => void;
   onScrollNextTopic: () => void;
   onLoadMoreFacts?: (topicId: string) => void;
+  onKeepReading?: (topicId: string) => Promise<string | null>;
+  isLoadingChapters?: boolean;
   isLoadingNextTopic?: boolean;
+  isShareLanding?: boolean;
   /** Next topic in the feed — teaser on the summary card (v2 §4.2) */
   nextTopic?: TopicDirectoryItem;
   /** Resume at a saved slide index (v2 §4.2 state persistence) */
@@ -30,10 +38,9 @@ interface TopicRowProps {
   /** Reports horizontal progress for the persistent header + state manager */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
   /**
-   * Related-topics graph (docs/riffle-improvements.md §3): forwarded to
-   * the summary card's related chips.
+   * Related-topics graph: resolves a related title into a scrollable live topic.
    */
-  onRelatedTopicClick?: (title: string) => void;
+  onRelatedTopicClick?: (title: string, fromTopicId: string) => void;
   /**
    * Replacement media for a reported card (docs/media-reporting.md): the
    * server cascade resolved a new asset; App merges it into topics state.
@@ -41,9 +48,6 @@ interface TopicRowProps {
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
   /** Open the on-demand Help overlay (swipe-right on Slide 0 or a11y control) */
   onOpenHelp?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
-  /** Optional contextual tip shown inline on Slide 0 */
-  contextualTip?: ContextualTip | null;
-  onDismissTip?: (tipId: ContextualTipId) => void;
   /** Optional compositor transform/transition style when sliding in from loader */
   transitionStyle?: React.CSSProperties;
   /** Register horizontal next/prev keyboard navigation handlers for the active topic */
@@ -63,12 +67,6 @@ interface PlaceholderSlideProps {
   isLoadingNextTopic: boolean;
 }
 
-/**
- * Reserved-slot loading slide (docs/riffle-ux-ui-fixes.md #1):
- * placeholder carousel slide shown while the deck is still below its final
- * size. Keeps the displayed total (counter, dots, bar) stable at the deck
- * cap while facts stream in.
- */
 const PlaceholderSlide: React.FC<PlaceholderSlideProps> = ({
   isWide,
   cardIndex,
@@ -145,9 +143,18 @@ const PlaceholderSlide: React.FC<PlaceholderSlideProps> = ({
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
   isActiveTopic,
+  isSaved = false,
+  onSaveToggle,
+  savedCount = 0,
+  onOpenSaved,
+  canReturnToFeed = false,
+  onBackToFeed,
   onScrollNextTopic,
   onLoadMoreFacts,
+  onKeepReading,
+  isLoadingChapters = false,
   isLoadingNextTopic = false,
+  isShareLanding = false,
   nextTopic,
   initialFactIndex,
   factsExhausted = false,
@@ -155,8 +162,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onRelatedTopicClick,
   onMediaReplaced,
   onOpenHelp,
-  contextualTip,
-  onDismissTip,
   transitionStyle,
   onRegisterHorizontalNav,
 }) => {
@@ -164,12 +169,16 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const horizontalContainerRef = useRef<HTMLDivElement>(null);
   const [activeFactIndex, setActiveFactIndex] = useState(0);
   const [failedMediaCardIds, setFailedMediaCardIds] = useState<Set<string>>(() => new Set());
-  const cardStartTimestampRef = useRef<number>(Date.now());
+
+  // Visibility-paused dwell tracking
+  const dwellAccumulatedMsRef = useRef<number>(0);
+  const dwellLastResumedAtRef = useRef<number | null>(null);
+  const hook3sFiredRef = useRef<boolean>(false);
+
   const activeFactIndexRef = useRef(0);
   const activeCardIdRef = useRef<string | null>(null);
+  const pendingChapterCardIdRef = useRef<string | null>(null);
   const hasSwipedRef = useRef(false);
-  // Go Deeper depth tracking (docs/riffle-improvements.md §3): the
-  // horizontal fact track IS the deep dive — no new UI, telemetry only.
   const maxDeepDiveIndexRef = useRef(0);
   const reportedDeepDiveCompleteRef = useRef(false);
   const reportedTopicCompleteRef = useRef(false);
@@ -182,32 +191,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   useEffect(() => {
     onOpenHelpRef.current = onOpenHelp;
   }, [onOpenHelp]);
-  // Keep the latest reporting callback in a ref so effect deps never churn on
-  // callback identity (FeedContainer passes an inline arrow each render).
   const onActiveFactIndexChangeRef = useRef(onActiveFactIndexChange);
   useEffect(() => {
     onActiveFactIndexChangeRef.current = onActiveFactIndexChange;
   }, [onActiveFactIndexChange]);
 
-  // Set 2 § 1.1 & § 1.2: Enforce Micro-Content Modularization (160–220 chars).
-  // Single source of truth for the deck (docs/riffle-ux-ui-fixes.md #1):
-  // hook + facts (capped) + Key Takeaways summary card.
-  //
-  // suppressionVersion (docs/media-reporting.md §5.1): rebuild the deck when
-  // the user reports media so the reported card re-renders text-dominant
-  // immediately (buildTopicDeck strips suppressed media; card counts are
-  // unchanged, so the position-preservation effect below keeps the user
-  // centered on the same slide).
   const suppressionVersion = useSyncExternalStore(subscribeToSuppressionChanges, getSuppressionVersion);
   const realCards = useMemo(() => buildTopicDeck(topic), [topic, suppressionVersion]);
+  const hasExtraChapters = (topic.loadedExtraChapters ?? 0) > 0;
 
-  // Reserved slots (docs/riffle-ux-ui-fixes.md #1): while the deck is
-  // below its final size and the topic's facts are not exhausted, placeholder
-  // slides are reserved so the displayed total equals the final deck size from
-  // card 1. Streamed-in facts fill the slots in place; the total never changes
-  // mid-engagement. The summary card always stays the final slide.
   const placeholderCount =
-    realCards.length < DECK_CAP && !factsExhausted ? DECK_CAP - realCards.length : 0;
+    realCards.length < DECK_CAP && !factsExhausted && !hasExtraChapters ? DECK_CAP - realCards.length : 0;
   const slides = useMemo<Array<FeedCard | null>>(() => {
     if (placeholderCount === 0) return realCards;
     const summary = realCards[realCards.length - 1];
@@ -219,8 +213,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   }, [realCards, placeholderCount]);
   const totalSlides = slides.length;
 
-  // Identity of a card's media payload, used to keep fact cards from repeating
-  // media already shown by the topic card or an earlier fact card.
   const getMediaKey = (c: FeedCard) =>
     c.videoUrl || (c.youtubeVideoId ? `yt:${c.youtubeVideoId}` : '') || c.mediaUrl || '';
 
@@ -228,17 +220,31 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     activeFactIndexRef.current = activeFactIndex;
   }, [activeFactIndex]);
 
-  // Track which card the user is currently viewing (by id) so a deck rebuild
-  // can re-center on it (see the position-preservation effect below).
   useEffect(() => {
     const current = slides[activeFactIndexRef.current];
     activeCardIdRef.current = current?.id ?? null;
   }, [slides, activeFactIndex]);
 
-  // Preserve the user's position when the deck is rebuilt (docs/riffle-ux-ui-fixes.md #1):
-  // streamed-in facts are appended before the summary, which shifts the summary's
-  // index. If the card the user is viewing moved, re-center on it by id.
+  // Re-center on pending newly-loaded chapter card (when Keep reading is clicked)
+  // OR preserve the current slide id when cards stream in before the summary.
   useEffect(() => {
+    const pendingChapterId = pendingChapterCardIdRef.current;
+    if (pendingChapterId) {
+      const targetIdx = slides.findIndex(
+        (s) => s?.id === pendingChapterId || (s?.id && s.id.startsWith(`${pendingChapterId}_part_`))
+      );
+      if (targetIdx !== -1) {
+        pendingChapterCardIdRef.current = null;
+        const container = horizontalContainerRef.current;
+        if (container) {
+          const target = container.children[targetIdx] as HTMLElement | undefined;
+          target?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+        }
+        setActiveFactIndex(targetIdx);
+        return;
+      }
+    }
+
     const id = activeCardIdRef.current;
     if (!id) return;
     const newIdx = slides.findIndex((s) => s?.id === id);
@@ -254,7 +260,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [slides]);
 
-  // Resume at the saved slide index (v2 §4.2): instant jump, no smooth animation
+  // Resume at the saved slide index (v2 §4.2)
   useEffect(() => {
     if (didInitialResumeRef.current) return;
     didInitialResumeRef.current = true;
@@ -269,8 +275,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Meaningful vertical card impression (Section 4 Layer B #1):
-  // only count an impression once the hook card stays visible for >= 1s.
+  const canonicalCardId = slides[0]?.id ?? topic.cardId ?? topic.id;
+
+  // Meaningful vertical card impression (>= 1s visible)
   useEffect(() => {
     const hookCardId = slides[0]?.id;
     if (!isActiveTopic || !hookCardId) return;
@@ -310,23 +317,141 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     };
   }, [isActiveTopic, slides]);
 
-  // Report horizontal progress to the persistent header + state manager (v2 §4.2).
-  // The reported total includes reserved slots so the header bar matches the
-  // footer counter (docs/riffle-ux-ui-fixes.md #1).
+  // 3-second Slide-0 Hook viewed signal (HOOK_VIEWED_3S), visibility-paused
+  useEffect(() => {
+    if (!isActiveTopic || activeFactIndex !== 0 || hook3sFiredRef.current || !slides[0]) return;
+    const TARGET_MS = 3000;
+    let accumulated = 0;
+    let startedAt: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
+    const pause = () => {
+      if (startedAt !== null) {
+        accumulated += Date.now() - startedAt;
+        startedAt = null;
+      }
+      if (timerId) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const resume = () => {
+      if (hook3sFiredRef.current) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const remaining = Math.max(0, TARGET_MS - accumulated);
+      if (remaining === 0) {
+        hook3sFiredRef.current = true;
+        telemetryQueue.recordHookViewed3s(canonicalCardId, topic.id, {
+          pool: topic.feedPool,
+          isResurfaced: topic.isResurfaced,
+          ref: isShareLanding ? 'share' : undefined,
+        });
+        return;
+      }
+      startedAt = Date.now();
+      timerId = setTimeout(() => {
+        hook3sFiredRef.current = true;
+        telemetryQueue.recordHookViewed3s(canonicalCardId, topic.id, {
+          pool: topic.feedPool,
+          isResurfaced: topic.isResurfaced,
+          ref: isShareLanding ? 'share' : undefined,
+        });
+      }, remaining);
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') pause();
+      else resume();
+    };
+
+    resume();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    return () => {
+      pause();
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+    };
+  }, [
+    isActiveTopic,
+    activeFactIndex,
+    slides,
+    canonicalCardId,
+    topic.id,
+    topic.feedPool,
+    topic.isResurfaced,
+    isShareLanding,
+  ]);
+
+  // Visibility-paused dwell flush helper
+  const flushDwellForCard = useCallback(
+    (card: FeedCard | null | undefined, slideIndex?: number) => {
+      if (dwellLastResumedAtRef.current !== null) {
+        dwellAccumulatedMsRef.current += Date.now() - dwellLastResumedAtRef.current;
+        dwellLastResumedAtRef.current = null;
+      }
+      const totalMs = dwellAccumulatedMsRef.current;
+      dwellAccumulatedMsRef.current = 0;
+      const seconds = Math.min(totalMs / 1000, 45);
+      if (card && seconds > 0.5) {
+        telemetryQueue.recordDwellTime(card.id, seconds, topic.id, slideIndex);
+      }
+    },
+    [topic.id]
+  );
+
+  // Track active slide visible dwell time (pauses when tab hidden or topic inactive)
+  useEffect(() => {
+    const currentCard = slides[activeFactIndex];
+    dwellAccumulatedMsRef.current = 0;
+    dwellLastResumedAtRef.current = null;
+    if (!isActiveTopic || !currentCard) return;
+
+    const startOrResume = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (dwellLastResumedAtRef.current === null) {
+        dwellLastResumedAtRef.current = Date.now();
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        if (dwellLastResumedAtRef.current !== null) {
+          dwellAccumulatedMsRef.current += Date.now() - dwellLastResumedAtRef.current;
+          dwellLastResumedAtRef.current = null;
+        }
+      } else {
+        startOrResume();
+      }
+    };
+
+    startOrResume();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
+    return () => {
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
+      flushDwellForCard(currentCard, activeFactIndex);
+    };
+  }, [isActiveTopic, activeFactIndex, slides, flushDwellForCard]);
+
+  // Report horizontal progress to parent / state manager
   useEffect(() => {
     const current = slides[activeFactIndex];
     onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndex, totalSlides, current?.sourceUrl);
   }, [activeFactIndex, slides, totalSlides, topic.id]);
 
-  // Re-report when this row becomes the active topic (header accuracy)
   useEffect(() => {
     if (!isActiveTopic) return;
     const current = slides[activeFactIndexRef.current];
     onActiveFactIndexChangeRef.current?.(topic.id, activeFactIndexRef.current, totalSlides, current?.sourceUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActiveTopic]);
-
-  const canonicalCardId = slides[0]?.id ?? topic.cardId ?? topic.id;
 
   // Record CARD_VIEW and TOPIC_COMPLETE (§5 analytics) when viewing an active slide
   useEffect(() => {
@@ -337,7 +462,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     const viewKey = `${topic.id}:${activeFactIndex}:${current.id}`;
     if (lastReportedCardViewRef.current !== viewKey) {
       lastReportedCardViewRef.current = viewKey;
-      telemetryQueue.recordCardView(current.id, topic.id, activeFactIndex);
+      telemetryQueue.recordCardView(
+        current.id,
+        topic.id,
+        activeFactIndex,
+        isShareLanding ? { ref: 'share' } : undefined
+      );
     }
 
     if (current.cardType === 'summary' && !reportedTopicCompleteRef.current) {
@@ -347,17 +477,17 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         isResurfaced: topic.isResurfaced,
       });
     }
-  }, [isActiveTopic, activeFactIndex, slides, topic.id, topic.feedPool, topic.isResurfaced, canonicalCardId]);
+  }, [isActiveTopic, activeFactIndex, slides, topic.id, topic.feedPool, topic.isResurfaced, canonicalCardId, isShareLanding]);
 
-  // Go Deeper depth tracking (docs/riffle-improvements.md §3): the first
-  // swipe into the fact track opens the deep dive; reaching the takeaways card
-  // completes it. `index` is the slide index (0 = hook, so it equals the
-  // number of fact slides traversed).
   const reportDeepDiveProgress = useCallback((index: number) => {
     if (index <= 0) return;
     maxDeepDiveIndexRef.current = Math.max(maxDeepDiveIndexRef.current, index);
     if (!hasSwipedRef.current) {
       hasSwipedRef.current = true;
+      telemetryQueue.recordDeckOpened(slides[0]?.id ?? '', topic.id, {
+        pool: topic.feedPool,
+        isResurfaced: topic.isResurfaced,
+      });
       telemetryQueue.recordGoDeeperOpen(slides[0]?.id ?? '', topic.id, {
         pool: topic.feedPool,
         isResurfaced: topic.isResurfaced,
@@ -369,17 +499,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [slides, topic.id, topic.feedPool, topic.isResurfaced]);
 
-  // Handle Dwell Time when switching horizontal facts
-  const recordDwell = useCallback(() => {
-    const elapsedSeconds = (Date.now() - cardStartTimestampRef.current) / 1000;
-    const currentCard = slides[activeFactIndexRef.current];
-    if (currentCard && elapsedSeconds > 0.5) {
-      telemetryQueue.recordDwellTime(currentCard.id, elapsedSeconds);
-    }
-    cardStartTimestampRef.current = Date.now();
-  }, [slides]);
-
-  // Smooth horizontal scroll to slide
   const scrollToCard = useCallback(
     (index: number) => {
       if (!horizontalContainerRef.current) return;
@@ -409,7 +528,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         if (newIndex !== activeFactIndexRef.current && newIndex >= 0 && newIndex < slides.length) {
           const prevIndex = activeFactIndexRef.current;
           const wasButtonTriggered = Date.now() - buttonTriggeredScrollAtRef.current < 900;
-          recordDwell();
           setActiveFactIndex(newIndex);
           const activeCard = slides[newIndex];
           if (activeCard) {
@@ -420,14 +538,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             telemetryQueue.recordGestureUsed('left', activeCard?.id ?? canonicalCardId, topic.id);
           }
 
-          // If user swiped into fact cards (index > 0), record swipe event in recommendation engine
           if (newIndex > 0 && !hasSwipedRef.current && slides[0]) {
             hasSwipedRef.current = true;
             sendMetricEvent(slides[0].id, 'swipe');
           }
           reportDeepDiveProgress(newIndex);
 
-          // If within 2 slides of the right edge, proactively request more facts
           if (!factsExhausted && newIndex >= Math.max(0, slides.length - 2) && onLoadMoreFacts) {
             onLoadMoreFacts(topic.id);
           }
@@ -509,10 +625,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       container.removeEventListener('pointercancel', handlePointerCancel);
       clearTimeout(timeoutId);
     };
-  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
+  }, [slides, factsExhausted, onLoadMoreFacts, reportDeepDiveProgress, topic.id, canonicalCardId]);
 
-  // Proactively fetch additional facts when the topic becomes active while its
-  // deck is still below the final size (reserved slots are being shown).
   useEffect(() => {
     if (isActiveTopic && onLoadMoreFacts && !factsExhausted && realCards.length < DECK_CAP) {
       onLoadMoreFacts(topic.id);
@@ -574,15 +688,10 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     });
   }, []);
 
-  // One-tap report (docs/media-reporting.md §4.2): the viewer has already
-  // suppressed the asset + fired the server report; this just moves the user
-  // off the reported card to the next slide (no gesture telemetry — this is
-  // a report action, not navigation intent).
   const handleMediaReportAdvance = useCallback(
     (idx: number) => {
-      recordDwell();
       const nextIdx = idx + 1;
-      if (nextIdx >= slides.length) return; // reported card is last — stay
+      if (nextIdx >= slides.length) return;
       buttonTriggeredScrollAtRef.current = Date.now();
       scrollToCard(nextIdx);
       reportDeepDiveProgress(nextIdx);
@@ -590,7 +699,19 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         onLoadMoreFacts(topic.id);
       }
     },
-    [slides.length, totalSlides, factsExhausted, onLoadMoreFacts, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
+    [slides.length, totalSlides, factsExhausted, onLoadMoreFacts, scrollToCard, reportDeepDiveProgress, topic.id]
+  );
+
+  const handleKeepReadingClick = useCallback(
+    async (tid: string): Promise<string | null> => {
+      if (!onKeepReading) return null;
+      const firstNewCardId = await onKeepReading(tid);
+      if (firstNewCardId) {
+        pendingChapterCardIdRef.current = firstNewCardId;
+      }
+      return firstNewCardId;
+    },
+    [onKeepReading]
   );
 
   const activeSlideCard = slides[activeFactIndex];
@@ -609,7 +730,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       !(activeFactIndex > 0 && activeSlideSuppressMedia) &&
       !failedMediaCardIds.has(activeSlideCard.id)
   );
-  const activeSourceUrl = activeSlideCard?.sourceUrl || topic.cards[0]?.sourceUrl;
   const innerWrapperStyle: React.CSSProperties | undefined =
     isWide && !activeSlideIsMediaMode
       ? {
@@ -626,7 +746,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         }`}
         style={innerWrapperStyle}
       >
-      {/* Visually hidden, focusable accessibility help control (Section 7) */}
+      {/* Visually hidden, focusable accessibility help control */}
       {isActiveTopic && onOpenHelp && (
         <button
           type="button"
@@ -641,8 +761,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       {isWide && (
         <TopBar
           variant="feed"
+          topicTitle={topic.displayName}
           currentIndex={activeFactIndex}
           totalSlides={totalSlides}
+          savedCount={savedCount}
+          onOpenSaved={onOpenSaved}
+          canReturnToFeed={canReturnToFeed}
+          onBackToFeed={onBackToFeed}
         />
       )}
 
@@ -653,7 +778,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {slides.map((card, idx) => {
-          // Reserved slot: facts for this position are still streaming in
           if (!card) {
             return (
               <PlaceholderSlide
@@ -692,11 +816,11 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   cardIndex={idx}
                   totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
+                  isSaved={isSaved}
+                  onSaveToggle={onSaveToggle}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                   onMediaFailed={() => markCardMediaFailed(card.id)}
-                  tip={isActiveTopic && activeFactIndex === 0 ? contextualTip : null}
-                  onDismissTip={onDismissTip}
                   onPrevFact={handleFooterPrevFact}
                   onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
                   onScrollNextTopic={onScrollNextTopic}
@@ -707,9 +831,13 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   card={card}
                   topic={topic}
                   isActive={isActiveTopic && activeFactIndex === idx}
+                  isSaved={isSaved}
+                  onSaveToggle={onSaveToggle}
                   onScrollNextTopic={onScrollNextTopic}
                   nextTopic={nextTopic}
                   onRelatedTopicClick={onRelatedTopicClick}
+                  onKeepReading={handleKeepReadingClick}
+                  isLoadingChapters={isLoadingChapters}
                   canonicalCardId={canonicalCardId}
                   cardIndex={idx}
                   totalCards={totalSlides}
@@ -725,6 +853,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   cardIndex={idx}
                   totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
+                  isSaved={isSaved}
+                  onSaveToggle={onSaveToggle}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                   onMediaFailed={() => markCardMediaFailed(card.id)}
@@ -732,6 +862,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
                   onScrollNextTopic={onScrollNextTopic}
                   isLoadingNextTopic={isLoadingNextTopic}
+                  onKeepReading={handleKeepReadingClick}
+                  isLoadingChapters={isLoadingChapters}
                 />
               )}
             </div>
@@ -739,7 +871,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         })}
       </div>
 
-      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Mobile & Tablet Portrait only) */}
+      {/* Unified Bottom Bar (Mobile & Tablet Portrait only) */}
       {!isWide && (
         <div className="shrink-0 w-full z-30">
           <TopicCardFooter

@@ -24,6 +24,10 @@ import {
   getCardsInPool,
   getCardById,
   getCuratedCardByTitle,
+  getOrSelectDailyFeatureTopic,
+  getTopicChapters,
+  getTopicArchiveLookup,
+  getRetiredTopicRecord,
   syncCardsToDatabase,
   reresolveFailedMedia,
   applyIndexedReplacementToCard,
@@ -69,7 +73,7 @@ import {
 } from './server/auth.js';
 import { db } from './src/db/index.js';
 import { userBookmarks, topics } from './src/db/schema.js';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, and } from 'drizzle-orm';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -111,16 +115,17 @@ async function startServer() {
   await initAnalyticsStore();
   await initReportedMediaStore();
   await initContentPool();
+  getOrSelectDailyFeatureTopic().catch((err) => console.warn('[DailyFeature] Initial selection notice:', err));
   initTelemetryQueue();
 
 
-  // W1: Scheduled 24-hour pool refresh & rotation timer (evict-oldest)
+  // Scheduled 24-hour permanent archive harvest (never evicts older vetted topics)
   const POOL_REFRESH_HOURS = Math.max(0.01, Number(process.env.POOL_REFRESH_INTERVAL_HOURS ?? 24));
-  const rotationTimer = setInterval(() => {
-    console.log(`[Server] Triggering scheduled ${POOL_REFRESH_HOURS}h pool refresh & rotation...`);
-    refreshContentPool().catch((err) => console.error('[Pool] scheduled refresh failed:', err?.message || err));
+  const harvestTimer = setInterval(() => {
+    console.log(`[Server] Triggering scheduled ${POOL_REFRESH_HOURS}h permanent archive harvest...`);
+    refreshContentPool().catch((err) => console.error('[Pool] scheduled harvest failed:', err?.message || err));
   }, POOL_REFRESH_HOURS * 60 * 60 * 1000);
-  rotationTimer.unref();
+  harvestTimer.unref();
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
   // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
@@ -426,6 +431,13 @@ async function startServer() {
         : undefined;
 
     logMediaReport({ mediaId, mediaUrl, topicId, sourceUrl, deviceId });
+    enqueueTelemetryEvent({
+      deviceId: deviceId || 'anonymous_device',
+      cardId: topicId,
+      topicId,
+      eventType: 'MEDIA_REPORT',
+      metadata: { mediaId, mediaUrl },
+    });
     const recordedKeys = recordReportedMedia({
       mediaId,
       mediaUrl,
@@ -636,24 +648,63 @@ async function startServer() {
     }
   });
 
-  // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md)
-  // Accepts: { curationType?: 'automatic' | 'user_theme', seenIds?: string[], limit?: number }
-  // Returns: RiffleCard[] with assigned slotIndexes and narrative category balancing
-  app.post('/api/feed', (req, res) => {
+  // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md + V1 Phase 3)
+  // Supports both POST /api/feed and GET /api/feed (with deviceId, since, limit, cursor/excludeIds, sharedTopicId/t)
+  const handleFeedRequest = async (req: express.Request, res: express.Response) => {
     try {
+      await getOrSelectDailyFeatureTopic();
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      const query = req.query || {};
+
+      const parseList = (val: unknown): string[] => {
+        if (Array.isArray(val)) return val.map(String).filter(Boolean);
+        if (typeof val === 'string' && val.trim()) {
+          return val.split(',').map((s) => s.trim()).filter(Boolean);
+        }
+        return [];
+      };
+
+      const rawCursor = query.cursor ?? body.cursor;
+      const excludeIds = Array.from(
+        new Set([
+          ...parseList(body.excludeIds),
+          ...parseList(query.excludeIds),
+          ...parseList(rawCursor),
+        ])
+      );
+      const seenIds = Array.from(
+        new Set([...parseList(body.seenIds), ...parseList(query.seenIds)])
+      );
+      const rawSince = body.since ?? query.since;
+      const sinceVal =
+        typeof rawSince === 'string' || typeof rawSince === 'number' ? rawSince : undefined;
+      const rawShared = body.sharedTopicId ?? body.t ?? query.sharedTopicId ?? query.t;
+      const sharedTopicId = typeof rawShared === 'string' && rawShared.trim() ? rawShared.trim() : undefined;
+
       const feedResult = generateFeed({
-        curationType: req.body?.curationType || 'automatic',
-        seenIds: Array.isArray(req.body?.seenIds) ? req.body.seenIds : [],
-        seenTitles: Array.isArray(req.body?.seenTitles) ? req.body.seenTitles : [],
-        skippedIds: Array.isArray(req.body?.skippedIds) ? req.body.skippedIds : [],
-        skippedTitles: Array.isArray(req.body?.skippedTitles) ? req.body.skippedTitles : [],
-        lastVisitAt: typeof req.body?.lastVisitAt === 'number' ? req.body.lastVisitAt : undefined,
+        curationType: (body.curationType || query.curationType || 'automatic') as 'automatic' | 'user_theme',
+        seenIds,
+        excludeIds,
+        seenTitles: parseList(body.seenTitles ?? query.seenTitles),
+        skippedIds: parseList(body.skippedIds ?? query.skippedIds),
+        skippedTitles: parseList(body.skippedTitles ?? query.skippedTitles),
+        lastVisitAt: typeof body.lastVisitAt === 'number' ? body.lastVisitAt : undefined,
+        since: sinceVal,
+        includeTodayFeature: body.includeTodayFeature !== false && query.includeTodayFeature !== 'false',
+        sharedTopicId,
         batchSeed:
-          typeof req.body?.batchSeed === 'string' || typeof req.body?.batchSeed === 'number'
-            ? req.body.batchSeed
+          typeof body.batchSeed === 'string' || typeof body.batchSeed === 'number'
+            ? body.batchSeed
+            : typeof query.batchSeed === 'string'
+            ? query.batchSeed
             : undefined,
-        limit: Number(req.body?.limit) || 10,
-        deviceId: typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined,
+        limit: Number(body.limit ?? query.limit) || 10,
+        deviceId:
+          typeof body.deviceId === 'string'
+            ? body.deviceId
+            : typeof query.deviceId === 'string'
+            ? query.deviceId
+            : undefined,
       });
 
       res.setHeader('Content-Type', 'application/json');
@@ -662,7 +713,9 @@ async function startServer() {
       console.error('Feed generation error:', err);
       res.status(500).json({ error: 'Failed to generate recommendation feed', message: err?.message });
     }
-  });
+  };
+  app.post('/api/feed', handleFeedRequest);
+  app.get('/api/feed', handleFeedRequest);
 
   // API Route: Resolve display media (Creative-Commons video / public-domain
   // image) for an arbitrary topic. Used by the client-side discovery fallback
@@ -730,7 +783,7 @@ async function startServer() {
 
   // API Route: High-Throughput Ingestion Queue Event (PRD § 3.1 - 60s batched to Cloud SQL)
   app.post('/api/telemetry/event', (req, res) => {
-    const { deviceId, cardId, topicId, eventType, dwellMs, metadata } = req.body || {};
+    const { deviceId, cardId, topicId, eventType, dwellMs, hookViewed3s, sessionId, refShare, metadata } = req.body || {};
     if (!eventType) {
       res.status(400).json({ error: 'Missing eventType parameter' });
       return;
@@ -743,6 +796,9 @@ async function startServer() {
         topicId,
         eventType,
         dwellMs,
+        hookViewed3s,
+        sessionId,
+        refShare,
         metadata,
       });
       res.json({ success: true });
@@ -830,13 +886,24 @@ async function startServer() {
         }
       }
 
-      const inserted = await db
-        .insert(userBookmarks)
-        .values({
-          deviceId,
-          topicId,
-        })
-        .returning();
+      const existingBookmark = await db
+        .select()
+        .from(userBookmarks)
+        .where(and(eq(userBookmarks.deviceId, deviceId), eq(userBookmarks.topicId, topicId)))
+        .limit(1);
+
+      const bookmarkRow =
+        existingBookmark[0] ??
+        (
+          await db
+            .insert(userBookmarks)
+            .values({
+              deviceId,
+              topicId,
+              savedAt: new Date(),
+            })
+            .returning()
+        )[0];
 
       // Track conversion event in telemetry
       enqueueTelemetryEvent({
@@ -845,10 +912,29 @@ async function startServer() {
         eventType: 'TOPIC_SAVE',
       });
 
-      res.json({ success: true, bookmark: inserted[0] });
+      res.json({ success: true, bookmark: bookmarkRow });
     } catch (err: any) {
       console.error('Failed to add bookmark:', err);
       res.status(500).json({ error: 'Failed to bookmark topic' });
+    }
+  });
+
+  app.delete('/api/bookmarks', async (req, res) => {
+    const deviceId = (req.body?.deviceId || req.query?.deviceId || '') as string;
+    const topicId = (req.body?.topicId || req.query?.topicId || '') as string;
+    if (!deviceId || !topicId) {
+      res.status(400).json({ error: 'Missing deviceId or topicId' });
+      return;
+    }
+
+    try {
+      await db
+        .delete(userBookmarks)
+        .where(and(eq(userBookmarks.deviceId, deviceId), eq(userBookmarks.topicId, topicId)));
+      res.json({ success: true });
+    } catch (err: any) {
+      console.error('Failed to remove bookmark:', err);
+      res.status(500).json({ error: 'Failed to remove bookmark' });
     }
   });
 
@@ -884,16 +970,22 @@ async function startServer() {
     }
   });
 
-  // API Route: Feed & Pool Diagnostics Health
-  app.get('/api/feed/health', (_req, res) => {
+  // API Route: Feed, Pool, & V1 Telemetry Diagnostics Health
+  const handleHealthRequest = (_req: express.Request, res: express.Response) => {
     const poolStats = getPoolStats();
     const metricsStats = getMetricsStats();
+    const dcr = getDepthConversionRate();
+    const v1Telemetry = getAnalyticsDashboardMetrics();
     res.json({
       status: 'healthy',
       pool: poolStats,
       metrics: metricsStats,
+      dcr,
+      v1Telemetry,
     });
-  });
+  };
+  app.get('/api/feed/health', handleHealthRequest);
+  app.get('/api/health', handleHealthRequest);
 
   // API Route: Rollout feature flags (docs/feed-improvements.md §6). The
   // server is the source of truth; the client syncs this at boot so
@@ -924,7 +1016,7 @@ async function startServer() {
     res.json({ items: getSourcingReviewQueue() });
   });
 
-  app.post('/api/sourcing/review', (req, res) => {
+  app.post('/api/sourcing/review', async (req, res) => {
     const source = typeof req.body?.source === 'string' ? req.body.source.trim() : '';
     const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId.trim() : '';
     const decision = req.body?.decision === 'approve' || req.body?.decision === 'reject' ? req.body.decision : '';
@@ -932,12 +1024,35 @@ async function startServer() {
       res.status(400).json({ error: 'Missing source, itemId, or decision (approve|reject)' });
       return;
     }
-    const result = decideSourcingReview(source, itemId, decision);
+    const result = await decideSourcingReview(source, itemId, decision);
     if (!result.ok) {
       res.status(404).json({ error: result.error ?? 'Could not resolve item' });
       return;
     }
     res.json({ status: decision, cardId: result.card?.id });
+  });
+
+  // API Route: Stream ordered article chapters for Keep Reading
+  app.get('/api/topics/:id/chapters', async (req, res) => {
+    const topicId = (req.params.id || '').trim();
+    if (!topicId) {
+      res.status(400).json({ error: 'Missing topic id' });
+      return;
+    }
+    const afterParam = req.query.afterIndex ?? req.query.afterSection;
+    const afterSection = Math.max(0, Number(afterParam) || 0);
+    const limit = Math.max(1, Math.min(5, Number(req.query.limit) || 3));
+    try {
+      const result = await getTopicChapters(topicId, afterSection, limit);
+      if (!result) {
+        res.status(404).json({ error: 'Topic not found', topicId });
+        return;
+      }
+      res.json(result);
+    } catch (err: any) {
+      console.error('Chapters fetch error:', err?.message || err);
+      res.status(500).json({ error: 'Failed to load chapters' });
+    }
   });
 
   // API Route: Queue background HTML + AI curation upgrade for a live-discovered topic
@@ -968,23 +1083,36 @@ async function startServer() {
     res.json({ card });
   });
 
-  // API Route: Resolve a shared deep-link back to its card (docs/riffle-
-  // improvements.md §4). The client uses this to reconstruct a topic from a
-  // shared `?t=<cardId>` URL. Returns the card, or 404 if it is not (currently)
-  // in the pool (e.g. evicted by rotation) so the client can degrade gracefully.
-  app.get('/api/share/topic', (req, res) => {
-    const cardId = typeof req.query.cardId === 'string' ? req.query.cardId : '';
+  // API Route: Resolve a shared deep-link (`/?t=<cardId>`). If the topic was
+  // retired or pruned, return a calm archival notice payload + Today's Topic
+  // instead of a hard 404.
+  app.get('/api/share/topic', async (req, res) => {
+    const rawId = req.query.cardId ?? req.query.topicId ?? req.query.t;
+    const cardId = typeof rawId === 'string' ? rawId.trim() : '';
     if (!cardId) {
       res.status(400).json({ error: 'Missing cardId' });
       return;
     }
-    const rawCard = getCardById(cardId);
-    if (!rawCard || (!meetsMinFacts(rawCard) && !isVerbatimCard(rawCard))) {
-      res.status(404).json({ error: 'Topic not found', cardId });
+    const lookup = await getTopicArchiveLookup(cardId);
+    if (lookup.status === 'active' && !lookup.card.retiredAt && (meetsMinFacts(lookup.card) || isVerbatimCard(lookup.card))) {
+      const { card } = stripReportedMediaFromCard(lookup.card);
+      res.json({ status: 'active', card });
       return;
     }
-    const { card } = stripReportedMediaFromCard(rawCard);
-    res.json({ card });
+
+    const todayFeature = await getOrSelectDailyFeatureTopic();
+    const sanitizedToday = todayFeature ? stripReportedMediaFromCard(todayFeature).card : null;
+    const retiredRecord = lookup.status === 'retired' ? lookup.topic : await getRetiredTopicRecord(cardId);
+
+    res.json({
+      status: 'retired',
+      retired: true,
+      cardId,
+      title: retiredRecord?.title || (lookup.status === 'active' ? lookup.card.title : null),
+      retiredAt: retiredRecord?.retiredAt || null,
+      fallbackTodaysTopicId: sanitizedToday?.id || null,
+      todayTopic: sanitizedToday,
+    });
   });
 
   const server = http.createServer(app);

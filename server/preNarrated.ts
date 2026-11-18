@@ -34,25 +34,30 @@ import {
   CURRENT_QUALITY_VERSION,
   splitSentencesSafe,
   truncateApodExplanation,
-  resolveOpenerConservatively,
-  evaluateStructuralGate,
-  scoreCandidate,
-  selectFactsWithMMR,
+  evaluateTopicEligibility,
   runDeterministicPipeline,
   extractParagraphsFromMediaWikiHtml,
   extractCandidatesFromText,
+  extractArticleChaptersFromHtml,
+  detectDisputeLabel,
+  BOILERPLATE_PATTERNS,
   CandidateExtraction,
   DEFAULT_MIN_FACT_SCORE,
   SnippetSourceKind,
 } from '../src/utils/snippetPipeline.js';
+import type { TopicChapter } from './types.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
-import { buildTakeaways, estimateReadSeconds } from './chronology.js';
+import { buildTakeaways, estimateReadSeconds, orderFactsChronologically } from './chronology.js';
+import { fetchArticleMedia } from './articleMedia.js';
+import { fetchClevelandCandidates } from './sourcing/sources.js';
+import { loadSourcingConfig } from './sourcing/config.js';
+import { expandSourcedItemToDeck } from './sourcing/cardBuilder.js';
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
 /** Which upstream produced a card — used by the dead-media re-resolution pass. */
-export type PreNarratedSourceName = 'apod' | 'dpla' | 'wiki-dyk';
+export type PreNarratedSourceName = 'apod' | 'wiki-dyk' | 'cleveland';
 
 interface PreNarratedInput {
   id: string;
@@ -75,6 +80,10 @@ interface PreNarratedInput {
   hookMaxWords?: number;
   /** Optional rich article candidates (e.g. HTML paragraphs for DYK articles). */
   extraCandidates?: CandidateExtraction[];
+  /** Optional ordered article chapters for Keep Reading. */
+  chapters?: TopicChapter[];
+  /** Optional categories for safety and Legend/Disputed/Myth classification. */
+  categories?: string[];
 }
 
 function preNarratedCap(): number {
@@ -102,6 +111,17 @@ async function fetchWithTimeout(url: string, timeoutMs = 4000, userAgent?: strin
  * Returns null when the item fails any rule — the source degrades, never crashes.
  */
 export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null {
+  if (
+    !evaluateTopicEligibility({
+      title: input.title,
+      extract: input.narrative,
+      hookText: input.hookOverride || input.narrative,
+      categories: input.categories,
+      autoExpandable: true,
+    }).eligible
+  ) {
+    return null;
+  }
   const isApod = input.sourceName === 'apod';
   let clean = sanitizeText(input.narrative);
   let sentences: string[];
@@ -119,7 +139,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
 
   if (clean.length < 50 || sentences.length < 2) return null;
 
-  // Media gates (PRD §5.2 + the app's 800x600 rule, which wins over the PRD's 600px).
+  // Media gates (PRD §5.2 + the app's 800x600 rule).
   const mediaUrl = input.mediaUrl || undefined;
   if (!mediaUrl) return null;
   if (input.mediaWidth || input.mediaHeight) {
@@ -128,14 +148,16 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
 
   const maxHookWords = input.hookMaxWords ?? 45;
   const sourceKind: SnippetSourceKind =
-    input.sourceName === 'wiki-dyk' ? 'dyk' : input.sourceName === 'apod' ? 'apod' : 'dpla';
+    input.sourceName === 'wiki-dyk' ? 'dyk' : input.sourceName === 'apod' ? 'apod' : 'wikipedia_html';
 
   const collectFacts = (hookText: string, candidates: string[]): RiffleFact[] => {
     const baseCandidates: CandidateExtraction[] = candidates.map((text, i) => ({
       text,
       priorSentence: i > 0 ? candidates[i - 1] : undefined,
       sectionTitle: input.sourceLabel,
-      paragraphIndex: 0,
+      sectionIndex: 0,
+      paragraphIndex: i,
+      orderIndex: i,
       sourceKind,
     }));
 
@@ -151,15 +173,21 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
       minScore: DEFAULT_MIN_FACT_SCORE,
     });
 
-    return pipeline.selected.map((item, idx) => ({
+    const rawFacts: RiffleFact[] = pipeline.selected.map((item, idx) => ({
       id: `${input.id}_fact_${idx + 1}`,
       title: `${input.title} — Insight ${idx + 1}`,
       text: item.text,
       focusTag: item.label,
       score: item.score,
       labelSource: item.labelSource,
+      sectionIndex: item.sectionIndex,
+      sectionTitle: item.sectionTitle,
+      paragraphIndex: item.paragraphIndex,
+      orderIndex: item.orderIndex,
       mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
     }));
+
+    return orderFactsChronologically(rawFacts);
   };
 
   let hook: string;
@@ -200,7 +228,11 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     sourceName: input.sourceName,
   };
 
-  // Standardized 5–10 fact structure + declared total
+  const nowIso = new Date().toISOString();
+  const compactSourceLabel =
+    input.sourceName === 'apod' ? 'NASA' : input.sourceName === 'cleveland' ? 'CMA' : 'Wiki';
+
+  // Standardized 5–8 fact structure + declared total
   const standardized = standardizeFacts({
     id: input.id,
     title: sanitizeText(input.title) || input.title,
@@ -217,10 +249,12 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     facts,
     leadAttribution: input.attribution,
     focusTag: input.group.replace('_', ' '),
-    addedAt: new Date().toISOString(),
+    sourceLabel: compactSourceLabel,
+    addedAt: nowIso,
+    publishedAt: nowIso,
     qualityVersion: CURRENT_QUALITY_VERSION,
   });
-  // Hard 5-fact floor: APOD/DPLA/DYK items that cannot yield MIN_FACTS gated facts are rejected.
+  // Hard 5-fact floor: items that cannot yield MIN_FACTS gated facts are rejected.
   if (standardized.facts.length < MIN_FACTS) return null;
 
   return {
@@ -228,6 +262,9 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     qualityVersion: CURRENT_QUALITY_VERSION,
     takeaways: buildTakeaways(hook, standardized.facts),
     estimatedReadSeconds: estimateReadSeconds(hook, standardized.facts),
+    disputeLabel: detectDisputeLabel(`${hook} ${standardized.facts.map((f) => f.text).join(' ')}`, input.categories),
+    chapters: input.chapters && input.chapters.length > 0 ? input.chapters : undefined,
+    hasMoreChapters: Boolean(input.chapters && input.chapters.length > 0),
   };
 }
 
@@ -275,11 +312,13 @@ function parseApodSection(html: string): ApodRef[] {
   return refs;
 }
 
-/** Parses one APOD page: JSON-LD (headline/date/image) + Explanation paragraph. */
+/** Parses one APOD page: JSON-LD (headline/date/image) + Explanation prose + linked Wikipedia subjects. */
 function parseApodPage(html: string, fallbackDate: string): {
   title: string;
   date: string;
   explanation: string;
+  extraSentences: string[];
+  wikiTitles: string[];
   imageUrl: string;
   width?: number;
   height?: number;
@@ -304,7 +343,6 @@ function parseApodPage(html: string, fallbackDate: string): {
     const imgUrl = typeof img === 'string' ? img : img?.url;
     if (imgUrl) {
       imageUrl = String(imgUrl);
-      // The DAM rendition query (?w=..&h=..) tells us the served size.
       const q = new URLSearchParams(imageUrl.split('?')[1] || '');
       const w = Number(q.get('w'));
       const h = Number(q.get('h'));
@@ -313,21 +351,102 @@ function parseApodPage(html: string, fallbackDate: string): {
     }
   }
 
-  // Explanation paragraph: the first <p> containing "Explanation: ...",
-  // strictly truncated at the first boilerplate marker and limited to 1–2 sentences.
   let explanation = '';
+  const extraSentences: string[] = [];
+  const wikiTitles: string[] = [];
+  let capturedExplanation = false;
   for (const p of html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)) {
-    const text = decodeEntities(p[1].replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
-    if (/^explanation:/i.test(text)) {
+    const rawInner = p[1];
+    const text = decodeEntities(rawInner.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+    if (!capturedExplanation && /^explanation:/i.test(text)) {
+      const stripped = text.replace(/^explanation:\s*/i, '');
+      const cleanFull = sanitizeText(stripped);
+      const allSents = splitSentencesSafe(cleanFull).filter(
+        (s) => s.length >= 35 && !BOILERPLATE_PATTERNS.some((re) => re.test(s))
+      );
       explanation = truncateApodExplanation(text).safeText;
-      break;
+      extraSentences.push(...allSents);
+      for (const lm of rawInner.matchAll(/href="https?:\/\/en\.wikipedia\.org\/wiki\/([^"#?]+)"/gi)) {
+        try {
+          wikiTitles.push(decodeURIComponent(lm[1]).replace(/_/g, ' '));
+        } catch {
+          wikiTitles.push(lm[1].replace(/_/g, ' '));
+        }
+      }
+      capturedExplanation = true;
+      continue;
+    }
+    if (capturedExplanation) {
+      if (BOILERPLATE_PATTERNS.some((re) => re.test(text)) || /tomorrow'?s\s+picture|image\s+credit|authors\s*&/i.test(text)) {
+        break;
+      }
+      const cleanP = sanitizeText(text);
+      if (cleanP.length >= 40) {
+        extraSentences.push(...splitSentencesSafe(cleanP).filter((s) => s.length >= 35));
+      }
     }
   }
 
   if (!imageUrl || explanation.length < 50) return null;
-  // "APOD: 2026 November 10 – Saturn Behind the Moon" → "Saturn Behind the Moon"
   const title = headline.replace(/^apod:\s*/i, '').replace(/^\d{4}\s+[A-Za-z]+\s+\d{1,2}\s*[–—-]?\s*/, '').trim() || 'Astronomy Picture of the Day';
-  return { title, date, explanation, imageUrl, width, height };
+  return { title, date, explanation, extraSentences, wikiTitles, imageUrl, width, height };
+}
+
+async function expandApodWithWikipediaContext(
+  title: string,
+  wikiTitles: string[],
+  hookText: string
+): Promise<{ candidates: CandidateExtraction[]; chapters: TopicChapter[]; categories: string[] }> {
+  try {
+    let targetTitle = wikiTitles[0];
+    if (!targetTitle) {
+      const searchRes = await fetchWithTimeout(
+        `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(title)}&srlimit=1&format=json&origin=*`,
+        5000,
+        WIKIMEDIA_USER_AGENT
+      );
+      if (searchRes.ok) {
+        const searchJson = await searchRes.json();
+        targetTitle = searchJson?.query?.search?.[0]?.title;
+      }
+    }
+    if (!targetTitle) return { candidates: [], chapters: [], categories: [] };
+
+    const [parseRes, catRes] = await Promise.all([
+      fetchWithTimeout(
+        `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(targetTitle)}&redirects=1&prop=text&format=json&origin=*`,
+        5000,
+        WIKIMEDIA_USER_AGENT
+      ),
+      fetchWithTimeout(
+        `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(targetTitle)}&prop=categories&cllimit=50&format=json&formatversion=2`,
+        5000,
+        WIKIMEDIA_USER_AGENT
+      ),
+    ]);
+
+    const catJson = catRes.ok ? await catRes.json() : null;
+    const categories: string[] = (catJson?.query?.pages?.[0]?.categories || [])
+      .map((c: { title?: string }) => c.title || '')
+      .filter(Boolean);
+
+    const parseJson = parseRes.ok ? await parseRes.json() : null;
+    const html: string = parseJson?.parse?.text?.['*'] || '';
+    if (!html) return { candidates: [], chapters: [], categories };
+
+    if (!evaluateTopicEligibility({ title: targetTitle, categories, infoboxOrHtml: html.slice(0, 5000), autoExpandable: true }).eligible) {
+      return { candidates: [], chapters: [], categories };
+    }
+
+    const candidates = extractParagraphsFromMediaWikiHtml(html, targetTitle, 'apod').map((c) => ({
+      ...c,
+      sectionIndex: (c.sectionIndex ?? 0) + 1,
+    }));
+    const chapters = extractArticleChaptersFromHtml(html, targetTitle, [hookText]);
+    return { candidates, chapters, categories };
+  } catch {
+    return { candidates: [], chapters: [], categories: [] };
+  }
 }
 
 export async function fetchApod(): Promise<RiffleCard[]> {
@@ -349,7 +468,26 @@ export async function fetchApod(): Promise<RiffleCard[]> {
     const cards: RiffleCard[] = [];
     for (const p of pages) {
       if (p.status !== 'fulfilled' || !p.value) continue;
-      const { title, date, explanation, imageUrl, width, height } = p.value;
+      const { title, date, explanation, extraSentences, wikiTitles, imageUrl, width, height } = p.value;
+      const extraCandidates: CandidateExtraction[] = extraSentences.map((text, idx) => ({
+        text,
+        priorSentence: idx > 0 ? extraSentences[idx - 1] : undefined,
+        sectionTitle: 'NASA APOD Explanation',
+        sectionIndex: 0,
+        paragraphIndex: idx,
+        orderIndex: idx,
+        sourceKind: 'apod',
+      }));
+
+      let chapters: TopicChapter[] = [];
+      let categories: string[] = [];
+      if (extraSentences.length < 7) {
+        const wikiCtx = await expandApodWithWikipediaContext(title, wikiTitles, explanation);
+        extraCandidates.push(...wikiCtx.candidates);
+        chapters = wikiCtx.chapters;
+        categories = wikiCtx.categories;
+      }
+
       const card = buildPreNarratedCard({
         id: `apod-${date}`,
         title,
@@ -363,6 +501,9 @@ export async function fetchApod(): Promise<RiffleCard[]> {
         attribution: 'NASA APOD (Public Domain)',
         sourceName: 'apod',
         sourceLabel: 'NASA APOD',
+        extraCandidates,
+        chapters,
+        categories,
       });
       if (card) cards.push(card);
     }
@@ -374,103 +515,24 @@ export async function fetchApod(): Promise<RiffleCard[]> {
 }
 
 // ---------------------------------------------------------------------------
-// Source 2: DPLA (docs/more-media.md §3.2) — key-gated
+// Source 2: Cleveland Museum of Art Open Access (CC0)
 // ---------------------------------------------------------------------------
 
-// The v2 API returns JSON-LD docs with a different shape than the v1 API this
-// was originally written against: `docs[]` (not `items[]`), `id` (not
-// `uuid`), title/description/type nested under `sourceResource` (as
-// string-or-array fields), and the media URL at the top-level `object` field.
-// `q` is full-text search only (2-200 chars; field filters like
-// `type:Image` return 0 hits) and the page size is fixed at 10, so we fan
-// out across a few topic queries and filter image-type items client-side.
-interface DplaItem {
-  id?: string;
-  /** Digital object URL (the media). */
-  object?: string;
-  /** Provider record page (good sourceUrl). */
-  isShownAt?: string;
-  dataProvider?: { name?: string };
-  sourceResource?: {
-    title?: string | string[];
-    description?: string | string[];
-    type?: string | string[];
-  };
-}
-
-const DPLA_QUERIES: Array<{ q: string; group: NarrativeGroup }> = [
-  { q: 'civil war', group: 'HISTORICAL_MYSTERY' },
-  { q: 'moon', group: 'SCIENTIFIC_PHENOMENON' },
-  { q: 'ocean', group: 'SCIENTIFIC_PHENOMENON' },
-  { q: 'egypt', group: 'HISTORICAL_MYSTERY' },
-  { q: 'jazz', group: 'CULTURAL_LORE' },
-  { q: 'space', group: 'SCIENTIFIC_PHENOMENON' },
-];
-
-function dplaFirstString(value?: string | string[]): string | undefined {
-  if (Array.isArray(value)) {
-    return value.find((s) => typeof s === 'string' && s.trim())?.trim() || undefined;
-  }
-  return typeof value === 'string' && value.trim() ? value.trim() : undefined;
-}
-
-function dplaIsImage(item: DplaItem): boolean {
-  const types = item.sourceResource?.type;
-  const list = Array.isArray(types) ? types : types ? [types] : [];
-  return list.some((t) => /image|still/i.test(t));
-}
-
-// Known thumbnail endpoints — too small for the app's 800x600 rule.
-function dplaIsThumbnail(url: string): boolean {
-  return /\/clip\/\d+x\d+\/|getthumbnail|\/thumb\/|thumbnail/i.test(url);
-}
-
-export async function fetchDpla(): Promise<RiffleCard[]> {
-  const apiKey = (process.env.DPLA_API_KEY || '').trim();
-  if (!apiKey) {
-    return []; // source skipped — the API requires a key
-  }
-  const cards: RiffleCard[] = [];
-  const TARGET = 10;
-  for (const { q, group } of DPLA_QUERIES) {
-    if (cards.length >= TARGET) break;
-    try {
-      const res = await fetchWithTimeout(
-        `https://api.dp.la/v2/items?q=${encodeURIComponent(q)}&page=1&api_key=${encodeURIComponent(apiKey)}`,
-        8000
-      );
-      if (!res.ok) {
-        console.warn(`[PreNarrated] DPLA fetch failed (${res.status}) for q="${q}"; skipping query.`);
-        continue;
-      }
-      const data = await res.json();
-      const items: DplaItem[] = data?.docs || [];
-      for (const item of items) {
-        if (cards.length >= TARGET) break;
-        if (!item?.id || !dplaIsImage(item)) continue;
-        const title = dplaFirstString(item.sourceResource?.title);
-        const description = dplaFirstString(item.sourceResource?.description);
-        const mediaUrl = item.object;
-        if (!title || !mediaUrl || dplaIsThumbnail(mediaUrl)) continue;
-        const card = buildPreNarratedCard({
-          id: `dpla-${item.id}`,
-          title,
-          sourceUrl: item.isShownAt || `https://www.dp.la/record/${item.id}`,
-          narrative: `${title}. ${description || ''}`,
-          group,
-          mediaUrl,
-          mediaSource: 'DPLA',
-          attribution: `DPLA / ${item.dataProvider?.name || 'Digital Public Library of America'}`,
-          sourceName: 'dpla',
-          sourceLabel: 'DPLA Archive',
-        });
-        if (card) cards.push(card);
-      }
-    } catch (err: any) {
-      console.warn(`[PreNarrated] DPLA fetch error for q="${q}":`, err?.message || err);
+export async function fetchClevelandArtCards(round = 0): Promise<RiffleCard[]> {
+  try {
+    const cfg = loadSourcingConfig();
+    const candidates = await fetchClevelandCandidates(cfg, round);
+    const cards: RiffleCard[] = [];
+    for (const item of candidates.slice(0, 14)) {
+      const deck = await expandSourcedItemToDeck(item);
+      if (deck) cards.push(deck);
+      if (cards.length >= 8) break;
     }
+    return cards;
+  } catch (err: any) {
+    console.warn('[PreNarrated] Cleveland CC0 fetch error:', err?.message || err);
+    return [];
   }
-  return cards;
 }
 
 // ---------------------------------------------------------------------------
@@ -576,19 +638,32 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
         const displayTitle = summary?.title || entry.articleTitle;
         const canonicalTitle = entry.articleTitle;
 
-        // Fetch full article HTML so DYK entries pass the 5-fact floor with genuine prose facts
+        // Fetch full article HTML so DYK entries pass the 5-fact floor with genuine prose facts and chapters
         let extraCandidates: CandidateExtraction[] = [];
+        let chapters: TopicChapter[] = [];
+        let articleMediaItems: Awaited<ReturnType<typeof fetchArticleMedia>> = [];
         try {
-          const parseRes = await fetchWithTimeout(
-            `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(canonicalTitle)}&redirects=1&prop=text&format=json&origin=*`,
-            5000,
-            WIKIMEDIA_USER_AGENT
-          );
+          const [parseRes, mediaRes] = await Promise.all([
+            fetchWithTimeout(
+              `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(canonicalTitle)}&redirects=1&prop=text&format=json&origin=*`,
+              5000,
+              WIKIMEDIA_USER_AGENT
+            ),
+            fetchArticleMedia(canonicalTitle, { limit: 10 }),
+          ]);
+          articleMediaItems = mediaRes;
           if (parseRes.ok) {
             const parseData = await parseRes.json();
             const articleHtml: string = parseData?.parse?.text?.['*'] || '';
             if (articleHtml) {
               extraCandidates = extractParagraphsFromMediaWikiHtml(articleHtml, canonicalTitle, 'dyk');
+              chapters = extractArticleChaptersFromHtml(
+                articleHtml,
+                canonicalTitle,
+                [extract, hook],
+                articleMediaItems,
+                new Set(mediaUrl ? [mediaUrl] : [])
+              );
             }
           }
         } catch {
@@ -611,6 +686,7 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
             ...extractCandidatesFromText(extract, canonicalTitle, 'Lead', 'dyk'),
             ...extraCandidates,
           ],
+          chapters,
         });
         if (card) {
           cards.push(card);
@@ -631,15 +707,20 @@ export async function fetchDyk(): Promise<RiffleCard[]> {
 // ---------------------------------------------------------------------------
 
 /**
- * Fetches all pre-narrated sources in parallel, dedupes against the pool's
- * existing ids (the source-native id schemes are stable across days), and
- * returns up to `cap` new cards. Every source degrades to [] on failure.
+ * Fetches active V1 pre-narrated sources in parallel (NASA APOD + Wikipedia DYK
+ * + Cleveland Museum of Art CC0; DPLA removed), dedupes against existing ids,
+ * and returns up to `cap` new cards.
  */
 export async function harvestPreNarrated(
   existingIds: Set<string>,
   cap: number = preNarratedCap()
 ): Promise<RiffleCard[]> {
-  const results = await Promise.allSettled([fetchApod(), fetchDpla(), fetchDyk()]);
+  const cmaRound = Math.floor(Date.now() / 600_000) % 25;
+  const results = await Promise.allSettled([
+    fetchApod(),
+    fetchDyk(),
+    fetchClevelandArtCards(cmaRound),
+  ]);
   const cards: RiffleCard[] = [];
   const seen = new Set(existingIds);
   for (const r of results) {
@@ -663,9 +744,7 @@ export async function harvestPreNarrated(
 
 /**
  * Re-fetches the source media for a pre-narrated card whose media URL died.
- * APOD and DPLA items are re-queryable by id; DYK items are not (daily
- * rotating content), so those return null and the caller degrades the card to
- * a text-dominant pacing card.
+ * APOD items are re-queryable by date; DYK/retired DPLA return null and degrade cleanly.
  */
 export async function refetchPreNarratedMedia(
   card: RiffleCard
@@ -673,15 +752,12 @@ export async function refetchPreNarratedMedia(
   const sourceName = card.metadata?.sourceName;
   try {
     if (sourceName === 'apod') {
-      // The planetary API's image fields are broken post-migration (they
-      // return the NASA logo), so re-locate the APOD page on science.nasa.gov:
-      // the /apod/ section page lists recent APODs with date-bearing slugs.
       const date = card.id.replace(/^apod-/, '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
       const res = await fetchWithTimeout(APOD_SECTION_URL, 25000, APOD_PAGE_UA);
       if (!res.ok) return null;
       const ref = parseApodSection(await res.text()).find((r) => r.slugDate === date);
-      if (!ref) return null; // no longer listed — degrade
+      if (!ref) return null;
       const pageRes = await fetchWithTimeout(ref.url, 20000, APOD_PAGE_UA);
       if (!pageRes.ok) return null;
       const parsed = parseApodPage(await pageRes.text(), date);
@@ -690,24 +766,7 @@ export async function refetchPreNarratedMedia(
         : null;
     }
 
-    if (sourceName === 'dpla') {
-      const apiKey = (process.env.DPLA_API_KEY || '').trim();
-      if (!apiKey) return null;
-      const id = card.id.replace(/^dpla-/, '');
-      const res = await fetchWithTimeout(
-        `https://api.dp.la/v2/items?id=${encodeURIComponent(id)}&api_key=${encodeURIComponent(apiKey)}`,
-        8000
-      );
-      if (!res.ok) return null;
-      const data = await res.json();
-      const item: DplaItem | undefined = data?.docs?.[0];
-      // v2 exposes the media at the top-level `object` field.
-      return item?.object
-        ? { mediaUrl: item.object, attribution: `DPLA / ${item?.dataProvider?.name || 'Digital Public Library of America'}` }
-        : null;
-    }
-
-    return null; // wiki-dyk: not re-queryable
+    return null;
   } catch {
     return null;
   }

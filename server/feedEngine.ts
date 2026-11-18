@@ -5,7 +5,7 @@ import {
   FeedResponse,
   RiffleCard,
 } from './types.js';
-import { getCardsInPool, refreshContentPool } from './contentPool.js';
+import { getCardsInPool, getCachedDailyFeatureTopicId, refreshContentPool } from './contentPool.js';
 import { stripReportedMediaFromCard } from './reportedMediaStore.js';
 import {
   getCatalogDownvoteStats,
@@ -157,6 +157,9 @@ function derivePoolReason(
   legacyMode: boolean,
   isTopGlobal: boolean
 ): string | null {
+  if (sc.pool === 'today_feature') {
+    return "Today's topic";
+  }
   if (sc.pool === 'skipped') {
     return 'Skipped earlier — still curious?';
   }
@@ -309,7 +312,8 @@ function pickCategoryDiverseLegacy(
 function applyVideoQuota(
   selected: ScoredCard[],
   scoredCards: ScoredCard[],
-  feedCfg: { videoQuotaPerBatch: number; maxConsecutiveSameCategory: number; maxConsecutiveSameMediaType: number }
+  feedCfg: { videoQuotaPerBatch: number; maxConsecutiveSameCategory: number; maxConsecutiveSameMediaType: number },
+  protectedSlots: Set<number> = new Set([0])
 ): ScoredCard[] {
   const quota = feedCfg.videoQuotaPerBatch;
   if (quota <= 0 || selected.length === 0) return selected;
@@ -325,7 +329,7 @@ function applyVideoQuota(
   const need = Math.min(quota - videosInBatch, videoCandidates.length);
   const replaceable = selected
     .map((sc, i) => ({ sc, i }))
-    .filter(({ i }) => i > 0) // never displace the anchor
+    .filter(({ i }) => !protectedSlots.has(i))
     .sort((a, b) => a.sc.finalScore - b.sc.finalScore)
     .slice(0, need);
 
@@ -340,7 +344,7 @@ function applyVideoQuota(
     result,
     feedCfg.maxConsecutiveSameCategory,
     feedCfg.maxConsecutiveSameMediaType,
-    new Set([0, ...swappedIn])
+    new Set([...protectedSlots, ...swappedIn])
   );
 }
 
@@ -353,13 +357,30 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const {
     curationType = 'automatic',
     seenIds = [],
+    excludeIds = [],
     seenTitles = [],
     skippedIds = [],
     skippedTitles = [],
     lastVisitAt,
+    since,
+    includeTodayFeature = true,
+    sharedTopicId,
     batchSeed,
     limit = getFeedConfig().defaultBatchSize,
   } = request;
+
+  const parsedSince =
+    typeof since === 'number'
+      ? since
+      : typeof since === 'string' && since.trim()
+      ? Date.parse(since)
+      : NaN;
+  const effectiveLastVisitAt =
+    typeof lastVisitAt === 'number' && Number.isFinite(lastVisitAt) && lastVisitAt > 0
+      ? lastVisitAt
+      : Number.isFinite(parsedSince) && parsedSince > 0
+      ? parsedSince
+      : undefined;
 
   const feedCfg = getFeedConfig();
   const flags = feedCfg.flags;
@@ -371,7 +392,8 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const deviceId = request.deviceId;
   const downvotedIds = deviceId ? getDownvotedCardIds(deviceId) : new Set<string>();
 
-  const seenSet = new Set(seenIds);
+  const mergedSeenIds = Array.from(new Set([...seenIds, ...excludeIds]));
+  const seenSet = new Set(mergedSeenIds);
   for (const id of downvotedIds) seenSet.add(id);
 
   const seenTitleKeys = new Set(seenTitles.map((t) => normalizeTopicKey(t)).filter(Boolean));
@@ -391,16 +413,15 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   });
   const uniquePool = Array.from(poolByTitleKey.values());
 
-  // Eligible cards: pass MIN_FACTS, not hard-excluded by seenSet/seenTitleKeys/downvotedIds.
-  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2) are
-  // single-slide and factless — they are eligible by their sourceOrigin flag
-  // instead of the fact-count gate.
+  // Eligible cards: active (non-retired), pass MIN_FACTS, not hard-excluded.
+  // If a sharedTopicId deep-link is active, keep it eligible even if seen earlier (unless retired/downvoted).
   const eligibleCards = uniquePool.filter(
     (card) =>
+      !card.retiredAt &&
       (meetsMinFacts(card) || isVerbatimCard(card)) &&
-      !seenSet.has(card.id) &&
-      !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
-      !downvotedIds.has(card.id)
+      !downvotedIds.has(card.id) &&
+      (card.id === sharedTopicId ||
+        (!seenSet.has(card.id) && !seenTitleKeys.has(normalizeTopicKey(card.title))))
   );
 
   if (eligibleCards.length <= limit * 2 && !process.env.NODE_TEST_CONTEXT) {
@@ -426,7 +447,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   // Deterministic PRNG per batch
   const effectiveSeed =
     batchSeed ??
-    `${deviceId || 'anonymous'}:${seenIds.length}:${skippedIds.length}:${limit}:${curationType}`;
+    `${deviceId || 'anonymous'}:${mergedSeenIds.length}:${skippedIds.length}:${limit}:${curationType}`;
   const rng = createSeededRng(effectiveSeed);
 
   // Build skipped candidate lookup (client-provided + server fallback when pools flag enabled)
@@ -482,11 +503,11 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       flags.poolsVarietyAndResurfacing &&
       (skippedIdSet.has(card.id) || skippedTitleSet.has(normalizeTopicKey(card.title)));
 
-    // Added timestamp for New Arrivals check
-    const addedTs = Date.parse(card.addedAt || metric.createdAt || '') || 0;
+    // Added/published timestamp for New Since Last Visit check
+    const addedTs = Date.parse(card.publishedAt || card.addedAt || metric.createdAt || '') || 0;
     const isRecentEnough = addedTs > 0 && now - addedTs <= feedCfg.newArrivalMaxAgeMs;
-    const isAddedSinceLastVisit = lastVisitAt ? addedTs > lastVisitAt : isRecentEnough;
-    const isNewArrival = !isSkippedCandidate && isRecentEnough && isAddedSinceLastVisit;
+    const isAddedSinceLastVisit = effectiveLastVisitAt ? addedTs > effectiveLastVisitAt : isRecentEnough;
+    const isNewArrival = !isSkippedCandidate && (effectiveLastVisitAt ? isAddedSinceLastVisit : isRecentEnough);
 
     // Legacy score
     const legacyGlobalQuality = calculateGlobalQuality(metric, rankCfg, now);
@@ -605,7 +626,11 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       stillNeeded > 0
         ? pickCategoryDiverseLegacy([...estPool, ...coldPool], stillNeeded, picked, rng)
         : [];
-    const selected = [...estSelected, ...coldSelected, ...topUpSelected, ...wildcardSelected].slice(0, limit);
+    const selected = enforceVarietyRules(
+      [...estSelected, ...coldSelected, ...topUpSelected, ...wildcardSelected].slice(0, limit),
+      feedCfg.maxConsecutiveSameCategory,
+      feedCfg.maxConsecutiveSameMediaType
+    );
     return finalizeFeedResponse({
       selected,
       scoredCards,
@@ -617,6 +642,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       legacyMode: true,
       now,
       shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
+      hasSinceCutoff: Boolean(effectiveLastVisitAt),
     });
   }
 
@@ -651,28 +677,78 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     return out;
   };
 
-  // 1. Anchor (Slot 1 / index 0): Fresh, unseen, high quality, relevant, passes dislike exclusion
-  const anchorPool = shuffleDeterministic(freshCandidates, rng)
-    .filter((sc) => (useNewScoring ? !sc.anchorExcluded : true))
-    .sort((a, b) => b.finalScore - a.finalScore);
-  const anchorFallbackPool = shuffleDeterministic(freshCandidates, rng).sort(
-    (a, b) => b.finalScore - a.finalScore
-  );
-  const anchorPicks = takeFrom(
-    anchorPool.length > 0 ? anchorPool : anchorFallbackPool,
-    Math.min(feedCfg.poolAnchorCount, batchSlots.length),
-    'anchor'
-  );
-  if (anchorPicks[0]) {
-    batchSlots[0] = anchorPicks[0];
-  }
+  const pinnedPositions = new Set<number>([0]);
 
-  // 2. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), or shifted when saturated
+  // 1. Slot 0: Pinned Shared Deep-Link Topic (if ?t=<topicId> active) -> Slot 1 Today's Topic,
+  //    or Slot 0 Featured "Today's Topic" (global per UTC day) -> otherwise Anchor pick.
+  const dailyFeatureId = includeTodayFeature
+    ? (request.todayFeatureCardId ?? getCachedDailyFeatureTopicId(new Date(now).toISOString().slice(0, 10)))
+    : null;
+  const sharedCard = sharedTopicId
+    ? scoredCards.find((sc) => sc.card.id === sharedTopicId && !picked.has(sc.card.id))
+    : undefined;
+  const dailyFeatureCard = dailyFeatureId
+    ? freshCandidates.find(
+        (sc) => sc.card.id === dailyFeatureId && !picked.has(sc.card.id) && sc.card.id !== sharedCard?.card.id
+      )
+    : undefined;
+
+  if (sharedCard && batchSlots.length > 0) {
+    picked.add(sharedCard.card.id);
+    sharedCard.pool = sharedCard.card.id === dailyFeatureId ? 'today_feature' : 'anchor';
+    batchSlots[0] = sharedCard;
+    if (dailyFeatureCard && batchSlots.length > 1) {
+      picked.add(dailyFeatureCard.card.id);
+      dailyFeatureCard.pool = 'today_feature';
+      batchSlots[1] = dailyFeatureCard;
+      pinnedPositions.add(1);
+    }
+  } else if (dailyFeatureCard && batchSlots.length > 0) {
+    picked.add(dailyFeatureCard.card.id);
+    dailyFeatureCard.pool = 'today_feature';
+    batchSlots[0] = dailyFeatureCard;
+  } else {
+    const anchorPool = shuffleDeterministic(freshCandidates, rng)
+      .filter((sc) => (useNewScoring ? !sc.anchorExcluded : true))
+      .sort((a, b) => b.finalScore - a.finalScore);
+    const anchorFallbackPool = shuffleDeterministic(freshCandidates, rng).sort(
+      (a, b) => b.finalScore - a.finalScore
+    );
+    const anchorPicks = takeFrom(
+      anchorPool.length > 0 ? anchorPool : anchorFallbackPool,
+      Math.min(feedCfg.poolAnchorCount, batchSlots.length),
+      'anchor'
+    );
+    if (anchorPicks[0]) {
+      batchSlots[0] = anchorPicks[0];
+    }
+  }
+  const slotZeroAnchor = batchSlots[0];
+
+  // 2. Returning visitor New Arrivals: surface unseen topics published since `since` / `lastVisitAt` immediately
+  const newArrivalCandidates = shuffleDeterministic(
+    freshCandidates.filter((sc) => !picked.has(sc.card.id) && sc.isNewArrival),
+    rng
+  ).sort((a, b) => {
+    if (effectiveLastVisitAt) {
+      const tsA = Date.parse(a.card.publishedAt || a.card.addedAt || '') || 0;
+      const tsB = Date.parse(b.card.publishedAt || b.card.addedAt || '') || 0;
+      if (tsB !== tsA) return tsB - tsA;
+    }
+    return b.finalScore - a.finalScore;
+  });
+  const newArrivalsQuota = effectiveLastVisitAt
+    ? Math.min(newArrivalCandidates.length, Math.max(feedCfg.poolNewArrivalsMax, Math.max(0, limit - 2)))
+    : isSaturated
+      ? Math.min(newArrivalCandidates.length, feedCfg.poolNewArrivalsMax + 1)
+      : feedCfg.poolNewArrivalsMax;
+  const newArrivalPicks = takeFrom(newArrivalCandidates, newArrivalsQuota, 'new_arrivals');
+
+  // 3. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), or shifted when saturated
   const maxSkippedQuota = isSaturated
     ? Math.min(skippedCandidates.length, Math.max(feedCfg.poolSkippedMax, Math.ceil(limit * 0.3)))
     : Math.min(feedCfg.poolSkippedMax, skippedCandidates.length);
   const skippedPicks = takeFrom(skippedCandidates, maxSkippedQuota, 'skipped');
-  const pinnedPositions = new Set<number>([0]);
   skippedPicks.forEach((sc, idx) => {
     const preferredPos = feedCfg.skippedSlotPositions[idx];
     if (preferredPos !== undefined && preferredPos < batchSlots.length && !batchSlots[preferredPos]) {
@@ -687,16 +763,6 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     }
   });
 
-  // 3. New arrivals: up to 2 (or more when saturated) added since lastVisitAt and <= 14 days
-  const newArrivalCandidates = shuffleDeterministic(
-    freshCandidates.filter((sc) => !picked.has(sc.card.id) && sc.isNewArrival),
-    rng
-  ).sort((a, b) => b.finalScore - a.finalScore);
-  const newArrivalsQuota = isSaturated
-    ? Math.min(newArrivalCandidates.length, feedCfg.poolNewArrivalsMax + 1)
-    : feedCfg.poolNewArrivalsMax;
-  const newArrivalPicks = takeFrom(newArrivalCandidates, newArrivalsQuota, 'new_arrivals');
-
   // 4. Wildcard: up to 2 unseen, quality above median, user affinity below median
   const wildcardCandidates = shuffleDeterministic(
     freshCandidates.filter((sc) => {
@@ -705,8 +771,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       if (activeAffinities.length > 0) {
         return aboveMedianQuality && sc.userCategoryAffinity < affinityMedian;
       }
-      // Cold user fallback: pick a strong card from a category distinct from Anchor
-      return aboveMedianQuality && sc.categoryKey !== anchorPicks[0]?.categoryKey;
+      return aboveMedianQuality && sc.categoryKey !== slotZeroAnchor?.categoryKey;
     }),
     rng
   ).sort((a, b) => b.globalQuality - a.globalQuality);
@@ -735,19 +800,30 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   ).sort((a, b) => b.finalScore - a.finalScore);
   const matchedPicks = takeFrom(matchedCandidates, remainingNeeded, 'matched');
 
-  // Interleave new arrivals, wildcards, probation, and matched into open slots
+  // Place New Since Last Visit immediately beneath Today's Topic when `since` / `lastVisitAt` is supplied;
+  // otherwise interleave new arrivals, wildcards, probation, and matched cleanly.
   const midPoolQueue: ScoredCard[] = [];
-  const maxQueueLen = Math.max(
-    newArrivalPicks.length,
-    wildcardPicks.length,
-    probationPicks.length,
-    matchedPicks.length
-  );
-  for (let i = 0; i < maxQueueLen; i++) {
-    if (matchedPicks[i]) midPoolQueue.push(matchedPicks[i]);
-    if (newArrivalPicks[i]) midPoolQueue.push(newArrivalPicks[i]);
-    if (wildcardPicks[i]) midPoolQueue.push(wildcardPicks[i]);
-    if (probationPicks[i]) midPoolQueue.push(probationPicks[i]);
+  if (effectiveLastVisitAt) {
+    midPoolQueue.push(...newArrivalPicks);
+    const maxRestLen = Math.max(matchedPicks.length, wildcardPicks.length, probationPicks.length);
+    for (let i = 0; i < maxRestLen; i++) {
+      if (matchedPicks[i]) midPoolQueue.push(matchedPicks[i]);
+      if (wildcardPicks[i]) midPoolQueue.push(wildcardPicks[i]);
+      if (probationPicks[i]) midPoolQueue.push(probationPicks[i]);
+    }
+  } else {
+    const maxQueueLen = Math.max(
+      newArrivalPicks.length,
+      wildcardPicks.length,
+      probationPicks.length,
+      matchedPicks.length
+    );
+    for (let i = 0; i < maxQueueLen; i++) {
+      if (matchedPicks[i]) midPoolQueue.push(matchedPicks[i]);
+      if (newArrivalPicks[i]) midPoolQueue.push(newArrivalPicks[i]);
+      if (wildcardPicks[i]) midPoolQueue.push(wildcardPicks[i]);
+      if (probationPicks[i]) midPoolQueue.push(probationPicks[i]);
+    }
   }
 
   let qIdx = 0;
@@ -797,6 +873,8 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     legacyMode: false,
     now,
     shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
+    hasSinceCutoff: Boolean(effectiveLastVisitAt),
+    protectedSlots: sharedCard && dailyFeatureCard ? new Set([0, 1]) : new Set([0]),
   });
 }
 
@@ -811,6 +889,8 @@ function finalizeFeedResponse(params: {
   legacyMode: boolean;
   now: number;
   shadowMode: boolean;
+  hasSinceCutoff?: boolean;
+  protectedSlots?: Set<number>;
 }): FeedResponse {
   const {
     selected,
@@ -823,6 +903,8 @@ function finalizeFeedResponse(params: {
     legacyMode,
     now,
     shadowMode,
+    hasSinceCutoff = false,
+    protectedSlots = new Set([0]),
   } = params;
 
   const selectedTitleKeys = new Set<string>();
@@ -836,7 +918,12 @@ function finalizeFeedResponse(params: {
 
   // Video quota: guarantee the batch surfaces at least N video topics (see
   // applyVideoQuota). Runs on both the legacy and 5-pool paths.
-  const finalSelected = applyVideoQuota(dedupedSelected, scoredCards, getFeedConfig());
+  const finalSelected = applyVideoQuota(
+    dedupedSelected,
+    scoredCards,
+    getFeedConfig(),
+    protectedSlots
+  );
 
   const topGlobalQuality = finalSelected.reduce((m, sc) => Math.max(m, sc.globalQuality), 0);
   const nowIso = new Date(now).toISOString();
@@ -854,6 +941,9 @@ function finalizeFeedResponse(params: {
     );
     const out: RiffleCard = {
       ...sc.card,
+      isTodayFeature: sc.pool === 'today_feature',
+      isTodaysTopic: sc.pool === 'today_feature',
+      isNewSinceLastVisit: hasSinceCutoff && sc.pool === 'new_arrivals',
       metadata: {
         ...sc.card.metadata,
         curationType,

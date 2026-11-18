@@ -214,15 +214,13 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   tipFeedbackUnusedTopics: TIP_FEEDBACK_UNUSED_TOPICS,
   helpSwipeMinDx: HELP_SWIPE_MIN_DX,
   helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
-  // Rollout flags (docs/feed-improvements.md §6): all default OFF so each
-  // item can be compared against current behavior. The server enables them
-  // via FF_* env vars (applyFeedConfigEnvOverrides) and serves its state to
-  // the client at GET /api/flags, which the client applies at boot.
+  // V1 rollout defaults: core improvements active out of the box; inline
+  // contextualTips stays off so entry and reading remain distraction-free.
   flags: {
-    introCadenceAndHelpGesture: false,
-    freshFeedCache: false,
-    poolsVarietyAndResurfacing: false,
-    newThumbsDownAlgorithm: false,
+    introCadenceAndHelpGesture: true,
+    freshFeedCache: true,
+    poolsVarietyAndResurfacing: true,
+    newThumbsDownAlgorithm: true,
     thumbsDownShadowMode: false,
     contextualTips: false,
     optionalDislikeReasonPrompt: false,

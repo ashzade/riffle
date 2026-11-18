@@ -571,18 +571,33 @@ export async function resolveMediaForCard(
     return finish(resolved);
   }
 
-  // 8. Fallback: the topic's own Wikipedia lead image (as harvested), or a
-  //    last-chance Commons image. The license of a Wikipedia lead image is
-  //    not verified here, so the attribution says exactly what is known.
-  let imageUrl = isDead(fallbackImageUrl) ? undefined : fallbackImageUrl;
+  // 8. Fallback: verified Wikipedia lead image (non-logo/flag), or a strictly
+  //    gated + scored Commons match (>= 0.45 relevance/visual score). Never
+  //    attach unverified or off-topic fallback images.
+  const isBlockedFallbackUrl = (url?: string): boolean => {
+    if (!url) return true;
+    const lower = url.toLowerCase();
+    if (/(ambox|disambig|crystal_clear|commons-logo|wikipedia-logo|icon|logo|placeholder)/i.test(lower)) return true;
+    if (/\b(flag|coat_of_arms|crest|emblem|seal)\b/i.test(lower) && !/\b(flag|heraldry|coat of arms|seal|emblem|vexillology)\b/i.test(title)) {
+      return true;
+    }
+    return false;
+  };
+
+  let imageUrl = !isDead(fallbackImageUrl) && !isBlockedFallbackUrl(fallbackImageUrl) ? fallbackImageUrl : undefined;
   let attribution = 'Via Wikipedia';
   let mediaSource = 'Wikipedia';
 
   if (!imageUrl) {
     const commons = await runAdapter(commonsAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1 }, perAdapterTimeout);
     pushStep(trace, commons.step);
-    const img = commons.candidates.find((c) => c.kind === 'image');
-    if (img) {
+    const gatedFallbacks = gateAndScore(
+      commons.candidates.filter((c) => c.kind === 'image'),
+      profile,
+      { deadUrls }
+    );
+    const img = gatedFallbacks[0];
+    if (img && img.score >= 0.45) {
       imageUrl = img.thumbnailUrl || img.url;
       attribution = img.attribution;
       mediaSource = 'Wikimedia Commons Archive';

@@ -293,12 +293,15 @@ export async function fetchClevelandCandidates(
   round: number
 ): Promise<SourcedCandidate[]> {
   const srcCfg = cfg.sources.cleveland;
-  const fields = srcCfg.fields && srcCfg.fields.length > 0 ? srcCfg.fields : ['didYouKnow', 'funFact', 'description'];
+  const fields =
+    srcCfg.fields && srcCfg.fields.length > 0
+      ? srcCfg.fields
+      : ['did_you_know', 'didYouKnow', 'fun_fact', 'funFact', 'wall_description', 'description'];
 
   // Deterministic-but-spread offset per round (PRD §6: sample from diverse
-  // offsets to avoid result clustering).
-  const offset = (round * 4000 + ((round * 7919) % 4000)) % 200_000;
-  const data = await fetchJson(`${CMA_ENDPOINT}?limit=100&offset=${offset}`);
+  // offsets to avoid result clustering), restricted to CC0 items with images.
+  const offset = (round * 4000 + ((round * 7919) % 4000)) % 120_000;
+  const data = await fetchJson(`${CMA_ENDPOINT}?limit=100&offset=${offset}&has_image=1&cc0=1`);
   if (!data) return [];
 
   // The API shape has varied across versions; accept the common envelopes.
@@ -316,8 +319,12 @@ export async function fetchClevelandCandidates(
     const title = fieldText(art.title) || fieldText(art.name) || 'Artwork';
     if (!id) continue;
 
-    // License gate: if the record carries a license field, it must permit reuse.
-    const license = art.license ?? art.imageLicense ?? (art.image as Record<string, unknown> | undefined)?.license;
+    // License gate: if the record carries a license field or share_license_status, it must permit reuse.
+    const license =
+      art.share_license_status ??
+      art.license ??
+      art.imageLicense ??
+      (art.image as Record<string, unknown> | undefined)?.license;
     if (!licenseAllowsReuse(license)) continue;
 
     // First non-empty configured field is the passage (at most one per artwork).
@@ -331,13 +338,19 @@ export async function fetchClevelandCandidates(
     }
     if (!text) continue;
 
-    const img = imageUrl(art.image) ?? imageUrl(art.imagePath) ?? imageUrl(art.thumbnail);
+    const imagesObj = art.images as Record<string, Record<string, unknown> | undefined> | undefined;
+    const img =
+      (typeof imagesObj?.web?.url === 'string' ? (imagesObj.web.url as string) : undefined) ??
+      (typeof imagesObj?.print?.url === 'string' ? (imagesObj.print.url as string) : undefined) ??
+      imageUrl(art.image) ??
+      imageUrl(art.imagePath) ??
+      imageUrl(art.thumbnail);
 
     candidates.push({
       source: 'cleveland',
       itemId: id,
       title,
-      url: `https://clevelandart.org/collection/object/${id}`,
+      url: typeof art.url === 'string' ? art.url : `https://clevelandart.org/art/${id}`,
       text,
       wordCount: countWords(text),
       imageUrl: img,

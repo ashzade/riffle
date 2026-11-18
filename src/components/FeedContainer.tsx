@@ -1,22 +1,16 @@
 import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import { ArrowLeft, Bookmark } from 'lucide-react';
 import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
+import { RetiredShareLandingCard } from './cards/RetiredShareLandingCard';
 import { LoadingSlide } from './LoadingSlide';
 import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
-import { ContextualTip, ContextualTipId } from '../services/contextualTips';
+import { useLayoutMode } from '../hooks/useLayoutMode';
 
-// Row layout inside the vertical snap container when showIntroRow is true:
-//   children[0]                 → IntroCard (onboarding)
-//   children[i + rowOffset]     → topic i (rowOffset = showIntroRow ? 1 : 0)
-//   children[topics.length + rowOffset] → terminal loading slide
-// activeTopicIndex === -1 means the intro card is the active row.
 const INTRO_ROW_INDEX = -1;
-// Start prefetching the next batch when the user is within this many topics
-// OR within PREFETCH_CARD_THRESHOLD horizontal cards of the end of the fetched
-// topics so new topics resolve before reaching the terminal loading slide.
 const PREFETCH_TOPIC_THRESHOLD = 3;
 const PREFETCH_CARD_THRESHOLD = 3;
 
@@ -24,55 +18,49 @@ interface FeedContainerProps {
   topics: TopicDirectoryItem[];
   savedCardIds: Set<string>;
   onSaveToggle: (cardId: string) => void;
+  savedCount?: number;
+  onOpenSaved?: () => void;
+  canReturnToFeed?: boolean;
+  onBackToFeed?: () => void;
   onLoadMoreTopics: (options?: { force?: boolean }) => void;
   onLoadMoreFactsForTopic?: (topicId: string) => void;
+  onKeepReading?: (topicId: string) => Promise<string | null>;
+  loadingChapterTopicIds?: Set<string>;
   onActiveTopicChange: (topic: TopicDirectoryItem) => void;
   isLoadingMoreTopics?: boolean;
   loadMoreFailed?: boolean;
   onRetryLoadMoreTopics?: () => void;
-  /** Topic IDs whose facts fetch returned nothing new (deck will not grow) */
   completedFactTopicIds?: Set<string>;
-  /** Reports horizontal deck progress (v2 §4.2 state persistence) */
   onActiveFactIndexChange?: (topicId: string, index: number, total: number, sourceUrl?: string) => void;
-  /** Saved slide index for a topic (resume support, v2 §4.2) */
   initialFactIndexFor?: (topicId: string) => number;
-  /**
-   * Related-topics graph (docs/riffle-improvements.md §3): resolves a
-   * related title (from the summary card's related chips) into a live topic.
-   */
-  onRelatedTopicClick?: (title: string) => void;
-  /**
-   * Deep-link target (docs/riffle-improvements.md §4): the id of the topic
-   * to land on immediately (skipping the intro row) when a shared `/?t=` link
-   * is opened.
-   */
+  onRelatedTopicClick?: (title: string, fromTopicId: string) => void;
   initialTopicId?: string;
-  /**
-   * Replacement media for a reported card (docs/media-reporting.md): the
-   * server cascade resolved a new asset; App merges it into topics state.
-   */
+  shareLandingTopicId?: string | null;
+  jumpToTopicRequest?: { topicId: string; nonce: number } | null;
   onMediaReplaced?: (topicId: string, cardId: string, media: ReplacementMedia) => void;
-  /** Section 2: Whether the full-screen IntroCard mounts as Row 0 */
   showIntroRow?: boolean;
-  /** Called once onboarding is dismissed via CTA button or vertical swipe */
+  retiredShareNotice?: {
+    title?: string | null;
+    todayTopicTitle?: string | null;
+  } | null;
   onOnboardingComplete?: (method: 'button' | 'swipe') => void;
-  /** Called whenever the on-demand Help overlay is opened */
   onHelpOpened?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
-  /** Called when vertical topic navigation occurs (swipe vs button) */
   onVerticalNavigation?: (method: 'swipe' | 'button') => void;
-  /** Optional contextual tip rendered inline on active Slide 0 */
-  contextualTip?: ContextualTip | null;
-  onDismissTip?: (tipId: ContextualTipId) => void;
-  /** Number of topics read today, shown on the terminal loading screen */
   readTodayCount?: number;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
   topics,
-  savedCardIds: _savedCardIds,
-  onSaveToggle: _onSaveToggle,
+  savedCardIds,
+  onSaveToggle,
+  savedCount = 0,
+  onOpenSaved,
+  canReturnToFeed = false,
+  onBackToFeed,
   onLoadMoreTopics,
   onLoadMoreFactsForTopic,
+  onKeepReading,
+  loadingChapterTopicIds,
   onActiveTopicChange,
   isLoadingMoreTopics = false,
   loadMoreFailed = false,
@@ -82,22 +70,26 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   initialFactIndexFor,
   onRelatedTopicClick,
   initialTopicId,
+  shareLandingTopicId,
+  jumpToTopicRequest,
   onMediaReplaced,
   showIntroRow = true,
+  retiredShareNotice = null,
   onOnboardingComplete,
   onHelpOpened,
   onVerticalNavigation,
-  contextualTip,
-  onDismissTip,
   readTodayCount = 0,
 }) => {
-  const rowOffset = showIntroRow ? 1 : 0;
+  const { isWide } = useLayoutMode();
+  const hasRetiredLanding = Boolean(retiredShareNotice);
+  const showOnboardingIntro = showIntroRow && !hasRetiredLanding;
+  const rowOffset = (showOnboardingIntro ? 1 : 0) + (hasRetiredLanding ? 1 : 0);
   const verticalContainerRef = useRef<HTMLDivElement>(null);
   const [activeTopicIndex, setActiveTopicIndex] = useState<number>(() =>
-    initialTopicId ? 0 : showIntroRow ? INTRO_ROW_INDEX : 0
+    hasRetiredLanding ? INTRO_ROW_INDEX : initialTopicId ? 0 : showOnboardingIntro ? INTRO_ROW_INDEX : 0
   );
   const activeTopicIndexRef = useRef<number>(
-    initialTopicId ? 0 : showIntroRow ? INTRO_ROW_INDEX : 0
+    hasRetiredLanding ? INTRO_ROW_INDEX : initialTopicId ? 0 : showOnboardingIntro ? INTRO_ROW_INDEX : 0
   );
   const activeFactIndexRef = useRef<number>(0);
   const pendingAutoAdvanceRef = useRef(false);
@@ -123,6 +115,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const scrollingToLoaderRef = useRef(false);
   const scrollingToLoaderAtRef = useRef<number>(0);
   const snapRestoreRafRef = useRef<number | null>(null);
+  const handledJumpNonceRef = useRef<number>(0);
 
   const onActiveTopicChangeRef = useRef(onActiveTopicChange);
   const onLoadMoreTopicsRef = useRef(onLoadMoreTopics);
@@ -213,7 +206,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     helpOverlayOpenRef.current = helpOverlayOpen;
   }, [helpOverlayOpen]);
 
-  // Log INTRO_SHOWN once when onboarding Row 0 mounts on startup
   useEffect(() => {
     if (showIntroRow && !initialTopicId && !introShownLoggedRef.current) {
       introShownLoggedRef.current = true;
@@ -247,10 +239,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, []);
 
-  // Deep-link landing (docs/riffle-improvements.md §4): when opened from a
-  // shared `/?t=<cardId>` link, land directly on that topic (skipping the intro
-  // row). Runs in a layout effect so the jump happens before paint (no intro
-  // flash). One-shot on mount.
+  // Deep-link landing: jump straight to initialTopicId before paint
   useLayoutEffect(() => {
     if (!initialTopicId) return;
     const idx = topics.findIndex((t) => t.id === initialTopicId);
@@ -262,13 +251,36 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Notify initial active topic on mount when intro row is skipped (repeat visit < 14d)
+  // Notify initial active topic on mount when landing directly on topics[0]
   useEffect(() => {
-    if (!showIntroRow && !initialTopicId && topics[0]) {
+    if (!showOnboardingIntro && !hasRetiredLanding && !initialTopicId && topics[0]) {
       onActiveTopicChangeRef.current(topics[0]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Programmatic jump to a specific topic (Saved drawer, Related topic trail, Back to feed)
+  useEffect(() => {
+    if (!jumpToTopicRequest || jumpToTopicRequest.nonce === handledJumpNonceRef.current) return;
+    const idx = topics.findIndex((t) => t.id === jumpToTopicRequest.topicId);
+    if (idx === -1) return;
+    handledJumpNonceRef.current = jumpToTopicRequest.nonce;
+
+    const container = verticalContainerRef.current;
+    buttonTriggeredVerticalAtRef.current = Date.now();
+    scrollingToLoaderRef.current = false;
+    pendingAutoAdvanceRef.current = false;
+    isWaitingForNextTopicRef.current = false;
+    setIsWaitingForNextTopic(false);
+    setActiveTopicIndex(idx);
+    activeTopicIndexRef.current = idx;
+    onActiveTopicChangeRef.current(topics[idx]);
+
+    const row = container?.children[idx + rowOffset] as HTMLElement | undefined;
+    if (row) {
+      row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [jumpToTopicRequest, topics, rowOffset]);
 
   // Scroll vertically to specific topic index smoothly (offset by rowOffset)
   const scrollToTopic = useCallback((index: number) => {
@@ -289,22 +301,20 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     telemetryQueue.recordGestureUsed('button', currentCardId, currentTopic?.id);
     onVerticalNavigationRef.current?.('button');
 
-    // Negative index → scroll back up to intro card if present, otherwise clamp at Topic 0
     if (index < 0) {
       scrollingToLoaderRef.current = false;
       pendingAutoAdvanceRef.current = false;
       isWaitingForNextTopicRef.current = false;
       setIsWaitingForNextTopic(false);
-      if (showIntroRow) {
-        const introRow = container.children[0] as HTMLElement;
-        if (introRow) {
-          introRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (rowOffset > 0) {
+        const landingRow = container.children[0] as HTMLElement;
+        if (landingRow) {
+          landingRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }
       return;
     }
 
-    // When requesting beyond prefetched topics (clicking "Next Topic" on the last topic)
     if (index >= topics.length) {
       scrollingToLoaderRef.current = true;
       scrollingToLoaderAtRef.current = Date.now();
@@ -313,7 +323,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       setIsWaitingForNextTopic(true);
       onLoadMoreTopics({ force: true });
 
-      // Immediately scroll down to the terminal loading animation slide
       const loaderCard = container.children[topics.length + rowOffset] as HTMLElement;
       if (loaderCard) {
         loaderCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -330,12 +339,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     if (targetRow) {
       targetRow.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-  }, [topics, onLoadMoreTopics, showIntroRow, rowOffset]);
+  }, [topics, onLoadMoreTopics, rowOffset]);
 
   // Automatically advance from the loading slide to the newly fetched topic
-  // with an upward swipe-like transition. Disabling scroll-snap across layout
-  // and the first paint frame prevents the browser from re-snapping onto the
-  // pushed-down LoadingSlide and bouncing back.
   useLayoutEffect(() => {
     const prevLen = prevTopicsLengthRef.current;
     prevTopicsLengthRef.current = topics.length;
@@ -394,8 +400,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, [topics, rowOffset]);
 
-  // Trigger prefetch whenever the user advances within PREFETCH_TOPIC_THRESHOLD
-  // topics of the bottom (covers scroll, keyboard, button nav, and auto-advance from loader).
   useEffect(() => {
     if (
       activeTopicIndex >= 0 &&
@@ -406,7 +410,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     }
   }, [activeTopicIndex, topics.length]);
 
-  // Track active topic via vertical scroll events
   useEffect(() => {
     const container = verticalContainerRef.current;
     if (!container) return;
@@ -421,7 +424,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         const childIndex = Math.round(scrollTop / height);
         const currentLength = topicsLengthRef.current;
 
-        // User scrolled directly onto the terminal loading slide
         if (childIndex >= currentLength + rowOffset) {
           scrollingToLoaderRef.current = false;
           pendingAutoAdvanceRef.current = true;
@@ -431,7 +433,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           return;
         }
 
-        // If user scrolls back up into regular rows, cancel any pending auto-advance
         if (childIndex < currentLength + rowOffset) {
           if (
             !scrollingToLoaderRef.current ||
@@ -444,8 +445,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           }
         }
 
-        // childIndex 0 is the intro card only when showIntroRow is true
-        if (showIntroRow && childIndex === 0) {
+        if (rowOffset > 0 && childIndex === 0) {
           if (activeTopicIndexRef.current !== INTRO_ROW_INDEX) {
             const wasButton = Date.now() - buttonTriggeredVerticalAtRef.current < 900;
             if (!wasButton) {
@@ -489,7 +489,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             onActiveTopicChangeRef.current(activeTopic);
           }
 
-          // Prefetch check: When within PREFETCH_TOPIC_THRESHOLD topics of bottom, load more topics
           if (topicIndex >= currentLength - PREFETCH_TOPIC_THRESHOLD) {
             onLoadMoreTopicsRef.current();
           }
@@ -520,7 +519,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       if (Math.abs(dy) <= 45 || Math.abs(dy) <= Math.abs(dx) * 1.4) return;
 
       const idx = activeTopicIndexRef.current;
-      if (dy > 45 && ((showIntroRow && idx === INTRO_ROW_INDEX) || (!showIntroRow && idx === 0))) {
+      if (dy > 45 && ((rowOffset > 0 && idx === INTRO_ROW_INDEX) || (rowOffset === 0 && idx === 0))) {
         telemetryQueue.recordGestureError('down');
       } else if (
         dy < -45 &&
@@ -541,7 +540,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       container.removeEventListener('wheel', handleWheel);
       clearTimeout(timeoutId);
     };
-  }, [topics, showIntroRow, rowOffset, initialFactIndexFor]);
+  }, [topics, rowOffset, initialFactIndexFor]);
 
   const handleStartExploring = useCallback(() => {
     if (!onboardingCompletedRef.current) {
@@ -553,7 +552,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     scrollToTopic(0);
   }, [scrollToTopic]);
 
-  // Keyboard navigation for vertical movement, horizontal deep dive, and Help shortcuts
+  const handleExploreTodaysTopic = useCallback(() => {
+    const todayIdx = topics.findIndex((t) => t.isTodaysTopic || t.isTodayFeature);
+    scrollToTopic(todayIdx >= 0 ? todayIdx : 0);
+  }, [topics, scrollToTopic]);
+
+  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const targetTag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() || '';
@@ -611,7 +615,11 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         e.preventDefault();
         if (isOnLoader) return;
         if (activeTopicIndexRef.current === INTRO_ROW_INDEX) {
-          handleStartExploring();
+          if (hasRetiredLanding) {
+            handleExploreTodaysTopic();
+          } else {
+            handleStartExploring();
+          }
         } else {
           scrollToTopic(activeTopicIndexRef.current + 1);
         }
@@ -623,7 +631,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           setIsWaitingForNextTopic(false);
           if (topicsLengthRef.current > 0) {
             scrollToTopic(topicsLengthRef.current - 1);
-          } else if (showIntroRow) {
+          } else if (rowOffset > 0) {
             scrollToTopic(-1);
           }
         } else {
@@ -634,11 +642,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [scrollToTopic, handleStartExploring, openHelp, closeHelp, topics, rowOffset, showIntroRow]);
+  }, [scrollToTopic, handleStartExploring, handleExploreTodaysTopic, hasRetiredLanding, openHelp, closeHelp, topics, rowOffset]);
 
   const activeTopic = topics[activeTopicIndex];
 
-  // Record TOPIC_VIEW (§5 analytics) whenever a topic becomes active
   useEffect(() => {
     if (!activeTopic) return;
     if (lastViewedTopicIdRef.current === activeTopic.id) return;
@@ -647,26 +654,57 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     telemetryQueue.recordTopicView(cardId, activeTopic.id, {
       pool: activeTopic.feedPool,
       isResurfaced: activeTopic.isResurfaced,
+      ref: activeTopic.id === shareLandingTopicId ? 'share' : undefined,
     });
-  }, [activeTopic]);
+  }, [activeTopic, shareLandingTopicId]);
 
   return (
     <div className="relative w-full h-[100dvh] flex flex-col">
-      {/*
-        Vertical topic feed (docs/riffle-ux-ui-fixes.md #5): rows stack in
-        feed order (intro on top when shown, next topic below), so the
-        platform-native gesture mapping is swipe UP = next topic, swipe DOWN =
-        previous — matching TikTok / Reels / Shorts. The mapping is configured
-        in src/utils/gestureConfig.ts; all instructional copy derives from it.
-        (Keyboard keeps standard list semantics: ↓/j = next, ↑/k = previous.)
-      */}
+      {/* Compact floating utility controls for mobile / tablet-portrait (desktop uses TopBar) */}
+      {!isWide && activeTopicIndex >= 0 && (onOpenSaved || (canReturnToFeed && onBackToFeed)) && (
+        <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-14 z-30 flex items-center gap-2 pointer-events-auto">
+          {canReturnToFeed && onBackToFeed && (
+            <button
+              type="button"
+              onClick={onBackToFeed}
+              className="inline-flex items-center gap-1 min-h-[44px] px-3 rounded-full bg-[#F7F5EE]/92 backdrop-blur-md border border-[#1F7A4D]/35 text-[11px] font-mono font-medium uppercase tracking-[0.08em] text-[#10231A] shadow-sm cursor-pointer active:scale-95"
+              title="Back to previous feed topic"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>Feed</span>
+            </button>
+          )}
+          {onOpenSaved && (
+            <button
+              type="button"
+              onClick={onOpenSaved}
+              className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] px-3 rounded-full bg-[#F7F5EE]/92 backdrop-blur-md border border-[#10231A]/15 text-[11px] font-mono font-medium uppercase tracking-[0.08em] text-[#10231A] shadow-sm cursor-pointer active:scale-95"
+              title="View saved topics on this device"
+              aria-label={`Saved topics (${savedCount})`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 shrink-0 ${savedCount > 0 ? 'text-[#1F7A4D] fill-[#1F7A4D]' : ''}`} />
+              {savedCount > 0 && <span className="tabular-nums">{savedCount}</span>}
+            </button>
+          )}
+        </div>
+      )}
+
       <div
         ref={verticalContainerRef}
         className="flex-1 min-h-0 overflow-y-scroll snap-y snap-mandatory no-scrollbar select-none bg-[#F7F5EE]"
         style={{ WebkitOverflowScrolling: 'touch', overflowAnchor: 'none' }}
       >
-        {/* Onboarding Intro Card — mounted as Row 0 only when shouldShowIntro is true */}
-        {showIntroRow && <IntroCard onStartExploring={handleStartExploring} />}
+        {/* Retired Shared Link Landing Card — Row 0 when ?t=<id> is retired or unknown */}
+        {retiredShareNotice && (
+          <RetiredShareLandingCard
+            archivedTitle={retiredShareNotice.title}
+            todayTopicTitle={retiredShareNotice.todayTopicTitle}
+            onExploreTodaysTopic={handleExploreTodaysTopic}
+          />
+        )}
+
+        {/* Onboarding Intro Card — mounted as Row 0 only for first-time visitors */}
+        {showOnboardingIntro && <IntroCard onStartExploring={handleStartExploring} />}
 
         {topics.map((topic, idx) => {
           const isLastTopic = idx === topics.length - 1;
@@ -682,6 +720,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
                 willChange: 'transform',
               }
             : undefined;
+          const canonicalId = topic.cardId ?? topic.cards[0]?.id ?? topic.id;
 
           return (
             <TopicRow
@@ -689,9 +728,18 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               topic={topic}
               topicIndex={idx}
               isActiveTopic={idx === activeTopicIndex}
+              isSaved={savedCardIds.has(canonicalId) || savedCardIds.has(topic.id)}
+              onSaveToggle={onSaveToggle}
+              savedCount={savedCount}
+              onOpenSaved={onOpenSaved}
+              canReturnToFeed={canReturnToFeed}
+              onBackToFeed={onBackToFeed}
               onScrollNextTopic={() => scrollToTopic(idx + 1)}
               onLoadMoreFacts={onLoadMoreFactsForTopic}
+              onKeepReading={onKeepReading}
+              isLoadingChapters={loadingChapterTopicIds?.has(topic.id) ?? false}
               isLoadingNextTopic={isLastTopic && (isLoadingMoreTopics || isWaitingForNextTopic)}
+              isShareLanding={topic.id === shareLandingTopicId}
               nextTopic={topics[idx + 1]}
               initialFactIndex={initialFactIndexFor?.(topic.id)}
               factsExhausted={completedFactTopicIds?.has(topic.id) ?? false}
@@ -717,8 +765,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               }}
               onMediaReplaced={onMediaReplaced}
               onOpenHelp={openHelp}
-              contextualTip={idx === activeTopicIndex ? contextualTip : null}
-              onDismissTip={onDismissTip}
               transitionStyle={transitionStyle}
               onRegisterHorizontalNav={registerHorizontalNav}
             />
@@ -782,7 +828,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         </div>
       )}
 
-      {/* Full-height on-demand Help overlay (Section 7): slides in from the left */}
+      {/* Full-height on-demand Help overlay */}
       {helpOverlayOpen && (
         <div
           role="dialog"
@@ -836,4 +882,3 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     </div>
   );
 };
-

@@ -2,6 +2,15 @@ export type CardType = 'narrative' | 'statement' | 'summary';
 
 export type ArcStage = 'background' | 'event' | 'outcome';
 
+export interface TopicChapter {
+  sectionIndex: number;
+  sectionTitle: string;
+  passages: string[];
+  mediaUrl?: string;
+  mediaType?: 'video' | 'image' | 'text_dominant';
+  mediaAttribution?: string;
+}
+
 export interface FeedCard {
   id: string;
   topicId: string;
@@ -14,6 +23,9 @@ export interface FeedCard {
   score?: number;
   labelSource?: 'llm' | 'section' | 'content' | 'default';
   arcStage?: ArcStage;
+  sectionTitle?: string;
+  chapterIndex?: number;
+  isChapterCard?: boolean;
   extractText: string;
   boldEmphasisPhrase?: string;
   mediaUrl?: string;
@@ -48,6 +60,7 @@ export interface FeedCard {
 }
 
 export type FeedPoolType =
+  | 'today_feature'
   | 'anchor'
   | 'new_arrivals'
   | 'skipped'
@@ -80,24 +93,27 @@ export interface TopicDirectoryItem {
   // Related-topics graph (docs/riffle-improvements.md §3)
   relatedTopics?: string[];
   // Ranking transparency (docs/riffle-improvements.md §2): the honest
-  // reason this topic was selected and its blended rank score. Rendered by the
-  // "why you're seeing this" UI (item 1); null = no honest reason, show nothing.
+  // reason this topic was selected and its blended rank score.
   feedReason?: string | null;
   rankScore?: number;
   feedPool?: FeedPoolType;
   isResurfaced?: boolean;
+  isTodayFeature?: boolean;
+  isTodaysTopic?: boolean;
+  isNewSinceLastVisit?: boolean;
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth' | null;
+  hasMoreChapters?: boolean;
+  lastLoadedSectionIndex?: number;
+  loadedExtraChapters?: number;
   leadImage: string;
   leadAttribution: string;
   videoUrl?: string;
   mediaType?: 'video' | 'image' | 'text_dominant';
   youtubeVideoId?: string;
   wikipediaSlug: string;
-  /** Display label for the header source link (e.g. 'NASA', 'DPLA', 'Wiki') */
+  /** Display label for the header source link (e.g. 'NASA', 'CMA', 'Wiki') */
   sourceLabel?: string;
   qualityVersion?: number;
-  // Content Sourcing provenance (docs/content_sourcing_prd.md §3.2):
-  // 'verbatim' topics are single-slide and bypass the 5-fact floor,
-  // modularization, and summary card.
   sourceOrigin?: 'pre_narrated' | 'verbatim';
   cards: FeedCard[];
 }

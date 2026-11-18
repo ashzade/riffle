@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { ExternalLink, Quote } from 'lucide-react';
+import { BookOpen, ExternalLink, Loader2, Quote } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { ShareButton } from '../ShareButton';
+import { SaveButton } from '../SaveButton';
 import { FeedbackButtons } from '../FeedbackButtons';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { stripCitations } from '../../utils/textCleaner';
@@ -20,6 +21,8 @@ interface StatementTwistCardProps {
   cardIndex?: number;
   totalCards?: number;
   canonicalCardId?: string;
+  isSaved?: boolean;
+  onSaveToggle?: (cardId: string) => void;
   /** User tapped REPORT in the info sheet (docs/media-reporting.md) */
   onMediaReported?: () => void;
   /** Server cascade resolved a replacement asset for a reported card */
@@ -30,6 +33,8 @@ interface StatementTwistCardProps {
   onScrollNextTopic?: () => void;
   isLoadingNextTopic?: boolean;
   onMediaFailed?: () => void;
+  onKeepReading?: (topicId: string) => Promise<string | null> | void;
+  isLoadingChapters?: boolean;
 }
 
 export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
@@ -40,6 +45,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   cardIndex = 0,
   totalCards = 1,
   canonicalCardId,
+  isSaved = false,
+  onSaveToggle,
   onMediaReported,
   onMediaReplaced,
   onPrevFact,
@@ -47,12 +54,20 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   onScrollNextTopic,
   isLoadingNextTopic = false,
   onMediaFailed,
+  onKeepReading,
+  isLoadingChapters = false,
 }) => {
   const { isWide, isDesktop } = useLayoutMode();
   const [mediaFailed, setMediaFailed] = useState(false);
+  const [localLoadingChapter, setLocalLoadingChapter] = useState(false);
   useEffect(() => {
     setMediaFailed(false);
   }, [card.id]);
+  useEffect(() => {
+    if (!isLoadingChapters) {
+      setLocalLoadingChapter(false);
+    }
+  }, [isLoadingChapters]);
 
   const effectiveCardId = canonicalCardId ?? topic?.cardId ?? card.id;
 
@@ -63,8 +78,15 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const topicTitle = topic?.displayName || card.title;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
-  // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
-  const categoryLabel = (card.focusTag || 'FACT').toUpperCase();
+  const categoryLabel = card.sectionTitle
+    ? `Chapter · ${card.sectionTitle}`
+    : (card.focusTag || 'FACT').toUpperCase();
+  const isTodayFeature = Boolean(topic?.isTodaysTopic || topic?.isTodayFeature);
+  const isNewSinceLastVisit = Boolean(!isTodayFeature && topic?.isNewSinceLastVisit);
+  const disputeLabel = topic?.disputeLabel ?? null;
+  const deckPositionLabel = `${Math.min(cardIndex + 1, Math.max(1, totalCards))} / ${Math.max(1, totalCards)}`;
+  const canKeepReading = Boolean(topic?.hasMoreChapters && onKeepReading);
+  const chapterLoading = isLoadingChapters || localLoadingChapter;
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -73,16 +95,67 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
     }
   };
 
+  const handleKeepReadingClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!topic || !onKeepReading || chapterLoading) return;
+    setLocalLoadingChapter(true);
+    telemetryQueue.recordKeepReading(effectiveCardId, topic.id, topic.lastLoadedSectionIndex ?? 0);
+    void Promise.resolve(onKeepReading(topic.id)).finally(() => {
+      setLocalLoadingChapter(false);
+    });
+  };
+
+  const keepReadingTrigger = canKeepReading ? (
+    <button
+      type="button"
+      onClick={handleKeepReadingClick}
+      disabled={chapterLoading}
+      className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#1F7A4D]/35 hover:border-[#1F7A4D] bg-[#CFE8D5]/45 hover:bg-[#CFE8D5]/80 text-[11px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] transition-colors cursor-pointer active:scale-95 disabled:opacity-65 whitespace-nowrap shrink-0"
+      title="Load next chapter from the source article"
+    >
+      {chapterLoading ? (
+        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F7A4D] shrink-0" />
+      ) : (
+        <BookOpen className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" />
+      )}
+      <span>{chapterLoading ? 'Loading…' : 'Keep reading'}</span>
+    </button>
+  ) : null;
+
   // Determine whether this slide is Mode A (Media) or Mode B (Text-Only)
   const hasMediaSource = Boolean(card.videoUrl || card.youtubeVideoId || card.mediaUrl);
   const isMediaMode = hasMediaSource && card.mediaType !== 'text_dominant' && !suppressMedia && !mediaFailed;
 
+  const metadataLabels = (
+    <div className="inline-flex items-center gap-1.5 min-w-0 flex-wrap text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+      <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
+      <span className="truncate">{categoryLabel}</span>
+      <span aria-hidden="true">·</span>
+      <span className="tabular-nums shrink-0 whitespace-nowrap">{deckPositionLabel}</span>
+      {isTodayFeature && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="text-[#1F7A4D] font-semibold shrink-0 whitespace-nowrap">Today&apos;s topic</span>
+        </>
+      )}
+      {isNewSinceLastVisit && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="text-[#1F7A4D] font-semibold shrink-0 whitespace-nowrap">New</span>
+        </>
+      )}
+      {disputeLabel && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="text-[#8A5A12] shrink-0 whitespace-nowrap">{disputeLabel}</span>
+        </>
+      )}
+    </div>
+  );
+
   const metadataRow = (
     <div className="flex items-center justify-between gap-2 mb-3 shrink-0 flex-wrap">
-      <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-        <Quote className="w-3.5 h-3.5 text-[#F2B138] shrink-0" />
-        <span className="truncate">{categoryLabel}</span>
-      </div>
+      {metadataLabels}
 
       {topic && (
         <div className="flex items-center gap-1.5 shrink-0 ml-auto">
@@ -100,6 +173,13 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               cardType: card.cardType,
             }}
           />
+          {onSaveToggle && (
+            <SaveButton
+              isSaved={isSaved}
+              onToggle={() => onSaveToggle(effectiveCardId)}
+              size="compact"
+            />
+          )}
           <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
         </div>
       )}
@@ -116,13 +196,69 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         target="_blank"
         rel="noopener noreferrer"
         onClick={handleWikiClick}
-        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[11px] font-mono font-medium uppercase tracking-[0.08em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+        className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[11px] font-mono font-medium uppercase tracking-[0.08em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
         title={`Read full article on ${sourceLabel}`}
         aria-label={`Read full article on ${sourceLabel}`}
       >
         <span>{sourceLabel}</span>
         <ExternalLink className="w-3.5 h-3.5 shrink-0" />
       </a>
+    ) : null;
+
+    const wideHeaderLabels = (
+      <div className="inline-flex items-center gap-2 min-w-0 flex-wrap text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+        <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
+        <span className="truncate">{categoryLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span className="tabular-nums shrink-0 whitespace-nowrap">{deckPositionLabel}</span>
+        {isTodayFeature && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="text-[#1F7A4D] font-semibold shrink-0 whitespace-nowrap">Today&apos;s topic</span>
+          </>
+        )}
+        {isNewSinceLastVisit && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="text-[#1F7A4D] font-semibold shrink-0 whitespace-nowrap">New</span>
+          </>
+        )}
+        {disputeLabel && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span className="text-[#8A5A12] shrink-0 whitespace-nowrap">{disputeLabel}</span>
+          </>
+        )}
+      </div>
+    );
+
+    const wideActionRow = topic ? (
+      <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <FeedbackButtons
+          cardId={effectiveCardId}
+          topicId={topic.id}
+          feedPool={topic.feedPool}
+          isResurfaced={topic.isResurfaced}
+          size="wide"
+          features={{
+            score: card.score,
+            focusTag: categoryLabel,
+            labelSource: card.labelSource,
+            sourceLabel,
+            qualityVersion: topic.qualityVersion,
+            cardType: card.cardType,
+          }}
+        />
+        {onSaveToggle && (
+          <SaveButton
+            isSaved={isSaved}
+            onToggle={() => onSaveToggle(effectiveCardId)}
+            size="wide"
+          />
+        )}
+        <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
+        {keepReadingTrigger}
+      </div>
     ) : null;
 
     if (isMediaMode) {
@@ -150,10 +286,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <div className="bg-white rounded-[28px] shadow-[0_2px_14px_rgba(16,35,26,0.10)] p-8 xl:p-12 flex flex-col min-h-0 min-w-0 overflow-hidden">
             <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
               <div className="flex items-center justify-between gap-3 shrink-0">
-                <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                  <Quote className="w-[18px] h-[18px] text-[#F2B138] fill-[#F2B138] shrink-0" />
-                  <span className="truncate">{categoryLabel}</span>
-                </div>
+                {wideHeaderLabels}
                 {wideSourceLink}
               </div>
 
@@ -168,26 +301,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 {cleanText}
               </p>
 
-              {topic && (
-                <div className="flex items-center gap-2 flex-wrap shrink-0">
-                  <FeedbackButtons
-                    cardId={effectiveCardId}
-                    topicId={topic.id}
-                    feedPool={topic.feedPool}
-                    isResurfaced={topic.isResurfaced}
-                    size="wide"
-                    features={{
-                      score: card.score,
-                      focusTag: categoryLabel,
-                      labelSource: card.labelSource,
-                      sourceLabel,
-                      qualityVersion: topic.qualityVersion,
-                      cardType: card.cardType,
-                    }}
-                  />
-                  <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                </div>
-              )}
+              {wideActionRow}
             </div>
 
             <WideCardFooter
@@ -209,10 +323,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         <div className="w-full max-w-[1360px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3 shrink-0">
-              <div className="inline-flex items-center gap-2 min-w-0 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                <Quote className="w-[18px] h-[18px] text-[#5B6B61] shrink-0" />
-                <span className="truncate">{categoryLabel}</span>
-              </div>
+              {wideHeaderLabels}
               {wideSourceLink}
             </div>
 
@@ -232,26 +343,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                     {cleanText}
                   </p>
 
-                  {topic && (
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <FeedbackButtons
-                        cardId={effectiveCardId}
-                        topicId={topic.id}
-                        feedPool={topic.feedPool}
-                        isResurfaced={topic.isResurfaced}
-                        size="wide"
-                        features={{
-                          score: card.score,
-                          focusTag: categoryLabel,
-                          labelSource: card.labelSource,
-                          sourceLabel,
-                          qualityVersion: topic.qualityVersion,
-                          cardType: card.cardType,
-                        }}
-                      />
-                      <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                    </div>
-                  )}
+                  {wideActionRow}
                 </div>
               </div>
             ) : (
@@ -267,26 +359,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   {cleanText}
                 </p>
 
-                {topic && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <FeedbackButtons
-                      cardId={effectiveCardId}
-                      topicId={topic.id}
-                      feedPool={topic.feedPool}
-                      isResurfaced={topic.isResurfaced}
-                      size="wide"
-                      features={{
-                        score: card.score,
-                        focusTag: categoryLabel,
-                        labelSource: card.labelSource,
-                        sourceLabel,
-                        qualityVersion: topic.qualityVersion,
-                        cardType: card.cardType,
-                      }}
-                    />
-                    <ShareButton card={card} topic={topic} cardIndex={cardIndex} size="wide" />
-                  </div>
-                )}
+                {wideActionRow}
               </div>
             )}
           </div>
@@ -305,8 +378,23 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   }
 
   // ============================================================================
-  // MOBILE & TABLET-PORTRAIT LAYOUTS (unchanged)
+  // MOBILE & TABLET-PORTRAIT LAYOUTS
   // ============================================================================
+
+  const mobileSourceLink = topic && sourceUrl ? (
+    <a
+      href={sourceUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={handleWikiClick}
+      className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] px-3 rounded-full border border-[#10231A]/15 hover:border-[#1F7A4D] bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 active:scale-95"
+      title={`Read full article on ${sourceLabel}`}
+      aria-label={`Read full article on ${sourceLabel}`}
+    >
+      <span>{sourceLabel}</span>
+      <ExternalLink className="w-3 h-3" />
+    </a>
+  ) : null;
 
   // MODE A: Full-Bleed Media + Overlapping Bottom Sheet
   if (isMediaMode) {
@@ -340,20 +428,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               >
                 {topicTitle}
               </h1>
-              {topic && sourceUrl && (
-                <a
-                  href={sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleWikiClick}
-                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#10231A]/15 hover:border-[#1F7A4D] bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 active:scale-95"
-                  title={`Read full article on ${sourceLabel}`}
-                  aria-label={`Read full article on ${sourceLabel}`}
-                >
-                  <span>{sourceLabel}</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              )}
+              {mobileSourceLink}
             </div>
 
             {/* Zone 2: Metadata Row */}
@@ -363,6 +438,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             <p className="text-[16px] sm:text-[17px] leading-[1.6] text-[#10231A] font-sans font-normal select-text break-words">
               {cleanText}
             </p>
+            {keepReadingTrigger && <div className="mt-3 shrink-0">{keepReadingTrigger}</div>}
           </div>
         </div>
       </article>
@@ -382,49 +458,11 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             >
               {topicTitle}
             </h1>
-            {topic && sourceUrl && (
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={handleWikiClick}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full border border-[#10231A]/15 hover:border-[#1F7A4D] bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 active:scale-95"
-                title={`Read full article on ${sourceLabel}`}
-                aria-label={`Read full article on ${sourceLabel}`}
-              >
-                <span>{sourceLabel}</span>
-                <ExternalLink className="w-3 h-3" />
-              </a>
-            )}
+            {mobileSourceLink}
           </div>
 
           {/* Zone 2: Metadata Row */}
-          <div className="flex items-center justify-between gap-2 shrink-0 flex-wrap">
-            <div className="inline-flex items-center gap-1.5 min-w-0 text-[11px] sm:text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-              <Quote className="w-3.5 h-3.5 text-[#1F7A4D] shrink-0" />
-              <span className="truncate">{categoryLabel}</span>
-            </div>
-
-            {topic && (
-              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                <FeedbackButtons
-                  cardId={effectiveCardId}
-                  topicId={topic.id}
-                  feedPool={topic.feedPool}
-                  isResurfaced={topic.isResurfaced}
-                  features={{
-                    score: card.score,
-                    focusTag: categoryLabel,
-                    labelSource: card.labelSource,
-                    sourceLabel,
-                    qualityVersion: topic.qualityVersion,
-                    cardType: card.cardType,
-                  }}
-                />
-                <ShareButton card={card} topic={topic} cardIndex={cardIndex} />
-              </div>
-            )}
-          </div>
+          {metadataRow}
 
           <hr className="border-0 border-t border-[#10231A]/10 my-4 sm:my-5 shrink-0" />
 
@@ -432,6 +470,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <p className="max-w-[54ch] text-[18px] sm:text-[21px] font-sans font-normal text-[#10231A] leading-[1.58] select-text break-words">
             {cleanText}
           </p>
+          {keepReadingTrigger && <div className="mt-4 shrink-0">{keepReadingTrigger}</div>}
         </div>
       </div>
     </article>

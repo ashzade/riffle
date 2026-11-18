@@ -3,6 +3,15 @@ export interface RiffleHookSection {
   rawText: string;
 }
 
+export interface TopicChapter {
+  sectionIndex: number;
+  sectionTitle: string;
+  passages: string[];
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video' | 'none';
+  mediaAttribution?: string;
+}
+
 export interface RiffleFact {
   id: string;
   title: string;
@@ -12,6 +21,10 @@ export interface RiffleFact {
   labelSource?: 'llm' | 'section' | 'content' | 'default';
   // Chronology engine (docs/riffle-v2.md §1.1): narrative arc stage
   arcStage?: ArcStage;
+  sectionIndex?: number;
+  sectionTitle?: string;
+  paragraphIndex?: number;
+  orderIndex?: number;
   // Per-fact mixed media (docs/mixed-media.md §3.1): each fact carries its own
   // distinct archival image/video so fact cards are never text-only by default.
   mediaUrl?: string;
@@ -27,6 +40,7 @@ export interface RiffleFact {
 }
 
 export type FeedPoolType =
+  | 'today_feature'
   | 'anchor'
   | 'new_arrivals'
   | 'skipped'
@@ -221,8 +235,9 @@ export interface RiffleCard {
   // fact list at harvest so the declared total always matches the real deck.
   declaredCardCount?: number;
   // Related-topics graph (docs/riffle-improvements.md §3): titles of
-  // related Wikipedia pages for Up Next / Go Deeper recommendations.
+  // related Wikipedia pages + canonical active archive topic IDs (3-5).
   relatedTopics?: string[];
+  relatedTopicIds?: string[];
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;
@@ -257,6 +272,25 @@ export interface RiffleCard {
   instanceOf?: string[];
   /** Higher = the card is expected to earn more impressions; gates YouTube spend (Phase 5.2). */
   youtubePriority?: number;
+  /** Optional tags and compact header source label for permanent archive */
+  tags?: string[];
+  sourceLabel?: string;
+  /** Editorial framing label when article covers folklore, mythology, or disputed science/history. */
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth' | null;
+  /** Ordered full-article sections for Keep Reading multi-chapter continuation. */
+  chapters?: TopicChapter[];
+  /** Whether additional article chapters remain beyond the initial deck. */
+  hasMoreChapters?: boolean;
+  /** Whether this card is pinned globally as Today's topic in Slot 0. */
+  isTodayFeature?: boolean;
+  /** Canonical V1 alias for Today's Topic pinning flag. */
+  isTodaysTopic?: boolean;
+  /** Flagged true when publishedAt > returning visitor's since timestamp. */
+  isNewSinceLastVisit?: boolean;
+  /** Publication timestamp for permanent archive ordering and Today's topic selection. */
+  publishedAt?: string;
+  /** Soft-retirement timestamp so shared URLs degrade calmly instead of disappearing silently. */
+  retiredAt?: string;
 }
 
 export type DislikeReason = 'not_for_me' | 'low_quality';
@@ -288,6 +322,10 @@ export interface CardMetricRecord {
   downvotes?: Record<string, DownvoteVoteRecord>;
   // Tracks whether this card has ever had dampener < 1 so recovery rate can be measured.
   everDampened?: boolean;
+  // Active dwell & 3s hook retention aggregates for V1 quality ranking.
+  totalDwellMs?: number;
+  dwellSamples?: number;
+  hookViewed3sCount?: number;
 }
 
 // Per-device signal record: this user's own engagement with one card. The
@@ -372,12 +410,17 @@ export interface QualityWeights {
 export interface FeedRequest {
   curationType?: 'automatic' | 'user_theme';
   seenIds?: string[];
+  excludeIds?: string[];
   seenTitles?: string[];
   skippedIds?: string[];
   skippedTitles?: string[];
   lastVisitAt?: number;
+  since?: string | number;
   batchSeed?: string | number;
   limit?: number;
+  includeTodayFeature?: boolean;
+  todayFeatureCardId?: string;
+  sharedTopicId?: string;
   // Device identity for personalization (docs/riffle-improvements.md §2).
   // Optional: when absent, the feed falls back to the global quality prior.
   deviceId?: string;

@@ -34,11 +34,18 @@ export interface RawTelemetryEvent {
     | 'IMPRESSION'
     | 'SWIPE'
     | 'DWELL'
+    | 'HOOK_VIEWED_3S'
+    | 'DECK_OPENED'
+    | 'DECK_COMPLETED'
     | 'DEEP_DIVE_EXPAND'
+    | 'KEEP_READING'
+    | 'RELATED_TOPIC_CLICK'
     | 'CITATION_CLICK'
     | 'TOPIC_SAVE'
     | 'GO_DEEPER_OPEN'
     | 'GO_DEEPER_COMPLETE'
+    | 'MEDIA_REPORT'
+    | 'MEDIA_FAIL'
     // Section 1, 4, & 5 events (docs/riffle-improvements.md)
     | 'SHARE'
     | 'MORE_LIKE_THIS'
@@ -59,8 +66,22 @@ export interface RawTelemetryEvent {
     | 'TIP_SHOWN'
     | 'TIP_DISMISSED'
     | 'GESTURE_USED'
-    | 'GESTURE_ERROR';
+    | 'GESTURE_ERROR'
+    // Lowercase V1 funnel aliases
+    | 'impression'
+    | 'hook_viewed_3s'
+    | 'deck_opened'
+    | 'deck_completed'
+    | 'keep_reading'
+    | 'related_topic'
+    | 'saved'
+    | 'shared'
+    | 'wiki_click'
+    | 'source_click';
   dwellMs?: number;
+  hookViewed3s?: boolean;
+  sessionId?: string;
+  refShare?: string | boolean;
   metadata?: Record<string, any>;
   // Direction for feedback events (MORE_LIKE_THIS = true, LESS_LIKE_THIS = false).
   positive?: boolean;
@@ -70,15 +91,50 @@ export interface RawTelemetryEvent {
 // Telemetry event types that carry no real device identity (legacy / anon).
 const ANON_DEVICE_IDS = new Set(['', 'anonymous_device', 'anonymous_legacy', 'anonymous_unknown', 'anonymous_client']);
 
+function normalizeTelemetryType(raw: RawTelemetryEvent['eventType']): RawTelemetryEvent['eventType'] {
+  switch (raw) {
+    case 'impression':
+      return 'IMPRESSION';
+    case 'hook_viewed_3s':
+      return 'HOOK_VIEWED_3S';
+    case 'deck_opened':
+      return 'DECK_OPENED';
+    case 'deck_completed':
+      return 'TOPIC_COMPLETE';
+    case 'DECK_COMPLETED':
+      return 'TOPIC_COMPLETE';
+    case 'keep_reading':
+      return 'KEEP_READING';
+    case 'related_topic':
+      return 'RELATED_TOPIC_CLICK';
+    case 'saved':
+      return 'TOPIC_SAVE';
+    case 'shared':
+      return 'SHARE';
+    case 'wiki_click':
+      return 'WIKI_CLICK';
+    case 'source_click':
+      return 'SOURCE_CLICK';
+    default:
+      return raw;
+  }
+}
+
 /** Map a telemetry event to the global quality-signal it contributes. */
 function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEvent | null {
-  switch (eventType) {
+  switch (normalizeTelemetryType(eventType)) {
     case 'IMPRESSION':
       return 'impression';
     case 'SWIPE':
       return 'swipe';
+    case 'DWELL':
+      return 'dwell';
+    case 'HOOK_VIEWED_3S':
+      return 'hookViewed3s';
     case 'DEEP_DIVE_EXPAND':
     case 'GO_DEEPER_OPEN':
+    case 'KEEP_READING':
+    case 'RELATED_TOPIC_CLICK':
       return 'goDeeper';
     case 'TOPIC_COMPLETE':
     case 'GO_DEEPER_COMPLETE':
@@ -98,13 +154,15 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
 
 /** Map a telemetry event to the per-device personalization signal it contributes. */
 function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEvent | null {
-  switch (eventType) {
+  switch (normalizeTelemetryType(eventType)) {
     case 'IMPRESSION':
       return 'impression';
     case 'SWIPE':
       return 'swipe';
     case 'DEEP_DIVE_EXPAND':
     case 'GO_DEEPER_OPEN':
+    case 'KEEP_READING':
+    case 'RELATED_TOPIC_CLICK':
       return 'goDeeper';
     case 'TOPIC_COMPLETE':
     case 'GO_DEEPER_COMPLETE':
@@ -238,9 +296,24 @@ function applyEventToStores(event: RawTelemetryEvent): void {
 
   // 2. Global quality counters — gated on per-device anti-gaming when a device
   //    is present, so one device can't dominate a card's global quality.
-  const globalEvent = mapToGlobalEvent(eventType);
-  if (globalEvent && (!hasDevice || countedByUser)) {
-    recordMetricEvent(cardId, globalEvent, { isNewVisitor, isReturnVisit });
+  const normType = normalizeTelemetryType(eventType);
+  const dwellVal = typeof event.dwellMs === 'number' ? event.dwellMs : event.metadata?.dwellMs;
+  const globalEvent = mapToGlobalEvent(normType);
+  if (globalEvent && (globalEvent === 'dwell' || globalEvent === 'hookViewed3s' || !hasDevice || countedByUser)) {
+    recordMetricEvent(cardId, globalEvent, {
+      isNewVisitor,
+      isReturnVisit,
+      dwellMs: dwellVal,
+    });
+    if (
+      globalEvent === 'dwell' &&
+      (event.hookViewed3s === true ||
+        ((event.metadata?.slideIndex === 0 || event.metadata?.cardIndex === 0) &&
+          typeof dwellVal === 'number' &&
+          dwellVal >= 3000))
+    ) {
+      recordMetricEvent(cardId, 'hookViewed3s');
+    }
   }
 }
 
@@ -253,7 +326,10 @@ const activeSessions = new Set<string>();
 const depthConvertedSessions = new Set<string>();
 
 /**
- * Enqueue an event into the high-throughput 60-second in-memory buffer
+ * Enqueue an event into the high-throughput 60-second in-memory buffer.
+ * Note: outbound source links (WIKI_CLICK / CITATION_CLICK / SOURCE_CLICK) stay
+ * tracked in analyticsStore for attribution auditing but do NOT count toward
+ * DCR conversion or ranking velocity.
  */
 export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
   const stamped: RawTelemetryEvent = {
@@ -262,15 +338,16 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
   };
   eventQueue.push(stamped);
 
+  const normType = normalizeTelemetryType(event.eventType);
   if (event.deviceId) {
     activeSessions.add(event.deviceId);
     if (
-      event.eventType === 'DEEP_DIVE_EXPAND' ||
-      event.eventType === 'GO_DEEPER_OPEN' ||
-      event.eventType === 'CITATION_CLICK' ||
-      event.eventType === 'WIKI_CLICK' ||
-      event.eventType === 'SOURCE_CLICK' ||
-      event.eventType === 'TOPIC_SAVE'
+      normType === 'DEEP_DIVE_EXPAND' ||
+      normType === 'GO_DEEPER_OPEN' ||
+      normType === 'KEEP_READING' ||
+      normType === 'TOPIC_SAVE' ||
+      normType === 'SHARE' ||
+      normType === 'RELATED_TOPIC_CLICK'
     ) {
       depthConvertedSessions.add(event.deviceId);
     }
@@ -346,7 +423,31 @@ async function flushTelemetryQueueOnce(): Promise<{
       cardId: ev.cardId || null,
       topicId: ev.topicId || null,
       eventType: ev.eventType,
-      dwellMs: ev.dwellMs ? Math.round(ev.dwellMs) : null,
+      dwellMs: typeof ev.dwellMs === 'number' ? Math.round(ev.dwellMs) : null,
+      hookViewed3s:
+        typeof ev.hookViewed3s === 'boolean'
+          ? ev.hookViewed3s
+          : ev.eventType === 'HOOK_VIEWED_3S'
+          ? true
+          : null,
+      sessionId:
+        typeof ev.sessionId === 'string'
+          ? ev.sessionId
+          : typeof ev.metadata?.sessionId === 'string'
+          ? ev.metadata.sessionId
+          : null,
+      refShare:
+        typeof ev.refShare === 'string'
+          ? ev.refShare
+          : typeof ev.refShare === 'boolean'
+          ? ev.refShare
+            ? 'true'
+            : null
+          : typeof ev.metadata?.refShare === 'string'
+          ? ev.metadata.refShare
+          : ev.metadata?.refShare === true
+          ? 'true'
+          : null,
       metadata: ev.metadata || null,
       createdAt: ev.timestamp ? new Date(ev.timestamp) : new Date(),
     }));
@@ -443,4 +544,10 @@ export function getDepthConversionRate(): {
     dcrPercentage: Number(dcr.toFixed(2)),
     queuedEventsCount: eventQueue.length,
   };
+}
+
+export function resetTelemetryStatsForTesting(): void {
+  activeSessions.clear();
+  depthConvertedSessions.clear();
+  eventQueue = [];
 }

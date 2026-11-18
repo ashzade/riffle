@@ -121,6 +121,26 @@ export function meetsKindFloor(
 const VISUAL_BLOCKLIST =
   /(logo|flag|coat of arms|crest|emblem|signature|diagram|chart|map|locator|icon|schematic|table|timeline|infobox|stub|placeholder|silhouette|portrait of|seal of|banner|badge)/i;
 
+const HARD_ASSET_INTERFACE_BLOCKLIST =
+  /\b(?:logo|icon|ambox|disambig|crystal_clear|placeholder|infobox|commons-logo|wikipedia-logo|signature|badge|edit-clear)\b/i;
+
+const HARD_SYMBOL_BLOCKLIST =
+  /\b(?:flag|coat[ _]of[ _]arms|crest|emblem|seal[ _]of|locator[ _]map|map[ _]of)\b/i;
+
+const TOPIC_VISUAL_EXEMPT_RE =
+  /\b(?:flag|heraldry|coat of arms|seal|emblem|vexillology|banner|ensign|cartography|map)\b/i;
+
+export function isBlockedVisualAsset(c: MediaCandidate, topic?: TopicProfile): boolean {
+  const haystack = `${c.title || ''} ${c.url || ''} ${(c.categories || []).join(' ')}`;
+  if (HARD_ASSET_INTERFACE_BLOCKLIST.test(haystack)) return true;
+  if (HARD_SYMBOL_BLOCKLIST.test(haystack)) {
+    const topicText = `${topic?.title || ''} ${topic?.disambiguator || ''}`;
+    if (topicText && TOPIC_VISUAL_EXEMPT_RE.test(topicText)) return false;
+    return true;
+  }
+  return false;
+}
+
 /** Commons quality signals (Phase 4 "Quality tags"). */
 const QUALITY_TAG_BOOST = /(featured picture|quality image|valued image|featured article)/i;
 
@@ -195,13 +215,16 @@ export function meetsQualityThreshold(info: { width?: number; height?: number })
  */
 export function passHardGates(
   c: MediaCandidate,
-  opts: { deadUrls?: Set<string>; blockCommercial?: boolean } = {}
+  opts: { deadUrls?: Set<string>; blockCommercial?: boolean; topic?: TopicProfile } = {}
 ): GateResult {
   const dead = opts.deadUrls ?? getFailedUrls();
   for (const key of c.keys) {
     if (dead.has(key) || isMediaReported(key)) {
       return { ok: false, reason: isMediaReported(key) ? 'reported' : 'dead' };
     }
+  }
+  if (isBlockedVisualAsset(c, opts.topic)) {
+    return { ok: false, reason: 'relevance_topical' };
   }
   const lic = normalizeLicense(c.license);
   const embeddableVideoOk =
@@ -350,7 +373,7 @@ export function gateAndScore(
   const weights = getScoringWeights();
   const gated: GatedCandidate[] = [];
   for (const c of candidates) {
-    const gate = passHardGates(c, { deadUrls: dead, blockCommercial: opts.blockCommercial });
+    const gate = passHardGates(c, { deadUrls: dead, blockCommercial: opts.blockCommercial, topic });
     if (!gate.ok) continue;
     // Adapters set visual: 0 as a "please compute" sentinel; ?? can't detect
     // 0, so always compute the canonical interestingness here.

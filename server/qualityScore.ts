@@ -59,14 +59,14 @@ export interface RankingConfig {
 
 export const DEFAULT_RANKING_CONFIG: RankingConfig = {
   weights: {
-    completion: 0.15,
-    goDeeper: 0.25,
-    saves: 0.2,
-    shares: 0.1,
-    positiveFeedback: 0.15,
+    completion: 0.12,
+    goDeeper: 0.2,
+    saves: 0.16,
+    shares: 0.08,
+    positiveFeedback: 0.14,
     negativeFeedback: -0.15, // penalty
     returnVisit: 0.1,
-    dwell: 0, // deliberately excluded (guilt-free)
+    dwell: 0.2,
   },
   personalizationStrength: 0.5,
   personalizationK: 15,
@@ -154,6 +154,16 @@ function laplaceRate(count: number, impressions: number): number {
   return (count + 1) / (impressions + 2);
 }
 
+function computeDwellRate(record: CardMetricRecord, imp: number): number {
+  const samples = Math.max(0, record.dwellSamples ?? 0);
+  const avgDwellNorm =
+    samples > 0 && record.totalDwellMs
+      ? clamp01(Math.min(45_000, record.totalDwellMs / samples) / 45_000)
+      : 0.35;
+  const hookViewRate = imp > 0 ? laplaceRate(record.hookViewed3sCount ?? 0, imp) : 0.5;
+  return clamp01(0.65 * avgDwellNorm + 0.35 * hookViewRate);
+}
+
 /**
  * Positive-only global quality base (before calibrated disapproval dampener),
  * in [0, 1]. Used by the Section 4 Layer B algorithm:
@@ -174,6 +184,7 @@ export function calculateBaseGlobalQuality(
   const positiveRate = laplaceRate(record.positiveFeedback, imp);
   const returnVisitRate =
     record.visitors > 0 ? (record.returnVisitors + 1) / (record.visitors + 2) : 0.5;
+  const dwellRate = computeDwellRate(record, imp);
 
   let quality =
     w.completion * completionRate +
@@ -182,7 +193,7 @@ export function calculateBaseGlobalQuality(
     w.shares * shareRate +
     w.positiveFeedback * positiveRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * 0;
+    w.dwell * dwellRate;
 
   const positiveWeightSum =
     Math.abs(w.completion) +
@@ -190,7 +201,8 @@ export function calculateBaseGlobalQuality(
     Math.abs(w.saves) +
     Math.abs(w.shares) +
     Math.abs(w.positiveFeedback) +
-    Math.abs(w.returnVisit);
+    Math.abs(w.returnVisit) +
+    Math.abs(w.dwell);
   if (positiveWeightSum > 0) quality /= positiveWeightSum;
 
   quality = clamp01(quality);
@@ -229,9 +241,9 @@ export function calculateGlobalQuality(
   const shareRate = laplaceRate(record.shares, imp);
   const positiveRate = laplaceRate(record.positiveFeedback, imp);
   const negativeRate = laplaceRate(record.negativeFeedback, imp);
-  // Return-visit rate is over distinct visitors, not impressions.
   const returnVisitRate =
     record.visitors > 0 ? (record.returnVisitors + 1) / (record.visitors + 2) : 0.5;
+  const dwellRate = computeDwellRate(record, imp);
 
   let quality =
     w.completion * completionRate +
@@ -241,22 +253,20 @@ export function calculateGlobalQuality(
     w.positiveFeedback * positiveRate +
     w.negativeFeedback * negativeRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * 0; // dwell intentionally excluded
+    w.dwell * dwellRate;
 
-  // Weights are tuned to sum to ~1 for the positive terms, but normalize to be
-  // safe against misconfiguration so the score stays in a stable range.
   const positiveWeightSum =
     Math.abs(w.completion) +
     Math.abs(w.goDeeper) +
     Math.abs(w.saves) +
     Math.abs(w.shares) +
     Math.abs(w.positiveFeedback) +
-    Math.abs(w.returnVisit);
+    Math.abs(w.returnVisit) +
+    Math.abs(w.dwell);
   if (positiveWeightSum > 0) quality /= positiveWeightSum;
 
   quality = clamp01(quality);
 
-  // Freshness decay: newer content ranks higher until it accumulates data.
   const createdMs = new Date(record.createdAt).getTime() || now;
   const daysSinceAdded = Math.max(0, (now - createdMs) / (1000 * 60 * 60 * 24));
   const decay = Math.pow(daysSinceAdded + 1, cfg.decayExponent);

@@ -1,19 +1,13 @@
 /**
- * Content Sourcing pipeline — public API (docs/content_sourcing_prd.md).
+ * Content Sourcing pipeline — public API (docs/content_sourcing_prd.md + V1 auto-expansion).
  *
- * `refreshSourcedContent()` runs the pipeline and routes accepted items by
- * source mode:
- *   - 'publish' (English Wikipedia) → cards merged straight into the pool
- *   - 'review'  (Simple Wikipedia, Cleveland) → review queue for a human
- *
- * Review decisions (approve/reject) are exposed for the admin UI and the
- * CLI. Approving builds the card and publishes it; rejecting records a
- * permanent registry entry so the item is never re-sampled.
+ * `refreshSourcedContent()` runs the pipeline and expands every accepted item
+ * into a full 5–8+ card deck with ordered chapters before merging into the pool.
  */
 
 import { loadSourcingConfig } from './config.js';
 import { runSourcingPipeline, PipelineOptions } from './pipeline.js';
-import { buildSourcedCard, sourceCardId } from './cardBuilder.js';
+import { buildSourcedCard, expandSourcedItemToDeck, sourceCardId } from './cardBuilder.js';
 import { enqueueItems, pendingItems, dequeueItem, queueSize } from './reviewQueue.js';
 import { mark, retireCard } from './registry.js';
 import { logRejection } from './rejectionLog.js';
@@ -47,7 +41,12 @@ export async function refreshSourcedContent(opts: PipelineOptions = {}): Promise
   for (const item of result.accepted) {
     const mode = cfg.sources[item.source].mode;
     if (mode === 'publish') {
-      const card = buildSourcedCard(item);
+      const card = await expandSourcedItemToDeck(item);
+      if (!card) {
+        mark(item.source, item.itemId, 'rejected', { reason: 'insufficient_facts', title: item.title });
+        logRejection({ source: item.source, itemId: item.itemId, title: item.title, reason: 'length' });
+        continue;
+      }
       const added = mergeCardsIntoPool([card]);
       if (added > 0) {
         mark(item.source, item.itemId, 'published', { title: item.title, cardId: card.id });
@@ -80,14 +79,14 @@ export function getSourcingQueueSize(): number {
 }
 
 /**
- * Resolves one queued item. Approve → build card + publish into the pool.
+ * Resolves one queued item. Approve → expand into full deck + publish into the pool.
  * Reject → permanent registry entry. Returns the published card on approve.
  */
-export function decideSourcingReview(
+export async function decideSourcingReview(
   source: string,
   itemId: string,
   decision: 'approve' | 'reject'
-): { ok: boolean; card?: RiffleCard; error?: string } {
+): Promise<{ ok: boolean; card?: RiffleCard; error?: string }> {
   const item = dequeueItem(source, itemId);
   if (!item) {
     return { ok: false, error: 'Item not found in review queue' };
@@ -99,10 +98,14 @@ export function decideSourcingReview(
     return { ok: true };
   }
 
-  const card = buildSourcedCard(item);
+  const card = await expandSourcedItemToDeck(item);
+  if (!card) {
+    mark(item.source, item.itemId, 'rejected', { reason: 'insufficient_facts', title: item.title });
+    return { ok: false, error: 'Could not expand sourced item into a complete 5+ card deck' };
+  }
+
   const added = mergeCardsIntoPool([card]);
   if (added === 0) {
-    // Duplicate of an existing pool card — treat as rejected-duplicate.
     mark(item.source, item.itemId, 'rejected', { reason: 'duplicate', title: item.title });
     return { ok: false, error: 'Card already in pool' };
   }
@@ -111,9 +114,8 @@ export function decideSourcingReview(
 }
 
 /**
- * Called when a published sourced card is removed from the pool (pool
- * eviction / cleanup): retires the registry entry so it is never
- * re-ingested (PRD §6: retired cards are never re-ingested).
+ * Called when a published sourced card is removed from the pool: retires
+ * the registry entry so it is never re-ingested.
  */
 export function retireSourcedCard(cardId: string): void {
   retireCard(cardId);
@@ -123,7 +125,7 @@ export { loadSourcingConfig } from './config.js';
 export type { SourcingConfig } from './config.js';
 export { runSourcingPipeline } from './pipeline.js';
 export type { PipelineOptions, CategoryFetcher } from './pipeline.js';
-export { buildSourcedCard, sourceCardId } from './cardBuilder.js';
+export { buildSourcedCard, expandSourcedItemToDeck, expandVerbatimCardToDeck, sourceCardId } from './cardBuilder.js';
 export type {
   SourcedCandidate,
   SourcedItem,

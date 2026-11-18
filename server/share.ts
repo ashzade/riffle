@@ -17,7 +17,7 @@
 import fs from 'fs';
 import type { Request, Response, NextFunction } from 'express';
 import type { RiffleCard } from './types.js';
-import { getCardById } from './contentPool.js';
+import { getCardById, getTopicArchiveLookup } from './contentPool.js';
 import { meetsMinFacts } from './textUtils.js';
 
 /** Escape a string for safe use inside an HTML double-quoted attribute. */
@@ -90,6 +90,35 @@ export function injectOgTags(baseHtml: string, card: RiffleCard, shareUrl: strin
 }
 
 /**
+ * Render safe fallback Open Graph + Twitter meta tags when a shared topic has
+ * been archived/retired or is no longer present.
+ */
+export function injectRetiredOgTags(
+  baseHtml: string,
+  retiredTitle: string | null,
+  shareUrl: string
+): string {
+  const title = escapeAttr(
+    retiredTitle ? `${retiredTitle} · Archived on Riffle` : 'Archived Topic · Riffle'
+  );
+  const description = escapeAttr(
+    retiredTitle
+      ? `"${retiredTitle}" has been archived on Riffle. Explore today's featured topic instead.`
+      : "This topic has been archived on Riffle. Explore today's featured topic instead."
+  );
+
+  let html = baseHtml;
+  html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${title}</title>`);
+  html = upsertMeta(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${description}" />`);
+  html = upsertMeta(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${title}" />`);
+  html = upsertMeta(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${description}" />`);
+  html = upsertMeta(html, /<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="website" />`);
+  html = upsertMeta(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${escapeAttr(shareUrl)}" />`);
+  html = upsertMeta(html, /<meta name="twitter:card" content="[^"]*" \/>/, `<meta name="twitter:card" content="summary" />`);
+  return html;
+}
+
+/**
  * Express middleware that serves the OG-enhanced index.html for document
  * requests carrying a share param (`?t=<cardId>`). Registered before the static
  * / Vite handlers. In development it passes through (the Vite dev server serves
@@ -108,7 +137,7 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     return cachedBase || null;
   };
 
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     if (!isProduction) return next();
     if (req.method !== 'GET') return next();
 
@@ -119,9 +148,6 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     const accept = req.headers.accept || '';
     if (!accept.includes('text/html')) return next();
 
-    const card = getCardById(cardId);
-    if (!card || !meetsMinFacts(card)) return next(); // unresolvable or sub-5-fact link → serve the normal app
-
     const base = loadBase();
     if (!base) return next();
 
@@ -130,6 +156,22 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     const cardIndex = typeof req.query.c === 'string' ? req.query.c : '';
     const shareUrl = `${proto}://${host}/?t=${encodeURIComponent(cardId)}${cardIndex ? `&c=${encodeURIComponent(cardIndex)}` : ''}`;
 
-    res.type('html').send(injectOgTags(base, card, shareUrl));
+    const card = getCardById(cardId);
+    if (card && !card.retiredAt && meetsMinFacts(card)) {
+      res.type('html').send(injectOgTags(base, card, shareUrl));
+      return;
+    }
+
+    try {
+      const lookup = await getTopicArchiveLookup(cardId);
+      if (lookup.status === 'active' && !lookup.card.retiredAt && meetsMinFacts(lookup.card)) {
+        res.type('html').send(injectOgTags(base, lookup.card, shareUrl));
+        return;
+      }
+      const retiredTitle = lookup.status === 'retired' ? lookup.topic.title : lookup.status === 'active' ? lookup.card.title : null;
+      res.type('html').send(injectRetiredOgTags(base, retiredTitle, shareUrl));
+    } catch {
+      res.type('html').send(injectRetiredOgTags(base, null, shareUrl));
+    }
   };
 }

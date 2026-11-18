@@ -420,7 +420,7 @@ test('Section 1: 24h resurface cooldown, same-session exclusion, and 2-resurface
   assert.equal(engagedRes.seenIds.includes('c'), true);
 });
 
-test('Section 2: 14-day intro return interval and deep-link bypass', () => {
+test('Section 2: first-visit-only intro (no return re-prompt) and deep-link bypass', () => {
   configureFeedConfig({ flags: { introCadenceAndHelpGesture: true } });
   const t0 = 1_700_000_000_000;
 
@@ -440,13 +440,13 @@ test('Section 2: 14-day intro return interval and deep-link bypass', () => {
   });
   assert.equal(day13.shouldShowIntro, false);
 
-  // Return 14 days later -> show intro
+  // Return 14+ days later -> still skip intro (never re-prompts returning visitors)
   const day14 = evaluateIntroCadence({
     meta: { introSeenAt: t0, lastVisitAt: t0, repeatVisitCount: 1 },
     hasDeepLink: false,
     now: t0 + 14 * DAY_MS,
   });
-  assert.equal(day14.shouldShowIntro, true);
+  assert.equal(day14.shouldShowIntro, false);
 
   // Deep link always bypasses intro even on cold visit
   const deep = evaluateIntroCadence({

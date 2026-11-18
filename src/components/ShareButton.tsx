@@ -53,7 +53,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ card, topic, cardIndex
   const isWide = size === 'wide';
   const base = isWide
     ? 'inline-flex items-center justify-center gap-2 min-h-[44px] px-[18px] rounded-full border bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] transition-colors cursor-pointer active:scale-95 shrink-0 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
-    : 'inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer active:scale-95 shrink-0';
+    : 'inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 rounded-full border bg-[#F7F5EE] text-[10px] font-mono font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer active:scale-95 shrink-0';
   const colors = isWide
     ? 'border-[#C9CFC8] hover:border-[#1F7A4D] text-[#10231A] hover:text-[#1F7A4D]'
     : 'border-[#10231A]/15 hover:border-[#1F7A4D] text-[#10231A] hover:text-[#1F7A4D]';

@@ -31,6 +31,7 @@ import { blockedCategory, runCheapFilters } from './filters.js';
 import { isKnown, mark, purgeExpired, registryKey } from './registry.js';
 import { logRejection } from './rejectionLog.js';
 import { fetchWikiCategories, sourceFetchers, SourceFetcher } from './sources.js';
+import { evaluateTopicEligibility } from '../../src/utils/snippetPipeline.js';
 
 export type CategoryFetcher = (
   source: SourcingSourceName,
@@ -101,6 +102,21 @@ async function runSourceRound(
       continue;
     }
 
+    const preEligibility = evaluateTopicEligibility({
+      title: c.title,
+      extract: c.text,
+      categories: c.categories,
+      autoExpandable: true,
+    });
+    if (!preEligibility.eligible) {
+      const rejectReason =
+        preEligibility.reason === 'stub_or_disambig' ? 'disambiguation' : 'blocklist';
+      bumpRejected(stats, rejectReason);
+      logRejection({ source, itemId: c.itemId, title: c.title, reason: rejectReason, detail: preEligibility.detail, wordCount: c.wordCount });
+      mark(source, c.itemId, 'rejected', { reason: rejectReason, title: c.title });
+      continue;
+    }
+
     // 2. Dedupe against everything previously ingested/rejected/retired,
     //    plus anything already accepted earlier in this run (the registry is
     //    only written by the caller after routing, so a local set prevents a
@@ -126,9 +142,22 @@ async function runSourceRound(
       const cats = categories.get(c.itemId) ?? c.categories ?? [];
       c.categories = cats;
       const hit = blockedCategory(cats, cfg.wikiCategoryBlocklist);
-      if (hit) {
+      const fullEligibility = evaluateTopicEligibility({
+        title: c.title,
+        extract: c.text,
+        categories: cats,
+        autoExpandable: true,
+      });
+      if (hit || !fullEligibility.eligible) {
         bumpRejected(stats, 'category');
-        logRejection({ source, itemId: c.itemId, title: c.title, reason: 'category', detail: hit, wordCount: c.wordCount });
+        logRejection({
+          source,
+          itemId: c.itemId,
+          title: c.title,
+          reason: 'category',
+          detail: hit || fullEligibility.detail,
+          wordCount: c.wordCount,
+        });
         mark(source, c.itemId, 'rejected', { reason: 'category', title: c.title });
         continue;
       }

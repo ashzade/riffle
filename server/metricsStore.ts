@@ -17,7 +17,9 @@ export type MetricEvent =
   | 'save'
   | 'share'
   | 'positiveFeedback'
-  | 'negativeFeedback';
+  | 'negativeFeedback'
+  | 'dwell'
+  | 'hookViewed3s';
 
 function emptyMetricRecord(): CardMetricRecord {
   return {
@@ -31,6 +33,9 @@ function emptyMetricRecord(): CardMetricRecord {
     negativeFeedback: 0,
     visitors: 0,
     returnVisitors: 0,
+    totalDwellMs: 0,
+    dwellSamples: 0,
+    hookViewed3sCount: 0,
     createdAt: new Date().toISOString(),
     downvotes: {},
     everDampened: false,
@@ -119,7 +124,7 @@ async function persistMetrics(): Promise<void> {
 export function recordMetricEvent(
   cardId: string,
   event: MetricEvent,
-  opts?: { isNewVisitor?: boolean; isReturnVisit?: boolean }
+  opts?: { isNewVisitor?: boolean; isReturnVisit?: boolean; dwellMs?: number }
 ): CardMetricRecord {
   let record = metricsMap.get(cardId);
   if (!record) {
@@ -153,6 +158,17 @@ export function recordMetricEvent(
       break;
     case 'negativeFeedback':
       record.negativeFeedback += 1;
+      break;
+    case 'dwell': {
+      const clamped = Math.max(0, Math.min(45_000, Number(opts?.dwellMs) || 0));
+      if (clamped > 0) {
+        record.totalDwellMs = (record.totalDwellMs ?? 0) + clamped;
+        record.dwellSamples = (record.dwellSamples ?? 0) + 1;
+      }
+      break;
+    }
+    case 'hookViewed3s':
+      record.hookViewed3sCount = (record.hookViewed3sCount ?? 0) + 1;
       break;
   }
 

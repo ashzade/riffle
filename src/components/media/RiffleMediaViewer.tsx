@@ -51,8 +51,9 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-function reportMediaFailure(url: string | null | undefined, cardId?: string): void {
+function reportMediaFailure(url: string | null | undefined, cardId?: string, topicId?: string): void {
   if (!url) return;
+  telemetryQueue.recordMediaFail(cardId || topicId || 'unknown', topicId, url);
   try {
     void fetch('/api/media/failure', {
       method: 'POST',
@@ -301,7 +302,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         } else {
           setPosterOk(false);
           if (videoModeRef.current && rawPoster) {
-            reportMediaFailure(rawPoster, card.id);
+            reportMediaFailure(rawPoster, card.id, topicId || card.topicId);
           }
         }
       };
@@ -439,7 +440,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       setUsingProxy(true);
     } else {
       setVideoFailed(true);
-      reportMediaFailure(card.videoUrl, card.id);
+      reportMediaFailure(card.videoUrl, card.id, topicId || card.topicId);
+      if (!rawPoster || imageFailed || !posterOk) {
+        onMediaFailed?.();
+      }
     }
   };
 
@@ -448,7 +452,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       setCurrentPosterSrc(rawPoster);
     } else {
       setImageFailed(true);
-      reportMediaFailure(rawPoster, card.id);
+      reportMediaFailure(rawPoster, card.id, topicId || card.topicId);
       onMediaFailed?.();
     }
   };
@@ -489,7 +493,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       if (allKeys.length > 0) {
         suppressMedia(allKeys);
       }
-      reportMediaFailure(fallbackUrl || cardMediaId, card.id);
+      reportMediaFailure(fallbackUrl || cardMediaId, card.id, topicId || card.topicId);
+      telemetryQueue.recordMediaReport(card.id, topicId || card.topicId, activeMediaId);
       const reportPromise = activeMediaId
         ? reportMediaToServer(card, {
             topicId: topicId || card.topicId,
@@ -543,6 +548,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       setMediaReported(true);
       setShowAttributionSheet(false);
       suppressMedia(allKeys);
+      telemetryQueue.recordMediaReport(card.id, topicId || card.topicId, activeMediaId);
       const reportPromise = reportMediaToServer(card, {
         topicId: topicId || card.topicId,
         sourceUrl: sourceUrl || card.sourceUrl,
@@ -928,6 +934,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             onError={() => {
               if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
               setVideoFailed(true);
+              reportMediaFailure(`yt:${card.youtubeVideoId}`, card.id, topicId || card.topicId);
+              if (!rawPoster || imageFailed || !posterOk) {
+                onMediaFailed?.();
+              }
             }}
           />
 

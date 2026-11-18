@@ -43,13 +43,20 @@ if (!decision) {
   process.exit(1);
 }
 
-const result = decideSourcingReview(item.source, item.itemId, decision);
-if (!result.ok) {
-  console.error(`Failed: ${result.error}`);
-  process.exit(1);
+async function main(choice: 'approve' | 'reject') {
+  const result = await decideSourcingReview(item.source, item.itemId, choice);
+  if (!result.ok) {
+    console.error(`Failed: ${result.error}`);
+    process.exit(1);
+  }
+  console.log(
+    choice === 'approve'
+      ? `Approved "${item.title}" → published as card ${result.card?.id.slice(0, 12)}…`
+      : `Rejected "${item.title}" — will never be re-sampled.`
+  );
 }
-console.log(
-  decision === 'approve'
-    ? `Approved "${item.title}" → published as card ${result.card?.id.slice(0, 12)}…`
-    : `Rejected "${item.title}" — will never be re-sampled.`
-);
+
+main(decision).catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -33,7 +33,9 @@ export interface CandidateExtraction {
   text: string;
   priorSentence?: string;
   sectionTitle: string;
+  sectionIndex?: number;
   paragraphIndex: number;
+  orderIndex?: number;
   sourceKind: SnippetSourceKind;
   isLeadParagraph?: boolean;
 }
@@ -95,6 +97,9 @@ export const TOPIC_QUALITY_THRESHOLD = 28;
 export interface ScoredCandidate {
   text: string;
   sectionTitle: string;
+  sectionIndex?: number;
+  paragraphIndex?: number;
+  orderIndex?: number;
   sourceKind: SnippetSourceKind;
   score: number;
   features: CandidateFeatures;
@@ -362,7 +367,9 @@ export function extractParagraphsFromMediaWikiHtml(
   // Match headings (h2-h4) and paragraphs (<p>) in document order
   const blockRe = /<(h[2-4]|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
   let currentSection = 'Lead';
+  let currentSectionIndex = 0;
   let paragraphIndex = 0;
+  let orderIndex = 0;
   let m: RegExpExecArray | null;
 
   while ((m = blockRe.exec(proseHtml)) !== null) {
@@ -372,6 +379,7 @@ export function extractParagraphsFromMediaWikiHtml(
       const heading = cleanSnippetText(inner);
       if (heading) {
         currentSection = heading;
+        currentSectionIndex += 1;
         paragraphIndex = 0;
       }
       continue;
@@ -399,7 +407,9 @@ export function extractParagraphsFromMediaWikiHtml(
         text: s,
         priorSentence: prior,
         sectionTitle: currentSection,
+        sectionIndex: currentSectionIndex,
         paragraphIndex,
+        orderIndex: orderIndex++,
         sourceKind,
         isLeadParagraph: isLead,
       });
@@ -415,7 +425,9 @@ export function extractParagraphsFromMediaWikiHtml(
           text: `${s} ${sentences[i + 1]}`,
           priorSentence: prior,
           sectionTitle: currentSection,
+          sectionIndex: currentSectionIndex,
           paragraphIndex,
+          orderIndex: orderIndex++,
           sourceKind,
           isLeadParagraph: isLead,
         });
@@ -426,6 +438,136 @@ export function extractParagraphsFromMediaWikiHtml(
   }
 
   return candidates;
+}
+
+export interface ExtractedChapter {
+  sectionIndex: number;
+  sectionTitle: string;
+  passages: string[];
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video' | 'none';
+  mediaAttribution?: string;
+}
+
+export interface ChapterMediaCandidate {
+  section?: string;
+  url: string;
+  thumbUrl?: string;
+  type: string;
+  license?: string;
+  artist?: string;
+  attribution?: string;
+  filename?: string;
+}
+
+/**
+ * Extracts ordered H2/H3/H4 prose chapters from MediaWiki HTML for Keep Reading
+ * article continuation beyond the initial 5-8 fact cards. Excludes references,
+ * lead paragraphs, and sentences already covered in `excludeTexts`.
+ * When `mediaItems` is passed, attaches verified section-matched images/videos.
+ */
+export function extractArticleChaptersFromHtml(
+  html: string,
+  articleTitle: string,
+  excludeTexts: string[] = [],
+  mediaItems: ChapterMediaCandidate[] = [],
+  excludeMediaUrls: Set<string> = new Set()
+): ExtractedChapter[] {
+  if (!html) return [];
+  const proseHtml = stripNonProseContainers(html);
+  const blockRe = /<(h[2-4]|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let currentSection = 'Lead';
+  let currentSectionIndex = 0;
+  let m: RegExpExecArray | null;
+
+  const excludedFps = new Set<string>(
+    excludeTexts
+      .map((t) => cleanSnippetText(t).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 64))
+      .filter((fp) => fp.length >= 20)
+  );
+
+  const chapterMap = new Map<number, ExtractedChapter>();
+
+  while ((m = blockRe.exec(proseHtml)) !== null) {
+    const tag = m[1].toLowerCase();
+    const inner = m[2];
+    if (tag.startsWith('h')) {
+      const heading = cleanSnippetText(inner);
+      if (heading) {
+        currentSection = heading;
+        currentSectionIndex += 1;
+      }
+      continue;
+    }
+
+    if (currentSectionIndex === 0 || isExcludedSection(currentSection)) continue;
+
+    const paragraphText = cleanSnippetText(inner);
+    if (paragraphText.length < 45) continue;
+
+    const sentences = splitSentencesSafe(paragraphText, articleTitle)
+      .map((s) => cleanSnippetText(s))
+      .filter(Boolean);
+
+    if (sentences.length === 0) continue;
+
+    for (let i = 0; i < sentences.length; i++) {
+      const raw = sentences[i];
+      const prior = i > 0 ? sentences[i - 1] : undefined;
+      const opener = resolveOpenerConservatively(raw, prior);
+      if (!opener.resolved) continue;
+      const gate = evaluateStructuralGate(opener.resolved, articleTitle);
+      if (!gate.passed) continue;
+
+      const fp = gate.text.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 64);
+      if (!fp || excludedFps.has(fp)) continue;
+      excludedFps.add(fp);
+
+      let entry = chapterMap.get(currentSectionIndex);
+      if (!entry) {
+        entry = {
+          sectionIndex: currentSectionIndex,
+          sectionTitle: currentSection,
+          passages: [],
+        };
+        chapterMap.set(currentSectionIndex, entry);
+      }
+      if (entry.passages.length < 5) {
+        entry.passages.push(gate.text);
+      }
+    }
+  }
+
+  const chapters = Array.from(chapterMap.values())
+    .filter((ch) => ch.passages.length > 0)
+    .sort((a, b) => a.sectionIndex - b.sectionIndex);
+
+  if (mediaItems.length > 0) {
+    const usedMedia = new Set(excludeMediaUrls);
+    for (const ch of chapters) {
+      const secNorm = ch.sectionTitle.toLowerCase().trim();
+      const match = mediaItems.find((it) => {
+        if (!it.url || usedMedia.has(it.url) || (it.thumbUrl && usedMedia.has(it.thumbUrl))) return false;
+        if (it.type !== 'image' && it.type !== 'video') return false;
+        const itemSec = (it.section || '').toLowerCase().trim();
+        return Boolean(itemSec && (itemSec === secNorm || itemSec.includes(secNorm) || secNorm.includes(itemSec)));
+      });
+      if (match) {
+        const chosenUrl = match.type === 'video' ? match.url : match.thumbUrl || match.url;
+        usedMedia.add(match.url);
+        if (match.thumbUrl) usedMedia.add(match.thumbUrl);
+        ch.mediaUrl = chosenUrl;
+        ch.mediaType = match.type === 'video' ? 'video' : 'image';
+        ch.mediaAttribution =
+          match.attribution ||
+          (match.artist
+            ? `${match.artist} · ${match.license || 'Wikimedia Commons'} · via Wikipedia`
+            : `Wikimedia Commons · ${match.license || 'Public Domain'}`);
+      }
+    }
+  }
+
+  return chapters;
 }
 
 /**
@@ -1193,6 +1335,9 @@ export function scoreCandidate(
   return {
     text: candidate.text,
     sectionTitle: candidate.sectionTitle,
+    sectionIndex: candidate.sectionIndex,
+    paragraphIndex: candidate.paragraphIndex,
+    orderIndex: candidate.orderIndex,
     sourceKind: candidate.sourceKind,
     score,
     features,
@@ -1357,12 +1502,24 @@ export function runDeterministicPipeline(
     .sort((a, b) => b.score - a.score);
 
   const shortlisted = scored.slice(0, 20);
-  const selected = selectFactsWithMMR(scored, {
+  const selectedMmr = selectFactsWithMMR(scored, {
     maxFacts: options.maxFacts ?? 8,
     minScore: options.minScore ?? DEFAULT_MIN_FACT_SCORE,
     articleTitle: options.articleTitle,
     leadSummary: options.leadSummary,
     idfMap,
+  });
+
+  // Sort selected cards strictly by original article structural order
+  // (Lead/Early -> Mid -> Late: Setup -> Turn -> Consequence).
+  const selected = [...selectedMmr].sort((a, b) => {
+    const secA = typeof a.sectionIndex === 'number' ? a.sectionIndex : Number.MAX_SAFE_INTEGER;
+    const secB = typeof b.sectionIndex === 'number' ? b.sectionIndex : Number.MAX_SAFE_INTEGER;
+    if (secA !== secB) return secA - secB;
+    const parA = typeof a.paragraphIndex === 'number' ? a.paragraphIndex : 0;
+    const parB = typeof b.paragraphIndex === 'number' ? b.paragraphIndex : 0;
+    if (parA !== parB) return parA - parB;
+    return (a.orderIndex ?? 0) - (b.orderIndex ?? 0);
   });
 
   return {
@@ -1492,12 +1649,190 @@ export function scoreTopicQuality(
 }
 
 /**
- * Shared contemporary-celebrity/influencer exclusion filter used by both
- * server harvesting and client live discovery (Decision 9).
+ * Shared living-person and contemporary-celebrity exclusion filter used across
+ * server harvesting, sourcing, cleanup, and client live discovery (V1 strictly
+ * excludes biographies of living people).
  */
-export function isDisallowedContemporaryTopic(text: string): boolean {
+export function isDisallowedContemporaryTopic(
+  text: string,
+  categories: string[] = [],
+  infoboxOrHtml = ''
+): boolean {
+  const catText = categories.join(' | ');
+  if (
+    /\b(?:living\s+people|possibly\s+living\s+people|living\s+(?:politicians|actors|musicians|writers|athletes|scientists|artists|people))\b/i.test(
+      catText
+    )
+  ) {
+    return true;
+  }
+
+  // Birth-year category without any death-year category for recent eras (>= 1910 or 20th/21st-century)
+  const hasDeathsCategory = /\b\d{3,4}s?\s+deaths\b|\b\d+(?:st|nd|rd|th)-century\s+deaths\b/i.test(catText);
+  if (!hasDeathsCategory) {
+    const birthYearMatch = catText.match(/\b(\d{4})\s+births\b/i);
+    const minLivingYear = new Date().getFullYear() - 115;
+    if (birthYearMatch && Number(birthYearMatch[1]) >= minLivingYear) {
+      return true;
+    }
+    if (/\b(?:20th|21st)-century\s+births\b/i.test(catText) && !/\b(?:died|deceased)\b/i.test(text)) {
+      return true;
+    }
+  }
+
+  // Infobox / HTML living-person cues: birth date present without any death date
+  if (infoboxOrHtml) {
+    const hasBirthCue = /\b(?:birth_date|born\s*[:=]|bday)\b/i.test(infoboxOrHtml);
+    const hasDeathCue = /\b(?:death_date|died\s*[:=]|dday)\b/i.test(infoboxOrHtml);
+    if (hasBirthCue && !hasDeathCue) return true;
+  }
+
   if (!text) return false;
-  return /\b(born\s+(19[5-9]\d|20\d\d)|living\s+people|pop\s+star|reality\s+television|actor|actress|influencer|tiktoker|youtuber)\b/i.test(
-    text
-  );
+  if (
+    /\b(born\s+(?:19[2-9]\d|20\d\d)|living\s+people|pop\s+star|reality\s+television|influencer|tiktoker|youtuber)\b/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
+  // Living-person bio pattern: "Name (born YYYY)" without a closing death year,
+  // or "Name is a/an <nationality> <occupation>" without past-tense death indicator.
+  if (/\(\s*born\s+(?:[A-Za-z]+\s+\d{1,2},?\s+)?\d{4}\s*\)/i.test(text)) {
+    return true;
+  }
+  if (
+    /^[A-Z][^\n(]{2,60}\bis\s+(?:an?|the)\s+(?:[A-Z][a-z]+\s+){0,3}(?:author|writer|scientist|professor|engineer|artist|musician|politician|activist|athlete|journalist|actor|actress|entrepreneur|physicist|composer|director|chef|founder|singer|painter|philosopher|architect|astronaut|programmer|physician)\b/i.test(
+      text.trim()
+    ) &&
+    !/\b(died|deceased|mythological|fictional)\b/i.test(text)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+const DISALLOWED_CATEGORY_OR_TITLE_RE =
+  /\b(?:death|deaths|unusual deaths|died of|causes of death|suicide|suicides|murder|murders|murdered|homicide|homicides|manslaughter|massacre|massacres|genocide|genocides|atrocity|atrocities|violence|violent|war\s+crime|war\s+crimes|execution|executions|executed|torture|tortured|assassination|assassinations|lynching|holocaust|slaughter|mass\s+killing|serial\s+killer|serial\s+killers|bombing|bombings|terrorism|terrorist|capital\s+punishment|death\s+row|human\s+sacrifice|mass\s+grave|mass\s+graves|ethnic\s+cleansing|concentration\s+camp|extermination\s+camp|school\s+shooting|mass\s+shooting|mass\s+fatality|fatal\s+disaster)\b/i;
+
+const DISALLOWED_PROSE_ATROCITY_RE =
+  /\b(?:massacre|massacres|genocide|war\s+crime|war\s+crimes|atrocity|atrocities|serial\s+killer|mass\s+murder|mass\s+killing|unusual\s+deaths|died\s+by\s+suicide|committed\s+suicide|public\s+execution|tortured\s+to\s+death|ethnic\s+cleansing|human\s+sacrifice|extermination\s+camp|concentration\s+camp|death\s+toll|mass\s+casualt(?:y|ies)|deadliest\s+(?:disaster|accident|earthquake|fire|crash|shooting)|fatal\s+(?:crash|sinking|disaster))\b/i;
+
+const DISALLOWED_MASS_CASUALTY_PROSE_RE =
+  /\b\d[\d,]*\s+(?:people|passengers|victims|civilians|crew|residents|workers|soldiers)\s+(?:died|were\s+killed|perished)\b/i;
+
+/**
+ * Strictly excludes topics categorized as violence, atrocity, or death.
+ */
+export function isDisallowedViolenceOrDeathTopic(
+  title: string,
+  hookText = '',
+  categories: string[] = []
+): boolean {
+  const joinedCats = categories.join(' | ');
+  if (DISALLOWED_CATEGORY_OR_TITLE_RE.test(joinedCats)) return true;
+  if (DISALLOWED_CATEGORY_OR_TITLE_RE.test(title || '')) return true;
+  if (DISALLOWED_PROSE_ATROCITY_RE.test(hookText || '')) return true;
+  if (DISALLOWED_MASS_CASUALTY_PROSE_RE.test(hookText || '')) return true;
+  return false;
+}
+
+export interface TopicEligibilityInput {
+  title: string;
+  extract?: string;
+  hookText?: string;
+  categories?: string[];
+  infoboxOrHtml?: string;
+  lengthBytes?: number;
+  vettedPassagesCount?: number;
+  autoExpandable?: boolean;
+}
+
+export type TopicEligibilityRejectReason =
+  | 'living_person'
+  | 'violence_or_death'
+  | 'stub_or_disambig'
+  | 'insufficient_depth';
+
+export interface TopicEligibilityResult {
+  eligible: boolean;
+  reason?: TopicEligibilityRejectReason;
+  detail?: string;
+}
+
+/**
+ * Unified V1 topic safety & eligibility validator used across all ingestion
+ * pipelines, live discovery, and archive cleanup.
+ */
+export function evaluateTopicEligibility(rawArticle: TopicEligibilityInput): TopicEligibilityResult {
+  const title = (rawArticle.title || '').trim();
+  const extract = (rawArticle.extract || '').trim();
+  const hookText = (rawArticle.hookText || extract || '').trim();
+  const categories = rawArticle.categories || [];
+
+  if (!title) {
+    return { eligible: false, reason: 'stub_or_disambig', detail: 'missing_title' };
+  }
+
+  if (/\b(?:is\s+a\s+stub|may\s+refer\s+to:|could\s+refer\s+to:|disambiguation\s+page)\b/i.test(`${title} ${extract} ${hookText}`)) {
+    return { eligible: false, reason: 'stub_or_disambig', detail: 'stub_or_disambiguation' };
+  }
+
+  if (isDisallowedViolenceOrDeathTopic(title, `${extract} ${hookText}`, categories)) {
+    return { eligible: false, reason: 'violence_or_death', detail: 'violence_atrocity_or_death' };
+  }
+
+  if (isDisallowedContemporaryTopic(`${title} ${extract} ${hookText}`, categories, rawArticle.infoboxOrHtml)) {
+    return { eligible: false, reason: 'living_person', detail: 'living_person_or_contemporary' };
+  }
+
+  if (
+    !rawArticle.autoExpandable &&
+    typeof rawArticle.lengthBytes === 'number' &&
+    rawArticle.lengthBytes > 0 &&
+    rawArticle.lengthBytes < 2500
+  ) {
+    return { eligible: false, reason: 'insufficient_depth', detail: 'stub_length' };
+  }
+
+  if (
+    !rawArticle.autoExpandable &&
+    typeof rawArticle.vettedPassagesCount === 'number' &&
+    rawArticle.vettedPassagesCount < 5
+  ) {
+    return { eligible: false, reason: 'insufficient_depth', detail: 'below_5_vetted_passages' };
+  }
+
+  return { eligible: true };
+}
+
+/**
+ * Deterministic framing label for topics involving mythology, folklore/legend,
+ * or actively disputed historical/scientific claims.
+ */
+export function detectDisputeLabel(
+  text: string,
+  categories: string[] = [],
+  sectionTitles: string[] = []
+): 'Legend' | 'Disputed' | 'Myth' | null {
+  const joinedCats = categories.join(' ').toLowerCase();
+  const joinedSecs = sectionTitles.join(' ').toLowerCase();
+  const body = (text || '').toLowerCase();
+
+  if (/\b(myth|myths|mythology|mythological|urban legend|urban legends|pseudohistory)\b/.test(`${joinedCats} ${joinedSecs}`)) {
+    return /\bmyth/i.test(`${joinedCats} ${joinedSecs}`) ? 'Myth' : 'Legend';
+  }
+  if (/\b(popularly\s+believed|common\s+misconception|falsely\s+attributed|apocryphal|debunked|urban\s+legend|hoax|myth)\b/.test(body)) {
+    return 'Myth';
+  }
+  if (/\b(folklore|legend|legends|legendary|fabled)\b/.test(`${joinedCats} ${joinedSecs} ${body}`)) {
+    return 'Legend';
+  }
+  if (
+    /\b(disputed|controversy|controversies|unverified|inconclusive|scholars\s+debate|historians\s+debate|remains\s+uncertain)\b/.test(
+      `${joinedCats} ${joinedSecs} ${body}`
+    )
+  ) {
+    return 'Disputed';
+  }
+  return null;
 }

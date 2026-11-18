@@ -13,7 +13,10 @@ import {
   runDeterministicPipeline,
   scoreTopicQuality,
   cleanSnippetText,
+  evaluateTopicEligibility,
   isDisallowedContemporaryTopic,
+  isDisallowedViolenceOrDeathTopic,
+  detectDisputeLabel,
   CandidateExtraction,
 } from '../utils/snippetPipeline';
 
@@ -25,17 +28,27 @@ interface GalleryImage {
   url: string;
   attribution: string;
   caption?: string;
+  filename?: string;
+  section?: string;
 }
 
 // MediaWiki interface artifacts that must never be displayed as fact media.
 const GALLERY_FILENAME_BLOCKLIST =
-  /(ambox|disambig|edit-|crystal_clear|icon|logo|flag|map of|commons-logo|wikipedia)/i;
+  /(ambox|disambig|edit-|crystal_clear|icon|logo|map of|commons-logo|wikipedia)/i;
+const FLAG_OR_CREST_RE = /\b(flag|coat[ _]of[ _]arms|crest|emblem|seal)\b/i;
+const FLAG_TOPIC_RE = /\b(flag|heraldry|coat of arms|emblem|vexillology|seal of)\b/i;
+
+function isBlockedGalleryFilename(filename: string, topicTitle: string): boolean {
+  if (GALLERY_FILENAME_BLOCKLIST.test(filename)) return true;
+  if (FLAG_OR_CREST_RE.test(filename) && !FLAG_TOPIC_RE.test(topicTitle)) return true;
+  return false;
+}
 
 const PERMISSIVE_IMAGE_LICENSE = /public domain|cc0|cc by/i;
 
 /**
  * Harvests a page's image gallery via the MediaWiki Action API (routed through
- * the /api/wikimedia middleware), filtering out UI icons, logos, flags, and
+ * the /api/wikimedia middleware), filtering out UI icons, logos, mismatched flags, and
  * non-permissively-licensed files. Returns [] on any failure so callers keep
  * the text-dominant behavior.
  */
@@ -50,7 +63,7 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
 
     const titles: string[] = (data?.query?.pages?.[0]?.images || [])
       .map((im: { title: string }) => im.title)
-      .filter((t: string) => /^File:/i.test(t) && !GALLERY_FILENAME_BLOCKLIST.test(t))
+      .filter((t: string) => /^File:/i.test(t) && !isBlockedGalleryFilename(t, title))
       .slice(0, limit * 3);
 
     if (titles.length === 0) return [];
@@ -83,12 +96,15 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
       const artist = stripTags(ii.extmetadata?.Artist?.value || '');
       const desc = stripTags(ii.extmetadata?.ImageDescription?.value || '');
 
+      const bareFilename = (p.title || '').replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '');
+
       results.push({
         url,
         attribution: artist
           ? `${artist} · ${license || 'Public Domain'} · via Wikimedia Commons`
           : `Wikimedia Commons / ${license || 'Public Domain'}`,
-        caption: desc.slice(0, 140) || undefined,
+        caption: desc.slice(0, 140) || bareFilename || undefined,
+        filename: bareFilename || undefined,
       });
 
       if (results.length >= limit) break;
@@ -106,18 +122,43 @@ async function fetchPageImages(title: string, excludeUrl?: string, limit = 10): 
  * text-dominant cards (Mode B).
  * Strictly never assigns unrelated images from other topics or categories.
  */
+function tokenizeForMatching(text: string): Set<string> {
+  return new Set(
+    (text || '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 2)
+  );
+}
+
+/**
+ * Pairs fact cards with distinct gallery images ONLY when image caption,
+ * filename, or section context directly corresponds (>= 2 overlapping tokens)
+ * to that specific card's fact. Unmatched facts remain clean text_dominant cards.
+ */
 function assignFactMedia(
   factCards: FeedCard[],
   gallery: GalleryImage[],
   usedUrls: Set<string>
 ): FeedCard[] {
-  let gi = 0;
-
   const assigned = factCards.map((fc) => {
-    while (gi < gallery.length && usedUrls.has(gallery[gi].url)) gi++;
-    const img = gi < gallery.length ? gallery[gi++] : undefined;
+    const factTokens = tokenizeForMatching(`${fc.title} ${fc.extractText}`);
+    let bestImg: GalleryImage | undefined;
+    let bestScore = 0;
 
-    if (!img) {
+    for (const candidate of gallery) {
+      if (usedUrls.has(candidate.url)) continue;
+      const imgTokens = tokenizeForMatching(
+        `${candidate.section || ''} ${candidate.filename || ''} ${candidate.caption || ''}`
+      );
+      const overlap = [...factTokens].filter((t) => imgTokens.has(t)).length;
+      if (overlap >= 2 && overlap > bestScore) {
+        bestScore = overlap;
+        bestImg = candidate;
+      }
+    }
+
+    if (!bestImg) {
       return {
         ...fc,
         mediaUrl: undefined,
@@ -131,15 +172,15 @@ function assignFactMedia(
         mediaCaption: undefined,
       };
     }
-    usedUrls.add(img.url);
+    usedUrls.add(bestImg.url);
     return {
       ...fc,
-      mediaUrl: img.url,
+      mediaUrl: bestImg.url,
       mediaType: 'image' as const,
       mediaTier: 4 as const,
       mediaSource: 'Wikimedia Commons',
-      mediaAttribution: img.attribution,
-      mediaCaption: img.caption,
+      mediaAttribution: bestImg.attribution,
+      mediaCaption: bestImg.caption,
     };
   });
   return applyTextOnlyFallback(assigned);
@@ -331,9 +372,25 @@ async function buildLiveTopic(
   summaryText: string,
   imageUrl: string | undefined,
   sourceUrl: string,
-  category: string
+  category: string,
+  categories: string[] = []
 ): Promise<TopicDirectoryItem | null> {
+  const preEligibility = evaluateTopicEligibility({
+    title,
+    extract: summaryText,
+    categories,
+  });
+  if (!preEligibility.eligible) return null;
+
   const { html, sectionTitles } = await fetchArticleHtmlClient(title);
+
+  const fullEligibility = evaluateTopicEligibility({
+    title,
+    extract: summaryText,
+    categories,
+    infoboxOrHtml: html ? html.slice(0, 6000) : '',
+  });
+  if (!fullEligibility.eligible) return null;
 
   // Pre-screen topic quality before media/gallery calls
   const topicQuality = scoreTopicQuality({
@@ -349,6 +406,7 @@ async function buildLiveTopic(
   if (!cleanedSummary || cleanedSummary.length < 50) return null;
   const hookSnippet = boundHookText(cleanedSummary);
   const safeImageUrl = imageUrl && !isMediaSuppressed(imageUrl) ? imageUrl : undefined;
+  const disputeLabel = detectDisputeLabel(cleanedSummary, categories, sectionTitles);
 
   // Card 0: Topic Hook Overview
   const card0: FeedCard = {
@@ -365,15 +423,15 @@ async function buildLiveTopic(
     mediaType: safeImageUrl ? 'image' : 'text_dominant',
     mediaAttribution: safeImageUrl ? attribution : undefined,
     sourceUrl: sourceUrl,
-    citationsCount: Math.floor(Math.random() * 45) + 20,
-    historicalRevisions: Math.floor(Math.random() * 2000) + 500,
-    globalDailyReaders: Math.floor(Math.random() * 80000) + 20000,
-    wikipediaClicks: Math.floor(Math.random() * 500) + 100,
-    citationClicks: Math.floor(Math.random() * 300) + 50,
+    citationsCount: 0,
+    historicalRevisions: 0,
+    globalDailyReaders: 0,
+    wikipediaClicks: 0,
+    citationClicks: 0,
     dwellTimeSeconds: 1.7,
-    attentionVelocity: Number((3.6 + Math.random() * 1.2).toFixed(2)),
-    articleWordCount: 3200,
-    internalLinksDegree: 42,
+    attentionVelocity: 2.55,
+    articleWordCount: 1800,
+    internalLinksDegree: 0,
   };
 
   // Run shared structure-aware extraction + gate + scoring + MMR
@@ -406,6 +464,7 @@ async function buildLiveTopic(
     focusTag: item.label,
     score: item.score,
     labelSource: item.labelSource,
+    sectionTitle: item.sectionTitle,
     extractText: item.text,
     boldEmphasisPhrase: item.text.slice(0, Math.min(80, item.text.length)),
     sourceUrl: sourceUrl,
@@ -465,6 +524,9 @@ async function buildLiveTopic(
     leadImage: card0.mediaUrl || '',
     leadAttribution: card0.mediaAttribution || (safeImageUrl ? attribution : ''),
     wikipediaSlug: title,
+    sourceLabel: 'Wiki',
+    disputeLabel,
+    hasMoreChapters: sectionTitles.length > 0,
     qualityVersion: CURRENT_QUALITY_VERSION,
     cards,
   };
@@ -579,7 +641,9 @@ export async function fetchRandomHistoricalTopics(
 
           // Qualification checks
           if (!data.title || !data.extract || data.extract.length < 120) return null;
-          if (isDisallowedContemporaryTopic(data.extract) || isDisallowedContemporaryTopic(data.title)) return null;
+          if (!evaluateTopicEligibility({ title: data.title, extract: data.extract }).eligible) {
+            return null;
+          }
           if (isTopicSeen(data.title, seenKeys, batchKeys)) return null;
 
           const rawThumb = data.thumbnail?.source || data.originalimage?.source;
@@ -648,7 +712,7 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
     .map((m) => m.title)
     .filter((t): t is string => Boolean(t))
     .filter((title) => !/(^List of|_\(disambiguation\)$|_\(disambiguation\)\b)/.test(title))
-    .filter((title) => !isDisallowedContemporaryTopic(title));
+    .filter((title) => !isDisallowedContemporaryTopic(title) && !isDisallowedViolenceOrDeathTopic(title));
 
   categoryMemberQueue.set(category, titles);
   return titles;
@@ -660,6 +724,7 @@ interface ClientBatchTopicMetadata {
   recentPageviews?: number;
   isFeatured?: boolean;
   isGood?: boolean;
+  categories?: string[];
 }
 
 async function fetchBatchTopicMetadataClient(
@@ -691,6 +756,7 @@ async function fetchBatchTopicMetadataClient(
         recentPageviews,
         isFeatured: cats.some((c) => c.includes('featured articles')),
         isGood: cats.some((c) => c.includes('good articles')),
+        categories: cats,
       });
     }
   } catch {
@@ -776,6 +842,15 @@ export async function fetchDiscoveryTopics(
       const rankedCandidates = poolCandidates
         .map((title) => {
           const meta = metaMap.get(title);
+          if (
+            !evaluateTopicEligibility({
+              title,
+              categories: meta?.categories || [],
+              lengthBytes: meta?.lengthBytes,
+            }).eligible
+          ) {
+            return null;
+          }
           const tq = scoreTopicQuality({
             title,
             lengthBytes: meta?.lengthBytes,
@@ -784,27 +859,35 @@ export async function fetchDiscoveryTopics(
             isFeatured: meta?.isFeatured,
             isGood: meta?.isGood,
           });
-          return { title, tq };
+          return { title, tq, categories: meta?.categories || [] };
         })
-        .filter((x) => x.tq.passed)
+        .filter((x): x is { title: string; tq: ReturnType<typeof scoreTopicQuality>; categories: string[] } => Boolean(x && x.tq.passed))
         .sort((a, b) => b.tq.score - a.tq.score)
         .slice(0, Math.min(4, count - discovered.length + 1));
 
       rankedCandidates.forEach((c) => markBatchKey(c.title, batchKeys));
 
       const built = await Promise.all(
-        rankedCandidates.map(async ({ title }) => {
+        rankedCandidates.map(async ({ title, categories }) => {
           const summary = await fetchSummary(title);
           const summaryText = summary.extract || '';
           if (summaryText.length < 120) return null;
-          if (isDisallowedContemporaryTopic(summaryText)) return null;
+          if (
+            !evaluateTopicEligibility({
+              title: summary.title || title,
+              extract: summaryText,
+              categories,
+            }).eligible
+          ) {
+            return null;
+          }
 
           // The REST API follows redirects: the page may resolve to a
           // different canonical article than the category member name, so
           // display the canonical title (not the member name).
           const canonical = summary.title || title;
           const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(canonical)}`;
-          return buildLiveTopic(canonical, summaryText, summary.thumbnail, sourceUrl, target.group);
+          return buildLiveTopic(canonical, summaryText, summary.thumbnail, sourceUrl, target.group, categories);
         })
       );
 
@@ -914,15 +997,15 @@ async function harvestBodyFactCards(
         extractText: item.text,
         boldEmphasisPhrase: item.text.slice(0, 80),
         sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(wikipediaTitle)}`,
-        citationsCount: Math.floor(Math.random() * 30) + 20,
-        historicalRevisions: Math.floor(Math.random() * 1500) + 400,
-        globalDailyReaders: Math.floor(Math.random() * 60000) + 20000,
-        wikipediaClicks: 450,
-        citationClicks: 320,
+        citationsCount: 0,
+        historicalRevisions: 0,
+        globalDailyReaders: 0,
+        wikipediaClicks: 0,
+        citationClicks: 0,
         dwellTimeSeconds: 1.7,
-        attentionVelocity: 4.4,
-        articleWordCount: 3200,
-        internalLinksDegree: 42,
+        attentionVelocity: 2.55,
+        articleWordCount: 1800,
+        internalLinksDegree: 0,
       });
     }
     return cards;
