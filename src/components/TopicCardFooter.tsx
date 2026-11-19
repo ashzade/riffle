@@ -54,7 +54,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   return (
     <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#F7F5EE] border-t border-[#10231A]/8">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
-        {/* Left: Compact Back button pinned to the far left (shown on slide > 0) */}
+        {/* Left: Prev arrow (slide > 0) + Topic ↓ pill */}
         <div className="flex items-center justify-start gap-1.5 min-w-0">
           {hasPrev && (
             <button
@@ -67,10 +67,6 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             </button>
           )}
-        </div>
-
-        {/* Center: Topic ↓ + progress dot bar indicator + 1/N monospace counter */}
-        <div className="flex items-center justify-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onScrollNextTopic}
@@ -80,7 +76,10 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             <span>Topic</span>
             <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#1F7A4D] animate-soft-bounce" />
           </button>
+        </div>
 
+        {/* Center: progress dot bar indicator + 1/N monospace counter */}
+        <div className="flex items-center justify-center gap-2.5 shrink-0">
           <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Topic slides">
           {totalCards <= 7 ? (
             <div className="flex items-center gap-1.5 shrink-0">

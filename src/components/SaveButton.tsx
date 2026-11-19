@@ -18,7 +18,7 @@ interface SaveButtonProps {
  * bookmark map (localStorage is the source of truth, updated synchronously
  * by bookmarkService before the UI re-renders — the ≤ 100ms guarantee).
  * Filled Riffle Green (#1F7A4D) when saved. Sized to exactly match the
- * adjacent Thumbs-Up/Down pair (same `size`) and sits just left of Share.
+ * adjacent "…" menu button (same `size`) and sits just left of it.
  */
 export const SaveButton: React.FC<SaveButtonProps> = ({
   topicId,
@@ -29,8 +29,8 @@ export const SaveButton: React.FC<SaveButtonProps> = ({
 }) => {
   if (!topicId) return null;
   const isWide = size === 'wide';
-  // Mirror FeedbackButtons' box + icon sizes exactly so the bookmark is always
-  // the same size as the thumbs-up/down pair in the same layout.
+  // Mirror CardMoreMenu's box + icon sizes exactly so the bookmark is always
+  // the same size as the "…" button in the same layout.
   const base = `${isWide ? 'w-11 h-11' : 'w-7 h-7'} rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`;
   const iconClass = isWide ? 'w-4 h-4' : 'w-3.5 h-3.5';
   return (

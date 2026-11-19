@@ -1,11 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { ThumbsUp, ThumbsDown } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { telemetryQueue } from '../services/telemetryService';
 
-type Vote = 'up' | 'down' | null;
+export type Vote = 'up' | 'down' | null;
 
 export const FEEDBACK_STORAGE_KEY = 'riffle_feedback';
 export const FEEDBACK_SYNC_EVENT = 'riffle:feedback-sync';
+
+export interface CardVoteFeatures {
+  score?: number;
+  focusTag?: string;
+  labelSource?: string;
+  sourceLabel?: string;
+  qualityVersion?: number;
+  cardType?: string;
+}
 
 /**
  * Load the device's persisted votes, keyed by canonical card id.
@@ -37,41 +45,32 @@ function persistVote(cardId: string, vote: Vote) {
   }
 }
 
-interface FeedbackButtonsProps {
-  /** Canonical feed card id (the deck's hook card) — the key the ranking engine scores. */
-  cardId: string;
+export interface CardVoteContext {
   /** Topic id, for analytics attribution. */
   topicId?: string;
   feedPool?: string;
   isResurfaced?: boolean;
-  features?: {
-    score?: number;
-    focusTag?: string;
-    labelSource?: string;
-    sourceLabel?: string;
-    qualityVersion?: number;
-    cardType?: string;
-  };
-  size?: 'compact' | 'wide';
-  className?: string;
+  features?: CardVoteFeatures;
 }
 
 /**
- * Explicit feedback control (docs/riffle-improvements.md §1.1 & §2):
- * always-visible thumbs-up ("more like this") and thumbs-down ("less like this")
- * pair. Clicking a thumb records the vote to the telemetry queue and syncs across
- * all cards in the same topic; clicking the active thumb again clears it.
+ * Device-side vote state for one canonical card id (docs/riffle-improvements.md §1.1 & §2).
+ *
+ * The thumbs-up button was retired (Save is the "I like this" signal); the only
+ * remaining explicit vote is "down", surfaced as "Show less like this" in the
+ * card's "…" menu. Casting the currently-active vote clears it. State syncs
+ * across every card in the same topic via FEEDBACK_SYNC_EVENT.
  */
-export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({
-  cardId,
-  topicId,
-  feedPool,
-  isResurfaced,
-  features,
-  size = 'compact',
-  className = '',
-}) => {
+export function useCardVote(cardId: string | undefined, context: CardVoteContext) {
+  const { topicId, feedPool, isResurfaced, features } = context;
   const [vote, setVote] = useState<Vote>(() => (cardId ? loadVotes()[cardId] ?? null : null));
+
+  // Refs so the cast callback stays stable (callers pass inline context
+  // objects whose identity changes every render).
+  const voteRef = useRef(vote);
+  voteRef.current = vote;
+  const ctxRef = useRef({ topicId, feedPool, isResurfaced, features });
+  ctxRef.current = { topicId, feedPool, isResurfaced, features };
 
   useEffect(() => {
     setVote(cardId ? loadVotes()[cardId] ?? null : null);
@@ -86,61 +85,26 @@ export const FeedbackButtons: React.FC<FeedbackButtonsProps> = ({
     return () => window.removeEventListener(FEEDBACK_SYNC_EVENT, onSync);
   }, [cardId]);
 
-  const handleVote = (target: Exclude<Vote, null>) => (e: React.MouseEvent) => {
-    e.stopPropagation();
-    // Tapping the already-active thumb clears the vote.
-    const next: Vote = vote === target ? null : target;
-    setVote(next);
-    if (!cardId) return;
-    const extraObj = {
-      ...(feedPool ? { pool: feedPool } : {}),
-      ...(isResurfaced !== undefined ? { isResurfaced } : {}),
-      ...(features || {}),
-    };
-    const extra = Object.keys(extraObj).length > 0 ? extraObj : undefined;
-    if (next === 'up') telemetryQueue.recordFeedback(cardId, topicId, true, extra);
-    else if (next === 'down') telemetryQueue.recordFeedback(cardId, topicId, false, extra);
-    else telemetryQueue.clearFeedback(cardId, topicId);
-    persistVote(cardId, next);
-  };
-
-  const isWide = size === 'wide';
-  const base = isWide
-    ? 'w-11 h-11 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2'
-    : 'w-7 h-7 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0';
-  const idle = isWide
-    ? 'border-[#C9CFC8] bg-transparent text-[#10231A] hover:text-[#1F7A4D] hover:border-[#1F7A4D]'
-    : 'border-[#10231A]/15 bg-[#F7F5EE] text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D]';
-  const upActive = 'border-[#1F7A4D] bg-[#CFE8D5]/70 text-[#1F7A4D]';
-  const downActive = 'border-rose-600/40 bg-rose-50 text-rose-700';
-  const iconClass = isWide ? 'w-4 h-4' : 'w-3.5 h-3.5';
-
-  return (
-    <div className={`inline-flex items-center ${isWide ? 'gap-2' : 'gap-1'} shrink-0 ${className}`} role="group" aria-label="Rate this topic">
-      <button
-        type="button"
-        onClick={handleVote('up')}
-        className={`${base} ${vote === 'up' ? upActive : idle}`}
-        aria-pressed={vote === 'up'}
-        aria-label="More like this"
-        title="More like this"
-      >
-        <ThumbsUp className={iconClass} />
-      </button>
-      <button
-        type="button"
-        onClick={handleVote('down')}
-        className={`${base} ${vote === 'down' ? downActive : idle}`}
-        aria-pressed={vote === 'down'}
-        aria-label="Less like this"
-        title="Less like this"
-      >
-        {isWide ? (
-          <ThumbsUp className={`${iconClass} rotate-180`} />
-        ) : (
-          <ThumbsDown className={iconClass} />
-        )}
-      </button>
-    </div>
+  const castVote = useCallback(
+    (target: Exclude<Vote, null>) => {
+      if (!cardId) return;
+      // Casting the already-active vote clears it.
+      const next: Vote = voteRef.current === target ? null : target;
+      setVote(next);
+      const { topicId: tId, feedPool: pool, isResurfaced: resurfaced, features: feats } = ctxRef.current;
+      const extraObj = {
+        ...(pool ? { pool } : {}),
+        ...(resurfaced !== undefined ? { isResurfaced: resurfaced } : {}),
+        ...(feats || {}),
+      };
+      const extra = Object.keys(extraObj).length > 0 ? extraObj : undefined;
+      if (next === 'up') telemetryQueue.recordFeedback(cardId, tId, true, extra);
+      else if (next === 'down') telemetryQueue.recordFeedback(cardId, tId, false, extra);
+      else telemetryQueue.clearFeedback(cardId, tId);
+      persistVote(cardId, next);
+    },
+    [cardId]
   );
-};
+
+  return { vote, castVote };
+}
