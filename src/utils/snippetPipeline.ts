@@ -125,6 +125,19 @@ export function stripDisambiguator(title: string): string {
   return title.replace(/\s*\([^)]+\)\s*$/, '').trim();
 }
 
+/**
+ * Attribute-safe character set for HTML tag matching. A naive `<[^>]*>` stops
+ * at the first `>` — but a `>` inside a quoted attribute (raw `&gt;`, or a
+ * literal `>` after entity decoding) is INSIDE the tag, so the attribute's
+ * tail leaks into the extracted text (e.g. a card opening with
+ * `}},"i":0}}]'>`). This alternation consumes quoted values and entities
+ * wholesale, so neither form of `>` terminates the tag early.
+ */
+const TAG_ATTR = '(?:"[^"]*"|\'[^\']*\'|&(?:[a-zA-Z][a-zA-Z0-9]*|#\\d+|#x[0-9a-fA-F]+);|[^>"\'&])';
+
+/** Global tag stripper (attribute-safe). Safe for `String.replace` (no shared state). */
+const TAG_STRIP_RE = new RegExp(`<\\/?[a-zA-Z][a-zA-Z0-9-]*(?:${TAG_ATTR})*(?:/?)>`, 'g');
+
 export function decodeHtmlEntities(raw: string): string {
   if (!raw) return '';
   return raw
@@ -182,7 +195,7 @@ export function cleanSnippetText(raw: string): string {
     .replace(/\b(?:body|html)\.skin-[^\s]+/gi, '')
     .replace(/\b(?:skin-theme-clientpref|skin-vector)[^\s]*/gi, '')
     .replace(/\bv\s+t\s+e\b/gi, ' ')
-    .replace(/<[^>]*>/g, ' ')
+    .replace(TAG_STRIP_RE, ' ')
     .replace(/Coordinates:\s*[\d.°NSEW\s,;-]+/gi, '')
     .replace(/^\s*\^?:\s*\d+\s*/g, '')
     .replace(/\bdoi:\s*10\.[^\s]+/gi, '')
@@ -297,7 +310,9 @@ const NON_PROSE_CLASS_RE =
  */
 function stripNonProseContainers(html: string): string {
   let out = html.replace(/<!--[\s\S]*?-->/g, ' ');
-  const tagRe = /<\/?([a-zA-Z0-9]+)(\s[^>]*)?>/g;
+  // Attribute-safe tag match: a `>` inside a quoted attribute value (raw
+  // `&gt;`) must not terminate the tag, or the attribute tail leaks through.
+  const tagRe = new RegExp(`<\\/?([a-zA-Z0-9]+)((?:${TAG_ATTR})*)>`, 'g');
   const result: string[] = [];
   let cursor = 0;
   let skipStack: string[] = [];
@@ -369,8 +384,10 @@ export function extractParagraphsFromMediaWikiHtml(
   const proseHtml = stripNonProseContainers(html);
   const candidates: CandidateExtraction[] = [];
 
-  // Match headings (h2-h4) and paragraphs (<p>) in document order
-  const blockRe = /<(h[2-4]|p)\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  // Match headings (h2-h4) and paragraphs (<p>) in document order.
+  // Opening tags are matched attribute-safely so a `>` inside an attribute
+  // value (raw `&gt;`) does not terminate the tag early.
+  const blockRe = new RegExp(`<((?:h[2-4]|p))\\b((?:${TAG_ATTR})*)>([\\s\\S]*?)<\\/\\1>`, 'gi');
   let currentSection = 'Lead';
   let paragraphIndex = 0;
   let sourceOrder = 0;
@@ -378,7 +395,7 @@ export function extractParagraphsFromMediaWikiHtml(
 
   while ((m = blockRe.exec(proseHtml)) !== null) {
     const tag = m[1].toLowerCase();
-    const inner = m[2];
+    const inner = m[3];
     if (tag.startsWith('h')) {
       const heading = cleanSnippetText(inner);
       if (heading) {
@@ -542,6 +559,31 @@ const DANGLING_CONNECTIVE_RE =
 const HARMLESS_DISCOURSE_OPENER_RE = /^(?:additionally|moreover|furthermore|in addition),?\s+/i;
 
 /**
+ * Validates a candidate's OPENING before opener/pronoun handling:
+ *  - Prose opens with a letter, digit, quote, or `(`. Anything else (`}`, `>`,
+ *    `<`, `]`, …) is tag/attribute debris leaked through extraction — reject,
+ *    never display.
+ *  - A leading `(` whose parens never balance is a parenthetical fragment
+ *    split from its host sentence (the candidate segmenter is not
+ *    paren-depth-aware) — it cannot stand alone, so reject.
+ */
+function cardOpeningRejectReason(text: string): RejectReason | null {
+  if (!/^[\p{L}\d"'“‘(]/u.test(text)) return 'metadata';
+  if (/^\(/.test(text) && (text.match(/\(/g) || []).length > (text.match(/\)/g) || []).length) {
+    return 'dangling_pronoun';
+  }
+  return null;
+}
+
+/**
+ * A balanced leading "( " can mask a pronoun opener ("(Later he …") — the
+ * opener regexes are anchored at `^`, so probe past it.
+ */
+function openerProbe(text: string): string {
+  return text.replace(/^\(\s*/, '');
+}
+
+/**
  * Conservative opener handling:
  *  - Never substitutes a guessed referent for pronouns.
  *  - Allows safe removal of harmless additive discourse markers only if the remaining
@@ -559,6 +601,11 @@ export function resolveOpenerConservatively(
   let text = cleanSnippetText(candidateText);
   if (!text) return { resolved: null, rejectReason: 'too_short' };
 
+  // Non-prose opener (tag/attribute debris) or unbalanced leading paren
+  // (parenthetical fragment) — never a standalone card.
+  const openingReject = cardOpeningRejectReason(text);
+  if (openingReject) return { resolved: null, rejectReason: openingReject };
+
   // Strip harmless additive discourse opener only if remainder is safe and non-pronominal
   if (HARMLESS_DISCOURSE_OPENER_RE.test(text)) {
     const stripped = text.replace(HARMLESS_DISCOURSE_OPENER_RE, '').trim();
@@ -571,9 +618,10 @@ export function resolveOpenerConservatively(
     }
   }
 
+  const probe = openerProbe(text);
   const startsWithUnresolved =
-    (UNRESOLVED_OPENER_RE.test(text) && !/^there\s+(?:is|are|was|were|has|have|had)\b/i.test(text)) ||
-    DANGLING_CONNECTIVE_RE.test(text);
+    (UNRESOLVED_OPENER_RE.test(probe) && !/^there\s+(?:is|are|was|were|has|have|had)\b/i.test(probe)) ||
+    DANGLING_CONNECTIVE_RE.test(probe);
 
   if (!startsWithUnresolved) {
     return { resolved: text };
@@ -896,6 +944,13 @@ export function evaluateStructuralGate(rawText: string, articleTitle?: string): 
     return { passed: false, rejectReason: 'too_short', text };
   }
 
+  // 2. Opening check: non-prose opener (tag/attribute debris) or unbalanced
+  // leading paren (parenthetical fragment) — reject before anything reads it.
+  const openingReject = cardOpeningRejectReason(text);
+  if (openingReject) {
+    return { passed: false, rejectReason: openingReject, text };
+  }
+
   if (BOILERPLATE_PATTERNS.some((re) => re.test(text))) {
     return { passed: false, rejectReason: 'boilerplate', text };
   }
@@ -905,11 +960,14 @@ export function evaluateStructuralGate(rawText: string, articleTitle?: string): 
     return { passed: false, rejectReason: 'title_echo', text };
   }
 
-  // 3. Unresolved pronoun / dangling connective / broken lowercase fragment
+  // 3. Unresolved pronoun / dangling connective / broken lowercase fragment.
+  // Probed past a balanced leading "( " so "(later he …" cannot hide an
+  // unresolved opener (and "(Later he …" is caught by the opening check above).
+  const probe = openerProbe(text);
   if (
-    /^[a-z]/.test(text) ||
-    (UNRESOLVED_OPENER_RE.test(text) && !/^there\s+(?:is|are|was|were|has|have|had)\b/i.test(text)) ||
-    DANGLING_CONNECTIVE_RE.test(text)
+    /^[a-z]/.test(probe) ||
+    (UNRESOLVED_OPENER_RE.test(probe) && !/^there\s+(?:is|are|was|were|has|have|had)\b/i.test(probe)) ||
+    DANGLING_CONNECTIVE_RE.test(probe)
   ) {
     return { passed: false, rejectReason: 'dangling_pronoun', text };
   }

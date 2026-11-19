@@ -434,7 +434,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
                 {/* Right Column: Body + Action Row */}
                 <div className="flex flex-col justify-center gap-7 min-w-0">
-                  <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] max-w-[640px] select-text break-words">
+                  <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                     {displayExtract}
                   </p>
 
@@ -457,7 +457,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   {topicTitle}
                 </h1>
 
-                <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                   {displayExtract}
                 </p>
 

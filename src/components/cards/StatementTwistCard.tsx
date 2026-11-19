@@ -220,7 +220,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 </div>
 
                 <div className="flex flex-col justify-center gap-7 min-w-0">
-                  <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] max-w-[640px] select-text break-words">
+                  <p className="font-sans font-normal text-[24px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                     {cleanText}
                   </p>
                 </div>
@@ -234,7 +234,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                   {topicTitle}
                 </h1>
 
-                <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] max-w-[600px] select-text break-words">
+                <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                   {cleanText}
                 </p>
               </div>
