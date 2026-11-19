@@ -1,39 +1,39 @@
 {
   "eventCounts": {
-    "topic_view": 1352,
-    "card_view": 3939,
-    "card_dwell": 1269,
-    "topic_complete": 35,
-    "go_deeper_open": 42,
-    "go_deeper_complete": 45,
-    "save": 16,
-    "more_like_this": 44,
-    "less_like_this": 32,
+    "topic_view": 1470,
+    "card_view": 4369,
+    "card_dwell": 1416,
+    "topic_complete": 40,
+    "go_deeper_open": 44,
+    "go_deeper_complete": 52,
+    "save": 22,
+    "more_like_this": 45,
+    "less_like_this": 35,
     "feedback_clear": 2,
-    "share": 2,
+    "share": 3,
     "wiki_click": 1,
     "source_click": 2,
-    "feed_reason_shown": 496,
+    "feed_reason_shown": 526,
     "feed_reason_clicked": 1,
-    "onboarding_completed": 51,
-    "intro_shown": 41,
-    "intro_dismissed": 39,
+    "onboarding_completed": 52,
+    "intro_shown": 42,
+    "intro_dismissed": 40,
     "help_opened": 0,
     "tip_shown": 1,
     "tip_dismissed": 0,
-    "gesture_used": 2687,
+    "gesture_used": 2940,
     "gesture_error": 0,
-    "hook_viewed_3s": 119,
+    "hook_viewed_3s": 175,
     "related_topic_click": 1,
     "topic_skip": 4,
     "meaningful_impression": 0,
     "help_gesture_used": 0
   },
   "gestureBreakdown": {
-    "up": 31,
-    "down": 12,
-    "left": 358,
-    "button": 2286,
+    "up": 48,
+    "down": 15,
+    "left": 411,
+    "button": 2466,
     "right_help": 0
   },
   "helpTriggers": {
@@ -42,19 +42,19 @@
   },
   "poolStats": {
     "matched": {
-      "views": 361,
-      "completions": 5,
-      "goDeeperOpens": 9,
-      "thumbsDown": 2
+      "views": 418,
+      "completions": 7,
+      "goDeeperOpens": 11,
+      "thumbsDown": 3
     },
     "wildcard": {
-      "views": 136,
-      "completions": 3,
+      "views": 161,
+      "completions": 5,
       "goDeeperOpens": 3,
-      "thumbsDown": 1
+      "thumbsDown": 2
     },
     "anchor": {
-      "views": 35,
+      "views": 48,
       "completions": 1,
       "goDeeperOpens": 2,
       "thumbsDown": 0
@@ -66,31 +66,37 @@
       "thumbsDown": 0
     },
     "probation": {
-      "views": 1,
+      "views": 4,
+      "completions": 0,
+      "goDeeperOpens": 0,
+      "thumbsDown": 1
+    },
+    "skipped": {
+      "views": 3,
       "completions": 0,
       "goDeeperOpens": 0,
       "thumbsDown": 1
     }
   },
   "funnel": {
-    "impressions": 366,
-    "hookViewed3s": 119,
-    "deckOpened": 14,
-    "deckCompleted": 5,
-    "deeperKeepReading": 14,
+    "impressions": 484,
+    "hookViewed3s": 175,
+    "deckOpened": 16,
+    "deckCompleted": 10,
+    "deeperKeepReading": 16,
     "deeperRelatedTopic": 1,
-    "deeperSaved": 15,
-    "deeperShared": 0,
+    "deeperSaved": 21,
+    "deeperShared": 1,
     "shareLandingSessions": 0
   },
   "surfaceSkipStats": {
     "resurfaced": {
-      "views": 0,
+      "views": 3,
       "engaged": 0
     },
     "firstTime": {
-      "views": 381,
-      "engaged": 51
+      "views": 476,
+      "engaged": 59
     }
   },
   "tipStats": {
@@ -101,19 +107,19 @@
     "feedback_unused": {
       "shown": 0,
       "dismissed": 0,
-      "adoptedBefore": 2,
+      "adoptedBefore": 4,
       "adoptedAfter": 0
     },
     "go_deeper_swipe_left": {
       "shown": 0,
       "dismissed": 0,
-      "adoptedBefore": 1,
+      "adoptedBefore": 4,
       "adoptedAfter": 0
     },
     "swipe_next_topic": {
       "shown": 0,
       "dismissed": 0,
-      "adoptedBefore": 1,
+      "adoptedBefore": 4,
       "adoptedAfter": 0
     }
   },
@@ -168,7 +174,15 @@
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_midnight-ghost-show",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_antikythera",
     "dev_229a1bfb-458b-48d5-bc22-636564b6db33:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
-    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff"
+    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
+    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_57cfb166c8e316331bd3ddd1b8173bb857cc75ea2fc09c68d61611a626ce2d39",
+    "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11",
+    "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
+    "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+    "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
+    "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_mansa_musa",
+    "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_196fdc1ae34982843975f962d6ad772258ee752fc576e5832402f0a77373b1b5"
   ],
   "viewedPairs": [
     {
@@ -1694,6 +1708,398 @@
     {
       "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_f17d9c91419211f1fb55baffb65ded3502da79d95374f00138b0a8702b75b926",
       "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-778c4dd5f553",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_915155e145dbe9362ecfe3fc9114b16f35b227b343284b3070c22fc53174caed",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_d4d06fe70b44b0c2f8a3335f49041bfa42169c0cd8d480266317614cba0810e5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_e07ea5ed48d046909330d246b436e4b816118064b2b7d0286ae37de9352d41a9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-fe58c69a5793",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_129e778cec9c4b3791f1500bd70b2852a464f6098fe5fa642ae7d6239b0af769",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_57cfb166c8e316331bd3ddd1b8173bb857cc75ea2fc09c68d61611a626ce2d39",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_ada_lovelace",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_98bf4d69d0a214a6ffe613e9ba8a1e00397d8ac68fbf8261e3c3b11223f478d7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-764e40c3701d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_f5ac687c0865e47d7bdb36c2cdc019777472a37b93f166a8cc9965288bff1b6c",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_b808f0b1ce2ea8a6af224cfed76c604c39cbecea8d5ed6ddb9e82d95ba5dbb94",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_037ab747c2dae4f555138d26b5da6d942ac68ec0cf7629e9e74c3ccb8fcef3ee",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-46ff2160112b",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_79bfbfa0d1074c93ce150add699202c2c1eb00236044123ca5bee1382d0f8df2",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-60b24cdfbff6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_8f7683f15f2d120d0ae810449c7c71bf026304afc5cbb83cd78a13c7188072bd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-ccb13b99fd98",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_b2ab462081d899fd56308b35ef42c3c2b05bc947c5c659b40735e02887b787b6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_cab026d07aca573991bfd086082e02dee7991cebc23e64b64e1903f4d3b61625",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_22d279746304820f78f3e774fe35c377dd0119582c28a4fc6f047daa93fbdafa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_aa32fe7a7ea402614c361212098c8bc9073f9c5e2048ba73498138765e42e597",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_wiki-dyk-99b284b53996",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_10b02875195b16b7970bf502e3dc5414e3aa01aa06d2902d27548ea8efde96fd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_32dd4617b8cf36b072625a0791c9769d8bb25f3fe9fe0185b486eb56d7370fa4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_d3475159c4d35c7c34f16557ec22ef32ef549e8939c38d57ea215f979ed312ca",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_b0cce7fc022d1513afd868031db3ebb616a6846bc4539ff5bdfe27a36d0c75d4",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_402a6b736da1653e2fe21f3f2d7b09ffcd92c7d8b09089839a196c94967ba241",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_voynich",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f:topic_e7f094d41c8327cf129e7ee1934e9980f19117f6fd736f24c4d2051d3f7496f3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_ibn_battuta",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_kola",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_8b2d6bd4b2e6065ab11b72a6b8a7c4452417806ffa2363229a1433a8b07d5523",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_e07ea5ed48d046909330d246b436e4b816118064b2b7d0286ae37de9352d41a9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_b808f0b1ce2ea8a6af224cfed76c604c39cbecea8d5ed6ddb9e82d95ba5dbb94",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_wiki-dyk-764e40c3701d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_127c813de645bad5d5faf4e722acac94192f253a6b5e33ee1734f5bf78d94bc2",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_9c20ff04140b7f785db8a9a4d92d805b56e1856c5699167524c25e1ca7c5e5bf",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_8f7683f15f2d120d0ae810449c7c71bf026304afc5cbb83cd78a13c7188072bd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_f57509b2fa959241a6fa3c293aa0973f2924de1496c5ef8bb62dd671197cfa8b",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_e7f094d41c8327cf129e7ee1934e9980f19117f6fd736f24c4d2051d3f7496f3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_wiki-dyk-60b24cdfbff6",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_bb486b73981316271e3ea2cc111d3794b7f4760758ad0d3a0b10c7f3d9c936e9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_a3842a8cb99248bc31bf6bbba14176a0f4aabf0fcebe79321f9db15573ab04c7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_abe23139d334fbecc4d82288ca092e620addf125747f3f7b65d6415a04267dbc",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_2d9d72eaf510d3f2cb9992f47ea45fa7a377fb91333aed3170e101720cb9c475",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_40e697cd87ce624f6f221553b79a03bd3377be992a728a4214c56e4f01b8232f",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_cb911b2b84fe58d26bfbb4bdaa195ace551f051d0495358d49e49932a568d633",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_d3475159c4d35c7c34f16557ec22ef32ef549e8939c38d57ea215f979ed312ca",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_1618d2bdd90bae00ce6079c5aa153be59dd9cd49514eb3b3d41c4d8b954f9b5a",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_7c11e01110f1d062d42656779fa9e29cc129ef2a16637ebbdf52b2d4a43c17a9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_f17d9c91419211f1fb55baffb65ded3502da79d95374f00138b0a8702b75b926",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_b90862f76486182e7aa4259648031f0be19536c1cf58a8651aae168dacb66d1e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_wiki-dyk-669b238cc130",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_402a6b736da1653e2fe21f3f2d7b09ffcd92c7d8b09089839a196c94967ba241",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_b0bc54c0cd800f7c10d45373e1405b9cc7a9ca72931a14db26c11c9f3c979a5e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_3b170b3e258a81449e15b99ff2c089159371a6b46be5755c10fb5e2525bc74a3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_ada_lovelace",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_mansa_musa",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_8f7683f15f2d120d0ae810449c7c71bf026304afc5cbb83cd78a13c7188072bd",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_wiki-dyk-764e40c3701d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_7eb28e29623c978cc2ad304ba2fb4e08cd6317a3b50a30efbe14ff6a3f9ad1ff",
+      "isResurfaced": true
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_c4ddd5cdf57444ddb8f67adc88ff158e3de685a2b6595fbb6e15f74d331338d2",
+      "isResurfaced": true
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_b808f0b1ce2ea8a6af224cfed76c604c39cbecea8d5ed6ddb9e82d95ba5dbb94",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_719d61567fcdd36c55e354efe0314fe4258d311e8d2ff5b7f51a5386eb311c11",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_wiki-dyk-778c4dd5f553",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_d3475159c4d35c7c34f16557ec22ef32ef549e8939c38d57ea215f979ed312ca",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_482dc0b3a811c53882a9bb9bd2b3769a43f84f7875c91e746047deb9046f1654",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_dd24b506bb6d3d5ad5adc319d001205f34696faaad954e5a1096ccd6083220ba",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_e07ea5ed48d046909330d246b436e4b816118064b2b7d0286ae37de9352d41a9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_wiki-dyk-46ff2160112b",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_1167cd55249afd3686279f7ebd66dae343be8762ff67b00f6f422dd315a21acb",
+      "isResurfaced": true
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_d6f4d2b6fc373b2835c342920d107081b8179b411947b8c23c338be0d195c35d",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_f17d9c91419211f1fb55baffb65ded3502da79d95374f00138b0a8702b75b926",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_bb486b73981316271e3ea2cc111d3794b7f4760758ad0d3a0b10c7f3d9c936e9",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_196fdc1ae34982843975f962d6ad772258ee752fc576e5832402f0a77373b1b5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_33cd1fa59a75fca25d7cea6da81cc5ffdee8ce686f28f9c896b93f0e94f1f5c5",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_b0bc54c0cd800f7c10d45373e1405b9cc7a9ca72931a14db26c11c9f3c979a5e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_890a01a99330d368962878592c46d02671a47f744c498d71c9662f98fea1fb9e",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_e7f094d41c8327cf129e7ee1934e9980f19117f6fd736f24c4d2051d3f7496f3",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_6591860ca954a9aaae23183965ed9ca6856d854cba793646f3f3854a6b1498e7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_b81454b8c03a62e713cdc7b927d28bf069e621c18db771e000b283b9dfd2b590",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_a0e68dfdac51228b8e1ebc6a90f0038ba530c499f7236f9973b7df6b85fbbf82",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_hypatia",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_praetorian",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_f5ac687c0865e47d7bdb36c2cdc019777472a37b93f166a8cc9965288bff1b6c",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_e6d75e967368923259c2bf29c71764c67ed18d42b6e2976510973e5aadc473d7",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f:topic_282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259",
+      "isResurfaced": false
+    },
+    {
+      "key": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b:topic_57cfb166c8e316331bd3ddd1b8173bb857cc75ea2fc09c68d61611a626ce2d39",
+      "isResurfaced": false
     }
   ],
   "devices": {
@@ -1728,12 +2134,27 @@
     "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f": {
       "firstSeenDay": "2026-11-13",
       "activeDays": [
-        "2026-11-13"
+        "2026-11-13",
+        "2026-11-19"
       ],
-      "usedFeedback": false,
-      "topicsViewed": 2,
-      "topicsCompleted": 0,
-      "saves": 0
+      "usedFeedback": true,
+      "topicsViewed": 36,
+      "topicsCompleted": 2,
+      "saves": 4,
+      "tipAdoption": {
+        "go_deeper_swipe_left": {
+          "before": true,
+          "after": false
+        },
+        "feedback_unused": {
+          "before": true,
+          "after": false
+        },
+        "swipe_next_topic": {
+          "before": true,
+          "after": false
+        }
+      }
     },
     "supabase_smoke_test": {
       "firstSeenDay": "2026-11-14",
@@ -1758,14 +2179,47 @@
     "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f": {
       "firstSeenDay": "2026-11-18",
       "activeDays": [
-        "2026-11-18"
+        "2026-11-18",
+        "2026-11-19"
       ],
       "usedFeedback": true,
-      "topicsViewed": 75,
+      "topicsViewed": 122,
       "topicsCompleted": 0,
       "saves": 4,
       "tipAdoption": {
         "feedback_unused": {
+          "before": true,
+          "after": false
+        },
+        "swipe_next_topic": {
+          "before": true,
+          "after": false
+        },
+        "go_deeper_swipe_left": {
+          "before": true,
+          "after": false
+        }
+      }
+    },
+    "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b": {
+      "firstSeenDay": "2026-11-19",
+      "activeDays": [
+        "2026-11-19"
+      ],
+      "usedFeedback": false,
+      "topicsViewed": 36,
+      "topicsCompleted": 3,
+      "saves": 2,
+      "tipAdoption": {
+        "feedback_unused": {
+          "before": true,
+          "after": false
+        },
+        "go_deeper_swipe_left": {
+          "before": true,
+          "after": false
+        },
+        "swipe_next_topic": {
           "before": true,
           "after": false
         }
@@ -2211,14 +2665,50 @@
     {
       "deviceId": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f",
       "startedAt": 1795034925264,
-      "lastEventAt": 1795038174777,
-      "topicsViewed": 75,
+      "lastEventAt": 1795040136674,
+      "topicsViewed": 118,
       "topicsCompleted": 0,
       "saves": 4,
       "hasTopicInteraction": true,
       "currentTopicCompleted": false,
+      "refShare": true,
+      "lastTopicId": "topic_402a6b736da1653e2fe21f3f2d7b09ffcd92c7d8b09089839a196c94967ba241"
+    },
+    {
+      "deviceId": "dev_9397d2b2-b7fb-455c-904c-a77cf3519d5f",
+      "startedAt": 1795051924567,
+      "lastEventAt": 1795051952691,
+      "topicsViewed": 4,
+      "topicsCompleted": 0,
+      "saves": 0,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": true,
+      "lastTopicId": "topic_e7f094d41c8327cf129e7ee1934e9980f19117f6fd736f24c4d2051d3f7496f3"
+    },
+    {
+      "deviceId": "dev_3fff5cc2-7a4f-43d0-9b83-2fc73059cf4b",
+      "startedAt": 1795051980738,
+      "lastEventAt": 1795055403411,
+      "topicsViewed": 36,
+      "topicsCompleted": 3,
+      "saves": 2,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
+      "refShare": true,
+      "lastTopicId": "topic_57cfb166c8e316331bd3ddd1b8173bb857cc75ea2fc09c68d61611a626ce2d39"
+    },
+    {
+      "deviceId": "dev_62d811fc-66d0-4b6c-b2a7-3313e7cf3d9f",
+      "startedAt": 1795053173923,
+      "lastEventAt": 1795053578211,
+      "topicsViewed": 34,
+      "topicsCompleted": 2,
+      "saves": 4,
+      "hasTopicInteraction": true,
+      "currentTopicCompleted": false,
       "refShare": false,
-      "lastTopicId": "topic_26e57de57c00ff875697e5fdc28707973874ce4b1d12afbf57c996fcad8ca0bf"
+      "lastTopicId": "topic_282b3ff83a5af0ce89f3d520ccd1b8ad86a1fc11c819ae88ce3ecd24e4df3259"
     }
   ],
   "feedbackFeatureLog": [
@@ -2558,6 +3048,52 @@
       "focusTag": "CULTURAL LORE",
       "sourceLabel": "Wiki",
       "pool": "probation",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795038632641,
+      "cardId": "e07ea5ed48d046909330d246b436e4b816118064b2b7d0286ae37de9352d41a9",
+      "topicId": "topic_e07ea5ed48d046909330d246b436e4b816118064b2b7d0286ae37de9352d41a9",
+      "vote": "down",
+      "focusTag": "CULTURAL LORE",
+      "sourceLabel": "Wiki",
+      "pool": "wildcard",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795038640342,
+      "cardId": "24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+      "topicId": "topic_24768bebe6934cb4aaae800e19967f12e81195a5f47c6192e43177be8976ba47",
+      "vote": "up",
+      "score": 6.6,
+      "focusTag": "CONTROVERSY",
+      "labelSource": "content",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "statement"
+    },
+    {
+      "timestamp": 1795053246819,
+      "cardId": "8f7683f15f2d120d0ae810449c7c71bf026304afc5cbb83cd78a13c7188072bd",
+      "topicId": "topic_8f7683f15f2d120d0ae810449c7c71bf026304afc5cbb83cd78a13c7188072bd",
+      "vote": "down",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "pool": "matched",
+      "qualityVersion": 2,
+      "cardType": "narrative"
+    },
+    {
+      "timestamp": 1795053265279,
+      "cardId": "c4ddd5cdf57444ddb8f67adc88ff158e3de685a2b6595fbb6e15f74d331338d2",
+      "topicId": "topic_c4ddd5cdf57444ddb8f67adc88ff158e3de685a2b6595fbb6e15f74d331338d2",
+      "vote": "down",
+      "focusTag": "BIOGRAPHICAL INTRIGUE",
+      "sourceLabel": "Wiki",
+      "pool": "skipped",
       "qualityVersion": 2,
       "cardType": "narrative"
     }

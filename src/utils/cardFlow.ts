@@ -312,6 +312,96 @@ export function readerTest(
 }
 
 // ---------------------------------------------------------------------------
+// Automatic checks (docs/v2/chunking-rules.md §C) — deterministic, reject on
+// failure. §C's final item (the LLM reader check) is a separate refinement and
+// is intentionally NOT part of this deterministic gate.
+// ---------------------------------------------------------------------------
+
+/** Are parentheses, brackets, braces, and quotes all balanced in `text`? */
+export function isBalanced(text: string): boolean {
+  let paren = 0;
+  let bracket = 0;
+  let brace = 0;
+  for (const c of text) {
+    if (c === '(') paren++;
+    else if (c === ')') {
+      paren--;
+      if (paren < 0) return false;
+    } else if (c === '[') bracket++;
+    else if (c === ']') {
+      bracket--;
+      if (bracket < 0) return false;
+    } else if (c === '{') brace++;
+    else if (c === '}') {
+      brace--;
+      if (brace < 0) return false;
+    }
+  }
+  if (paren !== 0 || bracket !== 0 || brace !== 0) return false;
+  const straight = (text.match(/"/g) || []).length;
+  if (straight % 2 !== 0) return false;
+  const curlyOpen = (text.match(/“/g) || []).length;
+  const curlyClose = (text.match(/”/g) || []).length;
+  return curlyOpen === curlyClose;
+}
+
+/** Does `sentence` parse as a sentence with a subject and a main verb? */
+function hasSubjectAndVerb(sentence: string): boolean {
+  const t = sentence.trim();
+  // A verb-opener ("Was angry…") is a fragment (no subject).
+  if (FRAGMENT_OPENER_RE.test(t)) return false;
+  // A main verb is required.
+  return hasFiniteVerb(t) || hasVerbLikeToken(t);
+}
+
+export type CardCheckFailure =
+  | 'empty'
+  | 'bad_start'
+  | 'bad_end'
+  | 'unbalanced'
+  | 'leading_punct'
+  | 'space_apostrophe'
+  | 'double_space'
+  | 'empty_brackets'
+  | 'no_subject_verb';
+
+/**
+ * Runs the deterministic automatic checks (§C) for a card. Returns the list of
+ * failures (empty = the card is accepted). The LLM reader check is a separate,
+ * optional refinement and is not part of this gate.
+ */
+export function validateCard(
+  card: { text: string; sentences: string[] }
+): CardCheckFailure[] {
+  const fails: CardCheckFailure[] = [];
+  const text = card.text.trim();
+  if (!text) return ['empty'];
+
+  // 1. Starts with a capital letter or digit; ends with . ! ? or a closing quote.
+  if (!/^[A-Z0-9"“]/.test(text)) fails.push('bad_start');
+  if (!/[.!?""'’]$/.test(text)) fails.push('bad_end');
+
+  // 2. Parentheses, brackets, and quotes are balanced.
+  if (!isBalanced(text)) fails.push('unbalanced');
+
+  // 3. No leading punctuation, no " 's", no double spaces, no empty brackets.
+  if (/^[),\];:]/.test(text)) fails.push('leading_punct');
+  if (/\s['’]s\b/.test(text)) fails.push('space_apostrophe');
+  if (/\s{2,}/.test(text)) fails.push('double_space');
+  if (/\(\s*\)|\[\s*\]|\{\s*\}/.test(text)) fails.push('empty_brackets');
+
+  // 4. Every sentence parses with a subject and a main verb.
+  for (const s of card.sentences) {
+    if (!hasSubjectAndVerb(s)) {
+      fails.push('no_subject_verb');
+      break;
+    }
+  }
+
+  return fails;
+}
+
+// ---------------------------------------------------------------------------
 // Grouping (rule 6) — 1–3 consecutive sentences, ≤ maxWords, skip too-long
 // ---------------------------------------------------------------------------
 
@@ -524,6 +614,15 @@ export function buildDeck(
       card.repairs.push('drop');
       continue;
     }
+
+    // Automatic checks (§C): a card that fails a deterministic check is
+    // rejected. (The LLM reader check is a separate refinement.)
+    if (validateCard(card).length > 0) {
+      card.passed = false;
+      card.repairs.push('drop');
+      continue;
+    }
+
     deck.push(card);
   }
 
