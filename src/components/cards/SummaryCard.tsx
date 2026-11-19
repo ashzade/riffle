@@ -154,16 +154,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
   const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
 
-  // V1 (docs/v2/phase_4 task 4): primary "Keep reading — Next chapter" CTA.
-  // When hasMore === false, the End-of-Deck card instead confirms the full
-  // article is covered (replacing the old "Load more facts" affordance).
+  // V1 chapter continuation CTA: primary "Dive deeper" action on the key
+  // takeaways card. When hasMoreChapters === false, confirms full coverage.
   const keepReadingCta = hasMoreChapters && onKeepReading ? (
     <button
       type="button"
       onClick={onKeepReading}
       disabled={keepReadingLoading}
       className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait"
-      aria-label="Keep reading — load the next chapter"
+      aria-label="Dive deeper — load the next chapter"
     >
       {keepReadingLoading ? (
         <>
@@ -175,11 +174,17 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         </>
       ) : (
         <>
-          <span>Keep reading — Next chapter</span>
+          <span>Dive deeper</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </>
       )}
     </button>
+  ) : null;
+
+  const contentNoteBlock = topic.contentNote ? (
+    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61]">
+      {topic.contentNote}
+    </p>
   ) : null;
 
   const showNextTopicImage = useMemo(() => {
@@ -318,6 +323,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </p>
         )}
 
+        {contentNoteBlock}
+
+        {keepReadingCta}
+        {fullArticleCovered && !keepReadingCta && (
+          <p className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D]">
+            Full article covered
+          </p>
+        )}
+
         {nextTopic && (
           <button
             type="button"
@@ -355,7 +369,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </button>
         )}
 
-        {renderRelatedTopics()}      </>
+        {renderRelatedTopics()}
+      </>
     );
 
     return (
@@ -444,8 +459,10 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </p>
           )}
 
-          {/* V1 (docs/v2/phase_4 task 4): keep reading CTA or full-coverage note */}
-          {keepReadingCta}
+          {contentNoteBlock && <div className="mb-3 relative z-10">{contentNoteBlock}</div>}
+
+          {/* V1 Dive deeper CTA or full-coverage note */}
+          {keepReadingCta && <div className="mb-4 relative z-10">{keepReadingCta}</div>}
           {fullArticleCovered && !keepReadingCta && (
             <p className="mb-4 text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] relative z-10">
               Full article covered

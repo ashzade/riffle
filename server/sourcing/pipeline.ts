@@ -151,6 +151,7 @@ async function runSourceRound(
       mark(source, c.itemId, 'rejected', { reason: 'eligibility', title: c.title });
       continue;
     }
+    if (el.contentNote) c.contentNote = el.contentNote;
     eligible.push(c);
   }
   accepted.length = 0;

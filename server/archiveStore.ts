@@ -66,6 +66,7 @@ export interface ArchiveTopicRow {
   sourceLabel: string | null;
   sourceUrl: string | null;
   disputeLabel: DisputeLabel | null;
+  contentNote?: string | null;
   relatedTopicIds: string[];
   /** Lead extract (hook text) — used by the dispute-label backfill. */
   extract?: string;
@@ -164,6 +165,10 @@ export function cardToArchiveRow(card: RiffleCard): ArchiveTopicRow {
     disputeLabel: toDisputeLabel(
       ((card.metadata as unknown as Record<string, unknown> | undefined) ?? {})?.disputeLabel
     ),
+    contentNote:
+      card.contentNote ??
+      ((card.metadata as unknown as Record<string, unknown> | undefined)?.contentNote as string | null | undefined) ??
+      null,
     relatedTopicIds: [], // filled by the strongly-related graph step (IDs only, not titles)
     extract: card.hookSection?.rawText ?? '',
     publishedAt: Number.isFinite(publishedAt) ? publishedAt : Date.now(),
@@ -345,6 +350,7 @@ function dbRowToArchive(r: typeof topics.$inferSelect): ArchiveTopicRow {
     sourceLabel: r.sourceLabel ?? null,
     sourceUrl: r.sourceUrl ?? null,
     disputeLabel: toDisputeLabel(r.disputeLabel),
+    contentNote: r.contentNote ?? null,
     relatedTopicIds: r.relatedTopicIds ?? [],
     extract: r.extract ?? '',
     publishedAt: r.publishedAt ? r.publishedAt.getTime() : Date.now(),
@@ -509,6 +515,7 @@ export class ArchiveStore {
             sourceLabel: row.sourceLabel,
             sourceUrl: row.sourceUrl,
             disputeLabel: row.disputeLabel,
+            contentNote: row.contentNote ?? null,
             tags: row.tags.length ? row.tags : null,
             metadata: meta,
             publishedAt: new Date(row.publishedAt),
@@ -527,6 +534,7 @@ export class ArchiveStore {
               // re-ingested card doesn't carry one (docs/v2/phase_2).
               relatedTopicIds: sql`COALESCE(excluded.related_topic_ids, ${topics}.related_topic_ids)`,
               disputeLabel: sql`COALESCE(excluded.dispute_label, ${topics}.dispute_label)`,
+              contentNote: sql`COALESCE(excluded.content_note, ${topics}.content_note)`,
               // Legacy rows carry no provenance; keep the harvested value on
               // idempotent re-runs (docs/v2/phase_6 task 1).
               sourceName: row.sourceName ? row.sourceName : sql`${topics}.source_name`,
@@ -718,6 +726,7 @@ export class ArchiveStore {
             await db
               .insert(topicChapters)
               .values({
+                id: `${ch.topicId}_ch_${ch.chapterIndex}`,
                 topicId: ch.topicId,
                 chapterIndex: ch.chapterIndex,
                 sectionTitle: ch.sectionTitle,
@@ -727,7 +736,7 @@ export class ArchiveStore {
                 mediaAttribution: ch.mediaAttribution,
               })
               .onConflictDoUpdate({
-                target: [topicChapters.topicId, topicChapters.chapterIndex],
+                target: topicChapters.id,
                 set: {
                   sectionTitle: ch.sectionTitle,
                   passages: ch.passages,
@@ -874,6 +883,7 @@ export class ArchiveStore {
       .limit(20);
     if (rows.length === 0) return null;
     const hook = rows.find((r) => r.cardType === 'hook') || rows[0];
+    const archivedRow = this.byId.get(id);
     return {
       id,
       title: hook.headline || id,
@@ -894,7 +904,10 @@ export class ArchiveStore {
         })),
       imageUrl: rows.find((r) => r.mediaType === 'image')?.mediaUrl || undefined,
       sourceUrl: hook.sourceUrl || undefined,
-      metadata: {},
+      contentNote: archivedRow?.contentNote ?? null,
+      metadata: {
+        ...(archivedRow?.contentNote ? { contentNote: archivedRow.contentNote } : {}),
+      },
     } as unknown as RiffleCard;
   }
 

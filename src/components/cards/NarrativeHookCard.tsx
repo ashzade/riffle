@@ -49,6 +49,9 @@ function describeReasonDetail(reason: string): string {
   if (reason === 'Something different' || reason === 'Wildcard') {
     return 'Selected outside your usual topics to keep discovery fresh.';
   }
+  if (reason.startsWith('Related to ')) {
+    return 'Connected to topics you spent time reading earlier.';
+  }
   if (reason.startsWith('Because you explored ')) {
     return 'Selected from categories you spent time exploring.';
   }
@@ -184,7 +187,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     if (!feedReason) return null;
     if (feedReason === 'Something different' || feedReason === 'Wildcard') return <Shuffle className="w-3.5 h-3.5 shrink-0" />;
     if (feedReason === 'New topic' || feedReason === 'New since your last visit') return <Sparkles className="w-3.5 h-3.5 shrink-0" />;
-    if (feedReason.startsWith('Because you explored ')) return <Compass className="w-3.5 h-3.5 shrink-0" />;
+    if (feedReason.startsWith('Related to ') || feedReason.startsWith('Because you explored ')) {
+      return <Compass className="w-3.5 h-3.5 shrink-0" />;
+    }
     if (feedReason === 'Popular with readers') return <TrendingUp className="w-3.5 h-3.5 shrink-0" />;
     return <RotateCcw className="w-3.5 h-3.5 shrink-0" />;
   })();
@@ -232,6 +237,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   // pinned daily feature, "New" for topics published since last visit.
   const kicker = topic?.isTodaysTopic ? "Today's topic" : topic?.isNewSinceLastVisit ? 'New' : null;
   const dispute = topic?.disputeLabel;
+  const contentNoteLine = topic?.contentNote ? (
+    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61] shrink-0">
+      {topic.contentNote}
+    </p>
+  ) : null;
 
   const dislikeReasonBlock =
     dislikePromptOpen && topic ? (
@@ -374,6 +384,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 {displayExtract}
               </p>
 
+              {contentNoteLine}
               {dislikeReasonBlock}
             </div>
 
@@ -427,6 +438,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                     {displayExtract}
                   </p>
 
+                  {contentNoteLine}
                   {dislikeReasonBlock}
                 </div>
               </div>
@@ -449,6 +461,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                   {displayExtract}
                 </p>
 
+                {contentNoteLine}
                 {dislikeReasonBlock}
               </div>
             )}
@@ -511,6 +524,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               {topicTitle}
             </h1>
 
+            {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
             {dislikeReasonBlock}
 
             {/* Zone 3: Fact / Blurb Body (DM Sans Regular, never light) */}
@@ -541,6 +555,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {topicTitle}
           </h1>
 
+          {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
           {dislikeReasonBlock}
 
           <hr className="border-0 border-t border-[#10231A]/10 my-4 sm:my-5 shrink-0" />

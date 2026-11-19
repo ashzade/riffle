@@ -11,6 +11,43 @@ export const VISUAL_BLOCKLIST_REGEX =
 export const FILENAME_NOISE_REGEX =
   /(ambox|disambig|edit-|crystal_clear|icon|logo|flag[_ ]of|map[_ ]of|locator|coat[_ ]of[_ ]arms|signature|diagram|chart|wordmark|blank_map|stub|commons-logo|wikipedia)/i;
 
+export const GRAPHIC_OR_NUDITY_RE =
+  /\b(corpse|dead bod(?:y|ies)|autopsy|mutilat\w*|gore|gory|decapitat\w*|severed|execution photo|bloodied|bloodbath|nude|nudity|naked|nsfw|genitalia|explicit|wounded bod(?:y|ies)|mass grave|lynching photo|victim bod(?:y|ies)|skeletal remains)\b/i;
+
+export const SENSITIVE_MEDIA_EXTRA_BLOCK_RE =
+  /\b(casualt\w*|victim\w*|skull|skeleton|gallows|guillotine|massacre|bombing|wreckage|grave|coffin|execution|torture|blood|wound\w*|corpse|hanging|hanged)\b/i;
+
+export const HARD_UI_NOISE_RE =
+  /(?:^|[\s_./-])(ambox|disambig|commons-logo|wikipedia-logo|favicon|wordmark|edit-icon|crystal_clear|stub_icon|placeholder|wikisource-logo|wikidata-logo|wiktionary-logo)(?:[\s_./-]|$)/i;
+
+export const NON_SUBJECT_ICON_RE =
+  /(?:^|[\s_./-])(logo|flag[_ ]of|coat[_ ]of[_ ]arms|seal[_ ]of|emblem|insignia|locator[_ ]map|blank[_ ]map|administrative[_ ]map|icon)(?:[\s_./-]|$)/i;
+
+export function isFlagOrEmblemTopic(topicTitle?: string): boolean {
+  return Boolean(
+    topicTitle && /\b(flag|emblem|crest|coat of arms|seal|insignia|heraldry|logo|map)\b/i.test(topicTitle)
+  );
+}
+
+export function classifyUnsafeMedia(input: {
+  url?: string;
+  title?: string;
+  description?: string;
+  categories?: string[];
+  topicTitle?: string;
+  sensitiveSubject?: boolean;
+}): 'graphic' | 'non_subject' | null {
+  const combined = `${input.url || ''} ${input.title || ''} ${input.description || ''} ${(input.categories || []).join(' ')}`;
+  if (!combined.trim()) return null;
+  if (GRAPHIC_OR_NUDITY_RE.test(combined)) return 'graphic';
+  if (input.sensitiveSubject && SENSITIVE_MEDIA_EXTRA_BLOCK_RE.test(combined)) return 'graphic';
+  if (HARD_UI_NOISE_RE.test(combined)) return 'non_subject';
+  if (NON_SUBJECT_ICON_RE.test(combined) && !isFlagOrEmblemTopic(input.topicTitle)) {
+    return 'non_subject';
+  }
+  return null;
+}
+
 export interface VisualScoreInput {
   url?: string;
   filename?: string;
@@ -20,6 +57,8 @@ export interface VisualScoreInput {
   categories?: string[];
   description?: string;
   isPersonTopic?: boolean;
+  topicTitle?: string;
+  sensitiveSubject?: boolean;
 }
 
 export interface VisualScoreResult {
@@ -68,6 +107,19 @@ export function computeVisualScore(input: VisualScoreInput): VisualScoreResult {
   const fname = (input.filename || '').toLowerCase();
   const cats = (input.categories || []).map((c) => c.toLowerCase());
   const combinedMeta = `${fname} ${url} ${cats.join(' ')} ${(input.description || '').toLowerCase()}`;
+
+  const unsafe = classifyUnsafeMedia({
+    url: input.url,
+    title: input.filename,
+    description: input.description,
+    categories: input.categories,
+    topicTitle: input.topicTitle,
+    sensitiveSubject: input.sensitiveSubject,
+  });
+  if (unsafe) {
+    reasons.push(unsafe === 'graphic' ? 'graphic_or_nudity' : 'non_subject_icon');
+    return { score: 0, passed: false, reasons, hasQualityTag: false };
+  }
 
   // 1. MIME / extension penalties
   if (mime === 'image/svg+xml' || /\.svg(\?|$)/i.test(url)) {

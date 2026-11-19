@@ -14,6 +14,7 @@ import crypto from 'crypto';
 import { RiffleCard } from '../types.js';
 import { CURRENT_QUALITY_VERSION } from '../../src/utils/snippetPipeline.js';
 import { estimateReadSeconds } from '../chronology.js';
+import { classifyUnsafeMedia } from '../mediaScoring.js';
 import { SourcedItem, SourcingSourceName } from './types.js';
 
 export function sourceCardId(item: SourcedItem): string {
@@ -49,7 +50,18 @@ export function inferNarrativeGroup(item: SourcedItem): string {
 export function buildSourcedCard(item: SourcedItem): RiffleCard {
   const now = new Date().toISOString();
   const id = sourceCardId(item);
-  const hasImage = Boolean(item.imageUrl);
+  const sensitiveSubject = Boolean(item.contentNote);
+  const safeImageUrl =
+    item.imageUrl &&
+    !classifyUnsafeMedia({
+      url: item.imageUrl,
+      description: item.imageAttribution,
+      topicTitle: item.title,
+      sensitiveSubject,
+    })
+      ? item.imageUrl
+      : undefined;
+  const hasImage = Boolean(safeImageUrl);
 
   return {
     id,
@@ -61,8 +73,9 @@ export function buildSourcedCard(item: SourcedItem): RiffleCard {
     facts: [],
     mediaType: hasImage ? 'image' : 'text_dominant',
     mediaTier: hasImage ? 4 : undefined,
-    mediaSource: item.imageAttribution,
-    imageUrl: item.imageUrl,
+    mediaSource: hasImage ? item.imageAttribution : undefined,
+    imageUrl: safeImageUrl,
+    contentNote: item.contentNote ?? undefined,
     metadata: {
       curationType: 'automatic',
       slotIndex: 0,
@@ -70,6 +83,7 @@ export function buildSourcedCard(item: SourcedItem): RiffleCard {
       parentCategory: SOURCE_LABELS[item.source],
       sourceOrigin: 'verbatim',
       sourceName: item.source,
+      contentNote: item.contentNote ?? undefined,
     },
     license: item.license,
     licenseUrl: item.licenseUrl,

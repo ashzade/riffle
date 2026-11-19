@@ -49,6 +49,7 @@ export interface SourcedCandidate {
   license: string;
   licenseUrl: string;
   attribution: string;
+  contentNote?: string | null;
 }
 
 /** A candidate that passed every filter, ready for review or publication. */

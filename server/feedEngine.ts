@@ -34,7 +34,7 @@ import {
 } from './userSignals.js';
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
-import { cardDisplayCategory, normalizeCategoryKey } from '../src/utils/categoryCadence.js';
+import { cardDisplayCategory, normalizeCategoryKey, separateByCategory } from '../src/utils/categoryCadence.js';
 import { meetsMinFacts, isVerbatimCard, normalizeTopicKey } from './textUtils.js';
 import { getFeedConfig } from '../src/config/feedConfig.js';
 import {
@@ -174,18 +174,14 @@ function derivePoolReason(
   if (sc.pool === 'wildcard') {
     return legacyMode ? 'Wildcard' : 'Something different';
   }
+  if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
+    if (sc.matchedRelatedTitle) return `Related to ${sc.matchedRelatedTitle}`;
+    if (sc.matchedCategoryLabel) return `Because you explored ${sc.matchedCategoryLabel}`;
+  }
   if (sc.pool === 'anchor') {
-    if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
-      if (sc.matchedRelatedTitle) return `Related to ${sc.matchedRelatedTitle}`;
-      if (sc.matchedCategoryLabel) return `Because you explored ${sc.matchedCategoryLabel}`;
-    }
     return null;
   }
   if (legacyMode) {
-    if (alphaEff > 0.05 && sc.personalRelevance >= threshold) {
-      if (sc.matchedRelatedTitle) return `Related to ${sc.matchedRelatedTitle}`;
-      if (sc.matchedCategoryLabel) return `Because you explored ${sc.matchedCategoryLabel}`;
-    }
     if (sc.isColdStart) return 'New topic';
     if (isTopGlobal) return 'Popular with readers';
   }
@@ -582,8 +578,10 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       Date.parse(card.addedAt || metric.createdAt || '') ||
       0;
     const isRecentEnough = addedTs > 0 && now - addedTs <= feedCfg.newArrivalMaxAgeMs;
-    const isAddedSinceLastVisit = lastVisitAt ? addedTs > lastVisitAt : isRecentEnough;
-    const isNewArrival = !isSkippedCandidate && isRecentEnough && isAddedSinceLastVisit;
+    const isNewArrival =
+      lastVisitAt != null
+        ? !isSkippedCandidate && addedTs > lastVisitAt
+        : !isSkippedCandidate && isRecentEnough;
 
     // Legacy score
     const legacyGlobalQuality = calculateGlobalQuality(metric, rankCfg, now);
@@ -789,49 +787,81 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     return out;
   };
 
-  // 1. Anchor (Slot 1 / index 0): Fresh, unseen, high quality, relevant, passes dislike exclusion
-  const anchorPool = shuffleDeterministic(freshCandidates, rng)
-    .filter((sc) => (useNewScoring ? !sc.anchorExcluded : true))
-    .sort((a, b) => b.finalScore - a.finalScore);
-  const anchorFallbackPool = shuffleDeterministic(freshCandidates, rng).sort(
-    (a, b) => b.finalScore - a.finalScore
-  );
-  const anchorPicks = takeFrom(
-    anchorPool.length > 0 ? anchorPool : anchorFallbackPool,
-    Math.min(feedCfg.poolAnchorCount, batchSlots.length),
-    'anchor'
-  );
-  if (anchorPicks[0]) {
-    batchSlots[0] = anchorPicks[0];
-  }
-
-  // Section 5 category cadence: the anchor opens the batch — never open with
-  // the same category as the feed's current tail when a different-category
-  // alternative exists (the variety guard's prefix can't move the pinned
-  // anchor, so avoid the collision at selection time instead).
   const tailCat =
     tailCategories.length > 0
       ? normalizeCategoryKey(tailCategories[tailCategories.length - 1])
       : null;
-  if (tailCat && anchorPicks[0] && anchorPicks[0].displayCategoryKey === tailCat) {
-    const alt = (anchorPool.length > 0 ? anchorPool : anchorFallbackPool).find(
-      (sc) => !picked.has(sc.card.id) && sc.displayCategoryKey !== tailCat
+
+  // 1. Returning-visitor new arrivals (vision §5.1 / §6): when lastVisitAt is
+  // provided, unseen topics published since lastVisitAt lead the batch at the top
+  // before resuming regular personalized/skipped discovery.
+  const allNewArrivalCandidates = shuffleDeterministic(
+    freshCandidates.filter((sc) => sc.isNewArrival),
+    rng
+  ).sort((a, b) => b.finalScore - a.finalScore);
+
+  const pinnedPositions = new Set<number>();
+  let prioritizedNewCount = 0;
+  let headCategoryKey: string | undefined;
+
+  if (lastVisitAt != null && allNewArrivalCandidates.length > 0) {
+    const separatedNew = separateByCategory(
+      allNewArrivalCandidates,
+      tailCat ?? '',
+      (sc) => sc.displayCategoryKey
     );
-    if (alt) {
-      picked.delete(anchorPicks[0].card.id);
-      picked.add(alt.card.id);
-      alt.pool = 'anchor';
-      anchorPicks[0] = alt;
-      batchSlots[0] = alt;
+    const prioritizedNew = takeFrom(separatedNew, batchSlots.length, 'new_arrivals');
+    prioritizedNew.forEach((sc, idx) => {
+      batchSlots[idx] = sc;
+      pinnedPositions.add(idx);
+    });
+    prioritizedNewCount = prioritizedNew.length;
+    headCategoryKey = prioritizedNew[0]?.categoryKey;
+  } else {
+    // 1b. Anchor (Slot 1 / index 0): Fresh, unseen, high quality, relevant, passes dislike exclusion
+    const anchorPool = shuffleDeterministic(freshCandidates, rng)
+      .filter((sc) => (useNewScoring ? !sc.anchorExcluded : true))
+      .sort((a, b) => b.finalScore - a.finalScore);
+    const anchorFallbackPool = shuffleDeterministic(freshCandidates, rng).sort(
+      (a, b) => b.finalScore - a.finalScore
+    );
+    const anchorPicks = takeFrom(
+      anchorPool.length > 0 ? anchorPool : anchorFallbackPool,
+      Math.min(feedCfg.poolAnchorCount, batchSlots.length),
+      'anchor'
+    );
+    if (anchorPicks[0]) {
+      batchSlots[0] = anchorPicks[0];
+      pinnedPositions.add(0);
     }
+
+    // Section 5 category cadence: the anchor opens the batch — never open with
+    // the same category as the feed's current tail when a different-category
+    // alternative exists.
+    if (tailCat && anchorPicks[0] && anchorPicks[0].displayCategoryKey === tailCat) {
+      const alt = (anchorPool.length > 0 ? anchorPool : anchorFallbackPool).find(
+        (sc) => !picked.has(sc.card.id) && sc.displayCategoryKey !== tailCat
+      );
+      if (alt) {
+        picked.delete(anchorPicks[0].card.id);
+        picked.add(alt.card.id);
+        alt.pool = 'anchor';
+        anchorPicks[0] = alt;
+        batchSlots[0] = alt;
+      }
+    }
+    headCategoryKey = anchorPicks[0]?.categoryKey;
   }
 
   // 2. Skipped (resurfaced): up to 2 at Slots 4 & 8 (0-indexed [3, 7]), or shifted when saturated
-  const maxSkippedQuota = isSaturated
-    ? Math.min(skippedCandidates.length, Math.max(feedCfg.poolSkippedMax, Math.ceil(limit * 0.3)))
-    : Math.min(feedCfg.poolSkippedMax, skippedCandidates.length);
+  const remainingOpenBeforeSkipped = batchSlots.filter((s) => s === null).length;
+  const maxSkippedQuota = Math.min(
+    remainingOpenBeforeSkipped,
+    isSaturated
+      ? Math.min(skippedCandidates.length, Math.max(feedCfg.poolSkippedMax, Math.ceil(limit * 0.3)))
+      : Math.min(feedCfg.poolSkippedMax, skippedCandidates.length)
+  );
   const skippedPicks = takeFrom(skippedCandidates, maxSkippedQuota, 'skipped');
-  const pinnedPositions = new Set<number>([0]);
   skippedPicks.forEach((sc, idx) => {
     const preferredPos = feedCfg.skippedSlotPositions[idx];
     if (preferredPos !== undefined && preferredPos < batchSlots.length && !batchSlots[preferredPos]) {
@@ -846,15 +876,12 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     }
   });
 
-  // 3. New arrivals: up to 2 (or more when saturated) added since lastVisitAt and <= 14 days
-  const newArrivalCandidates = shuffleDeterministic(
-    freshCandidates.filter((sc) => !picked.has(sc.card.id) && sc.isNewArrival),
-    rng
-  ).sort((a, b) => b.finalScore - a.finalScore);
+  // 3. Mid-feed New arrivals (first-visit or fallback when lastVisitAt wasn't provided)
+  const remainingNewCandidates = allNewArrivalCandidates.filter((sc) => !picked.has(sc.card.id));
   const newArrivalsQuota = isSaturated
-    ? Math.min(newArrivalCandidates.length, feedCfg.poolNewArrivalsMax + 1)
+    ? Math.min(remainingNewCandidates.length, feedCfg.poolNewArrivalsMax + 1)
     : feedCfg.poolNewArrivalsMax;
-  const newArrivalPicks = takeFrom(newArrivalCandidates, newArrivalsQuota, 'new_arrivals');
+  const newArrivalPicks = takeFrom(remainingNewCandidates, newArrivalsQuota, 'new_arrivals');
 
   // 4. Wildcard: up to 2 unseen, quality above median, user affinity below median
   const wildcardCandidates = shuffleDeterministic(
@@ -864,8 +891,8 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       if (activeAffinities.length > 0) {
         return aboveMedianQuality && sc.userCategoryAffinity < affinityMedian;
       }
-      // Cold user fallback: pick a strong card from a category distinct from Anchor
-      return aboveMedianQuality && sc.categoryKey !== anchorPicks[0]?.categoryKey;
+      // Cold user fallback: pick a strong card from a category distinct from head
+      return aboveMedianQuality && sc.categoryKey !== headCategoryKey;
     }),
     rng
   ).sort((a, b) => b.globalQuality - a.globalQuality);
@@ -937,7 +964,8 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     compactSelected,
     feedCfg.maxConsecutiveSameCategory,
     feedCfg.maxConsecutiveSameMediaType,
-    pinnedPositions
+    pinnedPositions,
+    tailCategories
   );
 
   // Consume short-term session dampening slots for this device
@@ -958,6 +986,7 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     now,
     lastVisitAt: request.lastVisitAt,
     tailCategories,
+    protectedBatchPrefix: Math.max(1, prioritizedNewCount),
     shadowMode: flags.newThumbsDownAlgorithm && flags.thumbsDownShadowMode,
   });
 }
@@ -975,6 +1004,7 @@ function finalizeFeedResponse(params: {
   now: number;
   lastVisitAt?: number;
   shadowMode: boolean;
+  protectedBatchPrefix?: number;
   // Section 5 category cadence: virtual prefix for the variety guard (see
   // FeedRequest.tailCategories). Newest last.
   tailCategories?: string[];
@@ -992,6 +1022,7 @@ function finalizeFeedResponse(params: {
     now,
     lastVisitAt,
     shadowMode,
+    protectedBatchPrefix = 1,
     tailCategories = [],
   } = params;
 
@@ -1010,12 +1041,12 @@ function finalizeFeedResponse(params: {
 
   // Video quota: guarantee the batch surfaces at least N video topics (see
   // applyVideoQuota). Runs on both the legacy and 5-pool paths. Pinned
-  // slot-0/1 cards are protected from displacement.
+  // slot-0/1 cards and returning-visitor new arrivals are protected from displacement.
   const finalSelected = applyVideoQuota(
     dedupedSelected,
     scoredCards,
     getFeedConfig(),
-    1 + pinned.length,
+    pinned.length + protectedBatchPrefix,
     tailCategories
   );
 

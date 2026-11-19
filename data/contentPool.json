@@ -595,12 +595,12 @@
         "title": "Kola Superdeep Borehole — Disproving the Basalt Layer",
         "text": "Geologists had predicted seismic reflections at 7 km marked a transition from granite to basalt; drill cores revealed only fractured granite unexpectedly saturated with superheated mineral water and hydrogen gas.",
         "focusTag": "HYDROLOGIC PARADOX",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Russia_administrative_location_map_and_Crimea_dashed.svg/960px-Russia_administrative_location_map_and_Crimea_dashed.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/74/%D0%9A%D0%BE%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F_%D1%81%D0%B2%D0%B5%D1%80%D1%85%D0%B3%D0%BB%D1%83%D0%B1%D0%BE%D0%BA%D0%B0%D1%8F_%D1%81%D0%BA%D0%B2%D0%B0%D0%B6%D0%B8%D0%BD%D0%B0_crop.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Uwe Dedering · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Location map of Russia and the Crimea dashed"
+        "mediaAttribution": "Andre Belozeroff · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kola Superdeep Borehole"
       },
       {
         "id": "14882b5dce075ed55e9903adc507dcf36e546f40063f4e76eb91efde288be6f0",
@@ -1243,12 +1243,12 @@
         "focusTag": "FACT",
         "score": 6.942,
         "labelSource": "default",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Aerial_view_of_Fairy_circles%2C_Namibia_%282017%29.jpg/960px-Aerial_view_of_Fairy_circles%2C_Namibia_%282017%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Olga Ernst & Hp.Baumeler · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "Aerial view of Fairy circles within Namib-Naukluft National Park (2017)"
+        "mediaAttribution": "Stephan Getzin (via Beavis729 ) · CC BY 2.5 · via Wikipedia",
+        "mediaCaption": "Fairy circles in the Marienflusstal area in Namibia",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Fairy_circles_namibia.jpg/960px-Fairy_circles_namibia.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
       },
       {
         "id": "8dd4f32e099afd21a6d2c505847a148397fae4df0cea31d7024997bb4f0a5a0d",
@@ -8061,12 +8061,12 @@
         "focusTag": "ORIGIN",
         "score": 4.213,
         "labelSource": "content",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Silverpilen_vid_kymlinge_sp%C3%B6kstation.png/960px-Silverpilen_vid_kymlinge_sp%C3%B6kstation.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Blockhaj · CC BY-SA 4.0 · via Wikipedia",
-        "mediaCaption": "The Silver Arrow Ghost train (C5) at Kymlinge Ghost Station, Sweden. The image is made up / forged / artificial and made in the painting pro"
+        "mediaAttribution": "Secretsqurl ( talk ) ( Uploads ) · Public domain · via Wikipedia",
+        "mediaCaption": "The \"Bunny Man Bridge\" at night",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Bunnyman_bridge_night.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "565038949c21acb208a144c436cc612a4516513d2f5d5e3e0da964d6f208bd25",
@@ -10733,8 +10733,7 @@
         "focusTag": "FACT",
         "score": 4.9,
         "labelSource": "default",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Translation_to_english_arrow.svg/960px-Translation_to_english_arrow.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-        "mediaType": "image",
+        "mediaType": "text_dominant",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
         "mediaAttribution": "tkgd2007 · CC BY-SA 3.0 · via Wikipedia",
@@ -10747,7 +10746,12 @@
         "focusTag": "FACT",
         "score": 4.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Translation_to_english_arrow.svg/960px-Translation_to_english_arrow.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "tkgd2007 · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is a one-way \"translation arrow\" icon, drawn by myself in the style of, and modeled after :Image:Translation_arrow.svg . It is meant to"
       },
       {
         "id": "6d1a5f69606222013a4e8938278719d2797460b1c8be70d98d4f1c7f20418c03",
@@ -11565,12 +11569,12 @@
         "focusTag": "CONTROVERSY",
         "score": 4.5,
         "labelSource": "content",
-        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Applying_Kambo.jpg/960px-Applying_Kambo.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
         "mediaType": "image",
         "mediaTier": 4,
         "mediaSource": "Wikimedia Commons",
-        "mediaAttribution": "Vincent Moon · CC BY 3.0 · via Wikipedia",
-        "mediaCaption": "A kambo ceremony, the frog poison is being applied to the burnt skin"
+        "mediaAttribution": "Jean-Marc Hero · CC BY-SA 2.5 · via Wikipedia",
+        "mediaCaption": "Phyllomedusa bicolor",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Phyllomedusa_bicolor01a.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
       },
       {
         "id": "a50ca7d55b35ce91b9189a7ed88275e39ca96103943378971841b47c691c07bf",
@@ -26186,7 +26190,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Many_buttons_%284187599550%29.jpg/960px-Many_buttons_%284187599550%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Yoshimasa Niwa from Tokyo, Japan · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Many buttons."
       },
       {
         "id": "ea3da1d9a33a8f681db57eda5bb0c7b17e4722f2f449c247502992ec468949c7",
@@ -26195,7 +26204,12 @@
         "focusTag": "FACT",
         "score": 6.4,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Jean_Dodal_Tarot_trump_13.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Jean Dodal · Public domain · via Wikipedia",
+        "mediaCaption": "An original card from the tarot deck of Jean Dodal of en:Lyon , a classic Tarot of Marseilles deck which dates from 1701-1715."
       },
       {
         "id": "5b84f194d81f3cb3d7a2bc4607a95d956b622a3a3dfb34a65911ad120c6bb948",
@@ -26260,7 +26274,12 @@
         "focusTag": "MYSTERY",
         "score": 4.6,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b8/STS-41-c_Alt_Patch.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Bp1222 · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "This is an alternate patch design created by the Astronauts, making a joke on the Friday the 13th landing."
       }
     ],
     "takeaways": [
@@ -26834,7 +26853,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/302252_ERM_Fk2926_206_302252.tif/lossy-page1-960px-302252_ERM_Fk2926_206_302252.tif.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · CC0 · via Wikipedia",
+        "mediaCaption": "Helmi Kurrik in the summer of 1956 at Yosemite National Park in California."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_2",
@@ -26843,7 +26867,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png/960px-ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · Public domain · via Wikipedia",
+        "mediaCaption": "Eesti Rahva Muuseum (ERM) archival photograph of Helmi Kurrik , an ERM employee during World War I."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_3",
@@ -26852,7 +26881,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/302252_ERM_Fk2926_206_302252.tif/lossy-page1-960px-302252_ERM_Fk2926_206_302252.tif.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · CC0 · via Wikipedia",
+        "mediaCaption": "Helmi Kurrik in the summer of 1956 at Yosemite National Park in California."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_4",
@@ -26861,7 +26895,12 @@
         "focusTag": "FACT",
         "score": 6.39,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png/960px-ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · Public domain · via Wikipedia",
+        "mediaCaption": "Eesti Rahva Muuseum (ERM) archival photograph of Helmi Kurrik , an ERM employee during World War I."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_5",
@@ -26870,7 +26909,12 @@
         "focusTag": "FACT",
         "score": 6.422,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/302252_ERM_Fk2926_206_302252.tif/lossy-page1-960px-302252_ERM_Fk2926_206_302252.tif.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · CC0 · via Wikipedia",
+        "mediaCaption": "Helmi Kurrik in the summer of 1956 at Yosemite National Park in California."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_6",
@@ -26879,7 +26923,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png/960px-ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · Public domain · via Wikipedia",
+        "mediaCaption": "Eesti Rahva Muuseum (ERM) archival photograph of Helmi Kurrik , an ERM employee during World War I."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_7",
@@ -26888,7 +26937,12 @@
         "focusTag": "CONTROVERSY",
         "score": 8.9,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/302252_ERM_Fk2926_206_302252.tif/lossy-page1-960px-302252_ERM_Fk2926_206_302252.tif.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · CC0 · via Wikipedia",
+        "mediaCaption": "Helmi Kurrik in the summer of 1956 at Yosemite National Park in California."
       },
       {
         "id": "wiki-dyk-a121781c8cca_fact_8",
@@ -26897,7 +26951,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png/960px-ERMi_t%C3%B6%C3%B6taja_Helmi_Kurrik_%28cropped2%29.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Eesti Rahva Muuseum · Public domain · via Wikipedia",
+        "mediaCaption": "Eesti Rahva Muuseum (ERM) archival photograph of Helmi Kurrik , an ERM employee during World War I."
       }
     ],
     "leadAttribution": "Wikipedia (Did you know)",
@@ -26940,7 +26999,12 @@
         "focusTag": "FACT",
         "score": 6.732,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Bouldering_Hollow_Mountain_Cave_3.jpg/960px-Bouldering_Hollow_Mountain_Cave_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Simon Li · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Climber on \"Rave Heart\" grade V8, in the Hollow Mountain Cave, Grampians, Australia"
       },
       {
         "id": "wiki-dyk-b61c45050cb0_fact_2",
@@ -26949,7 +27013,12 @@
         "focusTag": "FACT",
         "score": 6.848,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Adam_Ondra_climbing_Silence_9c_by_PAVEL_BLAZEK_2.jpg/960px-Adam_Ondra_climbing_Silence_9c_by_PAVEL_BLAZEK_2.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Pavel Blazek · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Adam Ondra climbing Silence, 9c. Norway, Flatanger, 2017"
       },
       {
         "id": "wiki-dyk-b61c45050cb0_fact_3",
@@ -26958,7 +27027,12 @@
         "focusTag": "FACT",
         "score": 6.835,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Bouldering_Hollow_Mountain_Cave_3.jpg/960px-Bouldering_Hollow_Mountain_Cave_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Simon Li · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Climber on \"Rave Heart\" grade V8, in the Hollow Mountain Cave, Grampians, Australia"
       },
       {
         "id": "wiki-dyk-b61c45050cb0_fact_4",
@@ -26967,7 +27041,12 @@
         "focusTag": "FACT",
         "score": 6.833,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Alex_Honnold_El_Capitan_Free_Solo_1.jpg/960px-Alex_Honnold_El_Capitan_Free_Solo_1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "File:Alex Honnold El Capitan Free Solo 1.png : Fox Sports Conversion to jpg: Hike395 · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Alex Honnold free soloing \"Freerider\" (5.13a, 30-pitches, 915-metres) on El Capitan, Yosemite, California"
       },
       {
         "id": "wiki-dyk-b61c45050cb0_fact_5",
@@ -26976,7 +27055,12 @@
         "focusTag": "FACT",
         "score": 8.83,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Echelle_des_six_degr%C3%A9s_de_difficult%C3%A9_en_escalade_rocheuse.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Wikipedia · CC0",
+        "mediaCaption": "Climbing grade"
       },
       {
         "id": "wiki-dyk-b61c45050cb0_fact_6",
@@ -26985,7 +27069,12 @@
         "focusTag": "FACT",
         "score": 8.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Bouldering_Hollow_Mountain_Cave_3.jpg/960px-Bouldering_Hollow_Mountain_Cave_3.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Simon Li · CC BY 2.0 · via Wikipedia",
+        "mediaCaption": "Climber on \"Rave Heart\" grade V8, in the Hollow Mountain Cave, Grampians, Australia"
       },
       {
         "id": "wiki-dyk-b61c45050cb0_fact_8",
@@ -26994,7 +27083,12 @@
         "focusTag": "FACT",
         "score": 6.763,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Alex_Honnold_El_Capitan_Free_Solo_1.jpg/960px-Alex_Honnold_El_Capitan_Free_Solo_1.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "File:Alex Honnold El Capitan Free Solo 1.png : Fox Sports Conversion to jpg: Hike395 · CC BY 3.0 · via Wikipedia",
+        "mediaCaption": "Alex Honnold free soloing \"Freerider\" (5.13a, 30-pitches, 915-metres) on El Capitan, Yosemite, California"
       }
     ],
     "leadAttribution": "Wikipedia (Did you know)",
@@ -27046,7 +27140,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg/960px-Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "CEphoto, Uwe Aranas · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kuala Lumpur, Malaysia: Chinese Assembly Hall"
       },
       {
         "id": "wiki-dyk-edccc9fc3a9f_fact_3",
@@ -27064,7 +27163,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg/960px-Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "CEphoto, Uwe Aranas · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kuala Lumpur, Malaysia: Chinese Assembly Hall"
       },
       {
         "id": "wiki-dyk-edccc9fc3a9f_fact_5",
@@ -27082,7 +27186,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg/960px-Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "CEphoto, Uwe Aranas · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kuala Lumpur, Malaysia: Chinese Assembly Hall"
       },
       {
         "id": "wiki-dyk-edccc9fc3a9f_fact_7",
@@ -27100,7 +27209,12 @@
         "focusTag": "FACT",
         "score": 6.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg/960px-Kuala_Lumpur_Chinese_Assembly-Hall-Kuala-Lumpur-and-Selangor-01.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "CEphoto, Uwe Aranas · CC BY-SA 3.0 · via Wikipedia",
+        "mediaCaption": "Kuala Lumpur, Malaysia: Chinese Assembly Hall"
       }
     ],
     "leadAttribution": "Wikipedia (Did you know)",
@@ -27143,7 +27257,12 @@
         "focusTag": "FACT",
         "score": 4.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Kiryuu_Yuuyuu_photo_on_his_desk_at_Shinmai.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Kiryū Yūyū at his desk while working at Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_2",
@@ -27152,7 +27271,12 @@
         "focusTag": "FACT",
         "score": 6.353,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Kiryu_Yuyu_portrait_at_Shinmai.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Portrait of Kiryu Yuyu during his time as the chief editor of Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_3",
@@ -27161,7 +27285,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Kiryuu_Yuuyuu_photo_on_his_desk_at_Shinmai.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Kiryū Yūyū at his desk while working at Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_4",
@@ -27170,7 +27299,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Kiryu_Yuyu_portrait_at_Shinmai.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Portrait of Kiryu Yuyu during his time as the chief editor of Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_5",
@@ -27179,7 +27313,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Kiryuu_Yuuyuu_photo_on_his_desk_at_Shinmai.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Kiryū Yūyū at his desk while working at Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_6",
@@ -27188,7 +27327,12 @@
         "focusTag": "FACT",
         "score": 6.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Kiryu_Yuyu_portrait_at_Shinmai.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Portrait of Kiryu Yuyu during his time as the chief editor of Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_7",
@@ -27197,7 +27341,12 @@
         "focusTag": "ORIGIN",
         "score": 6.343,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Kiryuu_Yuuyuu_photo_on_his_desk_at_Shinmai.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Kiryū Yūyū at his desk while working at Shinmai"
       },
       {
         "id": "wiki-dyk-9ffd83b51a52_fact_8",
@@ -27206,7 +27355,12 @@
         "focusTag": "FACT",
         "score": 6.5,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Kiryu_Yuyu_portrait_at_Shinmai.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Unknown author Unknown author · Public domain · via Wikipedia",
+        "mediaCaption": "Portrait of Kiryu Yuyu during his time as the chief editor of Shinmai"
       }
     ],
     "leadAttribution": "Wikipedia (Did you know)",
@@ -27352,7 +27506,12 @@
         "focusTag": "FACT",
         "score": 4.835,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Perennial_symbol.svg/960px-Perennial_symbol.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Kwamikagami · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "botanical symbol for perennial plant; printer's symbol for acid-free paper: U+267E ♾ PERMANENT PAPER SIGN (non-acid paper)"
       },
       {
         "id": "6a4dcc3613824bef707d59108ec2d1f77683b597ab56232cf183c38904469465",
@@ -27370,7 +27529,12 @@
         "focusTag": "FACT",
         "score": 6.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Perennial_symbol.svg/960px-Perennial_symbol.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Kwamikagami · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "botanical symbol for perennial plant; printer's symbol for acid-free paper: U+267E ♾ PERMANENT PAPER SIGN (non-acid paper)"
       },
       {
         "id": "85afaeb2ab8652595cc81d6134aadee14bb2d093aeed6bfb298408b4df4619e2",
@@ -27388,7 +27552,12 @@
         "focusTag": "CONTROVERSY",
         "score": 6,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Perennial_symbol.svg/960px-Perennial_symbol.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Kwamikagami · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "botanical symbol for perennial plant; printer's symbol for acid-free paper: U+267E ♾ PERMANENT PAPER SIGN (non-acid paper)"
       },
       {
         "id": "5414ff4ffc83e3cce65095801b2389affc98ddfa5dc91122f31a6f05985c32ad",
@@ -27406,7 +27575,12 @@
         "focusTag": "CONTROVERSY",
         "score": 6,
         "labelSource": "section",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Perennial_symbol.svg/960px-Perennial_symbol.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Kwamikagami · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "botanical symbol for perennial plant; printer's symbol for acid-free paper: U+267E ♾ PERMANENT PAPER SIGN (non-acid paper)"
       },
       {
         "id": "aa3157b0f3ae3f11cc668f0e51b5e895c2559681dca54bd79e3236e3dc451494",
@@ -28085,7 +28259,12 @@
         "focusTag": "FACT",
         "score": 4.37,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png/960px-Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maxentius · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Illustration of the phenomena of Ashen Light on the planet Venus."
       },
       {
         "id": "ca3a55dcaaf99fe7ac6d1b4b5a2850780c3413aac85b2471cc7b1c370d80887a",
@@ -28094,7 +28273,12 @@
         "focusTag": "FACT",
         "score": 4.4,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Venus-ParkerSolarProbe-July2020.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "NASA/Johns Hopkins APL/Naval Research Laboratory/Guillermo Stenborg and Brendan Gallagher · Public domain · via Wikipedia",
+        "mediaCaption": "Planet Venus - Viewed by the Parker Solar Probe - July 2020 https://www.nasa.gov/feature/goddard/2021/parker-solar-probe-offers-a-stunning-v"
       },
       {
         "id": "9296970ed556d433c70cdd2f7d694533e55cc4d63f58362e4ef5ee25177ba2a7",
@@ -28103,7 +28287,12 @@
         "focusTag": "FACT",
         "score": 6.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png/960px-Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maxentius · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Illustration of the phenomena of Ashen Light on the planet Venus."
       },
       {
         "id": "ccf9b61f6ff7572e7ad4897ed9c40ae022f1209478c4b1543d740bf4f6df35d9",
@@ -28112,7 +28301,12 @@
         "focusTag": "FACT",
         "score": 4.185,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Venus-ParkerSolarProbe-July2020.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "NASA/Johns Hopkins APL/Naval Research Laboratory/Guillermo Stenborg and Brendan Gallagher · Public domain · via Wikipedia",
+        "mediaCaption": "Planet Venus - Viewed by the Parker Solar Probe - July 2020 https://www.nasa.gov/feature/goddard/2021/parker-solar-probe-offers-a-stunning-v"
       },
       {
         "id": "405d525f809e47122e22863b0d0f7adb01967a6e9541f36945adafa260091257",
@@ -28121,7 +28315,12 @@
         "focusTag": "FACT",
         "score": 4.357,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png/960px-Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maxentius · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Illustration of the phenomena of Ashen Light on the planet Venus."
       },
       {
         "id": "37c5457cf8b536a84c3890e70b7758b2dbc2176c9bc8c297277297926d343729",
@@ -28130,7 +28329,12 @@
         "focusTag": "DISCOVERY",
         "score": 4.357,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Venus-ParkerSolarProbe-July2020.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "NASA/Johns Hopkins APL/Naval Research Laboratory/Guillermo Stenborg and Brendan Gallagher · Public domain · via Wikipedia",
+        "mediaCaption": "Planet Venus - Viewed by the Parker Solar Probe - July 2020 https://www.nasa.gov/feature/goddard/2021/parker-solar-probe-offers-a-stunning-v"
       },
       {
         "id": "2ef56f2cf47df288010093ccdad0e6793650a2c686cb9a61f9898c88f5217fe3",
@@ -28139,7 +28343,12 @@
         "focusTag": "MISCONCEPTION",
         "score": 4.455,
         "labelSource": "content",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png/960px-Illustration_of_the_Ashen_Light_of_Venus_by_Peter_Mitchell.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "Maxentius · CC BY-SA 4.0 · via Wikipedia",
+        "mediaCaption": "Illustration of the phenomena of Ashen Light on the planet Venus."
       },
       {
         "id": "69bb36d48002ab46a396a474578a4a2720b455e2d41916862c5c788c845b5d4c",
@@ -28148,7 +28357,12 @@
         "focusTag": "FACT",
         "score": 4.9,
         "labelSource": "default",
-        "mediaType": "text_dominant"
+        "mediaType": "image",
+        "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Venus-ParkerSolarProbe-July2020.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+        "mediaTier": 4,
+        "mediaSource": "Wikimedia Commons",
+        "mediaAttribution": "NASA/Johns Hopkins APL/Naval Research Laboratory/Guillermo Stenborg and Brendan Gallagher · Public domain · via Wikipedia",
+        "mediaCaption": "Planet Venus - Viewed by the Parker Solar Probe - July 2020 https://www.nasa.gov/feature/goddard/2021/parker-solar-probe-offers-a-stunning-v"
       }
     ],
     "takeaways": [

@@ -61,6 +61,7 @@ export interface RiffleCardMetadata {
   // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
   // valid, non-retired related topics stamped server-side at delivery.
   relatedResolved?: RelatedTopicRef[];
+  contentNote?: string | null;
 }
 
 /** V1 Related Topics rabbit hole (docs/v2/phase_5 task 1). */
@@ -106,6 +107,7 @@ export interface RiffleCard {
   sourceUrl: string;
   /** Dispute kicker (V1, docs/v2/phase_4 task 3). */
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
+  contentNote?: string | null;
   imageUrl?: string;
   mediaType?: 'video' | 'image' | 'text_dominant';
   mediaTier?: 1 | 2 | 3 | 4;
@@ -331,12 +333,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isBiography: card.metadata.narrativeGroup === 'BIOGRAPHICAL_INTRIGUE',
     rollingAttentionVelocity: 4.2,
     featuredQuote,
-    // Verbatim topics have no takeaways (PRD §3.2) and a single declared slide.
+    // Verbatim topics have no takeaways (PRD §3.2) and open with 1 verbatim card + summary exit.
     takeaways: isVerbatim ? [] : getDeckTakeaways({ cards, featuredQuote }),
     estimatedReadSeconds: isVerbatim
       ? (card.estimatedReadSeconds ?? Math.max(15, Math.round(cleanExtract.split(/\s+/).filter(Boolean).length / 2.5)))
       : getDeckReadSeconds({ cards, featuredQuote }),
-    declaredCardCount: isVerbatim ? 1 : card.declaredCardCount,
+    declaredCardCount: isVerbatim ? Math.max(2, cards.length + 1) : card.declaredCardCount,
     relatedTopics: card.relatedTopics,
     relatedResolved: card.relatedResolved ?? card.metadata.relatedResolved,
     // Ranking transparency (docs/riffle-improvements.md §2): surfaced for
@@ -349,6 +351,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isNewSinceLastVisit: card.metadata.isNewSinceLastVisit,
     // V1 (docs/v2/phase_4): dispute kicker + Keep-reading availability.
     disputeLabel: card.disputeLabel,
+    contentNote: card.contentNote ?? card.metadata?.contentNote ?? null,
     chaptersRemaining: card.metadata?.chaptersRemaining,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',
     leadAttribution: card.leadAttribution || 'Via Wikipedia',

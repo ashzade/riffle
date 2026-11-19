@@ -16,6 +16,7 @@ import { WideCardFooter } from './WideCardFooterControls';
 interface TopicRowProps {
   topic: TopicDirectoryItem;
   topicIndex: number;
+  isFirstVisit?: boolean;
   isActiveTopic: boolean;
   onScrollNextTopic: () => void;
   onLoadMoreFacts?: (topicId: string) => void;
@@ -161,6 +162,8 @@ const PlaceholderSlide: React.FC<PlaceholderSlideProps> = ({
 
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
+  topicIndex,
+  isFirstVisit,
   isActiveTopic,
   onScrollNextTopic,
   onLoadMoreFacts,
@@ -422,13 +425,15 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       telemetryQueue.recordDeckOpened(slides[0]?.id ?? '', topic.id, {
         pool: topic.feedPool,
         isResurfaced: topic.isResurfaced,
+        ...(isFirstVisit !== undefined ? { isFirstVisit } : {}),
+        isFirstTopic: topicIndex === 0,
       });
     }
     if (slides[index]?.cardType === 'summary' && !reportedDeepDiveCompleteRef.current) {
       reportedDeepDiveCompleteRef.current = true;
       telemetryQueue.recordGoDeeperComplete(slides[0]?.id ?? '', topic.id, maxDeepDiveIndexRef.current);
     }
-  }, [slides, topic.id, topic.feedPool, topic.isResurfaced]);
+  }, [slides, topic.id, topic.feedPool, topic.isResurfaced, isFirstVisit, topicIndex]);
 
   // Handle Dwell Time when switching horizontal facts
   const recordDwell = useCallback(() => {
@@ -792,13 +797,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   cardIndex={idx}
                   totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
-                  // V1 (docs/v2/phase_4 task 4): unobtrusive trigger on the
-                  // LAST fact slide (the summary card carries the primary CTA).
-                  showKeepReading={
-                    hasMoreChapters && Boolean(onKeepReading) && idx === totalSlides - 2
-                  }
-                  keepReadingLoading={keepReadingLoading}
-                  onKeepReading={onKeepReading}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                   onMediaFailed={() => markCardMediaFailed(card.id)}

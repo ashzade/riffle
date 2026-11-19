@@ -225,7 +225,11 @@ class TelemetryClientQueue {
   }
 
   // V1 funnel: the deck opened (first advance past the hook slide).
-  recordDeckOpened(cardId: string, topicId?: string, extra?: { pool?: string; isResurfaced?: boolean }) {
+  recordDeckOpened(
+    cardId: string,
+    topicId?: string,
+    extra?: { pool?: string; isResurfaced?: boolean; isFirstVisit?: boolean; isFirstTopic?: boolean }
+  ) {
     this.enqueue({
       cardId,
       topicId,
@@ -277,7 +281,13 @@ class TelemetryClientQueue {
   recordTopicView(
     cardId: string,
     topicId?: string,
-    extra?: { pool?: string; isResurfaced?: boolean }
+    extra?: {
+      pool?: string;
+      isResurfaced?: boolean;
+      ttfcMs?: number;
+      isFirstVisit?: boolean;
+      isFirstTopic?: boolean;
+    }
   ) {
     this.enqueue({
       cardId,

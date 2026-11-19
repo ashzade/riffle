@@ -105,6 +105,7 @@ export interface TopicDirectoryItem {
   // V1 (docs/v2/phase_4): dispute kicker (Legend / Disputed / Myth) and the
   // number of chapters remaining past the initial deck ("Keep reading").
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
+  contentNote?: string | null;
   chaptersRemaining?: number;
   leadImage: string;
   leadAttribution: string;

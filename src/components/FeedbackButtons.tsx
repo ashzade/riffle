@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { telemetryQueue } from '../services/telemetryService';
 
 export type Vote = 'up' | 'down' | null;
+export type FeedbackVote = Vote;
 
 export const FEEDBACK_STORAGE_KEY = 'riffle_feedback';
 export const FEEDBACK_SYNC_EVENT = 'riffle:feedback-sync';
@@ -44,6 +45,8 @@ function persistVote(cardId: string, vote: Vote) {
     window.dispatchEvent(new CustomEvent(FEEDBACK_SYNC_EVENT, { detail: { cardId, vote } }));
   }
 }
+
+export { loadVotes as loadFeedbackVotes, persistVote as persistFeedbackVote };
 
 export interface CardVoteContext {
   /** Topic id, for analytics attribution. */

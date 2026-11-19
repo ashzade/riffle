@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { RiffleCard, RiffleFact, MediaOutcome } from './types.js';
 import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
+import { classifyUnsafeMedia } from './mediaScoring.js';
 import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
 import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
@@ -167,6 +168,17 @@ export async function fetchPageGallery(
       const artist = stripTags(ii.extmetadata?.Artist?.value || '');
       const desc = stripTags(ii.extmetadata?.ImageDescription?.value || '');
 
+      if (
+        classifyUnsafeMedia({
+          url,
+          title: p.title,
+          description: desc,
+          topicTitle: pageTitle,
+        })
+      ) {
+        continue;
+      }
+
       results.push({
         url,
         attribution: artist
@@ -213,7 +225,8 @@ function tokenizeForMatching(text: string): Set<string> {
  */
 export function galleryFromArticleMedia(
   items: ArticleMediaItem[],
-  excludeUrl?: string
+  excludeUrl?: string,
+  opts: { topicTitle?: string; sensitiveSubject?: boolean } = {}
 ): GalleryImage[] {
   return items
     .filter(
@@ -224,7 +237,14 @@ export function galleryFromArticleMedia(
         !isMediaReported(it.url) &&
         // Same artifact filtering as fetchPageGallery: in-article Wikimedia
         // project logos / UI icons are not fact media.
-        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '')
+        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '') &&
+        !classifyUnsafeMedia({
+          url: it.thumbUrl || it.url,
+          title: it.filename,
+          description: it.caption,
+          topicTitle: opts.topicTitle,
+          sensitiveSubject: opts.sensitiveSubject,
+        })
     )
     .map((it) => ({
       url: it.thumbUrl || it.url,
@@ -489,7 +509,7 @@ export const GROUP_TO_CATEGORY: Record<NarrativeGroup, string> = {
   CULTURAL_LORE: 'Medieval Economics',
 };
 
-async function buildSeedCards(): Promise<RiffleCard[]> {
+async function buildSeedCards(persistedSeeds?: Map<string, RiffleCard>): Promise<RiffleCard[]> {
   const categoryToGroup: Record<string, NarrativeGroup> = {
     'Ancient Engineering': 'HISTORICAL_MYSTERY',
     'Historical Enigmas': 'HISTORICAL_MYSTERY',
@@ -544,14 +564,30 @@ async function buildSeedCards(): Promise<RiffleCard[]> {
       const safeLeadImage = isMediaReported(topic.leadImage) ? undefined : topic.leadImage;
       const safeCard0MediaUrl = isMediaReported(card0?.mediaUrl) ? undefined : card0?.mediaUrl;
 
-      const resolvedMedia = await resolveMediaForCard(
-        topic.displayName,
-        topic.category,
-        false,
-        safeLeadImage,
-        topic.cards[0]?.extractText || topic.featuredQuote,
-        { mode: 'ingest' }
-      );
+      const existingPersisted =
+        persistedSeeds?.get(cardId) || persistedSeeds?.get(normalizeTopicKey(topic.displayName));
+
+      const resolvedMedia = existingPersisted
+        ? {
+            mediaUrl: existingPersisted.imageUrl,
+            mediaType: existingPersisted.mediaType || 'text_dominant',
+            mediaTier: existingPersisted.mediaTier,
+            mediaSource: existingPersisted.mediaSource,
+            videoUrl: existingPersisted.videoUrl,
+            videoThumbnailUrl: existingPersisted.videoThumbnailUrl,
+            youtubeVideoId: existingPersisted.youtubeVideoId,
+            qid: existingPersisted.qid,
+            instanceOf: existingPersisted.instanceOf,
+            attribution: existingPersisted.leadAttribution,
+          }
+        : await resolveMediaForCard(
+            topic.displayName,
+            topic.category,
+            false,
+            safeLeadImage,
+            topic.cards[0]?.extractText || topic.featuredQuote,
+            { mode: 'ingest' }
+          );
 
       const fallbackImg = safeCard0MediaUrl || safeLeadImage;
       const hasResolvedMedia = Boolean(
@@ -827,7 +863,10 @@ export async function fetchWikipediaCard(
 
     // Card 0 hook snippet takes up to ~45 words / 260 chars at strict sentence boundaries
     const hookSnippet = boundHookText(
-      summarySentences.length > 0 ? summarySentences.join(' ') : rawSummaryText
+      summarySentences.length > 0 ? summarySentences.join(' ') : rawSummaryText,
+      45,
+      260,
+      canonicalTitle
     );
 
     const hookSectionTitle =
@@ -915,23 +954,32 @@ export async function fetchWikipediaCard(
 
     // Pair per-fact archival media (section-aware, keyword-verified —
     // Phase 2: no round-robin fallback; unverified facts stay text-only).
+    const sensitiveSubject = Boolean(eligibility.contentNote);
     const articleMedia = await fetchArticleMedia(canonicalTitle, { limit: 12 });
-    const gallery = galleryFromArticleMedia(articleMedia, imageUrl);
+    const gallery = galleryFromArticleMedia(articleMedia, imageUrl, {
+      topicTitle: canonicalTitle,
+      sensitiveSubject,
+    });
     const factsWithMedia = assignFactMedia(finalFacts, gallery);
 
     const relatedTopicsPromise = fetchRelatedTopics(canonicalTitle, canonicalTitle);
     const cardId = generateCardId(canonicalTitle, 1);
 
-    const safeImageUrl = isMediaReported(imageUrl) ? undefined : imageUrl;
+    const candidateSafeImage =
+      imageUrl &&
+      !isMediaReported(imageUrl) &&
+      !classifyUnsafeMedia({ url: imageUrl, topicTitle: canonicalTitle, sensitiveSubject })
+        ? imageUrl
+        : undefined;
     // Phase 1.1: resolve real media for every topic; text-only is a pure
     // fallback (applyTextOnlyFallback), not a random ingest-time flip.
     const resolvedMedia = await resolveMediaForCard(
       canonicalTitle,
       parentCategory,
       false,
-      safeImageUrl,
+      candidateSafeImage,
       rawSummaryText,
-      { mode: 'ingest' }
+      { mode: 'ingest', sensitiveSubject }
     );
 
     const card: RiffleCard = {
@@ -940,7 +988,7 @@ export async function fetchWikipediaCard(
       sourceUrl,
       imageUrl:
         resolvedMedia.mediaUrl ||
-        (resolvedMedia.mediaType !== 'text_dominant' ? safeImageUrl : undefined),
+        (resolvedMedia.mediaType !== 'text_dominant' ? candidateSafeImage : undefined),
       mediaType: resolvedMedia.mediaType,
       mediaTier: resolvedMedia.mediaTier,
       mediaSource: resolvedMedia.mediaSource,
@@ -962,6 +1010,7 @@ export async function fetchWikipediaCard(
         narrativeGroup,
         parentCategory,
         disputeLabel: detectDisputeLabel(displayTitle, rawSummaryText, meta?.categories) ?? undefined,
+        contentNote: eligibility.contentNote ?? undefined,
       },
       facts: factsWithMedia,
       takeaways: buildTakeaways(hookSnippet, factsWithMedia),
@@ -973,6 +1022,7 @@ export async function fetchWikipediaCard(
       globalDailyReaders: Math.floor(Math.random() * 60000) + 10000,
       addedAt: new Date().toISOString(),
       relatedTopics: await relatedTopicsPromise,
+      contentNote: eligibility.contentNote ?? undefined,
       qualityVersion: CURRENT_QUALITY_VERSION,
       topicQualityScore: topicQuality.score,
     };
@@ -982,6 +1032,7 @@ export async function fetchWikipediaCard(
 
     const finishedCard: RiffleCard = {
       ...standardized,
+      contentNote: eligibility.contentNote ?? undefined,
       qualityVersion: CURRENT_QUALITY_VERSION,
       topicQualityScore: topicQuality.score,
       takeaways: buildTakeaways(hookSnippet, standardized.facts),
@@ -1079,7 +1130,7 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
   const videoUrl = unReported.videoUrl;
   const videoThumbnailUrl = unReported.videoThumbnailUrl;
 
-  const hookText = boundHookText(sanitizeText(unReported.hookSection.rawText));
+  const hookText = boundHookText(sanitizeText(unReported.hookSection.rawText), 45, 260, unReported.title);
   const seenFactFingerprints = new Set<string>();
   const keptFactTexts: string[] = [];
 
@@ -1239,7 +1290,23 @@ export async function initContentPool(): Promise<void> {
       await fs.promises.mkdir(DATA_DIR, { recursive: true });
     }
 
-    const seedCards = (await buildSeedCards()).map(cleanCard).filter((c): c is RiffleCard => c !== null);
+    let loadedCards: RiffleCard[] = [];
+    const persistedByKey = new Map<string, RiffleCard>();
+    if (fs.existsSync(CONTENT_POOL_FILE)) {
+      const raw = await fs.promises.readFile(CONTENT_POOL_FILE, 'utf-8');
+      const parsed: RiffleCard[] = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        loadedCards = parsed;
+        for (const c of parsed) {
+          if (c?.id) persistedByKey.set(c.id, c);
+          if (c?.title) persistedByKey.set(normalizeTopicKey(c.title), c);
+        }
+      }
+    }
+
+    const seedCards = (await buildSeedCards(persistedByKey))
+      .map(cleanCard)
+      .filter((c): c is RiffleCard => c !== null);
     const existingById = new Map<string, RiffleCard>();
     const existingByTitle = new Map<string, RiffleCard>();
     seedCards.forEach((c) => {
@@ -1247,11 +1314,9 @@ export async function initContentPool(): Promise<void> {
       existingByTitle.set(normalizeTopicKey(c.title), c);
     });
 
-    if (fs.existsSync(CONTENT_POOL_FILE)) {
-      const raw = await fs.promises.readFile(CONTENT_POOL_FILE, 'utf-8');
-      const loaded: RiffleCard[] = JSON.parse(raw);
-      if (Array.isArray(loaded)) {
-        loaded.forEach((c) => {
+    if (loadedCards.length > 0) {
+      {
+        loadedCards.forEach((c) => {
           const cleaned = cleanCard(c);
           if (!cleaned) return; // sub-5-fact card — rejected by the 5-fact floor
           const titleKey = normalizeTopicKey(cleaned.title);
@@ -1393,7 +1458,7 @@ export async function runAsyncPoolCleanup(options: {
     stats.inspected += 1;
     mutated = true;
 
-    const hookText = sanitizeText(card.hookSection?.rawText || '');
+    const hookText = boundHookText(sanitizeText(card.hookSection?.rawText || ''), 45, 260, card.title);
     if (hookText.length < 50 || BOILERPLATE_PATTERNS.some((re) => re.test(hookText))) {
       stats.droppedTopics += 1;
       stats.rejectCounts.boilerplate = (stats.rejectCounts.boilerplate || 0) + 1;
@@ -1523,6 +1588,7 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
         mediaUrl: card.imageUrl || card.videoUrl || null,
         mediaType: card.mediaType || 'image',
         mediaSource: card.mediaSource || null,
+        contentNote: card.contentNote ?? card.metadata?.contentNote ?? null,
         // relatedTopicIds / disputeLabel are owned by the archive store
         // (docs/v2/phase_2): the graph holds topic IDs computed from the
         // archive, not the LLM's related-titles — never write them here.
@@ -1960,7 +2026,10 @@ export async function reresolveFailedMedia(
         const r =
           card.metadata?.sourceOrigin === 'pre_narrated'
             ? null
-            : await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText, { mode: 'ingest' });
+            : await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText, {
+                mode: 'ingest',
+                sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
+              });
         if (r && (r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, [])) {
           applyToCard(card, r, []);
           cardsTouched += 1;
@@ -1969,7 +2038,10 @@ export async function reresolveFailedMedia(
         const fact = (card.facts || []).find((f) => f.id === target.factId);
         if (!fact || fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId) continue;
         budget -= 1;
-        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text, { mode: 'ingest' });
+        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text, {
+          mode: 'ingest',
+          sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
+        });
         if (r && (r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, [])) {
           applyToFact(fact, r, []);
           cardsTouched += 1;
@@ -1980,6 +2052,7 @@ export async function reresolveFailedMedia(
     // 2. Walk the pool for any remaining failed or reported media slots.
     for (const card of cardPool) {
       const category = card.metadata?.parentCategory || '';
+      const sensitiveSubject = Boolean(card.contentNote ?? card.metadata?.contentNote);
 
       // --- Card-level (hook) media ---
       const cardOld = [
@@ -2016,7 +2089,10 @@ export async function reresolveFailedMedia(
             }
             cardsTouched += 1;
           } else {
-            const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText, { mode: 'ingest' });
+            const r = await resolveMediaForCard(card.title, category, false, undefined, card.hookSection?.rawText, {
+              mode: 'ingest',
+              sensitiveSubject,
+            });
             if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, cardOld)) {
               applyToCard(card, r, cardOld);
             } else {
@@ -2048,7 +2124,10 @@ export async function reresolveFailedMedia(
           continue;
         }
         budget -= 1;
-        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text, { mode: 'ingest' });
+        const r = await resolveMediaForCard(fact.title, category, false, undefined, fact.text, {
+          mode: 'ingest',
+          sensitiveSubject,
+        });
         if ((r.mediaUrl || r.videoUrl || r.youtubeVideoId) && !isSameDeadMedia(r, factOld)) {
           applyToFact(fact, r, factOld);
         } else {
@@ -2173,7 +2252,12 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
             false,
             card.imageUrl,
             card.hookSection?.rawText,
-            { mode: 'ingest', qid: card.qid, instanceOf: card.instanceOf }
+            {
+              mode: 'ingest',
+              qid: card.qid,
+              instanceOf: card.instanceOf,
+              sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
+            }
           );
 
           const outcome = resolutionOutcome(r);
@@ -2264,7 +2348,10 @@ export async function backfillFactMedia(
 
     for (const card of candidates) {
       const articleMedia = await fetchArticleMedia(card.title, { limit: 12 });
-      const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl);
+      const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl, {
+        topicTitle: card.title,
+        sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
+      });
       if (gallery.length === 0) continue; // no in-article gallery: text-only is correct
 
       const facts = card.facts || [];

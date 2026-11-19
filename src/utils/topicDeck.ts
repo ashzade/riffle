@@ -190,11 +190,6 @@ export function getDeckReadSeconds(topic: Pick<TopicDirectoryItem, 'cards' | 'fe
  * logic are all unaffected.
  */
 export function buildTopicDeck(topic: TopicDirectoryItem): FeedCard[] {
-  // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): a single
-  // slide — the passage IS the deck. No summary card, no modularization.
-  if (topic.sourceOrigin === 'verbatim') {
-    return topic.cards.map((c) => stripSuppressedMedia(c));
-  }
   const factCards = getDeckContentCards(topic).map((c) => stripSuppressedMedia(c));
   return [...factCards, buildSummaryCard(topic, factCards[factCards.length - 1])];
 }

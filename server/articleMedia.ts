@@ -15,7 +15,7 @@
  */
 
 import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
-import { normalizeLicense } from './mediaScoring.js';
+import { normalizeLicense, classifyUnsafeMedia } from './mediaScoring.js';
 
 // Local copy (not imported from contentPool.js — that would create an import
 // cycle: contentPool -> mediaResolver -> adapters -> articleMedia -> contentPool).
@@ -170,6 +170,11 @@ export async function fetchArticleMedia(
       const url: string | undefined = ii.url;
       if (!url) continue;
 
+      const caption = stripTags(ii.extmetadata?.ImageDescription?.value || '').slice(0, 140) || undefined;
+      if (classifyUnsafeMedia({ url, title: filename, description: caption, topicTitle: pageTitle })) {
+        continue;
+      }
+
       out.push({
         filename,
         url,
@@ -179,7 +184,7 @@ export async function fetchArticleMedia(
         mime,
         type,
         section,
-        caption: stripTags(ii.extmetadata?.ImageDescription?.value || '').slice(0, 140) || undefined,
+        caption,
         license: license || 'Public Domain',
         artist: stripTags(ii.extmetadata?.Artist?.value || '') || undefined,
         showInGallery: type === 'image',

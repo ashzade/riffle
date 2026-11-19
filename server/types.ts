@@ -51,6 +51,8 @@ export interface RiffleCardMetadata {
   sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
   // Dispute / myth labeling (docs/v2/phase_2 task 5).
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
+  // Sensitive-subject advisory (V1 §6.3).
+  contentNote?: string | null;
   // Auto-expansion provenance (docs/v2/phase_2 task 3): single-card verbatim
   // items expanded into a full 5+ card deck from the English Wikipedia article.
   expandedFrom?: { source: string; itemId: string };
@@ -276,6 +278,7 @@ export interface RiffleCard {
   // Related-topics graph (docs/riffle-improvements.md §3): titles of
   // related Wikipedia pages for Up Next / Go Deeper recommendations.
   relatedTopics?: string[];
+  contentNote?: string | null;
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;

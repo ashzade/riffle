@@ -39,6 +39,10 @@ export interface EligibilityResult {
   ok: boolean;
   /** Stable machine-readable reject codes (empty when ok). */
   reasons: string[];
+  /** Editorial content advisory when factual violence, atrocity, or death is covered (`ok: true`). */
+  contentNote?: string | null;
+  /** Non-fatal sensitive-subject flags triggering contentNote & strict graphic-media filtering. */
+  sensitiveFlags?: string[];
 }
 
 // ---------------------------------------------------------------------------
@@ -49,23 +53,35 @@ export interface EligibilityResult {
 const LIVING_PERSON_CATEGORY_RE = /\bliving\b/i;
 
 /**
- * Categories that mark a topic as substantially ABOUT violence, atrocity, or
- * death (hard reject). Deliberately excludes generic "deaths by year"
- * categories so historical figures who died are NOT rejected.
+ * Extreme/explicit categories & text patterns that remain hard-rejected
+ * even under the V1 sensitive-subject contentNote tier.
+ */
+const EXTREME_CATEGORY_RE =
+  /\b(serial killer|serial killers|suicides?|deaths by suicide|self[- ]harm|pornograph\w*|erotic\w*|sexual abuse|child abuse|mass shooting|school shooting)s?\b/i;
+
+const EXTREME_TEXT_RE =
+  /\b(serial killers?|self[- ]harm|how to commit suicide|suicide method|overdose instruction|pornograph\w*|erotic\w*|sexual abuse|child abuse|sexual assault|rape|incest|dismember(?:ed|ment)?|flay(?:ed|ing)?|gutting|guts (?:him|her|the)|gore|gory|mass shootings?|school shootings?)\b/i;
+
+/**
+ * Categories that mark a factual topic as substantially ABOUT violence,
+ * atrocity, or death — eligible WITH a contentNote + strict non-graphic media.
  */
 const VIOLENCE_DEATH_CATEGORY_RE =
-  /\b(massacre|massacres|murder|murders|homicide|homicides|suicide|suicides|serial killer|serial killers|terror|terrorism|terrorist|war crime|war crimes|atrocity|atrocities|torture|torturer|torturers|genocide|execution|executions|executed|lynching|lynched|hostage|hostages|killing|killing|killings|slayer|slayers|assassination|assassins?|disappearances? (of|in).{0,20}(detainees|prisoners)|unlawful killings|deaths by violence|deaths by suicide|police killings|executed people|people executed|dismembered|victims of (?:murder|torture|genocide|terrorism))\b/i;
+  /\b(massacre|massacres|murder|murders|homicide|homicides|terror|terrorism|terrorist|war crime|war crimes|atrocity|atrocities|torture|torturer|torturers|genocide|execution|executions|executed|lynching|lynched|hostage|hostages|killing|killings|slayer|slayers|assassination|assassins?|disappearances? (of|in).{0,20}(detainees|prisoners)|unlawful killings|deaths by violence|police killings|executed people|people executed|victims of (?:murder|torture|genocide|terrorism)|slavery|holocaust)\b/i;
 
-/** Mass-casualty disaster categories (hard reject). */
+/** Mass-casualty disaster categories — eligible WITH a contentNote + strict non-graphic media. */
 const MASS_CASUALTY_CATEGORY_RE =
-  /\b(plague|plagues|pandemic|pandemics|epidemic|epidemics|outbreak|outbreaks|massacre|terrorist attack|terrorist attacks|air crash|plane crash|plane crashes|train crash|train crashes|shipwreck|shipwrecks|mass shooting|mass shootings|school shooting|school shootings|disaster|disasters|catastrophe|catastrophes)\b/i;
+  /\b(plague|plagues|pandemic|pandemics|epidemic|epidemics|outbreak|outbreaks|terrorist attack|terrorist attacks|air crash|plane crash|plane crashes|train crash|train crashes|shipwreck|shipwrecks|disaster|disasters|catastrophe|catastrophes)\b/i;
 
 // ---------------------------------------------------------------------------
 // Text classifiers (lead text only — the first sentences carry the signal)
 // ---------------------------------------------------------------------------
 
 const VIOLENCE_TEXT_RE =
-  /\b(massacre|genocide|war crime|war crimes|serial killer|terrorist attack|terrorist attacks?|terrorism|torture|tortured|torturing|beheading|beheaded|dismember|dismembered|assassination|assassinated|suicide|suicidal|executed (?:him|her|them|the)|lynched|mass shooting|school shooting|slaughter|gutting|guts (?:him|her|the)|killed (?:nearly|almost|more than|over) \d|dead bodies|corpses?)\b/i;
+  /\b(massacre|genocide|war crime|war crimes|terrorist attack|terrorist attacks?|terrorism|torture|tortured|torturing|beheading|beheaded|assassination|assassinated|executed (?:him|her|them|the)|lynched|slaughter|killed (?:nearly|almost|more than|over) \d|dead bodies|corpses?)\b/i;
+
+const MASS_CASUALTY_TEXT_RE =
+  /\b(plague|pandemic|epidemic|shipwreck|sinking of|deadliest (?:earthquake|disaster|eruption|famine|flood)|death toll)\b/i;
 
 const LIVING_TEXT_RE =
   /\b(living (?:people|person)|is alive\b|as of \d{4}, (?:he|she|they) (?:is|are)|born (?:in )?(?:the )?19[5-9]\d and (?:is|are|still)|current(?:ly)? (?:serves|serving|holds|holding|lives|living))\b/i;
@@ -93,11 +109,16 @@ const MIN_DEPTH_BYTES = 6_000;
 export const MIN_DECK_CANDIDATES = 8;
 
 /**
- * The Phase 2 hard eligibility gate. Returns { ok: false, reasons } when the
- * topic must be rejected by EVERY ingestion source.
+ * V1 two-tier eligibility gate (vision §6.3):
+ *   - Hard-rejects living persons, extreme/explicit violence/self-harm/gore,
+ *     and insufficient article depth.
+ *   - Admits factual historical violence, atrocity, or disaster topics WITH
+ *     `contentNote` and `sensitiveFlags` so the pipeline suppresses graphic media
+ *     and surfaces an editorial advisory on the topic.
  */
 export function evaluateTopicEligibility(input: EligibilityInput): EligibilityResult {
   const reasons: string[] = [];
+  const sensitiveFlags: string[] = [];
   const text = input.text || '';
   const lead = text.slice(0, 600);
   const cats = (input.categories || []).map((c) => c.toLowerCase());
@@ -118,15 +139,12 @@ export function evaluateTopicEligibility(input: EligibilityInput): EligibilityRe
     reasons.push('living_person_text');
   }
 
-  // 2. Violence / atrocity / death filter (hard reject).
-  if (cats.some((c) => VIOLENCE_DEATH_CATEGORY_RE.test(c))) {
-    reasons.push('violence_category');
+  // 2. Extreme / explicit content filter (hard reject).
+  if (cats.some((c) => EXTREME_CATEGORY_RE.test(c))) {
+    reasons.push('extreme_category');
   }
-  if (cats.some((c) => MASS_CASUALTY_CATEGORY_RE.test(c))) {
-    reasons.push('mass_casualty_category');
-  }
-  if (VIOLENCE_TEXT_RE.test(lead)) {
-    reasons.push('violence_text');
+  if (EXTREME_TEXT_RE.test(lead)) {
+    reasons.push('extreme_text');
   }
 
   if (reasons.length > 0) return { ok: false, reasons };
@@ -139,7 +157,35 @@ export function evaluateTopicEligibility(input: EligibilityInput): EligibilityRe
     reasons.push('insufficient_candidates');
   }
 
-  return { ok: reasons.length === 0, reasons };
+  if (reasons.length > 0) return { ok: false, reasons };
+
+  // 4. Sensitive-subject advisory tier (allowed with contentNote + no graphic media).
+  if (cats.some((c) => VIOLENCE_DEATH_CATEGORY_RE.test(c))) {
+    sensitiveFlags.push('violence_category');
+  }
+  if (VIOLENCE_TEXT_RE.test(lead)) {
+    sensitiveFlags.push('violence_text');
+  }
+  if (cats.some((c) => MASS_CASUALTY_CATEGORY_RE.test(c))) {
+    sensitiveFlags.push('mass_casualty_category');
+  }
+  if (MASS_CASUALTY_TEXT_RE.test(lead)) {
+    sensitiveFlags.push('mass_casualty_text');
+  }
+
+  let contentNote: string | null = null;
+  if (sensitiveFlags.some((f) => f.startsWith('violence_'))) {
+    contentNote = 'Content note: Historical violence or loss of life';
+  } else if (sensitiveFlags.length > 0) {
+    contentNote = 'Content note: Loss of life or disaster';
+  }
+
+  return {
+    ok: true,
+    reasons: [],
+    contentNote,
+    ...(sensitiveFlags.length > 0 ? { sensitiveFlags } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------

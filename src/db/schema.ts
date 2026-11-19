@@ -42,7 +42,10 @@ export const topics = pgTable('topics', {
   sourceUrl: text('source_url'),
   // Disputed-claim label (docs/v2/phase_2): 'Legend' | 'Disputed' | 'Myth' | null
   disputeLabel: text('dispute_label'),
-  tags: text('tags').array(),
+  // Sensitive-subject advisory (V1 §6.3): non-null when factual violence, atrocity, or death is covered
+  contentNote: text('content_note'),
+  tags: jsonb('tags').$type<string[]>(),
+  chapters: jsonb('chapters'),
   metadata: jsonb('metadata'),
   // When the topic entered the permanent archive (docs/v2/phase_1). Indexed
   // for "new since last visit" queries (Phase 3 funnel telemetry).
@@ -55,8 +58,8 @@ export const topics = pgTable('topics', {
 }, (
   t,
 ) => ({
-  publishedAtIdx: index('idx_topics_published_at').on(t.publishedAt),
-  retiredAtIdx: index('idx_topics_retired_at').on(t.retiredAt),
+  publishedAtIdx: index('topics_published_at_idx').on(t.publishedAt),
+  retiredAtIdx: index('topics_retired_at_idx').on(t.retiredAt),
 }));
 
 /**
@@ -97,7 +100,7 @@ export const topicCards = pgTable(
 export const topicChapters = pgTable(
   'topic_chapters',
   {
-    id: serial('id').primaryKey(),
+    id: text('id').primaryKey(),
     topicId: text('topic_id')
       .references(() => topics.id, { onDelete: 'cascade' })
       .notNull(),
@@ -107,9 +110,10 @@ export const topicChapters = pgTable(
     mediaUrl: text('media_url'),
     mediaType: text('media_type'),
     mediaAttribution: text('media_attribution'),
+    createdAt: timestamp('created_at').defaultNow(),
   },
   (t) => ({
-    topicChapterUnique: uniqueIndex('uq_topic_chapters_topic_chapter').on(t.topicId, t.chapterIndex),
+    topicChapterIdx: index('topic_chapters_topic_idx').on(t.topicId, t.chapterIndex),
   }),
 );
 
@@ -153,7 +157,7 @@ export const telemetryEvents = pgTable('telemetry_events', {
   // session opened from a shared link?
   hookViewed3s: boolean('hook_viewed_3s'),
   sessionId: text('session_id'),
-  refShare: boolean('ref_share'),
+  refShare: text('ref_share'),
   metadata: jsonb('metadata'),
   createdAt: timestamp('created_at').defaultNow(),
 });

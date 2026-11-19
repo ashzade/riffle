@@ -57,12 +57,15 @@ export async function expandVerbatimItem(item: SourcedItem): Promise<RiffleCard 
     const card = await fetchWikipediaCard(title, group, `expanded:${item.source}`);
     if (!card || card.facts.length < 5) return null;
 
-    // Preserve verbatim provenance on the expanded deck.
+    // Preserve verbatim provenance + contentNote on the expanded deck.
+    const contentNote = card.contentNote ?? card.metadata?.contentNote ?? eligibility.contentNote ?? item.contentNote ?? undefined;
+    card.contentNote = contentNote;
     card.metadata = {
       ...card.metadata,
       sourceOrigin: 'verbatim-expanded',
       sourceName: item.source,
       expandedFrom: { source: item.source, itemId: item.itemId },
+      ...(contentNote ? { contentNote } : {}),
     };
     return card;
   } catch (err) {

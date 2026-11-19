@@ -33042,5 +33042,50 @@
     "pool": "matched",
     "isResurfaced": false,
     "createdAt": "2026-11-19T14:09:24.048Z"
+  },
+  {
+    "deviceId": "smoke_check",
+    "cardId": "104becab9a3a4e26e67b9ced8d2c31fb8501f9cbcb88610175e1ede95ecb7f7d",
+    "title": "Jersey Devil",
+    "slotIndex": 1,
+    "globalQuality": 0.45,
+    "personalRelevance": 0,
+    "finalScore": 0.45,
+    "reason": "Today's Topic",
+    "coldStart": true,
+    "wildcard": false,
+    "pool": "matched",
+    "isResurfaced": false,
+    "createdAt": "2026-11-19T15:02:15.419Z"
+  },
+  {
+    "deviceId": "smoke_check",
+    "cardId": "wiki-dyk-a121781c8cca",
+    "title": "Helmi Kurrik",
+    "slotIndex": 2,
+    "globalQuality": 0.4954,
+    "personalRelevance": 0,
+    "finalScore": 0.4954,
+    "reason": null,
+    "coldStart": true,
+    "wildcard": false,
+    "pool": "anchor",
+    "isResurfaced": false,
+    "createdAt": "2026-11-19T15:02:15.419Z"
+  },
+  {
+    "deviceId": "smoke_check",
+    "cardId": "wiki-dyk-edccc9fc3a9f",
+    "title": "Kuala Lumpur and Selangor Chinese Assembly Hall",
+    "slotIndex": 3,
+    "globalQuality": 0.495,
+    "personalRelevance": 0,
+    "finalScore": 0.495,
+    "reason": "New since your last visit",
+    "coldStart": true,
+    "wildcard": false,
+    "pool": "new_arrivals",
+    "isResurfaced": false,
+    "createdAt": "2026-11-19T15:02:15.419Z"
   }
 ]

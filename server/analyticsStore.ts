@@ -38,6 +38,9 @@ export interface SessionRecord {
   // V1 share-landing loop metric (docs/v2/phase_3): session opened from a
   // shared `?t=` link; deep when it reads >= 3 topics after landing.
   refShare: boolean;
+  isFirstVisit?: boolean;
+  recordedFirstVisitTopicView?: boolean;
+  recordedFirstVisitDeckOpened?: boolean;
 }
 
 export interface PoolStatsBucket {
@@ -86,7 +89,10 @@ interface PersistedAnalytics {
     deeperSaved: number;
     deeperShared: number;
     shareLandingSessions: number;
+    firstVisitFirstTopicImpressions?: number;
+    firstVisitFirstTopicDeckOpened?: number;
   };
+  ttfcSamples?: number[];
   surfaceSkipStats: {
     resurfaced: { views: number; engaged: number };
     firstTime: { views: number; engaged: number };
@@ -143,7 +149,10 @@ let store: PersistedAnalytics = {
     deeperSaved: 0,
     deeperShared: 0,
     shareLandingSessions: 0,
+    firstVisitFirstTopicImpressions: 0,
+    firstVisitFirstTopicDeckOpened: 0,
   },
+  ttfcSamples: [],
   surfaceSkipStats: {
     resurfaced: { views: 0, engaged: 0 },
     firstTime: { views: 0, engaged: 0 },
@@ -202,7 +211,12 @@ export async function initAnalyticsStore(): Promise<void> {
           deeperSaved: parsed.funnel?.deeperSaved || 0,
           deeperShared: parsed.funnel?.deeperShared || 0,
           shareLandingSessions: parsed.funnel?.shareLandingSessions || 0,
+          firstVisitFirstTopicImpressions: parsed.funnel?.firstVisitFirstTopicImpressions || 0,
+          firstVisitFirstTopicDeckOpened: parsed.funnel?.firstVisitFirstTopicDeckOpened || 0,
         },
+        ttfcSamples: Array.isArray(parsed.ttfcSamples)
+          ? parsed.ttfcSamples.filter((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 120_000).slice(-2000)
+          : [],
         surfaceSkipStats: parsed.surfaceSkipStats || {
           resurfaced: { views: 0, engaged: 0 },
           firstTime: { views: 0, engaged: 0 },
@@ -568,6 +582,9 @@ export function recordAnalyticsEvent(input: {
       // evaluated at dashboard read time on the session record.
       session.refShare = true;
     }
+    if (input.metadata?.isFirstVisit === true) {
+      session.isFirstVisit = true;
+    }
 
     if (canonical === 'topic_view') {
       dev.topicsViewed += 1;
@@ -575,6 +592,34 @@ export function recordAnalyticsEvent(input: {
       session.hasTopicInteraction = true;
       session.lastTopicId = input.topicId || input.cardId;
       session.currentTopicCompleted = false;
+
+      const ttfcMs = input.metadata?.ttfcMs;
+      if (typeof ttfcMs === 'number' && Number.isFinite(ttfcMs) && ttfcMs >= 0 && ttfcMs <= 120_000) {
+        if (!store.ttfcSamples) store.ttfcSamples = [];
+        store.ttfcSamples.push(Math.round(ttfcMs));
+        if (store.ttfcSamples.length > 2000) {
+          store.ttfcSamples = store.ttfcSamples.slice(-2000);
+        }
+      }
+
+      if (
+        input.metadata?.isFirstVisit === true &&
+        input.metadata?.isFirstTopic === true &&
+        !session.recordedFirstVisitTopicView
+      ) {
+        session.recordedFirstVisitTopicView = true;
+        store.funnel.firstVisitFirstTopicImpressions =
+          (store.funnel.firstVisitFirstTopicImpressions || 0) + 1;
+      }
+    } else if (
+      input.eventType === 'DECK_OPENED' &&
+      input.metadata?.isFirstVisit === true &&
+      input.metadata?.isFirstTopic === true &&
+      !session.recordedFirstVisitDeckOpened
+    ) {
+      session.recordedFirstVisitDeckOpened = true;
+      store.funnel.firstVisitFirstTopicDeckOpened =
+        (store.funnel.firstVisitFirstTopicDeckOpened || 0) + 1;
     } else if (canonical === 'card_view') {
       session.hasTopicInteraction = true;
       if (input.topicId && input.topicId !== session.lastTopicId) {
@@ -602,6 +647,20 @@ export function recordAnalyticsEvent(input: {
 function ratio(num: number, den: number): number {
   if (den <= 0) return 0;
   return Number((num / den).toFixed(4));
+}
+
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil(p * sorted.length) - 1));
+  return sorted[idx];
+}
+
+function medianNumber(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const raw = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return Number(raw.toFixed(2));
 }
 
 export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
@@ -706,6 +765,48 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     };
   }
 
+  const sessionsWithViews = store.sessions.filter((s) => s.topicsViewed > 0);
+  const topicViewCounts = sessionsWithViews.map((s) => s.topicsViewed);
+  const topicsPerSessionAvg =
+    topicViewCounts.length > 0
+      ? Number((topicViewCounts.reduce((a, b) => a + b, 0) / topicViewCounts.length).toFixed(2))
+      : 0;
+  const topicsPerSessionMedian = medianNumber(topicViewCounts);
+
+  const sessionsByDevice = new Map<string, number>();
+  for (const s of store.sessions) {
+    sessionsByDevice.set(s.deviceId, (sessionsByDevice.get(s.deviceId) || 0) + 1);
+  }
+  const returningRates: number[] = [];
+  for (const [devId, dev] of Object.entries(store.devices)) {
+    if (dev.activeDays.length >= 2) {
+      const firstMs = Date.parse(`${dev.firstSeenDay}T00:00:00.000Z`);
+      const weeksObserved = Number.isFinite(firstMs)
+        ? Math.max(1, (Math.max(now, firstMs) - firstMs) / (7 * 86_400_000))
+        : 1;
+      const devSessions = sessionsByDevice.get(devId) || dev.activeDays.length;
+      returningRates.push(devSessions / weeksObserved);
+    }
+  }
+  const sessionsPerWeek =
+    returningRates.length > 0
+      ? Number((returningRates.reduce((a, b) => a + b, 0) / returningRates.length).toFixed(2))
+      : 0;
+
+  const ttfcSorted = [...(store.ttfcSamples || [])].sort((a, b) => a - b);
+  const ttfcStats = {
+    count: ttfcSorted.length,
+    avgMs:
+      ttfcSorted.length > 0
+        ? Math.round(ttfcSorted.reduce((a, b) => a + b, 0) / ttfcSorted.length)
+        : 0,
+    p50Ms: Math.round(medianNumber(ttfcSorted)),
+    p95Ms: Math.round(percentile(ttfcSorted, 0.95)),
+  };
+
+  const firstVisitFirstTopicImpressions = store.funnel.firstVisitFirstTopicImpressions || 0;
+  const firstVisitFirstTopicDeckOpened = store.funnel.firstVisitFirstTopicDeckOpened || 0;
+
   return {
     generatedAt: new Date(now).toISOString(),
     totals: {
@@ -713,10 +814,14 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       totalSessions: store.sessions.length,
       topicEngagedSessions: engagedSessions.length,
     },
+    ttfc: ttfcStats,
     // V1 funnel (docs/v2/phase_3 task 4): impression → hook_viewed_3s →
     // deck_opened → deck_completed → deeper_action.
     funnel: {
       ...store.funnel,
+      firstVisitFirstTopicImpressions,
+      firstVisitFirstTopicDeckOpened,
+      firstVisitDeckOpenRate: ratio(firstVisitFirstTopicDeckOpened, firstVisitFirstTopicImpressions),
       hookViewed3sRate: ratio(store.funnel.hookViewed3s, store.funnel.impressions),
       deckOpenRate: ratio(store.funnel.deckOpened, store.funnel.hookViewed3s),
       deckCompletionRate: ratio(store.funnel.deckCompleted, store.funnel.deckOpened),
@@ -746,6 +851,10 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
       topicCompletionRate: ratio(topicCompletes, topicViews),
       deepDiveRate: ratio(goDeeperOpens, topicViews),
       deepDiveCompletionRate: ratio(goDeeperCompletes, goDeeperOpens),
+      topicsPerSessionAvg,
+      topicsPerSessionMedian,
+      sessionsPerWeek,
+      returningDevicesCount: returningRates.length,
       d1ReturnRate: ratio(d1Returned, d1Eligible),
       d1EligibleDevices: d1Eligible,
       d7ReturnRate: ratio(d7Returned, d7Eligible),

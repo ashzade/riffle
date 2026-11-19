@@ -42,14 +42,14 @@ test('Eligibility: rejects living-person topics (category + infobox signals)', (
   assert.ok(livingInfobox.reasons.includes('living_person_infobox'));
 });
 
-test('Eligibility: rejects violence / atrocity / death topics', () => {
+test('Eligibility: admits factual historical violence with contentNote and rejects serial killers', () => {
   const massacre = evaluateTopicEligibility({
     title: 'River Town Incident',
     text: 'The River Town Incident was a massacre in which armed men killed dozens of civilians at the market square.',
     categories: ['Category:2005 massacres in the country'],
   });
-  assert.equal(massacre.ok, false);
-  assert.ok(massacre.reasons.some((r) => r.startsWith('violence_')));
+  assert.equal(massacre.ok, true);
+  assert.equal(massacre.contentNote, 'Content note: Historical violence or loss of life');
 
   const serial = evaluateTopicEligibility({
     title: 'The Hollow Creek Killer',
@@ -62,7 +62,8 @@ test('Eligibility: rejects violence / atrocity / death topics', () => {
     title: 'Camp Interior',
     text: 'The camp interior displayed evidence of torture used on prisoners, including restraints and cells.',
   });
-  assert.equal(torture.ok, false);
+  assert.equal(torture.ok, true);
+  assert.equal(torture.contentNote, 'Content note: Historical violence or loss of life');
 });
 
 test('Eligibility: historical figures who died pass (death is not the subject)', () => {

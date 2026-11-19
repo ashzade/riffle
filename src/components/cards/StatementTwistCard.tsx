@@ -24,13 +24,6 @@ interface StatementTwistCardProps {
   onMediaReported?: () => void;
   /** Server cascade resolved a replacement asset for a reported card */
   onMediaReplaced?: (media: ReplacementMedia) => void;
-  /**
-   * V1 "Keep reading" (docs/v2/phase_4 task 4): unobtrusive trigger shown on
-   * the last fact slide when the article continues past this deck.
-   */
-  showKeepReading?: boolean;
-  keepReadingLoading?: boolean;
-  onKeepReading?: () => void;
   /** Wide-screen footer callbacks */
   onPrevFact?: () => void;
   onNextFact?: () => void;
@@ -52,9 +45,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   canonicalCardId,
   onMediaReported,
   onMediaReplaced,
-  showKeepReading,
-  keepReadingLoading,
-  onKeepReading,
   onPrevFact,
   onNextFact,
   onScrollNextTopic,
@@ -78,31 +68,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
 
   const topicTitle = topic?.displayName || card.title;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
-
-  // V1 (docs/v2/phase_4 task 4): "Keep reading" trigger on the last fact
-  // slide. The loading state flips inline under 100ms (App sets it
-  // synchronously on click).
-  const keepReadingButton = showKeepReading && onKeepReading ? (
-    <button
-      type="button"
-      onClick={onKeepReading}
-      disabled={keepReadingLoading}
-      className="mt-3 shrink-0 inline-flex items-center gap-1.5 text-[13px] font-sans font-medium text-[#1F7A4D] hover:text-[#10231A] disabled:opacity-60 transition-colors cursor-pointer disabled:cursor-wait"
-      aria-label="Keep reading — load the next chapter"
-    >
-      {keepReadingLoading ? (
-        <>
-          <span
-            className="w-3 h-3 rounded-full border-[1.5px] border-[#1F7A4D]/30 border-t-[#1F7A4D] animate-spin"
-            aria-hidden
-          />
-          Loading…
-        </>
-      ) : (
-        'Keep reading ↓'
-      )}
-    </button>
-  ) : null;
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
   // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
   const categoryLabel = (card.focusTag || 'FACT').toUpperCase();
@@ -221,8 +186,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
                 {cleanText}
               </p>
-
-              {keepReadingButton}
             </div>
 
             <WideCardFooter
@@ -362,8 +325,6 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <p className="max-w-[54ch] text-[18px] sm:text-[21px] font-sans font-normal text-[#10231A] leading-[1.58] select-text break-words">
             {cleanText}
           </p>
-
-          {keepReadingButton}
         </div>
       </div>
     </article>

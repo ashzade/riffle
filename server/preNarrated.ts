@@ -47,6 +47,7 @@ import {
 } from '../src/utils/snippetPipeline.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
+import { classifyUnsafeMedia } from './mediaScoring.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { evaluateTopicEligibility, detectDisputeLabel } from './eligibility.js';
 
@@ -128,11 +129,25 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     console.log(`[PreNarrated] Rejected "${input.title}": ${eligibility.reasons.join(', ')}`);
     return null;
   }
+  const sensitiveSubject = Boolean(eligibility.contentNote);
 
   // Media gates (PRD §5.2 + the app's 800x600 rule, which wins over the PRD's 600px).
-  const mediaUrl = input.mediaUrl || undefined;
+  let mediaUrl: string | undefined = input.mediaUrl || undefined;
   if (!mediaUrl) return null;
-  if (input.mediaWidth || input.mediaHeight) {
+  const unsafe = classifyUnsafeMedia({
+    url: mediaUrl,
+    topicTitle: input.title,
+    sensitiveSubject,
+  });
+  if (unsafe) {
+    if (sensitiveSubject) {
+      // Fall back cleanly to a text-only card when no safe image exists (vision §6.3)
+      mediaUrl = undefined;
+    } else {
+      return null;
+    }
+  }
+  if (mediaUrl && (input.mediaWidth || input.mediaHeight)) {
     if (!meetsQualityThreshold({ width: input.mediaWidth, height: input.mediaHeight })) return null;
   }
 
@@ -210,6 +225,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     sourceOrigin: 'pre_narrated',
     sourceName: input.sourceName,
     disputeLabel: detectDisputeLabel(input.title, clean) ?? undefined,
+    contentNote: eligibility.contentNote ?? undefined,
   };
 
   // Standardized 5–10 fact structure + declared total
@@ -218,16 +234,17 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     title: sanitizeText(input.title) || input.title,
     sourceUrl: input.sourceUrl,
     imageUrl: mediaUrl,
-    mediaType: 'image',
-    mediaTier: 4,
-    mediaSource: input.mediaSource,
+    mediaType: mediaUrl ? 'image' : 'text_dominant',
+    mediaTier: mediaUrl ? 4 : undefined,
+    mediaSource: mediaUrl ? input.mediaSource : undefined,
     hookSection: {
       title: sanitizeText(input.title),
       rawText: hook,
     },
     metadata,
     facts,
-    leadAttribution: input.attribution,
+    contentNote: eligibility.contentNote ?? undefined,
+    leadAttribution: mediaUrl ? input.attribution : undefined,
     focusTag: input.group.replace('_', ' '),
     addedAt: new Date().toISOString(),
     qualityVersion: CURRENT_QUALITY_VERSION,
@@ -237,6 +254,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
 
   return {
     ...standardized,
+    contentNote: eligibility.contentNote ?? undefined,
     qualityVersion: CURRENT_QUALITY_VERSION,
     takeaways: buildTakeaways(hook, standardized.facts),
     estimatedReadSeconds: estimateReadSeconds(hook, standardized.facts),

@@ -91,6 +91,8 @@ interface FeedContainerProps {
   chaptersSeenTopicIds?: Set<string>;
   /** Number of topics read today, shown on the terminal loading screen */
   readTodayCount?: number;
+  /** True when the visitor has not previously dismissed onboarding on this device */
+  isFirstVisit?: boolean;
 }
 
 export const FeedContainer: React.FC<FeedContainerProps> = ({
@@ -123,7 +125,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   keepReadingAdvanceTopic,
   chaptersSeenTopicIds,
   readTodayCount = 0,
+  isFirstVisit,
 }) => {
+  const mountTimeRef = useRef<number>(
+    typeof performance !== 'undefined' ? performance.now() : Date.now()
+  );
+  const firstTtfcSentRef = useRef(false);
   // V1 (docs/v2/phase_4 task 2): the retired landing card takes the same
   // "front row" slot as the intro (they are mutually exclusive in practice).
   const hasFrontRow = retiredLanding || showIntroRow;
@@ -701,11 +708,19 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     if (lastViewedTopicIdRef.current === activeTopic.id) return;
     lastViewedTopicIdRef.current = activeTopic.id;
     const cardId = activeTopic.cardId ?? activeTopic.cards[0]?.id ?? activeTopic.id;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const ttfcMs = !firstTtfcSentRef.current
+      ? Math.max(0, Math.round(nowMs - mountTimeRef.current))
+      : undefined;
+    firstTtfcSentRef.current = true;
     telemetryQueue.recordTopicView(cardId, activeTopic.id, {
       pool: activeTopic.feedPool,
       isResurfaced: activeTopic.isResurfaced,
+      ...(ttfcMs !== undefined ? { ttfcMs } : {}),
+      ...(isFirstVisit !== undefined ? { isFirstVisit } : {}),
+      isFirstTopic: activeTopicIndex === 0,
     });
-  }, [activeTopic]);
+  }, [activeTopic, activeTopicIndex, isFirstVisit]);
 
   return (
     <div className="relative w-full h-[100dvh] flex flex-col">
@@ -756,6 +771,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               key={topic.id}
               topic={topic}
               topicIndex={idx}
+              isFirstVisit={isFirstVisit}
               isActiveTopic={idx === activeTopicIndex}
               onScrollNextTopic={() => scrollToTopic(idx + 1)}
               onLoadMoreFacts={onLoadMoreFactsForTopic}

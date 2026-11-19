@@ -1311,6 +1311,7 @@ export default function App() {
             initialTopicId={deepLinkTopicId ?? undefined}
             onMediaReplaced={handleMediaReplaced}
             showIntroRow={cadence.shouldShowIntro}
+            isFirstVisit={!cadence.isRepeatVisit}
             retiredLanding={retiredLanding}
             retiredTopicTitle={retiredTopicTitle}
             keepReadingTopicState={keepReading}

@@ -19,6 +19,7 @@ import {
   gateAndScore,
   GatedCandidate,
   meetsQualityThreshold,
+  classifyUnsafeMedia,
 } from './mediaScoring.js';
 import { resolveEntity } from './wikidataService.js';
 import { lookupIndexedAsset, recordResolution } from './mediaIndex.js';
@@ -157,6 +158,8 @@ export interface ResolveOptions {
   commonsCategory?: string;
   youtubePriority?: number;
   pacingReason?: 'cadence' | 'no_media';
+  /** Topic covers sensitive violence/atrocity/death — apply strict graphic-media suppression. */
+  sensitiveSubject?: boolean;
 }
 
 /** Phase 2.3: the score at which a cheap-source candidate is "good enough"
@@ -312,11 +315,17 @@ export async function resolveMediaForCard(
   //    card is text-dominant.
   if (isTextDominant) {
     const pacingReason = opts.pacingReason ?? 'cadence';
+    const safeFallback =
+      fallbackImageUrl &&
+      !isDead(fallbackImageUrl) &&
+      !classifyUnsafeMedia({ url: fallbackImageUrl, topicTitle: title, sensitiveSubject: opts.sensitiveSubject })
+        ? fallbackImageUrl
+        : undefined;
     const result: ResolvedMedia = {
       mediaType: 'text_dominant',
       mediaTier: 4,
       mediaSource: 'Wikipedia',
-      mediaUrl: isDead(fallbackImageUrl) ? undefined : fallbackImageUrl,
+      mediaUrl: safeFallback,
       attribution: 'Via Wikipedia',
       caption: title,
       pacingReason,
@@ -377,6 +386,9 @@ export async function resolveMediaForCard(
   for (const item of Object.values(VERIFIED_TOPIC_VIDEOS)) {
     if (item.keywords.some((kw) => lowerTitle.includes(kw))) {
       if (isDead(item.thumbnailUrl) || isDead(item.videoUrl)) continue;
+      if (classifyUnsafeMedia({ url: item.videoUrl, description: item.caption, topicTitle: title, sensitiveSubject: opts.sensitiveSubject })) {
+        continue;
+      }
       const resolved = cacheAndReturn({
         mediaType: 'video',
         mediaTier: item.tier,
@@ -399,7 +411,15 @@ export async function resolveMediaForCard(
   // 4. Persistent asset index (Phase 5.3): a verified, still-alive asset is
   //    served without spending any source API calls.
   const indexed = lookupIndexedAsset({ qid: profile.qid, title: profile.title, instanceOf: profile.instanceOf });
-  if (indexed) {
+  if (
+    indexed &&
+    !classifyUnsafeMedia({
+      url: indexed.url,
+      title: indexed.title,
+      topicTitle: title,
+      sensitiveSubject: opts.sensitiveSubject,
+    })
+  ) {
     pushStep(trace, { tier: indexed.tier, source: 'asset_index', status: 'hit', candidates: 1, rejected: [], ms: 0 });
     const resolved = cacheAndReturn({
       mediaType: indexed.kind === 'video' ? 'video' : 'image',
@@ -466,7 +486,11 @@ export async function resolveMediaForCard(
       pushStep(trace, { tier: 1, source: 'commons_entity', status: 'hit', candidates: entityMedia.length, rejected: [], ms: 0 });
     }
   }
-  const scored = gateAndScore(rawCandidates, profile, { deadUrls });
+  const scored = gateAndScore(rawCandidates, profile, {
+    deadUrls,
+    topicTitle: title,
+    sensitiveSubject: opts.sensitiveSubject,
+  });
 
   const goodEnough = mediaGoodEnough();
   const bestCheap = scored[0];
@@ -513,7 +537,11 @@ export async function resolveMediaForCard(
       }
       pushStep(trace, r.step);
     }
-    const huntScored = gateAndScore(results.flatMap((r) => r.candidates), profile, { deadUrls });
+    const huntScored = gateAndScore(results.flatMap((r) => r.candidates), profile, {
+      deadUrls,
+      topicTitle: title,
+      sensitiveSubject: opts.sensitiveSubject,
+    });
     if (huntScored.length > 0) {
       const huntBest = huntScored[0];
       // A floor-clearing video wins outright. A below-floor video only wins
@@ -574,14 +602,35 @@ export async function resolveMediaForCard(
   // 8. Fallback: the topic's own Wikipedia lead image (as harvested), or a
   //    last-chance Commons image. The license of a Wikipedia lead image is
   //    not verified here, so the attribution says exactly what is known.
-  let imageUrl = isDead(fallbackImageUrl) ? undefined : fallbackImageUrl;
+  const safeFallbackUrl =
+    fallbackImageUrl &&
+    !isDead(fallbackImageUrl) &&
+    !classifyUnsafeMedia({
+      url: fallbackImageUrl,
+      topicTitle: title,
+      sensitiveSubject: opts.sensitiveSubject,
+    })
+      ? fallbackImageUrl
+      : undefined;
+  let imageUrl = safeFallbackUrl;
   let attribution = 'Via Wikipedia';
   let mediaSource = 'Wikipedia';
 
   if (!imageUrl) {
     const commons = await runAdapter(commonsAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1 }, perAdapterTimeout);
     pushStep(trace, commons.step);
-    const img = commons.candidates.find((c) => c.kind === 'image');
+    const img = commons.candidates.find(
+      (c) =>
+        c.kind === 'image' &&
+        !classifyUnsafeMedia({
+          url: c.url,
+          title: c.title,
+          description: c.description,
+          categories: c.categories,
+          topicTitle: title,
+          sensitiveSubject: opts.sensitiveSubject,
+        })
+    );
     if (img) {
       imageUrl = img.thumbnailUrl || img.url;
       attribution = img.attribution;
@@ -606,7 +655,7 @@ export async function resolveMediaForCard(
     mediaType: 'text_dominant',
     mediaTier: 4,
     mediaSource: 'Wikipedia',
-    mediaUrl: isDead(fallbackImageUrl) ? undefined : fallbackImageUrl,
+    mediaUrl: undefined,
     attribution: 'Via Wikipedia',
     caption: title,
     pacingReason: 'no_media',

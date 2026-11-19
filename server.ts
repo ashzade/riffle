@@ -1097,10 +1097,19 @@ async function startServer() {
   app.get('/api/feed/health', (_req, res) => {
     const poolStats = getPoolStats();
     const metricsStats = getMetricsStats();
+    const archiveStore = getArchiveStore();
+    const activeTopics = archiveStore.getActiveTopics().length;
+    const targetScale = 1000;
     res.json({
       status: 'healthy',
       pool: poolStats,
       metrics: metricsStats,
+      archive: {
+        activeTopics,
+        totalTopics: archiveStore.size,
+        targetScale,
+        scaleProgressPct: Number(Math.min(100, (activeTopics / targetScale) * 100).toFixed(1)),
+      },
     });
   });
 

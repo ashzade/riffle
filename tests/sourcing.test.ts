@@ -420,26 +420,26 @@ test('transformCardToTopic: verbatim text is never citation-stripped', () => {
   const card = verbatimCard();
   const topic = transformCardToTopic(card);
   assert.equal(topic.sourceOrigin, 'verbatim');
-  assert.equal(topic.cards.length, 1, 'single slide, no modularization');
+  assert.equal(topic.cards.length, 1, 'single content slide, no modularization');
   assert.ok(topic.cards[0].extractText.includes('[1]'), 'citation markers preserved byte-for-byte');
   assert.equal(topic.cards[0].extractText, card.hookSection.rawText);
   assert.deepEqual(topic.takeaways, [], 'no takeaways');
-  assert.equal(topic.declaredCardCount, 1);
+  assert.equal(topic.declaredCardCount, 2, 'content slide + summary exit card');
 });
 
-test('buildTopicDeck: verbatim deck is the single card, no summary', () => {
+test('buildTopicDeck: verbatim deck appends summary exit card', () => {
   const topic = transformCardToTopic(verbatimCard());
   const deck = buildTopicDeck(topic);
-  assert.equal(deck.length, 1);
+  assert.equal(deck.length, 2);
   assert.equal(deck[0].cardType, 'narrative');
-  assert.ok(!deck.some((c) => c.cardType === 'summary'));
+  assert.equal(deck[1].cardType, 'summary');
 });
 
 test('deck completion + feed gate: verbatim topics are complete and admissible', () => {
   const topic = transformCardToTopic(verbatimCard());
   assert.ok(!meetsMinFactCards(topic), 'fact floor does not apply');
   assert.ok(topic.sourceOrigin === 'verbatim', 'gate admits via sourceOrigin');
-  assert.ok(isDeckComplete(topic), '1 declared, 1 built → complete (no placeholder slots)');
+  assert.ok(isDeckComplete(topic), '2 declared, 2 built → complete (no placeholder slots)');
 });
 
 test('non-verbatim topics are unaffected', () => {

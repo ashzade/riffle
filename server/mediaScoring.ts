@@ -15,6 +15,9 @@ import { isMediaReported } from './reportedMediaStore.js';
 import { getFailedUrls } from './mediaFailureLog.js';
 import { getAssetIndexAdjustment } from './mediaIndex.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+import { classifyUnsafeMedia } from './mediaQualityFilters.js';
+
+export { classifyUnsafeMedia };
 
 // ---------------------------------------------------------------------------
 // License normalization (Phase 6.0 shared)
@@ -195,7 +198,7 @@ export function meetsQualityThreshold(info: { width?: number; height?: number })
  */
 export function passHardGates(
   c: MediaCandidate,
-  opts: { deadUrls?: Set<string>; blockCommercial?: boolean } = {}
+  opts: { deadUrls?: Set<string>; blockCommercial?: boolean; topicTitle?: string; sensitiveSubject?: boolean } = {}
 ): GateResult {
   const dead = opts.deadUrls ?? getFailedUrls();
   for (const key of c.keys) {
@@ -203,6 +206,16 @@ export function passHardGates(
       return { ok: false, reason: isMediaReported(key) ? 'reported' : 'dead' };
     }
   }
+  const unsafe = classifyUnsafeMedia({
+    url: c.url,
+    title: c.title,
+    description: c.description,
+    categories: c.categories,
+    topicTitle: opts.topicTitle,
+    sensitiveSubject: opts.sensitiveSubject,
+  });
+  if (unsafe === 'graphic') return { ok: false, reason: 'blocked' };
+  if (unsafe === 'non_subject') return { ok: false, reason: 'visual' };
   const lic = normalizeLicense(c.license);
   const embeddableVideoOk =
     c.kind === 'video' && lic.embeddable && videoLicenseMode() === 'embeddable';
@@ -344,13 +357,18 @@ export interface GatedCandidate extends MediaCandidate {
 export function gateAndScore(
   candidates: MediaCandidate[],
   topic: TopicProfile,
-  opts: { deadUrls?: Set<string>; blockCommercial?: boolean; judge?: boolean } = {}
+  opts: { deadUrls?: Set<string>; blockCommercial?: boolean; judge?: boolean; topicTitle?: string; sensitiveSubject?: boolean } = {}
 ): GatedCandidate[] {
   const dead = opts.deadUrls ?? getFailedUrls();
   const weights = getScoringWeights();
   const gated: GatedCandidate[] = [];
   for (const c of candidates) {
-    const gate = passHardGates(c, { deadUrls: dead, blockCommercial: opts.blockCommercial });
+    const gate = passHardGates(c, {
+      deadUrls: dead,
+      blockCommercial: opts.blockCommercial,
+      topicTitle: opts.topicTitle ?? topic.title,
+      sensitiveSubject: opts.sensitiveSubject,
+    });
     if (!gate.ok) continue;
     // Adapters set visual: 0 as a "please compute" sentinel; ?? can't detect
     // 0, so always compute the canonical interestingness here.
