@@ -16,6 +16,7 @@ import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
+import { buildDeck } from '../src/utils/cardFlow.js';
 // Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
 // sanitization/sentence rules as the Wikipedia harvest, now reusable by the
 // pre-narrated source fetchers. Re-exported to preserve this module's surface.
@@ -986,6 +987,24 @@ export async function fetchWikipediaCard(
       takeaways: buildTakeaways(hookSnippet, standardized.facts),
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
     };
+
+    // Flowing deck (docs/v2/chunking-rules.md §B): build ordered 20–60-word
+    // cards from the article's prose in source order. Best-effort — a deck is
+    // only attached when it clears the 5-card floor, and a failure never fails
+    // the harvest. Reconstructed from the extracted paragraphs (source order).
+    if (htmlCandidates.length > 0) {
+      try {
+        const deckText = htmlCandidates
+          .slice()
+          .sort((a, b) => (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0))
+          .map((c) => c.text)
+          .join(' ');
+        const deck = buildDeck(deckText, canonicalTitle);
+        if (deck.published) finishedCard.deck = deck.cards;
+      } catch (err) {
+        console.warn(`[Deck] build failed for "${canonicalTitle}" (card is safe; deck is best-effort):`, err instanceof Error ? err.message : String(err));
+      }
+    }
 
     // Keep reading (docs/v2/phase_2 task 2): package the remaining vetted
     // article sections into ordered chapters. Idempotent upsert — fire and

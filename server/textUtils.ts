@@ -8,7 +8,8 @@
  */
 
 import { RiffleCard, RiffleFact } from './types.js';
-import { splitIntoTargetBoundCards, hasContentOverlap } from '../src/utils/sentenceChunk.js';
+import { hasContentOverlap } from '../src/utils/sentenceChunk.js';
+import { chunkIntoCards } from '../src/utils/cardChunking.js';
 import { cleanSnippetText, splitSentencesSafe } from '../src/utils/snippetPipeline.js';
 
 /**
@@ -65,7 +66,7 @@ export function standardizeFacts(card: RiffleCard): RiffleCard {
 
   const expanded: RiffleFact[] = [];
   for (const fact of card.facts || []) {
-    const chunks = splitIntoTargetBoundCards(fact.text, 160, 220);
+    const chunks = chunkIntoCards(fact.text, { minWords: 20, maxWords: 60, articleTitle: card.title });
     chunks.forEach((chunk, i) => {
       expanded.push({
         ...fact,

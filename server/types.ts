@@ -1,3 +1,5 @@
+import type { DeckCard } from '../src/utils/cardFlow.js';
+
 export interface RiffleHookSection {
   title: string;
   rawText: string;
@@ -261,6 +263,9 @@ export interface RiffleCard {
   hookSection: RiffleHookSection;
   metadata: RiffleCardMetadata;
   facts: RiffleFact[]; // Structured fact extractions for horizontal swipe
+  // Flowing deck (docs/v2/chunking-rules.md §B): ordered 20–60-word cards that
+  // read as a continuous narrative. Optional so older persisted cards work.
+  deck?: DeckCard[];
   // Engagement loops (docs/riffle-v2.md §2.1): end-of-deck summary card
   takeaways?: string[]; // 3 extracted key takeaways (deterministic, no LLM)
   estimatedReadSeconds?: number;

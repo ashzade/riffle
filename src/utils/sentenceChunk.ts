@@ -15,6 +15,7 @@
 
 import { FeedCard } from '../types';
 import { splitSentencesSafe, hasFiniteVerb } from './snippetPipeline';
+import { chunkIntoCards } from './cardChunking';
 
 /**
  * Split text into raw sentences. Splits on whitespace that follows terminal
@@ -260,53 +261,18 @@ export function boundHookText(text: string, maxWords = 45, maxChars = 260, artic
  */
 const warnedOverBound = new Set<string>();
 
-export function assertCardBounds(text: string, maxChars = 220): void {
-  if (text.length > maxChars) {
-    if (!warnedOverBound.has(text)) {
-      if (warnedOverBound.size > 500) warnedOverBound.clear();
-      warnedOverBound.add(text);
-      console.warn(`[sentenceChunk] Card exceeds ${maxChars}-char bound (${text.length} chars):`, text.slice(0, 80) + '…');
-    }
-  }
-  if (countWords(text) > 45) {
+export function assertCardBounds(text: string, maxWords = 60): void {
+  // docs/v2/chunking-rules.md §A: the card bound is word-based (20–60 words),
+  // not character-based. A card over the word bound is a diagnostic warning.
+  const words = countWords(text);
+  if (words > maxWords) {
     const key = `words:${text}`;
     if (!warnedOverBound.has(key)) {
       if (warnedOverBound.size > 500) warnedOverBound.clear();
       warnedOverBound.add(key);
-      console.warn(`[sentenceChunk] Card exceeds ~45-word bound (${countWords(text)} words):`, text.slice(0, 80) + '…');
+      console.warn(`[sentenceChunk] Card exceeds ${maxWords}-word bound (${words} words):`, text.slice(0, 80) + '…');
     }
   }
-}
-
-/**
- * Last-resort splitter for runs that contain no usable grammatical boundary
- * (e.g. a long list of measurements with no terminal punctuation). Splits at
- * the whitespace nearest the center, recursively, until every piece is within
- * `max` chars. Guarantees a bounded card length so no card can overflow its
- * container; a mid-clause break at ~2x the bound is preferable to a card that
- * scrolls a page of text.
- */
-function hardSplit(text: string, max: number): string[] {
-  const clean = text.trim();
-  if (clean.length <= max) return [clean];
-
-  const mid = Math.floor(clean.length / 2);
-  let idx = -1;
-  const re = /\s+/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(clean)) !== null) {
-    if (m.index <= mid) idx = m.index;
-    else break;
-  }
-
-  if (idx === -1) {
-    // No whitespace at all (single giant token) — break at the hard limit.
-    return [clean.slice(0, max), ...hardSplit(clean.slice(max), max)];
-  }
-
-  const left = clean.slice(0, idx);
-  const right = clean.slice(idx).trim();
-  return [...hardSplit(left, max), ...hardSplit(right, max)];
 }
 
 /**
@@ -321,69 +287,13 @@ export function splitIntoTargetBoundCards(
   targetMax = 220,
   articleTitle?: string
 ): string[] {
-  const clean = text.trim();
-  if (!clean) return [];
-
-  // Step 1: Split into raw sentences (title-aware so ? / ! inside titles don't split)
-  const rawSentences = splitSentences(clean, articleTitle);
-
-  // Step 2: Ensure no single sentence exceeds 220 characters (rewrite only at finite-clause boundaries)
-  const normalizedSentences: string[] = [];
-  for (const s of rawSentences) {
-    if (s.length > 220) {
-      const rewritten = rewriteLongSentence(s, 220);
-      normalizedSentences.push(...rewritten);
-    } else {
-      normalizedSentences.push(ensureTerminalPunctuation(s));
-    }
-  }
-
-  // Step 3: Group sentences to target 160–220 characters per card
-  const cards: string[] = [];
-  let buffer = '';
-
-  for (const sentence of normalizedSentences) {
-    if (!buffer) {
-      buffer = sentence;
-      continue;
-    }
-
-    const combinedLength = buffer.length + 1 + sentence.length;
-
-    // If buffer is still under targetMin (160 chars) and combining stays within the 220 max
-    if (buffer.length < targetMin && combinedLength <= targetMax) {
-      buffer = `${buffer} ${sentence}`;
-    } else if (combinedLength <= targetMax) {
-      buffer = `${buffer} ${sentence}`;
-    } else {
-      // Buffer is complete
-      cards.push(ensureTerminalPunctuation(buffer));
-      buffer = sentence;
-    }
-  }
-
-  if (buffer) {
-    cards.push(ensureTerminalPunctuation(buffer));
-  }
-
-  // Hard cap: only split pieces exceeding hardMax (440 chars) or > 65 words
-  const hardMax = targetMax * 2;
-  const bounded: string[] = [];
-  for (const card of cards) {
-    if (card.length <= hardMax) {
-      bounded.push(...boundByWordCap(card, 45, articleTitle));
-      continue;
-    }
-    hardSplit(card, hardMax - 1).forEach((part) => {
-      if (part) {
-        bounded.push(
-          ...boundByWordCap(ensureTerminalPunctuation(capitalizeFirst(part)), 45, articleTitle)
-        );
-      }
-    });
-  }
-
-  return bounded;
+  // docs/v2/chunking-rules.md §A — the card chunker is now word-based and
+  // sentence-whole: it groups 1–3 consecutive sentences into 20–60-word cards
+  // and skips (never cuts or truncates) any single sentence that is too long.
+  // The legacy character targets are superseded by the word rules.
+  void targetMin;
+  void targetMax;
+  return chunkIntoCards(text, { minWords: 20, maxWords: 60, articleTitle });
 }
 
 /**
@@ -547,9 +457,9 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
     const text = (card.extractText || '').trim();
     if (!text) return;
 
-    // Apply strict target bounds modularization (160-220 chars per card)
-    const chunks = splitIntoTargetBoundCards(text, 160, 220, card.topicDisplayName || card.title);
-    chunks.forEach((c) => assertCardBounds(c));
+    // docs/v2/chunking-rules.md §A: word-based, whole-sentence cards (20–60 words)
+    const chunks = chunkIntoCards(text, { minWords: 20, maxWords: 60, articleTitle: card.topicDisplayName || card.title });
+    chunks.forEach((c) => assertCardBounds(c, 60));
     if (chunks.length <= 1) {
       modularized.push({
         ...card,

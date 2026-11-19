@@ -3,6 +3,7 @@ import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
+import type { DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards } from '../utils/topicDeck';
 
 export interface RiffleHookSection {
@@ -124,6 +125,9 @@ export interface RiffleCard {
   hookSection: RiffleHookSection;
   metadata: RiffleCardMetadata;
   facts: RiffleFact[];
+  // Flowing deck (docs/v2/chunking-rules.md §B): ordered 20–60-word cards that
+  // read as a continuous narrative. Optional so older persisted cards work.
+  deck?: DeckCard[];
   takeaways?: string[];
   estimatedReadSeconds?: number;
   // Standardized topic structure (docs/riffle-improvements.md §3)
