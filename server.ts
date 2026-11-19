@@ -103,7 +103,7 @@ process.on('SIGTERM', () => {
 });
 
 /**
- * V1 "Keep reading" (docs/v2/phase_4 task 4): stamp how much of the article
+ * V1 "Dive deeper" (docs/v2/phase_4 task 4): stamp how much of the article
  * remains past the initial deck onto the card's metadata so the client can
  * render the chapter CTA. No-op (0/absent) when the topic has no chapters.
  */
@@ -120,7 +120,7 @@ function withChapterMetadata(card: RiffleCard): RiffleCard {
 }
 
 /**
- * V1 "Keep reading" (docs/v2/phase_4 task 4): per-chapter media cache for
+ * V1 "Dive deeper" (docs/v2/phase_4 task 4): per-chapter media cache for
  * the on-demand enrichment in the chapters route (topic-appropriate,
  * attributed — never a generic image). Null = the cascade found nothing
  * (remembered miss). The media cache persists across server restarts via
@@ -755,7 +755,7 @@ async function startServer() {
           typeof req.body?.sharedTopicId === 'string' ? req.body.sharedTopicId : undefined,
       });
 
-      // V1 "Keep reading" (docs/v2/phase_4 task 4): expose how much of the
+      // V1 "Dive deeper" (docs/v2/phase_4 task 4): expose how much of the
       // article remains past the initial deck so the client can render the
       // chapter CTA. (Absent = the initial deck covers the article.)
       // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): stamp 3–5
@@ -772,7 +772,7 @@ async function startServer() {
     }
   });
 
-  // API Route (V1 "Keep reading", docs/v2/phase_4 task 4): the next batch of
+  // API Route (V1 "Dive deeper", docs/v2/phase_4 task 4): the next batch of
   // chapters for a topic — the ordered post-deck sections of the source
   // article (docs/v2/phase_2 task 2 ingestion), paginated by chapterIndex.
   // The first media-less chapter in a batch is enriched on demand via the

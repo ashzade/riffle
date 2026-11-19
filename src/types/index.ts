@@ -62,6 +62,8 @@ export interface RelatedTopicRef {
   id: string;
   title: string;
   category: string | null;
+  /** Estimated read time for the related story, when known. */
+  readSeconds?: number;
 }
 
 export interface TopicDirectoryItem {
@@ -103,7 +105,7 @@ export interface TopicDirectoryItem {
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
   // V1 (docs/v2/phase_4): dispute kicker (Legend / Disputed / Myth) and the
-  // number of chapters remaining past the initial deck ("Keep reading").
+  // number of chapters remaining past the initial deck ("Dive deeper").
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
   contentNote?: string | null;
   chaptersRemaining?: number;

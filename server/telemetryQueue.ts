@@ -389,7 +389,7 @@ async function flushTelemetryQueueOnce(): Promise<{
       dwellMs: ev.dwellMs ? Math.round(ev.dwellMs) : null,
       hookViewed3s: typeof ev.hookViewed3s === 'boolean' ? ev.hookViewed3s : null,
       sessionId: typeof ev.sessionId === 'string' && ev.sessionId ? ev.sessionId : null,
-      refShare: typeof ev.refShare === 'boolean' ? String(ev.refShare) : null,
+      refShare: typeof ev.refShare === 'boolean' ? ev.refShare : null,
       metadata: ev.metadata || null,
       createdAt: ev.timestamp ? new Date(ev.timestamp) : new Date(),
     }));

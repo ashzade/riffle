@@ -723,10 +723,11 @@ export class ArchiveStore {
         // (docs/v2/phase_7). Retrying a conflict-upsert is safe.
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
+            // id is a serial PK; idempotency rides the existing unique
+            // (topic_id, chapter_index) index (uq_topic_chapters_topic_chapter).
             await db
               .insert(topicChapters)
               .values({
-                id: `${ch.topicId}_ch_${ch.chapterIndex}`,
                 topicId: ch.topicId,
                 chapterIndex: ch.chapterIndex,
                 sectionTitle: ch.sectionTitle,
@@ -736,7 +737,7 @@ export class ArchiveStore {
                 mediaAttribution: ch.mediaAttribution,
               })
               .onConflictDoUpdate({
-                target: topicChapters.id,
+                target: [topicChapters.topicId, topicChapters.chapterIndex],
                 set: {
                   sectionTitle: ch.sectionTitle,
                   passages: ch.passages,

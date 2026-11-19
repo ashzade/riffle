@@ -15,6 +15,13 @@
       "when": 1794937015671,
       "tag": "0001_shiny_colleen_wing",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795106907469,
+      "tag": "0002_kind_robin_chapel",
+      "breakpoints": true
     }
   ]
 }

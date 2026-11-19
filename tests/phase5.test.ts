@@ -201,6 +201,51 @@ test('resolveRelatedTopics: tiny archive returns best-effort (0–2 available)',
   assert.ok(out.every((r) => r.id !== 's1'));
 });
 
+test('resolveRelatedTopics: narrativeGroup category drives same-category top-up (withRelatedTopics contract)', () => {
+  // Regression: withRelatedTopics stamps cards whose archive rows carry
+  // category = metadata.narrativeGroup (archiveStore.hydrateFromCards). The
+  // same-category fallback top-up must therefore compare narrative groups —
+  // a card with no tags/title overlap in group OCEANOGRAPHY must be topped up
+  // with OCEANOGRAPHY peers first, even when an ASTRONOMY title sorts ahead
+  // alphabetically (the order a raw-parentCategory comparison would yield).
+  const mk = (id: string, title: string, group: string): RiffleCard =>
+    ({
+      id,
+      title,
+      sourceUrl: `https://en.wikipedia.org/wiki/${id}`,
+      mediaType: 'text_dominant',
+      hookSection: { title, rawText: 'raw lead text' },
+      metadata: {
+        curationType: 'automatic',
+        slotIndex: 0,
+        narrativeGroup: group,
+        parentCategory: `Category:${id}`,
+      },
+      facts: [],
+      relatedTopics: [],
+    }) as unknown as RiffleCard;
+
+  const store = new ArchiveStore(false);
+  store.hydrateFromCards([
+    mk('g1', 'Ledger of Tidal Springs', 'OCEANOGRAPHY'),
+    mk('g2', 'Chronicle of Abyssal Vents', 'OCEANOGRAPHY'),
+    mk('g3', 'Almanac of Deep Currents', 'OCEANOGRAPHY'),
+    mk('g4', 'Alpha Astronomy Topic', 'ASTRONOMY'),
+  ]);
+
+  // No shared tags or long title tokens with any peer → scored list empty,
+  // only the same-category fallback top-up can fill the 3 rows.
+  const out = resolveRelatedTopics(
+    { id: 'g0', title: 'Notes on a Reckless Dive', category: 'OCEANOGRAPHY', tags: [] },
+    store
+  );
+  assert.ok(out.length >= 3, `fallback top-up expected ≥3, got ${out.length}`);
+  assert.ok(
+    out.slice(0, 3).every((r) => r.category === 'OCEANOGRAPHY'),
+    `expected same-group top-up first, got: ${JSON.stringify(out.slice(0, 3))}`
+  );
+});
+
 test('computeRelatedTopicIds: retired rows are still scored into the graph (graph ≠ links)', () => {
   // Sanity: the Phase-2 graph intentionally includes all rows; the related
   // LINK list is where retirement is enforced (getActiveTopics filter).

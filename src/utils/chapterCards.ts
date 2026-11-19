@@ -1,5 +1,5 @@
 /**
- * "Keep reading" (docs/v2/phase_4 task 4): convert ordered post-deck
+ * "Dive deeper" (docs/v2/phase_4 task 4): convert ordered post-deck
  * chapters (docs/v2/phase_2 task 2 ingestion) into the same slide format as
  * the initial deck's fact cards, so chapter slides drop straight into the
  * existing horizontal carousel ahead of the End-of-Deck summary card.

@@ -239,32 +239,67 @@ export function enforceVarietyRules(
     return run;
   };
 
-  const violatesAt = (idx: number, cand: ScoredCard): boolean =>
-    runAt(idx, cand, 'cat') > maxConsecutiveCategory ||
-    runAt(idx, cand, 'media') > maxConsecutiveMedia;
-
   const catViolatesAt = (idx: number): boolean =>
     runAt(idx, result[idx], 'cat') > maxConsecutiveCategory;
+
+  // Full category run that would contain `idx` if `cand` were placed there
+  // (both directions, plus the virtual prefix when the run reaches the head).
+  // Used by the post-reorganization pass so a media swap can't re-park a
+  // category cluster (the reorg already minimizes cat runs to what the
+  // supply allows; this pass must not undo it).
+  const runThrough = (idx: number, cand: ScoredCard): number => {
+    const val = catKey(cand);
+    let run = 1;
+    let i = idx - 1;
+    for (; i >= 0 && catKey(result[i]) === val; i--) run += 1;
+    if (i === -1) {
+      for (let p = prefix.length - 1; p >= 0 && prefix[p] === val; p--) run += 1;
+    }
+    for (let f = idx + 1; f < result.length && catKey(result[f]) === val; f++) run += 1;
+    return run;
+  };
 
   // Local repair to a fixed point: swap a violating slot with the first forward
   // card that complies there (non-pinned first, then any). Pinned slots never
   // move. Bounded so a pathological batch can't loop forever.
-  const localRepair = (): void => {
+  //
+  // `mediaOnly` (post-reorg pass): only media runs are violations. Category
+  // runs up to max+1 are legitimate under skewed supply (e.g. 6:4) and must
+  // not be swapped away; swaps are additionally rejected when either card
+  // would land inside a category run longer than max+1.
+  const localRepair = (mediaOnly: boolean): void => {
+    const catCeil = maxConsecutiveCategory + 1;
     for (let pass = 0; pass <= result.length; pass++) {
       let progress = false;
       for (let i = 1; i < result.length; i++) {
-        if (pinnedIndices.has(i) || !violatesAt(i, result[i])) continue;
+        if (pinnedIndices.has(i)) continue;
+        const violation =
+          runAt(i, result[i], 'media') > maxConsecutiveMedia ||
+          (!mediaOnly && runAt(i, result[i], 'cat') > maxConsecutiveCategory);
+        if (!violation) continue;
         let swapIdx = -1;
         for (let j = i + 1; j < result.length; j++) {
           if (pinnedIndices.has(j)) continue;
-          if (!violatesAt(i, result[j])) {
+          // Incoming card at i, outgoing card (result[i]) at j — both must
+          // stay within the ceiling in mediaOnly mode.
+          const incomingOk =
+            runAt(i, result[j], 'media') <= maxConsecutiveMedia &&
+            (mediaOnly
+              ? runThrough(i, result[j]) <= catCeil &&
+                runAt(j, result[i], 'media') <= maxConsecutiveMedia &&
+                runThrough(j, result[i]) <= catCeil
+              : runAt(i, result[j], 'cat') <= maxConsecutiveCategory);
+          if (incomingOk) {
             swapIdx = j;
             break;
           }
         }
         if (swapIdx === -1) {
           for (let j = i + 1; j < result.length; j++) {
-            if (!violatesAt(i, result[j])) {
+            if (
+              runAt(i, result[j], 'media') <= maxConsecutiveMedia &&
+              runAt(i, result[j], 'cat') <= (mediaOnly ? catCeil : maxConsecutiveCategory)
+            ) {
               swapIdx = j;
               break;
             }
@@ -279,7 +314,7 @@ export function enforceVarietyRules(
     }
   };
 
-  localRepair();
+  localRepair(false);
 
   // Frequency-greedy fallback: if a category violation survives the local pass
   // (a batch dominated by one category), reorganize the non-pinned slots —
@@ -300,9 +335,15 @@ export function enforceVarietyRules(
       if (pinnedIndices.has(i)) out[i] = sc;
     });
     let last: string | null = prefix.length > 0 ? prefix[prefix.length - 1] : null;
+    // The prefix tail already rendered one card; treat it as a run of 2 so the
+    // new batch never OPENS with the same category even under a 2:1 supply
+    // skew (a seam pair is fine — a run of 3 across the boundary is not).
+    let lastRun = prefix.length > 0 ? 2 : 1;
     for (let i = 0; i < result.length; i++) {
       if (out[i]) {
-        last = catKey(out[i]);
+        const k = catKey(out[i]);
+        lastRun = k === last ? lastRun + 1 : 1;
+        last = k;
         continue;
       }
       const counts = new Map<string, number>();
@@ -310,25 +351,49 @@ export function enforceVarietyRules(
         const k = catKey(sc);
         counts.set(k, (counts.get(k) ?? 0) + 1);
       }
-      let bestIdx = -1;
-      let bestCount = -1;
+      // Highest remaining count, ties broken by rank (first in `remaining`).
+      let topIdx = 0;
+      let topCount = -1;
       for (let r = 0; r < remaining.length; r++) {
-        const sc = remaining[r];
-        if (last !== null && catKey(sc) === last) continue;
-        const c = counts.get(catKey(sc)) ?? 0;
-        if (c > bestCount) {
-          bestCount = c;
-          bestIdx = r;
+        const c = counts.get(catKey(remaining[r])) ?? 0;
+        if (c > topCount) {
+          topCount = c;
+          topIdx = r;
         }
       }
-      if (bestIdx === -1) bestIdx = 0; // unavoidable adjacency
-      const picked = remaining.splice(bestIdx, 1)[0];
+      let pickIdx = topIdx;
+      if (last !== null && catKey(remaining[topIdx]) === last) {
+        // Top category equals the trailing run. Continue the run only when it
+        // cannot be helped: run is still length 1 AND the category strictly
+        // outnumbers everything else (unavoidable 2:1+ supply ratio). A naive
+        // "always avoid last" wastes separators early and parks the longest
+        // run at the tail; this keeps the worst run as short as the supply
+        // allows (docs/v2/v2-categories.md subcategory variety guard).
+        const others = remaining.length - topCount;
+        if (lastRun >= 2 || topCount <= others) {
+          let altIdx = -1;
+          let altCount = -1;
+          for (let r = 0; r < remaining.length; r++) {
+            if (catKey(remaining[r]) === last) continue;
+            const c = counts.get(catKey(remaining[r])) ?? 0;
+            if (c > altCount) {
+              altCount = c;
+              altIdx = r;
+            }
+          }
+          if (altIdx !== -1) pickIdx = altIdx;
+          // else every remaining card shares `last` — take the top (unavoidable).
+        }
+      }
+      const picked = remaining.splice(pickIdx, 1)[0];
+      const pickedKey = catKey(picked);
       out[i] = picked;
-      last = catKey(picked);
+      lastRun = pickedKey === last ? lastRun + 1 : 1;
+      last = pickedKey;
     }
     result.length = 0;
     result.push(...out);
-    localRepair(); // re-fix any media runs the reorganization introduced
+    localRepair(true); // re-fix media runs the reorganization introduced
   }
 
   return result;

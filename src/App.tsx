@@ -117,7 +117,7 @@ export default function App() {
   const [userSession, setUserSession] = useState<UserSession>(getOrCreateUserSession);
   const deepLink = useMemo(() => parseDeepLink(), []);
 
-  // Section 2: Evaluate 14-day intro cadence once at startup before recording visit start.
+  // Section 2: Evaluate the first-visit-only intro cadence once at startup before recording visit start.
   const [cadence, setCadence] = useState(() =>
     evaluateIntroCadence({
       meta: loadVisitMeta(),
@@ -275,7 +275,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [firstSaveNotice]);
 
-  // V1 "Keep reading" (docs/v2/phase_4 task 4): per-topic chapter state.
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): per-topic chapter state.
   //   lastIndex   — last chapterIndex served (pagination cursor)
   //   hasMore     — server reports chapters remain past the current deck
   //   loading     — a chapter fetch is in flight (inline button state)
@@ -877,7 +877,7 @@ export default function App() {
       }
 
       // V1 (docs/v2/phase_4 task 4): topics whose articles are ingested as
-      // chapters extend via "Keep reading" instead of the legacy Wikipedia
+      // chapters extend via "Dive deeper" instead of the legacy Wikipedia
       // fact fetch — that affordance is fully removed for them.
       const target = topics.find((t) => t.id === topicId);
       if (target && ((target.chaptersRemaining ?? 0) > 0 || chaptersSeenTopicsRef.current.has(topicId))) {
@@ -934,7 +934,7 @@ export default function App() {
     [topics, markFactsCompleted]
   );
 
-  // V1 "Keep reading" (docs/v2/phase_4 task 4): fetch the next batch of
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): fetch the next batch of
   // ingested chapters for a topic, append them ahead of the End-of-Deck
   // summary card (append-only — existing slides keep identity), and advance
   // the horizontal carousel to the first new slide. When the server reports

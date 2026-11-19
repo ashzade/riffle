@@ -67,7 +67,7 @@ export interface RiffleCardMetadata {
   // and topics published since this visitor's last visit.
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
-  // V1 "Keep reading" (docs/v2/phase_4 task 4): how many chapters of the
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): how many chapters of the
   // source article remain past the initial deck (absent = fully covered).
   chaptersRemaining?: number;
   // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
@@ -80,6 +80,8 @@ export interface RelatedTopicRef {
   id: string;
   title: string;
   category: string | null;
+  /** Estimated read time for the related story, when known. */
+  readSeconds?: number;
 }
 
 export type RiffleMediaType = 'video' | 'image' | 'text_dominant';

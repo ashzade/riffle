@@ -702,8 +702,8 @@ async function fetchBatchTopicMetadataClient(
 /**
  * Discovers live topics by walking the curated MediaWiki categories from
  * `docs/mixed-topics.md` §3.2 (1). The rotation cursor in
- * `curationSources.ts` cycles across the 16 categories (and their four
- * narrative groups); seen titles are filtered before fetching summaries,
+ * `curationSources.ts` cycles across the discovery categories (and their
+ * four narrative groups); seen titles are filtered before fetching summaries,
  * and pagination cursors advance through categories so every batch delivers
  * fresh topics up to `count`.
  */

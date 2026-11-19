@@ -1,25 +1,21 @@
-import React, { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { ArrowRight, Clock, ExternalLink } from 'lucide-react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { SaveButton } from '../SaveButton';
-import { FeedCard, TopicDirectoryItem } from '../../types';
+import { FeedCard, RelatedTopicRef, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { CardMoreMenu } from '../CardMoreMenu';
 import { telemetryQueue } from '../../services/telemetryService';
 import { getDeckTakeaways, getDeckReadSeconds } from '../../utils/topicDeck';
-import {
-  isMediaSuppressed,
-  subscribeToSuppressionChanges,
-  getSuppressionVersion,
-} from '../../services/mediaSuppression';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
-import { WideCardFooter } from '../WideCardFooterControls';
+import { WideBackButton } from '../WideCardFooterControls';
+import { RiffleLogo } from '../RiffleLogo';
 
 interface SummaryCardProps {
   card: FeedCard;
   topic: TopicDirectoryItem;
   isActive?: boolean;
   onScrollNextTopic: () => void;
-  /** Next topic in the feed — rendered as an up-next teaser (v2 §4.2) */
+  /** Next topic in the feed — rendered as the up-next footer pill (v2 §4.2) */
   nextTopic?: TopicDirectoryItem;
   /**
    * Related-topics graph (docs/riffle-improvements.md §3): resolves a
@@ -42,20 +38,25 @@ interface SummaryCardProps {
   onPrevFact?: () => void;
   isLoadingNextTopic?: boolean;
   /**
-   * V1 "Keep reading" (docs/v2/phase_4 task 4): the article continues past
-   * this deck — render the primary "Keep reading — Next chapter" CTA.
+   * V1 "Dive deeper" (docs/v2/phase_4 task 4): the article continues past
+   * this deck — render the primary "Dive deeper — Next chapter" CTA.
    */
   hasMoreChapters?: boolean;
   keepReadingLoading?: boolean;
   onKeepReading?: () => void;
   /** The deck now covers the full article (no chapters remain). */
   fullArticleCovered?: boolean;
+  /**
+   * Header "✕" close control. When absent, the close button falls back to
+   * advancing to the next topic.
+   */
+  onClose?: () => void;
 }
 
 /**
  * Key Takeaway / Summary Card (docs/riffle-v2.md §2.1):
  * injected as the final card (N+1) of every topic deck. 3 extracted
- * takeaways + estimated read time + `Next Topic →` trigger + up-next teaser.
+ * takeaways + estimated read time + "Keep exploring" rail + up-next pill.
  */
 export const SummaryCard: React.FC<SummaryCardProps> = ({
   card,
@@ -66,7 +67,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   onRelatedTopicClick,
   canonicalCardId,
   cardIndex = 0,
-  totalCards = 1,
   onPrevFact,
   isLoadingNextTopic = false,
   hasMoreChapters,
@@ -75,70 +75,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   fullArticleCovered,
   saved = false,
   onToggleSave,
+  onClose,
 }) => {
-  const { isWide, isDesktop } = useLayoutMode();
+  const { isWide } = useLayoutMode();
   const saveTopicId = canonicalCardId ?? topic.cardId ?? topic.id;
+  const hasPrevFact = cardIndex > 0 && Boolean(onPrevFact);
 
-  /**
-   * V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): the end-of-deck
-   * related list. Prefers the server-resolved 3–5 valid, non-retired topics
-   * (clean editorial rows: category + title, ≥ 44px tap height); falls back
-   * to the legacy title chips when no resolved list was stamped.
-   */
-  const renderRelatedTopics = () => {
-    if (!onRelatedTopicClick) return null;
-    const resolved = topic.relatedResolved?.filter((r) => r && r.id && r.title) ?? [];
-    if (resolved.length > 0) {
-      return (
-        <div className="w-full">
-          <div className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-1.5">
-            Related stories
-          </div>
-          <ul className="flex flex-col gap-0.5">
-            {resolved.slice(0, 5).map((ref) => (
-              <li key={ref.id}>
-                <button
-                  type="button"
-                  onClick={() => onRelatedTopicClick(ref.title, ref.id)}
-                  className="min-h-11 w-full rounded-xl px-3 py-1.5 flex items-center justify-between gap-3 text-left hover:bg-[#1F7A4D]/[0.06] transition-colors active:scale-[0.995] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-1"
-                >
-                  <span className="min-w-0 flex flex-col gap-0.5">
-                    <span className="text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
-                      {ref.category || topic.category}
-                    </span>
-                    <span className="font-display text-[16px] font-medium leading-tight text-[#10231A] truncate">
-                      {ref.title}
-                    </span>
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-[#5B6B61] shrink-0" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      );
-    }
-    if (topic.relatedTopics && topic.relatedTopics.length > 0) {
-      return (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mr-0.5">
-            Related
-          </span>
-          {topic.relatedTopics.slice(0, 3).map((title) => (
-            <button
-              key={title}
-              type="button"
-              onClick={() => onRelatedTopicClick(title)}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#CFE8D5]/65 hover:bg-[#CFE8D5] border border-[#1F7A4D]/15 text-[13px] font-sans font-medium text-[#10231A] transition-colors active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
   const takeaways = useMemo(
     () => getDeckTakeaways(topic),
     [topic.cards, topic.featuredQuote]
@@ -148,8 +90,14 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     () => getDeckReadSeconds(topic),
     [topic.cards, topic.featuredQuote]
   );
+
+  /** "Keep exploring" rail: server-resolved related topics (3–5). */
+  const relatedItems = useMemo(
+    () => (topic.relatedResolved?.filter((r) => r && r.id && r.title) ?? []).slice(0, isWide ? 3 : 5),
+    [topic.relatedResolved, isWide]
+  );
+
   const shownUpNextReasonRef = useRef<string | null>(null);
-  const suppressionVersion = useSyncExternalStore(subscribeToSuppressionChanges, getSuppressionVersion);
   const sourceLabel = topic.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
   const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
@@ -187,21 +135,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     </p>
   ) : null;
 
-  const showNextTopicImage = useMemo(() => {
-    void suppressionVersion;
-    if (!nextTopic?.leadImage) return false;
-    if (isMediaSuppressed(nextTopic.leadImage)) return false;
-    if (nextTopic.youtubeVideoId && isMediaSuppressed(`yt:${nextTopic.youtubeVideoId}`)) return false;
-    if (
-      nextTopic.videoUrl &&
-      isMediaSuppressed(nextTopic.videoUrl) &&
-      nextTopic.leadImage === nextTopic.cards?.[0]?.videoThumbnailUrl
-    ) {
-      return false;
-    }
-    return true;
-  }, [nextTopic, suppressionVersion]);
-
   useEffect(() => {
     if (!isActive || !nextTopic?.feedReason) return;
     const key = `${topic.id}:${nextTopic.id}:${nextTopic.feedReason}`;
@@ -232,45 +165,39 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     telemetryQueue.recordWikiClick(effectiveCardId, topic.id);
   };
 
-  // Unified source + category line (mockup): a single outbound link to the
-  // source ("WIKIPEDIA KEY TAKEAWAYS ⧉") with Save + the "…" menu pinned
-  // right. Rendered above the topic title in every layout.
+  // Header row (mockup): "{SOURCE} KEY TAKEAWAYS · 48s" on the left (single
+  // outbound link to the source, no icons); Save + "…" + "✕" circular
+  // buttons pinned right.
+  const sourceLine = isWide ? `${sourceLabel} Key Takeaways` : 'Key Takeaways';
   const renderSourceCategoryRow = (wide: boolean) => (
-    <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
-      <div className="inline-flex items-center gap-1.5 min-w-0">
+    <div className={`flex items-center justify-between shrink-0 mb-4 ${wide ? 'gap-3' : 'gap-2'}`}>
+      <div className="inline-flex items-baseline gap-1.5 min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
         {sourceUrl ? (
           <a
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWikiClick}
-            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#1F7A4D] transition-colors cursor-pointer ${
-              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[10px] sm:text-[11px]'
+            className={`inline-flex min-w-0 truncate hover:text-[#1F7A4D] transition-colors cursor-pointer ${
+              wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'
             }`}
             title={`Read full article on ${sourceLabel}`}
             aria-label={`Read full article on ${sourceLabel}`}
           >
-            <span className="shrink-0">{sourceLabel}</span>
-            <span className="truncate">Key Takeaways</span>
-            <ExternalLink className={wide ? 'w-3.5 h-3.5 shrink-0' : 'w-3 h-3 shrink-0'} />
+            {sourceLine}
           </a>
         ) : (
-          <span
-            className={`min-w-0 truncate font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] ${
-              wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'
-            }`}
-          >
-            Key Takeaways
+          <span className={`min-w-0 truncate ${wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'}`}>
+            {sourceLine}
           </span>
         )}
         {readSeconds ? (
           <span
-            className={`inline-flex items-center gap-1 ml-1 shrink-0 whitespace-nowrap font-mono normal-case tracking-normal text-[#5B6B61] tabular-nums ${
+            className={`shrink-0 whitespace-nowrap normal-case tracking-[0.02em] text-[#5B6B61] tabular-nums ${
               wide ? 'text-[12px]' : 'text-[11px]'
             }`}
           >
-            <Clock className={wide ? 'w-3.5 h-3.5' : 'w-3 h-3'} />
-            {readSeconds}s
+            · {readSeconds}s
           </span>
         ) : null}
         {topic.disputeLabel && (
@@ -297,124 +224,196 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           }}
           size={wide ? 'wide' : 'compact'}
         />
+        <button
+          type="button"
+          onClick={onClose ?? onScrollNextTopic}
+          aria-label="Close key takeaways"
+          title="Close"
+          className={`shrink-0 rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[#5B6B61] hover:text-[#10231A] flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
+            wide ? 'w-10 h-10' : 'w-9 h-9'
+          }`}
+        >
+          <X className={wide ? 'w-4 h-4' : 'w-[15px] h-[15px]'} />
+        </button>
       </div>
     </div>
   );
 
-  if (isWide) {
-    const takeawaysBody = (
-      <>
-        {takeaways.length > 0 ? (
-          <ul className="space-y-3.5">
-            {takeaways.map((t, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <span className="w-6 h-6 shrink-0 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium flex items-center justify-center mt-0.5 tabular-nums">
-                  {i + 1}
-                </span>
-                <span className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.6] min-w-0 break-words">
-                  {t}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[17px] font-sans font-normal text-[#5B6B61] leading-[1.6]">
-            End of the archive for this topic.
-          </p>
-        )}
+  // One "Keep exploring" card (mockup): category pill + display title +
+  // "Ns read" footer, arrow on the wide layout.
+  const renderRelatedCard = (ref: RelatedTopicRef, wide: boolean) => (
+    <button
+      key={ref.id}
+      type="button"
+      onClick={() => onRelatedTopicClick?.(ref.title, ref.id)}
+      className={`group min-w-0 text-left rounded-2xl bg-white border border-[#10231A]/10 hover:border-[#1F7A4D]/50 p-4 flex flex-col gap-2.5 min-h-[150px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
+        wide ? '' : 'w-[220px] shrink-0 snap-start'
+      }`}
+    >
+      <span className="self-start rounded-full bg-[#CFE8D5]/70 px-2.5 py-1 text-[11px] font-sans font-medium text-[#10231A] leading-none">
+        {ref.category || topic.category}
+      </span>
+      <span className="font-display font-semibold text-[15px] leading-snug text-[#10231A] line-clamp-3 break-words">
+        {ref.title}
+      </span>
+      <span className="mt-auto flex items-center justify-between gap-2 text-[11px] font-mono font-medium tracking-[0.02em] text-[#5B6B61]">
+        <span>{ref.readSeconds ? `${ref.readSeconds}s read` : ''}</span>
+        {wide ? (
+          <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+        ) : null}
+      </span>
+    </button>
+  );
 
-        {contentNoteBlock}
-
-        {keepReadingCta}
-        {fullArticleCovered && !keepReadingCta && (
-          <p className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D]">
-            Full article covered
-          </p>
-        )}
-
-        {nextTopic && (
-          <button
-            type="button"
-            onClick={handleUpNextClick}
-            className="w-full text-left flex items-center gap-3 p-3.5 rounded-2xl border border-[#10231A]/12 hover:border-[#1F7A4D]/50 bg-white/80 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-          >
-            {showNextTopicImage && nextTopic.leadImage ? (
-              <img
-                src={nextTopic.leadImage}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="w-12 h-12 rounded-xl object-cover border border-[#10231A]/10 shrink-0"
-              />
+  // "Keep exploring" rail (mockup): horizontal snap-scroll of cards on
+  // mobile; 3-column grid on wide with a "{n} related stories" count.
+  const renderKeepExploring = (wide: boolean) => {
+    if (relatedItems.length > 0) {
+      return (
+        <div className="w-full relative z-10 mt-1">
+          <div className="flex items-baseline justify-between gap-3 mb-2.5">
+            <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+              Keep exploring
+            </span>
+            {wide ? (
+              <span className="text-[11px] font-mono font-medium tracking-[0.02em] text-[#5B6B61]">
+                {relatedItems.length} related stories
+              </span>
             ) : null}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-0.5 truncate">
-                <span>Up Next</span>
-                {nextTopic.feedReason ? (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="normal-case tracking-normal text-[12px] font-sans font-medium text-[#1F7A4D] truncate">
-                      {nextTopic.feedReason}
-                    </span>
-                  </>
-                ) : null}
-              </div>
-              <div className="truncate text-base font-display font-medium text-[#10231A] leading-[1.15]">
-                {nextTopic.displayName}
-              </div>
-              <div className="truncate text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mt-0.5">
-                {nextTopic.category}
-              </div>
+          </div>
+          {wide ? (
+            <div className="grid grid-cols-2 min-[900px]:grid-cols-3 gap-3">
+              {relatedItems.map((ref) => renderRelatedCard(ref, true))}
             </div>
-            <ArrowRight className="w-4 h-4 text-[#5B6B61] shrink-0" />
-          </button>
-        )}
+          ) : (
+            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-2 snap-x snap-mandatory">
+              {relatedItems.map((ref) => renderRelatedCard(ref, false))}
+            </div>
+          )}
+        </div>
+      );
+    }
+    // Legacy fallback: unresolved title chips.
+    if (topic.relatedTopics && topic.relatedTopics.length > 0) {
+      return (
+        <div className="flex flex-wrap items-center gap-2 relative z-10">
+          <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mr-0.5">
+            Related
+          </span>
+          {topic.relatedTopics.slice(0, 3).map((title) => (
+            <button
+              key={title}
+              type="button"
+              onClick={() => onRelatedTopicClick?.(title)}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#CFE8D5]/65 hover:bg-[#CFE8D5] border border-[#1F7A4D]/15 text-[13px] font-sans font-medium text-[#10231A] transition-colors active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      );
+    }
+    return null;
+  };
 
-        {renderRelatedTopics()}
-      </>
+  // Up-next pill (mockup footer): brand icon + "NEXT · {reason}" over the
+  // topic name + arrow. Replaces the old "Next Topic" button and teaser box.
+  const renderUpNextPill = (wide: boolean) => (
+    <button
+      type="button"
+      onClick={handleUpNextClick}
+      className="flex-1 min-w-0 inline-flex items-center gap-3 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-[#F7F5EE] pl-2.5 pr-4 sm:pr-5 py-2 transition-colors cursor-pointer active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+      aria-label={`Up next: ${nextTopic?.displayName ?? 'next topic'}`}
+    >
+      <span
+        className={`rounded-full bg-[#CFE8D5] flex items-center justify-center shrink-0 ${
+          wide ? 'w-9 h-9' : 'w-8 h-8'
+        }`}
+      >
+        <RiffleLogo variant="app" size={wide ? 20 : 18} />
+      </span>
+      <span className="min-w-0 flex-1 text-left">
+        <span className="block text-[9.5px] xl:text-[10px] font-mono font-medium uppercase tracking-[0.16em] text-[#F7F5EE]/85 truncate">
+          {wide ? 'Up Next' : 'Next'}
+          {nextTopic?.feedReason ? ` · ${nextTopic.feedReason}` : ''}
+        </span>
+        <span className="block text-[15px] sm:text-[16px] font-display font-semibold leading-tight truncate text-[#F7F5EE]">
+          {nextTopic?.displayName ?? 'Next topic'}
+        </span>
+      </span>
+      {isLoadingNextTopic ? (
+        <span
+          className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin shrink-0"
+          aria-hidden
+        />
+      ) : (
+        <ArrowRight className="w-4 h-4 shrink-0" />
+      )}
+    </button>
+  );
+
+  const takeawaysList = (wide: boolean) =>
+    takeaways.length > 0 ? (
+      <ul className={`space-y-4 relative z-10`}>
+        {takeaways.map((t, i) => (
+          <li key={i} className="flex items-start gap-3">
+            <span
+              className={`${wide ? 'w-6 h-6 text-[12px]' : 'w-6 h-6 text-[12px]'} shrink-0 rounded-full bg-[#CFE8D5] text-[#10231A] font-mono font-medium flex items-center justify-center mt-0.5 tabular-nums`}
+            >
+              {i + 1}
+            </span>
+            <span
+              className={`font-sans font-normal text-[#10231A] leading-[1.65] min-w-0 break-words ${
+                wide ? 'text-[17px] xl:text-[18px]' : 'text-[15px] sm:text-[16px]'
+              }`}
+            >
+              {t}
+            </span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p className={`font-sans font-normal text-[#5B6B61] leading-[1.6] relative z-10 ${wide ? 'text-[17px]' : 'text-[15px]'}`}>
+        {wide ? 'End of the archive for this topic.' : "That's the full deck for this topic."}
+      </p>
     );
 
+  const keepReadingBlock = (
+    <>
+      {contentNoteBlock && <div className="relative z-10">{contentNoteBlock}</div>}
+      {keepReadingCta && <div className="relative z-10">{keepReadingCta}</div>}
+      {fullArticleCovered && !keepReadingCta && (
+        <p className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] relative z-10">
+          Full article covered
+        </p>
+      )}
+    </>
+  );
+
+  if (isWide) {
     return (
       <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
         <div className="w-full max-w-[1360px] min-h-0 bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+          {renderSourceCategoryRow(true)}
+
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
-            {/* Unified source + category link + card actions */}
-            {renderSourceCategoryRow(true)}
-
-            {isDesktop ? (
-              <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-12 items-start">
-                <div className="flex flex-col justify-between gap-6 min-w-0">
-                  <h1
-                    className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.5rem)] text-balance break-words [overflow-wrap:anywhere]"
-                    title={topic.displayName}
-                  >
-                    {topic.displayName}
-                  </h1>
-                </div>
-
-                <div className="flex flex-col justify-center gap-5 min-w-0">
-                  {takeawaysBody}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-5">
-                <h1
-                  className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] text-balance"
-                  title={topic.displayName}
-                >
-                  {topic.displayName}
-                </h1>
-                {takeawaysBody}
-              </div>
-            )}
+            <h1
+              className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[clamp(2.25rem,3.4vw,3.4rem)] text-balance break-words [overflow-wrap:anywhere]"
+              title={topic.displayName}
+            >
+              {topic.displayName}
+            </h1>
+            <div className="flex flex-col gap-5">
+              {takeawaysList(true)}
+              {keepReadingBlock}
+              {renderKeepExploring(true)}
+            </div>
           </div>
 
-          <WideCardFooter
-            currentIndex={cardIndex}
-            totalCards={totalCards}
-            onPrevFact={onPrevFact}
-            onScrollNextTopic={onScrollNextTopic}
-            isLoadingNextTopic={isLoadingNextTopic}
-          />
+          <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-5 flex items-center gap-2.5 flex-wrap">
+            <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
+            {renderUpNextPill(true)}
+          </div>
         </div>
       </article>
     );
@@ -425,100 +424,34 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       className={`relative w-full h-full flex flex-col items-center justify-center p-4 sm:p-8 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
       <div className="relative z-10 w-full max-w-xl max-h-full bg-[#F7F5EE] rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
-        <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-8 py-6 sm:py-8 flex flex-col">
-          {/* Zone 1: Unified source + category link (outbound) above the title + actions */}
+        <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 sm:px-7 pt-5 sm:pt-6 pb-2 flex flex-col">
           {renderSourceCategoryRow(false)}
 
-          {/* Zone 2: Topic Title */}
           <h1
-            className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.12] text-xl sm:text-2xl tracking-tight text-balance"
+            className="mb-4 shrink-0 font-display font-semibold text-[#10231A] leading-[1.12] text-[26px] sm:text-[30px] tracking-[-0.01em] text-balance"
             title={topic.displayName}
           >
             {topic.displayName}
           </h1>
 
-          <hr className="border-0 border-t border-[#10231A]/10 my-4 sm:my-5 shrink-0" />
+          <div className="mb-5">{takeawaysList(false)}</div>
+          <div className="flex flex-col gap-3 mb-5">{keepReadingBlock}</div>
+          {renderKeepExploring(false)}
+        </div>
 
-          {/* Zone 3: 3 extracted key takeaways + Up Next + Related */}
-          {takeaways.length > 0 ? (
-            <ul className="space-y-3 mb-5 relative z-10">
-              {takeaways.map((t, i) => (
-                <li key={i} className="flex items-start gap-3">
-                  <span className="w-5 h-5 shrink-0 rounded-full bg-[#CFE8D5] text-[#10231A] text-[11px] font-mono font-medium flex items-center justify-center mt-0.5 tabular-nums">
-                    {i + 1}
-                  </span>
-                  <span className="text-[15px] sm:text-[16px] font-sans font-normal text-[#10231A] leading-[1.6] min-w-0 break-words">
-                    {t}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[15px] font-sans font-normal text-[#5B6B61] leading-[1.6] mb-5 relative z-10">
-              That's the full deck for this topic.
-            </p>
-          )}
-
-          {contentNoteBlock && <div className="mb-3 relative z-10">{contentNoteBlock}</div>}
-
-          {/* V1 Dive deeper CTA or full-coverage note */}
-          {keepReadingCta && <div className="mb-4 relative z-10">{keepReadingCta}</div>}
-          {fullArticleCovered && !keepReadingCta && (
-            <p className="mb-4 text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] relative z-10">
-              Full article covered
-            </p>
-          )}
-
-          {/* Next Topic primary action trigger in Riffle Green */}
+        {/* Footer: circular back + up-next pill (mockup) */}
+        <div className="shrink-0 flex items-center gap-3 px-4 pb-4 pt-1 sm:px-5 sm:pb-5">
           <button
             type="button"
-            onClick={onScrollNextTopic}
-            className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10"
+            onClick={hasPrevFact ? onPrevFact : undefined}
+            disabled={!hasPrevFact}
+            aria-label="Previous card"
+            title="Previous card (←)"
+            className="w-12 h-12 shrink-0 rounded-full border border-[#C9CFC8] bg-transparent text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D] flex items-center justify-center transition-colors cursor-pointer active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-[#5B6B61] disabled:hover:border-[#C9CFC8] disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
           >
-            <span>Next Topic</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-5 h-5" />
           </button>
-
-          {/* Up-next teaser (v2 §4.2 + §1.2 honest feed reason) */}
-          {nextTopic && (
-            <button
-              type="button"
-              onClick={handleUpNextClick}
-              className="mt-5 w-full text-left flex items-center gap-3 p-3 rounded-2xl border border-[#10231A]/12 hover:border-[#1F7A4D]/50 bg-white/75 transition-colors cursor-pointer relative z-10"
-            >
-              {showNextTopicImage && nextTopic.leadImage ? (
-                <img
-                  src={nextTopic.leadImage}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="w-12 h-12 rounded-xl object-cover border border-[#10231A]/10 shrink-0"
-                />
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-0.5 truncate">
-                  <span>Up Next</span>
-                  {nextTopic.feedReason ? (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="normal-case tracking-normal text-[11px] font-sans font-medium text-[#1F7A4D] truncate">
-                        {nextTopic.feedReason}
-                      </span>
-                    </>
-                  ) : null}
-                </div>
-                <div className="truncate text-base font-display font-medium text-[#10231A] leading-[1.15]">
-                  {nextTopic.displayName}
-                </div>
-                <div className="truncate text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mt-0.5">
-                  {nextTopic.category}
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#5B6B61] shrink-0" />
-            </button>
-          )}
-
-          {/* Related-topics graph — V1 rabbit hole (docs/v2/phase_5 task 1) */}
-          {renderRelatedTopics()}
+          {renderUpNextPill(false)}
         </div>
       </div>
     </article>

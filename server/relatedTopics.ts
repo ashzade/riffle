@@ -164,7 +164,11 @@ export function withRelatedTopics(card: RiffleCard): RiffleCard {
       {
         id: card.id,
         title: card.title,
-        category: card.metadata?.parentCategory ?? null,
+        // Archive rows key their category on the narrative group (see
+        // archiveStore.hydrateFromCards), so same-category scoring and the
+        // fallback top-up must compare against `narrativeGroup`, not the raw
+        // harvest category in `parentCategory`.
+        category: card.metadata?.narrativeGroup ?? card.metadata?.parentCategory ?? null,
         tags: [],
       },
       archive

@@ -46,7 +46,7 @@ interface TopicRowProps {
   /** Open the on-demand Help overlay (swipe-right on Slide 0 or a11y control) */
   onOpenHelp?: (trigger: 'swipe' | 'keyboard' | 'a11y') => void;
   /**
-   * V1 "Keep reading" (docs/v2/phase_4 task 4): the article continues past
+   * V1 "Dive deeper" (docs/v2/phase_4 task 4): the article continues past
    * the current deck (server chapters remain). False/absent = the deck
    * already covers the full article.
    */
@@ -281,7 +281,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
   }, [slides]);
 
-  // V1 "Keep reading" (docs/v2/phase_4 task 4): after a chapter batch is
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): after a chapter batch is
   // appended, smoothly advance the horizontal carousel to the first new
   // slide (the vertical scroll position is untouched — only the horizontal
   // container scrolls, so the topic stays in view).

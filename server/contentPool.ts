@@ -372,41 +372,21 @@ export function reorderFactsToSourceOrder(
   return [...anchored.map((a) => a.fact), ...unanchored];
 }
 
-export const NARRATIVE_GROUPS = [
-  'HISTORICAL_MYSTERY',
-  'SCIENTIFIC_PHENOMENON',
-  'BIOGRAPHICAL_INTRIGUE',
-  'CULTURAL_LORE',
-] as const;
+// Narrative groups + discovery categories come from the shared module
+// (Phase 0 of docs/v2/v2-categories.md) so the server and the client
+// (`src/services/curationSources.ts`) can't drift. Re-exported for the
+// existing server-side importers.
+export {
+  NARRATIVE_GROUPS,
+  DISCOVERY_CATEGORIES,
+  NARRATIVE_GROUP_DISPLAY_LABELS,
+  NARRATIVE_GROUP_META,
+  SECTION_HEADER_HOOKS,
+} from '../src/data/curationConfig.js';
+export type { NarrativeGroup, NarrativeGroupMeta } from '../src/data/curationConfig.js';
 
-export type NarrativeGroup = (typeof NARRATIVE_GROUPS)[number];
-
-export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
-  HISTORICAL_MYSTERY: [
-    'Category:Historical mysteries',
-    'Category:Anomalies',
-    'Category:Lost cities and towns',
-    'Category:Unsolved problems in history',
-    'Category:Archaeological mysteries',
-  ],
-  SCIENTIFIC_PHENOMENON: [
-    'Category:Fringe science',
-    'Category:Accidental discoveries',
-    'Category:Unexplained phenomena',
-    'Category:Cryptids',
-  ],
-  BIOGRAPHICAL_INTRIGUE: [
-    'Category:Impostors',
-    'Category:Hermits',
-    'Category:People who disappeared mysteriously',
-  ],
-  CULTURAL_LORE: [
-    'Category:Common misconceptions',
-    'Category:Mythological objects',
-    'Category:Literary hoaxes',
-    'Category:Urban legends',
-  ],
-};
+import { NARRATIVE_GROUPS, DISCOVERY_CATEGORIES, SECTION_HEADER_HOOKS } from '../src/data/curationConfig.js';
+import type { NarrativeGroup } from '../src/data/curationConfig.js';
 
 import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
@@ -425,18 +405,8 @@ function dedupeArchiveAfterSync(tag: string): void {
   );
 }
 
-export const SECTION_HEADER_HOOKS = [
-  'misconception',
-  'discovery',
-  'controversy',
-  'legend',
-  'myth',
-  'purpose',
-  'hoax',
-  'legacy',
-  'curse',
-  'origin',
-];
+// SECTION_HEADER_HOOKS: re-exported from the shared module
+// (see imports above).
 
 // In-memory pool of cached cards. The pool is a view over the PERMANENT
 // archive (docs/v2/phase_1): it is non-evicting — topics are never deleted
@@ -507,6 +477,8 @@ export const GROUP_TO_CATEGORY: Record<NarrativeGroup, string> = {
   SCIENTIFIC_PHENOMENON: 'Oceanic Anomalies',
   BIOGRAPHICAL_INTRIGUE: 'Global Exploration',
   CULTURAL_LORE: 'Medieval Economics',
+  CRIME_AND_DECEPTION: 'Famous Crimes & Cons',
+  DISASTERS_AND_FAILURES: 'Engineering Disasters',
 };
 
 async function buildSeedCards(persistedSeeds?: Map<string, RiffleCard>): Promise<RiffleCard[]> {
@@ -529,6 +501,8 @@ async function buildSeedCards(persistedSeeds?: Map<string, RiffleCard>): Promise
     'Medieval Economics': 'CULTURAL_LORE',
     'Historical Economics': 'CULTURAL_LORE',
     'Renaissance Cartography': 'CULTURAL_LORE',
+    'Famous Crimes & Cons': 'CRIME_AND_DECEPTION',
+    'Engineering Disasters': 'DISASTERS_AND_FAILURES',
   };
 
   return Promise.all(
@@ -1057,7 +1031,7 @@ export async function fetchWikipediaCard(
       }
     }
 
-    // Keep reading (docs/v2/phase_2 task 2): package the remaining vetted
+    // Dive-deeper chapters (docs/v2/phase_2 task 2): package the remaining vetted
     // article sections into ordered chapters. Idempotent upsert — fire and
     // forget so a slow DB never blocks the ingest path.
     if (htmlCandidates.length > 0) {

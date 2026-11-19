@@ -32,7 +32,8 @@ import {
   getSoftPenalizedCategoryAffinity,
 } from '../server/userSignals.js';
 import { setCardsInPoolForTesting } from '../server/contentPool.js';
-import { generateFeed } from '../server/feedEngine.js';
+import { generateFeed, enforceVarietyRules } from '../server/feedEngine.js';
+import { cardDisplayCategory, normalizeCategoryKey } from '../src/utils/categoryCadence.js';
 import { enqueueTelemetryEvent } from '../server/telemetryQueue.js';
 import { evaluateIntroCadence } from '../src/services/visitMeta.js';
 import {
@@ -546,6 +547,134 @@ test('Section 5: 5-pool batch composition, variety rules, fallback, and determin
     const m2 = batch1.cards[i].mediaType;
     assert.ok(!(m0 === m1 && m1 === m2), `3 consecutive cards with mediaType ${m2}`);
   }
+});
+
+// ============================================================================
+// Subcategory-level variety guard (docs/v2/v2-categories.md)
+// ============================================================================
+
+function makeScored(
+  id: string,
+  displayCategory: string,
+  group: string,
+  media: 'video' | 'image' | 'text',
+  score: number
+) {
+  return {
+    card: makeCard(id, { group, parentCategory: `Category:${displayCategory}`, mediaType: media === 'text' ? 'text_dominant' : media }),
+    categoryKey: group,
+    displayCategoryKey: normalizeCategoryKey(displayCategory),
+    dominantMediaType: media,
+    globalQuality: 0.5,
+    personalRelevance: 0.5,
+    finalScore: score,
+    calibratedGlobalQuality: 0.5,
+    calibratedPersonalRelevance: 0.5,
+    calibratedFinalScore: score,
+    dampener: 1,
+    relativeDislike: 0,
+    anchorExcluded: false,
+    isDampened: false,
+    isColdStart: false,
+    isWildcard: false,
+    isNewArrival: false,
+    isSkippedCandidate: false,
+    pool: 'matched' as const,
+    matchedCategoryLabel: null,
+    matchedRelatedTitle: null,
+    impressions: 0,
+    userCategoryAffinity: 0,
+  };
+}
+
+function assertMaxRunOf(cards: { displayCategoryKey: string }[], maxRun: number, label: string): void {
+  for (let i = maxRun; i < cards.length; i++) {
+    const key = cards[i].displayCategoryKey;
+    let run = 1;
+    for (let j = i - 1; j >= 0 && cards[j].displayCategoryKey === key; j--) run++;
+    assert.ok(
+      run <= maxRun,
+      `${label}: ${run} consecutive cards share subcategory ${key} (max ${maxRun})`,
+    );
+  }
+}
+
+test('subcategory guard: a batch dominated by one subcategory inside ONE group has no 3+ run', () => {
+  // 6 "Lost cities" + 3 "Ancient Egypt" — all HISTORICAL_MYSTERY, so a
+  // group-level guard would see one homogeneous batch; the subcategory
+  // guard must keep any run to at most 2 (6/3 supply can't fully alternate).
+  // Tail is already a lost-cities card.
+  const cards = [
+    makeScored('aegypt_0', 'Ancient Egypt', 'HISTORICAL_MYSTERY', 'image', 10),
+    ...Array.from({ length: 6 }, (_, i) =>
+      makeScored(`lost_${i}`, 'Lost cities and towns', 'HISTORICAL_MYSTERY', 'image', 9 - i / 10)),
+    makeScored('aegypt_1', 'Ancient Egypt', 'HISTORICAL_MYSTERY', 'image', 5),
+    makeScored('aegypt_2', 'Ancient Egypt', 'HISTORICAL_MYSTERY', 'image', 4),
+  ];
+  const out = enforceVarietyRules(cards, 1, 2, new Set([0]), ['Lost cities and towns']);
+  assert.equal(out.length, 9);
+  // All cards kept (reorganization, never eviction), worst run <= 2.
+  assert.deepEqual(
+    out.map((c) => c.card.id).sort(),
+    cards.map((c) => c.card.id).sort(),
+  );
+  assertMaxRunOf(out, 2, 'unit');
+  // Boundary: batch must not open with the same subcategory as the feed tail.
+  assert.notEqual(out[0].displayCategoryKey, normalizeCategoryKey('Lost cities and towns'));
+});
+
+test('subcategory guard: balanced supply fully alternates subcategories', () => {
+  const cards = [
+    makeScored('a_0', 'Lost cities and towns', 'HISTORICAL_MYSTERY', 'image', 10),
+    makeScored('b_0', 'Ancient Egypt', 'HISTORICAL_MYSTERY', 'image', 9),
+    makeScored('a_1', 'Lost cities and towns', 'HISTORICAL_MYSTERY', 'image', 8),
+    makeScored('b_1', 'Ancient Egypt', 'HISTORICAL_MYSTERY', 'image', 7),
+  ];
+  const out = enforceVarietyRules(cards, 1, 2, new Set([0]), []);
+  assertMaxRunOf(out, 1, 'balanced');
+});
+
+test('subcategory guard (feed e2e): no 3+ adjacent cards share a display category in a lost-cities-heavy pool', () => {
+  configureFeedConfig({ flags: { poolsVarietyAndResurfacing: true } });
+  const now = 1_700_000_000_000;
+  const old = new Date(now - 20 * DAY_MS).toISOString();
+
+  const pool: RiffleCard[] = [];
+  for (let i = 0; i < 8; i++) {
+    pool.push(makeCard(`lc_${i}`, { group: 'HISTORICAL_MYSTERY', parentCategory: 'Category:Lost cities and towns', mediaType: i % 2 === 0 ? 'image' : 'text_dominant', addedAt: old }));
+  }
+  for (let i = 0; i < 8; i++) {
+    pool.push(makeCard(`oth_${i}`, { group: i % 2 === 0 ? 'HISTORICAL_MYSTERY' : 'SCIENTIFIC_PHENOMENON', parentCategory: `Category:Theme ${i}`, mediaType: (['image', 'video', 'text_dominant'] as const)[i % 3], addedAt: old }));
+  }
+  for (const c of pool) {
+    for (let k = 0; k < 10; k++) recordMetricEvent(c.id, 'impression');
+    for (let k = 0; k < 4; k++) recordMetricEvent(c.id, 'completion');
+  }
+  setCardsInPoolForTesting(pool);
+
+  const req = {
+    deviceId: 'dev_subcat',
+    lastVisitAt: now - 2 * DAY_MS,
+    limit: 10,
+    batchSeed: 'subcat-guard-seed',
+    tailCategories: ['Lost cities and towns'],
+  };
+  const batch = generateFeed(req, now);
+  assert.equal(batch.cards.length, 10);
+
+  const keys = batch.cards.map((c) =>
+    normalizeCategoryKey(cardDisplayCategory(c.metadata?.parentCategory, c.metadata?.narrativeGroup)),
+  );
+  // Under 6-lost-cities / 4-other supply a full alternation is impossible;
+  // the guard must still cap the worst run at 2 (never 3, per the doc).
+  for (let i = 2; i < keys.length; i++) {
+    assert.ok(
+      !(keys[i] === keys[i - 1] && keys[i - 1] === keys[i - 2]),
+      `e2e: 3 consecutive cards share subcategory ${keys[i]}`,
+    );
+  }
+  // Boundary with the existing feed tail.
+  assert.notEqual(keys[0], normalizeCategoryKey('Lost cities and towns'));
 });
 
 test('Section 5: catalogue saturation shifts remaining capacity toward new arrivals and skipped', () => {

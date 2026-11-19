@@ -79,7 +79,7 @@ interface FeedContainerProps {
   /** Called when vertical topic navigation occurs (swipe vs button) */
   onVerticalNavigation?: (method: 'swipe' | 'button') => void;
   /**
-   * V1 "Keep reading" (docs/v2/phase_4 task 4): per-topic chapter state
+   * V1 "Dive deeper" (docs/v2/phase_4 task 4): per-topic chapter state
    * (App-owned) — hasMore drives the CTA, loading the inline spinner.
    */
   keepReadingTopicState?: Record<string, { lastIndex: number; hasMore: boolean; loading: boolean }>;
@@ -803,7 +803,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               onOpenHelp={openHelp}
               savedTopicIds={savedTopicIds ?? savedCardIds}
               onToggleSave={onToggleSave ?? onSaveToggle}
-              // V1 "Keep reading" (docs/v2/phase_4 task 4)
+              // V1 "Dive deeper" (docs/v2/phase_4 task 4)
               hasMoreChapters={(() => {
                 const st = keepReadingTopicState?.[topic.id];
                 if (st) return st.hasMore;

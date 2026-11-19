@@ -3,7 +3,7 @@
  *
  * After the initial deck (hook + 5–8 narrative-ordered fact cards) is built,
  * the REMAINING vetted H2/H3 sections of the article are packaged into
- * ordered topicChapters rows so "Keep reading" (Phase 4) can load the rest
+ * ordered topicChapters rows so "Dive deeper" (Phase 4) can load the rest
  * of the story sequentially in the same card format.
  *
  * Pure function over CandidateExtractions — unit-testable without network.

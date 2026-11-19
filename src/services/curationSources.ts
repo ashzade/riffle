@@ -3,8 +3,8 @@
  * engine, driven by `docs/mixed-topics.md`.
  *
  * Two content paths:
- *   1. Discovery Categories  — 16 MediaWiki categories in 4 narrative groups
- *                              (automatic feed seeds)
+ *   1. Discovery Categories  — MediaWiki categories grouped into 4
+ *                              narrative groups (automatic feed seeds)
  *   2. Section Header Hooks    — 10-word dictionary (text extraction)
  */
 
@@ -12,73 +12,34 @@
 // 1. Discovery Categories (Automatic Feed Seeds)
 // ────────────────────────────────────────────────────────────────────────────
 
-export const NARRATIVE_GROUPS = [
-  'HISTORICAL_MYSTERY',
-  'SCIENTIFIC_PHENOMENON',
-  'BIOGRAPHICAL_INTRIGUE',
-  'CULTURAL_LORE',
-] as const;
+// Group + category definitions live in the shared module (Phase 0 of
+// docs/v2/v2-categories.md) so the client and server can't drift.
+export {
+  NARRATIVE_GROUPS,
+  DISCOVERY_CATEGORIES,
+  NARRATIVE_GROUP_DISPLAY_LABELS,
+  NARRATIVE_GROUP_META,
+  SECTION_HEADER_HOOKS,
+} from '../data/curationConfig.js';
+export type { NarrativeGroup, NarrativeGroupMeta } from '../data/curationConfig.js';
 
-export type NarrativeGroup = (typeof NARRATIVE_GROUPS)[number];
-
-export interface NarrativeGroupMeta {
-  label: NarrativeGroup;
-  displayLabel: string;
-  categories: string[];
-}
+import {
+  NARRATIVE_GROUPS,
+  DISCOVERY_CATEGORIES,
+  NARRATIVE_GROUP_DISPLAY_LABELS,
+  NARRATIVE_GROUP_META,
+} from '../data/curationConfig.js';
+import type { NarrativeGroup, NarrativeGroupMeta } from '../data/curationConfig.js';
 
 /**
- * The four narrative groupings from `docs/mixed-topics.md` §3.2 (1),
- * each segmented into its MediaWiki child categories.
+ * The narrative groupings from `docs/mixed-topics.md` §3.2 (1), each
+ * segmented into its MediaWiki child categories (shared module).
  */
-export const DISCOVERY_GROUPS: NarrativeGroupMeta[] = [
-  {
-    label: 'HISTORICAL_MYSTERY',
-    displayLabel: 'Historical Anomalies & Mysteries',
-    categories: [
-      'Category:Historical mysteries',
-      'Category:Anomalies',
-      'Category:Lost cities and towns',
-      'Category:Unsolved problems in history',
-      'Category:Archaeological mysteries',
-    ],
-  },
-  {
-    label: 'SCIENTIFIC_PHENOMENON',
-    displayLabel: 'Scientific Phenomena & Oddities',
-    categories: [
-      'Category:Fringe science',
-      'Category:Accidental discoveries',
-      'Category:Unexplained phenomena',
-      'Category:Cryptids',
-    ],
-  },
-  {
-    label: 'BIOGRAPHICAL_INTRIGUE',
-    displayLabel: 'Biographical Intrigue & High Drama',
-    categories: [
-      'Category:Lists of unusual deaths',
-      'Category:Impostors',
-      'Category:Hermits',
-      'Category:People who disappeared mysteriously',
-    ],
-  },
-  {
-    label: 'CULTURAL_LORE',
-    displayLabel: 'Cultural Myths, Hoaxes & Lore',
-    categories: [
-      'Category:Common misconceptions',
-      'Category:Mythological objects',
-      'Category:Literary hoaxes',
-      'Category:Urban legends',
-    ],
-  },
-];
+export const DISCOVERY_GROUPS: NarrativeGroupMeta[] = NARRATIVE_GROUP_META;
 
 /**
- * Flat, ordered list of {group, category} pairs. The rotation cursor walks
- * this list so consecutive "load more" batches draw from a *different*
- * category and, by extension, a different narrative type.
+ * Flat, ordered list of {group, category} pairs (used for hop budgets and
+ * coverage checks). The rotation itself uses the two-level cursor below.
  */
 export interface DiscoveryTarget {
   group: NarrativeGroup;
@@ -98,40 +59,41 @@ export const DISCOVERY_TARGETS: DiscoveryTarget[] = DISCOVERY_GROUPS.flatMap(
 // 2. Section Header Hooks (Text Extractor Filtering)
 // ────────────────────────────────────────────────────────────────────────────
 
-/**
- * Case-insensitive header dictionary from `docs/mixed-topics.md` §3.2 (3).
- * When evaluating an article's section tree, headers matching any of these
- * words are prioritised for fact extraction.
- *
- * Order matters: higher-priority keywords appear first so the extraction
- * prefers, e.g., a "Controversy" section over a generic "Origin" one.
- */
-export const SECTION_HEADER_HOOKS = [
-  'misconception',
-  'discovery',
-  'controversy',
-  'legend',
-  'myth',
-  'purpose',
-  'hoax',
-  'legacy',
-  'curse',
-  'origin',
-] as const;
+// SECTION_HEADER_HOOKS: re-exported from the shared module
+// (see imports above).
 
 // ────────────────────────────────────────────────────────────────────────────
-// Rotation cursor
+// Rotation cursor (two-level round-robin)
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * Module-level round-robin pointer into DISCOVERY_TARGETS. Each "load more"
- * batch advances it by one so the feed rotates through all 16 categories
- * (and their four narrative groups) before repeating.
+ * Group-weighted rotation (docs/v2/v2-categories.md): the old flat cursor
+ * walked {group, category} pairs evenly, so a group with more categories
+ * took a larger share of the feed. Now each "load more" hop picks the next
+ * GROUP in round-robin (equal feed share per group) and the next category
+ * WITHIN that group — so every category still rotates before repeating, but
+ * group share no longer depends on category count.
  */
-let discoveryCursor = 0;
+let groupCursor = 0;
+const categoryCursor: Partial<Record<NarrativeGroup, number>> = {};
 
 export function nextDiscoveryTarget(): DiscoveryTarget {
-  const target = DISCOVERY_TARGETS[discoveryCursor % DISCOVERY_TARGETS.length];
-  discoveryCursor += 1;
-  return target;
+  const group = NARRATIVE_GROUPS[groupCursor % NARRATIVE_GROUPS.length];
+  groupCursor += 1;
+  const categories = DISCOVERY_CATEGORIES[group];
+  const idx = (categoryCursor[group] ?? 0) % categories.length;
+  categoryCursor[group] = idx + 1;
+  return {
+    group,
+    displayLabel: NARRATIVE_GROUP_DISPLAY_LABELS[group],
+    category: categories[idx],
+  };
+}
+
+/** Test-only: returns the rotation to its initial state. */
+export function __resetDiscoveryRotationForTesting(): void {
+  groupCursor = 0;
+  for (const key of Object.keys(categoryCursor) as NarrativeGroup[]) {
+    delete categoryCursor[key];
+  }
 }

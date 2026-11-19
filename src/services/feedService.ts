@@ -55,7 +55,7 @@ export interface RiffleCardMetadata {
   // V1 feed ordering flags (docs/v2/phase_3 task 2).
   isTodaysTopic?: boolean;
   isNewSinceLastVisit?: boolean;
-  // V1 "Keep reading" (docs/v2/phase_4 task 4): chapters remaining past the
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): chapters remaining past the
   // initial deck (absent = the article is fully covered by the deck).
   chaptersRemaining?: number;
   // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
@@ -69,6 +69,8 @@ export interface RelatedTopicRef {
   id: string;
   title: string;
   category: string | null;
+  /** Estimated read time for the related story, when known. */
+  readSeconds?: number;
 }
 
 /** Header source-link labels keyed by pre-narrated sourceName. */
@@ -496,7 +498,7 @@ export interface ChaptersResponse {
 }
 
 /**
- * "Keep reading" (docs/v2/phase_4 task 4): fetch the next batch of chapters
+ * "Dive deeper" (docs/v2/phase_4 task 4): fetch the next batch of chapters
  * of a topic's source article, paginated after `afterIndex`.
  */
 export async function fetchTopicChapters(
