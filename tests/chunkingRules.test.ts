@@ -188,6 +188,26 @@ test('Sheng Long: a card beginning with a stray quote is cleaned', () => {
   assert.ok(cards[0].startsWith('Sheng Long'));
 });
 
+test('Firmament: a scripture-citation list in parentheses is never split (Isa. 42.5; Ps.136.6)', () => {
+  const text =
+    'The meaning of the verb rqʿ concerns the hammering of the vault of heaven into firmness (Isa. 42.5; Ps.136.6). The Vulgate translates rāqīaʿ with firmamentum, and that remains the best rendering.';
+  const sentences = segmentSentences(cleanForChunking(text));
+  assert.equal(sentences.length, 2, JSON.stringify(sentences));
+  assert.ok(sentences[0].endsWith('(Isa. 42.5; Ps.136.6).'), 'citation list must stay inside its sentence');
+  for (const c of chunkIntoCards(text)) {
+    assert.ok(!c.startsWith('42.5; Ps.136.6).'), 'no card may open with the orphan citation tail');
+    assert.match(c, /^[A-Z]/);
+    assert.match(c, /[.!?]["'”)\]]*$/);
+  }
+});
+
+test('segmenter: scripture book abbreviations (Isa., Ps.) never split a sentence', () => {
+  const s = segmentSentences('See Isa. 42.5 and Ps.136.6 for the hammering motif. The Vulgate agrees.');
+  assert.equal(s.length, 2, JSON.stringify(s));
+  assert.ok(s[0].startsWith('See Isa. 42.5'));
+  assert.ok(s[1].startsWith('The Vulgate'));
+});
+
 test('Sheng Long: a card beginning with a stray ")" is cleaned', () => {
   const cards = chunkIntoCards(') Sheng Long served in the capital for many years.');
   assert.equal(cards.length, 1);

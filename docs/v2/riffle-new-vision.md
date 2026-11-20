@@ -15,9 +15,7 @@ Riffle is a destination, not a gateway. A reader should be able to get the whole
 1. **The first card earns the next swipe.** The hook and its image are the product’s front door. Everything else depends on them.
 2. **Content stands alone.** Readers should never need to leave to understand or trust what they’re reading.
 3. **Surprising, never misleading.** Accuracy comes before sensation. Myths, legends and disputed claims are labeled as such.
-4. **Credit is always visible.** Every card shows where its text and images came from.
-5. **Zero friction.** Open a link and start scrolling. No sign-up, no paywall, no tutorial.
-6. **Be honest about memory.** Without accounts, Riffle remembers things on this device only, and says so.
+4. **Zero friction.** Open a link and start scrolling. No sign-up, no paywall, no tutorial.
 
 ## 3. Who it’s for
 
@@ -30,9 +28,8 @@ Riffle is a destination, not a gateway. A reader should be able to get the whole
 ### Goals
 
 1. A first-time visitor sees a compelling first card within seconds and swipes through several topics.
-2. Visitors discover the sideways swipe into a topic’s deck without being taught.
-3. A meaningful share of visitors come back within a week on the same device.
-4. Shared links always work and look great where they’re posted.
+2. A meaningful share of visitors come back within a week on the same device.
+3. Shared links always work and look great where they’re posted.
 
 ### Non-goals for V1
 
@@ -54,7 +51,7 @@ Priority key: **P0** means required to launch. **P1** means target for V1 if cap
 - **P0** Vertical snap scroll, one topic per screen. The feed feels endless.
 - **P0** Variety: never three topics in a row from the same subject area or with the same visual feel. Mix eras, regions and kinds of story.
 - **P0** Quality first: a new device sees the topics readers have responded to best. As the device engages, the feed leans gently toward subjects it enjoys, always keeping some deliberately different topics. This learning stays on the device and builds no personal profile.
-- **P0** Thumbs-down removes a topic from the feed and nudges away from similar ones.
+- **P0** "Show less like this" removes a topic from the feed and nudges away from similar ones.
 - **P1** A short “why you’re seeing this” label on topics chosen because of past interest.
 
 ### 5.1.1 Returning visitors (same device)
@@ -66,18 +63,17 @@ Priority key: **P0** means required to launch. **P1** means target for V1 if cap
 ### 5.2 The deck
 
 - **P0** **Hook card:** around 45 words or fewer, in complete sentences, image-forward and written to make you want to swipe. It is the single most important card in the product.
-- **P0** **Fact cards:** at least 5 per topic, usually 5–8, each with its own relevant image. If no relevant image exists, the card is a well-designed text card. An unrelated image is never used to fill the gap.
+- **P0** **Fact cards:** at least 5 per topic, usually 5–10, each with its own relevant image. If no relevant image exists, the card is a well-designed text card. An unrelated image is never used to fill the gap.
 - **P0** Cards follow a narrative order (setup, turn, consequence) rather than a list of unrelated facts.
-- **P0** Each card shows the topic title and the reader’s position in the deck.
+- **P0** Each card shows the topic title.
 - **P1** Video cards, only from sources whose terms allow embedding or reuse.
 
 ### 5.3 Going deeper without leaving
 
 This is what makes Riffle a destination.
 
-- **P0** **Keep reading:** at the end of the deck, and available throughout, the reader can extend the topic with further chapters from the same article, in the same card style. A reader who wants the whole story can get it inside Riffle.
+- **P0** **Dive deeper:** at the end of the deck, the reader can extend the topic with further chapters from the same article, in the same card style. A reader who wants the whole story can get it inside Riffle.
 - **P0** **Related topics:** at the end of every deck, 3–5 connected topics are one tap away, along with a clear way back to the feed. This is the rabbit hole, and in V1 it is the main way to follow a story from one topic to the next.
-- **P0** A “View original article” link exists for trust and attribution. It is labeled as the source and is not a prominent call to action. Clicking it is not counted as success.
 
 ### 5.4 Sharing, feedback
 
@@ -90,7 +86,7 @@ This is what makes Riffle a destination.
 
 **Feedback**
 
-- **P0** Thumbs-up and thumbs-down on every topic.
+- **P0** Save and thumbs-down on every topic.
 
 ## 6. Content requirements
 
@@ -99,7 +95,7 @@ Content supply is the core of the product. A feed is only as good as what’s in
 ### 6.1 Sources
 
 - Wikipedia is the primary source.
-- Up to one or two additional sources at launch, and only if their reuse terms are clear and they meet the same quality bar.
+- Up to one or two additional sources at launch and only if they meet the same quality bar.
 
 ### 6.2 Scale
 
@@ -123,7 +119,14 @@ Content supply is the core of the product. A feed is only as good as what’s in
 ### 6.5 Images
 
 - Only images with clear licenses that allow reuse. 
+- Every card, especially the first, must have an image, if possible, for visual interest.
 - Images must be relevant to the specific fact, sharp enough to look good full-screen, and never a logo, flag or icon unless they're the subject of the topic.
+- Safe by default: exclude nudity, gore and graphic medical imagery.
+
+### 6.6 Videos
+
+- Where there are relevant videos, prioritize them over images, especially for the first card, the topic introduction.
+- Videos must be relevant to the specific fact, sharp enough to look good full-screen.
 - Safe by default: exclude nudity, gore and graphic medical imagery.
 
 ## 7. Success metrics
@@ -145,35 +148,16 @@ The deck-open step is the most important to watch. If few readers swipe sideways
 ### Quality guardrails
 
 - Thumbs-down rate and report rate per 1,000 topics viewed
-- Share of cards with a missing or broken image
+- Share of cards with a missing or broken images and videos
 
 ### Privacy
 
 Analytics use an anonymous device identifier only. No personal data and no advertising profiles. 
 
-## 8. Deferred until after V1
-
-Each item below is deliberately postponed. The note says what would bring it forward.
-
-- **Accounts and cross-device sync.** Bring forward if lost saves become a common complaint or Day-7 returners are a large share of users.
-- **Notifications or a daily email.** Bring forward once Today’s topic shows people respond to a daily hook.
-- **Trail mode and a fuller Saved library** (search, collections, export). Bring forward as Return Readers emerge in the data.
-- **Monetization.** The choice of license and source terms should still be made with eventual commercial use in mind.
-
-## 10. Risks and open questions
+## 8. Risks and open questions
 
 ### Risks
 - **Hook quality:** if the first card and image don’t land, nothing else matters. This deserves ongoing testing, not a one-time design.
 - **Content supply:** reaching and maintaining the launch catalog at good quality needs a realistic plan and enough review capacity.
 - **Accuracy of surprising material:** stories chosen for how surprising they are are also more likely to be myths or contested. The labeling and review requirements exist for this reason.
 - **Differentiation:** other products also turn Wikipedia into a feed. Riffle’s edge is the deck format, curation quality and rich per-card media, so those must be visibly better.
-- **Wikimedia relationship:** at scale, we’ll need a sustainable way to access and credit the content, and a relationship that is good-faith.
-
-## Appendix: how this differs from the current build
-
-The current implementation already covers much of the feed, deck, media and sharing experience. The technical design should reconcile these differences:
-
-- Source and article clicks no longer count toward success, and no longer boost ranking.
-- The rotating pool of about 150 topics becomes a permanent, growing archive of at least about 1,000, so saved topics and shared links never expire.
-- “Keep reading” must be able to carry a reader through the whole article, and single-card items must lead somewhere.
-- Dwell time is no longer deliberately ignored. It is a primary engagement signal.

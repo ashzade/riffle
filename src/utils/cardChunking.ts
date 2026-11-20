@@ -123,8 +123,10 @@ function stripStrayQuotes(t: string): string {
 // Abbreviations whose trailing dot is never a sentence boundary. Covers the
 // doc's list (st., kg., Mr., Dr., St., No., c., ca., vs.) plus common titles,
 // units, and Latin. Matched case-insensitively.
+// Scripture-book abbreviations are inlined into the alternation below ("Isa.",
+// "Ps.", …): a verse citation must never split at the book name's dot.
 const ABBREV_REGEX =
-  /\b(Jr\.|Sr\.|Dr\.|Mr\.|Mrs\.|Ms\.|Miss\.|Prof\.|St\.|Gen\.|Col\.|Capt\.|Cpt\.|Lt\.|Sgt\.|Rev\.|Hon\.|Pres\.|Gov\.|Govt\.|Sen\.|Rep\.|No\.|Vol\.|Fig\.|Eq\.|Ch\.|Sec\.|Art\.|approx\.|est\.|dept\.|univ\.|inst\.|assn\.|corp\.|inc\.|ltd\.|co\.|kg\.|lb\.|vs\.|etc\.|e\.g\.|i\.e\.|cf\.|viz\.|ca\.|c\.|d\.|a\.m\.|p\.m\.|b\.c\.|a\.d\.|u\.s\.|u\.k\.|u\.n\.|e\.u\.)/gi;
+  /\b(Jr\.|Sr\.|Dr\.|Mr\.|Mrs\.|Ms\.|Miss\.|Prof\.|St\.|Gen\.|Col\.|Capt\.|Cpt\.|Lt\.|Sgt\.|Rev\.|Hon\.|Pres\.|Gov\.|Govt\.|Sen\.|Rep\.|No\.|Vol\.|Fig\.|Eq\.|Ch\.|Sec\.|Art\.|approx\.|est\.|dept\.|univ\.|inst\.|assn\.|corp\.|inc\.|ltd\.|co\.|kg\.|lb\.|vs\.|etc\.|e\.g\.|i\.e\.|cf\.|viz\.|ca\.|c\.|d\.|a\.m\.|p\.m\.|b\.c\.|a\.d\.|u\.s\.|u\.k\.|u\.n\.|e\.u\.|Ps\.|Isa\.|Jer\.|Lam\.|Ezek\.|Dan\.|Job\.|Prov\.|Matt\.|Mk\.|Lk\.|Jn\.|Acts\.|Rom\.|Cor\.|Thess\.|Tim\.|Pet\.|Jude\.|Rev\.|Ex\.|Lev\.|Num\.|Deut\.|Josh\.|Jud\.|Ruth\.|Tob\.|Wis\.|Sir\.|Macc\.|Sam\.|Kgs\.|Chr\.|Ezr\.|Neh\.|Esth\.)/gi;
 
 // Sequences of initials: "J. R. R." or adjacent "J.R."
 const INITIALS_REGEX = /\b([A-Z])\.(?:\s+([A-Z])\.)+/g;

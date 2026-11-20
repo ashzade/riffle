@@ -216,8 +216,12 @@ function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Scripture-book abbreviations ("Isa. 42.5", "Ps.136.6"): a verse citation must
+// never split at the book name's dot (Firmament regression, chunking-rules §D).
 const ABBREV_REGEX =
   /\b(Jr\.|Sr\.|Dr\.|Mr\.|Mrs\.|Ms\.|Prof\.|St\.|Gen\.|Col\.|Capt\.|Lt\.|Sgt\.|Rev\.|Hon\.|Pres\.|Gov\.|Sen\.|Rep\.|No\.|Vol\.|Fig\.|Eq\.|Ch\.|Sec\.|Art\.|U\.S\.|U\.K\.|U\.N\.|E\.U\.|Inc\.|Ltd\.|Co\.|Corp\.)/g;
+const SCRIPTURE_ABBREV_REGEX =
+  /\b(Ps\.|Isa\.|Jer\.|Lam\.|Ezek\.|Dan\.|Job\.|Prov\.|Matt\.|Mk\.|Lk\.|Jn\.|Acts\.|Rom\.|Cor\.|Thess\.|Tim\.|Pet\.|Jude\.|Rev\.|Ex\.|Lev\.|Num\.|Deut\.|Josh\.|Jud\.|Ruth\.|Tob\.|Wis\.|Sir\.|Macc\.|Sam\.|Kgs\.|Chr\.|Ezr\.|Neh\.|Esth\.)/g;
 const LOWER_ABBREV_REGEX = /\b(vs\.|etc\.|e\.g\.|i\.e\.|approx\.|ca\.|cf\.|viz\.|a\.m\.|p\.m\.|et al\.)/gi;
 
 /**
@@ -230,6 +234,7 @@ export function splitSentencesSafe(text: string, articleTitle?: string): string[
   if (!text) return [];
   let protectedText = text
     .replace(ABBREV_REGEX, (m) => m.replace(/\./g, '§DOT§'))
+    .replace(SCRIPTURE_ABBREV_REGEX, (m) => m.replace(/\./g, '§DOT§'))
     .replace(LOWER_ABBREV_REGEX, (m) => m.replace(/\./g, '§DOT§'))
     .replace(/([A-Z])\.(?:\s+([A-Z])\.)+/g, (m) => m.replace(/\./g, '§DOT§'))
     .replace(/\b([A-Z])\.([A-Z])\./g, '$1§DOT§$2§DOT§');

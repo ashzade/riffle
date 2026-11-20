@@ -49,7 +49,8 @@ from the one before it. The reader sees only the cards, never the source article
 
 ## D. Acceptance tests
 - Use these as regression cases: the Wearside Jack fragment, the Tichborne
-  "(13.5 st. 86 kg)" split, and the Sheng Long cards beginning with a stray
-  quote and with ")".
+  "(13.5 st. 86 kg)" split, the Sheng Long cards beginning with a stray quote
+  and with ")", and the Firmament card opening with the orphan scripture
+  citation tail "42.5; Ps.136.6)" (a split inside "(Isa. 42.5; Ps.136.6)").
 - Run the new chunker on 200 random topics, report the failure rate before and
   after, and show me 20 decks end to end.
