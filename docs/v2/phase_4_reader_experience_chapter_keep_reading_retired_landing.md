@@ -36,18 +36,18 @@ Update the React frontend to deliver Riffle's distraction-free V1 reading experi
     - Report any broken media `onError` events so broken-image share can be monitored.
 
 ### 4. Multi-Chapter "Keep Reading" Engine
-- Remove any fixed 10–11 card ceiling on deck length.
-- Add an unobtrusive **"Keep reading"** trigger on Fact cards (when `hasMoreChapters` is true) and a clear primary **"Keep reading — Next chapter"** button on the End-of-Deck Summary card:
+- Add a **"Dive deeper"** button (when `hasMoreChapters` is true) on the End-of-Deck Summary card:
   - Clicking fetches `GET /api/topics/:id/chapters?afterIndex=...`.
   - Show a subtle inline loading state inside the button (`<= 100ms` visual response).
-  - Insert the newly fetched chapter slides immediately before the End-of-Deck Summary card, update the deck total (`3 of 10`), and smoothly advance the horizontal carousel to the first newly loaded chapter.
+  - Insert the newly fetched chapter slides immediately before the End-of-Deck Summary card and smoothly advance the horizontal carousel to the first newly loaded chapter.
   - Repeat sequentially until `hasMore === false`, at which point the End-of-Deck card cleanly indicates the full article has been covered.
+ - Include a "Deep dive" badge to tell the user the topic is a deep dive candidate.
 
 ---
 
 ## Verification & Exit Criteria
 - [ ] First-time visitor sees Row 0 Intro once; reloading or simulating a 14+ day gap never re-shows Row 0 Intro, and zero inline swipe/thumbs tip banners appear.
 - [ ] Navigating to `/?t=nonexistent-id` displays the friendly archived-topic landing card and scrolls smoothly into Today's Topic.
-- [ ] Clicking **Keep reading** on a multi-chapter topic dynamically appends new chapter slides ahead of the summary card and advances to the new chapter without losing scroll position.
+- [ ] Clicking **Dive deeper** on a multi-chapter topic dynamically appends new chapter slides ahead of the summary card and advances to the new chapter.
 - [ ] `Wiki ↗` links remain visible and functional in their original card header positions.
 - [ ] Typecheck and build pass.
