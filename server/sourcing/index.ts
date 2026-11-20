@@ -13,7 +13,6 @@
 
 import { loadSourcingConfig } from './config.js';
 import { runSourcingPipeline, PipelineOptions } from './pipeline.js';
-import { buildSourcedCard, sourceCardId } from './cardBuilder.js';
 import { expandVerbatimItem } from './expand.js';
 import { enqueueItems, pendingItems, dequeueItem, queueSize } from './reviewQueue.js';
 import { mark, retireCard } from './registry.js';
@@ -49,14 +48,23 @@ export async function refreshSourcedContent(opts: PipelineOptions = {}): Promise
     const mode = cfg.sources[item.source].mode;
     if (mode === 'publish') {
       // Verbatim auto-expansion (docs/v2/phase_2 task 3): publish-mode items
-      // become full 5+ card decks from the English Wikipedia article, with the
-      // verbatim card as fallback.
+      // become full 5+ card decks from the English Wikipedia article.
       const expanded = await expandVerbatimItem(item).catch(() => null);
-      const card = expanded ?? buildSourcedCard(item);
-      const added = mergeCardsIntoPool([card]);
-      if (added > 0) {
-        mark(item.source, item.itemId, 'published', { title: item.title, cardId: card.id });
-        published++;
+      if (expanded) {
+        const added = mergeCardsIntoPool([expanded]);
+        if (added > 0) {
+          mark(item.source, item.itemId, 'published', { title: item.title, cardId: expanded.id });
+          published++;
+        }
+      } else {
+        // V1 audit (Decision 3): unexpandable stubs are never published as
+        // single-card topics — they are held in the review queue instead.
+        enqueueItems([item]);
+        mark(item.source, item.itemId, 'pending_review', {
+          reason: 'unexpandable_stub',
+          title: item.title,
+        });
+        queued++;
       }
     } else {
       const added = enqueueItems([item]);
@@ -105,12 +113,20 @@ export async function decideSourcingReview(
   }
 
   // Verbatim auto-expansion (docs/v2/phase_2 task 3): the approved single-card
-  // item becomes a full 5+ card deck from the English Wikipedia article. If
-  // expansion fails (no article, gated, rate-limited), keep the verbatim card.
-  let card = buildSourcedCard(item);
+  // item becomes a full 5+ card deck from the English Wikipedia article.
   const expanded = await expandVerbatimItem(item).catch(() => null);
-  if (expanded) card = expanded;
+  if (!expanded) {
+    // V1 audit (Decision 3): there is no 0-fact fallback card — the item is
+    // held for review until the source can yield a 5+ fact deck.
+    enqueueItems([item]);
+    mark(item.source, item.itemId, 'pending_review', {
+      reason: 'unexpandable_stub',
+      title: item.title,
+    });
+    return { ok: false, error: 'Cannot expand to a 5+ fact deck — held for review' };
+  }
 
+  const card = expanded;
   const added = mergeCardsIntoPool([card]);
   if (added === 0) {
     // Duplicate of an existing pool card — treat as rejected-duplicate.

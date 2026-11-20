@@ -6,6 +6,7 @@ import { modularizeTopicCards, boundHookText } from '../utils/sentenceChunk';
 import { getDeckTakeaways, getDeckReadSeconds, MIN_FACT_CARDS, meetsMinFactCards } from '../utils/topicDeck';
 import { transformCardToTopic, RiffleCard } from './feedService';
 import { isMediaSuppressed, isReplacementUsable } from './mediaSuppression';
+import { checkTopicsEligibility, applyEligibilityLabels } from './eligibilityService';
 import {
   CURRENT_QUALITY_VERSION,
   extractParagraphsFromMediaWikiHtml,
@@ -570,7 +571,10 @@ export async function fetchRandomHistoricalTopics(
     const trialCount = Math.min(Math.max(remainingNeeded + 2, 4), 6, maxAttempts - attempts);
     attempts += trialCount;
 
-    const batchResults = await Promise.all(
+    // Collect lightweight random-summary candidates first, so the server
+    // eligibility check (V1 audit, Decision 4) can vet them before the
+    // expensive full-article build.
+    const rawCandidates = await Promise.all(
       Array.from({ length: trialCount }, async () => {
         try {
           const res = await wikimediaFetch('https://en.wikipedia.org/api/rest_v1/page/random/summary');
@@ -587,16 +591,43 @@ export async function fetchRandomHistoricalTopics(
           const sourceUrl =
             data.content_urls?.desktop?.page ||
             `https://en.wikipedia.org/wiki/${encodeURIComponent(data.title)}`;
-          return await buildLiveTopic(
-            data.title,
-            data.extract,
+          return {
+            title: data.title,
+            extract: data.extract,
             safeThumb,
             sourceUrl,
-            data.description || 'Historical Discovery'
-          );
+            description: data.description || 'Historical Discovery',
+          };
         } catch {
           return null;
         }
+      })
+    );
+
+    const validCandidates = rawCandidates.filter((c): c is NonNullable<typeof c> => c !== null);
+    // V1 audit (Decision 4): client live discovery passes through the same
+    // server safety gate + labeling as ingestion. Fail-open to the local
+    // heuristics when the server is unreachable.
+    const eligMap = await checkTopicsEligibility(
+      validCandidates.map((c) => ({ title: c.title, text: c.extract }))
+    );
+
+    const batchResults = await Promise.all(
+      validCandidates.map(async (c) => {
+        const outcome = eligMap?.get(normalizeTopicKey(c.title));
+        if (eligMap && outcome && !outcome.ok) {
+          console.warn(`[Discovery] Server gate rejected "${c.title}": ${outcome.reasons.join(', ')}`);
+          return null;
+        }
+        const topic = await buildLiveTopic(
+          c.title,
+          c.extract,
+          c.safeThumb,
+          c.sourceUrl,
+          c.description
+        );
+        if (topic) applyEligibilityLabels(topic, outcome);
+        return topic;
       })
     );
 
@@ -792,7 +823,10 @@ export async function fetchDiscoveryTopics(
 
       rankedCandidates.forEach((c) => markBatchKey(c.title, batchKeys));
 
-      const built = await Promise.all(
+      // Fetch summaries first so the server eligibility check (V1 audit,
+      // Decision 4) can vet each candidate before the expensive full-article
+      // build runs.
+      const summaries = await Promise.all(
         rankedCandidates.map(async ({ title }) => {
           const summary = await fetchSummary(title);
           const summaryText = summary.extract || '';
@@ -804,7 +838,27 @@ export async function fetchDiscoveryTopics(
           // display the canonical title (not the member name).
           const canonical = summary.title || title;
           const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(canonical)}`;
-          return buildLiveTopic(canonical, summaryText, summary.thumbnail, sourceUrl, target.group);
+          return { canonical, summaryText, thumbnail: summary.thumbnail, sourceUrl };
+        })
+      );
+
+      const valid = summaries.filter((s): s is NonNullable<typeof s> => s !== null);
+      // V1 audit (Decision 4): client live discovery passes through the same
+      // server safety gate + labeling as ingestion (living-person bans,
+      // contentNote advisories, Legend/Myth/Disputed labels). Fail-open to
+      // the local heuristics when the server is unreachable.
+      const eligMap = await checkTopicsEligibility(valid.map((v) => ({ title: v.canonical, text: v.summaryText })));
+
+      const built = await Promise.all(
+        valid.map(async ({ canonical, summaryText, thumbnail, sourceUrl }) => {
+          const outcome = eligMap?.get(normalizeTopicKey(canonical));
+          if (eligMap && outcome && !outcome.ok) {
+            console.warn(`[Discovery] Server gate rejected "${canonical}": ${outcome.reasons.join(', ')}`);
+            return null;
+          }
+          const topic = await buildLiveTopic(canonical, summaryText, thumbnail, sourceUrl, target.group);
+          if (topic) applyEligibilityLabels(topic, outcome);
+          return topic;
         })
       );
 

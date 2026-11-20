@@ -166,19 +166,30 @@ try {
   console.warn(`[Backfill] random feed failed after ${specialRandomTitles.length}: ${msg}`);
 }
 
-const searchThemes = [
-  'mystery historical unexplained',
-  'conspiracy theory debunked',
-  'legend folklore creature',
-  'accidental discovery science',
-  'mysterious disappearance person',
-  'lost artifact archaeology',
-  'unexplained mystery history',
-  'legendary lost treasure',
-  'cryptid folklore creature',
+// V1 audit (Decision 5): every narrative group gets its own themed supply
+// line so CRIME_AND_DECEPTION and DISASTERS_AND_FAILURES populate evenly
+// instead of inheriting whatever the offset rotation happened to walk.
+const searchThemes: { query: string; group: string }[] = [
+  { query: 'mystery historical unexplained', group: 'HISTORICAL_MYSTERY' },
+  { query: 'conspiracy theory debunked', group: 'CULTURAL_LORE' },
+  { query: 'legend folklore creature', group: 'CULTURAL_LORE' },
+  { query: 'accidental discovery science', group: 'SCIENTIFIC_PHENOMENON' },
+  { query: 'mysterious disappearance person', group: 'BIOGRAPHICAL_INTRIGUE' },
+  { query: 'lost artifact archaeology', group: 'HISTORICAL_MYSTERY' },
+  { query: 'unexplained mystery history', group: 'HISTORICAL_MYSTERY' },
+  { query: 'legendary lost treasure', group: 'HISTORICAL_MYSTERY' },
+  { query: 'cryptid folklore creature', group: 'CULTURAL_LORE' },
+  { query: 'famous heist robbery', group: 'CRIME_AND_DECEPTION' },
+  { query: 'art forgery masterpiece', group: 'CRIME_AND_DECEPTION' },
+  { query: 'con artist fraud scheme', group: 'CRIME_AND_DECEPTION' },
+  { query: 'impostor identity historical figure', group: 'CRIME_AND_DECEPTION' },
+  { query: 'engineering failure collapse', group: 'DISASTERS_AND_FAILURES' },
+  { query: 'dam failure disaster', group: 'DISASTERS_AND_FAILURES' },
+  { query: 'industrial chemical disaster', group: 'DISASTERS_AND_FAILURES' },
+  { query: 'building collapse structural failure', group: 'DISASTERS_AND_FAILURES' },
 ];
-const searchTitles: string[] = [];
-for (const theme of searchThemes) {
+const searchTitles: { title: string; group: string }[] = [];
+for (const { query: theme, group: themeGroup } of searchThemes) {
   try {
     const url =
       `https://en.wikipedia.org/w/api.php?action=query&list=search` +
@@ -192,7 +203,7 @@ for (const theme of searchThemes) {
     const data = await res.json();
     for (const m of data?.query?.search || []) {
       if (typeof m.title !== 'string') continue;
-      searchTitles.push(m.title);
+      searchTitles.push({ title: m.title, group: themeGroup });
     }
     await sleep(400);
   } catch (err: unknown) {
@@ -217,16 +228,21 @@ const GROUP_MATCH: Record<string, (c: { title: string; category: string; group: 
     /legend|myth|conspiracy|hoax|cryptid|folklore|curse|misconception|riddle|hoax|urban/i.test(c.title),
 };
 
-for (const t of [...searchTitles, ...specialRandomTitles]) {
+for (const entry of [
+  ...searchTitles.map((s) => ({ title: s.title, group: s.group })),
+  ...specialRandomTitles.map((t) => ({ title: t, group: catsThisRun[0].group })),
+]) {
+  const t = entry.title;
   if (candidates.length >= LIMIT * 4) break;
   if (t.startsWith('List of')) continue;
   const key = normKey(t);
   if (seen.has(key)) continue;
   seen.add(key);
-  // Attribute the candidate to the plan's first active editorial category so
-  // the provenance category column stays honest to the discovery theme.
+  // Themed candidates carry their theme's narrative group (V1 audit,
+  // Decision 5); the random-feed long tail falls back to the plan's first
+  // active editorial category so the provenance column stays honest.
   const first = catsThisRun[0];
-  const cand = { title: t, category: first.cat.replace(/^Category:/, ''), group: first.group };
+  const cand = { title: t, category: first.cat.replace(/^Category:/, ''), group: entry.group };
   // When a --focus slice is requested, keep only candidates whose title
   // plausibly fits that narrative group (the zero-fact 'Lake Superior'
   // ingest was the cost of an unfiltered supply line).

@@ -251,7 +251,26 @@ export async function shareStoryCard(
     return;
   }
 
-  // Fallback: direct download (file sharing unsupported). The blurb + link are
+  // V1 audit (UX §3): browsers without file sharing still get the native
+  // system share sheet for title/text/url — only devices with no Web Share
+  // at all drop to the PNG download + clipboard fallback below.
+  const textShareData: ShareData = { title: 'Riffle Story', text: shareText };
+  if (url) textShareData.url = url;
+  const canShareText =
+    typeof navigator.share === 'function' &&
+    (typeof navigator.canShare !== 'function' || navigator.canShare(textShareData));
+  if (canShareText) {
+    try {
+      await navigator.share(textShareData);
+      return;
+    } catch (err) {
+      // AbortError = user dismissed the sheet — do not double up on the
+      // download fallback; any other failure falls through to it.
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+    }
+  }
+
+  // Fallback: direct download (Web Share unavailable). The blurb + link are
   // copied to the clipboard so the recipient still has them alongside the image.
   const objectUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');

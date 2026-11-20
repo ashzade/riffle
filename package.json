@@ -21,7 +21,8 @@
     "db:generate": "drizzle-kit generate --config src/db/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config src/db/drizzle.config.ts",
     "archive:backfill": "tsx scripts/backfillArchive.ts",
-    "archive:backfill:dry": "tsx scripts/backfillArchive.ts --dry-run"
+    "archive:backfill:dry": "tsx scripts/backfillArchive.ts --dry-run",
+    "archive:chapters": "tsx scripts/hydrateChapters.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

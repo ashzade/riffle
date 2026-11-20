@@ -60,7 +60,9 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             <button
               type="button"
               onClick={onPrevFact}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+              // V1 audit (UX §4): transparent 44×44 hit target (after: box
+              // pads the 36px circle by 4px per side).
+              className="relative after:content-[''] after:absolute after:-inset-1 w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
               title="Go to previous slide"
               aria-label="Go to previous slide"
             >
@@ -70,7 +72,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <button
             type="button"
             onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+            className="relative after:content-[''] after:absolute after:-inset-1 inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
             title="Jump down to next topic in feed"
           >
             <span>Topic</span>
@@ -125,7 +127,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <button
             type="button"
             onClick={hasNext ? onNextFact : onScrollNextTopic}
-            className="h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
+            className="relative after:content-[''] after:absolute after:-inset-1 h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
             title={hasNext ? 'Advance to next slide' : 'Finished topic — jump to next topic'}
           >
             {isLoadingNextTopic && !hasNext ? (

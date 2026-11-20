@@ -19,6 +19,7 @@ import type { Request, Response, NextFunction } from 'express';
 import type { RiffleCard } from './types.js';
 import { getCardById } from './contentPool.js';
 import { meetsMinFacts } from './textUtils.js';
+import { getArchiveStore } from './archiveStore.js';
 
 /** Escape a string for safe use inside an HTML double-quoted attribute. */
 function escapeAttr(s: string): string {
@@ -108,7 +109,7 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     return cachedBase || null;
   };
 
-  return (req: Request, res: Response, next: NextFunction) => {
+  return async (req: Request, res: Response, next: NextFunction) => {
     if (!isProduction) return next();
     if (req.method !== 'GET') return next();
 
@@ -119,8 +120,29 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     const accept = req.headers.accept || '';
     if (!accept.includes('text/html')) return next();
 
-    const card = getCardById(cardId);
-    if (!card || !meetsMinFacts(card)) return next(); // unresolvable or sub-5-fact link → serve the normal app
+    // Active pool first; then the permanent archive so links that outlive the
+    // rotating pool still get a full topic preview (V1 audit, UX §3).
+    let card: RiffleCard | null = getCardById(cardId) ?? null;
+    if (card && !meetsMinFacts(card)) card = null; // sub-5-fact link → fall through to archive
+
+    let retiredPreview = false;
+    if (!card) {
+      try {
+        const result = getArchiveStore().getTopic(cardId);
+        if (result) {
+          retiredPreview = result.status === 'retired';
+          if (!retiredPreview) {
+            card = await getArchiveStore().getTopicCardPayload(cardId);
+          }
+        }
+      } catch {
+        // Archive lookup failure → degrade to the normal app, never a 500.
+      }
+    }
+
+    // Unknown id (not in pool, not in archive) → serve the normal app; the
+    // client renders its RetiredLandingCard.
+    if (!card && !retiredPreview) return next();
 
     const base = loadBase();
     if (!base) return next();
@@ -130,6 +152,21 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
     const cardIndex = typeof req.query.c === 'string' ? req.query.c : '';
     const shareUrl = `${proto}://${host}/?t=${encodeURIComponent(cardId)}${cardIndex ? `&c=${encodeURIComponent(cardIndex)}` : ''}`;
 
+    if (retiredPreview) {
+      // Informative preview for retired topics instead of generic homepage tags.
+      const title = 'This Riffle story has been retired';
+      const description = 'This topic is no longer available. Open Riffle to explore today’s story.';
+      let html = base;
+      html = html.replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeAttr(title)}</title>`);
+      html = upsertMeta(html, /<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapeAttr(description)}" />`);
+      html = upsertMeta(html, /<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeAttr(title)}" />`);
+      html = upsertMeta(html, /<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapeAttr(description)}" />`);
+      html = upsertMeta(html, /<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${escapeAttr(shareUrl)}" />`);
+      res.type('html').send(html);
+      return;
+    }
+
+    if (!card) return next();
     res.type('html').send(injectOgTags(base, card, shareUrl));
   };
 }

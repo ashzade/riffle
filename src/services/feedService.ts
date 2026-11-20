@@ -427,12 +427,11 @@ export async function fetchRecommendationFeed(
     const rawCards = data.cards || [];
     // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
     // and share endpoints; this client-side filter is the final backstop so a
-    // sub-5 topic can never render from any source. Verbatim sourced topics
-    // (docs/content_sourcing_prd.md §3.2) are single-slide by design and are
-    // admitted on their sourceOrigin flag instead of the fact floor.
+    // sub-5 topic can never render from any source. V1 audit (Decision 3):
+    // the verbatim single-card bypass is retired — no single-slide exceptions.
     const topics = rawCards
       .map(transformCardToTopic)
-      .filter((t) => meetsMinFactCards(t) || t.sourceOrigin === 'verbatim');
+      .filter((t) => meetsMinFactCards(t));
 
     return { topics, rawCards };
   } catch (err) {
@@ -473,9 +472,9 @@ export async function fetchSharedTopic(cardId: string): Promise<SharedTopicResul
     }
     if (!data.card) return { kind: 'unknown' };
     const topic = transformCardToTopic(data.card);
-    return meetsMinFactCards(topic) || topic.sourceOrigin === 'verbatim'
-      ? { kind: 'topic', topic }
-      : { kind: 'unknown' };
+    // V1 audit (Decision 3): the 5-fact floor applies to share resolution
+    // too — sub-5-fact payloads resolve to the retired/unknown landing.
+    return meetsMinFactCards(topic) ? { kind: 'topic', topic } : { kind: 'unknown' };
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
     return { kind: 'unknown' };

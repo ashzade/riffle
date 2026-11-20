@@ -214,6 +214,17 @@ export default function App() {
   useEffect(() => {
     topicsRef.current = topics;
   }, [topics]);
+  // Riffle V1 audit (Decision 1): warm-start placeholders are a fast
+  // first-paint convenience. When the first live /api/feed response arrives,
+  // untouched placeholders are replaced wholesale so Today's topic / New
+  // since your last visit sit at the true top of the feed. `warmStartTouched`
+  // flips the moment the visitor swipes into a deck or navigates vertically,
+  // after which live results are appended instead of swapped.
+  const warmStartIdsRef = useRef<Set<string>>(new Set(initialWarmTopics.map((t) => t.id)));
+  const warmStartTouchedRef = useRef(false);
+  useEffect(() => {
+    warmStartIdsRef.current = new Set(initialWarmTopics.map((t) => t.id));
+  }, [initialWarmTopics]);
   const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   // Current active topic (for related-click telemetry source attribution).
   const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
@@ -628,7 +639,14 @@ export default function App() {
               excludedTitles: new Set(initialWarmTopics.map((t) => t.displayName)),
             });
             markTopicsSeen(unseen);
-            setTopics((prev) => [...prev, ...unseen]);
+            setTopics((prev) => {
+              if (warmStartTouchedRef.current) return [...prev, ...unseen];
+              // Clean placeholder swap: drop the untouched warm-start rows and
+              // let the live ranked ordering win (shared deep-link, if any,
+              // stays pinned at slot 0 ahead of the live batch).
+              const kept = prev.filter((t) => !warmStartIdsRef.current.has(t.id));
+              return [...kept, ...unseen];
+            });
           }
         }
 
@@ -988,6 +1006,7 @@ export default function App() {
       );
 
       if (index > 0) {
+        warmStartTouchedRef.current = true;
         activeTopicSwipedDeepRef.current.add(topicId);
         tipSessionRef.current.usedGoDeeperInSession = true;
         setActiveTip(null);
@@ -1184,6 +1203,7 @@ export default function App() {
   }, []);
 
   const handleVerticalNavigation = useCallback((method: 'swipe' | 'button') => {
+    warmStartTouchedRef.current = true;
     if (method === 'swipe') {
       tipSessionRef.current.usedNextOnlyInSession = false;
       setTipState((prev) => markVerticalSwipeUsed(prev));

@@ -34,7 +34,6 @@ import {
   backfillFactMedia,
   stripReportedMediaFromPool,
   meetsMinFacts,
-  isVerbatimCard,
   queueLiveTopicUpgrade,
   ensureChaptersForTopic,
   hydratePoolChapters,
@@ -66,6 +65,7 @@ import {
   stripReportedMediaFromCard,
 } from './server/reportedMediaStore.js';
 import { generateFeed } from './server/feedEngine.js';
+import { evaluateTopicEligibility, detectDisputeLabel } from './server/eligibility.js';
 import { resolveMediaForCard, type ResolvedMedia } from './server/mediaResolver.js';
 import {
   initTelemetryQueue,
@@ -1005,8 +1005,10 @@ async function startServer() {
 
       res.json(records);
     } catch (err: any) {
-      console.error('Failed to fetch bookmarks:', err);
-      res.status(500).json({ error: 'Failed to fetch bookmarks' });
+      // V1 audit (Decision 5): database absent/unreachable → clean local-mode
+      // no-op. Bookmarks are device-local; never surface a 500 to the client.
+      console.warn('Bookmarks DB unavailable — serving local-mode no-op:', err?.message || err);
+      res.json([]);
     }
   });
 
@@ -1061,8 +1063,10 @@ async function startServer() {
 
       res.json({ success: true, bookmark: inserted[0] });
     } catch (err: any) {
-      console.error('Failed to add bookmark:', err);
-      res.status(500).json({ error: 'Failed to bookmark topic' });
+      // V1 audit (Decision 5): database absent/unreachable → clean local-mode
+      // no-op (the save is already persisted device-side by the client).
+      console.warn('Bookmarks DB unavailable — local-mode no-op:', err?.message || err);
+      res.json({ success: true, localMode: true });
     }
   });
 
@@ -1080,8 +1084,10 @@ async function startServer() {
         .where(and(eq(userBookmarks.deviceId, deviceId), eq(userBookmarks.topicId, topicId)));
       res.json({ success: true, topicId });
     } catch (err: any) {
-      console.error('Failed to remove bookmark:', err);
-      res.status(500).json({ error: 'Failed to remove bookmark' });
+      // V1 audit (Decision 5): database absent/unreachable → clean local-mode
+      // no-op (the removal is already persisted device-side by the client).
+      console.warn('Bookmarks DB unavailable — local-mode no-op:', err?.message || err);
+      res.json({ success: true, topicId, localMode: true });
     }
   });
 
@@ -1194,6 +1200,42 @@ async function startServer() {
     res.status(202).json(result);
   });
 
+  // API Route: V1 audit (Decision 4) — batch eligibility / safety & labeling
+  // parity for client-initiated live Wikipedia discovery, so client-fallback
+  // topics pass the exact same hard gate (living persons, extreme content,
+  // minimum depth), receive the same contentNote advisories, and the same
+  // Legend/Myth/Disputed labels as server-side ingestion.
+  app.post('/api/topics/eligibility', (req, res) => {
+    const items: unknown[] = Array.isArray(req.body?.topics) ? req.body.topics : [];
+    const results = items.slice(0, 25).map((raw) => {
+      const it = (raw ?? {}) as Record<string, unknown>;
+      const title = typeof it.title === 'string' ? it.title.trim() : '';
+      if (!title) return { title: '', ok: false, reasons: ['missing_title'], contentNote: null, disputeLabel: null };
+      const text = typeof it.text === 'string' ? it.text : '';
+      const categories = Array.isArray(it.categories)
+        ? it.categories.filter((c): c is string => typeof c === 'string')
+        : undefined;
+      // The client sends summary text only; article-depth gating stays with
+      // the ingestion pipeline (candidateCount-based) — don't false-reject
+      // on the short summary payload.
+      const elig = evaluateTopicEligibility({
+        title,
+        text,
+        categories,
+        birthYear: typeof it.birthYear === 'number' || typeof it.birthYear === 'string' ? it.birthYear : null,
+        deathYear: typeof it.deathYear === 'number' || typeof it.deathYear === 'string' ? it.deathYear : null,
+      });
+      return {
+        title,
+        ok: elig.ok,
+        reasons: elig.reasons,
+        contentNote: elig.contentNote ?? null,
+        disputeLabel: detectDisputeLabel(title, text, categories),
+      };
+    });
+    res.json({ results });
+  });
+
   // API Route: Fetch a server-upgraded curated deck by title when available
   app.get('/api/topics/curated', (req, res) => {
     const title = typeof req.query.title === 'string' ? req.query.title.trim() : '';
@@ -1202,7 +1244,7 @@ async function startServer() {
       return;
     }
     const rawCard = getCuratedCardByTitle(title);
-    if (!rawCard || (!meetsMinFacts(rawCard) && !isVerbatimCard(rawCard))) {
+    if (!rawCard || !meetsMinFacts(rawCard)) {
       res.status(404).json({ error: 'Curated topic not ready', title });
       return;
     }
@@ -1222,8 +1264,10 @@ async function startServer() {
       res.status(400).json({ error: 'Missing cardId' });
       return;
     }
+    // V1 audit (Decision 3): the 5-fact floor applies to share resolution —
+    // the verbatim single-card bypass is retired.
     const rawCard = getCardById(cardId);
-    if (rawCard && (meetsMinFacts(rawCard) || isVerbatimCard(rawCard))) {
+    if (rawCard && meetsMinFacts(rawCard)) {
       const { card } = stripReportedMediaFromCard(rawCard);
       res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
       return;
@@ -1238,7 +1282,7 @@ async function startServer() {
       }
       if (archive?.status === 'active') {
         const archivedCard = await getArchiveStore().getTopicCardPayload(cardId);
-        if (archivedCard && (meetsMinFacts(archivedCard) || isVerbatimCard(archivedCard))) {
+        if (archivedCard && meetsMinFacts(archivedCard)) {
           const { card } = stripReportedMediaFromCard(archivedCard);
           res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
           return;

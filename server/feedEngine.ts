@@ -545,12 +545,11 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const uniquePool = Array.from(poolByTitleKey.values());
 
   // Eligible cards: pass MIN_FACTS, not hard-excluded by seenSet/seenTitleKeys/downvotedIds.
-  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2) are
-  // single-slide and factless — they are eligible by their sourceOrigin flag
-  // instead of the fact-count gate.
+  // V1 audit (Decision 3): the verbatim single-card bypass is retired — every
+  // live topic must carry a real 5–10 fact deck, no single-card exceptions.
   const eligibleCards = uniquePool.filter(
     (card) =>
-      (meetsMinFacts(card) || isVerbatimCard(card)) &&
+      meetsMinFacts(card) &&
       !seenSet.has(card.id) &&
       !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
       !downvotedIds.has(card.id)

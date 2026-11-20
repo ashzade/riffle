@@ -253,15 +253,16 @@ test('buildSourcedCard: stable id across builds (dedupe is exact)', () => {
   assert.notEqual(a.id, c.id);
 });
 
-test('cleanCard bypasses all text processing for verbatim cards', () => {
-  // A long passage with citation markers that sanitization would alter.
+test('cleanCard rejects single-card verbatim stubs via the 5-fact floor (V1 Decision 3)', () => {
+  // The verbatim bypass is retired: a factless single-slide stub runs the
+  // standard pipeline and is rejected instead of surviving pool cleanup on
+  // its sourceOrigin flag.
   const longText =
     Array.from({ length: 120 }, (_, i) => `Sentence number ${i} carries a [1] citation marker and plain words.`).join(' ');
   const item = makeCandidate({ itemId: '999', text: longText, wordCount: countWords(longText) });
   const card = buildSourcedCard(item);
   const cleaned = cleanCard(card);
-  assert.ok(cleaned, 'card survives cleaning');
-  assert.equal(cleaned!.hookSection.rawText, longText, 'verbatim text is never sanitized/bounded');
+  assert.equal(cleaned, null, 'factless verbatim stub is rejected by the 5-fact floor');
 });
 
 // ---------------------------------------------------------------------------

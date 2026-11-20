@@ -386,6 +386,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               {/* Unified source + category link + card actions */}
               {renderSourceCategoryRow(true)}
 
+              {kicker && (
+                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D] shrink-0">
+                  {kicker}
+                </p>
+              )}
+
               <h1
                 className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
                 title={topicTitle}
@@ -557,6 +563,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     <article className={`relative w-full h-full ${getCategoryGradient(topic?.category)} flex flex-col items-center justify-center p-4 sm:p-8 select-none overflow-hidden`}>
       <div className="relative z-10 w-full max-w-xl max-h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
         <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-8 py-6 sm:py-8 flex flex-col">
+          {kicker && (
+            <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+              {kicker}
+            </p>
+          )}
           {/* Zone 1: Unified source + category link (outbound) above the title + actions */}
           {renderSourceCategoryRow(false)}
 

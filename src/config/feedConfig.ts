@@ -214,13 +214,14 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
   tipFeedbackUnusedTopics: TIP_FEEDBACK_UNUSED_TOPICS,
   helpSwipeMinDx: HELP_SWIPE_MIN_DX,
   helpSwipeDominanceRatio: HELP_SWIPE_DOMINANCE_RATIO,
-  // Rollout flags (docs/feed-improvements.md §6): all default OFF so each
-  // item can be compared against current behavior. The server enables them
-  // via FF_* env vars (applyFeedConfigEnvOverrides) and serves its state to
-  // the client at GET /api/flags, which the client applies at boot.
+  // Rollout flags (docs/feed-improvements.md §6 + Riffle V1 audit, Decision 2):
+  // the validated V1 rollouts ship ON by default. The server can still
+  // override them via FF_* env vars (applyFeedConfigEnvOverrides) and serves
+  // its state to the client at GET /api/flags, which the client applies at
+  // boot. The first-visit IntroCard is preserved by introCadenceAndHelpGesture.
   flags: {
-    introCadenceAndHelpGesture: false,
-    freshFeedCache: false,
+    introCadenceAndHelpGesture: true,
+    freshFeedCache: true,
     // V1 (docs/v2/phase_3): the 5-pool ranking (variety rules + resurfacing)
     // and the down-weighted thumbs-down algorithm ship ON by default.
     poolsVarietyAndResurfacing: true,

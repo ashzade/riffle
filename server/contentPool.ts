@@ -1076,14 +1076,10 @@ const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|
 export function cleanCard(c: RiffleCard): RiffleCard | null {
   const { card: unReported } = stripReportedMediaFromCard(c);
 
-  // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2): the text is
-  // the source passage byte-for-byte — never sanitize, bound, or re-chunk
-  // it, and never re-derive facts/takeaways. Media stripping still applies
-  // (a client-reported dead image is removed like any other).
-  if (isVerbatimCard(unReported)) {
-    return { ...unReported, takeaways: [] };
-  }
-
+  // V1 audit (Decision 3): the verbatim single-card bypass is retired. Old
+  // single-slide verbatim entries now run the standard pipeline and are
+  // rejected by the 5-fact floor (cleanCard returns null) instead of
+  // surviving pool cleanup on their sourceOrigin flag.
   let hookTitle = sanitizeText(unReported.hookSection.title);
   if (!hookTitle || GENERIC_TITLES.test(hookTitle.trim()) || hookTitle.length < 5) {
     hookTitle = unReported.title;
