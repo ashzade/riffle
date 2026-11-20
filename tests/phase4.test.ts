@@ -69,7 +69,7 @@ test('chaptersToFeedCards: stable across calls (append-only identity)', () => {
 });
 
 // ============================================================================
-// 4.4 Keep reading — deck cap removal
+// 4.4 Keep reading — static base deck + explicit chapter extension
 // ============================================================================
 
 function makeContentCard(id: string): FeedCard {
@@ -95,12 +95,25 @@ function makeContentCard(id: string): FeedCard {
   };
 }
 
-test('getDeckContentCards: no fixed 11-card ceiling (deck grows with chapters)', () => {
+test('getDeckContentCards: base deck is capped at MAX_FACT_CARDS (no auto-growth)', () => {
   const cards = Array.from({ length: 16 }, (_, i) => makeContentCard(`c${i}`));
   const content = getDeckContentCards({ cards, sourceOrigin: 'pre_narrated' as const });
-  assert.ok(
-    content.length > MAX_FACT_CARDS,
-    `expected > ${MAX_FACT_CARDS} content cards, got ${content.length}`
+  assert.equal(content.length, MAX_FACT_CARDS);
+});
+
+test('getDeckContentCards: Keep-reading chapter cards extend the capped deck, uncapped', () => {
+  const base = Array.from({ length: 16 }, (_, i) => makeContentCard(`c${i}`));
+  const extension = [
+    makeContentCard('big::chapter-3-0'),
+    makeContentCard('big::chapter-3-1'),
+    makeContentCard('big::chapter-4-0'),
+  ];
+  const content = getDeckContentCards({ cards: [...base, ...extension], sourceOrigin: 'pre_narrated' as const });
+  assert.equal(content.length, MAX_FACT_CARDS + extension.length);
+  // Extensions keep their identity and come after the capped base
+  assert.deepEqual(
+    content.slice(MAX_FACT_CARDS).map((c) => c.id),
+    extension.map((c) => c.id)
   );
 });
 

@@ -82,8 +82,10 @@ export function cleanForChunking(raw: string): string {
   t = t.replace(/\s+/g, ' ').trim();
 
   // Orphan leading punctuation: a card must not open with a stray closer ) ] } or a dangling , ; : .
-  // (an artifact of a removed link or bad extraction). A real leading opening quote/bracket is handled below.
-  t = t.replace(/^[),\];:.\s]+/, '');
+  // (an artifact of a removed link or bad extraction). { } < > are tag/attribute
+  // debris — prose never legitimately opens with them. A real leading opening
+  // quote/bracket is handled below.
+  t = t.replace(/^[),\];:.{}<>\s]+/, '');
 
   // Stray closers BETWEEN sentences (". ) He" -> ". He"): an artifact of a removed
   // link or bad extraction. A real parenthetical's closer is preceded by its own

@@ -2,7 +2,7 @@ import React, { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { Bookmark, X } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem, UserSession } from './types';
 import { SEED_TOPICS } from './data/seedTopics';
-import { fetchAdditionalFacts, fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic } from './services/wikipediaService';
+import { fetchRandomHistoricalTopics, fetchDiscoveryTopics, fetchRelatedTopic } from './services/wikipediaService';
 import { shuffleDiscoveryFeed } from './services/curationEngine';
 import {
   getOrCreateUserSession,
@@ -111,6 +111,14 @@ function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): T
         ];
   return candidates.slice(0, 2).map((t) => stripSuppressedTopicMedia(t));
 }
+
+/**
+ * Number of unique chapter cards appended per "Dive deeper" / Keep reading
+ * tap (docs/v2/phase_4 task 4). Intentionally small (5–10): each tap extends
+ * the deck by one readable batch; the base deck itself is capped in
+ * topicDeck.ts and never grows on its own while scrolling.
+ */
+const KEEP_READING_BATCH_SIZE = 10;
 
 export default function App() {
   const { isWide, mode } = useLayoutMode();
@@ -861,78 +869,10 @@ export default function App() {
     handleLoadMoreTopicsRef.current = handleLoadMoreTopics;
   }, [handleLoadMoreTopics]);
 
-  // Horizontal progressive loader
-  const loadingFactTopicIdsRef = useRef<Set<string>>(new Set());
-  const completedFactTopicIdsRef = useRef<Set<string>>(new Set());
-
-  const markFactsCompleted = useCallback((topicId: string) => {
-    completedFactTopicIdsRef.current.add(topicId);
-    setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
-  }, []);
-
-  const handleLoadMoreFactsForTopic = useCallback(
-    async (topicId: string) => {
-      if (loadingFactTopicIdsRef.current.has(topicId) || completedFactTopicIdsRef.current.has(topicId)) {
-        return;
-      }
-
-      // V1 (docs/v2/phase_4 task 4): topics whose articles are ingested as
-      // chapters extend via "Dive deeper" instead of the legacy Wikipedia
-      // fact fetch — that affordance is fully removed for them.
-      const target = topics.find((t) => t.id === topicId);
-      if (target && ((target.chaptersRemaining ?? 0) > 0 || chaptersSeenTopicsRef.current.has(topicId))) {
-        return;
-      }
-
-      const targetTopic = topics.find((t) => t.id === topicId);
-      if (!targetTopic) return;
-
-      loadingFactTopicIdsRef.current.add(topicId);
-
-      try {
-        const extraFacts = await fetchAdditionalFacts(targetTopic);
-        if (extraFacts.length > 0) {
-          setTopics((prev) =>
-            prev.map((t) => {
-              if (t.id === topicId) {
-                const existingIds = new Set(t.cards.map((c) => c.id));
-                const existingSnippets = new Set(
-                  t.cards.map((c) => c.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50))
-                );
-                const uniqueExtra = extraFacts.filter((ef) => {
-                  const norm = ef.extractText.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 50);
-                  return !existingIds.has(ef.id) && !existingSnippets.has(norm);
-                });
-
-                if (uniqueExtra.length === 0) {
-                  markFactsCompleted(topicId);
-                  return t;
-                }
-
-                const updatedCards = [...t.cards, ...uniqueExtra];
-
-                return {
-                  ...t,
-                  cards: updatedCards,
-                  takeaways: getDeckTakeaways({ cards: updatedCards, featuredQuote: t.featuredQuote }),
-                  estimatedReadSeconds: getDeckReadSeconds({
-                    cards: updatedCards,
-                    featuredQuote: t.featuredQuote,
-                  }),
-                };
-              }
-              return t;
-            })
-          );
-        } else {
-          markFactsCompleted(topicId);
-        }
-      } finally {
-        loadingFactTopicIdsRef.current.delete(topicId);
-      }
-    },
-    [topics, markFactsCompleted]
-  );
+  // The only path that extends a topic's deck is the explicit "Dive deeper" /
+  // Keep reading tap on the Key Takeaways card (handleKeepReading below).
+  // Scrolling through the deck never appends cards; the base deck stays
+  // capped at topicDeck.MAX_FACT_CARDS.
 
   // V1 "Dive deeper" (docs/v2/phase_4 task 4): fetch the next batch of
   // ingested chapters for a topic, append them ahead of the End-of-Deck
@@ -954,7 +894,7 @@ export default function App() {
       }));
 
       try {
-        const data = await fetchTopicChapters(topicId, lastIndex, 10);
+        const data = await fetchTopicChapters(topicId, lastIndex, KEEP_READING_BATCH_SIZE);
         const fetched = data?.chapters ?? [];
         if (fetched.length === 0) {
           // No chapters available (article not ingested) → treat as covered.
@@ -1299,7 +1239,6 @@ export default function App() {
             savedCardIds={savedCardIds}
             onSaveToggle={handleSaveToggle}
             onLoadMoreTopics={handleLoadMoreTopics}
-            onLoadMoreFactsForTopic={handleLoadMoreFactsForTopic}
             onActiveTopicChange={handleActiveTopicChange}
             isLoadingMoreTopics={isLoadingMoreTopics}
             loadMoreFailed={loadMoreFailed}

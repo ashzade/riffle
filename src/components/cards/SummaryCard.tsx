@@ -246,9 +246,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       key={ref.id}
       type="button"
       onClick={() => onRelatedTopicClick?.(ref.title, ref.id)}
-      className={`group min-w-0 text-left rounded-2xl bg-white border border-[#10231A]/10 hover:border-[#1F7A4D]/50 p-4 flex flex-col gap-2.5 min-h-[150px] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
-        wide ? '' : 'w-[220px] shrink-0 snap-start'
-      }`}
+      className={`group min-w-0 text-left rounded-2xl bg-white border border-[#10231A]/10 hover:border-[#1F7A4D]/50 ${wide ? 'p-4 min-h-[150px]' : 'p-3.5 min-h-[108px] w-[220px] shrink-0 snap-start'} flex flex-col ${wide ? 'gap-2.5' : 'gap-2'} transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`}
     >
       <span className="self-start rounded-full bg-[#CFE8D5]/70 px-2.5 py-1 text-[11px] font-sans font-medium text-[#10231A] leading-none">
         {ref.category || topic.category}

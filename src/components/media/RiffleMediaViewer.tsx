@@ -646,7 +646,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   // Shared "Licensing Details" sheet trigger (info button + dropdown)
   const attributionSheet = (
-    <div className={`absolute ${wideLayout ? 'top-5 right-5' : 'top-[max(0.75rem,env(safe-area-inset-top))] right-3'} z-40`}>
+    <div className={`absolute ${wideLayout ? 'top-5 right-5' : 'top-[max(3.75rem,calc(env(safe-area-inset-top)+3rem))] right-3'} z-40`}>
       <button
         type="button"
         onClick={(e) => {

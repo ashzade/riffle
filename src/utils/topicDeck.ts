@@ -13,12 +13,25 @@ import { stripSuppressedMedia } from '../services/mediaSuppression';
  */
 
 /**
- * Maximum fact cards per topic (docs/riffle-improvements.md §3): the
- * standardized structure is 1 hook + 5–10 facts + 1 takeaways card, so the
- * deck never exceeds hook + 10 facts. (Previously 19 to absorb streamed
- * growth; the harvest now standardizes the fact list, so the deck is static.)
+ * Maximum fact cards in a topic's BASE deck (docs/riffle-improvements.md §3):
+ * the standardized structure is 1 hook + 5–10 facts + 1 takeaways card, so
+ * the deck never exceeds hook + 10 facts before the user acts. The base deck
+ * is static — it does NOT grow while the user scrolls. The only growth path
+ * is the explicit "Dive deeper" / Keep reading action on the Key Takeaways
+ * card, which appends a batch of chapter cards (App `handleKeepReading`).
  */
 export const MAX_FACT_CARDS = 11;
+
+/**
+ * True when a card was appended by the Keep reading / "Dive deeper" flow
+ * (App `handleKeepReading` → `chaptersToFeedCards`, ids shaped
+ * `${topicId}::chapter-${chapterIndex}-${passageIndex}`). These are the
+ * user's explicitly-requested extensions and are never capped by
+ * MAX_FACT_CARDS — only the base deck is.
+ */
+export function isChapterExtensionCard(card: Pick<FeedCard, 'id'>): boolean {
+  return /::chapter-\d+-\d+$/.test(card.id);
+}
 
 /**
  * Minimum fact cards per topic (docs/riffle-improvements.md §3): the
@@ -140,8 +153,13 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
 }
 
 /**
- * Returns the exact non-summary cards rendered in this topic's deck (hook +
- * modularized fact cards capped at MAX_FACT_CARDS).
+ * Returns the exact non-summary cards rendered in this topic's deck.
+ *
+ * The BASE deck (server-provided cards) is capped at MAX_FACT_CARDS and never
+ * grows on its own. Cards appended by an explicit "Dive deeper" / Keep
+ * reading tap (chapter-extension cards, `isChapterExtensionCard`) ride along
+ * after the capped base, in fetch order — so the deck only grows when the
+ * user asks for it, by one batch at a time.
  *
  * Verbatim sourced topics (docs/content_sourcing_prd.md §3.2) bypass
  * modularization entirely: the passage is a fixed 40–70 word source text and
@@ -149,9 +167,11 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
  */
 export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): FeedCard[] {
   if (topic.sourceOrigin === 'verbatim') return topic.cards;
-  // V1 (docs/v2/phase_4 task 4): no fixed deck ceiling — the deck grows with
-  // every "Dive deeper" chapter batch until the article is covered.
-  return modularizeTopicCards(topic.cards);
+  const baseCards = topic.cards.filter((c) => !isChapterExtensionCard(c));
+  const extensionCards = topic.cards.filter((c) => isChapterExtensionCard(c));
+  // Chapter-extension cards are already one passage per slide (chaptersToFeedCards)
+  // and are returned verbatim — no re-chunking, no cap.
+  return [...modularizeTopicCards(baseCards).slice(0, MAX_FACT_CARDS), ...extensionCards];
 }
 
 /**
@@ -177,8 +197,8 @@ export function getDeckReadSeconds(topic: Pick<TopicDirectoryItem, 'cards' | 'fe
 }
 
 /**
- * Builds the full deck for a topic: modularized fact cards (capped at
- * MAX_FACT_CARDS) + the summary card, in display order.
+ * Builds the full deck for a topic: the base cards (capped at MAX_FACT_CARDS)
+ * + any Keep-reading chapter extensions + the summary card, in display order.
  *
  * User-reported media (docs/media-reporting.md §5.1): any card whose
  * canonical media id is in this device's suppression list is stripped to

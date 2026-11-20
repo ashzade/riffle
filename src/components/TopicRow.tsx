@@ -19,7 +19,6 @@ interface TopicRowProps {
   isFirstVisit?: boolean;
   isActiveTopic: boolean;
   onScrollNextTopic: () => void;
-  onLoadMoreFacts?: (topicId: string) => void;
   isLoadingNextTopic?: boolean;
   /** Next topic in the feed — teaser on the summary card (v2 §4.2) */
   nextTopic?: TopicDirectoryItem;
@@ -166,7 +165,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   isFirstVisit,
   isActiveTopic,
   onScrollNextTopic,
-  onLoadMoreFacts,
   isLoadingNextTopic = false,
   nextTopic,
   initialFactIndex,
@@ -228,13 +226,14 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const suppressionVersion = useSyncExternalStore(subscribeToSuppressionChanges, getSuppressionVersion);
   const realCards = useMemo(() => buildTopicDeck(topic), [topic, suppressionVersion]);
 
-  // Reserved slots (docs/riffle-ux-ui-fixes.md #1): while the deck is
-  // below its final size and the topic's facts are not exhausted, placeholder
-  // slides are reserved so the displayed total equals the final deck size from
-  // card 1. Streamed-in facts fill the slots in place; the total never changes
-  // mid-engagement. The summary card always stays the final slide.
+  // Reserved slots (docs/riffle-ux-ui-fixes.md #1): while the base deck is
+  // below its final size and the topic has more chapters, placeholder slides
+  // are reserved so the displayed total equals the final deck size from card
+  // 1. The only thing that fills the slots is an explicit "Dive deeper" tap
+  // on the Key Takeaways card — scrolling alone never extends the deck.
+  // The summary card always stays the final slide.
   const placeholderCount =
-    realCards.length < DECK_CAP && !factsExhausted ? DECK_CAP - realCards.length : 0;
+    realCards.length < DECK_CAP && !factsExhausted && hasMoreChapters ? DECK_CAP - realCards.length : 0;
   const slides = useMemo<Array<FeedCard | null>>(() => {
     if (placeholderCount === 0) return realCards;
     const summary = realCards[realCards.length - 1];
@@ -492,11 +491,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             sendMetricEvent(slides[0].id, 'swipe');
           }
           reportDeepDiveProgress(newIndex);
-
-          // If within 2 slides of the right edge, proactively request more facts
-          if (!factsExhausted && newIndex >= Math.max(0, slides.length - 2) && onLoadMoreFacts) {
-            onLoadMoreFacts(topic.id);
-          }
         }
       }, 50);
     };
@@ -575,15 +569,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       container.removeEventListener('pointercancel', handlePointerCancel);
       clearTimeout(timeoutId);
     };
-  }, [slides, factsExhausted, onLoadMoreFacts, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
-
-  // Proactively fetch additional facts when the topic becomes active while its
-  // deck is still below the final size (reserved slots are being shown).
-  useEffect(() => {
-    if (isActiveTopic && onLoadMoreFacts && !factsExhausted && realCards.length < DECK_CAP) {
-      onLoadMoreFacts(topic.id);
-    }
-  }, [isActiveTopic, onLoadMoreFacts, factsExhausted, topic.id, realCards.length]);
+  }, [slides, recordDwell, reportDeepDiveProgress, topic.id, canonicalCardId]);
 
   const handleFooterPrevFact = useCallback(() => {
     const idx = activeFactIndexRef.current;
@@ -615,10 +601,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     const nextIdx = idx + 1;
     scrollToCard(nextIdx);
     reportDeepDiveProgress(nextIdx);
-    if (!factsExhausted && nextIdx >= totalSlides - 2 && onLoadMoreFacts) {
-      onLoadMoreFacts(topic.id);
-    }
-  }, [slides, canonicalCardId, topic.id, scrollToCard, reportDeepDiveProgress, factsExhausted, totalSlides, onLoadMoreFacts]);
+  }, [slides, canonicalCardId, topic.id, scrollToCard, reportDeepDiveProgress]);
 
   useEffect(() => {
     if (!onRegisterHorizontalNav) return;
@@ -652,11 +635,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       buttonTriggeredScrollAtRef.current = Date.now();
       scrollToCard(nextIdx);
       reportDeepDiveProgress(nextIdx);
-      if (!factsExhausted && nextIdx >= totalSlides - 2 && onLoadMoreFacts) {
-        onLoadMoreFacts(topic.id);
-      }
     },
-    [slides.length, totalSlides, factsExhausted, onLoadMoreFacts, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
+    [slides.length, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
   );
 
   const activeSlideCard = slides[activeFactIndex];

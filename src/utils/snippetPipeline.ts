@@ -944,7 +944,7 @@ export function evaluateStructuralGate(rawText: string, articleTitle?: string): 
     return { passed: false, rejectReason: 'too_short', text };
   }
 
-  // 2. Opening check: non-prose opener (tag/attribute debris) or unbalanced
+  // 1b. Opening check: non-prose opener (tag/attribute debris) or unbalanced
   // leading paren (parenthetical fragment) — reject before anything reads it.
   const openingReject = cardOpeningRejectReason(text);
   if (openingReject) {

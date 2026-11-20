@@ -25,7 +25,6 @@ interface FeedContainerProps {
   savedCardIds: Set<string>;
   onSaveToggle: (cardId: string) => void;
   onLoadMoreTopics: (options?: { force?: boolean }) => void;
-  onLoadMoreFactsForTopic?: (topicId: string) => void;
   onActiveTopicChange: (topic: TopicDirectoryItem) => void;
   isLoadingMoreTopics?: boolean;
   loadMoreFailed?: boolean;
@@ -100,7 +99,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   savedCardIds,
   onSaveToggle,
   onLoadMoreTopics,
-  onLoadMoreFactsForTopic,
   onActiveTopicChange,
   isLoadingMoreTopics = false,
   loadMoreFailed = false,
@@ -774,7 +772,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               isFirstVisit={isFirstVisit}
               isActiveTopic={idx === activeTopicIndex}
               onScrollNextTopic={() => scrollToTopic(idx + 1)}
-              onLoadMoreFacts={onLoadMoreFactsForTopic}
               isLoadingNextTopic={isLastTopic && (isLoadingMoreTopics || isWaitingForNextTopic)}
               nextTopic={topics[idx + 1]}
               initialFactIndex={initialFactIndexFor?.(topic.id)}
