@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { SaveButton } from '../SaveButton';
 import { FeedCard, RelatedTopicRef, TopicDirectoryItem } from '../../types';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -47,11 +47,6 @@ interface SummaryCardProps {
   onKeepReading?: () => void;
   /** The deck now covers the full article (no chapters remain). */
   fullArticleCovered?: boolean;
-  /**
-   * Header "✕" close control. When absent, the close button falls back to
-   * advancing to the next topic.
-   */
-  onClose?: () => void;
 }
 
 /**
@@ -77,7 +72,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   fullArticleCovered,
   saved = false,
   onToggleSave,
-  onClose,
 }) => {
   const { isWide } = useLayoutMode();
   const saveTopicId = canonicalCardId ?? topic.cardId ?? topic.id;
@@ -242,17 +236,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           }}
           size={wide ? 'wide' : 'compact'}
         />
-        <button
-          type="button"
-          onClick={onClose ?? onScrollNextTopic}
-          aria-label="Close key takeaways"
-          title="Close"
-          className={`shrink-0 rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[#5B6B61] hover:text-[#10231A] flex items-center justify-center transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
-            wide ? 'w-10 h-10' : 'w-9 h-9'
-          }`}
-        >
-          <X className={wide ? 'w-4 h-4' : 'w-[15px] h-[15px]'} />
-        </button>
       </div>
     </div>
   );
@@ -264,10 +247,10 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       key={ref.id}
       type="button"
       onClick={() => onRelatedTopicClick?.(ref.title, ref.id)}
-      className={`group min-w-0 text-left rounded-2xl bg-white border border-[#10231A]/10 hover:border-[#1F7A4D]/50 ${wide ? 'p-4 min-h-[150px]' : 'p-3.5 min-h-[108px] w-[220px] shrink-0 snap-start'} flex flex-col ${wide ? 'gap-2.5' : 'gap-2'} transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`}
+      className={`group min-w-0 text-left rounded-2xl bg-white border border-[#10231A]/10 hover:border-[#1F7A4D]/50 ${wide ? 'p-4 min-h-[150px]' : 'p-3.5 w-full'} flex flex-col ${wide ? 'gap-2.5' : 'gap-1.5'} transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`}
     >
       <span className="self-start rounded-full bg-[#CFE8D5]/70 px-2.5 py-1 text-[11px] font-sans font-medium text-[#10231A] leading-none">
-        {ref.category || topic.category}
+        {(ref.category || topic.category).replace(/_/g, ' ')}
       </span>
       <span className="font-display font-semibold text-[15px] leading-snug text-[#10231A] line-clamp-3 break-words">
         {ref.title}
@@ -281,8 +264,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     </button>
   );
 
-  // "Keep exploring" rail (mockup): horizontal snap-scroll of cards on
-  // mobile; 3-column grid on wide with a "{n} related stories" count.
+  // "Keep exploring" rail: full-width stacked cards on mobile; 3-column
+  // grid on wide with a "{n} related stories" count.
   const renderKeepExploring = (wide: boolean) => {
     if (relatedItems.length > 0) {
       return (
@@ -302,7 +285,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
               {relatedItems.map((ref) => renderRelatedCard(ref, true))}
             </div>
           ) : (
-            <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-2 snap-x snap-mandatory">
+            <div className="flex flex-col gap-3">
               {relatedItems.map((ref) => renderRelatedCard(ref, false))}
             </div>
           )}
@@ -437,7 +420,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
   return (
     <article
-      className={`relative w-full h-full flex flex-col items-center justify-center p-4 sm:p-8 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
+      className={`relative w-full h-full flex flex-col items-center justify-center px-4 pt-[4.75rem] pb-4 sm:px-8 sm:pt-[4.75rem] sm:pb-6 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
       <div className="relative z-10 w-full max-w-xl max-h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 sm:px-7 pt-5 sm:pt-6 pb-2 flex flex-col">

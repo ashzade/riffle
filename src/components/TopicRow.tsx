@@ -683,8 +683,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         })}
       </div>
 
-      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Mobile & Tablet Portrait only) */}
-      {!isWide && (
+      {/* Set 1 § 3: Unified Bottom Bar with Zero-Shift Navigation (Mobile & Tablet Portrait only).
+          Hidden on the key takeaways card, which has its own footer controls. */}
+      {!isWide && activeSlideCard?.cardType !== 'summary' && (
         <div className="shrink-0 w-full z-30">
           <TopicCardFooter
             currentIndex={activeFactIndex}

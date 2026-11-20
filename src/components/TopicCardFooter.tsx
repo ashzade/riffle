@@ -52,7 +52,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   const hasNext = currentIndex < totalCards - 1;
 
   return (
-    <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-[#F7F5EE] border-t border-[#10231A]/8">
+    <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#10231A]/8">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
         {/* Left: Prev arrow (slide > 0) + Topic ↓ pill */}
         <div className="flex items-center justify-start gap-1.5 min-w-0">
@@ -60,7 +60,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             <button
               type="button"
               onClick={onPrevFact}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+              className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
               title="Go to previous slide"
               aria-label="Go to previous slide"
             >
@@ -70,7 +70,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <button
             type="button"
             onClick={onScrollNextTopic}
-            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-[#F7F5EE] hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
+            className="inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
             title="Jump down to next topic in feed"
           >
             <span>Topic</span>
