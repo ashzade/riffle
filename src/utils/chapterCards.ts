@@ -30,6 +30,7 @@ export function chaptersToFeedCards(
       const passage = (passages[i] || '').trim();
       if (!passage) continue;
       const isFirstOfChapter = i === 0;
+      const isVideoChapter = isFirstOfChapter && ch.mediaType === 'video' && Boolean(ch.mediaUrl);
       cards.push({
         id: chapterCardId(topicId, ch.chapterIndex, i),
         topicId,
@@ -37,10 +38,11 @@ export function chaptersToFeedCards(
         topicDisplayName: topicTitle,
         cardType: 'statement',
         title: ch.sectionTitle || topicTitle,
-        focusTag: 'CHAPTER',
+        focusTag: ch.sectionTitle?.trim() || 'CHAPTER',
         labelSource: 'section',
         extractText: ensureTerminalPunctuation(passage),
         mediaUrl: isFirstOfChapter ? ch.mediaUrl ?? undefined : undefined,
+        videoUrl: isVideoChapter ? ch.mediaUrl ?? undefined : undefined,
         mediaType: isFirstOfChapter ? ch.mediaType ?? undefined : undefined,
         mediaAttribution: ch.mediaAttribution ?? undefined,
         sourceUrl,

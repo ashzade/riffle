@@ -463,6 +463,16 @@ export class ArchiveStore {
     const features = await db.select().from(dailyFeatures);
     for (const f of features) this.dailyByDate.set(f.featureDate, f.topicId);
 
+    // Ensure the unique (topic_id, chapter_index) index exists on pre-migration DBs
+    // so chapter upserts never fail with PG 42P10.
+    if (pool) {
+      pool
+        .query(
+          `CREATE UNIQUE INDEX IF NOT EXISTS "uq_topic_chapters_topic_chapter" ON "topic_chapters" USING btree ("topic_id", "chapter_index")`
+        )
+        .catch(() => {});
+    }
+
     return this.byId.size;
   }
 
@@ -747,7 +757,43 @@ export class ArchiveStore {
                 },
               });
             break;
-          } catch (err) {
+          } catch (err: any) {
+            const msg = String(err?.message || '');
+            const code = err?.code || err?.cause?.code;
+            const causeMsg = String(err?.cause?.message || '');
+            const isSchemaMismatch =
+              code === '42P10' ||
+              code === '23502' ||
+              /no unique or exclusion constraint matching the ON CONFLICT/i.test(msg + ' ' + causeMsg) ||
+              /null value in column "id"/i.test(msg + ' ' + causeMsg);
+            if (isSchemaMismatch && pool) {
+              const rowId = `${ch.topicId}_ch_${ch.chapterIndex}`;
+              await pool.query(
+                `DELETE FROM topic_chapters WHERE topic_id = $1 AND chapter_index = $2 AND id <> $3`,
+                [ch.topicId, ch.chapterIndex, rowId]
+              );
+              await pool.query(
+                `INSERT INTO topic_chapters (id, topic_id, chapter_index, section_title, passages, media_url, media_type, media_attribution)
+                 VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)
+                 ON CONFLICT (id) DO UPDATE SET
+                   section_title = EXCLUDED.section_title,
+                   passages = EXCLUDED.passages,
+                   media_url = EXCLUDED.media_url,
+                   media_type = EXCLUDED.media_type,
+                   media_attribution = EXCLUDED.media_attribution`,
+                [
+                  rowId,
+                  ch.topicId,
+                  ch.chapterIndex,
+                  ch.sectionTitle,
+                  JSON.stringify(ch.passages),
+                  ch.mediaUrl,
+                  ch.mediaType,
+                  ch.mediaAttribution,
+                ]
+              );
+              break;
+            }
             if (attempt === 1) throw err;
             await new Promise((r) => setTimeout(r, 500));
           }

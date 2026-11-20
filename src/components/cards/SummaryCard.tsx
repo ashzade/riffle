@@ -43,6 +43,7 @@ interface SummaryCardProps {
    */
   hasMoreChapters?: boolean;
   keepReadingLoading?: boolean;
+  keepReadingError?: string;
   onKeepReading?: () => void;
   /** The deck now covers the full article (no chapters remain). */
   fullArticleCovered?: boolean;
@@ -71,6 +72,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   isLoadingNextTopic = false,
   hasMoreChapters,
   keepReadingLoading,
+  keepReadingError,
   onKeepReading,
   fullArticleCovered,
   saved = false,
@@ -105,28 +107,35 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   // V1 chapter continuation CTA: primary "Dive deeper" action on the key
   // takeaways card. When hasMoreChapters === false, confirms full coverage.
   const keepReadingCta = hasMoreChapters && onKeepReading ? (
-    <button
-      type="button"
-      onClick={onKeepReading}
-      disabled={keepReadingLoading}
-      className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait"
-      aria-label="Dive deeper — load the next chapter"
-    >
-      {keepReadingLoading ? (
-        <>
-          <span
-            className="w-3 h-3 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin"
-            aria-hidden
-          />
-          Loading chapter…
-        </>
-      ) : (
-        <>
-          <span>Dive deeper</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </>
+    <div className="flex flex-col items-start gap-1.5 relative z-10">
+      <button
+        type="button"
+        onClick={onKeepReading}
+        disabled={keepReadingLoading}
+        className="self-start inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+        aria-label="Dive deeper — load the next chapter"
+      >
+        {keepReadingLoading ? (
+          <>
+            <span
+              className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin"
+              aria-hidden
+            />
+            Loading chapter…
+          </>
+        ) : (
+          <>
+            <span>Dive deeper</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </>
+        )}
+      </button>
+      {keepReadingError && !keepReadingLoading && (
+        <p className="text-[12px] font-sans text-[#B98A2F]" role="status">
+          {keepReadingError}
+        </p>
       )}
-    </button>
+    </div>
   ) : null;
 
   const contentNoteBlock = topic.contentNote ? (
@@ -198,6 +207,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             }`}
           >
             · {readSeconds}s
+          </span>
+        ) : null}
+        {hasMoreChapters ? (
+          <span
+            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] ${
+              wide ? 'text-[12px]' : 'text-[10px] sm:text-[11px]'
+            }`}
+          >
+            · Deep dive
           </span>
         ) : null}
         {topic.disputeLabel && (

@@ -9,6 +9,7 @@ import { chaptersToFeedCards } from '../src/utils/chapterCards.js';
 import type { TopicChapterDTO } from '../src/services/feedService.js';
 import { getDeckContentCards, MAX_FACT_CARDS } from '../src/utils/topicDeck.js';
 import { getArchiveStore } from '../server/archiveStore.js';
+import { buildArticleChapters, resolveArchiveTopicId } from '../server/chapterExtraction.js';
 import type { FeedCard } from '../src/types/index.js';
 
 // ============================================================================
@@ -54,12 +55,17 @@ test('chaptersToFeedCards: one passage = one slide, stable ids, empty skipped', 
 test('chaptersToFeedCards: chapter media rides on the first slide only', () => {
   const cards = chaptersToFeedCards(CHAPTERS, 'topic_a', 'Topic A', 'https://x');
   assert.equal(cards[0].mediaUrl, 'https://example.org/ch0.mp4');
+  assert.equal(cards[0].videoUrl, 'https://example.org/ch0.mp4');
   assert.equal(cards[0].mediaType, 'video');
   assert.equal(cards[0].mediaAttribution, 'NASA');
+  assert.equal(cards[0].focusTag, 'Aftermath');
   // Second slide of the same chapter: no duplicate media
   assert.equal(cards[1].mediaUrl, undefined);
+  assert.equal(cards[1].videoUrl, undefined);
+  assert.equal(cards[1].focusTag, 'Aftermath');
   // Chapter 1 has no media
   assert.equal(cards[3].mediaUrl, undefined);
+  assert.equal(cards[3].focusTag, 'Legacy');
 });
 
 test('chaptersToFeedCards: stable across calls (append-only identity)', () => {
@@ -183,4 +189,53 @@ test('archive: re-inserting a chapter index replaces it (idempotent ingestion)',
   assert.equal(all.length, 1);
   assert.equal(all[0].sectionTitle, 'Revised');
   assert.equal(all[0].mediaAttribution, 'DPLA');
+});
+
+test('resolveArchiveTopicId: normalizes client topic_ prefix while preserving direct matches', () => {
+  const known = new Set(['abc123', 'topic_custom']);
+  const hasEntry = (id: string) => known.has(id);
+
+  assert.equal(resolveArchiveTopicId('abc123', hasEntry), 'abc123');
+  assert.equal(resolveArchiveTopicId('topic_abc123', hasEntry), 'abc123');
+  assert.equal(resolveArchiveTopicId('topic_custom', hasEntry), 'topic_custom');
+  assert.equal(resolveArchiveTopicId('topic_unknown', hasEntry), 'unknown');
+});
+
+test('buildArticleChapters: groups post-deck sentences cleanly across flush boundaries', () => {
+  const candidates = [
+    {
+      text: 'The earliest fragments of the geared assembly were recovered by sponge divers off Crete in 1901.',
+      sectionTitle: 'Discovery',
+      paragraphIndex: 0,
+      sourceKind: 'wikipedia_html' as const,
+      sourceOrder: 1,
+    },
+    {
+      text: 'Archaeologists initially mistook the corroded bronze mass for a decorative statue plinth rather than an astronomical dial.',
+      sectionTitle: 'Discovery',
+      paragraphIndex: 1,
+      sourceKind: 'wikipedia_html' as const,
+      sourceOrder: 2,
+    },
+    {
+      text: 'Later radiographic scans revealed more than thirty interlocking bronze gears housed in a timber frame.',
+      sectionTitle: 'Discovery',
+      paragraphIndex: 2,
+      sourceKind: 'wikipedia_html' as const,
+      sourceOrder: 3,
+    },
+    {
+      text: 'Modern X-ray tomography uncovered faint Greek inscriptions explaining how pointers tracked lunar anomalies and eclipses across decades.',
+      sectionTitle: 'Discovery',
+      paragraphIndex: 3,
+      sourceKind: 'wikipedia_html' as const,
+      sourceOrder: 4,
+    },
+  ];
+
+  const chapters = buildArticleChapters(candidates, [], { articleTitle: 'Antikythera mechanism' });
+  assert.equal(chapters.length, 1);
+  assert.equal(chapters[0].sectionTitle, 'Discovery');
+  assert.ok(chapters[0].passages.length >= 2);
+  assert.ok(chapters[0].passages.every((p) => p.length <= 260));
 });

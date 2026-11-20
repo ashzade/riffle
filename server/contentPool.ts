@@ -2585,6 +2585,132 @@ export function queueLiveTopicUpgrade(
 }
 
 /**
+ * Chapter hydration for pool topics (docs/v2/phase_4 task 4):
+ * Extracts and persists post-deck Wikipedia chapters for any English Wikipedia
+ * pool card missing rows in `topic_chapters`, both in background after boot
+ * and on-demand if requested before background hydration reaches that card.
+ */
+const attemptedChapterHydrationIds = new Set<string>();
+const inFlightChapterHydrations = new Map<string, Promise<number>>();
+let isHydratingChapters = false;
+
+function wikipediaTitleFromCard(card: RiffleCard): string | null {
+  if (isVerbatimCard(card)) return null;
+  const sourceUrl = card.sourceUrl || '';
+  if (sourceUrl) {
+    const match = sourceUrl.match(/^https?:\/\/en\.wikipedia\.org\/wiki\/([^#?]+)/i);
+    if (!match) return null;
+    try {
+      return decodeURIComponent(match[1]).replace(/_/g, ' ');
+    } catch {
+      return match[1].replace(/_/g, ' ');
+    }
+  }
+  return card.metadata?.sourceName === 'en-wiki' || !card.metadata?.sourceName
+    ? card.title
+    : null;
+}
+
+async function extractAndStoreChaptersForCard(card: RiffleCard): Promise<number> {
+  const existing = inFlightChapterHydrations.get(card.id);
+  if (existing) return existing;
+
+  const task = (async () => {
+    try {
+      const archive = getArchiveStore();
+      const count = archive.getTopicChapterCount(card.id);
+      if (count > 0) return count;
+
+      const pageTitle = wikipediaTitleFromCard(card);
+      if (!pageTitle) return 0;
+
+      if (attemptedChapterHydrationIds.size > 5000) attemptedChapterHydrationIds.clear();
+      attemptedChapterHydrationIds.add(card.id);
+
+      const { html } = await fetchArticleHtml(pageTitle);
+      if (!html) return 0;
+
+      const htmlCandidates = extractParagraphsFromMediaWikiHtml(html, card.title, 'wikipedia_html');
+      if (htmlCandidates.length === 0) return 0;
+
+      const built = buildArticleChapters(htmlCandidates, deckTextsFromFacts(card.facts || []), {
+        articleTitle: card.title,
+      });
+      if (built.length === 0) return 0;
+
+      if (!archive.getTopic(card.id)) {
+        await persistCardsToArchive([card]);
+      }
+
+      return await archive.insertChapters(
+        built.map((ch) => ({
+          topicId: card.id,
+          chapterIndex: ch.chapterIndex,
+          sectionTitle: ch.sectionTitle,
+          passages: ch.passages,
+          mediaUrl: null,
+          mediaType: null,
+          mediaAttribution: null,
+        }))
+      );
+    } catch (err) {
+      console.warn(
+        `[Chapters] Hydration failed for "${card.title}":`,
+        err instanceof Error ? err.message : String(err)
+      );
+      return 0;
+    } finally {
+      inFlightChapterHydrations.delete(card.id);
+    }
+  })();
+
+  inFlightChapterHydrations.set(card.id, task);
+  return task;
+}
+
+export async function ensureChaptersForTopic(topicId: string): Promise<number> {
+  if (!topicId || attemptedChapterHydrationIds.has(topicId)) return 0;
+  const archive = getArchiveStore();
+  const count = archive.getTopicChapterCount(topicId);
+  if (count > 0) return count;
+
+  const card = getCardById(topicId);
+  if (!card) return 0;
+  return extractAndStoreChaptersForCard(card);
+}
+
+export async function hydratePoolChapters(limitPerPass = 60): Promise<{ hydrated: number; attempted: number }> {
+  if (isHydratingChapters) return { hydrated: 0, attempted: 0 };
+  isHydratingChapters = true;
+  let hydrated = 0;
+  let attempted = 0;
+
+  try {
+    const archive = getArchiveStore();
+    for (const card of cardPool) {
+      if (attempted >= limitPerPass) break;
+      if (archive.getTopicChapterCount(card.id) > 0) continue;
+      if (attemptedChapterHydrationIds.has(card.id)) continue;
+      if (!wikipediaTitleFromCard(card)) continue;
+
+      attempted += 1;
+      const inserted = await extractAndStoreChaptersForCard(card);
+      if (inserted > 0) hydrated += 1;
+
+      await new Promise((r) => setTimeout(r, 250));
+    }
+
+    if (attempted > 0) {
+      console.log(`[Chapters] Pool hydration finished: ${hydrated}/${attempted} topic(s) yielded chapters.`);
+    }
+  } finally {
+    isHydratingChapters = false;
+  }
+
+  return { hydrated, attempted };
+}
+
+/**
  * Get pool statistics
  */
 export function getPoolStats(): {

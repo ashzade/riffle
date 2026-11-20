@@ -46,6 +46,25 @@ function fingerprint(text: string): string {
 }
 
 /**
+ * Normalizes a topic id coming from API routes (`topic_<cardId>` vs `<cardId>`)
+ * so both canonical archive ids and client-prefixed ids resolve reliably.
+ */
+export function resolveArchiveTopicId(
+  rawId: string,
+  hasEntry: (id: string) => boolean
+): string {
+  const trimmed = (rawId || '').trim();
+  if (!trimmed) return '';
+  if (hasEntry(trimmed)) return trimmed;
+  if (trimmed.startsWith('topic_')) {
+    const stripped = trimmed.slice('topic_'.length);
+    if (stripped && hasEntry(stripped)) return stripped;
+    return stripped || trimmed;
+  }
+  return trimmed;
+}
+
+/**
  * Merges a section's remaining sentences into natural reading passages:
  * 2–3 sentences each, ≤ maxChars total. One sentence may stand alone only
  * when it is long enough to read as a unit.
@@ -64,16 +83,20 @@ function packPassages(sentences: string[], maxChars = 260): string[] {
   };
 
   for (const s of sentences) {
-    const nextLen = bufLen + (buf.length > 0 ? 1 : 0) + s.length;
     const fullSentence = s.length >= 120;
     // Allow a single long sentence as its own passage; otherwise group 2–3.
     if (buf.length === 0 && fullSentence && s.length <= maxChars) {
       passages.push(s);
       continue;
     }
+    const nextLen = bufLen + (buf.length > 0 ? 1 : 0) + s.length;
     if (buf.length >= 3 || nextLen > maxChars) flush();
+    if (buf.length === 0 && fullSentence && s.length <= maxChars) {
+      passages.push(s);
+      continue;
+    }
+    bufLen = buf.length === 0 ? s.length : bufLen + 1 + s.length;
     buf.push(s);
-    bufLen = nextLen;
   }
   flush();
 
@@ -99,7 +122,15 @@ export function buildArticleChapters(
   const minPassages = opts.minPassagesPerChapter ?? DEFAULTS.minPassagesPerChapter;
   const articleTitle = opts.articleTitle;
 
-  const usedFps = new Set(deckTexts.map(fingerprint));
+  const usedFps = new Set<string>();
+  for (const dt of deckTexts) {
+    const fullFp = fingerprint(dt);
+    if (fullFp) usedFps.add(fullFp);
+    for (const part of splitSentencesSafe(dt, articleTitle)) {
+      const pFp = fingerprint(part);
+      if (pFp) usedFps.add(pFp);
+    }
+  }
 
   // Group vetted sentences by section, preserving document order.
   const sections = new Map<string, string[]>();
@@ -114,7 +145,14 @@ export function buildArticleChapters(
 
     const fp = fingerprint(gate.text);
     if (!fp || seenFp.has(fp) || usedFps.has(fp)) continue;
+
+    const parts = splitSentencesSafe(gate.text, articleTitle)
+      .map((s) => fingerprint(s))
+      .filter(Boolean);
+    if (parts.some((p) => seenFp.has(p) || usedFps.has(p))) continue;
+
     seenFp.add(fp);
+    for (const p of parts) seenFp.add(p);
 
     const list = sections.get(cand.sectionTitle) || [];
     list.push(gate.text);
