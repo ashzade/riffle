@@ -62,6 +62,8 @@ export interface RiffleCardMetadata {
   // valid, non-retired related topics stamped server-side at delivery.
   relatedResolved?: RelatedTopicRef[];
   contentNote?: string | null;
+  /** Dispute kicker (V1 gap F-02): pool + archive cards carry it here. */
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
 }
 
 /** V1 Related Topics rabbit hole (docs/v2/phase_5 task 1). */
@@ -352,7 +354,9 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     isTodaysTopic: card.metadata.isTodaysTopic,
     isNewSinceLastVisit: card.metadata.isNewSinceLastVisit,
     // V1 (docs/v2/phase_4): dispute kicker + Keep-reading availability.
-    disputeLabel: card.disputeLabel,
+    // Pool / archive cards carry the kicker in metadata; live cards carry it
+    // top-level. Read both (V1 gap F-02: links showed no dispute label).
+    disputeLabel: card.disputeLabel ?? card.metadata?.disputeLabel,
     contentNote: card.contentNote ?? card.metadata?.contentNote ?? null,
     chaptersRemaining: card.metadata?.chaptersRemaining,
     leadImage: card.imageUrl || card.videoThumbnailUrl || '',

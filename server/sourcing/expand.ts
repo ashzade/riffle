@@ -17,7 +17,7 @@ import { RiffleCard } from '../types.js';
 import { NarrativeGroup, fetchWikipediaCard } from '../contentPool.js';
 import { inferNarrativeGroup } from './cardBuilder.js';
 import { SourcedItem } from './types.js';
-import { evaluateTopicEligibility } from '../eligibility.js';
+import { assessTopicSafety } from '../wikiSafety.js';
 import { stripDisambiguator } from '../../src/utils/snippetPipeline.js';
 
 /** DPLA object titles rarely correspond to an English Wikipedia article. */
@@ -43,8 +43,11 @@ export async function expandVerbatimItem(item: SourcedItem): Promise<RiffleCard 
   if (!title) return null;
 
   // Hard safety gate on the verbatim passage itself — an ineligible topic
-  // must never publish, expanded or not.
-  const eligibility = evaluateTopicEligibility({ title, text: item.text });
+  // must never publish, expanded or not. V1 gap F-03: this path used to call
+  // the gate with NO categories, so the living-person rule never fired; it
+  // now hydrates complete categories + the `Category:Living people` membership
+  // probe + Wikidata vitality, and fails closed on an unverifiable biography.
+  const eligibility = await assessTopicSafety({ title, text: item.text }, { strict: true });
   if (!eligibility.ok) {
     console.log(`[Expand] Refusing \"${title}\": ${eligibility.reasons.join(', ')}`);
     return null;

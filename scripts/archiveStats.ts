@@ -11,16 +11,26 @@
  *   - depth: chapters, related-topic graph (3+), dispute labels, contentNote tier
  *   - hygiene: duplicate-title groups (normalizeTopicKey — the app's dedupe
  *     key, so "The X" / "x!" are one group); hooks over the ≤45-word cap
- *   - safety: active titles/extracts hitting the Phase 2 violence/atrocity
- *     and living-person classifiers (a hard invariant — must be zero;
- *     reported, never auto-retired, so a false positive gets human review)
+ *   - safety: active topics re-run through the FULL hydrated Phase 2 gate —
+ *     complete categories, the `Category:Living people` membership probe and
+ *     Wikidata P569/P570 for person-shaped titles (V1 gap F-03; the old scan
+ *     passed `categories: []` and so could never see a living person).
+ *     Violations are reported, never auto-retired, so a false positive gets
+ *     human review. `--fast` skips the network and says so.
+ *   - serving: how many topics the feed can actually put in front of a reader
+ *     (V1 gap F-01): active + decked to the 5-fact floor + past the gate, and
+ *     why the rest are excluded (undocked / safety / unverified).
  */
 import { config as loadEnv } from 'dotenv';
 loadEnv({ quiet: true });
 
 const { pool } = await import('../src/db/index.ts');
 const { normalizeTopicKey } = await import('../src/utils/textCleaner.ts');
-import { evaluateTopicEligibility } from '../server/eligibility.ts';
+const { assessTopicsSafety } = await import('../server/wikiSafety.ts');
+const { evaluateTopicEligibility } = await import('../server/eligibility.ts');
+const { getArchiveStore } = await import('../server/archiveStore.ts');
+const { getCardsInPool } = await import('../server/contentPool.ts');
+const { getServingStats } = await import('../server/servingIndex.ts');
 
 if (!pool) {
   console.error('[Stats] DB disabled (no SQL_HOST) — nothing to report.');
@@ -60,17 +70,59 @@ for (const r of rows) {
 }
 const dupeGroups = [...groups.entries()].filter(([, list]) => list.length > 1);
 
-// Safety re-scan: the Phase 2 hard gate over title + lead text (flag only).
+// Safety re-scan (V1 vision gap F-03).
+//
+// The old audit called the gate with `categories: []`, which made the
+// living-person rule structurally unable to fire — `safety violations=0` was a
+// false green while living biographies sat in the archive. The scan now
+// hydrates each topic's REAL signals: complete (paginated) category lists, a
+// direct `Category:Living people` membership probe, and Wikidata P569/P570 for
+// person-shaped titles. Pass --fast to skip the network and report the
+// lead-text scan only (labelled as such, never as a clean bill).
+const FAST = process.argv.includes('--fast');
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const safetyFlags: { title: string; reasons: string[] }[] = [];
-for (const r of rows) {
-  const res = evaluateTopicEligibility({
-    title: String(r.title),
-    text: String(r.extract || ''),
-    categories: [],
-    birthYear: null,
-    deathYear: null,
-  });
-  if (!res.ok) safetyFlags.push({ title: String(r.title), reasons: res.reasons });
+let safetyInspected = 0;
+let safetyUnverified = 0;
+
+if (FAST) {
+  for (const r of rows) {
+    safetyInspected += 1;
+    const res = evaluateTopicEligibility({
+      title: String(r.title),
+      text: String(r.extract || ''),
+      categories: [],
+      categoriesComplete: false,
+      strictPersonGate: true,
+    });
+    if (!res.ok) safetyFlags.push({ title: String(r.title), reasons: res.reasons });
+  }
+} else {
+  const CH = 20;
+  for (let i = 0; i < rows.length; i += CH) {
+    const chunk = rows.slice(i, i + CH);
+    let verdicts: Awaited<ReturnType<typeof assessTopicsSafety>>;
+    try {
+      verdicts = await assessTopicsSafety(
+        chunk.map((r) => ({ title: String(r.title), text: String(r.extract || '') })),
+        { strict: true }
+      );
+    } catch (err) {
+      console.warn(`[Stats] safety probe failed for a chunk:`, (err as Error)?.message);
+      safetyUnverified += chunk.length;
+      continue;
+    }
+    for (const r of chunk) {
+      safetyInspected += 1;
+      const v = verdicts.get(String(r.title).trim());
+      if (!v) {
+        safetyUnverified += 1;
+        continue;
+      }
+      if (!v.ok) safetyFlags.push({ title: String(r.title), reasons: v.reasons });
+    }
+    await sleep(200); // Wikimedia etiquette (docs/v2/phase_6 guardrails)
+  }
 }
 
 // Hook-length hygiene (vision §5.2): the narrative hook is capped at
@@ -101,7 +153,27 @@ console.log(`depth    chapters=${chap[0].n} related3=${rel[0].n} disputed=${rows
 console.log(`hygiene  duplicateTitleGroups=${dupeGroups.length} longHooks=${longHooks.length} (≤45-word cap)`);
 for (const [k, list] of dupeGroups.slice(0, 10)) console.log(`  dupe "${list[0]}" ×${list.length}`);
 for (const h of longHooks.slice(0, 10)) console.log(`  ! long hook (${h.words}w) "${h.title}"`);
-console.log(`safety   violations=${safetyFlags.length} (must be 0)`);
-for (const f of safetyFlags.slice(0, 10)) console.log(`  ! ${f.title}: ${f.reasons.join(', ')}`);
+console.log(
+  `safety   inspected=${safetyInspected} violations=${safetyFlags.length} (must be 0)` +
+    (FAST ? '  [FAST: lead-text scan only — NOT a clean bill]' : '') +
+    (safetyUnverified ? `  unverified=${safetyUnverified}` : '')
+);
+for (const f of safetyFlags.slice(0, 20)) console.log(`  ! ${f.title}: ${f.reasons.join(', ')}`);
+
+// Serving set (V1 vision gap F-01): how many archive topics the feed can
+// actually put in front of a reader — active, decked to the 5-fact floor, and
+// past the safety gate.
+try {
+  const archive = getArchiveStore();
+  await archive.hydrate();
+  const stats = getServingStats(getCardsInPool());
+  console.log(
+    `serving  servable=${stats.servable} (pool=${stats.poolCards} archive-only=${stats.archiveOnly})` +
+      ` decked=${stats.deckedTopics} safety-excluded=${stats.safetyExcluded}` +
+      ` unverified=${stats.unverifiedExcluded} undocked=${Math.max(0, activeN - stats.deckedTopics - stats.safetyExcluded - stats.unverifiedExcluded)}`
+  );
+} catch (err) {
+  console.warn('[Stats] serving-set report failed:', (err as Error)?.message);
+}
 console.log(`mix      ${cats.map(([c, n]) => `${c}=${n}`).join('  ')}`);
 process.exit(0);

@@ -37,6 +37,7 @@ import {
   queueLiveTopicUpgrade,
   ensureChaptersForTopic,
   hydratePoolChapters,
+  sweepPoolSafety,
 } from './server/contentPool.js';
 import { resolveArchiveTopicId } from './server/chapterExtraction.js';
 import {
@@ -65,7 +66,13 @@ import {
   stripReportedMediaFromCard,
 } from './server/reportedMediaStore.js';
 import { generateFeed } from './server/feedEngine.js';
-import { evaluateTopicEligibility, detectDisputeLabel } from './server/eligibility.js';
+import {
+  hydrateServingCards,
+  getServableTopicIds,
+  describeServingSet,
+  invalidateServingIndex,
+} from './server/servingIndex.js';
+import { gateLiveTopics } from './server/wikiSafety.js';
 import { resolveMediaForCard, type ResolvedMedia } from './server/mediaResolver.js';
 import {
   initTelemetryQueue,
@@ -189,10 +196,13 @@ async function startServer() {
   // Topic" at boot (stable per UTC date, persisted) — the feed engine pins
   // it at slot 0. Candidates are constrained to the current pool so the pick
   // is always servable. Fire-and-forget: a failure must not block server start.
+  console.log(`[Feed] ${describeServingSet(getCardsInPool())}`);
   getArchiveStore()
     .getOrAssignDailyFeature(
       currentUtcDateStr(),
-      new Set(getCardsInPool().map((c) => c.id))
+      // V1 gap F-01: Today's Topic is picked from everything the feed can
+      // actually serve, not just the in-memory pool.
+      getServableTopicIds(getCardsInPool())
     )
     .then((t) => {
       if (t) console.log(`[Archive] today's topic: ${t.title} (${t.id})`);
@@ -221,6 +231,18 @@ async function startServer() {
       .catch((err) => console.error('[Archive] snapshot export failed:', err?.message || err));
   }, ARCHIVE_SNAPSHOT_HOURS * 60 * 60 * 1000);
   archiveSnapshotTimer.unref();
+
+  // V1 vision gap F-03: the pool predates the living-person probes, so a
+  // background sweep re-runs the hydrated safety gate over every card without
+  // stored signals, stamps what it learns, and drops (and soft-retires) the
+  // topics that fail. Fire-and-forget — it is network-bound and must never
+  // delay serving the first feed.
+  const safetySweepTimer = setTimeout(() => {
+    sweepPoolSafety().catch((err) =>
+      console.warn('[SafetySweep] pool sweep failed:', (err as Error)?.message || err)
+    );
+  }, 15_000);
+  safetySweepTimer.unref();
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
   // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
@@ -744,7 +766,7 @@ async function startServer() {
   // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md)
   // Accepts: { curationType?: 'automatic' | 'user_theme', seenIds?: string[], limit?: number }
   // Returns: RiffleCard[] with assigned slotIndexes and narrative category balancing
-  app.post('/api/feed', (req, res) => {
+  app.post('/api/feed', async (req, res) => {
     try {
       const feedResult = generateFeed({
         curationType: req.body?.curationType || 'automatic',
@@ -763,12 +785,20 @@ async function startServer() {
           typeof req.body?.sharedTopicId === 'string' ? req.body.sharedTopicId : undefined,
       });
 
+      // V1 vision gap F-01: the batch may contain permanent-archive topics the
+      // pool does not hold. Their stored decks are loaded here — lazily, in
+      // one batched query for the returned slots only — so the feed serves the
+      // whole archive without shipping it per request. A stub whose deck cannot
+      // be rebuilt faithfully is dropped rather than degraded.
+      feedResult.cards = await hydrateServingCards(feedResult.cards || []);
+      feedResult.stats.returnedCount = feedResult.cards.length;
+
       // V1 "Dive deeper" (docs/v2/phase_4 task 4): expose how much of the
       // article remains past the initial deck so the client can render the
       // chapter CTA. (Absent = the initial deck covers the article.)
       // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): stamp 3–5
       // resolved, valid, non-retired related topics for the end-of-deck list.
-      feedResult.cards = (feedResult.cards || []).map((card) =>
+      feedResult.cards = feedResult.cards.map((card) =>
         withRelatedTopics(withChapterMetadata(card))
       );
 
@@ -1205,35 +1235,46 @@ async function startServer() {
   // topics pass the exact same hard gate (living persons, extreme content,
   // minimum depth), receive the same contentNote advisories, and the same
   // Legend/Myth/Disputed labels as server-side ingestion.
-  app.post('/api/topics/eligibility', (req, res) => {
+  app.post('/api/topics/eligibility', async (req, res) => {
     const items: unknown[] = Array.isArray(req.body?.topics) ? req.body.topics : [];
-    const results = items.slice(0, 25).map((raw) => {
+    const asked = items.slice(0, 25).map((raw) => {
       const it = (raw ?? {}) as Record<string, unknown>;
       const title = typeof it.title === 'string' ? it.title.trim() : '';
-      if (!title) return { title: '', ok: false, reasons: ['missing_title'], contentNote: null, disputeLabel: null };
       const text = typeof it.text === 'string' ? it.text : '';
       const categories = Array.isArray(it.categories)
         ? it.categories.filter((c): c is string => typeof c === 'string')
         : undefined;
-      // The client sends summary text only; article-depth gating stays with
-      // the ingestion pipeline (candidateCount-based) — don't false-reject
-      // on the short summary payload.
-      const elig = evaluateTopicEligibility({
-        title,
-        text,
-        categories,
-        birthYear: typeof it.birthYear === 'number' || typeof it.birthYear === 'string' ? it.birthYear : null,
-        deathYear: typeof it.deathYear === 'number' || typeof it.deathYear === 'string' ? it.deathYear : null,
-      });
-      return {
-        title,
-        ok: elig.ok,
-        reasons: elig.reasons,
-        contentNote: elig.contentNote ?? null,
-        disputeLabel: detectDisputeLabel(title, text, categories),
-      };
+      const birthYear =
+        typeof it.birthYear === 'number' || typeof it.birthYear === 'string' ? it.birthYear : null;
+      const deathYear =
+        typeof it.deathYear === 'number' || typeof it.deathYear === 'string' ? it.deathYear : null;
+      return { title, text, categories, birthYear, deathYear };
     });
-    res.json({ results });
+    try {
+      // V1 vision gap F-03: the client only has a title + summary, and the
+      // living-person rule lives in the CATEGORY data — so the endpoint
+      // hydrates the signals itself (complete categories via paginated
+      // `prop=categories`, a direct `Category:Living people` membership probe,
+      // and Wikidata P569/P570 for person-shaped titles) and runs the exact
+      // same gate as ingestion. Publication paths fail CLOSED: an ungated
+      // live topic must never be published.
+      const gated = await gateLiveTopics(asked);
+      res.json({ results: gated, verified: true });
+    } catch (err: any) {
+      console.warn('[Eligibility] Gate failed:', err?.message || err);
+      // Fail closed: an errored gate rejects everything it was asked about.
+      res.status(503).json({
+        error: 'eligibility_gate_unavailable',
+        results: asked.map((a) => ({
+          title: a.title,
+          ok: false,
+          reasons: ['eligibility_gate_unavailable'],
+          contentNote: null,
+          disputeLabel: null,
+        })),
+        verified: false,
+      });
+    }
   });
 
   // API Route: Fetch a server-upgraded curated deck by title when available

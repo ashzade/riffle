@@ -41,7 +41,9 @@ import {
   dailyFeatures,
 } from '../src/db/schema.ts';
 import { DATA_DIR } from './paths.ts';
+import { MIN_FACTS } from './textUtils.js';
 import type { RiffleCard, RiffleFact } from './types.js';
+import { deckExtrasFromCard, archiveDeckToCard, type ArchiveDeckExtras } from './archiveDeck.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -78,6 +80,47 @@ export interface ArchiveTopicRow {
   qualityScore: number;
   /** Whether the hook card carries verified media (image or video). */
   hasMedia: boolean;
+  /**
+   * Hook media identity as stored on the row: an image URL, a direct video
+   * URL, or the `yt:<id>` YouTube identity (the same convention the deck
+   * slides use). The compact serving index needs it to judge a topic's media
+   * feel without loading its deck (V1 gap F-01).
+   */
+  mediaUrl?: string | null;
+  /** Hook media kind ('image' | 'video' | 'text_dominant'), when known. */
+  mediaType?: string | null;
+  /** Hook media tier / source (credit line). */
+  mediaTier?: 1 | 2 | 3 | 4 | null;
+  mediaSource?: string | null;
+  /** Hook slide headline (compact serving index, F-01). */
+  hookTitle?: string | null;
+  /** Raw harvest category, distinct from the narrative group (F-01). */
+  parentCategory?: string | null;
+  /**
+   * Fact-slide count for this topic (F-01): the serving index only offers a
+   * topic the feed can actually deck — an archive row with no `topic_cards`
+   * rows, or fewer than the 5-fact floor, must never be served.
+   */
+  factCount?: number;
+  /** Ingest-time fidelity fields (`topics.metadata.deckExtras`, F-02). */
+  deckExtras?: ArchiveDeckExtras | null;
+  /**
+   * Complete category set the safety gate ran with (V1 gap F-03) — lets the
+   * serving index re-apply the hard gate without a network round trip.
+   */
+  categories?: string[];
+  /** Safety signals were verified at ingest (F-03); unknown is NOT verified. */
+  safetyVerified?: boolean;
+  /** Which gate produced those signals (SAFETY_SIGNALS_VERSION). */
+  safetySignalsVersion?: number;
+  /** Why an automated process retired this topic (audit + restore). */
+  retiredReason?: string;
+  /** Wikidata vitality the gate ran with (person-shaped topics only). */
+  personEntity?: boolean;
+  /** A Wikidata entity answered the vitality question at all (F-03). */
+  vitalityVerified?: boolean;
+  birthYear?: number | null;
+  deathYear?: number | null;
   /**
    * Card count for this topic (topic_cards rows, including the summary
    * slide). Filled lazily in DB mode by {@link ArchiveStore.cardCounts};
@@ -173,8 +216,31 @@ export function cardToArchiveRow(card: RiffleCard): ArchiveTopicRow {
     extract: card.hookSection?.rawText ?? '',
     publishedAt: Number.isFinite(publishedAt) ? publishedAt : Date.now(),
     retiredAt: null,
-    qualityScore: typeof card.topicQualityScore === 'number' ? card.topicQualityScore : 0,
+    qualityScore:
+      typeof card.topicQualityScore === 'number'
+        ? card.topicQualityScore
+        : typeof (card.metadata as any)?.topicQualityScore === 'number'
+          ? (card.metadata as any).topicQualityScore
+          : 0,
     hasMedia: Boolean(card.imageUrl || card.videoUrl || card.youtubeVideoId),
+    mediaUrl:
+      card.imageUrl ||
+      card.videoUrl ||
+      (card.youtubeVideoId ? `yt:${card.youtubeVideoId}` : null),
+    mediaType: card.mediaType || null,
+    mediaTier: card.mediaTier ?? null,
+    mediaSource: card.mediaSource ?? null,
+    hookTitle: card.hookSection?.title || card.title,
+    parentCategory: card.metadata?.parentCategory ?? null,
+    factCount: (card.facts || []).length,
+    deckExtras: deckExtrasFromCard(card),
+    categories: card.metadata?.categories ?? [],
+    safetyVerified: card.metadata?.safetyVerified === true,
+    safetySignalsVersion: Number(card.metadata?.safetySignalsVersion ?? 0) || undefined,
+    personEntity: card.metadata?.personEntity === true,
+    vitalityVerified: card.metadata?.vitalityVerified === true,
+    birthYear: card.metadata?.birthYear ?? null,
+    deathYear: card.metadata?.deathYear ?? null,
   };
 }
 
@@ -357,6 +423,21 @@ function dbRowToArchive(r: typeof topics.$inferSelect): ArchiveTopicRow {
     retiredAt: r.retiredAt ? r.retiredAt.getTime() : null,
     qualityScore: typeof meta.topicQualityScore === 'number' ? meta.topicQualityScore : 0,
     hasMedia: Boolean(r.mediaUrl),
+    mediaUrl: r.mediaUrl ?? null,
+    mediaType: r.mediaType ?? null,
+    mediaTier: typeof meta.mediaTier === 'number' ? (meta.mediaTier as 1 | 2 | 3 | 4) : null,
+    mediaSource: r.mediaSource ?? null,
+    hookTitle: r.sectionTitle ?? null,
+    parentCategory: typeof meta.parentCategory === 'string' ? meta.parentCategory : null,
+    deckExtras: (meta.deckExtras as ArchiveDeckExtras | undefined) ?? null,
+    categories: Array.isArray(meta.categories) ? (meta.categories as unknown[]).map((c) => String(c).toLowerCase()) : [],
+    safetyVerified: meta.safetyVerified === true,
+    safetySignalsVersion: Number(meta.safetySignalsVersion ?? 0) || undefined,
+    retiredReason: typeof meta.retiredReason === 'string' ? meta.retiredReason : undefined,
+    personEntity: meta.personEntity === true,
+    vitalityVerified: meta.vitalityVerified === true,
+    birthYear: typeof meta.birthYear === 'number' ? meta.birthYear : null,
+    deathYear: typeof meta.deathYear === 'number' ? meta.deathYear : null,
   };
 }
 
@@ -372,6 +453,14 @@ export class ArchiveStore {
    * target single-card / zero-card rows.
    */
   private cardCountsById = new Map<string, number>();
+  /**
+   * Deck slides kept in memory when the database layer is disabled (JSON pool
+   * mode) — the archive payload path must work there too, or a dev/test run
+   * cannot exercise shared-link / snapshot fidelity (V1 gap F-02).
+   */
+  private memorySlides = new Map<string, ArchiveDeckSlide[]>();
+  /** Raw metadata jsonb equivalent, memory mode (deckExtras + harvest meta). */
+  private metadataById = new Map<string, Record<string, unknown>>();
   /** topicId -> ordered chapters. */
   private chaptersByTopic = new Map<string, ArchiveTopicChapter[]>();
   /** 'YYYY-MM-DD' (UTC) -> featured topicId. */
@@ -435,12 +524,23 @@ export class ArchiveStore {
     const rows = await db.select().from(topics);
     for (const r of rows) this.byId.set(r.id, dbRowToArchive(r));
 
-    // Card counts for the backfill's targeting (docs/v2/phase_6 task 1).
+    // Card counts for the backfill's targeting (docs/v2/phase_6 task 1) and
+    // the archive serving index's deck gate (V1 gap F-01): the fact-slide
+    // count is what decides whether a topic can actually be served.
     const countRows = await db
       .select({ topicId: topicCards.topicId, n: count() })
       .from(topicCards)
       .groupBy(topicCards.topicId);
     this.cardCountsById = new Map(countRows.map((r) => [r.topicId, r.n]));
+    const factRows = await db
+      .select({ topicId: topicCards.topicId, n: count() })
+      .from(topicCards)
+      .where(eq(topicCards.cardType, 'fact'))
+      .groupBy(topicCards.topicId);
+    const factCounts = new Map(factRows.map((r) => [r.topicId, r.n]));
+    for (const row of this.byId.values()) {
+      row.factCount = factCounts.get(row.id) ?? 0;
+    }
 
     const chapters = await db
       .select()
@@ -496,14 +596,26 @@ export class ArchiveStore {
       const row = this.byId.get(card.id)!;
       const related = computeRelatedTopicIds(row, archiveTopics);
       if (related.length > 0) row.relatedTopicIds = related;
+      // Keep the deck gate honest for the newly ingested card (F-01).
+      row.factCount = (card.facts || []).length;
     }
 
     if (this.dbEnabled) {
       for (const card of list) {
         const row = this.byId.get(card.id)!;
+        this.memorySlides.set(card.id, cardToDeckSlides(card));
+        this.metadataById.set(card.id, {
+          ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
+          topicQualityScore: row.qualityScore,
+          deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
+        });
         const meta = {
           ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
           topicQualityScore: row.qualityScore,
+          // Deck fidelity (V1 gap F-02): the fields a `topic_cards` slide row
+          // has no column for, so `getTopicCardPayload()` can rebuild the deck
+          // without degrading media / labels / credit.
+          deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
         };
         await db
           .insert(topics)
@@ -517,7 +629,7 @@ export class ArchiveStore {
               ? card.hookSection.rawText.split(/\s+/).length
               : 0,
             sectionCount: (card.facts?.length || 0) + 1,
-            mediaUrl: card.imageUrl || card.videoUrl || null,
+            mediaUrl: row.mediaUrl ?? null,
             mediaType: card.mediaType || 'image',
             mediaSource: card.mediaSource || null,
             relatedTopicIds: row.relatedTopicIds.length ? row.relatedTopicIds : null,
@@ -537,7 +649,7 @@ export class ArchiveStore {
               category: row.category,
               extract: card.hookSection?.rawText ?? null,
               sectionTitle: card.hookSection?.title ?? null,
-              mediaUrl: card.imageUrl || card.videoUrl || null,
+              mediaUrl: row.mediaUrl ?? null,
               mediaType: card.mediaType || 'image',
               mediaSource: card.mediaSource || null,
               // Preserve the backfilled graph / dispute label when the
@@ -606,7 +718,17 @@ export class ArchiveStore {
    */
   hydrateFromCards(list: RiffleCard[]): number {
     if (list.length === 0) return 0;
-    for (const card of list) this.byId.set(card.id, cardToArchiveRow(card));
+    for (const card of list) {
+      this.byId.set(card.id, cardToArchiveRow(card));
+      // Memory mode still needs the deck itself for payload rebuilds (F-02).
+      this.memorySlides.set(card.id, cardToDeckSlides(card));
+      const row = this.byId.get(card.id)!;
+      this.metadataById.set(card.id, {
+        ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
+        topicQualityScore: row.qualityScore,
+        deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
+      });
+    }
     // Full related-topic graph pass over the hydrated set (boot, memory mode).
     const rows = [...this.byId.values()];
     for (const row of rows) {
@@ -876,9 +998,33 @@ export class ArchiveStore {
    * writes (unit tests must not touch Postgres).
    */
   seedArchiveForTesting(cards: RiffleCard[]): void {
+    // Memory mode keeps its whole deck in `memorySlides`; in DB mode the deck
+    // lives in `topic_cards` rows, so a seeded row's slide map stays empty and
+    // hydration would drop it. Mirror the deck into a slide cache either way so
+    // the serving path behaves identically in tests and in production.
+    const slideStandin = new Map<string, ArchiveDeckSlide[]>();
     for (const card of cards) {
       this.byId.set(card.id, cardToArchiveRow(card));
+      const row = this.byId.get(card.id)!;
+      const slides = cardToDeckSlides(card);
+      this.memorySlides.set(card.id, slides);
+      slideStandin.set(card.id, slides);
+      this.metadataById.set(card.id, {
+        ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
+        topicQualityScore: row.qualityScore,
+        deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
+      });
+      row.factCount = (card.facts || []).length;
     }
+    if (this.dbEnabled) this.testDeckOverrides = slideStandin;
+  }
+
+  /** Deck slides supplied by {@link seedArchiveForTesting} (DB mode only). */
+  private testDeckOverrides?: Map<string, ArchiveDeckSlide[]>;
+
+  /** Test hook: seed stored deck slides for a topic (memory-mode payloads). */
+  seedSlidesForTesting(topicId: string, slides: ArchiveDeckSlide[]): void {
+    this.memorySlides.set(topicId, slides);
   }
 
   /**
@@ -897,78 +1043,278 @@ export class ArchiveStore {
   }
 
   /**
+   * Persist the safety signals a topic was verified with (V1 gap F-03):
+   * complete categories, the `Category:Living people` verdict, and Wikidata
+   * vitality. Written as a jsonb MERGE into `topics.metadata` so harvest
+   * metadata survives, and mirrored onto the in-memory index so the serving
+   * index sees it immediately.
+   */
+  async stampSafetySignals(
+    id: string,
+    patch: {
+      categories?: string[];
+      safetyVerified?: boolean;
+      safetySignalsVersion?: number;
+      vitalityVerified?: boolean;
+      birthYear?: number | null;
+      deathYear?: number | null;
+      personEntity?: boolean;
+      safetyVerdict?: { ok: boolean; reasons: string[]; checkedAt: string };
+    }
+  ): Promise<void> {
+    const row = this.byId.get(id);
+    if (row) {
+      if (patch.categories) row.categories = patch.categories;
+      if (patch.safetyVerified !== undefined) row.safetyVerified = patch.safetyVerified;
+      if (patch.safetySignalsVersion !== undefined) row.safetySignalsVersion = patch.safetySignalsVersion;
+      if (patch.vitalityVerified !== undefined) row.vitalityVerified = patch.vitalityVerified;
+      if (patch.birthYear !== undefined) row.birthYear = patch.birthYear;
+      if (patch.deathYear !== undefined) row.deathYear = patch.deathYear;
+      if (patch.personEntity !== undefined) row.personEntity = patch.personEntity;
+    }
+    if (!this.dbEnabled) return;
+    const json = JSON.stringify({
+      ...(patch.categories ? { categories: patch.categories } : {}),
+      ...(patch.safetyVerified !== undefined ? { safetyVerified: patch.safetyVerified } : {}),
+      ...(patch.safetySignalsVersion !== undefined ? { safetySignalsVersion: patch.safetySignalsVersion } : {}),
+      ...(patch.vitalityVerified !== undefined ? { vitalityVerified: patch.vitalityVerified } : {}),
+      ...(patch.birthYear !== undefined ? { birthYear: patch.birthYear } : {}),
+      ...(patch.deathYear !== undefined ? { deathYear: patch.deathYear } : {}),
+      ...(patch.personEntity !== undefined ? { personEntity: patch.personEntity } : {}),
+      ...(patch.safetyVerdict ? { safety: patch.safetyVerdict } : {}),
+    });
+    await pool!.query(
+      `UPDATE topics SET metadata = COALESCE(metadata, '{}'::jsonb) || $2::jsonb WHERE id = $1`,
+      [id, json]
+    );
+  }
+
+  /**
    * Soft-retire a topic (docs/v2/phase_1): shared links keep resolving to a
    * structured retired payload instead of 404ing, and the topic is excluded
    * from active feeds. Returns false when the id is unknown or already retired.
    */
-  async retireTopic(id: string): Promise<boolean> {
+  async retireTopic(id: string, reason?: string): Promise<boolean> {
     const row = this.byId.get(id);
     if (!row || row.retiredAt !== null) return false;
     row.retiredAt = Date.now();
+    row.retiredReason = reason;
     if (this.dbEnabled) {
-      await db.update(topics).set({ retiredAt: new Date() }).where(eq(topics.id, id));
+      await db
+        .update(topics)
+        .set({
+          retiredAt: new Date(),
+          // Record WHY, so an automated sweep's decisions are auditable and
+          // reversible (`restoreSweepRetirements`).
+          metadata: sql`COALESCE(${topics.metadata}, '{}'::jsonb) || ${JSON.stringify(
+            reason ? { retiredReason: reason } : {}
+          )}::jsonb`,
+        })
+        .where(eq(topics.id, id));
     }
     return true;
   }
 
   /**
-   * Full RiffleCard payload for an archived topic (from the `cards` content
-   * blob) — lets shared deep-links reconstruct a deck even when the live pool
-   * no longer holds it.
+   * Undo a soft retirement (V1 gap F-03): the safety sweep re-verifies retired
+   * topics and restores the ones the CURRENT gate admits — a gate tightened
+   * after a false-positive retirement must not keep a good topic hidden.
    */
-  async getTopicCardPayload(id: string): Promise<RiffleCard | null> {
-    if (!this.dbEnabled) return null;
-    // The initial deck is the stored card payload: slide 0 = hook, the rest
-    // are fact/summary slides. Rebuild the minimum RiffleCard shape the
-    // share/deep-link path needs. (No separate content blob column exists —
-    // the slide rows ARE the stored deck, docs/v2/phase_1.)
+  async restoreTopic(id: string): Promise<boolean> {
+    const rec = this.byId.get(id);
+    if (!rec || rec.retiredAt === null) return false;
+    rec.retiredAt = null;
+    rec.retiredReason = undefined;
+    if (this.dbEnabled) {
+      await pool!
+        .query(
+          `UPDATE topics SET retired_at = NULL,
+             metadata = COALESCE(metadata, '{}'::jsonb) - 'retiredReason'
+           WHERE id = $1`,
+          [id]
+        )
+        .catch(() => {});
+    }
+    return true;
+  }
+
+  /** Topics retired by an automated process, newest first. */
+  getRetiredTopics(reason?: string): ArchiveTopicRow[] {
+    return [...this.byId.values()]
+      .filter((t) => t.retiredAt !== null && (!reason || t.retiredReason === reason))
+      .sort((a, b) => (b.retiredAt || 0) - (a.retiredAt || 0));
+  }
+
+  /**
+   * Ordered stored deck slides for a topic (hook, facts, summary) — the whole
+   * deck, never a truncated prefix (V1 gap F-02: the old 20-slide cap cut
+   * long decks off mid-narrative).
+   */
+  async getTopicSlides(topicId: string): Promise<ArchiveDeckSlide[]> {
+    if (!this.dbEnabled) return this.memorySlides.get(topicId) || [];
     const rows = await db
       .select()
       .from(topicCards)
-      .where(eq(topicCards.topicId, id))
-      .orderBy(topicCards.slideIndex)
-      .limit(20);
-    if (rows.length === 0) return null;
-    const hook = rows.find((r) => r.cardType === 'hook') || rows[0];
+      .where(eq(topicCards.topicId, topicId))
+      .orderBy(topicCards.slideIndex);
+    return rows.map((r) => ({
+      slideIndex: r.slideIndex,
+      cardType: (r.cardType || 'fact') as ArchiveDeckSlide['cardType'],
+      headline: r.headline,
+      body: r.body,
+      mediaType: (r.mediaType || 'none') as ArchiveDeckSlide['mediaType'],
+      mediaUrl: r.mediaUrl,
+      mediaAttribution: r.mediaAttribution,
+      quote: r.quote,
+      sourceLabel: r.sourceLabel,
+      sourceUrl: r.sourceUrl,
+    }));
+  }
+
+  /**
+   * Batch deck-slide loader (V1 gap F-01): hydrating a whole feed batch must
+   * be ONE query, not N — the feed route awaits this on every request.
+   */
+  async getTopicSlidesBatch(inputIds: string[]): Promise<Map<string, ArchiveDeckSlide[]>> {
+    let topicIds = inputIds;
+    const out = new Map<string, ArchiveDeckSlide[]>();
+    if (topicIds.length === 0) return out;
+    // The in-memory deck wins when we hold one (memory mode, or a topic this
+    // process just harvested/seeded) — same answer, no round trip.
+    const memHits = topicIds.filter((id) => this.memorySlides.has(id));
+    for (const id of memHits) out.set(id, this.memorySlides.get(id)!);
+    topicIds = topicIds.filter((id) => !this.memorySlides.has(id));
+    if (!this.dbEnabled) {
+      for (const id of topicIds) out.set(id, []);
+      return out;
+    }
+    if (topicIds.length === 0) return out;
+    // Seeded test decks (DB mode): the rows were never written to `topic_cards`.
+    if (this.testDeckOverrides) {
+      const missing = topicIds.filter((id) => this.testDeckOverrides?.has(id));
+      for (const id of missing) out.set(id, this.testDeckOverrides.get(id)!);
+      topicIds = topicIds.filter((id) => !this.testDeckOverrides?.has(id));
+      if (topicIds.length === 0) return out;
+    }
+    const rows = await db
+      .select()
+      .from(topicCards)
+      .where(inArray(topicCards.topicId, topicIds))
+      .orderBy(asc(topicCards.topicId), asc(topicCards.slideIndex));
+    for (const r of rows) {
+      const list = out.get(r.topicId) || [];
+      list.push({
+        slideIndex: r.slideIndex,
+        cardType: (r.cardType || 'fact') as ArchiveDeckSlide['cardType'],
+        headline: r.headline,
+        body: r.body,
+        mediaType: (r.mediaType || 'none') as ArchiveDeckSlide['mediaType'],
+        mediaUrl: r.mediaUrl,
+        mediaAttribution: r.mediaAttribution,
+        quote: r.quote,
+        sourceLabel: r.sourceLabel,
+        sourceUrl: r.sourceUrl,
+      });
+      out.set(r.topicId, list);
+    }
+    return out;
+  }
+
+  /** Raw `topics.metadata` jsonb for a topic (deck fidelity + harvest meta). */
+  async getTopicMetadata(topicId: string): Promise<Record<string, unknown> | null> {
+    if (!this.dbEnabled) return this.metadataById.get(topicId) ?? null;
+    const rows = await db
+      .select({ metadata: topics.metadata })
+      .from(topics)
+      .where(eq(topics.id, topicId))
+      .limit(1);
+    return (rows[0]?.metadata as Record<string, unknown> | null) ?? null;
+  }
+
+  /** Batch `topics.metadata` loader (see {@link getTopicSlidesBatch}). */
+  async getTopicMetadataBatch(
+    inputIds: string[]
+  ): Promise<Map<string, Record<string, unknown>>> {
+    let topicIds = inputIds;
+    const out = new Map<string, Record<string, unknown>>();
+    if (topicIds.length === 0) return out;
+    const memHits = topicIds.filter((id) => this.metadataById.has(id));
+    for (const id of memHits) out.set(id, this.metadataById.get(id)!);
+    topicIds = topicIds.filter((id) => !this.metadataById.has(id));
+    if (!this.dbEnabled) return out;
+    if (topicIds.length === 0) return out;
+    if (this.testDeckOverrides) {
+      const missing = topicIds.filter((id) => this.metadataById.has(id));
+      for (const id of missing) out.set(id, this.metadataById.get(id)!);
+      topicIds = topicIds.filter((id) => !this.metadataById.has(id));
+      if (topicIds.length === 0) return out;
+    }
+    const rows = await db
+      .select({ id: topics.id, metadata: topics.metadata })
+      .from(topics)
+      .where(inArray(topics.id, topicIds));
+    for (const r of rows) {
+      if (r.metadata && typeof r.metadata === 'object') {
+        out.set(r.id, r.metadata as Record<string, unknown>);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Full RiffleCard payload for an archived topic, rebuilt faithfully from the
+   * stored deck slides + the archive row (per-slide media, video slides,
+   * dispute label, source credit, takeaways, read time — V1 gap F-02). Shared
+   * deep links, the retired-landing path and the JSON snapshot all run through
+   * here, and `null` (never a degraded stub) is returned for a topic whose
+   * stored deck cannot meet the 5-fact floor.
+   */
+  async getTopicCardPayload(id: string): Promise<RiffleCard | null> {
+    if (!this.dbEnabled && this.memorySlides.size === 0) return null;
+    const [slides, metadata] = await Promise.all([
+      this.getTopicSlides(id),
+      this.getTopicMetadata(id),
+    ]);
+    if (slides.length === 0) return null;
     const archivedRow = this.byId.get(id);
-    return {
-      id,
-      title: hook.headline || id,
-      hookSection: { title: hook.headline || id, rawText: hook.body || '' },
-      facts: rows
-        .filter((r) => r.cardType === 'fact')
-        .map((r, i) => ({
-          id: `${id}_fact_${i + 1}`,
-          title: r.headline || '',
-          text: r.body || '',
-          focusTag: null,
-          score: 0,
-          labelSource: null,
-          mediaType: 'text_dominant',
-          mediaUrl: r.mediaUrl,
-          mediaAttribution: r.mediaAttribution,
-          sourceUrl: r.sourceUrl,
-        })),
-      imageUrl: rows.find((r) => r.mediaType === 'image')?.mediaUrl || undefined,
-      sourceUrl: hook.sourceUrl || undefined,
-      contentNote: archivedRow?.contentNote ?? null,
-      metadata: {
-        ...(archivedRow?.contentNote ? { contentNote: archivedRow.contentNote } : {}),
+    if (!archivedRow) return null;
+    return archiveDeckToCard({
+      topic: {
+        ...archivedRow,
+        // The hook headline lives on the hook slide; the row's sectionTitle
+        // mirrors it for rows written before that.
+        extract: archivedRow.extract ?? '',
       },
-    } as unknown as RiffleCard;
+      slides,
+      metadata,
+      chaptersRemaining: this.getTopicChapterCount(id),
+    });
   }
 
   /**
    * Full archive as RiffleCards for the JSON backup snapshot (one card per
-   * active topic; the stored deck — slide 0 hook, facts, summary — is the
-   * payload).
+   * ACTIVE topic that actually has a servable deck; the stored slides are the
+   * payload, rebuilt through the faithful F-02 mapping).
    */
   async exportSnapshot(): Promise<RiffleCard[]> {
+    const active = this.getActiveTopics().filter((t) => (t.factCount ?? 0) >= MIN_FACTS);
+    const ids = active.map((t) => t.id);
     const out: RiffleCard[] = [];
-    for (const row of this.byId.values()) {
-      if (row.retiredAt) continue;
-      const payload = await this.getTopicCardPayload(row.id);
-      if (payload) out.push(payload);
+    // One slides query + one metadata query per chunk instead of N+1 per topic.
+    const CHUNK = 50;
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const chunk = ids.slice(i, i + CHUNK);
+      const [slidesById, metaById] = await Promise.all([
+        this.getTopicSlidesBatch(chunk),
+        this.getTopicMetadataBatch(chunk),
+      ]);
+      for (const id of chunk) {
+        const row = this.byId.get(id);
+        const slides = slidesById.get(id) || [];
+        if (!row || slides.length === 0) continue;
+        const card = archiveDeckToCard({ topic: row, slides, metadata: metaById.get(id) ?? null });
+        if (card) out.push(card);
+      }
     }
     return out;
   }

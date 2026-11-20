@@ -51,6 +51,33 @@ export interface RiffleCardMetadata {
   sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
   // Dispute / myth labeling (docs/v2/phase_2 task 5).
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
+  /**
+   * The COMPLETE article category set the safety gate ran with, lowercased
+   * (V1 gap F-03). Persisted on the archive row so serving-time re-checks need
+   * no network round trip.
+   */
+  categories?: string[];
+  /** Wikidata vitality the F-03 gate ran with (person topics only). */
+  birthYear?: number | null;
+  deathYear?: number | null;
+  /** Wikidata entity is a human (P31 → Q5 & friends). */
+  personEntity?: boolean;
+  /** Vitality came from a resolved Wikidata entity (F-03). */
+  vitalityVerified?: boolean;
+  /**
+   * Which gate produced the safety signals above (V1 gap F-03). Rows written
+   * before the gate was hardened carry a truncated category list and a
+   * `safetyVerified: true` that no longer means anything; the serving gate only
+   * trusts signals stamped with the current SAFETY_SIGNALS_VERSION.
+   */
+  safetySignalsVersion?: number;
+  /**
+   * True when the living-person gate ran against verified signals — complete
+   * categories and/or a resolved Wikidata vitality (V1 gap F-03). Archive-only
+   * topics without this flag are not served until the safety sweep verifies
+   * them (fail closed).
+   */
+  safetyVerified?: boolean;
   // Sensitive-subject advisory (V1 §6.3).
   contentNote?: string | null;
   // Auto-expansion provenance (docs/v2/phase_2 task 3): single-card verbatim
@@ -73,6 +100,14 @@ export interface RiffleCardMetadata {
   // V1 Related Topics rabbit hole (docs/v2/phase_5 task 1): 3–5 resolved,
   // valid, non-retired related topics stamped server-side at delivery.
   relatedResolved?: RelatedTopicRef[];
+  /**
+   * Archive serving marker (V1 gap F-01): the card is a compact, rankable
+   * stub of a permanent-archive topic and its deck is loaded lazily by
+   * `hydrateServingCards()` before the batch is returned. `archiveFactCount`
+   * is the STORED fact-slide count that qualified it for serving.
+   */
+  deckServing?: 'pool' | 'archive';
+  archiveFactCount?: number;
 }
 
 /** V1 Related Topics rabbit hole (docs/v2/phase_5 task 1). */
@@ -281,6 +316,13 @@ export interface RiffleCard {
   // related Wikipedia pages for Up Next / Go Deeper recommendations.
   relatedTopics?: string[];
   contentNote?: string | null;
+  /**
+   * Dispute kicker for the deck (V1 §5.2 / gap F-02). The client renders
+   * `card.disputeLabel`; the harvest historically only wrote the value to
+   * `metadata.disputeLabel`, so pool topics lost the Myth/Legend/Disputed
+   * badge. Both are written from now on.
+   */
+  disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
   leadAttribution?: string;
   focusTag?: string;
   citationsCount?: number;

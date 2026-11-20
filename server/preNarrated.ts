@@ -49,7 +49,8 @@ import { boundHookText } from '../src/utils/sentenceChunk.js';
 import { meetsQualityThreshold } from './mediaResolver.js';
 import { classifyUnsafeMedia } from './mediaScoring.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
-import { evaluateTopicEligibility, detectDisputeLabel } from './eligibility.js';
+import { evaluateTopicEligibility, detectDisputeLabel, SAFETY_SIGNALS_VERSION } from './eligibility.js';
+import { assessTopicsSafety } from './wikiSafety.js';
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 
@@ -681,10 +682,47 @@ export async function harvestPreNarrated(
       cards.push(card);
     }
   }
-  if (cards.length > 0) {
-    console.log(`[PreNarrated] Harvested ${cards.length} pre-narrated cards (cap ${cap}).`);
+  if (cards.length === 0) return cards;
+
+  // V1 gap F-03: the pre-narrated sources used to call the pure gate with NO
+  // categories at all, which silently skipped the living-person rule. Every
+  // harvested item now runs the SAME hydrated gate as the Wikipedia harvest
+  // (complete categories + `Category:Living people` membership + Wikidata
+  // vitality for person-shaped titles) before it can reach the pool.
+  const verdicts = await assessTopicsSafety(
+    cards.map((c) => ({ title: c.title, text: c.hookSection?.rawText || '' })),
+    { strict: true }
+  );
+  const safe: RiffleCard[] = [];
+  for (const card of cards) {
+    const verdict = verdicts.get(card.title.trim());
+    if (verdict && !verdict.ok) {
+      console.log(`[PreNarrated] Safety gate rejected "${card.title}": ${verdict.reasons.join(', ')}`);
+      continue;
+    }
+    if (verdict) {
+      card.metadata = {
+        ...card.metadata,
+        categories: verdict.signals.categories,
+        safetyVerified: verdict.signals.categoriesComplete || verdict.signals.vitalityVerified,
+        safetySignalsVersion: SAFETY_SIGNALS_VERSION,
+        birthYear: verdict.signals.birthYear,
+        deathYear: verdict.signals.deathYear,
+        personEntity: verdict.signals.personEntity,
+        vitalityVerified: verdict.signals.vitalityVerified,
+        contentNote: verdict.contentNote ?? card.metadata?.contentNote,
+      };
+      if (verdict.contentNote) card.contentNote = verdict.contentNote;
+    }
+    safe.push(card);
   }
-  return cards;
+  if (safe.length !== cards.length) {
+    console.log(`[PreNarrated] ${cards.length - safe.length} item(s) dropped by the safety gate.`);
+  }
+  if (safe.length > 0) {
+    console.log(`[PreNarrated] Harvested ${safe.length} pre-narrated cards (cap ${cap}).`);
+  }
+  return safe;
 }
 
 // ---------------------------------------------------------------------------

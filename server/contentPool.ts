@@ -11,7 +11,10 @@ import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
-import { evaluateTopicEligibility, detectDisputeLabel } from './eligibility.js';
+import { detectDisputeLabel } from './eligibility.js';
+import { assessTopicSafety, assessTopicsSafety, fetchCompleteCategories } from './wikiSafety.js';
+import { SAFETY_SIGNALS_VERSION } from './eligibility.js';
+import { invalidateServingIndex } from './servingIndex.js';
 import { buildArticleChapters, deckTextsFromFacts } from './chapterExtraction.js';
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
@@ -670,6 +673,14 @@ interface BatchTopicMetadata {
   isGood?: boolean;
   /** Lowercased category names (Phase 2 eligibility + dispute detection). */
   categories?: string[];
+  /**
+   * True when `categories` is the article's COMPLETE category set (V1 gap
+   * F-03). The old `cllimit=20` truncated biographies — `Category:Living
+   * people` sorts after the first 20, so the living-person gate never fired.
+   */
+  categoriesComplete?: boolean;
+  /** Direct `Category:Living people` membership confirmation (gap F-03). */
+  livingPersonConfirmed?: boolean;
 }
 
 export async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<string, BatchTopicMetadata>> {
@@ -679,10 +690,13 @@ export async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<str
     const chunk = titles.slice(0, 20);
     const url =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(chunk.join('|'))}` +
-      `&prop=info|langlinks|pageviews|categories&lllimit=max&pvipdays=7&cllimit=20&format=json&formatversion=2`;
+      `&prop=info|langlinks|pageviews&lllimit=max&pvipdays=7&format=json&formatversion=2`;
     const res = await fetch(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!res.ok) return out;
     const data = await res.json();
+    // Categories come from their own paginated call so the set is COMPLETE
+    // (V1 gap F-03) — `prop=categories` in the call above capped at one page.
+    const catMap = await fetchCompleteCategories(chunk);
     for (const p of data?.query?.pages || []) {
       if (!p?.title || p.missing) continue;
       const pvObj = p.pageviews || {};
@@ -690,7 +704,7 @@ export async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<str
         (sum, v) => sum + (typeof v === 'number' ? v : 0),
         0
       );
-      const cats: string[] = (p.categories || []).map((c: { title?: string }) => (c.title || '').toLowerCase());
+      const cats = catMap.get(p.title) || [];
       out.set(p.title, {
         title: p.title,
         lengthBytes: typeof p.length === 'number' ? p.length : undefined,
@@ -699,6 +713,8 @@ export async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<str
         isFeatured: cats.some((c) => c.includes('featured articles')),
         isGood: cats.some((c) => c.includes('good articles')),
         categories: cats,
+        categoriesComplete: catMap.has(p.title),
+        livingPersonConfirmed: cats.some((c) => /category:living people/i.test(c)),
       });
     }
   } catch {
@@ -795,13 +811,17 @@ export async function fetchWikipediaCard(
         Object.entries(precomputedMeta).find(([, v]) => v.title === canonicalTitle)?.[1]) ||
       (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
 
-    // Phase 2 hard eligibility gate (docs/v2/phase_2): zero violence/atrocity/
-    // death, zero living-person biographies, minimum depth. Categories come
-    // from the batched metadata fetch.
-    const eligibility = evaluateTopicEligibility({
+    // Phase 2 + V1 gap F-03 hard eligibility gate: zero violence/atrocity/
+    // death, zero living-person biographies, minimum depth. Categories are the
+    // COMPLETE set (paginated), membership in `Category:Living people` is
+    // probed directly, and person-shaped titles get Wikidata P569/P570 — a
+    // biography whose vitality cannot be verified fails closed.
+    const eligibility = await assessTopicSafety({
       title: canonicalTitle,
       text: rawSummaryText,
       categories: meta?.categories,
+      categoriesComplete: meta?.categoriesComplete,
+      livingPersonConfirmed: meta?.livingPersonConfirmed,
       lengthBytes: meta?.lengthBytes,
     });
     if (!eligibility.ok) {
@@ -985,6 +1005,16 @@ export async function fetchWikipediaCard(
         parentCategory,
         disputeLabel: detectDisputeLabel(displayTitle, rawSummaryText, meta?.categories) ?? undefined,
         contentNote: eligibility.contentNote ?? undefined,
+        // V1 gap F-03: the archive row keeps the signals the safety gate ran
+        // with, so the serving index can re-check a topic without re-fetching
+        // Wikipedia and can refuse a person topic whose vitality is unknown.
+        categories: eligibility.signals.categories,
+        safetyVerified: eligibility.signals.categoriesComplete || eligibility.signals.vitalityVerified,
+        safetySignalsVersion: SAFETY_SIGNALS_VERSION,
+        birthYear: eligibility.signals.birthYear,
+        deathYear: eligibility.signals.deathYear,
+        personEntity: eligibility.signals.personEntity,
+        vitalityVerified: eligibility.signals.vitalityVerified,
       },
       facts: factsWithMedia,
       takeaways: buildTakeaways(hookSnippet, factsWithMedia),
@@ -997,6 +1027,7 @@ export async function fetchWikipediaCard(
       addedAt: new Date().toISOString(),
       relatedTopics: await relatedTopicsPromise,
       contentNote: eligibility.contentNote ?? undefined,
+      disputeLabel: detectDisputeLabel(displayTitle, rawSummaryText, meta?.categories) ?? undefined,
       qualityVersion: CURRENT_QUALITY_VERSION,
       topicQualityScore: topicQuality.score,
     };
@@ -1537,6 +1568,9 @@ export async function runAsyncPoolCleanup(options: {
 export async function persistCardsToArchive(cardsToSync: RiffleCard[]): Promise<void> {
   await syncCardsToDatabase(cardsToSync);
   await getArchiveStore().upsertCards(cardsToSync);
+  // The archive just grew — the serving index must see the new topics
+  // (V1 gap F-01) instead of serving a stale candidate set for a TTL.
+  invalidateServingIndex();
 }
 
 /**
@@ -2471,6 +2505,97 @@ export async function refreshPreNarrated(): Promise<void> {
 }
 
 /**
+ * Pool safety sweep (V1 vision gap F-03).
+ *
+ * The pool predates the category probes, so its cards carry no safety signals
+ * and a living-person biography ("Maher al-Assad") reached the feed from it.
+ * This re-runs the SAME hydrated gate over every card the signals are missing
+ * for, stamps what it learns back onto the card (so the feed can gate cheaply
+ * afterwards), and drops the cards that fail — from the pool, the archive row
+ * (soft-retired, so shared links still resolve to the retired landing) and the
+ * JSON snapshot.
+ *
+ * Network-bound and batched (20 titles per category call); runs in the
+ * background at boot and from `npm run archive:safety`.
+ */
+export async function sweepPoolSafety(
+  opts: { persist?: boolean; titles?: string[] } = {}
+): Promise<{ inspected: number; verified: number; dropped: string[] }> {
+  const wanted = opts.titles?.length ? new Set(opts.titles.map((t) => normalizeTopicKey(t))) : null;
+  const stale = cardPool.filter(
+    (c) =>
+      (!wanted || wanted.has(normalizeTopicKey(c.title))) &&
+      !(c.metadata?.safetyVerified === true && (c.metadata?.categories?.length ?? 0) > 0)
+  );
+  if (stale.length === 0) return { inspected: 0, verified: 0, dropped: [] };
+
+  const verdicts = await assessTopicsSafety(
+    stale.map((c) => ({
+      title: c.title,
+      text: c.hookSection?.rawText || '',
+      categories: c.metadata?.categories,
+    })),
+    { strict: true }
+  );
+
+  const droppedKeys = new Set<string>();
+  const stamped: RiffleCard[] = [];
+  const verifiedCards = new Set<string>();
+  for (const card of stale) {
+    const v = verdicts.get(card.title.trim());
+    if (!v) continue;
+    if (!v.ok) {
+      droppedKeys.add(normalizeTopicKey(card.title));
+      console.warn(`[SafetySweep] Pool drop "${card.title}": ${v.reasons.join(', ')}`);
+      continue;
+    }
+    card.metadata = {
+      ...card.metadata,
+      categories: v.signals.categories,
+      safetyVerified: v.signals.categoriesComplete || v.signals.vitalityVerified,
+      safetySignalsVersion: SAFETY_SIGNALS_VERSION,
+      birthYear: v.signals.birthYear,
+      deathYear: v.signals.deathYear,
+      personEntity: v.signals.personEntity,
+      vitalityVerified: v.signals.vitalityVerified,
+    };
+    if (v.contentNote) {
+      card.contentNote = v.contentNote;
+      card.metadata.contentNote = v.contentNote;
+    }
+    verifiedCards.add(normalizeTopicKey(card.title));
+    stamped.push(card);
+  }
+
+  if (droppedKeys.size > 0) {
+    cardPool = cardPool.filter((c) => !droppedKeys.has(normalizeTopicKey(c.title)));
+    // Soft-retire the same titles in the archive: shared links keep working
+    // (retired landing) but nothing is served from them again.
+    const archive = getArchiveStore();
+    for (const row of archive.getActiveTopics()) {
+      if (droppedKeys.has(normalizeTopicKey(row.title))) {
+        await archive.retireTopic(row.id).catch(() => {});
+      }
+    }
+    invalidateServingIndex();
+  }
+  const verified = verifiedCards.size;
+  if (opts.persist !== false && (droppedKeys.size > 0 || verified > 0)) {
+    await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+    // Only the cards whose signals just changed go back to the archive.
+    if (stamped.length > 0) {
+      await getArchiveStore()
+        .upsertCards(stamped, { preserveDeck: true })
+        .catch(() => {});
+    }
+  }
+  console.log(
+    `[SafetySweep] pool: inspected=${stale.length} verified=${verified} dropped=${droppedKeys.size}`
+  );
+  return { inspected: stale.length, verified, dropped: [...droppedKeys] };
+}
+
+/**
  * Returns all cards currently in the content pool
  */
 export function getCardsInPool(): RiffleCard[] {
@@ -2670,7 +2795,7 @@ export async function ensureChaptersForTopic(topicId: string): Promise<number> {
   const count = archive.getTopicChapterCount(topicId);
   if (count > 0) return count;
 
-  const card = getCardById(topicId);
+  const card = getCardById(topicId) || (await archive.getTopicCardPayload(topicId));
   if (!card) return 0;
   return extractAndStoreChaptersForCard(card);
 }

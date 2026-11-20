@@ -6,6 +6,7 @@ import {
   RiffleCard,
 } from './types.js';
 import { getCardsInPool, refreshContentPool } from './contentPool.js';
+import { getServingCandidates, cardSafetyVerdict } from './servingIndex.js';
 import { getArchiveStore, currentUtcDateStr } from './archiveStore.js';
 import { stripReportedMediaFromCard } from './reportedMediaStore.js';
 import {
@@ -35,7 +36,7 @@ import {
 import { logFeedDecisions } from './auditLog.js';
 import { buildTakeaways, estimateReadSeconds } from '../src/utils/takeaways.js';
 import { cardDisplayCategory, normalizeCategoryKey, separateByCategory } from '../src/utils/categoryCadence.js';
-import { meetsMinFacts, isVerbatimCard, normalizeTopicKey } from './textUtils.js';
+import { deckMeetsFactFloor, isArchiveDeckStub, isVerbatimCard, normalizeTopicKey } from './textUtils.js';
 import { getFeedConfig } from '../src/config/feedConfig.js';
 import {
   evaluateCardDisapproval,
@@ -45,6 +46,9 @@ import {
 
 function backfillTakeaways(pool: RiffleCard[]): void {
   for (const card of pool) {
+    // Archive serving stubs (V1 gap F-01) have no fact slides yet — their
+    // takeaways come from the stored summary slide when the batch is hydrated.
+    if (isArchiveDeckStub(card)) continue;
     // Verbatim sourced cards (docs/content_sourcing_prd.md §3.2) are
     // single-slide: no facts, no takeaways — the passage is the whole card.
     if (isVerbatimCard(card)) continue;
@@ -518,7 +522,12 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   const rankCfg = getRankingConfig();
   const archiveStore = getArchiveStore();
 
-  const pool = getCardsInPool().map((c) => stripReportedMediaFromCard(c).card);
+  // V1 vision gap F-01: rank the WHOLE serving set — the hot in-memory pool
+  // plus a compact stub for every permanent-archive topic that is actually
+  // deckable and safe to serve. The batch's stubs get their stored decks
+  // lazily hydrated by the caller (`hydrateServingCards`), so ranking costs an
+  // index walk and a response costs one batched deck query.
+  const pool = getServingCandidates(getCardsInPool()).map((c) => stripReportedMediaFromCard(c).card);
   backfillTakeaways(pool);
 
   const deviceId = request.deviceId;
@@ -549,7 +558,10 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   // live topic must carry a real 5–10 fact deck, no single-card exceptions.
   const eligibleCards = uniquePool.filter(
     (card) =>
-      meetsMinFacts(card) &&
+      deckMeetsFactFloor(card) &&
+      // V1 gap F-03: nothing reaches a reader without the safety gate, even a
+      // card that is already in the pool (the pool predates the probes).
+      cardSafetyVerdict(card).ok &&
       !seenSet.has(card.id) &&
       !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
       !downvotedIds.has(card.id)

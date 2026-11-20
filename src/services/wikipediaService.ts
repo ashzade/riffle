@@ -605,18 +605,27 @@ export async function fetchRandomHistoricalTopics(
     );
 
     const validCandidates = rawCandidates.filter((c): c is NonNullable<typeof c> => c !== null);
-    // V1 audit (Decision 4): client live discovery passes through the same
-    // server safety gate + labeling as ingestion. Fail-open to the local
-    // heuristics when the server is unreachable.
-    const eligMap = await checkTopicsEligibility(
+    // V1 audit (Decision 4) + vision gap F-03: client live discovery passes
+    // through the same server safety gate + labeling as ingestion, and FAILS
+    // CLOSED — when the gate cannot answer, no live topic is published. The
+    // old fail-open path is precisely how ungated topics (including living-person
+    // biographies) reached readers.
+    const gate = await checkTopicsEligibility(
       validCandidates.map((c) => ({ title: c.title, text: c.extract }))
     );
+    if (!gate.verified) {
+      console.warn('[Discovery] Safety gate unavailable — skipping live top-up (fail closed).');
+      break;
+    }
+    const eligMap = gate.outcomes;
 
     const batchResults = await Promise.all(
       validCandidates.map(async (c) => {
-        const outcome = eligMap?.get(normalizeTopicKey(c.title));
-        if (eligMap && outcome && !outcome.ok) {
-          console.warn(`[Discovery] Server gate rejected "${c.title}": ${outcome.reasons.join(', ')}`);
+        const outcome = eligMap.get(normalizeTopicKey(c.title));
+        if (!outcome || !outcome.ok) {
+          console.warn(
+            `[Discovery] Server gate rejected "${c.title}": ${(outcome?.reasons || ['no_verdict']).join(', ')}`
+          );
           return null;
         }
         const topic = await buildLiveTopic(
@@ -843,17 +852,25 @@ export async function fetchDiscoveryTopics(
       );
 
       const valid = summaries.filter((s): s is NonNullable<typeof s> => s !== null);
-      // V1 audit (Decision 4): client live discovery passes through the same
-      // server safety gate + labeling as ingestion (living-person bans,
-      // contentNote advisories, Legend/Myth/Disputed labels). Fail-open to
-      // the local heuristics when the server is unreachable.
-      const eligMap = await checkTopicsEligibility(valid.map((v) => ({ title: v.canonical, text: v.summaryText })));
+      // V1 audit (Decision 4) + vision gap F-03: client live discovery passes
+      // through the same server safety gate + labeling as ingestion, and the
+      // gate FAILS CLOSED — an unreachable server publishes no live topics.
+      const gate = await checkTopicsEligibility(
+        valid.map((v) => ({ title: v.canonical, text: v.summaryText }))
+      );
+      if (!gate.verified) {
+        console.warn('[Discovery] Safety gate unavailable — skipping this category (fail closed).');
+        continue;
+      }
+      const eligMap = gate.outcomes;
 
       const built = await Promise.all(
         valid.map(async ({ canonical, summaryText, thumbnail, sourceUrl }) => {
-          const outcome = eligMap?.get(normalizeTopicKey(canonical));
-          if (eligMap && outcome && !outcome.ok) {
-            console.warn(`[Discovery] Server gate rejected "${canonical}": ${outcome.reasons.join(', ')}`);
+          const outcome = eligMap.get(normalizeTopicKey(canonical));
+          if (!outcome || !outcome.ok) {
+            console.warn(
+              `[Discovery] Server gate rejected "${canonical}": ${(outcome?.reasons || ['no_verdict']).join(', ')}`
+            );
             return null;
           }
           const topic = await buildLiveTopic(canonical, summaryText, thumbnail, sourceUrl, target.group);

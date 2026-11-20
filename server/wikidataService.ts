@@ -27,6 +27,19 @@ export interface WikidataEntity {
   partOf?: string[];
   p18Image?: string; // Commons filename (File: prefix stripped)
   p10Video?: string;
+  /**
+   * P569 date of birth, full year (V1 gap F-03: the living-person gate needs
+   * vitality data for person-shaped titles whose Wikipedia categories were
+   * truncated or missing).
+   */
+  birthYear?: number;
+  /** P570 date of death, full year. Absent = no recorded death (living). */
+  deathYear?: number;
+  /**
+   * True when the entity is not a human (P31 outside the person QIDs). Persons
+   * without a death year are the fail-closed case in the eligibility gate.
+   */
+  isPerson?: boolean;
   /** `depicts` (P180) depicted-entity QIDs — resolved to labels by the caller (Phase 3.2). */
   depictsQids?: string[];
   /** `depicts` (P180) English labels (Phase 3.2). */
@@ -118,6 +131,16 @@ export async function resolveEntity(
         .map((c: any) => c?.mainsnak?.datavalue?.value?.['wb-entity']['id'])
         .filter((v: any): v is string => typeof v === 'string');
 
+    /** P569/P570 time claims: `+1965-01-01T00:00:00Z` → 1965. */
+    const yearFor = (prop: string): number | undefined => {
+      const raw = (claims[prop] || [])[0]?.mainsnak?.datavalue?.value?.time;
+      if (typeof raw !== 'string') return undefined;
+      const m = /^([+-]?\d{3,4})/.exec(raw.trim());
+      if (!m) return undefined;
+      const y = Number(m[1]);
+      return Number.isFinite(y) ? y : undefined;
+    };
+
     const textFor = (prop: string): string | undefined => {
       const v = (claims[prop] || [])[0]?.mainsnak?.datavalue?.value;
       if (typeof v === 'string') return v;
@@ -161,10 +184,14 @@ export async function resolveEntity(
       } catch { /* non-fatal */ }
     }
 
+    const instanceOf = qidsFor('P31');
     const result: WikidataEntity = {
       qid,
-      instanceOf: qidsFor('P31'),
+      instanceOf,
       partOf: qidsFor('P279'),
+      birthYear: yearFor('P569'),
+      deathYear: yearFor('P570'),
+      isPerson: isPersonEntity(instanceOf),
       p18Image: textFor('P18')?.replace(/^File:/i, ''),
       p10Video: textFor('P10')?.replace(/^File:/i, ''),
       depictsQids,
@@ -257,4 +284,24 @@ export function isTaxonEntity(instanceOf: string[], _category: string, _title: s
 
 export function isPersonEntity(instanceOf: string[]): boolean {
   return instanceOf.some((q) => PERSON_QIDS.has(q));
+}
+
+/**
+ * Vitality probe (V1 gap F-03): birth/death years + personhood for a page
+ * title, from Wikidata P569/P570. Returns null when the page has no entity or
+ * the entity has no recorded dates — callers must treat `null` as UNKNOWN
+ * (fail closed on publication paths), never as "deceased".
+ */
+export async function resolveVitalYears(
+  title: string,
+  opts: { signal?: AbortSignal } = {}
+): Promise<{ birthYear: number | null; deathYear: number | null; isPerson: boolean; qid: string } | null> {
+  const entity = await resolveEntity(title, opts);
+  if (!entity) return null;
+  return {
+    birthYear: entity.birthYear ?? null,
+    deathYear: entity.deathYear ?? null,
+    isPerson: entity.isPerson ?? isPersonEntity(entity.instanceOf),
+    qid: entity.qid,
+  };
 }

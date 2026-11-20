@@ -148,11 +148,12 @@ test('eligibility service: maps server outcomes by normalized title', async () =
     { title: 'The Mary Celeste', ok: true, reasons: [], contentNote: null, disputeLabel: null },
     { title: 'Some Disaster', ok: true, reasons: [], contentNote: 'Content note: Loss of life or disaster', disputeLabel: 'Legend' },
   ]);
-  const map = await checkTopicsEligibility([
+  const gate = await checkTopicsEligibility([
     { title: 'the mary celeste ', text: 'x' },
     { title: 'Some Disaster', text: 'y' },
   ]);
-  assert.ok(map, 'expected a result map');
+  assert.equal(gate.verified, true, 'a server answer means the gate ran');
+  const map = gate.outcomes;
   const mary = map.get(normalizeTopicKey('The Mary Celeste'));
   assert.ok(mary, 'case/whitespace-normalized lookup must hit');
   assert.equal(mary.ok, true);
@@ -161,12 +162,39 @@ test('eligibility service: maps server outcomes by normalized title', async () =
   assert.equal(disaster?.disputeLabel, 'Legend');
 });
 
-test('eligibility service: fails open (null) when the server is unreachable', async () => {
+test('eligibility service: FAILS CLOSED when the server is unreachable (V1 gap F-03)', async () => {
   globalThis.fetch = (async () => {
     throw new Error('network down');
   }) as typeof fetch;
-  const map = await checkTopicsEligibility([{ title: 'Anything', text: 'x' }]);
-  assert.equal(map, null);
+  const gate = await checkTopicsEligibility([{ title: 'Anything', text: 'x' }]);
+  assert.equal(gate.verified, false, 'the caller must know the gate did not run');
+  const verdict = gate.outcomes.get(normalizeTopicKey('Anything'));
+  assert.ok(verdict, 'every requested title still gets a verdict');
+  assert.equal(verdict!.ok, false, 'no verdict from the server means not publishable');
+  assert.deepEqual(verdict!.reasons, ['eligibility_unreachable']);
+});
+
+test('eligibility service: a non-2xx gate answer fails closed, not open', async () => {
+  globalThis.fetch = (async () => new Response('boom', { status: 500 })) as unknown as typeof fetch;
+  const gate = await checkTopicsEligibility([{ title: 'Anything', text: 'x' }]);
+  assert.equal(gate.verified, false);
+  assert.equal(gate.outcomes.size, 0, 'nothing is approved on an error response');
+});
+
+test('eligibility service: a title the server skipped is rejected, not waved through', async () => {
+  stubEligibilityResponse([
+    { title: 'Answered Topic', ok: true, reasons: [], contentNote: null, disputeLabel: null },
+  ]);
+  const gate = await checkTopicsEligibility([
+    { title: 'Answered Topic', text: 'x' },
+    { title: 'Unanswered Topic', text: 'y' },
+  ]);
+  assert.equal(gate.verified, true);
+  assert.equal(gate.outcomes.get(normalizeTopicKey('Answered Topic'))?.ok, true);
+  const missing = gate.outcomes.get(normalizeTopicKey('Unanswered Topic'));
+  assert.ok(missing, 'a synthesized verdict exists for the unanswered title');
+  assert.equal(missing!.ok, false);
+  assert.deepEqual(missing!.reasons, ['eligibility_unverified']);
 });
 
 test('eligibility service: applyEligibilityLabels stamps contentNote + disputeLabel', () => {

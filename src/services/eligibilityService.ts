@@ -27,35 +27,83 @@ export interface ServerEligibilityOutcome {
   disputeLabel: 'Legend' | 'Disputed' | 'Myth' | null;
 }
 
+/** Outcome of one batched safety-gate round trip. */
+export interface ServerEligibilityBatch {
+  /** Verdicts keyed by normalized title (only for titles the server answered). */
+  outcomes: Map<string, ServerEligibilityOutcome>;
+  /**
+   * True only when the SERVER gate answered. When false, a caller must not
+   * publish any live topic: the client-side heuristics are a convenience, not
+   * the safety gate, and V1 gap F-03 found the old fail-open behaviour was
+   * exactly the condition under which ungated live topics got published.
+   */
+  verified: boolean;
+  /** Why the gate did not answer (`verified: false` only). */
+  reason?: string;
+}
+
 /**
  * Batch-checks candidate topics against the server safety gate.
  *
- * Returns a map keyed by normalized title, or `null` when the server is
- * unreachable — callers then fall back to their existing client-side
- * heuristics (fail-open: without the server the recommendation feed itself
- * is already unavailable, so discovery must not die with it).
+ * FAILS CLOSED (V1 vision gap F-03): an unreachable server, a non-2xx, or a
+ * title the server did not return a verdict for all mean "not eligible", so
+ * client-discovered live topics can never be published ungated.
  */
 export async function checkTopicsEligibility(
   items: ServerEligibilityCheck[]
-): Promise<Map<string, ServerEligibilityOutcome> | null> {
-  if (items.length === 0) return new Map();
+): Promise<ServerEligibilityBatch> {
+  if (items.length === 0) return { outcomes: new Map(), verified: true };
+  const requested = items.map((i) => normalizeTopicKey(i.title)).filter(Boolean);
   try {
     const res = await fetch('/api/topics/eligibility', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topics: items.slice(0, 25) }),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.error(`[Eligibility] Safety gate unavailable (HTTP ${res.status}) — live topics blocked.`);
+      return { outcomes: new Map(), verified: false, reason: `http_${res.status}` };
+    }
     const data = (await res.json()) as { results?: ServerEligibilityOutcome[] };
     const map = new Map<string, ServerEligibilityOutcome>();
     for (const r of data.results ?? []) {
       const key = normalizeTopicKey(r.title);
       if (key) map.set(key, r);
     }
-    return map;
+    const missing = requested.filter((k) => !map.has(k));
+    if (missing.length > 0) {
+      // A partial answer is not a gate: synthesize a reject for every title the
+      // server did not judge, so the caller cannot publish it.
+      console.warn(`[Eligibility] No verdict for ${missing.length} topic(s) — blocked.`);
+      for (const key of missing) {
+        map.set(key, {
+          title: key,
+          ok: false,
+          reasons: ['eligibility_unverified'],
+          contentNote: null,
+          disputeLabel: null,
+        });
+      }
+    }
+    return { outcomes: map, verified: true };
   } catch (err) {
-    console.warn('[Eligibility] Server eligibility check unavailable, using local heuristics:', err);
-    return null;
+    console.error('[Eligibility] Safety gate unreachable — live topics blocked:', err);
+    return {
+      outcomes: new Map(
+        requested.map((key) => [
+          key,
+          {
+            title: key,
+            ok: false,
+            reasons: ['eligibility_unreachable'],
+            contentNote: null,
+            disputeLabel: null,
+          } as ServerEligibilityOutcome,
+        ])
+      ),
+      verified: false,
+      reason: 'unreachable',
+    };
   }
 }
 

@@ -32,6 +32,32 @@ export function meetsMinFacts(card: { facts?: RiffleFact[] }): boolean {
 }
 
 /**
+ * Archive serving stub (V1 vision gap F-01, docs/v2/v1-gap-audit-and-plan.md):
+ * a compact, rankable view of a PERMANENT-ARCHIVE topic whose full deck is
+ * loaded lazily for the batch that is actually returned. It carries the hook,
+ * category, media feel and quality score the ranker needs but no fact slides,
+ * so the fact-floor check has to know about it.
+ */
+export function isArchiveDeckStub(card: {
+  metadata?: { deckServing?: string; archiveFactCount?: number };
+}): boolean {
+  return card.metadata?.deckServing === 'archive' && (card.metadata?.archiveFactCount ?? 0) >= MIN_FACTS;
+}
+
+/**
+ * The single fact-floor rule the FEED uses (V1 gap F-01): a real card needs
+ * MIN_FACTS facts, and an archive stub needs MIN_FACTS STORED fact slides —
+ * which is exactly the count the serving index verified when it built the
+ * stub. Nothing else may pass.
+ */
+export function deckMeetsFactFloor(card: {
+  facts?: RiffleFact[];
+  metadata?: { deckServing?: string; archiveFactCount?: number };
+}): boolean {
+  return isArchiveDeckStub(card) || meetsMinFacts(card);
+}
+
+/**
  * Content Sourcing (docs/content_sourcing_prd.md §3.2): true for cards whose
  * text is a verbatim source passage. Such cards are single-slide, factless,
  * and must never be re-processed (no fact gating, no text sanitization,
