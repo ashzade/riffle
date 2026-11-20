@@ -36,7 +36,10 @@ import {
   meetsMinFacts,
   isVerbatimCard,
   queueLiveTopicUpgrade,
+  ensureChaptersForTopic,
+  hydratePoolChapters,
 } from './server/contentPool.js';
+import { resolveArchiveTopicId } from './server/chapterExtraction.js';
 import {
   initArchiveStore,
   getArchiveStore,
@@ -255,6 +258,11 @@ async function startServer() {
   setTimeout(() => {
     backfillFactMedia().catch((err) => console.error('[Pool] fact-media backfill failed:', err?.message || err));
   }, 5000);
+  // Dive-deeper chapters backfill (docs/v2/phase_4 task 4): ensure pool cards
+  // loaded from JSON also have their post-deck Wikipedia chapters populated.
+  setTimeout(() => {
+    hydratePoolChapters().catch((err) => console.warn('[Chapters] boot hydration warning:', err?.message || err));
+  }, 4000);
   const factBackfillTimer = setInterval(() => {
     backfillFactMedia().catch((err) => console.error('[Pool] scheduled fact-media backfill failed:', err?.message || err));
   }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
@@ -779,8 +787,8 @@ async function startServer() {
   // standard media cascade (topic-appropriate, attributed) and cached so a
   // re-fetch of the same batch never re-hits the stock API.
   app.get('/api/topics/:id/chapters', async (req, res) => {
-    const topicId = String(req.params?.id || '');
-    if (!topicId) {
+    const rawTopicId = String(req.params?.id || '');
+    if (!rawTopicId) {
       res.status(400).json({ error: 'Missing topic id' });
       return;
     }
@@ -788,6 +796,15 @@ async function startServer() {
     const limit = Math.min(Math.max(Number(req.query?.limit ?? 10) || 10, 1), 40);
     try {
       const archive = getArchiveStore();
+      const topicId = resolveArchiveTopicId(
+        rawTopicId,
+        (id) => Boolean(archive.getTopic(id) || archive.getTopicChapterCount(id) > 0)
+      );
+
+      if (afterIndex < 0 && archive.getTopicChapterCount(topicId) === 0) {
+        await ensureChaptersForTopic(topicId);
+      }
+
       const chapters = archive.getTopicChapters(topicId, afterIndex, limit).map((ch) => ({
         chapterIndex: ch.chapterIndex,
         sectionTitle: ch.sectionTitle,
@@ -803,10 +820,17 @@ async function startServer() {
       const target = chapters.find((ch) => !ch.mediaUrl);
       if (target) {
         const cacheKey = `${topicId}:${target.chapterIndex}`;
-        let cached = chapterMediaCache.get(cacheKey);
-        if (!cached) {
+        let cached: ChapterMediaHit | null | undefined;
+        if (chapterMediaCache.has(cacheKey)) {
+          cached = chapterMediaCache.get(cacheKey);
+        } else {
           try {
-            const query = (target.sectionTitle || topicId).slice(0, 80);
+            const topicTitle = archive.getTopic(topicId)?.topic.title || getCardById(topicId)?.title || '';
+            const query = [topicTitle, target.sectionTitle]
+              .filter(Boolean)
+              .join(' ')
+              .trim()
+              .slice(0, 80) || topicId.slice(0, 80);
             const media = await resolveMediaForCard(query, '', false, undefined, 'chapter', { mode: 'interactive' });
             const url = media?.videoUrl || media?.mediaUrl;
             if (url && media?.mediaType !== 'text_dominant') {

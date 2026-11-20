@@ -113,12 +113,12 @@ function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): T
 }
 
 /**
- * Number of unique chapter cards appended per "Dive deeper" / Keep reading
- * tap (docs/v2/phase_4 task 4). Intentionally small (5–10): each tap extends
- * the deck by one readable batch; the base deck itself is capped in
- * topicDeck.ts and never grows on its own while scrolling.
+ * Number of ordered post-deck chapters fetched per "Dive deeper" tap
+ * (docs/v2/phase_4 task 4). Kept small (2 chapters = ~4–10 slides) so each
+ * tap extends the story cleanly and multi-chapter topics iterate until
+ * hasMore === false.
  */
-const KEEP_READING_BATCH_SIZE = 10;
+const KEEP_READING_BATCH_SIZE = 2;
 
 export default function App() {
   const { isWide, mode } = useLayoutMode();
@@ -288,7 +288,7 @@ export default function App() {
   //   hasMore     — server reports chapters remain past the current deck
   //   loading     — a chapter fetch is in flight (inline button state)
   const [keepReading, setKeepReading] = useState<
-    Record<string, { lastIndex: number; hasMore: boolean; loading: boolean }>
+    Record<string, { lastIndex: number; hasMore: boolean; loading: boolean; error?: string }>
   >({});
   const keepReadingRef = useRef(keepReading);
   useEffect(() => {
@@ -884,24 +884,41 @@ export default function App() {
     async (topicId: string) => {
       const st = keepReadingRef.current[topicId];
       if (st?.loading || (st && !st.hasMore)) return;
-      const targetTopic = topics.find((t) => t.id === topicId);
+      const targetTopic = topicsRef.current.find((t) => t.id === topicId);
       if (!targetTopic) return;
       const lastIndex = st?.lastIndex ?? -1;
+      const canonicalTopicId =
+        targetTopic.cardId || (topicId.startsWith('topic_') ? topicId.slice('topic_'.length) : topicId);
 
       setKeepReading((prev) => ({
         ...prev,
-        [topicId]: { lastIndex, hasMore: true, loading: true },
+        [topicId]: { lastIndex, hasMore: true, loading: true, error: undefined },
       }));
 
       try {
-        const data = await fetchTopicChapters(topicId, lastIndex, KEEP_READING_BATCH_SIZE);
-        const fetched = data?.chapters ?? [];
-        if (fetched.length === 0) {
-          // No chapters available (article not ingested) → treat as covered.
+        const data = await fetchTopicChapters(canonicalTopicId, lastIndex, KEEP_READING_BATCH_SIZE);
+        if (!data) {
+          // Transient network/server failure — keep hasMore true so the reader can retry.
           setKeepReading((prev) => ({
             ...prev,
-            [topicId]: { lastIndex, hasMore: false, loading: false },
+            [topicId]: {
+              lastIndex,
+              hasMore: true,
+              loading: false,
+              error: 'Could not load next chapter. Tap to retry.',
+            },
           }));
+          return;
+        }
+        const fetched = data.chapters ?? [];
+        if (fetched.length === 0) {
+          // No chapters available (article not ingested or exhausted) → treat as covered.
+          setKeepReading((prev) => ({
+            ...prev,
+            [topicId]: { lastIndex, hasMore: false, loading: false, error: undefined },
+          }));
+          setChaptersSeenTopics((prev) => new Set(prev).add(topicId));
+          setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
           return;
         }
 
@@ -912,7 +929,7 @@ export default function App() {
           targetTopic.cards[0]?.sourceUrl || ''
         );
         const firstNewCardId = newCards[0]?.id;
-        const hasMore = data?.hasMore ?? false;
+        const hasMore = Boolean(data.hasMore);
 
         setTopics((prev) =>
           prev.map((t) => {
@@ -924,10 +941,10 @@ export default function App() {
             return {
               ...t,
               cards,
-              declaredCardCount: cards.length,
+              declaredCardCount: cards.length + 1,
               takeaways: getDeckTakeaways({ cards, featuredQuote: t.featuredQuote }),
               estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote: t.featuredQuote }),
-              chaptersRemaining: hasMore ? Math.max(1, (t.chaptersRemaining ?? 1) - fetched.length) : 0,
+              chaptersRemaining: hasMore ? Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length) : 0,
             };
           })
         );
@@ -935,7 +952,7 @@ export default function App() {
         const newLastIndex = Math.max(lastIndex, ...fetched.map((c) => c.chapterIndex));
         setKeepReading((prev) => ({
           ...prev,
-          [topicId]: { lastIndex: newLastIndex, hasMore, loading: false },
+          [topicId]: { lastIndex: newLastIndex, hasMore, loading: false, error: undefined },
         }));
         setChaptersSeenTopics((prev) => new Set(prev).add(topicId));
 
@@ -956,7 +973,7 @@ export default function App() {
         });
       }
     },
-    [topics]
+    []
   );
 
   // Deck progress reporting (v2 §4.2 + Section 6 tip signals)

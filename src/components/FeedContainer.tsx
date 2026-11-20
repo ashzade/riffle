@@ -81,7 +81,7 @@ interface FeedContainerProps {
    * V1 "Dive deeper" (docs/v2/phase_4 task 4): per-topic chapter state
    * (App-owned) — hasMore drives the CTA, loading the inline spinner.
    */
-  keepReadingTopicState?: Record<string, { lastIndex: number; hasMore: boolean; loading: boolean }>;
+  keepReadingTopicState?: Record<string, { lastIndex: number; hasMore: boolean; loading: boolean; error?: string }>;
   /** Fetch the next chapter batch for a topic. */
   keepReadingForTopic?: (topicId: string) => void;
   /** Advance request for the horizontal carousel (first new slide). */
@@ -807,6 +807,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
                 return (topic.chaptersRemaining ?? 0) > 0;
               })()}
               keepReadingLoading={keepReadingTopicState?.[topic.id]?.loading ?? false}
+              keepReadingError={keepReadingTopicState?.[topic.id]?.error}
               onKeepReading={keepReadingForTopic ? () => keepReadingForTopic(topic.id) : undefined}
               keepReadingAdvance={
                 jumpSlideTargetRef.current &&

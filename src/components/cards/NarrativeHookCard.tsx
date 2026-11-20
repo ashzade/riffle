@@ -37,6 +37,8 @@ interface NarrativeHookCardProps {
   /** V1 device-only Save toggle (docs/v2/phase_5 task 2). */
   saved?: boolean;
   onToggleSave?: (topicId: string) => void;
+  /** V1 "Dive deeper" (docs/v2/phase_4 task 4): topic has post-deck chapters. */
+  hasMoreChapters?: boolean;
 }
 
 function describeReasonDetail(reason: string): string {
@@ -77,8 +79,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   onMediaFailed,
   saved = false,
   onToggleSave,
+  hasMoreChapters,
 }) => {
   const { isWide, isDesktop } = useLayoutMode();
+  const hasDeepDive = hasMoreChapters ?? (topic?.chaptersRemaining ?? 0) > 0;
   const saveTopicId = canonicalCardId ?? topic?.cardId ?? topic?.id;
   const [mediaFailed, setMediaFailed] = useState(false);
   const [reasonExpanded, setReasonExpanded] = useState(false);
@@ -303,6 +307,15 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             }`}
           >
             {categoryText}
+          </span>
+        )}
+        {hasDeepDive && (
+          <span
+            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] ${
+              wide ? 'text-[12px]' : 'text-[10px] sm:text-[11px]'
+            }`}
+          >
+            · Deep dive
           </span>
         )}
         {dispute && (

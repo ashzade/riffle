@@ -6,7 +6,7 @@ import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
 import { telemetryQueue } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
-import { buildTopicDeck, DECK_CAP } from '../utils/topicDeck';
+import { buildTopicDeck } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
 import { useLayoutMode } from '../hooks/useLayoutMode';
@@ -52,6 +52,8 @@ interface TopicRowProps {
   hasMoreChapters?: boolean;
   /** A chapter batch is being fetched right now (inline button loading state). */
   keepReadingLoading?: boolean;
+  /** Transient fetch error from the last Dive deeper click. */
+  keepReadingError?: string;
   /** Fetch the next chapter batch and append it ahead of the summary card. */
   onKeepReading?: () => void;
   /**
@@ -70,95 +72,6 @@ interface TopicRowProps {
   ) => void;
 }
 
-interface PlaceholderSlideProps {
-  isWide: boolean;
-  cardIndex: number;
-  totalCards: number;
-  onPrevFact: () => void;
-  onNextFact?: () => void;
-  onScrollNextTopic: () => void;
-  isLoadingNextTopic: boolean;
-}
-
-/**
- * Reserved-slot loading slide (docs/riffle-ux-ui-fixes.md #1):
- * placeholder carousel slide shown while the deck is still below its final
- * size. Keeps the displayed total (counter, dots, bar) stable at the deck
- * cap while facts stream in.
- */
-const PlaceholderSlide: React.FC<PlaceholderSlideProps> = ({
-  isWide,
-  cardIndex,
-  totalCards,
-  onPrevFact,
-  onNextFact,
-  onScrollNextTopic,
-  isLoadingNextTopic,
-}) => {
-  if (isWide) {
-    return (
-      <div
-        className="w-full min-w-full h-full snap-center shrink-0 flex flex-col justify-center overflow-hidden select-none"
-        role="status"
-        aria-live="polite"
-      >
-        <div className="w-full max-w-[1360px] mx-auto px-8 xl:px-12 pb-6 xl:pb-10 flex flex-col min-h-0">
-          <div className="bg-[#F5F4EF] rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col min-h-[360px]">
-            <div className="flex-1 flex flex-col items-center justify-center text-center py-6">
-              <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
-                <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_4s_linear_infinite]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[#1F7A4D] animate-pulse" />
-              </div>
-              <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-2">
-                Deepening Chronicle
-              </span>
-              <p className="text-2xl font-display font-medium text-[#10231A] leading-[1.15]">
-                Unfolding deeper archival evidence…
-              </p>
-              <p className="mt-2.5 text-base font-sans font-normal text-[#5B6B61] leading-[1.55] max-w-md">
-                Fetching deeper sources for this topic — your progress is saved.
-              </p>
-            </div>
-
-            <WideCardFooter
-              currentIndex={cardIndex}
-              totalCards={totalCards}
-              onPrevFact={onPrevFact}
-              onNextFact={onNextFact}
-              onScrollNextTopic={onScrollNextTopic}
-              isLoadingNextTopic={isLoadingNextTopic}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="w-full min-w-full h-full snap-center shrink-0 flex flex-col items-center justify-center p-6 md:p-12 bg-[#F7F5EE] select-none text-center relative overflow-hidden"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="relative z-10 flex flex-col items-center max-w-xs">
-        <div className="relative w-12 h-12 mb-4 flex items-center justify-center">
-          <div className="absolute inset-0 rounded-full border-2 border-dashed border-[#CFE8D5] animate-[spin_4s_linear_infinite]" />
-          <div className="w-2.5 h-2.5 rounded-full bg-[#1F7A4D] animate-pulse" />
-        </div>
-        <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] mb-1.5">
-          Deepening Chronicle
-        </span>
-        <p className="text-base font-display font-medium text-[#10231A] leading-[1.15]">
-          Unfolding deeper archival evidence…
-        </p>
-        <p className="mt-2 text-sm font-sans font-normal text-[#5B6B61] leading-[1.5]">
-          Fetching deeper sources for this topic — your progress is saved.
-        </p>
-      </div>
-    </div>
-  );
-};
-
 export const TopicRow: React.FC<TopicRowProps> = ({
   topic,
   topicIndex,
@@ -168,7 +81,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   isLoadingNextTopic = false,
   nextTopic,
   initialFactIndex,
-  factsExhausted = false,
   onActiveFactIndexChange,
   onRelatedTopicClick,
   onMediaReplaced,
@@ -177,6 +89,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onToggleSave,
   hasMoreChapters,
   keepReadingLoading,
+  keepReadingError,
   onKeepReading,
   keepReadingAdvance,
   fullArticleCovered,
@@ -224,25 +137,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   // unchanged, so the position-preservation effect below keeps the user
   // centered on the same slide).
   const suppressionVersion = useSyncExternalStore(subscribeToSuppressionChanges, getSuppressionVersion);
-  const realCards = useMemo(() => buildTopicDeck(topic), [topic, suppressionVersion]);
-
-  // Reserved slots (docs/riffle-ux-ui-fixes.md #1): while the base deck is
-  // below its final size and the topic has more chapters, placeholder slides
-  // are reserved so the displayed total equals the final deck size from card
-  // 1. The only thing that fills the slots is an explicit "Dive deeper" tap
-  // on the Key Takeaways card — scrolling alone never extends the deck.
-  // The summary card always stays the final slide.
-  const placeholderCount =
-    realCards.length < DECK_CAP && !factsExhausted && hasMoreChapters ? DECK_CAP - realCards.length : 0;
-  const slides = useMemo<Array<FeedCard | null>>(() => {
-    if (placeholderCount === 0) return realCards;
-    const summary = realCards[realCards.length - 1];
-    return [
-      ...realCards.slice(0, -1),
-      ...Array<FeedCard | null>(placeholderCount).fill(null),
-      summary,
-    ];
-  }, [realCards, placeholderCount]);
+  const slides = useMemo(() => buildTopicDeck(topic), [topic, suppressionVersion]);
   const totalSlides = slides.length;
 
   // Identity of a card's media payload, used to keep fact cards from repeating
@@ -261,10 +156,22 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     activeCardIdRef.current = current?.id ?? null;
   }, [slides, activeFactIndex]);
 
-  // Preserve the user's position when the deck is rebuilt (docs/riffle-ux-ui-fixes.md #1):
-  // streamed-in facts are appended before the summary, which shifts the summary's
-  // index. If the card the user is viewing moved, re-center on it by id.
+  // V1 "Dive deeper" (docs/v2/phase_4 task 4): after a chapter batch is
+  // appended, smoothly advance the horizontal carousel to the first new
+  // slide (the vertical scroll position is untouched — only the horizontal
+  // container scrolls, so the topic stays in view).
+  const advanceNonceRef = useRef<number>(0);
+
+  // Preserve the user's position when the deck is rebuilt without a chapter advance
+  // (e.g. media suppression or streaming facts): if the active card moved, re-center on it.
   useEffect(() => {
+    if (
+      keepReadingAdvance &&
+      keepReadingAdvance.topicId === topic.id &&
+      keepReadingAdvance.nonce !== advanceNonceRef.current
+    ) {
+      return;
+    }
     const id = activeCardIdRef.current;
     if (!id) return;
     const newIdx = slides.findIndex((s) => s?.id === id);
@@ -278,27 +185,24 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       }
       setActiveFactIndex(newIdx);
     }
-  }, [slides]);
+  }, [slides, keepReadingAdvance, topic.id]);
 
-  // V1 "Dive deeper" (docs/v2/phase_4 task 4): after a chapter batch is
-  // appended, smoothly advance the horizontal carousel to the first new
-  // slide (the vertical scroll position is untouched — only the horizontal
-  // container scrolls, so the topic stays in view).
-  const advanceNonceRef = useRef<number>(0);
   useEffect(() => {
     if (!keepReadingAdvance || keepReadingAdvance.topicId !== topic.id) return;
     if (keepReadingAdvance.nonce === advanceNonceRef.current) return;
-    advanceNonceRef.current = keepReadingAdvance.nonce;
     const idx = slides.findIndex((s) => s?.id === keepReadingAdvance.cardId);
     if (idx < 0) return;
+    advanceNonceRef.current = keepReadingAdvance.nonce;
+    buttonTriggeredScrollAtRef.current = Date.now();
+    cardStartTimestampRef.current = Date.now();
+    activeCardIdRef.current = slides[idx]?.id ?? null;
     setActiveFactIndex(idx);
     const container = horizontalContainerRef.current;
     const target = container?.children[idx] as HTMLElement | undefined;
     if (target) {
       target.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keepReadingAdvance?.nonce, topic.id]);
+  }, [keepReadingAdvance, slides, topic.id]);
 
   // Resume at the saved slide index (v2 §4.2): instant jump, no smooth animation
   useEffect(() => {
@@ -699,22 +603,6 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {slides.map((card, idx) => {
-          // Reserved slot: facts for this position are still streaming in
-          if (!card) {
-            return (
-              <PlaceholderSlide
-                key={`placeholder-${idx}`}
-                isWide={isWide}
-                cardIndex={idx}
-                totalCards={totalSlides}
-                onPrevFact={handleFooterPrevFact}
-                onNextFact={idx < totalSlides - 1 ? handleFooterNextFact : undefined}
-                onScrollNextTopic={onScrollNextTopic}
-                isLoadingNextTopic={isLoadingNextTopic}
-              />
-            );
-          }
-
           const isNarrativeHook = idx === 0 && card.cardType === 'narrative';
           const isSummary = card.cardType === 'summary';
 
@@ -738,6 +626,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   cardIndex={idx}
                   totalCards={totalSlides}
                   canonicalCardId={canonicalCardId}
+                  hasMoreChapters={hasMoreChapters}
                   onMediaReported={() => handleMediaReportAdvance(idx)}
                   onMediaReplaced={(media) => onMediaReplaced?.(topic.id, card.id, media)}
                   onMediaFailed={() => markCardMediaFailed(card.id)}
@@ -761,6 +650,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   totalCards={totalSlides}
                   hasMoreChapters={hasMoreChapters}
                   keepReadingLoading={keepReadingLoading}
+                  keepReadingError={keepReadingError}
                   onKeepReading={onKeepReading}
                   fullArticleCovered={fullArticleCovered}
                   onPrevFact={handleFooterPrevFact}
