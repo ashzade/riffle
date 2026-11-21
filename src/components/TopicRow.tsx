@@ -1,4 +1,5 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';import { TopicDirectoryItem, FeedCard } from '../types';
+import React, { useRef, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
+import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { SummaryCard } from './cards/SummaryCard';
