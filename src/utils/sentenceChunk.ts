@@ -457,14 +457,17 @@ export function modularizeTopicCards(rawCards: FeedCard[]): FeedCard[] {
     const text = (card.extractText || '').trim();
     if (!text) return;
 
-    // docs/v2/chunking-rules.md §A: word-based, whole-sentence cards (20–60 words)
+    // docs/v2/chunking-rules.md §A: word-based, whole-sentence cards (20–60 words,
+    // 1–3 sentences, §C-checked). A text whose chunks ALL fail §C is dropped —
+    // an unacceptable card is never served.
     const chunks = chunkIntoCards(text, { minWords: 20, maxWords: 60, articleTitle: card.topicDisplayName || card.title });
     chunks.forEach((c) => assertCardBounds(c, 60));
-    if (chunks.length <= 1) {
+    if (chunks.length === 0) return;
+    if (chunks.length === 1) {
       modularized.push({
         ...card,
-        extractText: ensureTerminalPunctuation(chunks[0] || text),
-        boldEmphasisPhrase: (chunks[0] || text).slice(0, 80),
+        extractText: ensureTerminalPunctuation(chunks[0]),
+        boldEmphasisPhrase: chunks[0].slice(0, 80),
       });
       return;
     }

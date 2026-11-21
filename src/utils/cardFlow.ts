@@ -29,8 +29,20 @@ import {
   segmentSentences,
   normalizeParentheticals,
   countWords,
+  tokenize,
+  FRAGMENT_OPENER_RE,
+  hasVerbLikeToken,
+  isBalanced,
+  validateCard,
+  type CardCheckFailure,
 } from './cardChunking.js';
 import { hasFiniteVerb } from './snippetPipeline.js';
+
+// §C's deterministic checks live in the canonical chunker (cardChunking) so
+// every card producer shares one gate; cardFlow re-exports them for its
+// existing consumers (deck builder, tests, tooling).
+export { isBalanced, validateCard };
+export type { CardCheckFailure };
 
 // ---------------------------------------------------------------------------
 // Types
@@ -150,24 +162,16 @@ const CAPS_STOPWORDS = new Set([
 ]);
 
 /** Opening connectives that require the responded-to sentence on the previous card. */
-const OPENING_CONNECTIVE_RE =
+export const OPENING_CONNECTIVE_RE =
   /^(?:however|therefore|as a result|as a consequence|consequently|thus|hence|meanwhile|nevertheless|nonetheless|accordingly|instead|then|so|yet|still|in response|in turn|also|moreover|furthermore|additionally)(?:,|\s)/i;
 
-/** A fragment: a sentence that opens with a copula/auxiliary (no subject). */
-const FRAGMENT_OPENER_RE =
-  /^(?:was|were|is|are|be|has|have|had|do|does|did)\b/i;
-
 /** A sentence that opens with a personal/demonstrative pronoun. */
-const OPENING_PRONOUN_RE =
+export const OPENING_PRONOUN_RE =
   /^(?:he|she|it|they|him|her|his|hers|its|their|theirs|them|this|that|these|those)\b/i;
 
 // ---------------------------------------------------------------------------
 // Lexical helpers
 // ---------------------------------------------------------------------------
-
-function tokenize(text: string): string[] {
-  return text.replace(/[^A-Za-z0-9'\- ]/g, ' ').split(/\s+/).filter(Boolean);
-}
 
 /**
  * Does `text` name its referent — contain a proper noun? A name may be
@@ -185,40 +189,6 @@ export function hasProperNoun(text: string): boolean {
       if (!bare || CAPS_STOPWORDS.has(bare.toLowerCase()) || /^[A-Z]{1,2}\.$/.test(w)) continue;
       return true;
     }
-  }
-  return false;
-}
-
-/** Common verbs in forms the -ing/-ed/-s/-es pattern misses (irregulars). */
-const COMMON_VERBS = new Set([
-  'was', 'were', 'is', 'are', 'am', 'be', 'been', 'being', 'have', 'has',
-  'had', 'do', 'does', 'did', 'go', 'went', 'gone', 'come', 'came', 'make',
-  'made', 'take', 'took', 'taken', 'know', 'knew', 'known', 'think',
-  'thought', 'say', 'said', 'use', 'used', 'find', 'found', 'give', 'gave',
-  'given', 'tell', 'told', 'work', 'lived', 'live', 'move', 'moved', 'hold',
-  'held', 'keep', 'kept', 'let', 'bring', 'brought', 'see', 'saw', 'seen',
-  'look', 'watch', 'play', 'call', 'tried', 'try', 'ask', 'need', 'felt',
-  'feel', 'became', 'leave', 'left', 'put', 'mean', 'showed', 'show', 'hear',
-  'heard', 'ran', 'run', 'start', 'started', 'grow', 'grew', 'stood', 'stand',
-  'fell', 'fall', 'broke', 'break', 'spoke', 'speak', 'wore', 'wear', 'drove',
-  'flew', 'swam', 'threw', 'wrote', 'worn', 'born', 'died', 'killed', 'built',
-  'founded', 'established', 'created', 'developed', 'designed', 'discovered',
-  'invented', 'published', 'studied', 'trained', 'managed', 'directed',
-  'funded', 'restored', 'automated', 'dived', 'dove',
-]);
-
-/**
- * Lenient "does this sentence contain a verb?" check for the fragment test.
- * Deliberately lenient (any conjugated ending or a common verb) so it has few
- * false positives — it only flags a sentence when there is NO verb-like token
- * at all. The LLM reader test (Section C) catches the subtle fragments.
- */
-function hasVerbLikeToken(text: string): boolean {
-  for (const t of tokenize(text)) {
-    const lower = t.toLowerCase();
-    if (lower.length < 3) continue;
-    if (/(?:ing|ed|es|ies|s)$/.test(lower)) return true;
-    if (COMMON_VERBS.has(lower)) return true;
   }
   return false;
 }
@@ -304,96 +274,6 @@ export function readerTest(
     const t = s.trim();
     if (FRAGMENT_OPENER_RE.test(t) || !(hasFiniteVerb(t) || hasVerbLikeToken(t))) {
       fails.push('no_subject');
-      break;
-    }
-  }
-
-  return fails;
-}
-
-// ---------------------------------------------------------------------------
-// Automatic checks (docs/v2/chunking-rules.md §C) — deterministic, reject on
-// failure. §C's final item (the LLM reader check) is a separate refinement and
-// is intentionally NOT part of this deterministic gate.
-// ---------------------------------------------------------------------------
-
-/** Are parentheses, brackets, braces, and quotes all balanced in `text`? */
-export function isBalanced(text: string): boolean {
-  let paren = 0;
-  let bracket = 0;
-  let brace = 0;
-  for (const c of text) {
-    if (c === '(') paren++;
-    else if (c === ')') {
-      paren--;
-      if (paren < 0) return false;
-    } else if (c === '[') bracket++;
-    else if (c === ']') {
-      bracket--;
-      if (bracket < 0) return false;
-    } else if (c === '{') brace++;
-    else if (c === '}') {
-      brace--;
-      if (brace < 0) return false;
-    }
-  }
-  if (paren !== 0 || bracket !== 0 || brace !== 0) return false;
-  const straight = (text.match(/"/g) || []).length;
-  if (straight % 2 !== 0) return false;
-  const curlyOpen = (text.match(/“/g) || []).length;
-  const curlyClose = (text.match(/”/g) || []).length;
-  return curlyOpen === curlyClose;
-}
-
-/** Does `sentence` parse as a sentence with a subject and a main verb? */
-function hasSubjectAndVerb(sentence: string): boolean {
-  const t = sentence.trim();
-  // A verb-opener ("Was angry…") is a fragment (no subject).
-  if (FRAGMENT_OPENER_RE.test(t)) return false;
-  // A main verb is required.
-  return hasFiniteVerb(t) || hasVerbLikeToken(t);
-}
-
-export type CardCheckFailure =
-  | 'empty'
-  | 'bad_start'
-  | 'bad_end'
-  | 'unbalanced'
-  | 'leading_punct'
-  | 'space_apostrophe'
-  | 'double_space'
-  | 'empty_brackets'
-  | 'no_subject_verb';
-
-/**
- * Runs the deterministic automatic checks (§C) for a card. Returns the list of
- * failures (empty = the card is accepted). The LLM reader check is a separate,
- * optional refinement and is not part of this gate.
- */
-export function validateCard(
-  card: { text: string; sentences: string[] }
-): CardCheckFailure[] {
-  const fails: CardCheckFailure[] = [];
-  const text = card.text.trim();
-  if (!text) return ['empty'];
-
-  // 1. Starts with a capital letter or digit; ends with . ! ? or a closing quote.
-  if (!/^[A-Z0-9"“]/.test(text)) fails.push('bad_start');
-  if (!/[.!?""'’]$/.test(text)) fails.push('bad_end');
-
-  // 2. Parentheses, brackets, and quotes are balanced.
-  if (!isBalanced(text)) fails.push('unbalanced');
-
-  // 3. No leading punctuation, no " 's", no double spaces, no empty brackets.
-  if (/^[),\];:]/.test(text)) fails.push('leading_punct');
-  if (/\s['’]s\b/.test(text)) fails.push('space_apostrophe');
-  if (/\s{2,}/.test(text)) fails.push('double_space');
-  if (/\(\s*\)|\[\s*\]|\{\s*\}/.test(text)) fails.push('empty_brackets');
-
-  // 4. Every sentence parses with a subject and a main verb.
-  for (const s of card.sentences) {
-    if (!hasSubjectAndVerb(s)) {
-      fails.push('no_subject_verb');
       break;
     }
   }

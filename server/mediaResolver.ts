@@ -11,6 +11,7 @@ import {
   TopicProfile,
 } from './types.js';
 import { getFailedUrls } from './mediaFailureLog.js';
+import { getMediaGoodEnoughThreshold } from './mediaConfig.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { LOG_DIR, DATA_DIR } from './paths.js';
@@ -160,14 +161,38 @@ export interface ResolveOptions {
   pacingReason?: 'cadence' | 'no_media';
   /** Topic covers sensitive violence/atrocity/death — apply strict graphic-media suppression. */
   sensitiveSubject?: boolean;
+  /**
+   * Asset keys already used elsewhere in this topic's deck. A second slide
+   * showing the hook's image is suppressed by the client (mixed-media §53),
+   * so gap-filling passes must ask for something different.
+   */
+  excludeKeys?: string[];
+  /** Only consider candidates of these kinds (fact/chapter fills use images). */
+  kinds?: ('video' | 'image')[];
+  /** Slide text the media should illustrate (fact / chapter fills). */
+  contextText?: string;
 }
 
 /** Phase 2.3: the score at which a cheap-source candidate is "good enough"
- *  that the expensive YouTube search is skipped. Tuned from the baseline. */
+ *  that the expensive YouTube search is skipped. Single source of truth is
+ *  server/mediaConfig.ts — the old local 0.55 duplicate disagreed with it. */
 function mediaGoodEnough(): number {
-  const raw = process.env.MEDIA_GOOD_ENOUGH;
-  const parsed = raw === undefined || raw === '' ? NaN : Number(raw);
-  return Number.isFinite(parsed) ? parsed : 0.55;
+  return getMediaGoodEnoughThreshold();
+}
+
+/** Candidates the caller already spent somewhere else in this deck. */
+function dropExcluded<T extends { keys: string[]; kind: 'video' | 'image' }>(
+  candidates: T[],
+  opts: ResolveOptions
+): T[] {
+  const exclude = opts.excludeKeys?.length ? new Set(opts.excludeKeys) : null;
+  const kinds = opts.kinds?.length ? new Set(opts.kinds) : null;
+  if (!exclude && !kinds) return candidates;
+  return candidates.filter((c) => {
+    if (kinds && !kinds.has(c.kind)) return false;
+    if (exclude && c.keys.some((k) => exclude.has(k))) return false;
+    return true;
+  });
 }
 
 /**
@@ -450,7 +475,7 @@ export async function resolveMediaForCard(
 
   const adapters = applicableAdapters(profile);
   const rungsLeft = mode === 'ingest' ? 3 : 2; // Phase 2.1: cap rungs per source
-  const ctx: AdapterBudget = { signal: controller.signal, rungsLeft };
+  const ctx: AdapterBudget = { signal: controller.signal, rungsLeft, mode };
 
   const results = await Promise.all(
     adapters.map((a) => runAdapter(a, profile, { ...ctx, rungsLeft: ctx.rungsLeft }, perAdapterTimeout))
@@ -486,11 +511,14 @@ export async function resolveMediaForCard(
       pushStep(trace, { tier: 1, source: 'commons_entity', status: 'hit', candidates: entityMedia.length, rejected: [], ms: 0 });
     }
   }
-  const scored = gateAndScore(rawCandidates, profile, {
-    deadUrls,
-    topicTitle: title,
-    sensitiveSubject: opts.sensitiveSubject,
-  });
+  const scored = dropExcluded(
+    gateAndScore(rawCandidates, profile, {
+      deadUrls,
+      topicTitle: title,
+      sensitiveSubject: opts.sensitiveSubject,
+    }),
+    opts
+  );
 
   const goodEnough = mediaGoodEnough();
   const bestCheap = scored[0];
@@ -537,11 +565,14 @@ export async function resolveMediaForCard(
       }
       pushStep(trace, r.step);
     }
-    const huntScored = gateAndScore(results.flatMap((r) => r.candidates), profile, {
-      deadUrls,
-      topicTitle: title,
-      sensitiveSubject: opts.sensitiveSubject,
-    });
+    const huntScored = dropExcluded(
+      gateAndScore(results.flatMap((r) => r.candidates), profile, {
+        deadUrls,
+        topicTitle: title,
+        sensitiveSubject: opts.sensitiveSubject,
+      }),
+      opts
+    );
     if (huntScored.length > 0) {
       const huntBest = huntScored[0];
       // A floor-clearing video wins outright. A below-floor video only wins
@@ -661,6 +692,116 @@ export async function resolveMediaForCard(
     pacingReason: 'no_media',
   });
   return finish(resolved);
+}
+
+/**
+ * One cascade, many ranked answers (docs/more-media.md).
+ *
+ * `resolveMediaForCard()` collapses the cascade into a single winner, which is
+ * what the hook card needs — but a deck has 5–10 fact slides, and calling it
+ * once per slide would multiply the upstream spend by the deck size. This
+ * returns the gated + ranked candidate LIST instead, so a gap-filling pass
+ * spends one fan-out per topic and hands each empty slide a DISTINCT asset
+ * (the client suppresses a fact slide that repeats the hook's image).
+ *
+ * Same hard gates, same scoring, same trace log as the resolver.
+ */
+export async function searchMediaCandidates(
+  title: string,
+  category: string,
+  opts: ResolveOptions & { includeExpensive?: boolean } = {},
+  limit = 8
+): Promise<{ candidates: GatedCandidate[]; profile: TopicProfile; trace: ResolutionTrace }> {
+  const mode: ResolveMode = opts.mode ?? 'ingest';
+  const t0 = Date.now();
+  const deadUrls = getFailedUrls();
+  const profile = buildTopicProfile(title, category, opts.contextText, opts);
+  const trace: ResolutionTrace = {
+    title,
+    category,
+    mode,
+    outcome: 'image',
+    totalMs: 0,
+    steps: [],
+  };
+
+  const controller = new AbortController();
+  const overallDeadline = mode === 'ingest' ? 8000 : 5000;
+  const perAdapterTimeout = mode === 'ingest' ? 8000 : 4500;
+  const timer = setTimeout(() => controller.abort(), overallDeadline);
+  const rungsLeft = mode === 'ingest' ? 3 : 2;
+
+  const entityPromise = resolveEntity(profile.clean, { force: false }).catch(() => null);
+  const adapters = applicableAdapters(profile);
+  const results = await Promise.all(
+    adapters.map((a) =>
+      runAdapter(a, profile, { signal: controller.signal, rungsLeft, mode }, perAdapterTimeout)
+    )
+  );
+
+  // Structured-data lookups once the entity is known (P18/P10 + depicts).
+  const entity = await Promise.race([
+    entityPromise,
+    new Promise<null>((r) => setTimeout(r, 1200, () => r(null))),
+  ]);
+  if (entity) {
+    profile.qid = entity.qid;
+    profile.instanceOf = entity.instanceOf;
+    profile.commonsCategory = entity.commonsCategory;
+    profile.p18Image = entity.p18Image;
+    profile.p10Video = entity.p10Video;
+    profile.depicts = entity.depicts;
+  }
+  if (profile.p18Image || profile.p10Video || profile.depicts?.length || profile.commonsCategory) {
+    const entityMedia = await lookupEntityMedia(profile, { signal: controller.signal, rungsLeft: 1 }).catch(() => []);
+    if (entityMedia.length > 0) {
+      results.push({
+        step: {
+          tier: 1,
+          source: 'commons_entity',
+          status: 'hit',
+          candidates: entityMedia.length,
+          rejected: [],
+          ms: 0,
+        },
+        candidates: entityMedia,
+      });
+    }
+  }
+
+  // Optional expensive tier (only when the caller wants footage for this deck).
+  if (opts.includeExpensive) {
+    if (youtubeSpendAllowed(mode, opts.youtubePriority)) {
+      results.push(
+        await runAdapter(youtubeAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000)
+      );
+    }
+    if (pixabaySpendAllowed(mode, opts.youtubePriority)) {
+      results.push(
+        await runAdapter(pixabayAdapter, profile, { signal: new AbortController().signal, rungsLeft: 1, mode }, 15000)
+      );
+    }
+  }
+  clearTimeout(timer);
+
+  for (const r of results) pushStep(trace, r.step);
+
+  const gated = dropExcluded(
+    gateAndScore(results.flatMap((r) => r.candidates), profile, {
+      deadUrls,
+      topicTitle: title,
+      sensitiveSubject: opts.sensitiveSubject,
+    }),
+    opts
+  ).slice(0, Math.max(1, limit));
+
+  trace.outcome = gated.length > 0 ? (gated[0].kind === 'video' ? 'video' : 'image') : 'text_dominant';
+  trace.finalTier = gated[0]?.tier;
+  trace.finalSource = gated[0]?.source;
+  trace.totalMs = Date.now() - t0;
+  appendResolutionTraceLog(trace);
+
+  return { candidates: gated, profile, trace };
 }
 
 /**

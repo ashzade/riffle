@@ -122,11 +122,160 @@ export function getMediaGoodEnoughThreshold(): number {
 }
 
 export function getMediaUpgradeBudget(): number {
-  return Math.max(0, Math.round(readNumEnv('MEDIA_UPGRADE_BUDGET', 50)));
+  return Math.max(0, Math.round(readNumEnv('MEDIA_UPGRADE_BUDGET', 120)));
 }
 
 export function getMediaUpgradeMaxAttempts(): number {
   return Math.max(1, Math.round(readNumEnv('MEDIA_UPGRADE_MAX_ATTEMPTS', 6)));
+}
+
+/**
+ * A topic that exhausted its attempt budget used to be dropped from the
+ * upgrade pass for ever ("terminal"), which froze the media coverage figure
+ * even after a source came back or a new adapter shipped. Instead of never
+ * again, it is re-opened on a slow clock (default monthly).
+ */
+export function getMediaTerminalRecheckMs(): number {
+  const days = Math.max(1, readNumEnv('MEDIA_TERMINAL_RECHECK_DAYS', 30));
+  return days * 24 * 60 * 60 * 1000;
+}
+
+// ---------------------------------------------------------------------------
+// Media-gap engine (docs/media-fetching.md)
+//
+// The pool-only maintenance passes run once a day with a small budget, and
+// they never look at the permanent archive, whose decks are what the feed
+// actually serves for most topics. The gap engine runs on a much shorter
+// clock and is additionally driven by demand (a batch that ships a media-less
+// card queues that card for filling).
+// ---------------------------------------------------------------------------
+
+/** Minutes between media-gap passes (MEDIA_GAP_INTERVAL_MIN). */
+export function getMediaGapIntervalMs(): number {
+  const minutes = Math.max(1, readNumEnv('MEDIA_GAP_INTERVAL_MIN', 15));
+  return minutes * 60 * 1000;
+}
+
+/** Concurrent resolutions inside one gap pass (MEDIA_GAP_CONCURRENCY). */
+/**
+ * How many TOPICS one gap pass may touch. The pass budget is expressed in
+ * topics, not slots: spreading the same work over more topics is what moves
+ * the coverage metric, while ten slots on one topic is invisible to readers.
+ */
+export function getMaxTopicsPerPass(): number {
+  return Math.max(1, Math.round(readNumEnv('MEDIA_GAP_TOPICS_PER_PASS', 12)));
+}
+
+/** How many slots one topic may take from a single pass. */
+export function getMediaSlotsPerTopic(): number {
+  return Math.max(1, Math.round(readNumEnv('MEDIA_GAP_SLOTS_PER_TOPIC', 3)));
+}
+
+export function getMediaGapConcurrency(): number {
+  return Math.max(1, Math.round(readNumEnv('MEDIA_GAP_CONCURRENCY', 3)));
+}
+
+/** Hours before the same gap may be attempted again (MEDIA_GAP_COOLDOWN_HOURS). */
+export function getMediaGapCooldownMs(): number {
+  const hours = Math.max(0.1, readNumEnv('MEDIA_GAP_COOLDOWN_HOURS', 12));
+  return hours * 60 * 60 * 1000;
+}
+
+/** Hard cap on queued demand-driven gaps (MEDIA_GAP_QUEUE_CAP). */
+export function getMediaGapQueueCap(): number {
+  return Math.max(1, Math.round(readNumEnv('MEDIA_GAP_QUEUE_CAP', 400)));
+}
+
+/** How many media-less facts of a served deck to queue per card (MEDIA_GAP_FACT_SLOTS). */
+export function getMediaGapFactSlots(): number {
+  return Math.max(0, Math.round(readNumEnv('MEDIA_GAP_FACT_SLOTS', 3)));
+}
+
+/**
+ * How many media-less "Dive deeper" chapters one swept topic adds to the queue.
+ * Chapters are the archive's largest media desert (0 of 2 648 stored chapter
+ * rows had an asset), and they are cheap to fill: one candidate search per
+ * topic serves the whole batch.
+ */
+export function getMediaGapChapterSlots(): number {
+  return Math.max(0, Math.round(readNumEnv('MEDIA_GAP_CHAPTER_SLOTS', 2)));
+}
+
+/**
+ * Chapter media kill switch (MEDIA_FLAG_CHAPTER_MEDIA). Chapters are the most
+ * expensive surface to fill (one search per chapter) and the least visited, so
+ * it needs its own switch: turning it off stops the in-request enrichment AND
+ * the gap engine's chapter sweep.
+ */
+export function isMediaChapterMediaEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_CHAPTER_MEDIA', true);
+}
+
+/**
+ * How often the pool re-verifies its safety signals (MEDIA_POOL_SAFETY_SWEEP_HOURS).
+ * Once it has run, the pool is quiet (only cards without stored signals are
+ * touched), so a daily cadence is cheap and catches harvesters that started
+ * emitting the `Category:Living people` verdict late.
+ */
+export function getPoolSafetySweepMs(): number {
+  const hours = Math.max(1, readNumEnv('MEDIA_POOL_SAFETY_SWEEP_HOURS', 24));
+  return hours * 60 * 60 * 1000;
+}
+
+/**
+ * Per-cardType weights for `rankDeckMediaGap` (MEDIA_DECK_GAP_WEIGHTS), e.g.
+ * "fact:3,summary:1,hook:4". A malformed entry falls back to its default; the
+ * function never throws on config input.
+ */
+export function getMediaDeckGapWeights(): Record<string, number> {
+  const defaults: Record<string, number> = { fact: 3, summary: 1, hook: 4 };
+  const raw = (process.env.MEDIA_DECK_GAP_WEIGHTS || '').trim();
+  if (!raw) return defaults;
+  const out: Record<string, number> = { ...defaults };
+  for (const pair of raw.split(',')) {
+    const [k, v] = pair.split(':').map((x) => (x || '').trim());
+    const n = Number(v);
+    if (k && Number.isFinite(n) && n >= 0) out[k] = n;
+  }
+  return out;
+}
+
+/**
+ * Per-fact media backfill switch (MEDIA_FLAG_FACT_UPGRADES). Default on: the gap
+ * engine deliberately skips pool cards (the pool passes own them), so turning
+ * this off leaves the hot ~100 cards' fact slides un-backfilled.
+ */
+export function isMediaFactUpgradesEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_FACT_UPGRADES', true);
+}
+
+export function isMediaGapPassEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_MEDIA_GAPS', true);
+}
+
+/**
+ * Kill switch for the pool-side maintenance passes (MEDIA_FLAG_UPGRADE_PASS):
+ * `upgradeWeakMedia` + `backfillFactMedia`. The gap engine covers the same slots
+ * on a faster clock and looks at the archive too, so this path is now optional;
+ * switching it off removes a second writer to the same cards.
+ */
+export function isMediaUpgradePassEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_UPGRADE_PASS', true);
+}
+
+/**
+ * Shadow-run switch for the pool passes (MEDIA_FLAG_UPGRADE_PERSIST). Off = the
+ * pass runs and logs what it WOULD change but writes nothing (no pool file, no
+ * archive rows), so a cadence/budget change can be measured on production data
+ * before it is allowed to touch it.
+ */
+export function isMediaUpgradePersistEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_UPGRADE_PERSIST', true);
+}
+
+/** Shadow-run switch for the gap engine (MEDIA_FLAG_MEDIA_GAPS_PERSIST). */
+export function isMediaGapPersistEnabled(): boolean {
+  return readBoolEnv('MEDIA_FLAG_MEDIA_GAPS_PERSIST', true);
 }
 
 export function getMediaIndexPromoteImpressions(): number {

@@ -113,6 +113,19 @@ function pickSeedWarmTopics(recentTitles: string[], excludedIds: Set<string>): T
 }
 
 /**
+ * Boot reveal grace period (V1 audit, Decision 4 follow-up).
+ *
+ * Warm-start rows are never painted while the first live /api/feed batch is in
+ * flight — the reader sees the loading screen instead of a story that is about
+ * to be swapped out. If the request hangs past this timeout we un-gate and show
+ * the cached rows, so the loading screen can never strand the visitor.
+ */
+const BOOT_FEED_REVEAL_GRACE_MS = 6000;
+
+/** Stable empty feed for the gated first paint (avoids re-allocating props). */
+const NO_TOPICS: TopicDirectoryItem[] = [];
+
+/**
  * Number of ordered post-deck chapters fetched per "Dive deeper" tap
  * (docs/v2/phase_4 task 4). Kept small (2 chapters = ~4–10 slides) so each
  * tap extends the story cleanly and multi-chapter topics iterate until
@@ -225,6 +238,14 @@ export default function App() {
   useEffect(() => {
     warmStartIdsRef.current = new Set(initialWarmTopics.map((t) => t.id));
   }, [initialWarmTopics]);
+  // Boot reveal gate: true while the first live /api/feed batch is in flight.
+  // The warm-start rows above are held back (the feed renders the loading
+  // screen) so slot 0 never visibly swaps under the reader. Deep links are
+  // excluded — the shared topic is pinned at slot 0 and already revealed by
+  // `deepLinkLoading`.
+  const [bootFeedPending, setBootFeedPending] = useState(
+    () => deepLink.cardId === null && initialWarmTopics.length > 0
+  );
   const [, setActiveTopic] = useState<TopicDirectoryItem>(initialWarmTopics[0]);
   // Current active topic (for related-click telemetry source attribution).
   const activeTopicRef = useRef<TopicDirectoryItem | null>(null);
@@ -504,41 +525,55 @@ export default function App() {
   // and fetch the initial personalized/randomized feed batch.
   useEffect(() => {
     let cancelled = false;
+    // Un-gate slot 0 the moment the first live batch settles (batched into the
+    // same paint as the `setTopics` below, so loading → story is one transition).
+    const revealFeed = () => {
+      if (!cancelled) setBootFeedPending(false);
+    };
+    const revealGrace = setTimeout(revealFeed, BOOT_FEED_REVEAL_GRACE_MS);
     (async () => {
       try {
         try {
           const { deviceId } = await initDeviceHandshake();
           if (!cancelled && deviceId) {
-            const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
-            if (!cancelled && res.ok) {
-              const serverBookmarks: Array<{
-                topicId?: string;
-                topic?: { title?: string | null; category?: string | null } | null;
-              }> = await res.json();
-              if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
-                const ids = new Set(
-                  serverBookmarks.map((b) => b.topicId).filter((id): id is string => Boolean(id)),
-                );
-                setUserSession((prev) => {
-                  const missing = [...ids].filter((id) => !prev.savedCards.includes(id));
-                  if (missing.length === 0) return prev;
-                  const updated = { ...prev, savedCards: [...prev.savedCards, ...missing] };
-                  saveUserSession(updated);
-                  return updated;
-                });
-                // V1 (docs/v2/phase_5 task 3): the Saved drawer needs a title
-                // per saved topic — record/repair metadata from the server's
-                // joined topic row for every bookmark (empty titles keep the
-                // existing metadata, so rehydrated rows stop showing the
-                // neutral "Saved story" fallback once the title is known).
-                serverBookmarks.forEach((b) => {
-                  if (b.topicId) {
-                    upsertSavedMeta(b.topicId, b.topic?.title ?? '', b.topic?.category ?? null);
-                  }
-                });
-                setSavedMetaVersion((v) => v + 1);
+            // Bookmark sync is independent of the first feed batch (its
+            // exclusions come from local session state), so it runs in the
+            // background instead of adding another round trip to the loading
+            // screen before slot 0 can paint.
+            void (async () => {
+              const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
+              if (!cancelled && res.ok) {
+                const serverBookmarks: Array<{
+                  topicId?: string;
+                  topic?: { title?: string | null; category?: string | null } | null;
+                }> = await res.json();
+                if (Array.isArray(serverBookmarks) && serverBookmarks.length > 0) {
+                  const ids = new Set(
+                    serverBookmarks.map((b) => b.topicId).filter((id): id is string => Boolean(id)),
+                  );
+                  setUserSession((prev) => {
+                    const missing = [...ids].filter((id) => !prev.savedCards.includes(id));
+                    if (missing.length === 0) return prev;
+                    const updated = { ...prev, savedCards: [...prev.savedCards, ...missing] };
+                    saveUserSession(updated);
+                    return updated;
+                  });
+                  // V1 (docs/v2/phase_5 task 3): the Saved drawer needs a title
+                  // per saved topic — record/repair metadata from the server's
+                  // joined topic row for every bookmark (empty titles keep the
+                  // existing metadata, so rehydrated rows stop showing the
+                  // neutral "Saved story" fallback once the title is known).
+                  serverBookmarks.forEach((b) => {
+                    if (b.topicId) {
+                      upsertSavedMeta(b.topicId, b.topic?.title ?? '', b.topic?.category ?? null);
+                    }
+                  });
+                  setSavedMetaVersion((v) => v + 1);
+                }
               }
-            }
+            })().catch((err) =>
+              console.warn('Bookmark sync initialization notice:', err)
+            );
           }
         } catch (err) {
           console.warn('Auto-auth handshake initialization notice:', err);
@@ -650,20 +685,25 @@ export default function App() {
           }
         }
 
-        // If the server pool had fewer than 4 unseen topics (e.g. fresh deploy or
+        // If the server pool had fewer than 4 topics (e.g. fresh deploy or a
         // returning user who exhausted the pool), proactively start resolving
         // 1-3 live topics in the background right away rather than waiting for
-        // the user to hit the loading screen.
-        if (!cancelled && initialWarmTopics.length + addedInitialCount < 4) {
+        // the user to hit the loading screen. Hidden/undelivered warm-start rows
+        // don't count — the reader can only reach the live batch.
+        const visibleWarmRows = warmStartTouchedRef.current ? initialWarmTopics.length : 0;
+        if (!cancelled && addedInitialCount + visibleWarmRows < 4) {
           void handleLoadMoreTopicsRef.current();
         }
+        revealFeed();
       } catch (err) {
         console.warn('Initial recommendation feed prefetch notice:', err);
         setDeepLinkLoading(false);
+        revealFeed();
       }
     })();
     return () => {
       cancelled = true;
+      clearTimeout(revealGrace);
     };
   }, [markTopicsSeen, deepLink.cardId, initialRecentTitles, initialWarmTopics, buildFeedExclusionArgs, batchSeedBase]);
 
@@ -1272,7 +1312,7 @@ export default function App() {
         /* Full-width on Desktop / Tablet Landscape, Centered Column on Tablet Portrait & Mobile */
         <div className={frameClassName}>
           <FeedContainer
-            topics={topics}
+            topics={bootFeedPending ? NO_TOPICS : topics}
             savedCardIds={savedCardIds}
             onSaveToggle={handleSaveToggle}
             onLoadMoreTopics={handleLoadMoreTopics}

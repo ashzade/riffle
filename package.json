@@ -24,7 +24,8 @@
     "archive:backfill:dry": "tsx scripts/backfillArchive.ts --dry-run",
     "archive:chapters": "tsx scripts/hydrateChapters.ts",
     "archive:safety": "tsx scripts/safetySweep.ts",
-    "archive:safety:apply": "tsx scripts/safetySweep.ts --apply --pool"
+    "archive:safety:apply": "tsx scripts/safetySweep.ts --apply --pool",
+    "chunking:report": "tsx scripts/chunkingReport.ts"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

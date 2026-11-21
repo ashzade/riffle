@@ -4,7 +4,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
 import type { DeckCard } from '../utils/cardFlow';
-import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards } from '../utils/topicDeck';
+import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
 
 export interface RiffleHookSection {
   title: string;
@@ -173,6 +173,67 @@ function overlapsOverview(factText: string, overviewText: string, subject?: stri
 }
 
 /**
+ * Flowing-deck consumption (docs/v2/chunking-rules.md §B): when the harvest
+ * attached a published flowing deck, the deck — not the fact list — is what
+ * the reader sees: its cards are 1–3 consecutive sentences in source order
+ * that passed the §B reader test and the §C automatic checks at build time.
+ *
+ * Returns null (the fact cards render instead) when:
+ *  - the card carries no deck (older/live topics) — the fact path stays the
+ *    documented fallback,
+ *  - fewer than MIN_FACT_CARDS deck cards passed (the deck is not publishable
+ *    on its own — §B rule 8),
+ *  - hook-overlap / fingerprint dedupe would drop it below the 5-card floor.
+ *
+ * Media carries over positionally: deck card i wears the media of fact card i
+ * (videos only where the fact had one); deck cards past the fact list are
+ * text-dominant pacing cards.
+ */
+function flowingDeckToStatementCards(
+  card: RiffleCard,
+  factCards: FeedCard[],
+  hookCard: FeedCard,
+  hookText: string
+): FeedCard[] | null {
+  const deck = card.deck;
+  if (!deck || deck.length === 0) return null;
+  const passing = deck.filter((d) => d.passed && d.text.trim().length > 0);
+  if (passing.length < MIN_FACT_CARDS) return null;
+
+  const out: FeedCard[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < passing.length && out.length < MAX_FACT_CARDS; i++) {
+    const text = passing[i].text.trim();
+    // The deck's first card is usually the article's opening sentence — the
+    // very text the hook shows. A deck must never repeat the hook.
+    if (overlapsOverview(text, hookText, card.title)) continue;
+    const fingerprint = normalizeContentFingerprint(text).slice(0, 80);
+    if (!fingerprint || seen.has(fingerprint)) continue;
+    seen.add(fingerprint);
+
+    const fact = factCards[i];
+    const base = fact ?? hookCard;
+    out.push({
+      ...base,
+      id: `${card.id}_deck_${out.length + 1}`,
+      cardType: 'statement',
+      title: fact?.title || `${card.title} — Detail ${i + 1}`,
+      focusTag: fact?.focusTag || 'FACT',
+      extractText: text,
+      boldEmphasisPhrase: text.slice(0, 80),
+      // Positional media carry-over; beyond the fact list cards are text-only.
+      mediaUrl: fact ? fact.mediaUrl : undefined,
+      mediaType: fact ? fact.mediaType : 'text_dominant',
+      videoUrl: fact ? fact.videoUrl : undefined,
+      videoThumbnailUrl: fact ? fact.videoThumbnailUrl : undefined,
+      youtubeVideoId: fact ? fact.youtubeVideoId : undefined,
+    });
+  }
+  if (out.length < MIN_FACT_CARDS) return null;
+  return out;
+}
+
+/**
  * Transforms a RiffleCard from the recommendation engine into a TopicDirectoryItem
  * with narrative hook card at index 0 and statement twist cards at index 1..N
  */
@@ -319,10 +380,15 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
+  // Flowing deck (docs/v2/chunking-rules.md §B): when the harvest attached a
+  // published deck, THE DECK — not the fact list — is what the reader sees.
+  const deckStatementCards = flowingDeckToStatementCards(card, pacedFactCards, hookCard, cleanExtract);
+  const statementCards = deckStatementCards ?? pacedFactCards;
+
   // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): the single
   // hook card IS the deck — never modularized (the passage must not be
   // re-chunked or bounded) and never followed by a summary card.
-  const cards = isVerbatim ? [hookCard] : modularizeTopicCards([hookCard, ...pacedFactCards]);
+  const cards = isVerbatim ? [hookCard] : modularizeTopicCards([hookCard, ...statementCards]);
   const featuredQuote = isVerbatim ? '' : verbatimExcerpt(card.hookSection.rawText, 120);
 
   const topic: TopicDirectoryItem = {
@@ -342,7 +408,11 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     estimatedReadSeconds: isVerbatim
       ? (card.estimatedReadSeconds ?? Math.max(15, Math.round(cleanExtract.split(/\s+/).filter(Boolean).length / 2.5)))
       : getDeckReadSeconds({ cards, featuredQuote }),
-    declaredCardCount: isVerbatim ? Math.max(2, cards.length + 1) : card.declaredCardCount,
+    declaredCardCount: isVerbatim
+      ? Math.max(2, cards.length + 1)
+      : deckStatementCards
+        ? cards.length + 1 // hook + flowing-deck cards + the summary card
+        : card.declaredCardCount,
     relatedTopics: card.relatedTopics,
     relatedResolved: card.relatedResolved ?? card.metadata.relatedResolved,
     // Ranking transparency (docs/riffle-improvements.md §2): surfaced for

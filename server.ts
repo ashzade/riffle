@@ -39,6 +39,22 @@ import {
   hydratePoolChapters,
   sweepPoolSafety,
 } from './server/contentPool.js';
+import {
+  noteServedCardsForMedia,
+  noteServedChapters,
+  runMediaGapPass,
+  getMediaGapStats,
+  getMediaCoverageStats,
+  restoreMediaGapQueue,
+  getQueuedGaps,
+  hydrateMissingChapterMedia,
+} from './server/mediaGaps.js';
+import {
+  getMediaGapIntervalMs,
+  getPoolSafetySweepMs,
+  isMediaChapterMediaEnabled,
+} from './server/mediaConfig.js';
+import { applyChapterMediaEnrichment, type ChapterFill } from './server/mediaGaps.js';
 import { resolveArchiveTopicId } from './server/chapterExtraction.js';
 import {
   initArchiveStore,
@@ -140,12 +156,34 @@ function withChapterMetadata(card: RiffleCard): RiffleCard {
  * cached, not per-request).
  */
 const CHAPTER_MEDIA_FILE = path.resolve(DATA_DIR, 'chapterMedia.json');
+const CHAPTER_MEDIA_TTL_MS = Math.max(
+  60_000,
+  Number(process.env.CHAPTER_MEDIA_TTL_MS || 12 * 60 * 60 * 1000)
+);
+/** How soon a MISS is worth retrying (a miss used to be cached for ever). */
+const CHAPTER_MEDIA_MISS_TTL_MS = Math.max(
+  60_000,
+  Number(process.env.CHAPTER_MEDIA_MISS_TTL_MS || 6 * 60 * 60 * 1000)
+);
 
-function loadChapterMediaCache(): Map<string, ChapterMediaHit | null> {
-  const out = new Map<string, ChapterMediaHit | null>();
+function loadChapterMediaCache(): Map<string, { hit: ChapterMediaHit | null; at: number }> {
+  const out = new Map<string, { hit: ChapterMediaHit | null; at: number }>();
   try {
-    const raw = JSON.parse(fs.readFileSync(CHAPTER_MEDIA_FILE, 'utf-8')) as Record<string, ChapterMediaHit | null>;
-    for (const [k, v] of Object.entries(raw)) out.set(k, v);
+    const raw = JSON.parse(fs.readFileSync(CHAPTER_MEDIA_FILE, 'utf-8')) as Record<string, unknown>;
+    // v2 shape: { entries: { key: { hit, at } } }. v1 was { key: hit | null }
+    // with no timestamp, i.e. a permanent negative cache - those entries are
+    // loaded as expired so every previously-missed chapter becomes eligible
+    // again.
+    const entries = (raw as any)?.entries;
+    if (entries && typeof entries === 'object') {
+      for (const [k, v] of Object.entries(entries as Record<string, any>)) {
+        out.set(k, { hit: (v?.hit ?? null) as ChapterMediaHit | null, at: Number(v?.at) || 0 });
+      }
+      return out;
+    }
+    for (const [k, v] of Object.entries(raw)) {
+      out.set(k, { hit: (v ?? null) as ChapterMediaHit | null, at: 0 });
+    }
   } catch {
     // First run / corrupt file — start empty.
   }
@@ -157,16 +195,19 @@ function scheduleChapterMediaSave(): void {
   if (chapterMediaSaveTimer) return; // coalesce bursts into one write
   chapterMediaSaveTimer = setTimeout(() => {
     chapterMediaSaveTimer = null;
-    const obj: Record<string, ChapterMediaHit | null> = {};
-    chapterMediaCache.forEach((v, k) => (obj[k] = v));
+    const entries: Record<string, { hit: ChapterMediaHit | null; at: number }> = {};
+    chapterMediaCache.forEach((v, k) => (entries[k] = v));
     fs.promises
-      .writeFile(CHAPTER_MEDIA_FILE, JSON.stringify(obj), 'utf-8')
+      .writeFile(CHAPTER_MEDIA_FILE, JSON.stringify({ version: 2, entries }), 'utf-8')
       .catch((err) => console.warn('[Chapters] media cache persist failed:', (err as Error).message));
   }, 2000);
   chapterMediaSaveTimer.unref?.();
 }
 
 const chapterMediaCache = loadChapterMediaCache();
+const chapterMediaAttempts = new Map<string, number>();
+/** Cost of the last chapter-media fan-out, for the funnel endpoint. */
+let lastChapterBatchMs = 0;
 
 type ChapterMediaHit = { mediaUrl: string; mediaType: 'video' | 'image'; mediaAttribution: string | null };
 
@@ -237,12 +278,19 @@ async function startServer() {
   // stored signals, stamps what it learns, and drops (and soft-retires) the
   // topics that fail. Fire-and-forget — it is network-bound and must never
   // delay serving the first feed.
-  const safetySweepTimer = setTimeout(() => {
+  const poolSafetyTick = () => {
     sweepPoolSafety().catch((err) =>
       console.warn('[SafetySweep] pool sweep failed:', (err as Error)?.message || err)
     );
-  }, 15_000);
+  };
+  const safetySweepTimer = setTimeout(poolSafetyTick, 15_000);
   safetySweepTimer.unref();
+  // Then on a clock (MEDIA_POOL_SAFETY_SWEEP_HOURS, default daily): a pool card
+  // harvested before the living-person probes shipped gains signals only when a
+  // sweep runs, and Wikipedia starts emitting `Category:Living people` for a
+  // subject at any time. The sweep is a no-op once every card has signals.
+  const safetySweepInterval = setInterval(poolSafetyTick, getPoolSafetySweepMs());
+  safetySweepInterval.unref();
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
   // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h
@@ -264,13 +312,41 @@ async function startServer() {
   sourcingTimer.unref();
 
   // Weak-media upgrade pass (docs/media-improvements.md Phase 1.2): re-resolve
-  // tier-4 / text-dominant cards on a bounded, backoff-scheduled daily pass so
+  // tier-4 / text-dominant cards on a bounded, backoff-scheduled pass so
   // topics that had no video at ingest get another shot as sources improve.
-  const UPGRADE_INTERVAL_HOURS = Math.max(1, Number(process.env.MEDIA_UPGRADE_INTERVAL_HOURS ?? 24));
+  // Cadence is 6h, not 24h: the pass is cheap when nothing is due (the
+  // backoff filter rejects a card before any network call), so a shorter clock
+  // mostly costs idle candidates that just became eligible.
+  const UPGRADE_INTERVAL_HOURS = Math.max(
+    0.25,
+    Number(process.env.MEDIA_UPGRADE_INTERVAL_HOURS ?? 6)
+  );
   const upgradeTimer = setInterval(() => {
     upgradeWeakMedia().catch((err) => console.error('[Pool] scheduled weak-media upgrade failed:', err?.message || err));
   }, UPGRADE_INTERVAL_HOURS * 60 * 60 * 1000);
   upgradeTimer.unref();
+
+  // Media-gap engine (docs/media-fetching.md): the pool passes above only see
+  // the ~100 hot cards, while the feed serves pool + archive decks. This pass
+  // fills the archive's empty media slots, is topped up by demand (every batch
+  // that ships a media-less deck queues its slots), and runs on a 15-minute
+  // clock so a gap the reader just saw is usually filled before the next visit.
+  const restoredGaps = restoreMediaGapQueue();
+  const mediaGapTick = () => {
+    runMediaGapPass({ poolCards: getCardsInPool() }).catch((err) =>
+      console.error('[MediaGaps] scheduled pass failed:', (err as Error)?.message || err)
+    );
+  };
+  const mediaGapTimer = setInterval(mediaGapTick, getMediaGapIntervalMs());
+  mediaGapTimer.unref();
+  // First pass shortly after boot (the archive index must be hydrated first),
+  // and only when there is something to do.
+  setTimeout(() => {
+    if (restoredGaps > 0) console.log(`[MediaGaps] restored ${restoredGaps} queued slot(s) from disk.`);
+    mediaGapTick();
+  }, 30_000).unref();
+
+  // Manual trigger + live state are exposed with the other media routes below.
 
   // Fact-media backfill (docs/mixed-media.md §3.3): pool cards harvested
   // before the consecutive-repeat dedupe rule shipped had their per-fact
@@ -514,6 +590,73 @@ async function startServer() {
       }
     }
     res.json({ ok: true, processed });
+  });
+
+  // API Route (docs/media-fetching.md): ops knob for the media-gap engine —
+  // run a fill pass now (optionally with a bigger budget) and read its state.
+  app.post('/api/media/gaps/run', (req, res) => {
+    const body: any = req.body || {};
+    runMediaGapPass({
+      topics: Number.isFinite(body.topics) ? Math.max(1, body.topics) : undefined,
+      slotsPerTopic: Number.isFinite(body.slots) ? Math.max(1, body.slots) : undefined,
+      // A manual trigger is an operator action: skip the minimum-interval gate.
+      force: true,
+      poolCards: getCardsInPool(),
+    })
+      .then((pass) => res.json({ ok: true, pass, stats: getMediaGapStats() }))
+      .catch((err) => res.status(500).json({ error: (err as Error)?.message || 'gap pass failed' }));
+  });
+  // Drain the "Dive deeper" media desert now instead of waiting for the sweep
+  // (docs/media-gap-engine.md §5). Bounded per call; re-run it, or leave the
+  // background pass to work through the queue.
+  app.post('/api/admin/chapters/hydrate', async (req, res) => {
+    try {
+      const limit = Math.max(1, Number((req.query.limit as string) || 200) || 200);
+      const topicLimit = Math.max(1, Number((req.query.topics as string) || 40) || 40);
+      res.json(await hydrateMissingChapterMedia({ limit, topicLimit }));
+    } catch (err) {
+      res.status(500).json({ error: (err as Error)?.message || 'chapter hydration failed' });
+    }
+  });
+
+  app.get('/api/media/gaps', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    // `preview` is the queue itself, worst-gap-first — enough to answer "why is
+    // this slot still empty" without reading DATA_DIR/mediaGapQueue.json.
+    const preview = req.query.preview === '1';
+    res.json({
+      stats: getMediaGapStats(),
+      ...(preview
+        ? {
+            queue: getQueuedGaps()
+              .sort((a, b) => b.priority - a.priority || a.attempts - b.attempts)
+              .slice(0, 50)
+              .map((t) => ({
+                key: t.key,
+                kind: t.kind,
+                title: t.title,
+                priority: t.priority,
+                attempts: t.attempts,
+                lastAttemptAt: t.lastAttemptAt,
+              })),
+          }
+        : {}),
+    });
+  });
+
+  // API Route: media coverage gauge across the whole serving set (pool decks +
+  // archive decks) — the number the gap engine is trying to move.
+  app.get('/api/media/coverage', async (_req, res) => {
+    try {
+      res.json({
+        ...(await getMediaCoverageStats(getCardsInPool())),
+        // Cost of the last chapter fan-out (ms), so a slow surface is visible
+        // next to the numbers rather than only in the request log.
+        chapterBatchMs: lastChapterBatchMs,
+      });
+    } catch (err) {
+      res.status(500).json({ error: (err as Error)?.message || 'coverage failed' });
+    }
   });
 
   // API Route: Global blocklist of reported media keys (synced across devices/sessions)
@@ -793,6 +936,15 @@ async function startServer() {
       feedResult.cards = await hydrateServingCards(feedResult.cards || []);
       feedResult.stats.returnedCount = feedResult.cards.length;
 
+      // Demand-driven media (docs/media-fetching.md): this batch is what a
+      // reader is looking at right now, so any empty media slot in it is the
+      // most valuable media we can go and fetch. Queued, never awaited.
+      try {
+        noteServedCardsForMedia(feedResult.cards);
+      } catch {
+        /* queueing is best-effort; never affects the response */
+      }
+
       // V1 "Dive deeper" (docs/v2/phase_4 task 4): expose how much of the
       // article remains past the initial deck so the client can render the
       // chapter CTA. (Absent = the initial deck covers the article.)
@@ -846,43 +998,67 @@ async function startServer() {
       const lastIndex = chapters.length > 0 ? chapters[chapters.length - 1].chapterIndex : afterIndex;
       const hasMore = archive.getTopicChapterCount(topicId, lastIndex) > 0;
 
-      // Enrich the first media-less chapter (best effort, ~1s budget).
-      const target = chapters.find((ch) => !ch.mediaUrl);
-      if (target) {
-        const cacheKey = `${topicId}:${target.chapterIndex}`;
-        let cached: ChapterMediaHit | null | undefined;
-        if (chapterMediaCache.has(cacheKey)) {
-          cached = chapterMediaCache.get(cacheKey);
-        } else {
-          try {
-            const topicTitle = archive.getTopic(topicId)?.topic.title || getCardById(topicId)?.title || '';
-            const query = [topicTitle, target.sectionTitle]
-              .filter(Boolean)
-              .join(' ')
-              .trim()
-              .slice(0, 80) || topicId.slice(0, 80);
-            const media = await resolveMediaForCard(query, '', false, undefined, 'chapter', { mode: 'interactive' });
-            const url = media?.videoUrl || media?.mediaUrl;
-            if (url && media?.mediaType !== 'text_dominant') {
-              cached = {
-                mediaUrl: url,
-                mediaType: media.mediaType === 'video' ? 'video' : 'image',
-                mediaAttribution: media.attribution || null,
-              };
-            } else {
-              cached = null; // remember the miss, don't retry forever
-            }
-            chapterMediaCache.set(cacheKey, cached);
-            scheduleChapterMediaSave();
-          } catch {
-            // Media is best-effort — the slide renders as text.
-          }
+      // Enrich the media-less chapters of this batch (docs/media-gap-engine.md).
+      // One ranked candidate search for the whole batch — the old shape ran a
+      // full cascade per chapter inside the response, and nothing was persisted,
+      // so `topic_chapters` held zero media rows. Hits go back to the store; a
+      // miss is remembered only for a short window, so a chapter is retried
+      // rather than lost.
+      const mediaT0 = Date.now();
+      const enrichChapters = isMediaChapterMediaEnabled();
+      const missing = enrichChapters ? chapters.filter((ch) => !ch.mediaUrl) : [];
+      const freshHoles = missing.filter((ch) => {
+        const entry = chapterMediaCache.get(`${topicId}:${ch.chapterIndex}`);
+        if (!entry) return true;
+        const ttl = entry.hit ? CHAPTER_MEDIA_TTL_MS : CHAPTER_MEDIA_MISS_TTL_MS;
+        return Date.now() - entry.at >= ttl;
+      });
+      if (freshHoles.length > 0) {
+        const row = archive.getTopic(topicId);
+        const topicTitle = row?.topic.title || getCardById(topicId)?.title || '';
+        const fills = await applyChapterMediaEnrichment(
+          topicTitle,
+          row?.topic.category || '',
+          freshHoles.map((ch) => ({
+            chapterIndex: ch.chapterIndex,
+            sectionTitle: ch.sectionTitle,
+            passages: ch.passages,
+          })),
+          { sensitiveSubject: Boolean(row?.topic.contentNote) }
+        ).catch(() => new Map<number, ChapterFill>());
+        for (const ch of freshHoles) {
+          const hit = fills.get(ch.chapterIndex) || null;
+          chapterMediaCache.set(`${topicId}:${ch.chapterIndex}`, { hit, at: Date.now() });
+          if (!hit) continue;
+          ch.mediaUrl = hit.mediaUrl;
+          ch.mediaType = hit.mediaType;
+          ch.mediaAttribution = hit.mediaAttribution;
+          await archive
+            .setChapterMedia(topicId, ch.chapterIndex, {
+              mediaType: hit.mediaType,
+              mediaUrl: hit.mediaUrl,
+              mediaAttribution: hit.mediaAttribution,
+            })
+            .catch(() => {});
         }
-        if (cached) {
-          target.mediaUrl = cached.mediaUrl;
-          target.mediaType = cached.mediaType;
-          target.mediaAttribution = cached.mediaAttribution;
-        }
+        scheduleChapterMediaSave();
+      }
+      const chapterMediaMs = Date.now() - mediaT0;
+      lastChapterBatchMs = Math.max(lastChapterBatchMs, chapterMediaMs);
+
+      // Demand signal (docs/media-fetching.md): the reader is *here*, in the
+      // chapters, so queue whatever is still missing. Background fill only.
+      try {
+        if (enrichChapters) noteServedChapters(
+          topicId,
+          chapters.filter((ch) => !ch.mediaUrl).map((ch) => ({
+            chapterIndex: ch.chapterIndex,
+            sectionTitle: ch.sectionTitle,
+            passages: ch.passages,
+          }))
+        );
+      } catch {
+        /* best effort */
       }
 
       res.setHeader('Content-Type', 'application/json');
@@ -1169,6 +1345,10 @@ async function startServer() {
         totalTopics: archiveStore.size,
         targetScale,
         scaleProgressPct: Number(Math.min(100, (activeTopics / targetScale) * 100).toFixed(1)),
+      },
+      // Media coverage gauge + the gap engine's live state.
+      media: {
+        gaps: getMediaGapStats(),
       },
     });
   });

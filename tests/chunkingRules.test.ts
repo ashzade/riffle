@@ -7,14 +7,17 @@ import {
   normalizeParentheticals,
   countWords,
   chunkIntoCards,
+  validateCard,
 } from '../src/utils/cardChunking.js';
 import { splitIntoTargetBoundCards } from '../src/utils/sentenceChunk.js';
 
 // A helper that builds a single, grammatically whole sentence of exactly `n`
 // words, so we can reason about the 20–60 word card bound deterministically.
+// Includes a finite verb ("showed") so the card passes the §C subject+verb
+// check that chunkIntoCards now enforces by default.
 function sentenceOf(n: number, tag: string): string {
   const filler = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel', 'india', 'juliet'];
-  const words: string[] = [`The ${tag} study`];
+  const words: string[] = [`The ${tag} study`, 'showed'];
   let i = 0;
   while (words.length < n) words.push(filler[i++ % filler.length]);
   return words.slice(0, n).join(' ') + '.';
@@ -166,6 +169,43 @@ test('chunkIntoCards: never emits a mid-sentence fragment', () => {
     assert.match(c, /^[A-Z]/);
     assert.match(c, /[.!?]["'”)\]]*$/);
   }
+});
+
+// ---------------------------------------------------------------------------
+// §B rule 6 (1–3 sentences) + §C automatic checks — enforced by the chunker
+// itself, so EVERY caller (server standardizeFacts, client modularizeTopicCards,
+// the deck builder) gets acceptable cards, not just the flowing deck.
+// ---------------------------------------------------------------------------
+
+test('chunkIntoCards: caps a card at 3 sentences (§B rule 6)', () => {
+  // Eight short sentences: with no word pressure, the sentence cap alone
+  // decides the grouping — 3 + 3 + 2, never a 4-sentence card.
+  const text = Array.from({ length: 8 }, (_, i) => `Sentence number ${i + 1} remained clear.`).join(' ');
+  const cards = chunkIntoCards(text);
+  assert.equal(cards.length, 3);
+  for (const c of cards) {
+    const n = (c.match(/\./g) || []).length;
+    assert.ok(n <= 3, `card has ${n} sentences: ${c}`);
+  }
+});
+
+test('chunkIntoCards: rejects a verb-opener fragment card (§C: subject + main verb)', () => {
+  // The Wearside-Jack-style fragment must never come out of the chunker.
+  const cards = chunkIntoCards('Was angry that the verdict was delayed in Manchester.');
+  assert.deepEqual(cards, []);
+});
+
+test('chunkIntoCards: rejects cards failing any §C check', () => {
+  // validateCard is the gate the chunker applies — spot-check it rejects what
+  // §C lists and accepts clean prose.
+  assert.ok(validateCard({ text: 'roger left.', sentences: ['roger left.'] }).includes('bad_start'));
+  assert.ok(validateCard({ text: 'Roger left (in 1989.', sentences: ['Roger left (in 1989.'] }).includes('unbalanced'));
+  assert.deepEqual(validateCard({ text: 'Roger left in 1989.', sentences: ['Roger left in 1989.'] }), []);
+});
+
+test('chunkIntoCards: validate:false keeps raw grouping for callers that gate elsewhere', () => {
+  const cards = chunkIntoCards('Was angry that the verdict was delayed.', { validate: false });
+  assert.equal(cards.length, 1);
 });
 
 // ============================================================================

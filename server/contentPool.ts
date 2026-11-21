@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { RiffleCard, RiffleFact, MediaOutcome } from './types.js';
-import { resolveMediaForCard, ResolvedMedia } from './mediaResolver.js';
+import { resolveMediaForCard, searchMediaCandidates, ResolvedMedia } from './mediaResolver.js';
 import { classifyUnsafeMedia } from './mediaScoring.js';
 import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
 import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
@@ -14,6 +14,15 @@ import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
 import { assessTopicSafety, assessTopicsSafety, fetchCompleteCategories } from './wikiSafety.js';
 import { SAFETY_SIGNALS_VERSION } from './eligibility.js';
+import {
+  getMediaUpgradeBudget,
+  getMediaUpgradeMaxAttempts,
+  getMediaTerminalRecheckMs,
+  getMediaGapFactSlots,
+  isMediaFactUpgradesEnabled,
+  isMediaUpgradePassEnabled,
+  isMediaUpgradePersistEnabled,
+} from './mediaConfig.js';
 import { invalidateServingIndex } from './servingIndex.js';
 import { buildArticleChapters, deckTextsFromFacts } from './chapterExtraction.js';
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
@@ -2165,9 +2174,7 @@ export async function reresolveFailedMedia(
 // reresolveFailedMedia, which only reacts to dead / reported URLs.
 // ---------------------------------------------------------------------------
 
-const MEDIA_UPGRADE_BUDGET = Number(process.env.MEDIA_UPGRADE_BUDGET || 50);
-const MEDIA_UPGRADE_MAX_ATTEMPTS = Number(process.env.MEDIA_UPGRADE_MAX_ATTEMPTS || 6);
-const MEDIA_UPGRADE_CONCURRENCY = 2;
+const MEDIA_UPGRADE_CONCURRENCY = Math.max(1, Number(process.env.MEDIA_UPGRADE_CONCURRENCY || 3));
 const UPGRADE_BACKOFF_CAP_DAYS = 30;
 
 let isUpgradingWeakMedia = false;
@@ -2202,7 +2209,14 @@ function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
   const isWeak = card.mediaTier === 4 || card.mediaType === 'text_dominant';
   if (!isWeak) return false;
   const attempts = card.mediaAttempts ?? 0;
-  if (attempts >= MEDIA_UPGRADE_MAX_ATTEMPTS) return false;
+  // V2 (docs/media-fetching.md): an exhausted backoff used to drop a card from
+  // the upgrade pool for ever, so 'text_dominant' stuck even though sources
+  // improve (Commons uploads, new YouTube CC, an entity gains a P18) and the
+  // resolver gains rungs. Past the attempt cap the card rejoins on a slow
+  // terminal clock instead of being forgotten.
+  if (attempts >= getMediaUpgradeMaxAttempts()) {
+    return !(card.nextUpgradeAt && card.nextUpgradeAt > now);
+  }
   if (card.nextUpgradeAt && card.nextUpgradeAt > now) return false;
   return true;
 }
@@ -2226,6 +2240,11 @@ function isStrictlyBetter(card: RiffleCard, r: ResolvedMedia): boolean {
  */
 export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded: number }> {
   if (isUpgradingWeakMedia) return { attempted: 0, upgraded: 0 };
+  // Kill switch (docs/media-fetching.md): the gap engine covers these same slots
+  // and the archive, so this pass is optional — and when it is off, nothing is
+  // written either.
+  if (!isMediaUpgradePassEnabled()) return { attempted: 0, upgraded: 0 };
+  const persist = isMediaUpgradePersistEnabled();
   isUpgradingWeakMedia = true;
   try {
     const now = Date.now();
@@ -2238,12 +2257,32 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
           (a.addedAt || '').localeCompare(b.addedAt || '')
       );
 
-    const batch = candidates.slice(0, MEDIA_UPGRADE_BUDGET);
+    const batch = candidates.slice(0, getMediaUpgradeBudget());
     if (batch.length === 0) return { attempted: 0, upgraded: 0 };
 
     let upgraded = 0;
+    // A shadow run must not leak into the pool: the pass mutates attempt counts
+    // and backoff clocks on the live card objects, so snapshot them and put them
+    // back when persisting is off.
+    const snapshot = batch.map((c) => ({
+      card: c,
+      mediaAttempts: c.mediaAttempts,
+      mediaLastOutcome: c.mediaLastOutcome,
+      mediaResolvedAt: c.mediaResolvedAt,
+      mediaTrace: c.mediaTrace,
+      nextUpgradeAt: c.nextUpgradeAt,
+      mediaType: c.mediaType,
+      mediaTier: c.mediaTier,
+      mediaSource: c.mediaSource,
+      videoUrl: c.videoUrl,
+      videoThumbnailUrl: c.videoThumbnailUrl,
+      youtubeVideoId: c.youtubeVideoId,
+      imageUrl: c.imageUrl,
+      leadAttribution: c.leadAttribution,
+      pacingReason: c.pacingReason,
+    }));
 
-    // Bounded concurrency (cap 2) so we don't burst the upstream APIs.
+    // Bounded concurrency so we don't burst the upstream APIs.
     for (let i = 0; i < batch.length; i += MEDIA_UPGRADE_CONCURRENCY) {
       const chunk = batch.slice(i, i + MEDIA_UPGRADE_CONCURRENCY);
       await Promise.all(
@@ -2284,16 +2323,30 @@ export async function upgradeWeakMedia(): Promise<{ attempted: number; upgraded:
           }
 
           // Only a genuine 'empty' extends the backoff fully; flaky infra
-          // (timeout / error / quota) retries sooner.
+          // (timeout / error / quota) retries sooner. A card that has used up
+          // its attempts comes back on the slow terminal clock, not never.
           const fullBackoff = outcome === 'empty';
-          card.nextUpgradeAt = Date.now() + upgradeBackoffMs(fullBackoff ? attempts : Math.max(0, attempts - 1));
+          const capped = attempts >= getMediaUpgradeMaxAttempts();
+          card.nextUpgradeAt =
+            Date.now() +
+            (capped
+              ? getMediaTerminalRecheckMs()
+              : upgradeBackoffMs(fullBackoff ? attempts : Math.max(0, attempts - 1)));
         })
       );
     }
 
-    await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-    persistCardsToArchive(batch).catch(() => {});
-    console.log(`[UpgradeWeakMedia] attempted ${batch.length}, upgraded ${upgraded}`);
+    if (persist) {
+      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      persistCardsToArchive(batch).catch(() => {});
+    } else {
+      // Shadow run: the resolves happened (that is what we wanted to measure),
+      // the cards go back exactly as they were.
+      for (const snap of snapshot) Object.assign(snap.card, snap);
+    }
+    console.log(
+      `[UpgradeWeakMedia] attempted ${batch.length}, upgraded ${upgraded}${persist ? '' : ' (shadow: nothing persisted)'}`
+    );
     return { attempted: batch.length, upgraded };
   } catch (err) {
     console.error('[UpgradeWeakMedia] failed:', err);
@@ -2320,6 +2373,10 @@ export async function backfillFactMedia(
   opts: { budget?: number; quiet?: boolean } = {}
 ): Promise<{ attempted: number; imagedFacts: number }> {
   if (isBackfillingFactMedia) return { attempted: 0, imagedFacts: 0 };
+  // Separate switch from the hook upgrade pass (docs/media-fetching.md §7):
+  // per-fact media is a different cost profile (one article parse per card) and
+  // the gap engine does NOT cover pool cards, so this must be killable alone.
+  if (!isMediaFactUpgradesEnabled()) return { attempted: 0, imagedFacts: 0 };
   isBackfillingFactMedia = true;
   try {
     const budget = opts.budget ?? 200; // full pool in one pass (archive is unbounded, docs/v2/phase_1)
@@ -2349,14 +2406,19 @@ export async function backfillFactMedia(
 
     let imagedFacts = 0;
     let cardsTouched = 0;
+    // Cards whose article gallery came up short get ONE candidate search
+    // (budgeted) instead of staying text-only for ever.
+    let resolverBudget = Math.max(0, getMediaGapFactSlots() * 10);
 
     for (const card of candidates) {
+      const cardCategory = card.metadata?.parentCategory || '';
       const articleMedia = await fetchArticleMedia(card.title, { limit: 12 });
       const gallery = galleryFromArticleMedia(articleMedia, card.imageUrl, {
         topicTitle: card.title,
         sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
       });
-      if (gallery.length === 0) continue; // no in-article gallery: text-only is correct
+      // An empty in-article gallery is no longer "text-only is correct": the
+      // candidate-search fallback below still gets a shot at the gaps.
 
       const facts = card.facts || [];
       let prevKeys = keysOf(
@@ -2438,10 +2500,71 @@ export async function backfillFactMedia(
         prevKeys = pick >= 0 ? new Set(extractMediaKeys(gallery[pick].url)) : new Set<string>();
       }
 
+      if (changed) cardsTouched++;
+
+      // V2 (docs/media-fetching.md): the article gallery is the cheapest
+      // source, but it is frequently empty (short articles, every image
+      // already spent on the hook, gated uploads). The old behaviour was
+      // `continue` — a fact slide with no gallery image stayed text-only for
+      // the life of the card. One ranked candidate search covers all of the
+      // card's remaining gaps, and each pick is distinct from the deck.
+      const stillEmpty = facts.filter((f) => !f.mediaUrl && !f.videoUrl && !f.youtubeVideoId);
+      if (stillEmpty.length > 0 && resolverBudget > 0) {
+        resolverBudget--;
+        try {
+          const used = new Set<string>();
+          for (const u of [card.imageUrl, card.videoThumbnailUrl, card.videoUrl]) {
+            if (u) for (const k of extractMediaKeys(u)) used.add(k);
+          }
+          for (const f of facts) {
+            if (f.mediaUrl) for (const k of extractMediaKeys(f.mediaUrl)) used.add(k);
+          }
+          const { candidates: found } = await searchMediaCandidates(
+            card.title,
+            cardCategory,
+            {
+              mode: 'ingest',
+              qid: card.qid,
+              instanceOf: card.instanceOf,
+              sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
+              excludeKeys: [...used],
+              contextText: stillEmpty
+                .map((f) => `${f.title}. ${f.text}`)
+                .join(' ')
+                .slice(0, 2000),
+            },
+            stillEmpty.length + 2
+          );
+          let next = 0;
+          for (const fact of stillEmpty) {
+            const pick = found[next++];
+            if (!pick) break;
+            if (pick.kind === 'video') {
+              fact.videoUrl = pick.url;
+              fact.videoThumbnailUrl = pick.thumbnailUrl;
+              fact.youtubeVideoId = pick.youtubeVideoId;
+              fact.mediaType = 'video';
+            } else {
+              fact.mediaUrl = pick.thumbnailUrl || pick.url;
+              fact.mediaType = 'image';
+            }
+            fact.mediaTier = pick.tier;
+            fact.mediaSource = pick.source;
+            fact.mediaAttribution = pick.attribution;
+            imagedFacts++;
+            changed = true;
+          }
+        } catch (err) {
+          console.warn(
+            `[FactMediaBackfill] candidate search failed for "${card.title}":`,
+            (err as Error)?.message
+          );
+        }
+      }
+
       if (changed) {
-        cardsTouched++;
         log(
-          `[FactMediaBackfill] ${card.title}: ${facts.filter((f) => f.mediaUrl).length}/${facts.length} facts imaged`
+          `[FactMediaBackfill] ${card.title}: ${facts.filter((f) => f.mediaUrl || f.videoUrl || f.youtubeVideoId).length}/${facts.length} facts imaged`
         );
       }
 
@@ -2452,6 +2575,12 @@ export async function backfillFactMedia(
 
     if (cardsTouched > 0) {
       await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+      // Mirror the filled deck into the permanent archive: an archive-served
+      // copy of the same topic otherwise keeps rendering its old text-only
+      // slides (docs/media-fetching.md).
+      await persistCardsToArchive(candidates).catch((err) =>
+        console.warn('[FactMediaBackfill] archive sync failed:', (err as Error)?.message)
+      );
     }
     log(
       `[FactMediaBackfill] done: ${imagedFacts} facts imaged across ${cardsTouched}/${candidates.length} cards`

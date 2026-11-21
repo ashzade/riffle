@@ -303,13 +303,19 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Notify initial active topic on mount when intro row is skipped (repeat visit < 14d)
+  // Notify initial active topic once slot 0 exists (repeat visit < 14d, no
+  // intro row). V1 boot reveal: the feed is intentionally empty while the
+  // first live batch loads, so this waits for the first real row instead of
+  // firing on an empty mount — and still fires at most once.
+  const initialActiveNotifiedRef = useRef(false);
   useEffect(() => {
-    if (!showIntroRow && !initialTopicId && topics[0]) {
-      onActiveTopicChangeRef.current(topics[0]);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (initialActiveNotifiedRef.current) return;
+    if (showIntroRow || initialTopicId) return;
+    const first = topics[0];
+    if (!first) return;
+    initialActiveNotifiedRef.current = true;
+    onActiveTopicChangeRef.current(first);
+  }, [topics, showIntroRow, initialTopicId]);
 
   // Scroll vertically to specific topic index smoothly (offset by rowOffset)
   const scrollToTopic = useCallback((index: number) => {
@@ -828,12 +834,14 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           );
         })}
 
-        {/* Terminal Loading Slide */}
+        {/* Terminal Loading Slide (also the boot screen: with an empty feed it
+            is the only row, standing in for the hidden warm-start rows). */}
         <LoadingSlide
           readTodayCount={readTodayCount}
           isLoadingMoreTopics={isLoadingMoreTopics}
           isWaitingForNextTopic={isWaitingForNextTopic}
           loadMoreFailed={loadMoreFailed}
+          booting={topics.length === 0}
           canRevisitLastTopic={topics.length > 0}
           onRevisitLastTopic={() => {
             pendingAutoAdvanceRef.current = false;

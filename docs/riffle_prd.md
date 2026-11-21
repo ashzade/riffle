@@ -308,9 +308,13 @@ Post-assembly rules (both paths):
 ### 5.3 Client-Side Local State & Live Discovery
 
 * The client keeps `seenIds`/`skippedIds`/`lastVisitAt` locally and sends
-  them with every batch; an optional **fresh-feed warm-start cache**
-  (flag `freshFeedCache`) serves the last 10 topics instantly for 24h on
-  return visits.
+  them with every batch; the **fresh-feed warm-start cache** (flag
+  `freshFeedCache`) holds the last 10 topics for 24h. Cached rows are an
+  offline / slow-network fallback, not a first paint: while the first live
+  `/api/feed` batch is in flight the feed renders the loading screen, so slot
+  0 never swaps a cached story out from under the reader. The cached rows are
+  revealed if that batch fails, comes back empty, or overruns the boot grace
+  period (6s).
 * **Live discovery fallback:** when the pool is exhausted, the client
   discovers topics directly from Wikipedia (through the allow-listed
   `/api/wikimedia` middleware), builds the deck locally with the same

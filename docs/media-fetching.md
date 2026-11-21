@@ -178,6 +178,22 @@ The cascade fans out in parallel, so YouTube access is hard-protected:
 | `contentPool` discovery harvest | Every newly harvested Wikipedia topic, with the article summary as `topicContext` |
 | `POST /api/media/resolve` (`server.ts`) | Client-side discovery fallback (infinite scroll) and replacement fetches; keeps the YouTube key server-side |
 | `contentPool.reresolveFailedMedia()` | Failure/report loop, §5.4 |
+| `contentPool.upgradeWeakMedia()` | Pool pass: re-resolve a weak hook on the archive tier, on a backoff clock |
+| `contentPool.backfillFactMedia()` | Pool pass: per-fact media for cards whose gallery came up short |
+| `mediaGaps.runMediaGapPass()` | **The gap engine** — demand from served decks + an archive sweep, every `MEDIA_GAP_INTERVAL_MIN` |
+| `mediaGaps.applyChapterMediaEnrichment()` | One ranked fan-out per chapter batch in `GET /api/topics/:id/chapters`, persisted to `topic_chapters` |
+
+*Which* slots get asked for, in what order, and where the result is written is a
+separate concern: **[`docs/media-gap-engine.md`](media-gap-engine.md)**. That
+document covers the queue, the priorities, the cooldowns, the flags and the
+coverage gauge; this one stops at "given a topic and a context, what asset comes
+back?". Two rules are shared by every caller and are worth restating here:
+
+- **Never fabricate.** If no candidate clears the gates, the slot stays
+  text-dominant. A missing asset is a correct answer; a wrong one is not.
+- **Nothing user-visible awaits the cascade** except the one-chapter path, which
+  is capped and cached — media that arrives late (or on the next visit) is fine,
+  media that blocks the feed is not.
 
 ---
 
@@ -340,6 +356,9 @@ expands to: the raw URL, the unwrapped proxy URL (`/api/proxy-image?` /
 | File | Role |
 | :--- | :--- |
 | `server/mediaResolver.ts` | The cascade: all sources, gates, scoring, caches, quota protection |
+| `server/mediaGaps.ts` | The queue: gap model, demand signals, archive sweep, pass budget, cooldowns, persistence, coverage gauge (**docs/media-gap-engine.md**) |
+| `server/mediaConfig.ts` | Every knob and flag below, plus the scoring weights and the AB variants |
+| `server/archiveStore.ts` | `setSlideMedia` / `setChapterMedia` — the write path maintenance passes use |
 | `server/contentPool.ts` | Ingest-time resolution calls, `fetchPageGallery`/`assignFactMedia`, `reresolveFailedMedia` |
 | `server/mediaFailureLog.ts` | Persistent known-dead URL log |
 | `server/reportedMediaStore.ts` | Global reported-media blocklist (disk + Firestore) |

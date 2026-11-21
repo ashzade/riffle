@@ -147,6 +147,24 @@ export interface ArchiveDeckSlide {
   sourceUrl: string | null;
 }
 
+/**
+ * Resolved media a maintenance pass writes onto a stored slide/chapter. The
+ * optional fields are the ones a `topic_cards` row has no column for; they go
+ * to `topics.metadata.deckExtras` so the rebuilt deck keeps tier, credit and
+ * poster (V1 gap F-02).
+ */
+export interface SlideMediaWrite {
+  mediaType: 'image' | 'video' | 'none';
+  /** Image URL, direct video URL, or the `yt:<id>` identity for YouTube. */
+  mediaUrl: string | null;
+  mediaAttribution?: string | null;
+  mediaSource?: string | null;
+  mediaTier?: 1 | 2 | 3 | 4;
+  videoThumbnailUrl?: string;
+  youtubeVideoId?: string;
+  aspectRatio?: string;
+}
+
 export interface ArchiveTopicChapter {
   topicId: string;
   chapterIndex: number;
@@ -1292,6 +1310,224 @@ export class ArchiveStore {
   }
 
   /**
+   * Write resolved media onto a stored deck slide (docs/media-fetching.md).
+   *
+   * Deck slides used to be frozen at ingest time: every media maintenance pass
+   * walked the hot content pool, so an archive-only topic whose harvest found
+   * no image kept a media-less slide forever, no matter how many sources came
+   * online later. Hook slides additionally update the `topics` row + the
+   * deckExtras fidelity blob, because the compact serving index judges a
+   * topic's media feel from `topics.media_url` without loading the deck
+   * (V1 gap F-01) and the deep-link path rebuilds media from `deckExtras`.
+   *
+   * Returns false when the topic/slide does not exist.
+   */
+  async setSlideMedia(
+    topicId: string,
+    slideIndex: number,
+    media: SlideMediaWrite
+  ): Promise<boolean> {
+    const row = this.byId.get(topicId);
+    if (!row) return false;
+
+    if (this.dbEnabled) {
+      const updated = await db
+        .update(topicCards)
+        .set({
+          mediaType: media.mediaType,
+          mediaUrl: media.mediaUrl,
+          mediaAttribution: media.mediaAttribution ?? null,
+        })
+        .where(
+          and(eq(topicCards.topicId, topicId), eq(topicCards.slideIndex, slideIndex))
+        )
+        .returning({ id: topicCards.topicId });
+      if (updated.length === 0) return false;
+    }
+
+    // In-memory deck copy (memory mode, or a deck this process just built).
+    const slides = this.memorySlides.get(topicId);
+    const slide = slides?.find((s) => s.slideIndex === slideIndex);
+    // No such slide (topic retired, deck rewritten under us) is a FAILED fill:
+    // the caller drops the target instead of retrying a slot that never lands.
+    if (!slide && !this.dbEnabled) return false;
+    if (slide) {
+      slide.mediaType = media.mediaType;
+      slide.mediaUrl = media.mediaUrl;
+      slide.mediaAttribution = media.mediaAttribution ?? null;
+    }
+
+    const metadata = (await this.getTopicMetadata(topicId)) || {};
+    const extras: ArchiveDeckExtras = { ...((metadata.deckExtras as ArchiveDeckExtras) || {}) };
+
+    if (slide?.cardType === 'hook' || slideIndex === 0) {
+      // The topics row + index entry are the serving-index view of the hook.
+      row.hasMedia = Boolean(media.mediaUrl);
+      row.mediaUrl = media.mediaUrl;
+      row.mediaType = media.mediaType === 'none' ? 'text_dominant' : media.mediaType;
+      if (media.mediaTier) row.mediaTier = media.mediaTier;
+      if (media.mediaSource) row.mediaSource = media.mediaSource;
+      extras.hook = {
+        ...(extras.hook || {}),
+        mediaTier: media.mediaTier,
+        mediaSource: media.mediaSource ?? undefined,
+        videoThumbnailUrl: media.videoThumbnailUrl,
+        youtubeVideoId: media.youtubeVideoId,
+        aspectRatio: media.aspectRatio,
+        mediaAttribution: media.mediaAttribution ?? undefined,
+      };
+      // Keep top-level + hook in sync: the card builder reads both.
+      extras.mediaTier = media.mediaTier ?? extras.mediaTier;
+      extras.mediaSource = media.mediaSource ?? extras.mediaSource;
+      extras.videoThumbnailUrl = media.videoThumbnailUrl ?? extras.videoThumbnailUrl;
+      extras.youtubeVideoId = media.youtubeVideoId ?? extras.youtubeVideoId;
+      extras.aspectRatio = media.aspectRatio ?? extras.aspectRatio;
+      if (media.mediaAttribution) extras.leadAttribution = media.mediaAttribution;
+      if (this.dbEnabled) {
+        await db
+          .update(topics)
+          .set({
+            mediaUrl: media.mediaUrl,
+            mediaType: media.mediaType === 'none' ? 'text_dominant' : media.mediaType,
+            mediaSource: media.mediaSource ?? null,
+            metadata: { ...metadata, deckExtras: extras, mediaTier: media.mediaTier ?? null },
+          })
+          .where(eq(topics.id, topicId));
+      }
+    } else {
+      const factIdx = slideIndex - 1; // slide 0 is the hook
+      const facts = [...(extras.facts || [])];
+      facts[factIdx] = {
+        ...(facts[factIdx] || {}),
+        mediaTier: media.mediaTier,
+        mediaSource: media.mediaSource ?? undefined,
+        videoThumbnailUrl: media.videoThumbnailUrl,
+        youtubeVideoId: media.youtubeVideoId,
+        aspectRatio: media.aspectRatio,
+        mediaAttribution: media.mediaAttribution ?? undefined,
+      };
+      extras.facts = facts;
+      if (this.dbEnabled) {
+        await db
+          .update(topics)
+          .set({ metadata: { ...metadata, deckExtras: extras } })
+          .where(eq(topics.id, topicId));
+      }
+    }
+    this.metadataById.set(topicId, { ...metadata, deckExtras: extras });
+    return true;
+  }
+
+  /**
+   * Write resolved media onto a stored "Dive deeper" chapter (docs/v2/phase_4
+   * task 4). Chapters were only ever enriched by the reader who happened to
+   * request that batch; a serve-time miss was cached permanently, so a chapter
+   * stayed text-only for every later reader.
+   */
+  async setChapterMedia(
+    topicId: string,
+    chapterIndex: number,
+    media: SlideMediaWrite
+  ): Promise<boolean> {
+    const list = this.chaptersByTopic.get(topicId) || [];
+    const chapter = list.find((c) => c.chapterIndex === chapterIndex);
+    if (!chapter && !this.dbEnabled) return false;
+    if (chapter) {
+      chapter.mediaUrl = media.mediaUrl;
+      chapter.mediaType = media.mediaType === 'none' ? null : media.mediaType;
+      chapter.mediaAttribution = media.mediaAttribution ?? null;
+    }
+    if (this.dbEnabled) {
+      const updated = await db
+        .update(topicChapters)
+        .set({
+          mediaUrl: media.mediaUrl,
+          mediaType: media.mediaType === 'none' ? null : media.mediaType,
+          mediaAttribution: media.mediaAttribution ?? null,
+        })
+        .where(
+          and(
+            eq(topicChapters.topicId, topicId),
+            eq(topicChapters.chapterIndex, chapterIndex)
+          )
+        )
+        .returning({ id: topicChapters.topicId });
+      return updated.length > 0 || Boolean(chapter);
+    }
+    return true;
+  }
+
+  /**
+   * Media coverage gauge over the stored decks + chapters (docs/media-
+   * fetching.md): one aggregate query each, so `/api/stats` and the coverage
+   * report can watch the number the gap engine moves without loading decks.
+   */
+  async deckMediaCoverage(): Promise<{
+    slides: { total: number; withMedia: number; byType: Record<string, { total: number; withMedia: number }> };
+    chapters: { total: number; withMedia: number };
+    hooks: { total: number; withMedia: number };
+  }> {
+    const byType: Record<string, { total: number; withMedia: number }> = {};
+    let slides = { total: 0, withMedia: 0, byType };
+    let chapters = { total: 0, withMedia: 0 };
+
+    if (this.dbEnabled) {
+      const rows = await db
+        .select({
+          cardType: topicCards.cardType,
+          total: count(),
+          withMedia: sql<number>`count(*) filter (where ${topicCards.mediaUrl} is not null)`,
+        })
+        .from(topicCards)
+        .groupBy(topicCards.cardType);
+      for (const r of rows) {
+        const t = r.cardType || 'fact';
+        const total = Number(r.total) || 0;
+        const withMedia = Number(r.withMedia) || 0;
+        byType[t] = { total, withMedia };
+        slides.total += total;
+        slides.withMedia += withMedia;
+      }
+      const ch = await db
+        .select({
+          total: count(),
+          withMedia: sql<number>`count(*) filter (where ${topicChapters.mediaUrl} is not null)`,
+        })
+        .from(topicChapters);
+      chapters = { total: Number(ch[0]?.total) || 0, withMedia: Number(ch[0]?.withMedia) || 0 };
+    } else {
+      for (const list of this.memorySlides.values()) {
+        for (const s of list) {
+          const t = s.cardType || 'fact';
+          byType[t] = byType[t] || { total: 0, withMedia: 0 };
+          byType[t].total += 1;
+          slides.total += 1;
+          if (s.mediaUrl) {
+            byType[t].withMedia += 1;
+            slides.withMedia += 1;
+          }
+        }
+      }
+      for (const list of this.chaptersByTopic.values()) {
+        for (const c of list) {
+          chapters.total += 1;
+          if (c.mediaUrl) chapters.withMedia += 1;
+        }
+      }
+    }
+
+    const active = this.getActiveTopics();
+    return {
+      slides,
+      chapters,
+      hooks: {
+        total: active.length,
+        withMedia: active.filter((t) => t.hasMedia).length,
+      },
+    };
+  }
+
+  /**
    * Full archive as RiffleCards for the JSON backup snapshot (one card per
    * ACTIVE topic that actually has a servable deck; the stored slides are the
    * payload, rebuilt through the faithful F-02 mapping).
@@ -1378,6 +1614,14 @@ let _store: ArchiveStore | undefined;
 export function getArchiveStore(): ArchiveStore {
   if (!_store) _store = new ArchiveStore();
   return _store;
+}
+
+/**
+ * Test seam: install an explicit store (usually `new ArchiveStore(false)`) so a
+ * test never opens the real Postgres pool. Pass `undefined` to reset.
+ */
+export function setArchiveStoreForTesting(store: ArchiveStore | undefined): void {
+  _store = store;
 }
 
 /**

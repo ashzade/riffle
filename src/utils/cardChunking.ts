@@ -22,10 +22,14 @@
  *      ) ] , characters, citation markers, empty parentheses, double spaces,
  *      and spacing left by removed links ("Ken 's" -> "Ken's").
  *
+ * It also hosts the **Section C deterministic automatic checks**
+ * ({@link validateCard}): a card that fails one is REJECTED before it is ever
+ * accepted. `cardFlow.ts` re-exports them for its deck-building consumers.
+ *
  * The entry point is {@link chunkIntoCards}.
  */
 
-import { decodeHtmlEntities, stripDisambiguator } from './snippetPipeline';
+import { decodeHtmlEntities, stripDisambiguator, hasFiniteVerb } from './snippetPipeline';
 
 // ---------------------------------------------------------------------------
 // Sentinels used to protect non-boundary characters during segmentation.
@@ -320,6 +324,137 @@ export function normalizeParentheticals(sentence: string): string {
 }
 
 // ---------------------------------------------------------------------------
+// Section C — deterministic automatic checks (reject on failure).
+// ---------------------------------------------------------------------------
+
+/** A fragment: a sentence that opens with a copula/auxiliary (no subject). */
+export const FRAGMENT_OPENER_RE =
+  /^(?:was|were|is|are|be|has|have|had|do|does|did)\b/i;
+
+/** Split text into word tokens (letters/digits/apostrophes/hyphens). */
+export function tokenize(text: string): string[] {
+  return text.replace(/[^A-Za-z0-9'\- ]/g, ' ').split(/\s+/).filter(Boolean);
+}
+
+/** Common verbs in forms the -ing/-ed/-s/-es pattern misses (irregulars). */
+const COMMON_VERBS = new Set([
+  'was', 'were', 'is', 'are', 'am', 'be', 'been', 'being', 'have', 'has',
+  'had', 'do', 'does', 'did', 'go', 'went', 'gone', 'come', 'came', 'make',
+  'made', 'take', 'took', 'taken', 'know', 'knew', 'known', 'think',
+  'thought', 'say', 'said', 'use', 'used', 'find', 'found', 'give', 'gave',
+  'given', 'tell', 'told', 'work', 'lived', 'live', 'move', 'moved', 'hold',
+  'held', 'keep', 'kept', 'let', 'bring', 'brought', 'see', 'saw', 'seen',
+  'look', 'watch', 'play', 'call', 'tried', 'try', 'ask', 'need', 'felt',
+  'feel', 'became', 'leave', 'left', 'put', 'mean', 'showed', 'show', 'hear',
+  'heard', 'ran', 'run', 'start', 'started', 'grow', 'grew', 'stood', 'stand',
+  'fell', 'fall', 'broke', 'break', 'spoke', 'speak', 'wore', 'wear', 'drove',
+  'flew', 'swam', 'threw', 'wrote', 'worn', 'born', 'died', 'killed', 'built',
+  'founded', 'established', 'created', 'developed', 'designed', 'discovered',
+  'invented', 'published', 'studied', 'trained', 'managed', 'directed',
+  'funded', 'restored', 'automated', 'dived', 'dove',
+]);
+
+/**
+ * Lenient "does this sentence contain a verb?" check for the fragment test.
+ * Deliberately lenient (any conjugated ending or a common verb) so it has few
+ * false positives — it only flags a sentence when there is NO verb-like token
+ * at all. The LLM reader test (Section C) catches the subtle fragments.
+ */
+export function hasVerbLikeToken(text: string): boolean {
+  for (const t of tokenize(text)) {
+    const lower = t.toLowerCase();
+    if (lower.length < 3) continue;
+    if (/(?:ing|ed|es|ies|s)$/.test(lower)) return true;
+    if (COMMON_VERBS.has(lower)) return true;
+  }
+  return false;
+}
+
+/** Are parentheses, brackets, braces, and quotes all balanced in `text`? */
+export function isBalanced(text: string): boolean {
+  let paren = 0;
+  let bracket = 0;
+  let brace = 0;
+  for (const c of text) {
+    if (c === '(') paren++;
+    else if (c === ')') {
+      paren--;
+      if (paren < 0) return false;
+    } else if (c === '[') bracket++;
+    else if (c === ']') {
+      bracket--;
+      if (bracket < 0) return false;
+    } else if (c === '{') brace++;
+    else if (c === '}') {
+      brace--;
+      if (brace < 0) return false;
+    }
+  }
+  if (paren !== 0 || bracket !== 0 || brace !== 0) return false;
+  const straight = (text.match(/"/g) || []).length;
+  if (straight % 2 !== 0) return false;
+  const curlyOpen = (text.match(/“/g) || []).length;
+  const curlyClose = (text.match(/”/g) || []).length;
+  return curlyOpen === curlyClose;
+}
+
+/** Does `sentence` parse as a sentence with a subject and a main verb? */
+function hasSubjectAndVerb(sentence: string): boolean {
+  const t = sentence.trim();
+  // A verb-opener ("Was angry…") is a fragment (no subject).
+  if (FRAGMENT_OPENER_RE.test(t)) return false;
+  // A main verb is required.
+  return hasFiniteVerb(t) || hasVerbLikeToken(t);
+}
+
+export type CardCheckFailure =
+  | 'empty'
+  | 'bad_start'
+  | 'bad_end'
+  | 'unbalanced'
+  | 'leading_punct'
+  | 'space_apostrophe'
+  | 'double_space'
+  | 'empty_brackets'
+  | 'no_subject_verb';
+
+/**
+ * Runs the deterministic automatic checks (§C) for a card. Returns the list of
+ * failures (empty = the card is accepted). The LLM reader check is a separate,
+ * optional refinement and is not part of this gate.
+ */
+export function validateCard(
+  card: { text: string; sentences: string[] }
+): CardCheckFailure[] {
+  const fails: CardCheckFailure[] = [];
+  const text = card.text.trim();
+  if (!text) return ['empty'];
+
+  // 1. Starts with a capital letter or digit; ends with . ! ? or a closing quote.
+  if (!/^[A-Z0-9"“]/.test(text)) fails.push('bad_start');
+  if (!/[.!?""'’]$/.test(text)) fails.push('bad_end');
+
+  // 2. Parentheses, brackets, and quotes are balanced.
+  if (!isBalanced(text)) fails.push('unbalanced');
+
+  // 3. No leading punctuation, no " 's", no double spaces, no empty brackets.
+  if (/^[),\];:]/.test(text)) fails.push('leading_punct');
+  if (/\s['’]s\b/.test(text)) fails.push('space_apostrophe');
+  if (/\s{2,}/.test(text)) fails.push('double_space');
+  if (/\(\s*\)|\[\s*\]|\{\s*\}/.test(text)) fails.push('empty_brackets');
+
+  // 4. Every sentence parses with a subject and a main verb.
+  for (const s of card.sentences) {
+    if (!hasSubjectAndVerb(s)) {
+      fails.push('no_subject_verb');
+      break;
+    }
+  }
+
+  return fails;
+}
+
+// ---------------------------------------------------------------------------
 // Rule 1 — card boundaries.
 // ---------------------------------------------------------------------------
 
@@ -333,6 +468,14 @@ export interface ChunkOptions {
   minWords?: number;
   /** Hard upper bound (words). A single sentence over this is skipped, never cut. */
   maxWords?: number;
+  /** Max sentences per card (§B rule 6: 1–3 consecutive sentences; default 3). */
+  maxSentences?: number;
+  /**
+   * Run the §C automatic checks ({@link validateCard}) on every built card
+   * and REJECT (drop) a card that fails one. Default true — the chunker only
+   * ever emits acceptable cards.
+   */
+  validate?: boolean;
   /** Article title, used to protect a "?" / "!" in the title during segmentation. */
   articleTitle?: string;
 }
@@ -343,17 +486,19 @@ export interface ChunkOptions {
  *  - Text is cleaned ({@link cleanForChunking}), segmented
  *    ({@link segmentSentences}), and each sentence's removable parentheticals
  *    are stripped ({@link normalizeParentheticals}).
- *  - Consecutive sentences are grouped until the card would exceed `maxWords`
- *    (default 60). A card is emitted when adding the next sentence would pass
- *    the bound.
+ *  - 1–3 consecutive sentences are grouped (`maxSentences`, default 3 — §B
+ *    rule 6) until the card would exceed `maxWords` (default 60). A card is
+ *    emitted when adding the next sentence would pass either bound.
  *  - A single sentence that is already over `maxWords` is **skipped** — it is
  *    never cut or truncated to hit the limit.
+ *  - Every built card runs the §C automatic checks ({@link validateCard}) and
+ *    is REJECTED (dropped) on failure, unless `validate: false` is passed.
  *
  * `minWords` (default 20) is a soft target only: short cards are kept, never
- * dropped, so no content is lost.
+ * dropped for being short, so no acceptable content is lost.
  */
 export function chunkIntoCards(text: string, opts: ChunkOptions = {}): string[] {
-  const { maxWords = 60, articleTitle } = opts;
+  const { maxWords = 60, maxSentences = 3, validate = true, articleTitle } = opts;
   const clean = cleanForChunking(text);
   if (!clean) return [];
 
@@ -362,27 +507,33 @@ export function chunkIntoCards(text: string, opts: ChunkOptions = {}): string[] 
     .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
-  const cards: string[] = [];
-  let buffer = '';
+  const groups: string[][] = [];
+  let buf: string[] = [];
+  let bufWords = 0;
+  const flush = (): void => {
+    if (buf.length) {
+      groups.push(buf);
+      buf = [];
+      bufWords = 0;
+    }
+  };
 
   for (const sentence of sentences) {
-    if (countWords(sentence) > maxWords) {
+    const wc = countWords(sentence);
+    if (wc > maxWords) {
       // Rule 1: too long -> skip (never cut). Flush any pending card first.
-      if (buffer) {
-        cards.push(buffer);
-        buffer = '';
-      }
+      flush();
       continue;
     }
-    const candidate = buffer ? `${buffer} ${sentence}` : sentence;
-    if (countWords(candidate) <= maxWords) {
-      buffer = candidate;
-    } else {
-      cards.push(buffer);
-      buffer = sentence;
+    if (buf.length && (buf.length >= maxSentences || bufWords + wc > maxWords)) {
+      flush();
     }
+    buf.push(sentence);
+    bufWords += wc;
   }
-  if (buffer) cards.push(buffer);
+  flush();
 
-  return cards;
+  const cards = groups.map((g) => ({ text: g.join(' '), sentences: g }));
+  const kept = validate ? cards.filter((c) => validateCard(c).length === 0) : cards;
+  return kept.map((c) => c.text);
 }
