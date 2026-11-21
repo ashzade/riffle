@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback, useLayoutEffect } from 'react';
+import React, { useRef, useEffect, useState, useCallback, useMemo, useLayoutEffect } from 'react';
 import { TopicDirectoryItem } from '../types';
 import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
@@ -19,6 +19,27 @@ const INTRO_ROW_INDEX = -1;
 // topics so new topics resolve before reaching the terminal loading slide.
 const PREFETCH_TOPIC_THRESHOLD = 3;
 const PREFETCH_CARD_THRESHOLD = 3;
+
+/**
+ * Row windowing (memory management).
+ *
+ * The feed used to mount a full `<TopicRow>` — every slide, poster image,
+ * ambient blur layer, `<video>` and YouTube `<iframe>` — for *every* topic
+ * ever fetched (batches of 10, appended forever). After a few topics the page
+ * held several hundred full-screen subtrees and dozens of live media elements;
+ * mobile Safari / Chrome then throttled, stuttered, and finally killed the
+ * tab (visible to the user as an automatic refresh).
+ *
+ * Only rows in `[active - BEFORE, active + AFTER]` mount real content; the
+ * rest render an identically-sized empty snap section. Placeholders keep
+ * `container.children[index + rowOffset]` and the
+ * `Math.round(scrollTop / height)` row math intact, so scrolling, snapping,
+ * deep links, jumps and the terminal loading slide all behave exactly as
+ * before — while the DOM stays constant-size no matter how deep the reader
+ * goes.
+ */
+const ROW_WINDOW_BEFORE = 2;
+const ROW_WINDOW_AFTER = 2;
 
 interface FeedContainerProps {
   topics: TopicDirectoryItem[];
@@ -706,6 +727,21 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
 
   const activeTopic = topics[activeTopicIndex];
 
+  // Indices whose TopicRow mounts real content (see ROW_WINDOW_* above). The
+  // auto-advance transition target is kept mounted so the slide-in animation
+  // has a live row to animate.
+  const mountedRowIndices = useMemo(() => {
+    const indices = new Set<number>();
+    const center = activeTopicIndex;
+    for (let i = center - ROW_WINDOW_BEFORE; i <= center + ROW_WINDOW_AFTER; i += 1) {
+      if (i >= 0 && i < topics.length) indices.add(i);
+    }
+    if (loaderTransition && loaderTransition.targetIndex >= 0 && loaderTransition.targetIndex < topics.length) {
+      indices.add(loaderTransition.targetIndex);
+    }
+    return indices;
+  }, [activeTopicIndex, topics.length, loaderTransition]);
+
   // Record TOPIC_VIEW (§5 analytics) whenever a topic becomes active
   useEffect(() => {
     if (!activeTopic) return;
@@ -756,6 +792,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         {showIntroRow && <IntroCard onStartExploring={handleStartExploring} />}
 
         {topics.map((topic, idx) => {
+          // Outside the mount window: keep the row's slot (height + snap
+          // point + child index) without paying for its DOM or media.
+          if (!mountedRowIndices.has(idx)) {
+            return <TopicRowPlaceholder key={topic.id} />;
+          }
+
           const isLastTopic = idx === topics.length - 1;
           const isTransitionTarget = loaderTransition?.targetIndex === idx;
           const transitionStyle: React.CSSProperties | undefined = isTransitionTarget
@@ -947,4 +989,16 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
     </div>
   );
 };
+
+/**
+ * Empty stand-in for a topic row that is outside the mount window. It must
+ * occupy exactly the same box as `<TopicRow>`'s root section so the vertical
+ * snap container keeps its scroll height and child-index → row mapping.
+ */
+const TopicRowPlaceholder: React.FC = () => (
+  <section
+    aria-hidden="true"
+    className="relative w-full h-full max-h-full min-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE]"
+  />
+);
 

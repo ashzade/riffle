@@ -39,6 +39,14 @@ from the one before it. The reader sees only the cards, never the source article
    name or description already used elsewhere in the article (never add new
    facts); (c) reorder cards; (d) drop the card. If a topic has fewer than
    5 passing cards after repair, do not publish it.
+9. The deck is built from the article's prose, not from the fact candidates.
+   The extractor offers overlapping variants of a paragraph (each sentence on
+   its own, plus each adjacent pair) for candidate selection; those variants
+   must never be concatenated into the deck text, or every paired sentence is
+   repeated on a card. Rebuild the source prose with `reassembleProse()`
+   (`src/utils/cardFlow.ts`), which walks the candidates in `sourceOrder` and
+   contributes each sentence once. Topics harvested before this rule are
+   repaired in place by `npm run deck:repair`.
 
 ## C. Automatic checks before a card is accepted (reject on failure)
 - Starts with a capital letter or digit. Ends with . ! ? or a closing quote.

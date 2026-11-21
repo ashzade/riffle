@@ -1,5 +1,4 @@
-import React, { useRef, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
-import { TopicDirectoryItem, FeedCard } from '../types';
+import React, { useRef, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';import { TopicDirectoryItem, FeedCard } from '../types';
 import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { SummaryCard } from './cards/SummaryCard';
@@ -12,6 +11,18 @@ import { getFeedConfig } from '../config/feedConfig';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 import { TopBar } from './TopBar';
 import { WideCardFooter } from './WideCardFooterControls';
+
+/**
+ * Slide windowing (memory management): only the active slide and its immediate
+ * neighbours mount real content. The horizontal container keeps one child per
+ * slide (empty `snap-center` placeholders outside the window), so
+ * `container.children[index]` still addresses slide `index` for the resume /
+ * position-preservation / footer-dot-jump code paths, and the snap track keeps
+ * its full scroll width. A deck can grow without bound through "Dive deeper",
+ * so this is what stops a long session from holding every card ever shown.
+ */
+const SLIDE_WINDOW_BEFORE = 1;
+const SLIDE_WINDOW_AFTER = 1;
 
 interface TopicRowProps {
   topic: TopicDirectoryItem;
@@ -603,6 +614,19 @@ export const TopicRow: React.FC<TopicRowProps> = ({
         style={{ WebkitOverflowScrolling: 'touch' }}
       >
         {slides.map((card, idx) => {
+          const inWindow =
+            idx >= activeFactIndex - SLIDE_WINDOW_BEFORE &&
+            idx <= activeFactIndex + SLIDE_WINDOW_AFTER;
+          if (!inWindow) {
+            return (
+              <div
+                key={card.id}
+                aria-hidden="true"
+                className="w-full min-w-full h-full snap-center shrink-0 bg-[#F7F5EE]"
+              />
+            );
+          }
+
           const isNarrativeHook = idx === 0 && card.cardType === 'narrative';
           const isSummary = card.cardType === 'summary';
 

@@ -192,6 +192,17 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     return card.videoUrl;
   }, [card.videoUrl, usingProxy]);
 
+  /**
+   * Memory management: a `<video>` element keeps a decoder instance, a byte
+   * buffer and decoded frame cache attached for as long as it holds a source.
+   * The feed used to mount one per card, for every card ever swiped, so the
+   * reader hit the tab's memory ceiling after a handful of topics (progressive
+   * jank, then the browser discarded the page). The element keeps its `src`
+   * only while its slide is on screen — the `poster` attribute keeps the frame
+   * painted meanwhile, so swiping back looks unchanged apart from a re-buffer.
+   */
+  const attachedVideoSrc = isActive ? currentVideoSrc : null;
+
   const hasDirectVideo = Boolean(currentVideoSrc && !videoFailed);
   const hasYouTubeVideo = Boolean(
     card.youtubeVideoId &&
@@ -349,6 +360,28 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     return () => video.removeEventListener('play', forcePause);
   }, [isActive, hasDirectVideo, currentVideoSrc, isMuted]);
 
+  // Release the media resource the moment the slide leaves the screen.
+  // Removing the attribute alone is not enough — load() is what aborts the
+  // pending fetch and drops the buffered ranges / decoder buffers.
+  useEffect(() => {
+    if (attachedVideoSrc) return;
+    const video = videoRef.current;
+    if (!video) return;
+    video.pause();
+    if (video.getAttribute('src') !== null) {
+      video.removeAttribute('src');
+      try {
+        video.load();
+      } catch {
+        // Detaching a detached/unsupported element — nothing to free.
+      }
+    }
+    setVideoStarted(false);
+    setIsPlaying(false);
+    setIsBuffering(true);
+    setCurrentTime(0);
+  }, [attachedVideoSrc]);
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !hasDirectVideo) return;
@@ -407,8 +440,13 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   // YouTube: reveal the iframe only once the player reports ready (or after a
   // fallback timeout) so the poster covers the pre-load black frame.
+  //
+  // The embed is mounted only while the slide is on screen: each iframe is a
+  // separate browsing context with its own document, scripts and video
+  // pipeline, so a handful of retained embeds is enough to blow the tab's
+  // memory budget on mobile. Unmounting it also stops playback for free.
   useEffect(() => {
-    if (!hasYouTubeVideo) return;
+    if (!hasYouTubeVideo || !isActive) return;
     const onMessage = (e: MessageEvent) => {
       if (typeof e.data === 'string' && e.data.includes('"onReady"')) {
         setEmbedReady(true);
@@ -421,7 +459,15 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       window.removeEventListener('message', onMessage);
       clearTimeout(t);
     };
-  }, [hasYouTubeVideo, card.youtubeVideoId]);
+  }, [hasYouTubeVideo, card.youtubeVideoId, isActive]);
+
+  // Re-arm the ready gate whenever the embed is torn down, so re-entering the
+  // slide waits for the fresh player instead of painting an unready frame.
+  useEffect(() => {
+    if (isActive) return;
+    setEmbedReady(false);
+    setIsPlaying(false);
+  }, [isActive]);
 
   useEffect(() => {
     const iframe = iframeRef.current;
@@ -743,8 +789,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             role="button"
             aria-label={isPlaying ? 'Pause video' : 'Play video'}
           >
-            {/* Ambient blur layer (only when the poster is known-good) */}
-            {posterOk && effectivePosterSrc && (
+            {/* Ambient blur layer (only when the poster is known-good). Composited
+                blurs are GPU-memory hungry, so off-screen cards skip it. */}
+            {isActive && posterOk && effectivePosterSrc && (
               <div
                 className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-30 pointer-events-none"
                 style={{ backgroundImage: `url(${effectivePosterSrc})` }}
@@ -759,11 +806,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <video
               ref={videoRef}
               key={currentVideoSrc}
-              src={currentVideoSrc}
+              src={attachedVideoSrc ?? undefined}
               poster={posterOk ? effectivePosterSrc || undefined : undefined}
               playsInline
               loop
-              preload="metadata"
+              preload={isActive ? 'metadata' : 'none'}
               muted={isMuted}
               autoPlay={isActive}
               onError={handleVideoError}
@@ -776,19 +823,21 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 src={effectivePosterSrc}
                 alt=""
                 aria-hidden
+                loading={isActive ? 'eager' : 'lazy'}
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover object-[center_20%] z-20 pointer-events-none"
               />
             )}
 
             {/* Loading spinner while buffering / before the first frame */}
-            {(isBuffering || !videoStarted) && (
+            {isActive && (isBuffering || !videoStarted) && (
               <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
                 <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-label="Loading video" />
               </div>
             )}
 
             {/* Explicit play overlay when paused */}
-            {videoStarted && !isPlaying && (
+            {isActive && videoStarted && !isPlaying && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/30 pointer-events-none">
                 <div className="w-14 h-14 rounded-full bg-black/60 backdrop-blur-md border border-white/30 flex items-center justify-center shadow-xl">
                   <Play fill="white" className="w-6 h-6 text-white ml-0.5" />
@@ -797,7 +846,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             )}
 
             {/* Visible "tap to unmute" hint while muted */}
-            {videoStarted && isMuted && (
+            {isActive && videoStarted && isMuted && (
               <button
                 onClick={handleToggleMute}
                 className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-md border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
@@ -911,28 +960,35 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               src={effectivePosterSrc}
               alt=""
               aria-hidden
+              loading={isActive ? 'eager' : 'lazy'}
+              decoding="async"
               className="absolute inset-0 w-full h-full object-cover object-[center_20%] z-10 pointer-events-none"
             />
           )}
           {!posterOk && <div className={`absolute inset-0 ${getCategoryGradient(category)} z-10 pointer-events-none`} />}
 
-          <iframe
-            ref={iframeRef}
-            title={card.title}
-            src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-            allowFullScreen
-            className={`w-full h-full border-0 block relative z-20 transition-opacity duration-300 ${
-              embedReady ? 'opacity-100' : 'opacity-0'
-            }`}
-            onError={() => {
-              if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
-              setVideoFailed(true);
-            }}
-          />
+          {/* The embed is a separate browsing context (its own document, player
+              scripts and video pipeline) — mounted only while this slide is the
+              on-screen one, so swiping past never accumulates live players. */}
+          {isActive && (
+            <iframe
+              ref={iframeRef}
+              title={card.title}
+              src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              className={`w-full h-full border-0 block relative z-20 transition-opacity duration-300 ${
+                embedReady ? 'opacity-100' : 'opacity-0'
+              }`}
+              onError={() => {
+                if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
+                setVideoFailed(true);
+              }}
+            />
+          )}
 
           {/* Loading spinner until the embed is ready */}
-          {!embedReady && (
+          {isActive && !embedReady && (
             <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
               <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-label="Loading video" />
             </div>
@@ -957,8 +1013,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           ref={containerRef}
           className="relative mx-auto w-full h-full overflow-hidden bg-[#10231A] flex items-center justify-center select-none"
         >
-          {/* Blurred ambient background layer */}
-          {effectivePosterSrc && (
+          {/* Blurred ambient background layer (active slide only — a
+              full-screen composited blur costs GPU memory per instance) */}
+          {isActive && effectivePosterSrc && (
             <div
               className="absolute inset-0 bg-cover bg-center filter blur-2xl scale-125 opacity-35 pointer-events-none"
               style={{ backgroundImage: `url(${effectivePosterSrc})` }}
@@ -967,7 +1024,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           <div className="absolute inset-0 bg-[#10231A]/25 pointer-events-none" />
 
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-            {!imageLoaded && !imageFailed && effectivePosterSrc && (
+            {!isActive ? null : !imageLoaded && !imageFailed && effectivePosterSrc && (
               <div className="absolute inset-0 bg-[#10231A]/70 animate-pulse flex items-center justify-center z-20">
                 <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
                   Loading Archive Record...
@@ -981,7 +1038,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 ref={imgRef}
                 src={effectivePosterSrc}
                 alt={card.title}
-                loading="eager"
+                loading={isActive ? 'eager' : 'lazy'}
                 decoding="async"
                 referrerPolicy="no-referrer"
                 role="button"

@@ -14,6 +14,7 @@
     "eval:quality": "tsx server/evalQuality.ts",
     "sourcing:run": "tsx scripts/sourcing-run.ts",
     "archive:dedupe": "tsx scripts/dedupeArchive.ts",
+    "deck:repair": "tsx scripts/repairDeckRepeats.ts",
     "archive:stats": "tsx scripts/archiveStats.ts",
     "sourcing:review": "tsx scripts/sourcing-review.ts",
     "media:funnel": "tsx scripts/media-funnel-report.ts",

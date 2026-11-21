@@ -177,9 +177,18 @@ export function markSessionFromShare(): void {
 }
 
 // Client-Side Telemetry Queue with automatic periodic batching
+//
+// Hard cap on pending events. Without it a flaky/slow network turned the
+// retry path ("re-queue on error") into unbounded growth: every failed flush
+// put the whole batch back, and the 15s timer kept enqueueing on top of it,
+// so the array — and the JSON.stringify of an ever-larger payload on the main
+// thread — grew until the tab was killed.
+const MAX_QUEUED_EVENTS = 200;
+
 class TelemetryClientQueue {
   private queue: ClientQueuedEvent[] = [];
   private flushTimer: any = null;
+  private flushing = false;
 
   constructor() {
     // Periodically flush events to the backend buffer
@@ -197,6 +206,11 @@ class TelemetryClientQueue {
       timestamp: new Date().toISOString(),
       ...(sessionFromShare ? { refShare: true } : {}),
     });
+
+    // Oldest events are dropped first: bound memory, never the feed itself.
+    if (this.queue.length > MAX_QUEUED_EVENTS) {
+      this.queue.splice(0, this.queue.length - MAX_QUEUED_EVENTS);
+    }
 
     if (this.queue.length >= 20) {
       this.flush();
@@ -498,7 +512,8 @@ class TelemetryClientQueue {
   }
 
   async flush(): Promise<void> {
-    if (this.queue.length === 0) return;
+    if (this.queue.length === 0 || this.flushing) return;
+    this.flushing = true;
     const batch = this.queue.splice(0, this.queue.length);
 
     try {
@@ -512,8 +527,13 @@ class TelemetryClientQueue {
         body: JSON.stringify({ events: batch }),
       });
     } catch {
-      // Re-queue on network error
+      // Re-queue on network error — bounded, oldest dropped.
       this.queue = [...batch, ...this.queue];
+      if (this.queue.length > MAX_QUEUED_EVENTS) {
+        this.queue.splice(0, this.queue.length - MAX_QUEUED_EVENTS);
+      }
+    } finally {
+      this.flushing = false;
     }
   }
 

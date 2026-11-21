@@ -29,7 +29,7 @@ import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
-import { buildDeck } from '../src/utils/cardFlow.js';
+import { buildDeck, reassembleProse } from '../src/utils/cardFlow.js';
 // Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
 // sanitization/sentence rules as the Wikipedia harvest, now reusable by the
 // pre-narrated source fetchers. Re-exported to preserve this module's surface.
@@ -1059,11 +1059,10 @@ export async function fetchWikipediaCard(
     // the harvest. Reconstructed from the extracted paragraphs (source order).
     if (htmlCandidates.length > 0) {
       try {
-        const deckText = htmlCandidates
-          .slice()
-          .sort((a, b) => (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0))
-          .map((c) => c.text)
-          .join(' ');
+        // Overlapping candidate variants (a sentence on its own + the same
+        // sentence paired with its neighbour) must not both enter the prose —
+        // concatenating them repeated sentences on cards (see reassembleProse).
+        const deckText = reassembleProse(htmlCandidates, canonicalTitle);
         const deck = buildDeck(deckText, canonicalTitle);
         if (deck.published) finishedCard.deck = deck.cards;
       } catch (err) {

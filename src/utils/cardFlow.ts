@@ -36,7 +36,7 @@ import {
   validateCard,
   type CardCheckFailure,
 } from './cardChunking.js';
-import { hasFiniteVerb } from './snippetPipeline.js';
+import { hasFiniteVerb, type CandidateExtraction } from './snippetPipeline.js';
 
 // §C's deterministic checks live in the canonical chunker (cardChunking) so
 // every card producer shares one gate; cardFlow re-exports them for its
@@ -410,6 +410,47 @@ function repairCard(
 
   // (d) Drop the card.
   return null;
+}
+
+// ---------------------------------------------------------------------------
+// Source-prose reconstruction (deck input)
+// ---------------------------------------------------------------------------
+
+/**
+ * Reassemble flowing article prose from ordered extraction candidates.
+ *
+ * The extractor offers overlapping variants of the same paragraph: every
+ * sentence on its own, plus a combined candidate for each adjacent pair
+ * (`snippetPipeline.extractParagraphsFromMediaWikiHtml`). Those variants are
+ * alternatives for the fact-selection pipeline; concatenating them all into one
+ * text repeats every sentence that had a pair variant — the bug that shows up
+ * as the same sentence twice on a card.
+ *
+ * This keeps one sentence stream in `sourceOrder` and skips any sentence an
+ * earlier candidate already contributed — so single/pair variants (and
+ * genuine repetition in the article) collapse to a single copy.
+ */
+export function reassembleProse(candidates: CandidateExtraction[], articleTitle?: string): string {
+  const ordered = [...candidates].sort(
+    (a, b) => (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0)
+  );
+
+  const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+  const out: string[] = [];
+  const seen = new Set<string>();
+
+  for (const cand of ordered) {
+    const text = norm(cand.text || '');
+    if (!text) continue;
+    for (const sentence of segmentSentences(text, articleTitle)) {
+      const key = norm(sentence);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push(sentence);
+    }
+  }
+
+  return out.join(' ');
 }
 
 // ---------------------------------------------------------------------------

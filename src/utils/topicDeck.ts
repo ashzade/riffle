@@ -1,7 +1,7 @@
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { modularizeTopicCards } from './sentenceChunk';
 import { buildTakeaways, estimateReadSeconds } from './takeaways';
-import { stripSuppressedMedia } from '../services/mediaSuppression';
+import { stripSuppressedMedia, getSuppressionVersion } from '../services/mediaSuppression';
 
 /**
  * Single source of truth for a topic's card deck (docs/riffle-ux-ui-fixes.md #1).
@@ -209,8 +209,27 @@ export function getDeckReadSeconds(topic: Pick<TopicDirectoryItem, 'cards' | 'fe
  * cards are kept), so the 5-fact floor, deck totals, and reserved-slot
  * logic are all unaffected.
  */
+/**
+ * Deck cache keyed by the topic object identity (WeakMap → entries die with
+ * the topic, so this can never outlive the feed and holds no strong refs).
+ *
+ * Rows and slides are windowed (FeedContainer / TopicRow mount only the active
+ * neighbourhood), so a row that scrolls out of view unmounts and remounts on
+ * the way back. Without a cache every remount re-ran modularization and
+ * re-allocated the whole deck — pure GC churn for a result that is identical
+ * while the topic object and the suppression list are unchanged. App updates
+ * topics immutably, so a new identity means a genuinely new deck.
+ */
+const deckCache = new WeakMap<object, { version: number; deck: FeedCard[] }>();
+
 export function buildTopicDeck(topic: TopicDirectoryItem): FeedCard[] {
+  const version = getSuppressionVersion();
+  const cached = deckCache.get(topic);
+  if (cached && cached.version === version) return cached.deck;
+
   const factCards = getDeckContentCards(topic).map((c) => stripSuppressedMedia(c));
-  return [...factCards, buildSummaryCard(topic, factCards[factCards.length - 1])];
+  const deck = [...factCards, buildSummaryCard(topic, factCards[factCards.length - 1])];
+  deckCache.set(topic, { version, deck });
+  return deck;
 }
 
