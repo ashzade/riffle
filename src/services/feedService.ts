@@ -2,6 +2,7 @@ import { FeedCard, FeedPoolType, TopicDirectoryItem } from '../types';
 import { getDeviceId } from './telemetryService';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
+import { normalizeMediaSlots } from '../utils/mediaSlots';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
 import type { DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
@@ -299,7 +300,13 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     articleWordCount: isVerbatim ? (card.wordCount ?? cleanExtract.split(/\s+/).filter(Boolean).length) : 3400,
     internalLinksDegree: isVerbatim ? 0 : 42,
   };
-  const hookCard: FeedCard = applyTextOnlyFallback([hookCardBase])[0];
+  // Slot invariants first: a still in the video slot (a YouTube asset indexed
+  // by its thumbnail) becomes the poster/embed it should have been, so the hook
+  // never mounts a <video> that cannot play and then has no poster to fall back
+  // to. See src/utils/mediaSlots.ts.
+  const hookCard: FeedCard = applyTextOnlyFallback([
+    normalizeMediaSlots(hookCardBase),
+  ])[0];
 
   // Facts cards for horizontal swiping (Cards 1..N) with citations stripped.
   // Mixed media (docs/mixed-media.md §3.1/§3.2): each fact card uses its OWN
@@ -312,7 +319,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     .map((fact, idx) => {
       const cleanFactText = stripCitations(fact.text);
       const hasFactMedia = Boolean(fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId);
-      return {
+      return normalizeMediaSlots({
         id: fact.id || `${card.id}_fact_${idx + 1}`,
         topicId: `topic_${card.id}`,
         topicSlug: slug,
@@ -351,7 +358,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
         attentionVelocity: hookCard.attentionVelocity,
         articleWordCount: 3400,
         internalLinksDegree: 42,
-      };
+      });
     })
     .filter((factCard) => {
       // No repetition within a topic: drop any fact that restates the hook

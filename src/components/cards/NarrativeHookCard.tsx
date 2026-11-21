@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
 import { Compass, ExternalLink, RotateCcw, Shuffle, Sparkles, TrendingUp } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
@@ -14,6 +14,7 @@ import {
   isMediaSuppressed,
 } from '../../services/mediaSuppression';
 import { getFeedConfig } from '../../config/feedConfig';
+import { extractMediaKeys, isVideoFileUrl } from '../../utils/mediaIdentity';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 
@@ -85,12 +86,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const hasDeepDive = hasMoreChapters ?? (topic?.chaptersRemaining ?? 0) > 0;
   const saveTopicId = canonicalCardId ?? topic?.cardId ?? topic?.id;
   const [mediaFailed, setMediaFailed] = useState(false);
+  // Media this hook has already failed on. The fallback chain has to move PAST
+  // them: re-picking the same dead asset (or its poster twin) would put the
+  // reader straight back on "Media unavailable".
+  const [failedMediaKeys, setFailedMediaKeys] = useState<Set<string>>(() => new Set());
   const [reasonExpanded, setReasonExpanded] = useState(false);
   const [dislikePromptOpen, setDislikePromptOpen] = useState(false);
   const shownReasonForRef = useRef<string | null>(null);
 
   useEffect(() => {
     setMediaFailed(false);
+    setFailedMediaKeys(new Set());
     setReasonExpanded(false);
     setDislikePromptOpen(false);
   }, [card.id]);
@@ -155,9 +161,13 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   const fallbackImage = useMemo(() => {
     if (ownMediaUsable) return null;
-    const deadUrls = new Set<string>(
-      [card.mediaUrl, card.videoThumbnailUrl].filter((u): u is string => Boolean(u))
+    const dead = new Set<string>(
+      [card.mediaUrl, card.videoThumbnailUrl, card.videoUrl].filter((u): u is string => Boolean(u))
     );
+    for (const u of dead) for (const k of extractMediaKeys(u)) dead.add(k);
+    for (const k of failedMediaKeys) dead.add(k);
+    const isDead = (url: string) =>
+      dead.has(url) || extractMediaKeys(url).some((k) => dead.has(k));
     const options: { url: string; attribution?: string }[] = [
       ...(topic?.leadImage
         ? [{ url: topic.leadImage, attribution: topic.leadAttribution || undefined }]
@@ -166,8 +176,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         .map((c) => ({ url: c.mediaUrl || c.videoThumbnailUrl || '', attribution: c.mediaAttribution }))
         .filter((o) => Boolean(o.url)),
     ];
-    return options.find((o) => o.url && !deadUrls.has(o.url) && !isMediaSuppressed(o.url)) ?? null;
-  }, [ownMediaUsable, card.mediaUrl, card.videoThumbnailUrl, topic]);
+    // A clip URL cannot render as the fallback `<img>` — offering one would just
+    // fail again and burn another media-failure report.
+    return options.find((o) => !isVideoFileUrl(o.url) && !isDead(o.url) && !isMediaSuppressed(o.url)) ?? null;
+  }, [ownMediaUsable, card.mediaUrl, card.videoThumbnailUrl, card.videoUrl, failedMediaKeys, topic]);
 
   const isMediaMode = ownMediaUsable || Boolean(fallbackImage);
 
@@ -186,6 +198,29 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         youtubeVideoId: undefined,
         mediaAttribution: fallbackImage?.attribution || 'Via Wikipedia',
       };
+
+  // A card the viewer cannot show: remember every key of what was on screen and
+  // ask for the topic's own image instead (docs/mixed-media.md §3.3).
+  const handleMediaFailed = useCallback(() => {
+    const shown = [
+      mediaCard.mediaUrl,
+      mediaCard.videoUrl,
+      mediaCard.videoThumbnailUrl,
+      mediaCard.youtubeVideoId ? `yt:${mediaCard.youtubeVideoId}` : undefined,
+    ].filter((u): u is string => Boolean(u));
+    if (shown.length) {
+      setFailedMediaKeys((prev) => {
+        const next = new Set(prev);
+        for (const u of shown) {
+          next.add(u);
+          for (const k of extractMediaKeys(u)) next.add(k);
+        }
+        return next;
+      });
+    }
+    setMediaFailed(true);
+    onMediaFailed?.();
+  }, [mediaCard, onMediaFailed]);
 
   const reasonIcon = (() => {
     if (!feedReason) return null;
@@ -365,10 +400,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               category={topic?.category}
               topicId={topic?.id}
               sourceUrl={sourceUrl}
-              onMediaFailed={() => {
-                setMediaFailed(true);
-                onMediaFailed?.();
-              }}
+              onMediaFailed={handleMediaFailed}
               onMediaReported={onMediaReported}
               onMediaReplaced={onMediaReplaced}
               wideLayout={true}
@@ -515,10 +547,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             category={topic?.category}
             topicId={topic?.id}
             sourceUrl={sourceUrl}
-            onMediaFailed={() => {
-              setMediaFailed(true);
-              onMediaFailed?.();
-            }}
+            onMediaFailed={handleMediaFailed}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
           />

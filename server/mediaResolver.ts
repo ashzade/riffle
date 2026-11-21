@@ -14,6 +14,7 @@ import { getFailedUrls } from './mediaFailureLog.js';
 import { getMediaGoodEnoughThreshold } from './mediaConfig.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+import { normalizeMediaSlots } from '../src/utils/mediaSlots.js';
 import { LOG_DIR, DATA_DIR } from './paths.js';
 import { normalizeTopic, fetchWikipediaAliases } from './mediaQuery.js';
 import {
@@ -322,7 +323,12 @@ export async function resolveMediaForCard(
     steps: [],
   };
 
-  const finish = (result: ResolvedMedia): ResolvedMedia => {
+  const finish = (resolved: ResolvedMedia): ResolvedMedia => {
+    // Slot invariants (src/utils/mediaSlots.ts): a still in the video slot is a
+    // poster, not a clip. YouTube assets are indexed by their thumbnail, so the
+    // asset-index / candidate paths can hand back `videoUrl = …/hqdefault.jpg`
+    // (and drop the video id) — a card the viewer can never play.
+    const result = normalizeMediaSlots(resolved);
     trace.outcome = result.mediaType;
     trace.finalTier = result.mediaTier;
     trace.finalSource = result.mediaSource;
@@ -396,7 +402,10 @@ export async function resolveMediaForCard(
     resolvedMediaCache.delete(mediaCacheKey);
   }
 
-  const cacheAndReturn = (resolved: ResolvedMedia): ResolvedMedia => {
+  const cacheAndReturn = (raw: ResolvedMedia): ResolvedMedia => {
+    // Cache the normalized shape: a cache hit returns straight to the caller,
+    // past `finish`.
+    const resolved = normalizeMediaSlots(raw);
     // Phase 1.3: a result whose trace contains a timeout or error is NOT
     // cached, so the next attempt re-runs the flaky source.
     const hadFlakySource = trace.steps.some((s) => s.status === 'timeout' || s.status === 'error');

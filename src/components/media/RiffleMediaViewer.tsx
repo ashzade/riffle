@@ -14,7 +14,13 @@ import {
   isReplacementUsable,
   ReplacementMedia,
 } from '../../services/mediaSuppression';
-import { extractCardMediaKeys } from '../../utils/mediaIdentity';
+import {
+  extractCardMediaKeys,
+  extractYouTubeVideoId,
+  isImageUrl,
+  isVideoFileUrl,
+  unwrapProxyUrl,
+} from '../../utils/mediaIdentity';
 
 export interface RiffleMediaViewerProps {
   card: FeedCard;
@@ -43,6 +49,35 @@ export interface RiffleMediaViewerProps {
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
 const brokenYouTubeEmbeds = new Set<string>();
+
+/** Container mime types we can ask the element about (see `codecUnsupported`). */
+const VIDEO_MIME: Record<string, string> = {
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  webm: 'video/webm; codecs="vp8, vp9"',
+  ogv: 'video/ogg; codecs="theora"',
+  mov: 'video/quicktime',
+};
+
+/**
+ * True when this browser cannot decode the container the clip asks for — the
+ * classic case being Safari and a Wikimedia `.webm`. That is a capability gap,
+ * not dead media: the file is fine for other browsers, so it must not be
+ * reported to `/api/media/failure` (which suppresses the asset globally) and
+ * re-fetching it through `/api/proxy-video` cannot help either, since the proxy
+ * streams bytes rather than transcoding.
+ */
+function codecUnsupported(el: HTMLVideoElement | null, url?: string): boolean {
+  if (!el || !url) return false;
+  const path = unwrapProxyUrl(url).split(/[?#]/)[0].toLowerCase();
+  const mime = VIDEO_MIME[path.slice(path.lastIndexOf('.') + 1)];
+  if (!mime) return false;
+  try {
+    return el.canPlayType(mime) === '';
+  } catch {
+    return false;
+  }
+}
 
 function formatTime(seconds: number): string {
   if (isNaN(seconds) || seconds < 0) return '0:00';
@@ -165,7 +200,29 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   // Retry nonce (docs/riffle-ux-ui-fixes.md #6): bumped by the Retry
   // button to cache-bust the poster URL after a failure.
   const [retryNonce, setRetryNonce] = useState(0);
-  const rawPoster = card.videoThumbnailUrl || card.mediaUrl;
+  // A "video" slot can legitimately arrive holding a STILL: YouTube assets are
+  // indexed by their thumbnail (`i.ytimg.com/vi/<id>/hqdefault.jpg`) and an
+  // archived deck keeps one media column per slide, so a `mediaType:'video'`
+  // card can reach the viewer with a JPEG in `videoUrl` and no poster. Mounting
+  // `<video src="…jpg">` fails twice (raw, then proxy) and leaves nothing to
+  // paint — that is the "Media unavailable" dead end on a topic's first card.
+  // Treat a non-playable URL as the still it is, and recover the YouTube id the
+  // poster implies so the clip is still playable.
+  const declaredVideoUrl = card.videoUrl ? unwrapProxyUrl(card.videoUrl) : '';
+  const stillEmbedId =
+    declaredVideoUrl && !isVideoFileUrl(declaredVideoUrl)
+      ? extractYouTubeVideoId(declaredVideoUrl)
+      : null;
+  const videoIsStill = Boolean(
+    declaredVideoUrl && !isVideoFileUrl(declaredVideoUrl) && (isImageUrl(declaredVideoUrl) || stillEmbedId)
+  );
+  const youtubeVideoId = card.youtubeVideoId || stillEmbedId || undefined;
+  // A clip URL can never render as an `<img>`, so it is never a poster.
+  const posterSlot = (u?: string) => (u && !isVideoFileUrl(u) ? u : undefined);
+  const rawPoster =
+    posterSlot(card.videoThumbnailUrl) ||
+    posterSlot(card.mediaUrl) ||
+    (videoIsStill ? declaredVideoUrl : undefined);
   const [currentPosterSrc, setCurrentPosterSrc] = useState(() => {
     const proxied = getProxiedImageUrl(rawPoster);
     return proxied || null;
@@ -185,12 +242,12 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const videoModeRef = useRef(false);
 
   const currentVideoSrc = React.useMemo(() => {
-    if (!card.videoUrl) return null;
+    if (!card.videoUrl || videoIsStill) return null;
     if (usingProxy) {
       return `/api/proxy-video?url=${encodeURIComponent(card.videoUrl)}`;
     }
     return card.videoUrl;
-  }, [card.videoUrl, usingProxy]);
+  }, [card.videoUrl, usingProxy, videoIsStill]);
 
   /**
    * Memory management: a `<video>` element keeps a decoder instance, a byte
@@ -205,10 +262,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   const hasDirectVideo = Boolean(currentVideoSrc && !videoFailed);
   const hasYouTubeVideo = Boolean(
-    card.youtubeVideoId &&
+    youtubeVideoId &&
     !hasDirectVideo &&
     !videoFailed &&
-    !brokenYouTubeEmbeds.has(card.youtubeVideoId)
+    !brokenYouTubeEmbeds.has(youtubeVideoId)
   );
   const isVideoMode = (hasDirectVideo || hasYouTubeVideo) && card.mediaType !== 'image';
   const showImageMode = !isVideoMode || videoFailed;
@@ -246,7 +303,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   // Reset state on card switch
   useEffect(() => {
-    setVideoFailed(Boolean(card.youtubeVideoId && brokenYouTubeEmbeds.has(card.youtubeVideoId)));
+    setVideoFailed(Boolean(youtubeVideoId && brokenYouTubeEmbeds.has(youtubeVideoId)));
     setUsingProxy(false);
     setImageLoaded(false);
     setImageFailed(false);
@@ -265,9 +322,17 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     setEmbedReady(false);
     setYtMuted(true);
     setRetryNonce(0);
-    const proxied = getProxiedImageUrl(card.videoThumbnailUrl || card.mediaUrl);
+    const proxied = getProxiedImageUrl(rawPoster);
     setCurrentPosterSrc(proxied || null);
-  }, [card.id, card.videoUrl, card.youtubeVideoId, card.mediaUrl, card.videoThumbnailUrl]);
+  }, [
+    card.id,
+    card.videoUrl,
+    card.youtubeVideoId,
+    card.mediaUrl,
+    card.videoThumbnailUrl,
+    rawPoster,
+    youtubeVideoId,
+  ]);
 
   // Close image modal if slide becomes inactive or image fails
   useEffect(() => {
@@ -459,7 +524,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       window.removeEventListener('message', onMessage);
       clearTimeout(t);
     };
-  }, [hasYouTubeVideo, card.youtubeVideoId, isActive]);
+  }, [hasYouTubeVideo, youtubeVideoId, isActive]);
 
   // Re-arm the ready gate whenever the embed is torn down, so re-entering the
   // slide waits for the fresh player instead of painting an unready frame.
@@ -481,12 +546,23 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   }, [isActive, hasYouTubeVideo]);
 
   const handleVideoError = () => {
+    // A container this browser cannot decode is not a dead asset: fail over to
+    // the poster (or hand the card back) without reporting or re-fetching.
+    if (codecUnsupported(videoRef.current, card.videoUrl)) {
+      setVideoFailed(true);
+      if (!rawPoster) onMediaFailed?.();
+      return;
+    }
     if (!usingProxy && card.videoUrl) {
       setUsingProxy(true);
-    } else {
-      setVideoFailed(true);
-      reportMediaFailure(card.videoUrl, card.id);
+      return;
     }
+    setVideoFailed(true);
+    reportMediaFailure(card.videoUrl, card.id);
+    // A dead clip with no poster has nothing left in this component to show, so
+    // hand the card back: the parent swaps in the topic's own image instead of
+    // stranding the reader on "Media unavailable".
+    if (!rawPoster) onMediaFailed?.();
   };
 
   const handlePosterError = () => {
@@ -948,7 +1024,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             </div>
           )}
         </div>
-      ) : hasYouTubeVideo && card.youtubeVideoId ? (
+      ) : hasYouTubeVideo && youtubeVideoId ? (
         /* 2. YOUTUBE CREATIVE COMMONS EMBED - full-bleed with bottom overlap clearance */
         <div
           ref={containerRef}
@@ -974,15 +1050,16 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <iframe
               ref={iframeRef}
               title={card.title}
-              src={`https://www.youtube-nocookie.com/embed/${card.youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${card.youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
+              src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
               className={`w-full h-full border-0 block relative z-20 transition-opacity duration-300 ${
                 embedReady ? 'opacity-100' : 'opacity-0'
               }`}
               onError={() => {
-                if (card.youtubeVideoId) brokenYouTubeEmbeds.add(card.youtubeVideoId);
+                if (youtubeVideoId) brokenYouTubeEmbeds.add(youtubeVideoId);
                 setVideoFailed(true);
+                if (!rawPoster) onMediaFailed?.();
               }}
             />
           )}

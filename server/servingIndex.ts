@@ -28,6 +28,7 @@ import { archiveDeckToCard } from './archiveDeck.js';
 import { evaluateTopicEligibility, SAFETY_SIGNALS_VERSION } from './eligibility.js';
 import { MIN_FACTS, deckMeetsFactFloor, normalizeTopicKey } from './textUtils.js';
 import type { RiffleCard, RiffleCardMetadata, RiffleMediaType } from './types.js';
+import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
 
 /** Index cache TTL: the archive grows on harvest/backfill, not per request. */
 const INDEX_TTL_MS = Number(process.env.SERVING_INDEX_TTL_MS || 30_000);
@@ -124,12 +125,24 @@ export function evaluateArchiveServability(
 /** Compact, rankable view of an archive topic (no fact slides loaded). */
 export function archiveStubCard(row: ArchiveTopicRow, relatedTitles: string[] = []): RiffleCard {
   const hookUrl = row.mediaUrl || null;
-  const isVideo = hookUrl?.startsWith('yt:') || row.mediaType === 'video';
-  const youtubeVideoId = hookUrl?.startsWith('yt:') ? hookUrl.slice(3) : row.deckExtras?.youtubeVideoId;
-  const poster = row.deckExtras?.videoThumbnailUrl || row.deckExtras?.hook?.videoThumbnailUrl;
+  // Same slot invariant as the hydrated deck (src/utils/mediaSlots.ts): a still
+  // in the video slot is a poster, not a clip, and the ranking/telemetry view
+  // must not claim a video that cannot play.
+  const stubbed = normalizeMediaSlots<MediaSlotFields>({
+    mediaType:
+      hookUrl?.startsWith('yt:') || row.mediaType === 'video' ? ('video' as const) : undefined,
+    videoUrl: hookUrl && !hookUrl.startsWith('yt:') ? hookUrl : undefined,
+    youtubeVideoId: hookUrl?.startsWith('yt:')
+      ? hookUrl.slice(3)
+      : row.deckExtras?.youtubeVideoId || row.deckExtras?.hook?.youtubeVideoId,
+    videoThumbnailUrl: row.deckExtras?.videoThumbnailUrl || row.deckExtras?.hook?.videoThumbnailUrl,
+  });
+  const isVideo = stubbed.mediaType === 'video';
+  const youtubeVideoId = stubbed.youtubeVideoId;
+  const poster = stubbed.videoThumbnailUrl || stubbed.mediaUrl;
   const mediaType: RiffleMediaType = isVideo
     ? 'video'
-    : hookUrl
+    : stubbed.mediaType === 'image' || hookUrl
       ? 'image'
       : 'text_dominant';
 
@@ -158,9 +171,9 @@ export function archiveStubCard(row: ArchiveTopicRow, relatedTitles: string[] = 
     title: row.title,
     sourceUrl: row.sourceUrl || '',
     mediaType,
-    imageUrl: isVideo ? poster || undefined : hookUrl || undefined,
-    videoUrl: isVideo && hookUrl && !hookUrl.startsWith('yt:') ? hookUrl : undefined,
-    youtubeVideoId: isVideo ? youtubeVideoId : undefined,
+    imageUrl: isVideo ? poster || undefined : stubbed.mediaUrl || hookUrl || undefined,
+    videoUrl: stubbed.videoUrl,
+    youtubeVideoId,
     videoThumbnailUrl: isVideo ? poster : undefined,
     mediaTier: row.mediaTier ?? undefined,
     mediaSource: row.mediaSource ?? undefined,

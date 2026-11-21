@@ -10,6 +10,7 @@ import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported, stripReportedMediaFromCard } from './reportedMediaStore.js';
 import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
+import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
 import { assessTopicSafety, assessTopicsSafety, fetchCompleteCategories } from './wikiSafety.js';
@@ -1392,7 +1393,9 @@ export async function initContentPool(): Promise<void> {
       }
     }
 
-    cardPool = Array.from(existingByTitle.values()).map((c) => stripReportedMediaFromCard(c).card);
+    cardPool = Array.from(existingByTitle.values())
+      .map((c) => stripReportedMediaFromCard(c).card)
+      .map(normalizeCardMediaSlots);
     await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
     console.log(`[ContentPool] Initialized pool with ${cardPool.length} valid unique cards.`);
 
@@ -1909,17 +1912,20 @@ export function applyIndexedReplacementToCard(card: RiffleCard, deadUrl: string)
   if (!asset) return null;
 
   const isVideo = asset.kind === 'video';
-  const resolved: ResolvedMedia = {
+  const resolved: ResolvedMedia = normalizeMediaSlots<MediaSlotFields & ResolvedMedia>({
     mediaType: isVideo ? 'video' : 'image',
     mediaTier: asset.tier,
     mediaSource: asset.source,
     mediaUrl: isVideo ? asset.thumbnailUrl || asset.url : asset.url,
+    // A YouTube asset is indexed by its thumbnail, so `asset.url` can be a
+    // JPEG. `normalizeMediaSlots` turns that back into poster + embed id
+    // instead of a clip the viewer cannot play.
     videoUrl: isVideo ? asset.url : undefined,
     videoThumbnailUrl: asset.thumbnailUrl || asset.url,
     youtubeVideoId: asset.youtubeVideoId,
     attribution: asset.attribution,
     caption: asset.title,
-  };
+  });
 
   card.mediaType = resolved.mediaType;
   card.mediaTier = resolved.mediaTier;
@@ -2733,6 +2739,19 @@ export function getCardsInPool(): RiffleCard[] {
 /** Exposed for unit tests to inject synthetic card pools safely. */
 export function setCardsInPoolForTesting(cards: RiffleCard[]): void {
   cardPool = cards;
+}
+
+/**
+ * Stored pool rows predate the media-slot rules and can carry a still in the
+ * clip slot (`videoUrl: '…hqdefault.jpg'`). Cards are handed to the feed, the
+ * share endpoint and the archive ingest from here, so clean the slots once at
+ * the boundary instead of teaching every consumer about the bad shape.
+ */
+export function normalizeCardMediaSlots(card: RiffleCard): RiffleCard {
+  return {
+    ...normalizeMediaSlots(card),
+    facts: (card.facts || []).map((fact) => normalizeMediaSlots(fact)),
+  };
 }
 
 /**

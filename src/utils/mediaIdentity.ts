@@ -121,6 +121,29 @@ export function normalizeMediaUrl(raw: string): string {
   }
 }
 
+/** Extensions a `<video>` element can be pointed at. */
+const VIDEO_EXT_RE = /\.(mp4|m4v|webm|ogv|ogg|mov)(\?|#|$)/i;
+/** Extensions that are always stills (never playable video). */
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|avif|bmp|svg)(\?|#|$)/i;
+
+/**
+ * Whether a URL names a playable video file rather than a still/poster.
+ * Unknown schemes (YouTube watch pages, `yt:<id>`, extension-less CDN paths)
+ * are deliberately NOT video files — callers decide what to do with them.
+ */
+export function isVideoFileUrl(raw?: string | null): boolean {
+  const s = unwrapProxyUrl(raw || '');
+  if (!s) return false;
+  if (IMAGE_EXT_RE.test(s)) return false;
+  return VIDEO_EXT_RE.test(s);
+}
+
+/** Whether a URL names an image (a poster / still), not a video stream. */
+export function isImageUrl(raw?: string | null): boolean {
+  const s = unwrapProxyUrl(raw || '');
+  return Boolean(s) && IMAGE_EXT_RE.test(s);
+}
+
 export function extractYouTubeVideoId(raw: string): string | null {
   const s = unwrapProxyUrl(raw);
   if (!s) return null;

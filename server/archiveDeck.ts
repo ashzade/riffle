@@ -22,6 +22,7 @@ import type { RiffleCard, RiffleFact, RiffleMediaTier, RiffleMediaType } from '.
 import { MIN_FACTS } from './textUtils.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import type { DisputeLabel } from './eligibility.js';
+import { extractYouTubeVideoId, isImageUrl, isVideoFileUrl } from '../src/utils/mediaIdentity.js';
 
 /** Slide shape (structurally identical to `ArchiveDeckSlide`; kept local to
  *  avoid an import cycle with archiveStore). */
@@ -177,6 +178,8 @@ interface MappedMedia {
   mediaUrl?: string;
   videoUrl?: string;
   youtubeVideoId?: string;
+  /** Poster implied by the slide's single media column (see `mapSlideMedia`). */
+  poster?: string;
 }
 
 /**
@@ -186,12 +189,30 @@ interface MappedMedia {
  * identity, an image as its URL, and a media-less slide as `none` — the
  * mapping reverses exactly that (and never guesses `text_dominant` for a
  * slide that carries media).
+ *
+ * A video slide's single media column can hold a STILL: YouTube assets are
+ * indexed by their `i.ytimg.com/vi/<id>/hqdefault.jpg` thumbnail, and older
+ * archived rows carry no poster in `deckExtras`. A JPEG is never a playable
+ * clip — mounting `<video src="…jpg">` fails raw and proxied and, with no
+ * poster either, strands the card on "Media unavailable". So a non-video URL
+ * comes back as what it is: an embed plus its poster, or an image slide.
  */
 export function mapSlideMedia(slide: DeckSlideLike): MappedMedia {
   const url = slideMediaKey(slide);
   const type = slide.mediaType;
   if (type === 'video' && url) {
     if (url.startsWith('yt:')) return { mediaType: 'video', youtubeVideoId: url.slice(3) };
+    if (!isVideoFileUrl(url)) {
+      const embedId = extractYouTubeVideoId(url);
+      if (embedId) {
+        return {
+          mediaType: 'video',
+          youtubeVideoId: embedId,
+          poster: isImageUrl(url) ? url : undefined,
+        };
+      }
+      if (isImageUrl(url)) return { mediaType: 'image', mediaUrl: url };
+    }
     return { mediaType: 'video', videoUrl: url };
   }
   if (url && (type === 'image' || type == null)) return { mediaType: 'image', mediaUrl: url };
@@ -240,7 +261,8 @@ export function archiveDeckToCard(params: {
 
   // ---- hook / lead media --------------------------------------------------
   const hookMedia = mapSlideMedia(hookSlide);
-  const hookPoster = extras?.hook?.videoThumbnailUrl || extras?.videoThumbnailUrl;
+  const hookPoster =
+    extras?.hook?.videoThumbnailUrl || extras?.videoThumbnailUrl || hookMedia.poster;
   const hookAttribution =
     hookSlide.mediaAttribution || extras?.hook?.mediaAttribution || extras?.leadAttribution || undefined;
 
@@ -259,7 +281,7 @@ export function archiveDeckToCard(params: {
       mediaType: media.mediaType,
       mediaUrl: media.mediaUrl,
       videoUrl: media.videoUrl,
-      videoThumbnailUrl: fe.videoThumbnailUrl,
+      videoThumbnailUrl: fe.videoThumbnailUrl || media.poster,
       youtubeVideoId: media.youtubeVideoId || fe.youtubeVideoId,
       aspectRatio: fe.aspectRatio,
       mediaTier: asTier(fe.mediaTier),
@@ -303,7 +325,7 @@ export function archiveDeckToCard(params: {
       extras?.mediaSource ||
       extras?.hook?.mediaSource,
     videoUrl: hookMedia.videoUrl,
-    videoThumbnailUrl: extras?.videoThumbnailUrl || extras?.hook?.videoThumbnailUrl,
+    videoThumbnailUrl: hookPoster,
     youtubeVideoId: hookMedia.youtubeVideoId || extras?.youtubeVideoId || extras?.hook?.youtubeVideoId,
     aspectRatio: extras?.aspectRatio || extras?.hook?.aspectRatio,
     leadAttribution: hookAttribution,

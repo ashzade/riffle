@@ -8,6 +8,7 @@
 import { FeedCard } from '../types';
 import { TopicChapterDTO } from '../services/feedService';
 import { ensureTerminalPunctuation } from './sentenceChunk';
+import { normalizeMediaSlots } from './mediaSlots';
 
 export function chapterCardId(topicId: string, chapterIndex: number, passageIndex: number): string {
   return `${topicId}::chapter-${chapterIndex}-${passageIndex}`;
@@ -31,7 +32,10 @@ export function chaptersToFeedCards(
       if (!passage) continue;
       const isFirstOfChapter = i === 0;
       const isVideoChapter = isFirstOfChapter && ch.mediaType === 'video' && Boolean(ch.mediaUrl);
-      cards.push({
+      // A chapter row has ONE media column, so a `video` chapter can carry a
+      // still (or a `yt:<id>` identity). Slot invariants keep it out of <video>
+      // and, when it names a YouTube clip, turn it back into the embed.
+      cards.push(normalizeMediaSlots({
         id: chapterCardId(topicId, ch.chapterIndex, i),
         topicId,
         topicSlug: '',
@@ -55,7 +59,7 @@ export function chaptersToFeedCards(
         attentionVelocity: 0,
         articleWordCount: passage.split(/\s+/).filter(Boolean).length,
         internalLinksDegree: 0,
-      });
+      }));
     }
   }
   return cards;
