@@ -1611,6 +1611,59 @@ export async function loadArchiveSnapshot(): Promise<RiffleCard[]> {
 
 let _store: ArchiveStore | undefined;
 
+/**
+ * Cap on how long archive work may block boot. Past this the server starts
+ * from the JSON snapshot so Render sees an open port.
+ */
+const ARCHIVE_BOOT_TIMEOUT_MS = Math.max(
+  1000,
+  Number(process.env.ARCHIVE_BOOT_TIMEOUT_MS) || 30_000
+);
+
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${ms}ms`)),
+      ms
+    );
+    timer.unref?.();
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e instanceof Error ? e : new Error(String(e)));
+      }
+    );
+  });
+}
+
+/**
+ * Background retry after a failed boot hydrate: once the pooler has free
+ * clients again, replace the JSON fallback index with the real archive.
+ */
+function scheduleArchiveRehydrate(store: ArchiveStore): void {
+  const ATTEMPTS = [30_000, 120_000, 600_000];
+  ATTEMPTS.forEach((delay, i) => {
+    const timer = setTimeout(() => {
+      store
+        .hydrate()
+        .then((size) => {
+          console.log(`[Archive] re-hydrated from Postgres on attempt ${i + 1}: ${size} topics.`);
+        })
+        .catch((err) =>
+          console.warn(
+            `[Archive] re-hydrate attempt ${i + 1} failed:`,
+            (err as Error)?.message || err
+          )
+        );
+    }, delay);
+    timer.unref?.();
+  });
+}
+
 export function getArchiveStore(): ArchiveStore {
   if (!_store) _store = new ArchiveStore();
   return _store;
@@ -1629,20 +1682,35 @@ export function setArchiveStoreForTesting(store: ArchiveStore | undefined): void
  *  - Postgres enabled: hydrate the in-memory index; when the topics table is
  *    empty, auto-hydrate from the local JSON seed/snapshot and persist it.
  *  - Postgres disabled: index the in-memory pool (JSON stays the fallback).
+ *  - Postgres unreachable/at its connection limit: fall back to the JSON
+ *    snapshot and retry the hydrate in the background. Boot must never fail
+ *    because of the database — an unbound port fails the whole deploy.
  */
 export async function initArchiveStore(poolCards: RiffleCard[]): Promise<number> {
   const store = getArchiveStore();
   if (store.dbEnabled) {
-    await store.hydrate();
-    if (store.size === 0 && poolCards.length > 0) {
+    try {
+      await withTimeout(store.hydrate(), ARCHIVE_BOOT_TIMEOUT_MS, 'archive hydrate');
+      if (store.size === 0 && poolCards.length > 0) {
+        const seeded = await loadArchiveSnapshot();
+        const source = seeded.length > 0 ? seeded : poolCards;
+        await withTimeout(store.upsertCards(source), ARCHIVE_BOOT_TIMEOUT_MS, 'archive seed');
+        console.log(
+          `[Archive] Postgres topics empty — hydrated permanent archive from JSON seed (${store.size} topics).`
+        );
+      } else {
+        console.log(`[Archive] hydrated in-memory index: ${store.size} topics (Postgres).`);
+      }
+    } catch (err) {
+      // The pooler can be saturated (deploy overlap) or briefly unreachable.
+      // Serve from the committed JSON snapshot instead of dying, and re-hydrate
+      // from Postgres once connections free up.
+      console.warn('[Archive] Postgres hydrate failed — using JSON fallback index:', (err as Error)?.message || err);
       const seeded = await loadArchiveSnapshot();
       const source = seeded.length > 0 ? seeded : poolCards;
-      await store.upsertCards(source);
-      console.log(
-        `[Archive] Postgres topics empty — hydrated permanent archive from JSON seed (${store.size} topics).`
-      );
-    } else {
-      console.log(`[Archive] hydrated in-memory index: ${store.size} topics (Postgres).`);
+      store.hydrateFromCards(source);
+      console.warn(`[Archive] fallback index: ${store.size} topics (in-memory, Postgres not authoritative yet).`);
+      scheduleArchiveRehydrate(store);
     }
   } else {
     store.hydrateFromCards(poolCards);

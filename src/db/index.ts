@@ -41,6 +41,23 @@ function createNoopDb(): any {
   return noop;
 }
 
+/**
+ * Connection budget for the whole process.
+ *
+ * Supabase's Supavisor pooler runs in *session* mode for this project, which
+ * hard-caps clients at `pool_size` (15) — and a Render blue-green deploy
+ * overlaps the old and the new instance, so the two processes compete for the
+ * same 15 slots. With `max: 10` per process the second instance got
+ * `EMAXCONNSESSION: max clients reached in session mode` on its very first
+ * query and crashed before binding a port (failed deploy dep-dc0rafuc6qcc73bseld0).
+ * A handful of connections is plenty for this app (single free instance,
+ * mostly in-memory reads), so keep the default small and tunable.
+ */
+const SQL_POOL_MAX = Math.max(1, Number(process.env.SQL_POOL_MAX) || 4);
+
+/** Per-query ceiling so a wedged pooler can never hang boot forever. */
+const SQL_QUERY_TIMEOUT_MS = Math.max(1000, Number(process.env.SQL_QUERY_TIMEOUT_MS) || 30_000);
+
 export const createPool = () => {
   if (!global._postgresPool) {
     // Supabase (and most managed Postgres) requires TLS for remote
@@ -59,12 +76,17 @@ export const createPool = () => {
       password: process.env.SQL_PASSWORD,
       database: process.env.SQL_DB_NAME,
       ssl,
-      max: 10,
-      connectionTimeoutMillis: 15000,
+      max: SQL_POOL_MAX,
+      connectionTimeoutMillis: 10_000,
       // The Supabase pooler kills idle connections after a few minutes.
       // Reap our own idle clients well before that so we never hand a
-      // query a connection the server has already closed.
-      idleTimeoutMillis: 30_000,
+      // query a connection the server has already closed, and free the
+      // pooler slots for a rolling deploy's new instance as soon as a
+      // query finishes.
+      idleTimeoutMillis: 10_000,
+      allowExitOnIdle: true,
+      query_timeout: SQL_QUERY_TIMEOUT_MS,
+      statement_timeout: SQL_QUERY_TIMEOUT_MS,
     });
 
     global._postgresPool.on('error', (err) => {

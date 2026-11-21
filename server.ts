@@ -211,6 +211,39 @@ let lastChapterBatchMs = 0;
 
 type ChapterMediaHit = { mediaUrl: string; mediaType: 'video' | 'image'; mediaAttribution: string | null };
 
+/**
+ * Boot-time guard for startup dependencies.
+ *
+ * Everything before `server.listen()` runs while Render is still scanning for
+ * an open port, so a single throwing or wedged dependency (Postgres pooler at
+ * its client cap, a slow Firestore read) fails the whole deploy instead of
+ * starting the app in a degraded mode. Steps wrapped here log and move on.
+ */
+const BOOT_STEP_TIMEOUT_MS = Math.max(1000, Number(process.env.BOOT_STEP_TIMEOUT_MS) || 45_000);
+
+async function bootStep(label: string, fn: () => Promise<unknown>): Promise<void> {
+  const started = Date.now();
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => {
+      console.error(`[Boot] ${label} timed out after ${BOOT_STEP_TIMEOUT_MS}ms — continuing.`);
+      resolve();
+    }, BOOT_STEP_TIMEOUT_MS);
+    timer.unref?.();
+    fn().then(
+      () => {
+        clearTimeout(timer);
+        console.log(`[Boot] ${label} ready in ${Date.now() - started}ms`);
+        resolve();
+      },
+      (err) => {
+        clearTimeout(timer);
+        console.error(`[Boot] ${label} failed — continuing without it:`, (err as Error)?.message || err);
+        resolve();
+      }
+    );
+  });
+}
+
 async function startServer() {
   const app = express();
   const portArgIdx = process.argv.indexOf('--port');
@@ -223,16 +256,16 @@ async function startServer() {
   // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
   applyEnvOverrides();
   applyFeedConfigEnvOverrides();
-  await initMetricsStore();
-  await initUserSignalsStore();
-  await initAuditLog();
-  await initAnalyticsStore();
-  await initReportedMediaStore();
-  await initContentPool();
+  await bootStep('metrics store', initMetricsStore);
+  await bootStep('user signals store', initUserSignalsStore);
+  await bootStep('audit log', initAuditLog);
+  await bootStep('analytics store', initAnalyticsStore);
+  await bootStep('reported media store', initReportedMediaStore);
+  await bootStep('content pool', initContentPool);
   // Permanent archive (docs/v2/phase_1): hydrate the in-memory index from
   // Postgres (auto-seeding it from the JSON snapshot when empty), or index the
   // in-memory pool when the DB layer is disabled.
-  await initArchiveStore(getCardsInPool());
+  await bootStep('archive store', () => initArchiveStore(getCardsInPool()));
   // V1 (docs/v2/phase_3 task 2): assign the deterministic daily "Today's
   // Topic" at boot (stable per UTC date, persisted) — the feed engine pins
   // it at slot 0. Candidates are constrained to the current pool so the pick
