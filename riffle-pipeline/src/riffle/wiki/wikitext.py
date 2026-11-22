@@ -83,8 +83,22 @@ _SLUG_STRIP = re.compile(r"[^a-z0-9]+")
 _SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.;:!?)\]])")
 _EMPTY_PARENS = re.compile(r"\(\s*\)")
 
-#: Whitespace templates: `18{{nbsp}}billion` must not become `18billion`.
-_SPACE_TEMPLATES = re.compile(r"\{\{\s*(?:nbsp|nb sp|sp|space|thinsp|~|&#160;|\u00a0)\s*\}\}", re.IGNORECASE)
+#: Templates that are really just punctuation, and must not vanish into a space:
+#: `1887{{spaced ndash}}1920` collapsing to `1887 1920` destroys the only thing
+#: that made it read as a lifespan.
+_TEMPLATE_CHAR = {
+    "nbsp": " ", "nb sp": " ", "sp": " ", "space": " ", "thinsp": " ", "~": " ",
+    "\u00a0": " ", "&#160;": " ",
+    "ndash": "\u2013", "ndash+": "\u2013", "en dash": "\u2013", "spaced ndash": " \u2013 ",
+    "en-dash": "\u2013", "\u2013": "\u2013",
+    "mdash": "\u2014", "em dash": "\u2014", "spaced mdash": " \u2014 ", "\u2014": "\u2014",
+    "snd": " \u2013 ", "ndash-spaced": " \u2013 ", "spaced dash": " \u2013 ",
+    "degc": "\u00b0C", "degf": "\u00b0F", "celsius": "\u00b0C", "display": " ",
+}
+_SPACE_TEMPLATES = re.compile(
+    r"\{\{\s*(" + "|".join(re.escape(k) for k in sorted(_TEMPLATE_CHAR, key=len, reverse=True)) + r")\s*\}\}",
+    re.IGNORECASE,
+)
 
 #: Templates whose body *is* the visible text, so they are unwrapped rather than
 #: deleted. Without this, `after the {{lang|en|disaster}}.` loses a real word.
@@ -97,7 +111,19 @@ _CONTENT_TEMPLATES = {
     "ill": 1,
     "interlanguage link": 1,
     "no bold": 1,
+    "nobold": 1,
+    "noitalics": 1,
     "visible anchor": 1,
+    "nihongo": 1,
+    "nihongo2": 1,
+    "nihont": 1,
+    "transliteration": -1,
+    # Julian/Gregorian date wrappers: `({{New Style to Old Style (Russian)|11 November
+    # 1821}}{{snd}}…)` — deleting the wrapper would delete the lifespan itself.
+    "new style to old style": 1,
+    "new style to old style (russian)": 1,
+    "old style to new style": 1,
+    "old style to new style (russian)": 1,
 }
 
 
@@ -277,6 +303,8 @@ def strip_templates(text: str) -> str:
         for start, end, inner in reversed(innermost):
             name = _template_name(inner)
             replacement = " "
+            if name.startswith("lang-"):  # {{lang-ru|Чорнобиль}} carries real text
+                name = "lang"
             if name in _CONTENT_TEMPLATES:
                 params = split_top_level(inner)
                 index = _CONTENT_TEMPLATES[name]
@@ -333,14 +361,14 @@ def strip_inline_markup(text: str) -> str:
 
 def tidy(text: str) -> str:
     """Undo the spacing artefacts of stripping, then collapse whitespace."""
-    text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
     text = _EMPTY_PARENS.sub(" ", text)
+    text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
     return squash(text)
 
 
 def inline_clean(text: str) -> str:
-    """`strip_inline_markup` plus tidying; used per paragraph."""
-    return tidy(strip_inline_markup(text))
+    """`inline_strip` plus tidying; used per paragraph."""
+    return tidy(inline_strip(text))
 
 
 def _drop_tables(text: str) -> str:
@@ -383,7 +411,36 @@ def structural_strip(wikitext: str) -> str:
     text = _GALLERY.sub(" ", text)
     text = _MATH.sub(" ", text)
     text = _CODE.sub(" ", text)
-    return _drop_tables(text)
+    text = _drop_tables(text)
+    text, _dropped = drop_block_templates(text)
+    return text
+
+
+def drop_block_templates(text: str) -> tuple[str, int]:
+    """Remove templates that span a blank line, and report how many went.
+
+    Splitting paragraphs on `\n\n` cuts such a template in half, and neither half can
+    be parsed afterwards — this is what leaked `{{Quote box` and `{{multiple image`
+    into cards. A template spanning paragraphs is markup, never prose.
+    """
+    out = text
+    dropped = 0
+    while True:
+        blocks = [(start, end) for start, end, inner in iter_templates(out) if _BLANK_LINE.search(inner)]
+        if not blocks:
+            return out, dropped
+        outermost: list[tuple[int, int]] = []
+        for start, end in blocks:  # keep only non-overlapping, widest-first
+            if not any(a <= start and end <= b for a, b in outermost):
+                outermost.append((start, end))
+        for start, end in reversed(outermost):
+            out = out[:start] + " " + out[end:]
+            dropped += 1
+        if dropped > 2000:  # a runaway page must not hang the pipeline
+            return out, dropped
+
+
+_BLANK_LINE = re.compile(r"\n[ \t]*\n")
 
 
 def inline_strip(text: str) -> str:
@@ -392,7 +449,7 @@ def inline_strip(text: str) -> str:
     Split out from `structural_strip` so section boundaries can be found on text
     where block junk is gone but offsets into the *same* string are still valid.
     """
-    text = _SPACE_TEMPLATES.sub(" ", text)
+    text = _SPACE_TEMPLATES.sub(lambda m: _TEMPLATE_CHAR[m.group(1).strip().lower()], text)
     text = strip_templates(text)
     text = strip_links(text)
     text = strip_inline_markup(text)
@@ -540,7 +597,7 @@ def split_sections(wikitext: str, *, strip_sections: list[str] | None = None) ->
         paras = [
             RawParagraph(text=cleaned, source=raw)
             for raw in (block for block in body.split("\n\n") if squash(block))
-            for cleaned in [inline_strip(raw)]
+            for cleaned in [inline_clean(raw)]
             if cleaned.strip()
         ]
         sections.append(

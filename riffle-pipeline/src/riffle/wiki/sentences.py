@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass
 
 from ..textutil import squash
+from .lede import clean_lede, pronunciation_edits
 from .models import Sentence
 from .wikitext import RawParagraph, RawSection, paragraphs
 
@@ -152,18 +153,113 @@ def collect_paragraphs(sections: list[RawSection]) -> list[Paragraph]:
     return out
 
 
-def _source_of(para, index):  # noqa: ANN001, ANN202
-    if index:
-        return None
-    raw = squash(para.source)
-    return raw if raw != para.text else None
+_TOKEN = re.compile(r"\S+")
+# Tokens are compared with their markup removed, because the source of a word carries
+# the syntax around it (`'''Ada` against a cleaned `Ada`).
+_TOKEN_MARKUP = re.compile(r"[^0-9A-Za-zÀ-ÿ]+")
 
 
-def build_sentences(paras: list[Paragraph], *, start_id: int = 1) -> list[Sentence]:
-    """Number sentences contiguously across the whole article.
+def _token_key(token: str) -> str:
+    return _TOKEN_MARKUP.sub("", token).casefold()
 
-    Offsets are relative to the paragraph, whose text is recoverable as
-    `" ".join(text for sentences with the same (section_index, para_id))`.
+
+def _align(source: str, cleaned: str) -> list[tuple[int, int]]:
+    """Map every token of `cleaned` to its span in `source`, in one forward pass.
+
+    Stage 2 only ever deletes tokens from a paragraph, so the cleaned tokens form a
+    subsequence of the source tokens and matching them left-to-right is exact. Tokens
+    that were rewritten rather than deleted (a piped link, an entity) simply match a
+    little later, which keeps the mapping monotonic and never points backwards.
+    """
+    src_spans = [(m.start(), m.end()) for m in _TOKEN.finditer(source)]
+    src_keys = [_token_key(source[a:b]) for a, b in src_spans]
+    mapped: list[tuple[int, int]] = []
+    cursor = 0
+    for match in _TOKEN.finditer(cleaned):
+        word = _token_key(match.group(0))
+        found = _seek(src_keys, cursor, word)
+        if found < 0:
+            mapped.append((-1, -1))
+            continue
+        mapped.append(src_spans[found])
+        cursor = found + 1
+    return mapped
+
+
+def _seek(keys: list[str], start: int, word: str, *, window: int = 12) -> int:
+    """Next index at or after `start` whose token is `word`.
+
+    An exact match wins; otherwise a containment match is accepted, because markup
+    glued to a word (`Iyengar'''{{nbsp}}(22`) makes one source token cover two cleaned
+    ones. The bounded window stops a missing word from dragging the alignment across
+    the whole paragraph.
+    """
+    stop = min(len(keys), start + window)
+    for fuzzy in (False, True):
+        for index in range(start, stop):
+            key = keys[index]
+            if not key:
+                continue
+            if keys[index] == word or (fuzzy and word and (word in key or key in word)):
+                return index
+    return -1
+
+
+def _map_to_source(
+    cleaned: str, source: str, start: int, end: int, cache: dict, removed: str = ""
+) -> tuple[int, int]:
+    """Locate a cleaned-paragraph span inside the raw paragraph it came from.
+
+    A removed span is *bracketed* rather than matched: the tokens before and after it
+    are prose, so they align reliably, while the span itself often contained markup
+    (a lifespan bracket full of templates) and has no token-level twin in the source.
+    Coordinates are therefore word-granular, which is exactly what a replay needs —
+    "delete from here to there". (-1, -1) means the span could not be located; a
+    missing coordinate is better than a plausible-looking wrong one.
+    """
+    if squash(source) == cleaned:
+        return start, end
+    spans = cache.get("spans")
+    if spans is None:
+        spans = cache["spans"] = _align(source, cleaned)
+    tokens = [m for m in _TOKEN.finditer(cleaned)]
+    inside = [i for i, m in enumerate(tokens) if m.end() > start and m.start() < max(end, start + 1)]
+    if not inside:
+        return -1, -1
+    left_neighbour = next((spans[i] for i in reversed(range(inside[0])) if spans[i][0] >= 0), None)
+    right_neighbour = next((spans[i] for i in range(inside[-1] + 1, len(spans)) if spans[i][0] >= 0), None)
+    a = left_neighbour[1] if left_neighbour else spans[inside[0]][0]
+    b = right_neighbour[0] if right_neighbour else spans[inside[-1]][1]
+    if a < 0 or b < 0 or b < a:
+        return -1, -1
+    # Only report coordinates that can be verified against the source. An alignment
+    # that drifted would otherwise hand stage 5 a plausible-looking wrong span.
+    probe = next((w for w in _TOKEN_MARKUP.sub(" ", removed).split() if len(w) > 3), "")
+    if probe and probe not in source[a:b]:
+        return -1, -1
+    return a, b
+
+
+def build_sentences(
+    paras: list[Paragraph],
+    *,
+    article_title: str = "",
+    subject: str = "",
+    start_id: int = 1,
+    clean_lede_sentence: bool = True,
+    notes: list[str] | None = None,
+) -> list[Sentence]:
+    """Number sentences contiguously and apply the stage 2 text rules.
+
+    Offsets (`char_start`/`char_end`) index the cleaned paragraph, which is exactly
+    `" ".join(text of the sentences sharing this (section_index, para_id))`, so a
+    sentence stays locatable without storing the paragraph twice. `source_text` is the
+    raw paragraph source of the sentence's paragraph (None when stage 2 removed
+    nothing) — that pairing is what makes "did cleaning eat content?" checkable.
+
+    `clean_lede_sentence` is off while extracting the article name, because rule 1
+    must run first: stripping a native-script gloss can turn "was a Russian writer"
+    into the opening clause and a name would be invented out of it.
     """
     sentences: list[Sentence] = []
     cursor = start_id
@@ -174,11 +270,31 @@ def build_sentences(paras: list[Paragraph], *, start_id: int = 1) -> list[Senten
         if not _join_is_lossless(para.text, pieces):
             pieces = [para.text]
         position = 0
-        for index, piece in enumerate(pieces):
+        raw = squash(para.source)
+        align_cache: dict = {}
+        for piece in pieces:
             start = para.text.find(piece, position)
             if start < 0:  # whitespace normalisation; fall back to running length
                 start = position
             position = start + len(piece)
+
+            # Edit offsets are recorded relative to the *paragraph*, matching
+            # char_start/char_end, so one coordinate system covers a whole article.
+            edits: list[dict] = []
+            first_of_article = cursor == start_id and para.section_index == 0 and para.para_id == 0
+            if first_of_article and clean_lede_sentence:
+                piece, lede_edits = clean_lede(piece, article_title=article_title, name=subject)
+                edits += lede_edits
+            piece, pron_edits = pronunciation_edits(piece)
+            edits += pron_edits
+            for edit in edits:
+                if edit["start"] >= 0:
+                    edit["start"] += start
+                    edit["end"] += start
+                    edit["source_start"], edit["source_end"] = _map_to_source(
+                        para.text, raw, edit["start"], edit["end"], align_cache, edit["removed"]
+                    )
+
             sentences.append(
                 Sentence(
                     id=cursor,
@@ -189,8 +305,11 @@ def build_sentences(paras: list[Paragraph], *, start_id: int = 1) -> list[Senten
                     section_path=para.section_path,
                     char_start=start,
                     char_end=start + len(piece),
-                    source_text=_source_of(para, index),
+                    source_text=raw if raw != para.text else None,
+                    edits=edits,
                 )
             )
+            if notes is not None:
+                notes.extend(f"S{cursor}: {e['reason']}" for e in edits)
             cursor += 1
     return sentences

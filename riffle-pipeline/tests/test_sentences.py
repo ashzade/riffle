@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from riffle.wiki.sentences import build_sentences, collect_paragraphs, split_sentences
+from riffle.wiki.fetch import article_from_wikitext
+from riffle.wiki.lede import clean_lede
+from riffle.wiki.sentences import Paragraph, build_sentences, collect_paragraphs, split_sentences
 from riffle.wiki.wikitext import RawSection, paragraphs, split_sections
 
 
@@ -68,3 +70,82 @@ def test_empty_and_headingless_input():
     # hold the text), but an empty lead does not.
     assert [s.title for s in split_sections("== Heading ==")] == ["Heading"]
     assert split_sections("") == []
+
+
+class TestEditRecords:
+    def test_every_edit_carries_the_record_fields(self):
+        article = article_from_wikitext(
+            "'''Ada Lovelace''' (10 December 1815 – 27 November 1852) was a mathematician.",
+            title="Ada Lovelace",
+            revision_id="1",
+            url="u",
+        )
+        edits = article.sentences[0].edits
+        assert edits, "the lifespan should have been recorded"
+        for edit in edits:
+            assert set(edit) == {
+                "rule_id",
+                "start",
+                "end",
+                "source_start",
+                "source_end",
+                "removed",
+                "reason",
+            }
+            assert edit["rule_id"].startswith("E-LEDE-")
+            assert edit["start"] >= 0 and edit["end"] > edit["start"]
+
+    def test_offsets_index_the_cleaned_paragraph(self):
+        """char_start/char_end and edit offsets share one coordinate system (E-CARD-901)."""
+        wikitext = (
+            "'''Ada Lovelace''' (10 December 1815 – 27 November 1852) was a mathematician.\n\n"
+            "She wrote notes."
+        )
+        article_from_wikitext(wikitext, title="Ada Lovelace", revision_id="1", url="u")
+        original = "Ada Lovelace (10 December 1815 – 27 November 1852) was a mathematician."
+        for edit in clean_lede(original)[1]:
+            assert original[edit["start"] : edit["end"]] == edit["removed"]
+
+    def test_records_also_point_at_the_raw_wikitext(self):
+        # The span in the paragraph source is where the markup was eaten; a wrong
+        # offset is worse than a missing one, so the mapping is anchored, not guessed.
+        article = article_from_wikitext(
+            "'''Ada Lovelace''' (10 December 1815 – 27 November 1852) was a mathematician.",
+            title="Ada Lovelace",
+            revision_id="1",
+            url="u",
+        )
+        first = article.sentences[0]
+        source = first.source_text or ""
+        edit = first.edits[0]
+        assert edit["source_start"] >= 0
+        assert "1815" in source[edit["source_start"] : edit["source_end"]]
+
+    def test_pronunciation_in_a_later_sentence_is_recorded_too(self):
+        article = article_from_wikitext(
+            "The city is large.\n\nChernobyl [tʃɔrˈnɔbilʲ] was nearby.",
+            title="Chernobyl",
+            revision_id="1",
+            url="u",
+        )
+        later = [s for s in article.sentences if s.id != 1][0]
+        assert [e["rule_id"] for e in later.edits] == ["E-LEDE-002"]
+        assert "[tʃɔrˈnɔbilʲ]" in later.edits[0]["removed"]
+
+    def test_the_edit_note_names_the_sentence(self):
+        notes: list[str] = []
+        build_sentences(
+            [
+                Paragraph(
+                    text="Leo Tolstoy (9 September 1828 – 20 November 1910) was a novelist.",
+                    source="x",
+                    section="",
+                    para_id=0,
+                    section_index=0,
+                    section_path="",
+                )
+            ],
+            article_title="Leo Tolstoy",
+            notes=notes,
+        )
+        assert any(n.startswith("S1: removed birth/death date clutter") for n in notes)

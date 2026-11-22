@@ -7,15 +7,17 @@ half, which is what the tests and any cached-revision replay use.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
 from ..config import Config
+from ..textutil import squash
 from ..textutil import word_count as count_words
 from .api import HttpError, MediaWikiClient, title_from_url
-from .lede import clean_lede, pronunciation_edits
+from .lede import extract_article_name, starts_with_article_entity
 from .models import Article, ImageRef, Section
 from .sentences import build_sentences, collect_paragraphs
 from .wikitext import RawSection, heading_titles, split_sections
@@ -41,26 +43,31 @@ def article_from_wikitext(
     if dropped:
         warnings.append(f"stripped non-narrative sections: {', '.join(dropped)}")
 
+    notes: list[str] = []
     paras = collect_paragraphs(raw_sections)
-    sentences = build_sentences(paras)
+
+    # Rule 4/6 need the subject, and the subject is the text *before* rule 1 removes
+    # the lifespan bracket, so extract it on an uncleaned pass.
+    probe = build_sentences(paras, article_title=title, clean_lede_sentence=False)
+    subject, lifespan, name_notes = extract_article_name(title, probe[0].text if probe else "")
+    notes.extend(name_notes)
+
+    sentences = build_sentences(
+        paras,
+        article_title=title,
+        subject=subject,
+        clean_lede_sentence=clean_lede_sentence,
+        notes=notes,
+    )
     if not sentences:
         raise HttpError(f"article {title!r} produced no sentences")
+    notes.extend(_vanished_paragraphs(raw_sections))
 
-    # Rule 1/2 cleanup, applied as the spec scopes it: the full pass (lifespan,
-    # nationality chain, disambiguation, pronouns) on sentence 1 only; elsewhere
-    # just the pronunciation brackets, which are never read aloud.
-    notes: list[str] = []
-    for sentence in sentences:
-        if not clean_lede_sentence:
-            break
-        if sentence.id == 1:
-            cleaned, edits = clean_lede(sentence.text)
-        else:
-            cleaned, edits = pronunciation_edits(sentence.text)
-        if edits and cleaned:
-            sentence.text = cleaned
-            sentence.edits = edits
-            notes.extend(f"{sentence.label}: {note}" for note in edits)
+    if not starts_with_article_entity(sentences[0].text, title, name=subject):
+        warnings.append(
+            "E-CARD-999: article entity not found in the first sentence; "
+            "card 1 cannot satisfy rule 6"
+        )
 
     # Section table, with the sentence range each one owns. Grouping is by
     # section index, not title, because long articles repeat headings.
@@ -97,9 +104,51 @@ def article_from_wikitext(
         images=images,
         warnings=warnings,
         notes=notes,
+        subject=subject,
+        lifespan=lifespan,
         word_count=count_words(text_all),
         fetched_at=time.time(),
     )
+
+
+_LISTISH = re.compile(r"^\s*[*#;:|{}`!]")
+
+
+def _prose_words(source: str) -> int:
+    """Words that live in narrative lines of a source paragraph.
+
+    List items, wikitables and template bodies are markup and are *meant* to
+    disappear, so counting them would report every bibliography as data loss.
+    """
+    from .wikitext import strip_templates
+
+    total = 0
+    for line in source.splitlines():
+        if _LISTISH.match(line):
+            continue
+        total += len(squash(strip_templates(line)).split())
+    return total
+
+
+def _vanished_paragraphs(raw_sections: list[RawSection]) -> list[str]:
+    """Safety net: markup that ate prose shows up as narrative that vanished.
+
+    A paragraph with plenty of prose words in the source and almost none after
+    cleaning means the stripper over-reached (an unclosed table, a template span
+    that swallowed a paragraph). Better a loud note in the article JSON than a
+    silently gutted deck.
+    """
+    notes: list[str] = []
+    for raw in raw_sections:
+        for para_index, para in enumerate(raw.paragraphs):
+            source_words = _prose_words(para.source)
+            kept_words = len(para.text.split())
+            if source_words > 25 and kept_words < source_words * 0.25:
+                notes.append(
+                    f"paragraph lost prose in {raw.title or 'lead'} #{para_index}: "
+                    f"{source_words} prose words in source -> {kept_words} kept"
+                )
+    return notes
 
 
 def _collect_images(

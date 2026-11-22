@@ -33,7 +33,7 @@ class Sentence:
     char_start: int = 0
     char_end: int = 0
     source_text: str | None = None
-    edits: list[str] = field(default_factory=list)
+    edits: list[dict] = field(default_factory=list)
 
     @property
     def label(self) -> str:
@@ -55,7 +55,7 @@ class Sentence:
             char_start=int(raw.get("char_start", 0)),
             char_end=int(raw.get("char_end", 0)),
             source_text=raw.get("source_text"),
-            edits=list(raw.get("edits", [])),
+            edits=[dict(e) for e in raw.get("edits", [])],
         )
 
 
@@ -131,6 +131,8 @@ class Article:
     images: list[ImageRef] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    subject: str = ""  # rule 4/6: the entity the article is about
+    lifespan: str = ""  # rule 1: what was found (and removed) in the lede bracket
     word_count: int = 0
     fetched_at: float = 0.0
 
@@ -179,6 +181,8 @@ class Article:
             "language": self.language,
             "slug": self.slug,
             "word_count": self.word_count,
+            "subject": self.subject,
+            "lifespan": self.lifespan,
             "fetched_at": self.fetched_at,
             "warnings": list(self.warnings),
             "notes": list(self.notes),
@@ -200,6 +204,8 @@ class Article:
             images=[ImageRef.from_dict(i) for i in raw.get("images", [])],
             warnings=list(raw.get("warnings", [])),
             notes=list(raw.get("notes", [])),
+            subject=raw.get("subject", ""),
+            lifespan=raw.get("lifespan", ""),
             word_count=int(raw.get("word_count", 0) or 0),
             fetched_at=float(raw.get("fetched_at", 0.0) or 0.0),
         )

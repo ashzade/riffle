@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import re
+
 from riffle.textutil import squash
 from riffle.wiki.wikitext import (
     extract_images,
     extract_infobox_images,
     heading_title,
+    inline_clean,
     paragraphs,
     split_sections,
     split_top_level,
@@ -14,6 +17,8 @@ from riffle.wiki.wikitext import (
     strip_markup,
     strip_templates,
 )
+
+_DASH = re.compile(r"[\u2013\u2014-]")
 
 
 def test_strip_templates_removes_nested():
@@ -139,3 +144,59 @@ def test_paragraphs_from_clean_body():
 def test_html_markup_flattened():
     out = strip_markup("<span class=\"nowrap\">Born</span> 1903<br>Dead 1980")
     assert "Born" in out and "Dead" in out and "<span" not in out
+
+
+class TestBlockMarkup:
+    def test_template_spanning_a_blank_line_is_removed_whole(self):
+        """A `{{Quote box}}` with a blank line inside must not split into two paragraphs."""
+        wikitext = (
+            "The lead sentence.\n\n"
+            "{{Quote box\n| quote = A long quote that\n\n spans a blank line.\n"
+            "| author = Someone\n}}\n\nSecond real paragraph."
+        )
+        sections = split_sections(wikitext)
+        texts = [p.text for s in sections for p in s.paragraphs]
+        assert texts == ["The lead sentence.", "Second real paragraph."]
+
+    def test_multiline_image_templates_do_not_leak(self):
+        wikitext = (
+            "== Awards ==\nText.\n\n{{multiple image\n| align = center\n"
+            "| image1 = A.jpg\n| caption1 = One\n\n| image2 = B.jpg\n| caption2 = Two\n}}\n\nAfter."
+        )
+        article_text = " ".join(p.text for s in split_sections(wikitext) for p in s.paragraphs)
+        assert "{{" not in article_text and "| image1" not in article_text and "After." in article_text
+
+    def test_empty_parentheses_never_reach_a_card(self):
+        """Stripping a template from inside a bracket used to leave `( )` behind."""
+        cleaned = inline_clean("The volcano is Ojos del Salado ({{convert|6893|m|ft}}), in the Andes.")
+        assert "(" not in cleaned and ")" not in cleaned
+        assert "Ojos del Salado, in the Andes." in cleaned
+
+
+class TestPunctuationTemplates:
+    def test_spaced_ndash_survives_as_a_dash(self):
+        """`{{spaced ndash}}` is the only thing marking a bracket as a lifespan."""
+        cleaned = inline_clean("Ramanujan (22 December 1887{{spaced ndash}}26 April 1920) was a mathematician.")
+        assert "1887" in cleaned and "1920" in cleaned
+        assert _DASH.search(cleaned), cleaned
+
+    def test_nbsp_keeps_the_words_apart(self):
+        assert inline_clean("18{{nbsp}}billion people") == "18 billion people"
+
+    def test_nihongo_keeps_the_subject(self):
+        """Rule 6: the name lives inside the wrapper template, so the wrapper must unwrap."""
+        cleaned = inline_clean(
+            "{{nihongo|'''Himeji Castle'''|姫路城|Himeji-jō|{{IPA|ja|çime̞(d)ʑiꜜ(d)ʑo̞ː||a.ogg}}}} is a castle."
+        )
+        assert cleaned.startswith("Himeji Castle is a castle.")
+
+    def test_lang_carries_visible_text(self):
+        assert "disaster" in inline_clean("after the {{lang|en|disaster}}.")
+        assert "Чорнобиль" in inline_clean("Chernobyl ({{lang-uk|Чорнобиль}}) exploded.")
+
+    def test_julian_gregorian_date_wrapper_keeps_the_date(self):
+        cleaned = inline_clean(
+            "Dostoevsky ({{New Style to Old Style (Russian)|11 November 1821}}{{snd}}"
+            "{{New Style to Old Style (Russian)|9 February 1881}}) was a novelist."
+        )
+        assert "11 November 1821" in cleaned and "9 February 1881" in cleaned
