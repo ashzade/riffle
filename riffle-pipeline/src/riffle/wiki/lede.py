@@ -123,6 +123,9 @@ def _is_lifespan(span: str) -> bool:
     body = span.strip("() ").strip()
     if not body or len(body) > 96 or not _YEAR.search(body):
         return False
+    # `( /əˈbaʊt/ ; 1827 – 1894)` is a lifespan that also carries a guide: strip the
+    # pronunciation before deciding, or neither rule recognises it.
+    body = _IPA_SLASH.sub(" ", body)
     # A bare `1919–1933` is a *period*, not a lifespan, and the sentence may need
     # it; require a birth/death marker or a date with a month in it.
     has_marker = bool(_LIFESPAN_MARKER.search(body))
@@ -186,11 +189,13 @@ def clean_lede(sentence: str, *, article_title: str = "", name: str = "") -> tup
 
     def drop(match: re.Match[str]) -> str:
         span = match.group(0)
-        if _is_pronunciation(span):
-            record("E-LEDE-002", match, span, f"removed pronunciation guide: {_clip(span)}")
-            return " "
-        if _is_lifespan(span):
+        lifespan = _is_lifespan(span)
+        pronunciation = _is_pronunciation(span)
+        if lifespan:
             record("E-LEDE-001", match, span, f"removed birth/death date clutter: {_clip(span)}")
+        if pronunciation:
+            record("E-LEDE-002", match, span, f"removed pronunciation guide: {_clip(span)}")
+        if lifespan or pronunciation:
             return " "
         if _DISAMBIG_HINT.search(span) and len(span) < 160:
             record("E-LEDE-003", match, span, f"removed disambiguation text: {_clip(span)}")

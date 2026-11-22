@@ -19,6 +19,7 @@ from .prompts import PromptBook
 COMMANDS: dict[str, str] = {
     "doctor": "check config, prompts, API key and optional spaCy",
     "fetch": "stage 2: fetch + clean an article into numbered sentences",
+    "validate": "stage 4: deterministic validators over a written deck",
 }
 
 
@@ -44,6 +45,12 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--json", action="store_true", help="print the article JSON to stdout")
     fetch.add_argument("--sentences", action="store_true", help="print the [S12] numbered sentences")
 
+    validate = sub.add_parser("validate", help=COMMANDS["validate"])
+    validate.add_argument("deck", type=Path, help="path to deck.json")
+    validate.add_argument("--article", type=Path, default=None,
+                          help="path to article.json (defaults to the sibling file)")
+    validate.add_argument("--json", action="store_true")
+
     for name, help_text in _planned_commands().items():
         if name in COMMANDS:
             continue
@@ -56,7 +63,6 @@ def _planned_commands() -> dict[str, str]:
     return {
         "curate": "stage 1: score candidate articles",
         "plan": "stage 3: plan a deck with Gemini Pro",
-        "validate": "stage 4: deterministic validators over a deck",
         "judge": "stage 5: LLM reader-test judge",
         "build": "stages 2-8: article -> validated deck JSON",
         "report": "stage 9: drop-rate / coverage metrics from the event log",
@@ -129,6 +135,36 @@ def cmd_fetch(args: argparse.Namespace, cfg: Config) -> int:
     return 0
 
 
+def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
+    """Re-load a deck from disk and run every deterministic check over it.
+
+    This is the stage 4 gate: it reads deck.json and article.json, rebuilds the spans
+    from the stored article, and re-runs the validators. Exits non-zero on any error so
+    a broken deck cannot be published by a script that ignores the status.
+    """
+    from .deck import load_deck, validate_deck
+
+    article_path = args.article or args.deck.parent / "article.json"
+    try:
+        loaded = load_deck(args.deck, article_path)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        print(f"cannot load deck: {exc}", file=sys.stderr)
+        return 1
+
+    problems = validate_deck(loaded.deck, cfg)
+    if args.json:
+        print(json.dumps(problems.to_dict(), indent=2, sort_keys=True))
+    else:
+        print(f"{loaded.deck.slug} @ {loaded.deck.revision_id}: {loaded.deck.card_count} cards")
+        for problem in problems.items:
+            where = f"card {problem.card_index}" if problem.card_index else (
+                f"S{problem.sentence_id}" if problem.sentence_id else "deck"
+            )
+            print(f"  {problem.severity.upper():5} {problem.rule_id:11} {where}: {problem.message}")
+        print("PASS" if problems.passed else f"FAIL ({len(problems.errors)} errors)")
+    return 0 if problems.passed else 1
+
+
 def cmd_doctor(args: argparse.Namespace, cfg: Config) -> int:
     prompts = load_prompts(cfg)
     partial_text, partial_version, partial_sha = prompts.partial("hard_rules")
@@ -187,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 3
 
-    handlers = {"doctor": cmd_doctor, "fetch": cmd_fetch}
+    handlers = {"doctor": cmd_doctor, "fetch": cmd_fetch, "validate": cmd_validate}
     return handlers[args.command](args, cfg)
 
 

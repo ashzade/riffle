@@ -66,7 +66,9 @@ _HIDDEN_BLOCK = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _CITATION_MARKER = re.compile(r"\[(?:\d{1,3}|[a-zA-Z]|\d{1,3}[a-z]|note \d+|citation needed|update\b[^]]*)\]")
-_HEADING = re.compile(r"^(?P<marks>={2,6})\s*(?P<title>.*?)\s*={2,6}\s*$", re.MULTILINE)
+# One `=` is a valid level-1 heading on MediaWiki, and a leftover `= Foo =` line
+# inside a paragraph would otherwise reach a card as literal markup.
+_HEADING = re.compile(r"^(?P<marks>={1,6})\s*(?P<title>.*?)\s*={1,6}\s*$", re.MULTILINE)
 _LIST_LINE = re.compile(r"^[ \t]*[*#;:]+[ \t]*", re.MULTILINE)
 _MULTI_NL = re.compile(r"\n{3,}")
 _EMPHASIS = re.compile(r"'{2,5}")
@@ -287,6 +289,68 @@ def _template_name(inner: str) -> str:
     return head.strip()
 
 
+def _is_pronunciation(name: str) -> bool:
+    return bool(PRONUNCIATION_NAME.match(name))
+
+
+def _render_ipa(inner: str) -> str:
+    """`{{IPAc-en|ˈ|eɪ|də| |_alsoUK|_|ˌ|h|iː|m|eɪ|dʒ|iː|-|j|ə}}` -> `/ˈeɪdə/`.
+
+    Wikipedia's pronunciation templates take the IPA as a pipe list, so the visible
+    rendering is the parameters concatenated. Junk that some of them accept (audio
+    links, `|nouns=`, locale labels like `UK`/`US`) is dropped. Stage 2 then removes
+    the result and logs it under E-LEDE-002, which is where the spec wants that
+    decision recorded.
+    """
+    parts: list[str] = []
+    for raw in split_top_level(inner)[1:]:
+        if "=" in raw and not raw.strip().startswith(("1=", "2=")):
+            continue
+        piece = raw.strip()
+        if not piece or piece in {"_", "-", "|"}:
+            continue
+        if re.fullmatch(r"[A-Za-z]{2}(-[A-Za-z]{2,3})?", piece):  # locale or language code
+            continue
+        if piece.startswith(("File:", "Image:", "listen", "help")):
+            continue
+        piece = re.sub(r"\?\{\{.*?\}\}", "", piece)  # nested templates around a phoneme
+        parts.append(piece)
+    rendered = "".join(parts).strip("_- ")
+    return f"/{rendered}/" if rendered else " "
+
+
+#: Markup wrappers that only change how text looks; their content is the sentence.
+_STYLE_TEMPLATES = frozenset((
+    "small", "smaller", "big", "u", "ul", "b", "i", "em", "strong", "tt", "kbd", "sup", "sub",
+    "nowrap", "nobr", "nowrap begin", "mono", "monospace", "span", "abbr", "abbrev", "acro",
+    "acronym", "caps", "caption", "color", "colour", "font", "fontcolor", "textcolor", "ui",
+    "bdi", "bdo", "lang-braille", "raise", "lower", "trim", "only strip",
+))
+_ALIGNMENT_WORDS = frozenset(("left", "right", "center", "centre", "justify", "inline", "block"))
+
+
+def _render_style(inner: str) -> str:
+    """Keep the visible text of `{{small|text}}` / `{{color|red|text}}`-style wrappers."""
+    pieces: list[str] = []
+    for raw in split_top_level(inner)[1:]:
+        piece = raw.strip()
+        if not piece or piece.lower() in _ALIGNMENT_WORDS:
+            continue
+        if "=" in piece and not re.match(r"^[12]\s*=", piece):
+            continue  # a named parameter (style, size, title=...) is not content
+        pieces.append(piece)
+    # {{color|red|Chernobyl}} keeps its last argument; {{small|Chernobyl}} keeps the only one.
+    if len(pieces) > 1 and re.fullmatch(r"#[0-9a-f]{3,8}|[a-z]+", pieces[0], re.IGNORECASE):
+        pieces = pieces[1:]
+    return " ".join(pieces)
+
+
+PRONUNCIATION_NAME = re.compile(
+    r"^(?:ipac?-?[a-z]{2}$|^ipa$|^resp$|^enpr$|^aod$|^de-ipa$|^noidxipa$|^audio-pron-?2?$)",
+    re.IGNORECASE,
+)
+
+
 def strip_templates(text: str) -> str:
     """Remove `{{...}}`, innermost first, so nested templates go too.
 
@@ -305,7 +369,12 @@ def strip_templates(text: str) -> str:
             replacement = " "
             if name.startswith("lang-"):  # {{lang-ru|Чорнобиль}} carries real text
                 name = "lang"
-            if name in _CONTENT_TEMPLATES:
+            if _is_pronunciation(name):
+                replacement = " " + _render_ipa(inner) + " "
+            elif name in _STYLE_TEMPLATES:
+                rendered = _render_style(inner)
+                replacement = " " + rendered + " " if rendered else " "
+            elif name in _CONTENT_TEMPLATES:
                 params = split_top_level(inner)
                 index = _CONTENT_TEMPLATES[name]
                 if 0 <= abs(index) < len(params):

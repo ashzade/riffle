@@ -34,6 +34,9 @@ class Sentence:
     char_end: int = 0
     source_text: str | None = None
     edits: list[dict] = field(default_factory=list)
+    #: `text` before stage 2 edited it, or None when nothing was removed. Validators
+    #: replay `edits` against this to prove the log is complete (E-CARD-901).
+    original: str | None = None
 
     @property
     def label(self) -> str:

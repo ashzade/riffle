@@ -280,6 +280,7 @@ def build_sentences(
 
             # Edit offsets are recorded relative to the *paragraph*, matching
             # char_start/char_end, so one coordinate system covers a whole article.
+            original = piece
             edits: list[dict] = []
             first_of_article = cursor == start_id and para.section_index == 0 and para.para_id == 0
             if first_of_article and clean_lede_sentence:
@@ -306,6 +307,7 @@ def build_sentences(
                     char_start=start,
                     char_end=start + len(piece),
                     source_text=raw if raw != para.text else None,
+                    original=original if edits else None,
                     edits=edits,
                 )
             )

@@ -77,6 +77,10 @@ cards:
   # previous card (previous.end == this.start - 1).
   adjacency_required_for_connectives: true
   repair_max_iterations: 3
+  # One spoken card should stay short enough to narrate in a breath. Past the soft
+  # figure the card is flagged for the judge; past the hard limit it is rejected.
+  soft_words_per_card: 30
+  max_words_per_card: 90
 
 validation:
   # spaCy is used for the fragment check; falls back to a conservative
