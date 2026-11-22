@@ -4,7 +4,52 @@ import { db } from '../src/db/index.ts';
 import { users } from '../src/db/schema.ts';
 import { eq } from 'drizzle-orm';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'riffle_device_secret_salt_2026';
+/**
+ * JWT signing secret for device tokens.
+ *
+ * GA safety: there is NO hardcoded fallback. In production a missing
+ * JWT_SECRET is a fatal misconfiguration. The check runs at module load and
+ * again explicitly at boot (see `assertAuthConfig`).
+ *
+ * Local development: when NODE_ENV !== 'production' and JWT_SECRET is unset,
+ * an ephemeral random secret is generated for this process only.
+ */
+function loadJwtSecret(): string {
+  const fromEnv = process.env.JWT_SECRET;
+  if (fromEnv && fromEnv.trim().length > 0) return fromEnv;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'JWT_SECRET is required in production. Set a strong random secret ' +
+        '(e.g. `openssl rand -hex 32`) so device tokens cannot be forged.'
+    );
+  }
+  return crypto.randomBytes(32).toString('hex');
+}
+
+const JWT_SECRET = loadJwtSecret();
+
+const JWT_OPTIONS: jwt.SignOptions = {
+  expiresIn: '30d',
+  issuer: 'riffle',
+  audience: 'riffle-device',
+};
+
+const JWT_VERIFY_OPTIONS: jwt.VerifyOptions = {
+  issuer: 'riffle',
+  audience: 'riffle-device',
+};
+
+/**
+ * Boot-time guard: re-checks that the auth config is valid. Called from
+ * `startServer()` so a misconfigured production deploy fails before binding
+ * a port rather than minting forgeable tokens at runtime.
+ */
+export function assertAuthConfig(): void {
+  const secret = process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production' && (!secret || secret.trim().length === 0)) {
+    throw new Error('JWT_SECRET is required in production');
+  }
+}
 
 export interface DeviceTokenPayload {
   deviceId: string;
@@ -14,22 +59,23 @@ export interface DeviceTokenPayload {
 }
 
 /**
- * Mints an anonymous JWT token valid for 365 days
+ * Mints an anonymous JWT token valid for 30 days.
  */
 export function mintDeviceToken(deviceId: string): string {
   return jwt.sign(
     { deviceId, type: 'anonymous_device' } as DeviceTokenPayload,
     JWT_SECRET,
-    { expiresIn: '365d' }
+    JWT_OPTIONS
   );
 }
 
 /**
- * Verifies and decodes device JWT token
+ * Verifies and decodes a device JWT token. Returns null for expired,
+ * tampered, or wrong-audience/issuer tokens.
  */
 export function verifyDeviceToken(token: string): DeviceTokenPayload | null {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as DeviceTokenPayload;
+    const decoded = jwt.verify(token, JWT_SECRET, JWT_VERIFY_OPTIONS) as DeviceTokenPayload;
     if (decoded && decoded.deviceId) {
       return decoded;
     }
@@ -46,16 +92,13 @@ export async function getOrCreateDeviceUser(deviceId: string) {
   try {
     const existing = await db.select().from(users).where(eq(users.deviceId, deviceId)).limit(1);
     if (existing.length > 0) {
-      // Touch last_active_at
       await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.deviceId, deviceId));
       return existing[0];
     }
 
     const inserted = await db
       .insert(users)
-      .values({
-        deviceId,
-      })
+      .values({ deviceId })
       .onConflictDoNothing()
       .returning();
 

@@ -169,6 +169,13 @@ const engagedPairSet = new Set<string>();
 const viewedPairMap = new Map<string, boolean>();
 let isSaveScheduled = false;
 
+// GA: bounded in-memory growth. The per-card pair set and device/session maps
+// grow without limit over a long-lived process; cap them so heap and the
+// persisted JSON file stay bounded.
+const MAX_ENGAGED_PAIRS = 10_000;
+const MAX_VIEWED_PAIRS = 10_000;
+const MAX_DEVICES = 50_000;
+
 function utcDayKey(ts: number): string {
   return new Date(ts).toISOString().slice(0, 10);
 }
@@ -258,9 +265,15 @@ async function persistAnalytics(): Promise<void> {
     if (!fs.existsSync(DATA_DIR)) {
       await fs.promises.mkdir(DATA_DIR, { recursive: true });
     }
-    store.engagedPairs = Array.from(engagedPairSet).slice(-5000);
+    // GA: cap in-memory collections before persisting so the file and heap stay
+    // bounded no matter how long the process runs.
+    if (engagedPairSet.size > MAX_ENGAGED_PAIRS) {
+      store.engagedPairs = Array.from(engagedPairSet).slice(-MAX_ENGAGED_PAIRS);
+    } else {
+      store.engagedPairs = Array.from(engagedPairSet);
+    }
     store.viewedPairs = Array.from(viewedPairMap.entries())
-      .slice(-5000)
+      .slice(-MAX_VIEWED_PAIRS)
       .map(([key, isResurfaced]) => ({ key, isResurfaced }));
     const tempFile = `${ANALYTICS_FILE}.tmp.${Date.now()}`;
     await fs.promises.writeFile(tempFile, JSON.stringify(store, null, 2), 'utf-8');
@@ -268,6 +281,14 @@ async function persistAnalytics(): Promise<void> {
   } catch (err) {
     console.error('[AnalyticsStore] Failed to persist:', err);
   }
+}
+
+/**
+ * Forces an immediate flush of any pending analytics to disk. Called from the
+ * graceful-shutdown path so a SIGTERM doesn't drop the last debounced window.
+ */
+export async function flushAnalyticsStore(): Promise<void> {
+  await persistAnalytics();
 }
 
 function mapEventName(eventType: string): string | null {
@@ -520,7 +541,12 @@ export function recordAnalyticsEvent(input: {
         topicsCompleted: 0,
         saves: 0,
       };
-      store.devices[deviceId] = dev;
+      // GA: cap the device map so a long-lived process can't grow it without
+      // bound. When at the cap, this event's device still gets a throwaway
+      // record (kept local, never persisted) so the rest of the pipeline runs.
+      if (Object.keys(store.devices).length < MAX_DEVICES) {
+        store.devices[deviceId] = dev;
+      }
     } else if (!dev.activeDays.includes(day)) {
       dev.activeDays.push(day);
     }

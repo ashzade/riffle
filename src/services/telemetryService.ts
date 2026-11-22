@@ -6,7 +6,11 @@ const STORAGE_KEY_DEVICE_ID = 'riffle_device_id';
 
 let cachedToken: string | null = null;
 let cachedDeviceId: string | null = null;
-let isHandshaking = false;
+// GA: a single shared in-flight handshake promise so concurrent callers
+// (bookmarks, telemetry, first paint) all await the SAME network round-trip
+// and every one of them ends up with a real token, instead of the old
+// boolean flag that returned an empty token to racing callers.
+let handshakePromise: Promise<{ deviceId: string; token: string }> | null = null;
 
 export function getDeviceId(): string {
   if (cachedDeviceId) return cachedDeviceId;
@@ -34,44 +38,47 @@ export function getDeviceToken(): string | null {
  * Initializes anonymous device JWT handshake with backend (PRD § 2 & § 3.1)
  */
 export async function initDeviceHandshake(): Promise<{ deviceId: string; token: string }> {
-  if (isHandshaking) {
-    return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
-  }
+  if (handshakePromise) return handshakePromise;
 
-  isHandshaking = true;
-  try {
-    const existingToken = getDeviceToken();
-    const existingId = getDeviceId();
+  handshakePromise = (async () => {
+    try {
+      const existingToken = getDeviceToken();
+      const existingId = getDeviceId();
 
-    const res = await fetch('/api/auth/device-handshake', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(existingToken ? { Authorization: `Bearer ${existingToken}` } : {}),
-      },
-      body: JSON.stringify({
-        deviceToken: existingToken,
-        deviceId: existingId !== 'anonymous_client' ? existingId : undefined,
-      }),
-    });
+      const res = await fetch('/api/auth/device-handshake', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(existingToken ? { Authorization: `Bearer ${existingToken}` } : {}),
+        },
+        body: JSON.stringify({
+          deviceToken: existingToken,
+          deviceId: existingId !== 'anonymous_client' ? existingId : undefined,
+        }),
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.token && data.deviceId) {
-        cachedToken = data.token;
-        cachedDeviceId = data.deviceId;
-        localStorage.setItem(STORAGE_KEY_TOKEN, data.token);
-        localStorage.setItem(STORAGE_KEY_DEVICE_ID, data.deviceId);
-        return { deviceId: data.deviceId, token: data.token };
+      if (res.ok) {
+        const data = await res.json();
+        if (data.token && data.deviceId) {
+          cachedToken = data.token;
+          cachedDeviceId = data.deviceId;
+          localStorage.setItem(STORAGE_KEY_TOKEN, data.token);
+          localStorage.setItem(STORAGE_KEY_DEVICE_ID, data.deviceId);
+          return { deviceId: data.deviceId, token: data.token };
+        }
       }
+    } catch (err) {
+      console.warn('[Telemetry] Device handshake offline fallback:', err);
     }
-  } catch (err) {
-    console.warn('[Telemetry] Device handshake offline fallback:', err);
-  } finally {
-    isHandshaking = false;
-  }
 
-  return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
+    return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
+  })();
+
+  try {
+    return await handshakePromise;
+  } finally {
+    handshakePromise = null;
+  }
 }
 
 export function getOrCreateUserSession(): UserSession {
@@ -194,7 +201,39 @@ class TelemetryClientQueue {
     // Periodically flush events to the backend buffer
     if (typeof window !== 'undefined') {
       this.flushTimer = setInterval(() => this.flush(), 15000);
-      window.addEventListener('beforeunload', () => this.flush());
+      // GA: a normal fetch in beforeunload is often cancelled by the browser.
+      // Use the pagehide event + sendBeacon so the last batch survives nav.
+      window.addEventListener('pagehide', () => this.flushOnUnload());
+      window.addEventListener('beforeunload', () => this.flushOnUnload());
+    }
+  }
+
+  /**
+   * GA: unload-safe flush. `navigator.sendBeacon` posts the queued events with
+   * the keep-alive guarantee the browser honours during page teardown, then
+   * clears the queue (the server is idempotent / append-only for telemetry).
+   */
+  private flushOnUnload(): void {
+    if (this.queue.length === 0) return;
+    if (this.flushing) return;
+    try {
+      const token = getDeviceToken();
+      const body = JSON.stringify({ events: this.queue });
+      // sendBeacon can't set Authorization headers; the token rides as a
+      // query param for the unload path only (the server also accepts the
+      // device id from the event payloads).
+      const url = token
+        ? `/api/telemetry/batch?token=${encodeURIComponent(token)}`
+        : '/api/telemetry/batch';
+      const sent =
+        typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function'
+          ? navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }))
+          : false;
+      if (sent) {
+        this.queue = [];
+      }
+    } catch {
+      // Leave the queue intact; the next periodic flush will retry.
     }
   }
 

@@ -171,6 +171,16 @@ function enqueue(target: MediaGapTarget): boolean {
     existing.priority = Math.max(existing.priority, target.priority);
     Object.assign(existing, { ...target, attempts: existing.attempts, lastAttemptAt: existing.lastAttemptAt });
   } else {
+    // GA: bound the queue. When full, evict the lowest-priority entry so a
+    // reader-facing DEMAND slot always fits (demand outranks every sweep).
+    if (queue.size >= MAX_QUEUE_SIZE) {
+      const lowest = [...queue.entries()].sort((a, b) => a[1].priority - b[1].priority)[0];
+      if (lowest && lowest[1].priority < target.priority) {
+        queue.delete(lowest[0]);
+      } else {
+        return false;
+      }
+    }
     queue.set(target.key, target);
   }
   if (target.priority >= PRIORITY_DEMAND) stats.demandQueued++;
@@ -187,6 +197,9 @@ const PRIORITY_FACT_SWEEP = 40;
 const PRIORITY_CHAPTER_SWEEP = 20;
 /** Summary slides close a deck and carry the least text to illustrate. */
 const PRIORITY_SUMMARY_SWEEP = 15;
+
+/** GA: hard cap on the pending-gap queue so it can't grow without bound. */
+const MAX_QUEUE_SIZE = 5_000;
 
 /**
  * Demand signal: the feed just shipped these cards, so queue every empty media

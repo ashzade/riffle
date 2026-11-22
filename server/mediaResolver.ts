@@ -393,7 +393,20 @@ export async function resolveMediaForCard(
   const lowerTitle = title.toLowerCase();
 
   // 2. Final-result cache (30 m) — only for results that didn't hit a flaky source.
-  const mediaCacheKey = `${title.trim().toLowerCase()}\u0000${category.trim().toLowerCase()}\u0000${fallbackImageUrl || ''}`;
+  // GA: the key includes the resolution options that change the result (kinds
+  // requested, mode, exclude list, pacing) so two callers asking for the same
+  // title under different constraints don't share a wrong cached slot set.
+  const kindsKey = (opts.kinds || []).slice().sort().join(',');
+  const excludeKey = (opts.excludeKeys || []).slice().sort().join(',');
+  const mediaCacheKey = [
+    title.trim().toLowerCase(),
+    category.trim().toLowerCase(),
+    fallbackImageUrl || '',
+    kindsKey,
+    opts.mode ?? '',
+    opts.youtubePriority ?? '',
+    excludeKey,
+  ].join('\u0000');
   const cachedMedia = resolvedMediaCache.get(mediaCacheKey);
   if (cachedMedia && Date.now() - cachedMedia.at < RESOLVED_MEDIA_CACHE_TTL_MS) {
     if (!cacheHasDead(cachedMedia.value, isDead)) {

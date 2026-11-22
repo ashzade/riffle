@@ -1,6 +1,6 @@
 import { db } from '../src/db/index.ts';
-import { telemetryEvents, cards, topics } from '../src/db/schema.ts';
-import { sql, eq } from 'drizzle-orm';
+import { telemetryEvents, cards } from '../src/db/schema.ts';
+import { sql } from 'drizzle-orm';
 import {
   recordMetricEvent,
   adjustFeedbackCount,
@@ -283,9 +283,34 @@ function applyEventToStores(event: RawTelemetryEvent): void {
 let eventQueue: RawTelemetryEvent[] = [];
 let isFlushing = false;
 
-// Running session stats for Depth Conversion Rate (DCR) calculation
-const activeSessions = new Set<string>();
+// GA: hard caps so the in-memory queue and session sets can't grow without
+// bound over a long-lived process. The oldest events are dropped first (the
+// newest are the most representative of current behavior).
+const MAX_QUEUE_EVENTS = 50_000;
+const MAX_TRACKED_SESSIONS = 50_000;
+/** Session ids older than this are swept from the DCR sets on each enqueue. */
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+
+// Running session stats for Depth Conversion Rate (DCR) calculation.
+// Map<deviceId, lastSeenAt> so we can TTL-sweep stale sessions.
+const activeSessions = new Map<string, number>();
 const depthConvertedSessions = new Set<string>();
+
+function capQueue(): void {
+  if (eventQueue.length > MAX_QUEUE_EVENTS) {
+    eventQueue = eventQueue.slice(-MAX_QUEUE_EVENTS);
+  }
+}
+
+function sweepSessions(now: number): void {
+  if (activeSessions.size <= MAX_TRACKED_SESSIONS) return;
+  for (const [id, lastSeen] of activeSessions) {
+    if (now - lastSeen > SESSION_TTL_MS) {
+      activeSessions.delete(id);
+      depthConvertedSessions.delete(id);
+    }
+  }
+}
 
 /**
  * Enqueue an event into the high-throughput 60-second in-memory buffer
@@ -297,8 +322,10 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
   };
   eventQueue.push(stamped);
 
+  const now = Date.now();
   if (event.deviceId) {
-    activeSessions.add(event.deviceId);
+    activeSessions.set(event.deviceId, now);
+    sweepSessions(now);
     // Depth Conversion Rate (V1, docs/v2/phase_3): a session "converts" when
     // it takes a DELIBERATE destination action — deep dive, deck completion,
     // save, share. External source clicks are explicitly EXCLUDED: they must
@@ -315,6 +342,8 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
       depthConvertedSessions.add(event.deviceId);
     }
   }
+
+  capQueue();
 
   // Fast in-memory reflection for active recommendation scoring (global
   // quality store + per-device personalization store, anti-gaming applied).
@@ -409,26 +438,44 @@ async function flushTelemetryQueueOnce(): Promise<{
       cardDeltaMap.set(ev.cardId, current);
     }
 
-    // 3. Update PostgreSQL cards table with refreshed Laplace & Decay scores
-    for (const [cardId, delta] of cardDeltaMap.entries()) {
+    // 3. Update PostgreSQL cards table with refreshed Laplace & Decay scores.
+    // GA: a single batched UPDATE ... FROM (VALUES ...) instead of one round
+    // trip per card. Cards that don't exist in the table are simply not matched
+    // (the join drops them), preserving the old "dynamic live card" behaviour.
+    const cardRows: { cardId: string; impressions: number; swipes: number; engagementScore: number; finalRankScore: number }[] = [];
+    for (const [cardId] of cardDeltaMap.entries()) {
       try {
         const metric = getMetricRecord(cardId);
-        const engagementScore = calculateEngagementScore(metric);
-        const finalRankScore = calculateFinalRankScore(metric);
-
-        await db
-          .update(cards)
-          .set({
-            totalImpressions: metric.impressions,
-            totalSwipes: metric.swipes,
-            engagementScore,
-            finalRankScore,
-            updatedAt: new Date(),
-          })
-          .where(eq(cards.id, cardId));
-      } catch (cardErr) {
-        // Topic/card might not yet be persisted in relational table (e.g. dynamic live card)
+        cardRows.push({
+          cardId,
+          impressions: metric.impressions,
+          swipes: metric.swipes,
+          engagementScore: calculateEngagementScore(metric),
+          finalRankScore: calculateFinalRankScore(metric),
+        });
+      } catch {
+        // Topic/card might not yet be persisted — skip it.
       }
+    }
+
+    if (cardRows.length > 0) {
+      const valuesSql = sql.join(
+        cardRows.map(
+          (r) =>
+            sql`(${r.cardId}::text, ${r.impressions}::int, ${r.swipes}::int, ${r.engagementScore}::real, ${r.finalRankScore}::real)`
+        ),
+        sql`, `
+      );
+      await db.execute(sql`
+        UPDATE ${cards} AS c
+        SET total_impressions = v.impressions,
+            total_swipes = v.swipes,
+            engagement_score = v.engagement_score,
+            final_rank_score = v.final_rank_score,
+            updated_at = NOW()
+        FROM (VALUES ${valuesSql}) AS v(id, impressions, swipes, engagement_score, final_rank_score)
+        WHERE c.id = v.id
+      `);
     }
 
     console.log(

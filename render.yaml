@@ -1,0 +1,32 @@
+# Render deploy manifest for Riffle.
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: riffle
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 8080
+      - key: LOG_LEVEL
+        value: info
+      # Secrets / environment-specific values — set these in the Render
+      # dashboard (Environment tab), NOT here. Listed for documentation.
+      # - key: JWT_SECRET        # required (openssl rand -hex 32)
+      # - key: ADMIN_API_KEY     # required for admin endpoints
+      # - key: SQL_HOST
+      # - key: SQL_USER
+      # - key: SQL_PASSWORD
+      # - key: SQL_DB_NAME
+      # - key: SQL_SSL
+      #   value: "true"
+      # - key: SQL_SSL_CA        # path to the Supabase root CA bundle
+      # - key: GEMINI_API_KEY
+      # - key: SENTRY_DSN
+      # - key: GIT_SHA

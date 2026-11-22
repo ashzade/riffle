@@ -498,8 +498,21 @@ async function fetchSummary(title: string): Promise<{ extract?: string; thumbnai
 // Per-category buffered member titles and pagination cursors so repeated
 // discovery fetches walk deeper into each Wikipedia category instead of
 // re-reading the same first few alphabetical articles.
+// GA: bound the number of tracked categories so a long session can't leak an
+// unbounded map of per-category buffers.
+const MAX_CATEGORY_QUEUES = 200;
 const categoryMemberQueue = new Map<string, string[]>();
 const categoryContinueTokens = new Map<string, string | null>();
+
+/** Evict an arbitrary category entry when over the cap (oldest-first by Map order). */
+function evictCategoryIfNeeded(): void {
+  while (categoryMemberQueue.size >= MAX_CATEGORY_QUEUES) {
+    const oldest = categoryMemberQueue.keys().next().value as string | undefined;
+    if (oldest === undefined) break;
+    categoryMemberQueue.delete(oldest);
+    categoryContinueTokens.delete(oldest);
+  }
+}
 
 function isTopicSeen(title: string, seenKeys?: Set<string>, batchKeys?: Set<string>): boolean {
   const key = normalizeTopicKey(title);
@@ -682,6 +695,7 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
   const data = await res.json();
   const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
   const nextContinue: string | null = data?.continue?.cmcontinue || null;
+  evictCategoryIfNeeded();
   categoryContinueTokens.set(category, nextContinue);
 
   const titles = members

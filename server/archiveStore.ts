@@ -581,15 +581,9 @@ export class ArchiveStore {
     const features = await db.select().from(dailyFeatures);
     for (const f of features) this.dailyByDate.set(f.featureDate, f.topicId);
 
-    // Ensure the unique (topic_id, chapter_index) index exists on pre-migration DBs
-    // so chapter upserts never fail with PG 42P10.
-    if (pool) {
-      pool
-        .query(
-          `CREATE UNIQUE INDEX IF NOT EXISTS "uq_topic_chapters_topic_chapter" ON "topic_chapters" USING btree ("topic_id", "chapter_index")`
-        )
-        .catch(() => {});
-    }
+    // GA: the unique (topic_id, chapter_index) index is created by the Drizzle
+    // migration (`drizzle/`), not by a runtime CREATE INDEX. Schema changes are
+    // applied once at deploy time via `npm run db:migrate`.
 
     return this.byId.size;
   }
@@ -619,6 +613,17 @@ export class ArchiveStore {
     }
 
     if (this.dbEnabled) {
+      // GA: batch the whole card set into two bulk upserts (topics, then deck
+      // slides) instead of 1 + N per-card round-trips. Drizzle multi-row
+      // .values([...]) with onConflictDoUpdate maps the per-row `excluded`
+      // columns correctly.
+      const topicValues: any[] = [];
+      const slideValues: any[] = [];
+      let preserveCounts = new Map<string, number>();
+      if (opts.preserveDeck) {
+        preserveCounts = await this.slideCountsFor(list.map((c) => c.id));
+      }
+
       for (const card of list) {
         const row = this.byId.get(card.id)!;
         this.memorySlides.set(card.id, cardToDeckSlides(card));
@@ -630,46 +635,67 @@ export class ArchiveStore {
         const meta = {
           ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
           topicQualityScore: row.qualityScore,
-          // Deck fidelity (V1 gap F-02): the fields a `topic_cards` slide row
-          // has no column for, so `getTopicCardPayload()` can rebuild the deck
-          // without degrading media / labels / credit.
           deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
         };
+        topicValues.push({
+          id: row.id,
+          title: row.title,
+          category: row.category,
+          extract: card.hookSection?.rawText ?? null,
+          sectionTitle: card.hookSection?.title ?? null,
+          wordCount: card.hookSection?.rawText
+            ? card.hookSection.rawText.split(/\s+/).length
+            : 0,
+          sectionCount: (card.facts?.length || 0) + 1,
+          mediaUrl: row.mediaUrl ?? null,
+          mediaType: card.mediaType || 'image',
+          mediaSource: card.mediaSource || null,
+          relatedTopicIds: row.relatedTopicIds.length ? row.relatedTopicIds : null,
+          sourceName: row.sourceName,
+          sourceLabel: row.sourceLabel,
+          sourceUrl: row.sourceUrl,
+          disputeLabel: row.disputeLabel,
+          contentNote: row.contentNote ?? null,
+          tags: row.tags.length ? row.tags : null,
+          metadata: meta,
+          publishedAt: new Date(row.publishedAt),
+        });
+
+        const slides =
+          opts.preserveDeck && (preserveCounts.get(row.id) ?? 0) > 0
+            ? []
+            : cardToDeckSlides(card);
+        for (const slide of slides) {
+          slideValues.push({
+            topicId: row.id,
+            slideIndex: slide.slideIndex,
+            cardType: slide.cardType,
+            headline: slide.headline,
+            body: slide.body,
+            mediaType: slide.mediaType,
+            mediaUrl: slide.mediaUrl,
+            mediaAttribution: slide.mediaAttribution,
+            quote: slide.quote,
+            sourceLabel: slide.sourceLabel,
+            sourceUrl: slide.sourceUrl,
+          });
+        }
+      }
+
+      if (topicValues.length > 0) {
         await db
           .insert(topics)
-          .values({
-            id: row.id,
-            title: row.title,
-            category: row.category,
-            extract: card.hookSection?.rawText ?? null,
-            sectionTitle: card.hookSection?.title ?? null,
-            wordCount: card.hookSection?.rawText
-              ? card.hookSection.rawText.split(/\s+/).length
-              : 0,
-            sectionCount: (card.facts?.length || 0) + 1,
-            mediaUrl: row.mediaUrl ?? null,
-            mediaType: card.mediaType || 'image',
-            mediaSource: card.mediaSource || null,
-            relatedTopicIds: row.relatedTopicIds.length ? row.relatedTopicIds : null,
-            sourceName: row.sourceName,
-            sourceLabel: row.sourceLabel,
-            sourceUrl: row.sourceUrl,
-            disputeLabel: row.disputeLabel,
-            contentNote: row.contentNote ?? null,
-            tags: row.tags.length ? row.tags : null,
-            metadata: meta,
-            publishedAt: new Date(row.publishedAt),
-          })
+          .values(topicValues)
           .onConflictDoUpdate({
             target: topics.id,
             set: {
-              title: row.title,
-              category: row.category,
-              extract: card.hookSection?.rawText ?? null,
-              sectionTitle: card.hookSection?.title ?? null,
-              mediaUrl: row.mediaUrl ?? null,
-              mediaType: card.mediaType || 'image',
-              mediaSource: card.mediaSource || null,
+              title: sql`excluded.title`,
+              category: sql`excluded.category`,
+              extract: sql`excluded.extract`,
+              sectionTitle: sql`excluded.section_title`,
+              mediaUrl: sql`excluded.media_url`,
+              mediaType: sql`excluded.media_type`,
+              mediaSource: sql`excluded.media_source`,
               // Preserve the backfilled graph / dispute label when the
               // re-ingested card doesn't carry one (docs/v2/phase_2).
               relatedTopicIds: sql`COALESCE(excluded.related_topic_ids, ${topics}.related_topic_ids)`,
@@ -677,53 +703,33 @@ export class ArchiveStore {
               contentNote: sql`COALESCE(excluded.content_note, ${topics}.content_note)`,
               // Legacy rows carry no provenance; keep the harvested value on
               // idempotent re-runs (docs/v2/phase_6 task 1).
-              sourceName: row.sourceName ? row.sourceName : sql`${topics}.source_name`,
-              sourceLabel: row.sourceLabel ? row.sourceLabel : sql`${topics}.source_label`,
-              sourceUrl: row.sourceUrl,
-              tags: row.tags.length ? row.tags : null,
-              metadata: meta,
+              sourceName: sql`COALESCE(excluded.source_name, ${topics}.source_name)`,
+              sourceLabel: sql`COALESCE(excluded.source_label, ${topics}.source_label)`,
+              sourceUrl: sql`excluded.source_url`,
+              tags: sql`excluded.tags`,
+              metadata: sql`excluded.metadata`,
             },
           });
+      }
 
-        // Deck slides (initial deck: hook, facts, summary).
-        // Idempotent re-ingest of an already-decked topic (docs/v2/phase_6
-        // task 1) preserves the existing slides — slides are NOT deleted on
-        // conflict, so skipping the re-insert avoids duplicates.
-        const slides =
-          opts.preserveDeck && (await this.slideCountsFor([row.id])).get(row.id)! > 0
-            ? []
-            : cardToDeckSlides(card);
-        for (const slide of slides) {
-          await db
-            .insert(topicCards)
-            .values({
-              topicId: row.id,
-              slideIndex: slide.slideIndex,
-              cardType: slide.cardType,
-              headline: slide.headline,
-              body: slide.body,
-              mediaType: slide.mediaType,
-              mediaUrl: slide.mediaUrl,
-              mediaAttribution: slide.mediaAttribution,
-              quote: slide.quote,
-              sourceLabel: slide.sourceLabel,
-              sourceUrl: slide.sourceUrl,
-            })
-            .onConflictDoUpdate({
-              target: [topicCards.topicId, topicCards.slideIndex],
-              set: {
-                cardType: slide.cardType,
-                headline: slide.headline,
-                body: slide.body,
-                mediaType: slide.mediaType,
-                mediaUrl: slide.mediaUrl,
-                mediaAttribution: slide.mediaAttribution,
-                quote: slide.quote,
-                sourceLabel: slide.sourceLabel,
-                sourceUrl: slide.sourceUrl,
-              },
-            });
-        }
+      if (slideValues.length > 0) {
+        await db
+          .insert(topicCards)
+          .values(slideValues)
+          .onConflictDoUpdate({
+            target: [topicCards.topicId, topicCards.slideIndex],
+            set: {
+              cardType: sql`excluded.card_type`,
+              headline: sql`excluded.headline`,
+              body: sql`excluded.body`,
+              mediaType: sql`excluded.media_type`,
+              mediaUrl: sql`excluded.media_url`,
+              mediaAttribution: sql`excluded.media_attribution`,
+              quote: sql`excluded.quote`,
+              sourceLabel: sql`excluded.source_label`,
+              sourceUrl: sql`excluded.source_url`,
+            },
+          });
       }
     }
 
@@ -1468,7 +1474,7 @@ export class ArchiveStore {
     hooks: { total: number; withMedia: number };
   }> {
     const byType: Record<string, { total: number; withMedia: number }> = {};
-    let slides = { total: 0, withMedia: 0, byType };
+    const slides = { total: 0, withMedia: 0, byType };
     let chapters = { total: 0, withMedia: 0 };
 
     if (this.dbEnabled) {

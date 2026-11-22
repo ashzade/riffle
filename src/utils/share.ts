@@ -10,12 +10,14 @@
  * direct download when file sharing is unsupported.
  */
 
-import html2canvas from 'html2canvas';
-import QRCode from 'qrcode';
 import { FeedCard, TopicDirectoryItem } from '../types';
 import { getProxiedImageUrl } from './imageProxy';
 import { getCategoryGradientCss } from './categoryGradients';
 import { isMediaSuppressed } from '../services/mediaSuppression';
+
+// GA: html2canvas (~199KB) and qrcode are only needed when a user actually
+// shares. Loading them statically put ~200KB in the main bundle; the dynamic
+// import below defers them to a separate chunk fetched on first share.
 
 const CARD_W = 270;
 const CARD_H = 480; // 9:16 portrait
@@ -61,6 +63,12 @@ export async function generateStoryCardImage(
   card: FeedCard,
   topic: TopicDirectoryItem
 ): Promise<Blob> {
+  // GA: load the heavy capture/QR libraries lazily — only when a share happens.
+  const [{ default: html2canvas }, { default: QRCode }] = await Promise.all([
+    import('html2canvas'),
+    import('qrcode'),
+  ]);
+
   const host = document.createElement('div');
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${CARD_W}px;height:${CARD_H}px;overflow:hidden;background:#F7F5EE;`;
   document.body.appendChild(host);

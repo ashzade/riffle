@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
 /**
@@ -43,13 +44,19 @@ function field(value?: string): string {
  * already executed before this is called.
  */
 export function logMediaReport(entry: MediaReportEntry): void {
+  // GA: hash the device id (SHA-256) so the append-only admin log can't be
+  // used to correlate a real device across reports, while still allowing
+  // duplicate-report detection by the same reporter.
+  const deviceHash = entry.deviceId
+    ? crypto.createHash('sha256').update(entry.deviceId).digest('hex').slice(0, 16)
+    : 'unknown';
   const line = [
     new Date().toISOString(),
     `media_id=${field(entry.mediaId)}`,
     `media_url=${field(entry.mediaUrl)}`,
     `topic=${field(entry.topicId)}`,
     `source_url=${field(entry.sourceUrl)}`,
-    `device=${field(entry.deviceId)}`,
+    `device=${deviceHash}`,
   ].join(' ');
 
   fs.mkdir(LOG_DIR, { recursive: true }, () => {
