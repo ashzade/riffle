@@ -8,6 +8,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { getMediaFlags } from './mediaConfig.js';
 import { tokenizeNormalized } from './mediaQuery.js';
+import { getAiCurationModels, isModelUnavailableError } from './aiCurator.js';
 
 export interface JudgeCandidateInput {
   assetKey: string;
@@ -38,6 +39,21 @@ const JUDGE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export function clearSemanticJudgeCacheForTesting(): void {
   judgeCache.clear();
+}
+
+/**
+ * Relevance judging is a tiny boolean classification task, so it prefers the cheapest
+ * model in the chain. `MEDIA_JUDGE_MODEL` (single id or comma-separated preference list)
+ * wins; otherwise the AI curation chain is reused.
+ */
+export function getMediaJudgeModels(): string[] {
+  const raw = (process.env.MEDIA_JUDGE_MODEL || '').trim();
+  if (!raw) return getAiCurationModels();
+  const models = raw
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean);
+  return models.length ? models : getAiCurationModels();
 }
 
 export function computeSummarySimilarity(
@@ -113,23 +129,34 @@ function createDefaultLlmAdapter(): SemanticLlmAdapter | null {
           .filter(Boolean)
           .join('\n');
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: prompt,
-          config: {
-            systemInstruction:
-              'You are a strict archival media editor checking if an image or video matches an encyclopedia topic.',
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                relevant: { type: Type.BOOLEAN },
+        // Walk the preference chain: cheapest model first, next one when the current
+        // key/project cannot serve that model (billing-blocked, unknown id, ...).
+        let json: unknown = null;
+        for (const model of getMediaJudgeModels()) {
+          try {
+            const response = await ai.models.generateContent({
+              model,
+              contents: prompt,
+              config: {
+                systemInstruction:
+                  'You are a strict archival media editor checking if an image or video matches an encyclopedia topic.',
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: Type.OBJECT,
+                  properties: {
+                    relevant: { type: Type.BOOLEAN },
+                  },
+                  required: ['relevant'],
+                },
               },
-              required: ['relevant'],
-            },
-          },
-        });
-        const parsed = JSON.parse(response.text || '{}');
+            });
+            json = JSON.parse(response.text || '{}');
+            break;
+          } catch (err) {
+            if (!isModelUnavailableError(err)) throw err;
+          }
+        }
+        const parsed = (json || {}) as { relevant?: unknown };
         return typeof parsed?.relevant === 'boolean' ? parsed.relevant : null;
       } catch {
         return null;

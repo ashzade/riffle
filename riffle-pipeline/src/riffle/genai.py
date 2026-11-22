@@ -49,6 +49,32 @@ class SchemaViolation(Exception):
         self.message = message
 
 
+def is_model_unavailable(exc: BaseException) -> bool:
+    """True when the *model* is the problem, not the request.
+
+    google-genai raises ``APIError`` with ``code``/``status_code``. A 402 (prepay
+    depleted), 403 (model not enabled for the project) or 404 (unknown id) is answered
+    the same way on every retry, so the caller should try the next model in the chain
+    instead of burning the backoff budget.
+    """
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    try:
+        if code is not None and int(code) in (402, 403, 404):
+            return True
+    except (TypeError, ValueError):
+        pass
+    text = str(exc)
+    return bool(
+        re.search(
+            r"\b(402|403|404)\b|PAYMENT_REQUIRED|PERMISSION_DENIED|NOT_FOUND"
+            r"|payment required|prepayment|credits are depleted|permission denied"
+            r"|not found|not available|unsupported generation method",
+            text,
+            re.I,
+        )
+    )
+
+
 @dataclass
 class Usage:
     input_tokens: int = 0
@@ -151,6 +177,16 @@ class GeminiClient:
             return self.cfg.flash_model
         raise ValueError(f"unknown model role {role!r}")
 
+    def model_chain(self, role: str) -> list[str]:
+        """Preferred model for the role first, then the configured fallbacks.
+
+        The fallbacks only matter when the key/project cannot serve the preferred model
+        (billing-blocked, not enabled, unknown id); see :func:`is_model_unavailable`.
+        """
+        preferred = self.model_for(role)
+        fallbacks = [m for m in (self.cfg.get("gemini.model_fallbacks", []) or []) if m != preferred]
+        return [preferred, *fallbacks]
+
     @property
     def _uses_cache(self) -> bool:
         """A stubbed client is a test double: it must answer what the test says, every
@@ -180,7 +216,9 @@ class GeminiClient:
         resolved = self.prompts.get(prompt, prompt_version)
         role = role or resolved.model_role
         system_text, user_text = resolved.render(**dict(variables))
-        model = self.model_for(role)
+        chain = self.model_chain(role)
+        chain_index = 0
+        model = chain[0]
         if temperature is None:
             temperature = self.cfg.get(f"gemini.temperature.{prompt}", None)
             if temperature is None:
@@ -246,6 +284,16 @@ class GeminiClient:
                 continue
             except Exception as exc:  # noqa: BLE001 - transport errors: retry with backoff
                 last_error = exc
+                if is_model_unavailable(exc) and chain_index + 1 < len(chain):
+                    chain_index += 1
+                    model = chain[chain_index]
+                    log.warning(
+                        "model %s cannot be served by this key (%s); falling back to %s",
+                        chain[chain_index - 1],
+                        exc,
+                        model,
+                    )
+                    continue  # no backoff: the next model gets an immediate try
                 log.warning("attempt %d failed: %s", attempts, exc)
                 if retrying:
                     self._sleep_backoff(attempts)

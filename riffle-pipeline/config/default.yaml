@@ -5,8 +5,17 @@ config_version: 1
 # names in the docs"). Flash is used for scoring/judging/diagnostics, Pro-tier
 # for planning. Override per run with RIFFLE_MODEL_FLASH / RIFFLE_MODEL_PRO.
 gemini:
-  flash_model: gemini-3.6-flash
+  # Preferred models. gemini-3.5-flash-lite is first on purpose: it is the cheapest
+  # flash model, and the free-tier-friendly one.
+  flash_model: gemini-3.5-flash-lite
   pro_model: gemini-4-hydrogen
+  # Ordered fallbacks tried when the preferred model cannot be served by the current
+  # key/project (402 billing-blocked, 403 not enabled, 404 unknown id). Retrying the
+  # same model would never help, so the client walks this list instead.
+  model_fallbacks:
+    - gemini-3.5-flash-lite
+    - gemini-3.6-flash
+    - gemini-2.5-flash-lite
   temperature:
     planner: 0.3
     judge: 0.0
@@ -16,6 +25,7 @@ gemini:
   # Price book for the per-deck cost log, USD per 1M tokens. Unknown entries
   # log tokens only.
   cost_per_mtoken:
+    gemini-3.5-flash-lite: { input: 0.10, output: 0.40 }
     gemini-3.6-flash: { input: 0.30, output: 2.50 }
     gemini-2.5-flash-lite: { input: 0.10, output: 0.40 }
     gemini-4-hydrogen: { input: 1.25, output: 10.00 }
@@ -81,6 +91,16 @@ cards:
   # figure the card is flagged for the judge; past the hard limit it is rejected.
   soft_words_per_card: 30
   max_words_per_card: 90
+
+# --- Stage 6: repair loop ------------------------------------------------------
+repair:
+  # Spec stage 6: at most three rounds over the deck, four strategies per card in
+  # order (extend_back, shift_start, insert_intro, drop).
+  max_iterations: 3
+  extend_back_sentences: 2
+  # How far back from a failing card to look for the sentence that introduces the
+  # entity it leans on. Bounded by the previous card's range either way.
+  insert_lookback_sentences: 6
 
 # --- Stage 5: reader-test judge ----------------------------------------------
 judge:
