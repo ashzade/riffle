@@ -90,6 +90,32 @@ def make_client(cfg: Config, prompts: PromptBook, responses, events=None, sleeps
     )
 
 
+class TransportResponse:
+    """Minimal stand-in for the SDK response: `.text` and no usage metadata."""
+
+    def __init__(self, text: str):
+        self.text = text
+        self.usage_metadata = None
+
+
+def make_transport_client(cfg: Config, prompts: PromptBook, payload, calls=None):
+    """A client with a fake *transport* rather than a stub.
+
+    A stubbed client deliberately bypasses the response cache (a test double must answer
+    what the test says every time), so the cache tests have to drive the transport path,
+    which is the one production uses.
+    """
+
+    def transport(model, request):
+        if calls is not None:
+            calls.append(model)
+        return TransportResponse(json.dumps(payload))
+
+    return GeminiClient(
+        cfg, prompts, offline=False, transport=transport, sleep=lambda s: None
+    )
+
+
 def test_role_comes_from_the_prompt_file(cfg, prompts):
     client = make_client(cfg, prompts, [{"title": "t", "cards": [{"start": 1, "end": 2}]}])
     outcome = client.call(
@@ -155,13 +181,8 @@ def test_backoff_is_exponential(cfg, prompts):
 
 def test_second_identical_call_hits_the_cache(cfg, prompts):
     payload = {"title": "t", "cards": [{"start": 1, "end": 2}]}
-    calls = []
-
-    def stub(model, request):
-        calls.append(model)
-        return payload
-
-    client = GeminiClient(cfg, prompts, offline=True, stub=stub, sleep=lambda s: None)
+    calls: list[str] = []
+    client = make_transport_client(cfg, prompts, payload, calls=calls)
     client.call(
         prompt="planner", response_model=Plan, variables={"sentences": "x"}, revision="r1", stage="plan"
     )
@@ -174,7 +195,7 @@ def test_second_identical_call_hits_the_cache(cfg, prompts):
 
 def test_cache_key_includes_model_prompt_and_revision(cfg, prompts):
     payload = {"title": "t", "cards": [{"start": 1, "end": 2}]}
-    client = make_client(cfg, prompts, [payload])
+    client = make_transport_client(cfg, prompts, payload)
     a = client.call(
         prompt="planner", response_model=Plan, variables={"sentences": "x"}, revision="r1", stage="plan"
     )
@@ -197,7 +218,7 @@ def test_cache_key_includes_model_prompt_and_revision(cfg, prompts):
 def test_editing_a_prompt_invalidates_its_cache(cfg, prompts):
     payload = {"title": "t", "cards": [{"start": 1, "end": 2}]}
     path = cfg.path("paths.prompts_dir") / "planner.v1.md"
-    client = make_client(cfg, prompts, [payload])
+    client = make_transport_client(cfg, prompts, payload)
     client.call(
         prompt="planner", response_model=Plan, variables={"sentences": "x"}, revision="r1", stage="plan"
     )
@@ -205,13 +226,7 @@ def test_editing_a_prompt_invalidates_its_cache(cfg, prompts):
         prompt="planner", response_model=Plan, variables={"sentences": "x"}, revision="r1", stage="plan"
     ).cache_hit
     path.write_text(path.read_text().replace("Pick ranges.", "Pick ranges differently."))
-    fresh = GeminiClient(
-        cfg,
-        PromptBook(cfg.path("paths.prompts_dir")),
-        offline=True,
-        stub=lambda m, r: payload,
-        sleep=lambda s: None,
-    )
+    fresh = make_transport_client(cfg, PromptBook(cfg.path("paths.prompts_dir")), payload)
     assert not fresh.call(
         prompt="planner", response_model=Plan, variables={"sentences": "x"}, revision="r1", stage="plan"
     ).cache_hit

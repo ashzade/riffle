@@ -21,6 +21,7 @@ COMMANDS: dict[str, str] = {
     "fetch": "stage 2: fetch + clean an article into numbered sentences",
     "validate": "stage 4: deterministic validators over a written deck",
     "plan": "stage 3+4: plan a deck from a fetched article and gate it",
+    "judge": "stage 5: reader-test a written deck, card by card",
 }
 
 
@@ -53,6 +54,14 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--keep-going", action="store_true",
                       help="write deck.json even when the validators reject it")
 
+    judge = sub.add_parser("judge", help=COMMANDS["judge"])
+    judge.add_argument("deck", type=Path, help="path to deck.json")
+    judge.add_argument("--article", type=Path, default=None,
+                       help="article.json (default: sibling of deck.json)")
+    judge.add_argument("--out", type=Path, default=None,
+                       help="where to write judge.json (default: next to deck.json)")
+    judge.add_argument("--json", action="store_true", help="print the verdicts as JSON")
+
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
     validate.add_argument("--article", type=Path, default=None,
@@ -70,7 +79,6 @@ def build_parser() -> argparse.ArgumentParser:
 def _planned_commands() -> dict[str, str]:
     return {
         "curate": "stage 1: score candidate articles",
-        "judge": "stage 5: LLM reader-test judge",
         "build": "stages 2-8: article -> validated deck JSON",
         "report": "stage 9: drop-rate / coverage metrics from the event log",
     }
@@ -240,6 +248,73 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
     return 0 if deck.problems.passed else 1
 
 
+def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 5: ask a model, card by card, whether a reader can follow the deck.
+
+    The deck is re-validated first because the judge is told what the deterministic
+    checks suspect; judging a deck whose stage 4 findings were never computed would
+    waste the call. Verdicts are written beside the deck and never change it.
+    """
+    from .deck import load_deck, validate_deck
+    from .deck.judge import heuristic_judge, judge_deck
+    from .genai import GeminiClient, GeminiError
+    from .tracking import EventLog
+
+    article_path = args.article or args.deck.parent / "article.json"
+    try:
+        loaded = load_deck(args.deck, article_path)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        print(f"cannot load deck: {exc}", file=sys.stderr)
+        return 1
+    deck = loaded.deck
+    deck.problems = validate_deck(deck, cfg)
+
+    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    try:
+        if cfg.offline:
+            result = heuristic_judge(deck, cfg)
+        else:
+            client = GeminiClient(cfg, load_prompts(cfg), log=events)
+            result = judge_deck(deck, client, cfg, events=events)
+    except (GeminiError, ValueError) as exc:
+        print(f"judging failed: {exc}", file=sys.stderr)
+        return 1
+
+    # `card_failed` is logged here rather than inside the judge so offline and model
+    # verdicts land in the same metric (spec 9.1: caught_by says who found it).
+    for verdict in result.failing:
+        events.emit(
+            "judge",
+            "card_failed",
+            card=verdict.card,
+            codes=verdict.codes,
+            caught_by="judge",
+            evidence=verdict.evidence,
+            notes=verdict.notes,
+            source=result.source,
+        )
+
+    out_path = args.out or args.deck.parent / "judge.json"
+    payload = json.dumps(result.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
+    out_path.write_text(payload + "\n", encoding="utf-8")
+
+    if args.json:
+        print(payload)
+        return 0 if result.passed else 1
+
+    print(f"deck:   {deck.slug} @ {deck.revision_id}")
+    print(f"judge:  {result.source}" + (f" ({result.model})" if result.model else ""))
+    print(f"cards:  {len(result.passing)} pass, {len(result.failing)} fail"
+          + (f" after {result.isolated_calls} isolated re-checks" if result.isolated_calls else ""))
+    for verdict in result.failing:
+        print(f"  card {verdict.card:2} {','.join(verdict.codes):24} {verdict.notes}")
+        if verdict.evidence:
+            print(f"        evidence: {'; '.join(verdict.evidence[:4])}")
+    print(f"verdicts: {out_path}")
+    print("READABLE" if result.passed else f"NEEDS REPAIR ({len(result.failing)} cards)")
+    return 0 if result.passed else 1
+
+
 def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
     """Re-load a deck from disk and run every deterministic check over it.
 
@@ -332,6 +407,7 @@ def main(argv: list[str] | None = None) -> int:
         "doctor": cmd_doctor,
         "fetch": cmd_fetch,
         "plan": cmd_plan,
+        "judge": cmd_judge,
         "validate": cmd_validate,
     }
     return handlers[args.command](args, cfg)

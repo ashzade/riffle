@@ -130,6 +130,7 @@ class GeminiClient:
         self.stub = stub
         self._transport = transport
         self._sleep = sleep
+        self.cache_enabled = bool(cfg.get("cache.enabled", True))
         self.cache_dir = cfg.path("paths.cache_dir")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self._client = None
@@ -149,6 +150,12 @@ class GeminiClient:
         if role == "flash":
             return self.cfg.flash_model
         raise ValueError(f"unknown model role {role!r}")
+
+    @property
+    def _uses_cache(self) -> bool:
+        """A stubbed client is a test double: it must answer what the test says, every
+        time, and must not write its fictions to the shared response cache."""
+        return self.cache_enabled and self.stub is None
 
     def call(
         self,
@@ -366,6 +373,10 @@ class GeminiClient:
         return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
     def _cache_get(self, key: str) -> dict[str, Any] | None:
+        if not self._uses_cache:
+            # A stubbed client is a test double: it must answer what the test says on
+            # every call, not whatever an earlier run left in the shared cache.
+            return None
         path = self.cache_dir / f"{key[:2]}" / f"{key}.json"
         if not path.exists():
             return None
@@ -375,6 +386,8 @@ class GeminiClient:
             return None
 
     def _cache_put(self, key: str, entry: dict[str, Any]) -> None:
+        if not self._uses_cache:
+            return
         path = self.cache_dir / f"{key[:2]}" / f"{key}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")

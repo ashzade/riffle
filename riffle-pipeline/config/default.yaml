@@ -82,6 +82,14 @@ cards:
   soft_words_per_card: 30
   max_words_per_card: 90
 
+# --- Stage 5: reader-test judge ----------------------------------------------
+judge:
+  # A failure from the whole-deck pass is re-checked with a call that has no later
+  # cards in the prompt, so lookahead cannot create a false positive. Costs one extra
+  # Flash call per failing card; this caps it on a long deck.
+  confirm_failures: true
+  max_isolated_calls: 12
+
 validation:
   # spaCy is used for the fragment check; falls back to a conservative
   # heuristic when spaCy or the model is missing.
