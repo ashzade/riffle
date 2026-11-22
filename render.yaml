@@ -1,0 +1,45 @@
+# Render blue-green deploy manifest for the Riffle server.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: riffle
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: JWT_SECRET
+        sync: false          # set in Render dashboard
+      - key: ADMIN_API_KEY
+        sync: false          # set in Render dashboard
+      - key: SQL_HOST
+        sync: false
+      - key: SQL_USER
+        sync: false
+      - key: SQL_PASSWORD
+        sync: false
+      - key: SQL_DB_NAME
+        sync: false
+      - key: SQL_SSL
+        value: "true"
+      - key: SQL_SSL_CA
+        sync: false          # path to Supabase CA bundle
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: YOUTUBE_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: LOG_LEVEL
+        value: info
+      - key: GIT_SHA
+        sync: false
+      - key: BOOT_STEP_TIMEOUT_MS
+        value: "45000"
+      - key: ARCHIVE_BOOT_TIMEOUT_MS
+        value: "30000"

@@ -169,6 +169,14 @@ const engagedPairSet = new Set<string>();
 const viewedPairMap = new Map<string, boolean>();
 let isSaveScheduled = false;
 
+// GA: cap in-memory pair sets so a long-lived process doesn't grow unbounded
+// between persists. Oldest entries (insertion order) are dropped first.
+const MAX_ENGAGED_PAIRS = 10_000;
+const MAX_VIEWED_PAIRS = 10_000;
+// GA: cap the devices map — one entry per device id would otherwise grow
+// unbounded over the server's lifetime.
+const MAX_DEVICES = 50_000;
+
 function utcDayKey(ts: number): string {
   return new Date(ts).toISOString().slice(0, 10);
 }
@@ -512,6 +520,13 @@ export function recordAnalyticsEvent(input: {
     const day = utcDayKey(now);
     let dev = store.devices[deviceId];
     if (!dev) {
+      // GA: cap the devices map — a long-lived process accumulates one entry
+      // per device id. Drop an arbitrary oldest key when at cap (plain object
+      // preserves insertion order for string keys, so the first key is oldest).
+      const deviceKeys = Object.keys(store.devices);
+      if (deviceKeys.length >= MAX_DEVICES) {
+        delete store.devices[deviceKeys[0]];
+      }
       dev = {
         firstSeenDay: day,
         activeDays: [day],
@@ -557,6 +572,11 @@ export function recordAnalyticsEvent(input: {
       const pairKey = `${deviceId}:${topicKey}`;
       if (canonical === 'topic_view' && !viewedPairMap.has(pairKey)) {
         const isResurfaced = Boolean(input.metadata?.isResurfaced);
+        // GA: drop oldest entry if at cap (Map iterates in insertion order).
+        if (viewedPairMap.size >= MAX_VIEWED_PAIRS) {
+          const oldest = viewedPairMap.keys().next().value;
+          if (oldest) viewedPairMap.delete(oldest);
+        }
         viewedPairMap.set(pairKey, isResurfaced);
         if (isResurfaced) store.surfaceSkipStats.resurfaced.views += 1;
         else store.surfaceSkipStats.firstTime.views += 1;
@@ -569,6 +589,11 @@ export function recordAnalyticsEvent(input: {
         viewedPairMap.has(pairKey) &&
         !engagedPairSet.has(pairKey)
       ) {
+        // GA: drop oldest entry if at cap.
+        if (engagedPairSet.size >= MAX_ENGAGED_PAIRS) {
+          const oldest = engagedPairSet.values().next().value;
+          if (oldest) engagedPairSet.delete(oldest);
+        }
         engagedPairSet.add(pairKey);
         const isResurfaced = viewedPairMap.get(pairKey);
         if (isResurfaced) store.surfaceSkipStats.resurfaced.engaged += 1;
@@ -944,4 +969,12 @@ export function getFeedbackQualityBreakdown(): {
     byQualityVersion,
     byLabel,
   };
+}
+
+/**
+ * Flushes any pending analytics writes to disk. Registered as a shutdown
+ * hook so a SIGTERM does not lose the last batch of events.
+ */
+export async function flushAnalyticsStore(): Promise<void> {
+  await persistAnalytics();
 }

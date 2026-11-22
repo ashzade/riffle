@@ -122,6 +122,10 @@ const stats: MediaGapStats = {
 
 /** key -> target, in insertion order. */
 const queue = new Map<string, MediaGapTarget>();
+// GA: cap the queue so demand spikes can't grow it unbounded. When at cap,
+// the lowest-priority target is evicted (insertion order ≈ arrival order,
+// which correlates with lower priority for demand-driven gaps).
+const MAX_QUEUE_SIZE = 5000;
 let running = false;
 let persistTimer: NodeJS.Timeout | null = null;
 
@@ -171,6 +175,20 @@ function enqueue(target: MediaGapTarget): boolean {
     existing.priority = Math.max(existing.priority, target.priority);
     Object.assign(existing, { ...target, attempts: existing.attempts, lastAttemptAt: existing.lastAttemptAt });
   } else {
+    // GA: evict the lowest-priority target when at cap. Map iterates in
+    // insertion order; the first key is the oldest, which for a demand-driven
+    // queue correlates with lowest priority.
+    if (queue.size >= MAX_QUEUE_SIZE) {
+      let lowestKey: string | null = null;
+      let lowestPriority = Infinity;
+      for (const [k, t] of queue) {
+        if (t.priority < lowestPriority) {
+          lowestPriority = t.priority;
+          lowestKey = k;
+        }
+      }
+      if (lowestKey) queue.delete(lowestKey);
+    }
     queue.set(target.key, target);
   }
   if (target.priority >= PRIORITY_DEMAND) stats.demandQueued++;

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
 /**
@@ -41,15 +42,22 @@ function field(value?: string): string {
  * Appends one report to the log. Fire-and-forget: a disk failure must never
  * affect the HTTP response — the client's localStorage suppression has
  * already executed before this is called.
+ *
+ * GA privacy: the device id is hashed (SHA-256, truncated) so the log
+ * remains greppable for abuse-correlation without storing a raw device
+ * identifier in plain text.
  */
 export function logMediaReport(entry: MediaReportEntry): void {
+  const deviceHash = entry.deviceId
+    ? crypto.createHash('sha256').update(entry.deviceId).digest('hex').slice(0, 16)
+    : '';
   const line = [
     new Date().toISOString(),
     `media_id=${field(entry.mediaId)}`,
     `media_url=${field(entry.mediaUrl)}`,
     `topic=${field(entry.topicId)}`,
     `source_url=${field(entry.sourceUrl)}`,
-    `device=${field(entry.deviceId)}`,
+    `device=${deviceHash || 'unknown'}`,
   ].join(' ');
 
   fs.mkdir(LOG_DIR, { recursive: true }, () => {

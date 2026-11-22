@@ -6,7 +6,7 @@ const STORAGE_KEY_DEVICE_ID = 'riffle_device_id';
 
 let cachedToken: string | null = null;
 let cachedDeviceId: string | null = null;
-let isHandshaking = false;
+let handshakingPromise: Promise<{ deviceId: string; token: string }> | null = null;
 
 export function getDeviceId(): string {
   if (cachedDeviceId) return cachedDeviceId;
@@ -31,47 +31,57 @@ export function getDeviceToken(): string | null {
 }
 
 /**
- * Initializes anonymous device JWT handshake with backend (PRD § 2 & § 3.1)
+ * Initializes anonymous device JWT handshake with backend (PRD § 2 & § 3.1).
+ *
+ * GA: concurrent callers are queued on the in-flight handshake promise
+ * instead of returning a stale token. The old `if (isHandshaking) return
+ * oldToken` pattern raced — a second caller during the first handshake got
+ * an empty/old token and could fail bookmark auth.
  */
-export async function initDeviceHandshake(): Promise<{ deviceId: string; token: string }> {
-  if (isHandshaking) {
-    return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
-  }
+export function initDeviceHandshake(): Promise<{ deviceId: string; token: string }> {
+  if (handshakingPromise) return handshakingPromise;
 
-  isHandshaking = true;
-  try {
+  handshakingPromise = (async () => {
     const existingToken = getDeviceToken();
     const existingId = getDeviceId();
 
-    const res = await fetch('/api/auth/device-handshake', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(existingToken ? { Authorization: `Bearer ${existingToken}` } : {}),
-      },
-      body: JSON.stringify({
-        deviceToken: existingToken,
-        deviceId: existingId !== 'anonymous_client' ? existingId : undefined,
-      }),
-    });
+    try {
+      const res = await fetch('/api/auth/device-handshake', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(existingToken ? { Authorization: `Bearer ${existingToken}` } : {}),
+        },
+        body: JSON.stringify({
+          deviceToken: existingToken,
+          deviceId: existingId !== 'anonymous_client' ? existingId : undefined,
+        }),
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      if (data.token && data.deviceId) {
-        cachedToken = data.token;
-        cachedDeviceId = data.deviceId;
-        localStorage.setItem(STORAGE_KEY_TOKEN, data.token);
-        localStorage.setItem(STORAGE_KEY_DEVICE_ID, data.deviceId);
-        return { deviceId: data.deviceId, token: data.token };
+      if (res.ok) {
+        const data = await res.json();
+        if (data.token && data.deviceId) {
+          cachedToken = data.token;
+          cachedDeviceId = data.deviceId;
+          localStorage.setItem(STORAGE_KEY_TOKEN, data.token);
+          localStorage.setItem(STORAGE_KEY_DEVICE_ID, data.deviceId);
+          return { deviceId: data.deviceId, token: data.token };
+        }
       }
+    } catch (err) {
+      console.warn('[Telemetry] Device handshake offline fallback:', err);
     }
-  } catch (err) {
-    console.warn('[Telemetry] Device handshake offline fallback:', err);
-  } finally {
-    isHandshaking = false;
-  }
 
-  return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
+    return { deviceId: getDeviceId(), token: getDeviceToken() || '' };
+  })();
+
+  // Clear the in-flight promise once settled so the next caller starts fresh
+  // (e.g. after an offline period).
+  handshakingPromise.finally(() => {
+    handshakingPromise = null;
+  });
+
+  return handshakingPromise;
 }
 
 export function getOrCreateUserSession(): UserSession {
@@ -166,6 +176,8 @@ export interface ClientQueuedEvent {
   // Whether this session was opened from a shared `?t=` link (V1 share
   // landing loop metric — docs/v2/phase_3 task 4).
   refShare?: boolean;
+  /** Internal: flush retry counter. Events dropped after MAX_RETRIES. */
+  _retries?: number;
 }
 
 // V1 share-landing loop metric (docs/v2/phase_3 task 4): set once when the
@@ -194,8 +206,41 @@ class TelemetryClientQueue {
     // Periodically flush events to the backend buffer
     if (typeof window !== 'undefined') {
       this.flushTimer = setInterval(() => this.flush(), 15000);
-      window.addEventListener('beforeunload', () => this.flush());
+      // GA: use sendBeacon on unload so the flush actually completes — a
+      // regular fetch during beforeunload is often killed by the browser.
+      window.addEventListener('beforeunload', () => this.flushOnUnload());
     }
+  }
+
+  /**
+   * GA: best-effort flush during unload using navigator.sendBeacon, which
+   * the browser guarantees to deliver even as the page tears down. Falls
+   * back to a fire-and-forget fetch when sendBeacon is unavailable.
+   */
+  private flushOnUnload(): void {
+    if (this.queue.length === 0 || this.flushing) return;
+    const batch = this.queue.splice(0, this.queue.length);
+    const token = getDeviceToken();
+    const body = JSON.stringify({ events: batch });
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        const blob = new Blob([body], { type: 'application/json' });
+        navigator.sendBeacon('/api/telemetry/batch', blob);
+        return;
+      }
+    } catch {
+      // fall through to fetch
+    }
+    // Fallback: fire-and-forget (may not complete, but better than nothing).
+    void fetch('/api/telemetry/batch', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body,
+      keepalive: true,
+    }).catch(() => {});
   }
 
   private enqueue(event: Omit<ClientQueuedEvent, 'deviceId'>) {
@@ -526,9 +571,24 @@ class TelemetryClientQueue {
         },
         body: JSON.stringify({ events: batch }),
       });
+      // Success — events are sent, don't re-queue.
     } catch {
-      // Re-queue on network error — bounded, oldest dropped.
-      this.queue = [...batch, ...this.queue];
+      // GA: only re-queue events that haven't exceeded the retry limit.
+      // The old code re-queued the entire batch unconditionally, which
+      // caused duplicate events on partial success and an ever-growing
+      // queue on persistent failure. Each event carries a _retries counter.
+      const MAX_RETRIES = 5;
+      const requeue: ClientQueuedEvent[] = [];
+      for (const ev of batch) {
+        const retries = (ev._retries ?? 0) + 1;
+        if (retries > MAX_RETRIES) {
+          // Drop — log to console so it's visible in dev.
+          console.warn('[Telemetry] Dropping event after max retries:', ev.eventType);
+        } else {
+          requeue.push({ ...ev, _retries: retries });
+        }
+      }
+      this.queue = [...requeue, ...this.queue];
       if (this.queue.length > MAX_QUEUED_EVENTS) {
         this.queue.splice(0, this.queue.length - MAX_QUEUED_EVENTS);
       }

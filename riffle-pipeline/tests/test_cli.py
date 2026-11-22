@@ -1,10 +1,15 @@
-"""CLI wiring."""
+"""CLI wiring: doctor, fetch (offline modes), and honest stubs for unbuilt stages."""
 
 from __future__ import annotations
 
 import json
+from pathlib import Path
+
+import pytest
 
 from riffle.cli import main
+
+FIXTURE = Path(__file__).parent / "fixtures" / "chernobyl_sample.wikitext"
 
 
 def test_doctor_reports_config_prompts_and_key(capsys, monkeypatch):
@@ -43,3 +48,54 @@ def test_missing_subcommand_prints_help(capsys):
 def test_planned_but_unimplemented_stage_exits_with_a_message(capsys):
     assert main(["report"]) == 3
     assert "not implemented yet" in capsys.readouterr().err
+
+
+def test_fetch_from_wikitext_file_offline(tmp_path, capsys):
+    out = tmp_path / "articles"
+    code = main(
+        [
+            "--offline",
+            "fetch",
+            "--wikitext-file",
+            str(FIXTURE),
+            "--title",
+            "Chernobyl disaster",
+            "--revision",
+            "999",
+            "--out",
+            str(out / "chernobyl-disaster.json"),
+        ]
+    )
+    assert code == 0
+    printed = capsys.readouterr().out
+    assert "revision:     999" in printed
+    assert "prefilter:    too short:" in printed  # the fixture is far below 1500 words
+    assert (out / "chernobyl-disaster.json").exists()
+
+
+def test_fetch_can_print_numbered_sentences(tmp_path, capsys):
+    code = main(
+        ["--offline", "fetch", "--wikitext-file", str(FIXTURE), "--title", "X", "--sentences", "--out", str(tmp_path / "a.json")]
+    )
+    assert code == 0
+    printed = capsys.readouterr().out
+    assert "[S1] The Chernobyl disaster" in printed
+    assert "## Background" in printed
+
+
+def test_fetch_from_json_round_trips(tmp_path, capsys):
+    saved = tmp_path / "a.json"
+    main(["--offline", "fetch", "--wikitext-file", str(FIXTURE), "--title", "Chernobyl disaster", "--out", str(saved)])
+    capsys.readouterr()
+    code = main(["--offline", "fetch", "--from-json", str(saved), "--out", str(saved), "--json"])
+    assert code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["title"] == "Chernobyl disaster"
+    assert payload["sentences"][0]["id"] == 1
+    assert payload["images"]
+
+
+def test_fetch_requires_a_source(capsys):
+    with pytest.raises(SystemExit):
+        main(["--offline", "fetch"])
+    assert "required" in capsys.readouterr().err

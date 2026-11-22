@@ -1,0 +1,48 @@
+{{about|the 1986 accident|the town|Chernobyl}}
+{{pp-move-indef}}
+{{Use dmy dates|date=April 2021}}
+{{Infobox nuclear accident
+| name = Chernobyl disaster
+| location = Chernobyl Nuclear Power Plant, near Pripyat, Ukrainian SSR, Soviet Union
+| date = {{start date|1986|4|26|df=yes}}
+| image = [[File:Chernobyl - power plant - reactor 4 02.jpg|thumb|left|upright=1.2|Reactor 4 in 2013, seven years after the accident]]
+}}
+The '''Chernobyl disaster'''{{efn|{{lang|uk|Чорнобильська катастрофа}} {{IPA-uk|tʃɔrˈnɔbilʲsʲkɐ kɐtɐˈstrɔfɐ}} }} was a [[nuclear disaster]] and [[nuclear radiation|radiological]] accident that occurred at the [[Chernobyl Nuclear Power Plant]] in the [[Ukrainian SSR]], [[Soviet Union]], on 26 April 1986. It is the only nuclear accident to have received the highest [[International Nuclear Event Scale#Levels|level 7]] of the seven-level International Nuclear and Radiological Event Scale (INRES). The other worst nuclear accident, the 2011 [[Fukushima Daiichi nuclear disaster]], was rated level 7 in 2008.<ref name="iaea">{{cite book|title=Chernobyl|publisher=IAEA|year=1986}}</ref>
+
+[[File:Checkpoint ditkatky chernobyl zone.JPG|thumb|A checkpoint on the road to the exclusion zone]]
+
+== Background ==
+The plant was named after Vladimir Ilyich Lenin. [[Viktor Bryukhanov]] was the plant's director. St. Petersburg engineers were consulted. The U.S. Nuclear Regulatory Commission issued a statement on 3 May 1986.<ref>Smith 1987, p. 12.</ref>
+
+Construction began in 1970.<ref name=a>{{cite web|url=https://example.com/x|title=Timeline}}</ref> Dr. Valery Legasov, who led the commission, arrived on 26 April. J. R. Smith noted that the design had flaws. The RBMK reactor produced 3.2 gigawatts of thermal power. The site is 1.9 km from the town of Chernobyl. It was then the largest plant in the republic.
+
+=== Reactor design ===
+The RBMK-1000 used [[graphite]] as a moderator. Its [[control rod]]s ended in [[boron]] "tips".<ref>{{harvnb|Wood|2019|pp=44–47}}</ref> However, the operators were poorly trained.
+
+{| class="wikitable"
+|+ Deaths by group
+! Group !! Count
+|-
+| Operators || 31
+|}
+
+== Aftermath ==
+A 30 km exclusion zone was established.<ref>{{Cite news|url=http://example.com|title=The zone}}</ref> Evacuation of Pripyat began on 27 April 1986.
+
+== See also ==
+* [[Nuclear power]]
+* [[List of nuclear accidents]]
+
+<gallery mode="nolines">
+File:NotReal.jpg|A gallery image
+</gallery>
+
+== References ==
+{{reflist}}
+
+== External links ==
+* [https://www.iaea.org/ International Atomic Energy Agency]
+* {{cite web |title=A cited page |url=http://example.com }}
+
+[[Category:Nuclear accidents]]
+[[de:Tschernobyl]]

@@ -498,8 +498,22 @@ async function fetchSummary(title: string): Promise<{ extract?: string; thumbnai
 // Per-category buffered member titles and pagination cursors so repeated
 // discovery fetches walk deeper into each Wikipedia category instead of
 // re-reading the same first few alphabetical articles.
+// GA: bounded — these Maps persist for the SPA's lifetime. Cap each at a
+// reasonable number of categories (the app never walks more than a few dozen).
+const MAX_CATEGORY_QUEUES = 50;
 const categoryMemberQueue = new Map<string, string[]>();
 const categoryContinueTokens = new Map<string, string | null>();
+
+function capCategoryMaps(): void {
+  if (categoryMemberQueue.size > MAX_CATEGORY_QUEUES) {
+    const oldest = categoryMemberQueue.keys().next().value;
+    if (oldest) categoryMemberQueue.delete(oldest);
+  }
+  if (categoryContinueTokens.size > MAX_CATEGORY_QUEUES) {
+    const oldest = categoryContinueTokens.keys().next().value;
+    if (oldest) categoryContinueTokens.delete(oldest);
+  }
+}
 
 function isTopicSeen(title: string, seenKeys?: Set<string>, batchKeys?: Set<string>): boolean {
   const key = normalizeTopicKey(title);
@@ -683,6 +697,7 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
   const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
   const nextContinue: string | null = data?.continue?.cmcontinue || null;
   categoryContinueTokens.set(category, nextContinue);
+  capCategoryMaps();
 
   const titles = members
     .map((m) => m.title)
@@ -691,6 +706,7 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
     .filter((title) => !isDisallowedContemporaryTopic(title));
 
   categoryMemberQueue.set(category, titles);
+  capCategoryMaps();
   return titles;
 }
 

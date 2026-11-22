@@ -18,6 +18,7 @@ from .prompts import PromptBook
 #: Populated as stages are implemented; keys are spec stages.
 COMMANDS: dict[str, str] = {
     "doctor": "check config, prompts, API key and optional spaCy",
+    "fetch": "stage 2: fetch + clean an article into numbered sentences",
 }
 
 
@@ -32,7 +33,20 @@ def build_parser() -> argparse.ArgumentParser:
     doctor = sub.add_parser("doctor", help=COMMANDS["doctor"])
     doctor.add_argument("--json", action="store_true")
 
+    fetch = sub.add_parser("fetch", help=COMMANDS["fetch"])
+    group = fetch.add_mutually_exclusive_group(required=True)
+    group.add_argument("--url", help="article URL or title")
+    group.add_argument("--wikitext-file", type=Path, help="clean from a local wikitext file (no network)")
+    group.add_argument("--from-json", type=Path, help="reload a previously saved article JSON")
+    fetch.add_argument("--title", default=None, help="title to use with --wikitext-file")
+    fetch.add_argument("--revision", default=None, help="revision id to pin (with --wikitext-file)")
+    fetch.add_argument("--out", type=Path, default=None, help="where to write the article JSON")
+    fetch.add_argument("--json", action="store_true", help="print the article JSON to stdout")
+    fetch.add_argument("--sentences", action="store_true", help="print the [S12] numbered sentences")
+
     for name, help_text in _planned_commands().items():
+        if name in COMMANDS:
+            continue
         stub = sub.add_parser(name, help=help_text)
         stub.set_defaults(stubbed=True)
     return parser
@@ -41,7 +55,6 @@ def build_parser() -> argparse.ArgumentParser:
 def _planned_commands() -> dict[str, str]:
     return {
         "curate": "stage 1: score candidate articles",
-        "fetch": "stage 2: fetch + clean an article into numbered sentences",
         "plan": "stage 3: plan a deck with Gemini Pro",
         "validate": "stage 4: deterministic validators over a deck",
         "judge": "stage 5: LLM reader-test judge",
@@ -59,6 +72,61 @@ def load_config(args: argparse.Namespace) -> Config:
 
 def load_prompts(cfg: Config) -> PromptBook:
     return PromptBook(cfg.path("paths.prompts_dir"))
+
+
+def cmd_fetch(args: argparse.Namespace, cfg: Config) -> int:
+    from .wiki import article_from_wikitext, fetch_article, load_article, prefilter_reason, save_article
+
+    if args.from_json:
+        article = load_article(args.from_json)
+    elif args.wikitext_file:
+        title = args.title or args.wikitext_file.stem
+        article = article_from_wikitext(
+            args.wikitext_file.read_text(encoding="utf-8"),
+            title=title,
+            revision_id=args.revision or "local",
+            url=f"local://{title}",
+            language=cfg.get("fetch.language", "en"),
+            strip_sections=cfg.get("fetch.strip_sections", []),
+            clean_lede_sentence=bool(cfg.get("fetch.clean_lede", True)),
+        )
+    else:
+        article = fetch_article(cfg, args.url)
+
+    default_dir = cfg.path("paths.out_dir") / "articles"
+    out_path = save_article(article, args.out or default_dir)
+
+    if args.json:
+        print(json.dumps(article.to_dict(), ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
+    if args.sentences:
+        print(article.numbered_lines())
+        print(
+            f"# {len(article.sentences)} sentences, {article.word_count} words, "
+            f"revision {article.revision_id}",
+            file=sys.stderr,
+        )
+        return 0
+
+    reason = prefilter_reason(
+        article,
+        min_words=int(cfg.get("curation.min_words", 1500)),
+        min_sections=int(cfg.get("curation.min_sections", 3)),
+    )
+    print(f"title:        {article.title}")
+    print(f"revision:     {article.revision_id}")
+    print(f"url:          {article.url}")
+    print(f"saved:        {out_path}")
+    print(f"sections:     {len(article.sections)}")
+    print(f"sentences:    {len(article.sentences)} (S1..S{article.last_sentence_id})")
+    print(f"images:       {len(article.images)}")
+    print(f"words:        {article.word_count}")
+    print(f"prefilter:    {reason or 'pass'}")
+    for note in article.notes:
+        print(f"lede cleanup: {note}")
+    for warning in article.warnings:
+        print(f"warning:      {warning}")
+    return 0
 
 
 def cmd_doctor(args: argparse.Namespace, cfg: Config) -> int:
@@ -119,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 3
 
-    handlers = {"doctor": cmd_doctor}
+    handlers = {"doctor": cmd_doctor, "fetch": cmd_fetch}
     return handlers[args.command](args, cfg)
 
 

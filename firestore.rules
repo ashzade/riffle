@@ -20,6 +20,16 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
+    // Validates every element of mediaKeys is a bounded non-empty string.
+    // GA: indices 1..15 were previously unchecked — a caller could hide
+    // oversized / non-string payloads past index 0.
+    function isValidMediaKeys(data) {
+      return data.mediaKeys is list &&
+        data.mediaKeys.size() >= 1 &&
+        data.mediaKeys.size() <= 16 &&
+        data.mediaKeys.all(k, k is string && k.size() >= 1 && k.size() <= 1024);
+    }
+
     // Strict schema blueprint matching firebase-blueprint.json -> ReportedMedia
     function isValidReportedMedia(data) {
       return data.keys().hasAll(['mediaId', 'mediaKeys', 'active', 'createdAt']) &&
@@ -37,12 +47,7 @@ service cloud.firestore {
         data.mediaId.size() >= 1 &&
         data.mediaId.size() <= 1024 &&
         isOptionalBoundedString(data, 'mediaUrl', 1024) &&
-        data.mediaKeys is list &&
-        data.mediaKeys.size() >= 1 &&
-        data.mediaKeys.size() <= 16 &&
-        data.mediaKeys[0] is string &&
-        data.mediaKeys[0].size() >= 1 &&
-        data.mediaKeys[0].size() <= 1024 &&
+        isValidMediaKeys(data) &&
         isOptionalBoundedString(data, 'topicId', 256) &&
         isOptionalBoundedString(data, 'sourceUrl', 1024) &&
         isOptionalBoundedString(data, 'deviceId', 128) &&
@@ -52,10 +57,16 @@ service cloud.firestore {
         data.createdAt == request.time;
     }
 
-    // Global append-only blocklist of reported media assets
+    // Global append-only blocklist of reported media assets.
+    // GA: list is unconstrained by default — any caller can read the full
+    // blocklist (it is public safety data). Create is open to anonymous
+    // devices because reports are one-tap and device-anonymous; the
+    // schema validation + server-side rate limiting + the active/createdAt
+    // invariants are the abuse controls. A future hardening can require a
+    // signed device token here once the client ships Authorization headers.
     match /reported_media/{reportId} {
       allow get: if isValidId(reportId);
-      allow list: if resource.data.active == true;
+      allow list: if true;
       allow create: if isValidId(reportId) && isValidReportedMedia(incoming());
       allow update, delete: if false;
     }

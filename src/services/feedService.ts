@@ -471,8 +471,15 @@ export interface FetchFeedOptions {
 }
 
 /**
- * Calls POST /api/feed to get recommended cards
+ * Calls POST /api/feed to get recommended cards.
+ *
+ * GA: in-flight request dedup — concurrent callers with identical exclusion
+ * args share the same promise instead of firing duplicate network calls.
+ * Each fetch also has a 15s timeout so a wedged network can't block the
+ * loading UI forever.
  */
+const inFlightFeedRequests = new Map<string, Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }>>();
+
 export async function fetchRecommendationFeed(
   seenIds: string[],
   limit = 10,
@@ -480,44 +487,71 @@ export async function fetchRecommendationFeed(
   seenTitles: string[] = [],
   options: FetchFeedOptions = {}
 ): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> {
-  try {
-    const res = await fetch('/api/feed', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        curationType,
-        seenIds,
-        seenTitles,
-        skippedIds: options.skippedIds ?? [],
-        skippedTitles: options.skippedTitles ?? [],
-        lastVisitAt: typeof options.lastVisitAt === 'number' ? options.lastVisitAt : undefined,
-        batchSeed: options.batchSeed,
-        sharedTopicId: options.sharedTopicId,
-        tailCategories: options.tailCategories ?? [],
-        limit,
-        // Device identity for personalization (docs/riffle-improvements.md §2).
-        deviceId: getDeviceId(),
-      }),
-    });
+  // Dedup key: the exclusion args + limit + curation type define the request.
+  const dedupKey = JSON.stringify({
+    seenIds: [...seenIds].sort(),
+    seenTitles: [...seenTitles].sort(),
+    skippedIds: [...(options.skippedIds ?? [])].sort(),
+    skippedTitles: [...(options.skippedTitles ?? [])].sort(),
+    limit,
+    curationType,
+  });
 
-    if (!res.ok) {
-      throw new Error(`Feed fetch error: ${res.status}`);
+  const existing = inFlightFeedRequests.get(dedupKey);
+  if (existing) return existing;
+
+  const promise = (async (): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const res = await fetch('/api/feed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          curationType,
+          seenIds,
+          seenTitles,
+          skippedIds: options.skippedIds ?? [],
+          skippedTitles: options.skippedTitles ?? [],
+          lastVisitAt: typeof options.lastVisitAt === 'number' ? options.lastVisitAt : undefined,
+          batchSeed: options.batchSeed,
+          sharedTopicId: options.sharedTopicId,
+          tailCategories: options.tailCategories ?? [],
+          limit,
+          // Device identity for personalization (docs/riffle-improvements.md §2).
+          deviceId: getDeviceId(),
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error(`Feed fetch error: ${res.status}`);
+      }
+
+      const data: FeedResponse = await res.json();
+      const rawCards = data.cards || [];
+      // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
+      // and share endpoints; this client-side filter is the final backstop so a
+      // sub-5 topic can never render from any source. V1 audit (Decision 3):
+      // the verbatim single-card bypass is retired — no single-slide exceptions.
+      const topics = rawCards
+        .map(transformCardToTopic)
+        .filter((t) => meetsMinFactCards(t));
+
+      return { topics, rawCards };
+    } catch (err) {
+      console.error('Failed to fetch recommendation feed from server:', err);
+      return { topics: [], rawCards: [] };
+    } finally {
+      clearTimeout(timeout);
     }
+  })();
 
-    const data: FeedResponse = await res.json();
-    const rawCards = data.cards || [];
-    // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
-    // and share endpoints; this client-side filter is the final backstop so a
-    // sub-5 topic can never render from any source. V1 audit (Decision 3):
-    // the verbatim single-card bypass is retired — no single-slide exceptions.
-    const topics = rawCards
-      .map(transformCardToTopic)
-      .filter((t) => meetsMinFactCards(t));
-
-    return { topics, rawCards };
-  } catch (err) {
-    console.error('Failed to fetch recommendation feed from server:', err);
-    return { topics: [], rawCards: [] };
+  inFlightFeedRequests.set(dedupKey, promise);
+  try {
+    return await promise;
+  } finally {
+    inFlightFeedRequests.delete(dedupKey);
   }
 }
 
@@ -525,7 +559,8 @@ export async function fetchRecommendationFeed(
 export type SharedTopicResult =
   | { kind: 'topic'; topic: TopicDirectoryItem }
   | { kind: 'retired'; title: string | null }
-  | { kind: 'unknown' };
+  | { kind: 'unknown' }
+  | { kind: 'network-error' };
 
 /**
  * Resolve a shared deep-link back to a topic (docs/riffle-improvements.md §4).
@@ -558,7 +593,9 @@ export async function fetchSharedTopic(cardId: string): Promise<SharedTopicResul
     return meetsMinFactCards(topic) ? { kind: 'topic', topic } : { kind: 'unknown' };
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
-    return { kind: 'unknown' };
+    // GA: distinguish network failure from a genuine 404 so callers don't
+    // delete a live bookmark when the user is simply offline.
+    return { kind: 'network-error' };
   }
 }
 

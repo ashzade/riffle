@@ -115,16 +115,18 @@ export async function dedupeActiveTopics(opts: { by?: string } = {}): Promise<De
     );
     const keep = list[0];
     for (const dup of list.slice(1)) {
-      // jsonb || jsonb is Postgres 16+; Supabase serves 15 — build the
-      // patch as a text literal and cast (docs/v2/phase_7).
+      // jsonb || jsonb is Postgres 16+; Supabase serves 15 — use a
+      // parameterized jsonb concat via drizzle's sql template. The patch
+      // object is passed as a bound parameter, never string-interpolated.
+      const patch = JSON.stringify({
+        retireReason: `duplicate_of_${keep.id}`,
+        retiredBy: by,
+      });
       await db
         .update(topics)
         .set({
           retiredAt: new Date(),
-          metadata: sql`COALESCE(${topics.metadata}, '{}'::jsonb) || ${sql.raw("'" + JSON.stringify({
-            retireReason: `duplicate_of_${keep.id}`,
-            retiredBy: by,
-          }).replace(/'/g, "''") + "'::jsonb")}`,
+          metadata: sql`COALESCE(${topics.metadata}, '{}'::jsonb) || ${patch}::jsonb`,
         })
         .where(and(eq(topics.id, dup.id), isNull(topics.retiredAt)));
       retired.push({ id: dup.id, title: dup.title, keptId: keep.id });

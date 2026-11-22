@@ -17,7 +17,7 @@ export interface TopicCardFooterProps {
 function getInstagramDotIndices(currentIndex: number, totalCards: number) {
   const windowSize = 5;
   const half = Math.floor(windowSize / 2);
-  let start = Math.max(0, Math.min(currentIndex - half, totalCards - windowSize));
+  const start = Math.max(0, Math.min(currentIndex - half, totalCards - windowSize));
   const end = Math.min(start + windowSize, totalCards);
 
   const dots = [];

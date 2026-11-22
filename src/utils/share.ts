@@ -8,11 +8,12 @@
  *   - Riffle watermark + quick-link QR code to the source article
  * Then shares via the Native Web Share API (with file), falling back to a
  * direct download when file sharing is unsupported.
+ *
+ * GA: html2canvas (~50KB) and qrcode (~30KB) are dynamically imported only
+ * when a share action fires, so they are code-split out of the main bundle.
  */
 
-import html2canvas from 'html2canvas';
-import QRCode from 'qrcode';
-import { FeedCard, TopicDirectoryItem } from '../types';
+import type { FeedCard, TopicDirectoryItem } from '../types';
 import { getProxiedImageUrl } from './imageProxy';
 import { getCategoryGradientCss } from './categoryGradients';
 import { isMediaSuppressed } from '../services/mediaSuppression';
@@ -179,6 +180,9 @@ export async function generateStoryCardImage(
 
     const qrWrap = el('div', 'background:#F7F5EE;padding:6px;border-radius:8px;border:1px solid rgba(16,35,26,0.12);box-shadow:0 1px 4px rgba(16,35,26,0.1);');
     try {
+      // GA: qrcode is dynamically imported so it's code-split out of the
+      // main bundle — only loaded when a share action fires.
+      const { default: QRCode } = await import('qrcode');
       const qrDataUrl = await QRCode.toDataURL(card.sourceUrl || topic.leadImage || 'https://en.wikipedia.org', {
         width: 116,
         margin: 1,
@@ -197,6 +201,9 @@ export async function generateStoryCardImage(
     host.appendChild(content);
 
     // 4. Capture at 4x scale -> 1080x1920
+    // GA: html2canvas is dynamically imported so it's code-split out of the
+    // main bundle — only loaded when a share action fires.
+    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(host, {
       width: CARD_W,
       height: CARD_H,

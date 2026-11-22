@@ -1,5 +1,6 @@
 import { defineConfig } from "drizzle-kit";
 import * as dotenv from "dotenv";
+import * as fs from "fs";
 
 dotenv.config();
 
@@ -25,10 +26,20 @@ if (!sqlHost || !sqlDbName || !user || !password) {
 // what drizzle-kit migrate needs — the pgbouncer pooler endpoints are for the
 // app's runtime pool, not for migrations. SQL_SSL=true/false overrides the
 // default (auto-enabled for Supabase hosts, off for local postgres).
+//
+// GA: certificate verification is enabled. Set SQL_SSL_CA to the path of the
+// Supabase root CA bundle if Node's default trust store doesn't cover it.
 const isSupabase = /supabase\.com/.test(sqlHost || '');
-const ssl = process.env.SQL_SSL
-  ? process.env.SQL_SSL === 'true' ? { rejectUnauthorized: false } : false
-  : isSupabase ? { rejectUnauthorized: false } : false;
+const sslEnabled = process.env.SQL_SSL
+  ? process.env.SQL_SSL === 'true'
+  : isSupabase;
+let ssl: { rejectUnauthorized: boolean; ca?: string } | false = false;
+if (sslEnabled) {
+  const caPath = process.env.SQL_SSL_CA;
+  ssl = caPath
+    ? { rejectUnauthorized: true, ca: fs.readFileSync(caPath, 'utf8') }
+    : { rejectUnauthorized: true };
+}
 
 export default defineConfig({
   schema: "./src/db/schema.ts",
@@ -42,5 +53,5 @@ export default defineConfig({
     database: sqlDbName || "",
     ssl,
   },
-  verbose: true,
+  verbose: process.env.NODE_ENV === 'production' ? false : true,
 });

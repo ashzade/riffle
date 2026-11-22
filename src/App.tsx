@@ -9,6 +9,7 @@ import {
   saveUserSession,
   initDeviceHandshake,
   getDeviceId,
+  getDeviceToken,
   telemetryQueue,
   markSessionFromShare,
 } from './services/telemetryService';
@@ -541,7 +542,10 @@ export default function App() {
             // background instead of adding another round trip to the loading
             // screen before slot 0 can paint.
             void (async () => {
-              const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
+              const token = getDeviceToken();
+              const res = await fetch(`/api/bookmarks`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+              });
               if (!cancelled && res.ok) {
                 const serverBookmarks: Array<{
                   topicId?: string;
@@ -726,18 +730,26 @@ export default function App() {
       if (isSaving) {
         telemetryQueue.recordTopicSave(cardId);
         const deviceId = getDeviceId();
+        const token = getDeviceToken();
         fetch('/api/bookmarks', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId, topicId: cardId }),
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ topicId: cardId }),
         }).catch((err) => console.warn('Cloud bookmark persist notice:', err));
       } else {
         // V1 (docs/v2/phase_5 task 2): un-saving mirrors to the server too.
         const deviceId = getDeviceId();
+        const token = getDeviceToken();
         fetch('/api/bookmarks', {
           method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ deviceId, topicId: cardId }),
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({ topicId: cardId }),
         }).catch((err) => console.warn('Cloud bookmark unpersist notice:', err));
       }
 
@@ -1157,14 +1169,18 @@ export default function App() {
           return;
         }
         if (shared.kind === 'topic') target = shared.topic;
+        // GA: a network-error (offline / server down) must NOT delete the
+        // bookmark — the story may still exist. Only a genuine 'unknown'
+        // (server confirmed the id doesn't resolve) triggers deletion.
+        if (shared.kind === 'network-error') return;
       }
       if (!target) target = await fetchRelatedTopic(title);
       if (!target) {
-        // The story is gone (unknown id, no Wikipedia fallback) — drop the
-        // dead bookmark so the row stops appearing in the drawer. Guarded by
-        // navigator.onLine so an offline miss never deletes a live bookmark.
-        if (typeof navigator === 'undefined' || navigator.onLine) {
-          setUserSession((prev) => {
+        // The story is gone (server confirmed unknown id, no Wikipedia
+        // fallback) — drop the dead bookmark so the row stops appearing in
+        // the drawer. We only reach here when the server was reachable and
+        // returned 'unknown', so no navigator.onLine heuristic is needed.
+        setUserSession((prev) => {
             if (!prev.savedCards.includes(topicId)) return prev;
             const updated: UserSession = {
               ...prev,
@@ -1175,13 +1191,15 @@ export default function App() {
           });
           removeSavedMeta(topicId);
           setSavedMetaVersion((v) => v + 1);
-          const deviceId = getDeviceId();
+          const token = getDeviceToken();
           fetch('/api/bookmarks', {
             method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ deviceId, topicId }),
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({ topicId }),
           }).catch(() => {});
-        }
         return;
       }
       descendIntoTopic(activeTopicRef.current, target);

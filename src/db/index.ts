@@ -2,6 +2,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as dotenv from 'dotenv';
+import * as fs from 'fs';
 import * as schema from './schema.ts';
 
 // Load .env HERE, not only in server.ts: ESM evaluates all imports before the
@@ -62,13 +63,31 @@ export const createPool = () => {
   if (!global._postgresPool) {
     // Supabase (and most managed Postgres) requires TLS for remote
     // connections. Auto-enabled for Supabase hosts; SQL_SSL=true/false
-    // overrides. rejectUnauthorized stays off because Supabase's root CA is
-    // not in Node's default trust store.
+    // overrides.
+    //
+    // GA: verify the server certificate instead of disabling validation.
+    // When SQL_SSL_CA is set (path to the Supabase root CA bundle), use it;
+    // otherwise fall back to Node's default trust store (which includes
+    // common roots). The old `rejectUnauthorized: false` made every
+    // connection MITM-able.
     const isSupabase = /supabase\.com/.test(process.env.SQL_HOST || '');
     const sslEnabled = process.env.SQL_SSL
       ? process.env.SQL_SSL === 'true'
       : isSupabase;
-    const ssl = sslEnabled ? { rejectUnauthorized: false } : undefined;
+    let ssl: { rejectUnauthorized: boolean; ca?: string } | undefined;
+    if (sslEnabled) {
+      const caPath = process.env.SQL_SSL_CA;
+      if (caPath) {
+        try {
+          ssl = { rejectUnauthorized: true, ca: fs.readFileSync(caPath, 'utf8') };
+        } catch (err) {
+          console.error(`[DB] SQL_SSL_CA set but unreadable (${caPath}):`, (err as Error).message);
+          throw err;
+        }
+      } else {
+        ssl = { rejectUnauthorized: true };
+      }
+    }
 
     global._postgresPool = new Pool({
       host: process.env.SQL_HOST,
@@ -118,3 +137,15 @@ export const db: NodePgDatabase<typeof schema> = dbEnabled
   : (createNoopDb() as NodePgDatabase<typeof schema>);
 
 export { pool };
+
+/**
+ * Closes the Postgres pool during graceful shutdown. No-op when the DB layer
+ * is disabled (no SQL_HOST). Safe to call more than once.
+ */
+export async function closePool(): Promise<void> {
+  if (pool) {
+    await pool.end();
+    // Clear the global so a subsequent createPool() (e.g. in tests) re-creates it.
+    global._postgresPool = undefined;
+  }
+}

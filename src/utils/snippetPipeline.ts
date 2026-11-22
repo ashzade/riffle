@@ -314,13 +314,13 @@ const NON_PROSE_CLASS_RE =
  * infobox divs, navboxes, lists, figures, and superscripts are cleanly removed.
  */
 function stripNonProseContainers(html: string): string {
-  let out = html.replace(/<!--[\s\S]*?-->/g, ' ');
+  const out = html.replace(/<!--[\s\S]*?-->/g, ' ');
   // Attribute-safe tag match: a `>` inside a quoted attribute value (raw
   // `&gt;`) must not terminate the tag, or the attribute tail leaks through.
   const tagRe = new RegExp(`<\\/?([a-zA-Z0-9]+)((?:${TAG_ATTR})*)>`, 'g');
   const result: string[] = [];
   let cursor = 0;
-  let skipStack: string[] = [];
+  const skipStack: string[] = [];
 
   let m: RegExpExecArray | null;
   while ((m = tagRe.exec(out)) !== null) {
@@ -529,7 +529,7 @@ export function truncateApodExplanation(rawExplanation: string): {
   sentences: string[];
   truncatedBoilerplate: boolean;
 } {
-  let cleaned = cleanSnippetText(rawExplanation).replace(/^explanation:\s*/i, '').trim();
+  const cleaned = cleanSnippetText(rawExplanation).replace(/^explanation:\s*/i, '').trim();
   let cutIndex = cleaned.length;
   for (const marker of APOD_BOILERPLATE_MARKERS) {
     const m = marker.exec(cleaned);

@@ -1,4 +1,4 @@
-import { getDeviceId, initDeviceHandshake } from './telemetryService';
+import { getDeviceId, getDeviceToken, initDeviceHandshake } from './telemetryService';
 
 /**
  * V1 device-only bookmarks (docs/v2/phase_5 tasks 2–3).
@@ -112,7 +112,10 @@ export async function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promi
       deviceId = hs.deviceId || getDeviceId();
     }
     if (!deviceId || deviceId === 'anonymous_client') return merged;
-    const res = await fetch(`/api/bookmarks?deviceId=${encodeURIComponent(deviceId)}`);
+    const token = getDeviceToken();
+    const res = await fetch(`/api/bookmarks`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     if (!res.ok) return merged;
     const records: Array<{
       topicId?: string;

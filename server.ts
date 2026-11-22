@@ -2,6 +2,9 @@ import dotenv from 'dotenv';
 import express from 'express';
 import http from 'http';
 import fs from 'fs';
+import helmet from 'helmet';
+import compression from 'compression';
+import rateLimit from 'express-rate-limit';
 import { DATA_DIR } from './server/paths.js';
 
 // Load .env with override so the file's values win over any pre-existing
@@ -15,7 +18,7 @@ import crypto from 'crypto';
 import { initMetricsStore, getMetricRecord, getMetricsStats, getEditorialReviewQueue } from './server/metricsStore.js';
 import { initUserSignalsStore } from './server/userSignals.js';
 import { initAuditLog } from './server/auditLog.js';
-import { initAnalyticsStore, getAnalyticsDashboardMetrics } from './server/analyticsStore.js';
+import { initAnalyticsStore, getAnalyticsDashboardMetrics, flushAnalyticsStore } from './server/analyticsStore.js';
 import { applyEnvOverrides } from './server/qualityScore.js';
 import { applyFeedConfigEnvOverrides, getFeedConfig } from './src/config/feedConfig.js';
 import {
@@ -95,38 +98,53 @@ import {
   enqueueTelemetryEvent,
   enqueueTelemetryBatch,
   getDepthConversionRate,
+  flushTelemetryQueue,
 } from './server/telemetryQueue.js';
 import {
   mintDeviceToken,
   verifyDeviceToken,
   getOrCreateDeviceUser,
+  assertAuthConfig,
 } from './server/auth.js';
-import { db } from './src/db/index.js';
+import { requireDeviceAuth } from './server/authMiddleware.js';
+import { requireAdminAuth } from './server/adminMiddleware.js';
+import { assertPublicMediaUrl } from './server/ssrfGuard.js';
+import { installGracefulShutdown, registerShutdownHook } from './server/shutdown.js';
+import { logger } from './server/logger.js';
+import { closePool } from './src/db/index.js';
+import * as Sentry from '@sentry/node';
+import { db, pool } from './src/db/index.js';
 import { userBookmarks, topics } from './src/db/schema.js';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import { withRelatedTopics } from './server/relatedTopics.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Safety net: a stray unhandled rejection or uncaught exception (e.g. a DB
-// call made while postgres is unreachable) must log, not kill the dev server.
-process.on('unhandledRejection', (reason) => {
-  console.error('[Server] Unhandled promise rejection:', reason);
-});
-process.on('uncaughtException', (err) => {
-  console.error('[Server] Uncaught exception:', err);
-});
-// Ctrl+C: tsx spawns a child node process, so a plain SIGINT can be swallowed
-// by the wrapper and leave the real server (and its port) running. Exit hard.
-process.on('SIGINT', () => {
-  console.log('\n[Server] SIGINT received, shutting down...');
-  process.exit(0);
-});
-process.on('SIGTERM', () => {
-  console.log('\n[Server] SIGTERM received, shutting down...');
-  process.exit(0);
-});
+/**
+ * Whether the DB layer is active (SQL_HOST configured). Used by /readyz to
+ * decide whether to attempt a live `select 1` or treat the DB check as a
+ * no-op. Mirrors the `dbEnabled` logic in src/db/index.ts.
+ */
+function dbEnabledForReadiness(): boolean {
+  return Boolean(process.env.SQL_HOST);
+}
+
+// Process-level error/shutdown handling is installed in `startServer()` via
+// `installGracefulShutdown` (see server/shutdown.ts). That handler drains
+// in-flight work, flushes queued writes, and closes the DB pool before exit
+// — replacing the old `process.exit(0)`-on-signal that dropped telemetry.
+// The handlers below are a development-time safety net for errors that fire
+// before startServer() installs the full set (e.g. a throw during module
+// load); in production they are superseded by the shutdown module.
+if (process.env.NODE_ENV !== 'production') {
+  process.on('unhandledRejection', (reason) => {
+    console.error('[Server] Unhandled promise rejection:', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('[Server] Uncaught exception:', err);
+  });
+}
 
 /**
  * V1 "Dive deeper" (docs/v2/phase_4 task 4): stamp how much of the article
@@ -252,6 +270,10 @@ async function startServer() {
     ? cliPort
     : (Number(process.env.PORT) === 8080 && process.env.NODE_ENV !== 'production' ? 3000 : (Number(process.env.PORT) || 3000));
   const isProduction = process.env.NODE_ENV === 'production';
+
+  // GA: fail fast if auth is misconfigured in production (missing JWT_SECRET
+  // would otherwise let anyone mint tokens for any deviceId).
+  assertAuthConfig();
 
   // Initialize recommendation engine subsystems and Cloud SQL telemetry queue
   applyEnvOverrides();
@@ -411,9 +433,48 @@ async function startServer() {
   }, 24 * 60 * 60 * 1000); // daily refresh of the 7-day window
   sourceOutcomesTimer.unref();
 
-  // Parse raw / string bodies so the SPARQL middleware can forward the query text
-  app.use(express.json());
-  app.use(express.text({ type: ['application/sparql-query', 'text/plain'] }));
+  // ── GA middleware: security headers, compression, rate limiting ──────────
+  // Sentry error tracking (GA): initialised only when SENTRY_DSN is set so
+  // local dev and CI are unaffected. Release is tagged with GIT_SHA.
+  if (process.env.SENTRY_DSN) {
+    Sentry.init({
+      dsn: process.env.SENTRY_DSN,
+      release: process.env.GIT_SHA || undefined,
+      environment: process.env.NODE_ENV || 'development',
+      tracesSampleRate: 0.1,
+    });
+    app.use(Sentry.expressErrorHandler());
+  }
+
+  // helmet: X-Content-Type-Options, X-Frame-Options, HSTS, etc. CSP is left
+  // permissive because the Vite SPA injects inline styles/scripts in dev; a
+  // tailored CSP can be added once the production bundle is hashed.
+  app.use(helmet({ contentSecurityPolicy: false }));
+  // compression: gzip JSON/HTML responses (feed payloads, OG-injected HTML).
+  app.use(compression());
+
+  // Global rate limit — protects against basic flooding. Per-route limits
+  // below are stricter for expensive/abusable endpoints.
+  const globalLimiter = rateLimit({
+    windowMs: 60_000,
+    max: 100,
+    standardHeaders: true,
+    legacyHeaders: false,
+  });
+  app.use(globalLimiter);
+
+  // Per-route limiters for expensive / abusable endpoints. Defined here so
+  // they share the rate-limit store; applied inline on each route below.
+  const proxyLimiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false });
+  const feedLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
+  const telemetryLimiter = rateLimit({ windowMs: 60_000, max: 200, standardHeaders: true, legacyHeaders: false });
+  const writeLimiter = rateLimit({ windowMs: 60_000, max: 10, standardHeaders: true, legacyHeaders: false });
+  const adminLimiter = rateLimit({ windowMs: 60_000, max: 5, standardHeaders: true, legacyHeaders: false });
+
+  // Parse raw / string bodies so the SPARQL middleware can forward the query text.
+  // GA: explicit size limits prevent unbounded body buffering (DoS).
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.text({ type: ['application/sparql-query', 'text/plain'], limit: '2mb' }));
 
   // Identifiable User-Agent required by Wikimedia API policy for all outbound requests
   const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
@@ -486,7 +547,7 @@ async function startServer() {
   // API Route: Image proxy to reliably stream public-domain images
   // (Wikimedia Commons, NASA, Met Museum, etc.)
   // bypassing iframe referrer restrictions, CORS blocks, and CDN rate limits.
-  app.get('/api/proxy-image', async (req, res) => {
+  app.get('/api/proxy-image', proxyLimiter, async (req, res) => {
     const rawUrl = req.query.url as string;
     if (!rawUrl) {
       res.status(400).send('Missing url parameter');
@@ -498,14 +559,16 @@ async function startServer() {
 
     try {
       decodedUrl = decodeURIComponent(rawUrl);
-      const parsedUrl = new URL(decodedUrl);
-      upstreamHost = parsedUrl.hostname;
 
-      // Only allow standard http / https protocols
-      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-        res.status(400).send('Invalid protocol');
+      // GA SSRF guard: host allowlist + private-IP block (see server/ssrfGuard.ts).
+      // Rejects arbitrary-URL abuse (internal metadata endpoints, open relay).
+      const ssrf = await assertPublicMediaUrl(decodedUrl);
+      if (!ssrf.ok || !ssrf.url) {
+        res.status(403).send(`Blocked: ${ssrf.reason}`);
         return;
       }
+      const parsedUrl = ssrf.url;
+      upstreamHost = parsedUrl.hostname;
 
       // Phase 7: serve from the disk cache on a hit — a repeat view of
       // immutable public-domain media is instant and never re-hits the CDN.
@@ -579,7 +642,7 @@ async function startServer() {
   // will never re-issue it) and kicks the pool's re-resolution pass so the
   // cached card gets a live replacement promptly instead of waiting for the
   // 24h rotation.
-  app.post('/api/media/failure', (req, res) => {
+  app.post('/api/media/failure', writeLimiter, (req, res) => {
     const url = typeof req.body?.url === 'string' ? req.body.url : '';
     const cardId = typeof req.body?.cardId === 'string' ? req.body.cardId : undefined;
     recordMediaFailure(url, 'client');
@@ -608,15 +671,17 @@ async function startServer() {
   // media_fail / media_retry / media_report events and posts them here; they are
   // aggregated into the asset index (impressions, dwell, failures) which feeds
   // ranking, demotion, and the upgrade pass's expected-impressions ordering.
-  app.post('/api/media/signal', (req, res) => {
-    const raw = Array.isArray(req.body?.events) ? req.body.events : req.body?.events ? [req.body.events] : [];
+  app.post('/api/media/signal', writeLimiter, (req, res) => {
+    // GA: cap batch size so a single request can't amplify work unboundedly.
+    const rawIn = Array.isArray(req.body?.events) ? req.body.events : req.body?.events ? [req.body.events] : [];
+    const raw = rawIn.slice(0, 50) as Array<Record<string, unknown>>;
     let processed = 0;
     for (const e of raw) {
       if (!e || typeof e.assetKey !== 'string' || !e.assetKey) continue;
       const keys = extractMediaKeys(e.assetKey);
       if (keys.length === 0) continue;
       try {
-        recordSignal(e as MediaSignalEvent, keys);
+        recordSignal(e as unknown as MediaSignalEvent, keys);
         processed++;
       } catch {
         /* non-essential telemetry */
@@ -627,7 +692,7 @@ async function startServer() {
 
   // API Route (docs/media-fetching.md): ops knob for the media-gap engine —
   // run a fill pass now (optionally with a bigger budget) and read its state.
-  app.post('/api/media/gaps/run', (req, res) => {
+  app.post('/api/media/gaps/run', adminLimiter, requireAdminAuth, (req, res) => {
     const body: any = req.body || {};
     runMediaGapPass({
       topics: Number.isFinite(body.topics) ? Math.max(1, body.topics) : undefined,
@@ -642,7 +707,7 @@ async function startServer() {
   // Drain the "Dive deeper" media desert now instead of waiting for the sweep
   // (docs/media-gap-engine.md §5). Bounded per call; re-run it, or leave the
   // background pass to work through the queue.
-  app.post('/api/admin/chapters/hydrate', async (req, res) => {
+  app.post('/api/admin/chapters/hydrate', adminLimiter, requireAdminAuth, async (req, res) => {
     try {
       const limit = Math.max(1, Number((req.query.limit as string) || 200) || 200);
       const topicLimit = Math.max(1, Number((req.query.topics as string) || 40) || 40);
@@ -703,7 +768,7 @@ async function startServer() {
   // immediately strips the reported asset from the live pool so no subsequent refresh
   // or other user sees it, logs to logs/reported_media.log, and triggers background
   // re-resolution for a live non-reported replacement.
-  app.post('/api/report', (req, res) => {
+  app.post('/api/report', writeLimiter, (req, res) => {
     const rawMediaId = req.body?.mediaId ?? req.body?.media_id;
     const mediaId = typeof rawMediaId === 'string' ? rawMediaId.trim() : '';
     if (!mediaId) {
@@ -751,7 +816,7 @@ async function startServer() {
 
   // API Route: Video streaming proxy supporting HTTP Range requests (HTTP 206 Partial Content)
   // for Wikimedia Commons & NASA video files without CORS or Range header blocks
-  app.get('/api/proxy-video', async (req, res) => {
+  app.get('/api/proxy-video', proxyLimiter, async (req, res) => {
     const rawUrl = req.query.url as string;
     if (!rawUrl) {
       res.status(400).send('Missing url parameter');
@@ -760,11 +825,11 @@ async function startServer() {
 
     try {
       const decodedUrl = decodeURIComponent(rawUrl);
-      const parsedUrl = new URL(decodedUrl);
 
-      // Only allow standard http / https protocols
-      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-        res.status(400).send('Invalid protocol');
+      // GA SSRF guard: host allowlist + private-IP block (see server/ssrfGuard.ts).
+      const ssrf = await assertPublicMediaUrl(decodedUrl);
+      if (!ssrf.ok || !ssrf.url) {
+        res.status(403).send(`Blocked: ${ssrf.reason}`);
         return;
       }
 
@@ -942,7 +1007,7 @@ async function startServer() {
   // API Route: Recommendation / Dynamic Feed Generator (docs/feed.md)
   // Accepts: { curationType?: 'automatic' | 'user_theme', seenIds?: string[], limit?: number }
   // Returns: RiffleCard[] with assigned slotIndexes and narrative category balancing
-  app.post('/api/feed', async (req, res) => {
+  app.post('/api/feed', feedLimiter, async (req, res) => {
     try {
       const feedResult = generateFeed({
         curationType: req.body?.curationType || 'automatic',
@@ -1167,7 +1232,7 @@ async function startServer() {
   });
 
   // API Route: High-Throughput Ingestion Queue Event (PRD § 3.1 - 60s batched to Cloud SQL)
-  app.post('/api/telemetry/event', (req, res) => {
+  app.post('/api/telemetry/event', telemetryLimiter, (req, res) => {
     const { deviceId, cardId, topicId, eventType, dwellMs, metadata, sessionId, refShare, hookViewed3s } = req.body || {};
     if (!eventType) {
       res.status(400).json({ error: 'Missing eventType parameter' });
@@ -1194,7 +1259,7 @@ async function startServer() {
   });
 
   // API Route: High-Throughput Batch Telemetry Ingestion (PRD § 3.1)
-  app.post('/api/telemetry/batch', (req, res) => {
+  app.post('/api/telemetry/batch', telemetryLimiter, (req, res) => {
     const events = Array.isArray(req.body?.events) ? req.body.events : [];
     if (events.length === 0) {
       res.json({ success: true, count: 0 });
@@ -1221,10 +1286,13 @@ async function startServer() {
   });
 
   // API Route: User Bookmarks / Saved Depth Collections
-  app.get('/api/bookmarks', async (req, res) => {
-    const deviceId = (req.query?.deviceId as string) || '';
+  // Device-scoped and JWT-authenticated: the deviceId comes from the verified
+  // token (req.deviceId), NOT from a query param. Any caller passing another
+  // device's id can no longer read or mutate its bookmarks.
+  app.get('/api/bookmarks', requireDeviceAuth, async (req, res) => {
+    const deviceId = req.deviceId;
     if (!deviceId) {
-      res.json([]);
+      res.status(401).json({ error: 'Unauthorized' });
       return;
     }
 
@@ -1251,10 +1319,13 @@ async function startServer() {
     }
   });
 
-  app.post('/api/bookmarks', async (req, res) => {
-    const { deviceId, topicId } = req.body || {};
+  app.post('/api/bookmarks', requireDeviceAuth, async (req, res) => {
+    // deviceId is set by requireDeviceAuth from the verified JWT — never
+    // trust a body-supplied deviceId.
+    const deviceId = req.deviceId;
+    const topicId = typeof req.body?.topicId === 'string' ? req.body.topicId : '';
     if (!deviceId || !topicId) {
-      res.status(400).json({ error: 'Missing deviceId or topicId' });
+      res.status(400).json({ error: 'Missing topicId' });
       return;
     }
 
@@ -1311,10 +1382,11 @@ async function startServer() {
 
   // V1 device-only bookmarks (docs/v2/phase_5 task 2): remove a saved topic
   // for this anonymous device.
-  app.delete('/api/bookmarks', async (req, res) => {
-    const { deviceId, topicId } = req.body || {};
+  app.delete('/api/bookmarks', requireDeviceAuth, async (req, res) => {
+    const deviceId = req.deviceId;
+    const topicId = typeof req.body?.topicId === 'string' ? req.body.topicId : '';
     if (!deviceId || !topicId) {
-      res.status(400).json({ error: 'Missing deviceId or topicId' });
+      res.status(400).json({ error: 'Missing topicId' });
       return;
     }
     try {
@@ -1401,7 +1473,7 @@ async function startServer() {
   });
 
   // API Route: Trigger background content harvest refresh
-  app.post('/api/feed/refresh', async (_req, res) => {
+  app.post('/api/feed/refresh', adminLimiter, requireAdminAuth, async (_req, res) => {
     refreshContentPool().catch((err) => console.error('Harvest error:', err));
     refreshPreNarrated().catch((err) => console.error('Pre-narrated refresh error:', err));
     refreshSourcedContent().catch((err) => console.error('Sourcing refresh error:', err));
@@ -1415,7 +1487,7 @@ async function startServer() {
     res.json({ items: getSourcingReviewQueue() });
   });
 
-  app.post('/api/sourcing/review', async (req, res) => {
+  app.post('/api/sourcing/review', adminLimiter, requireAdminAuth, async (req, res) => {
     const source = typeof req.body?.source === 'string' ? req.body.source.trim() : '';
     const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId.trim() : '';
     const decision = req.body?.decision === 'approve' || req.body?.decision === 'reject' ? req.body.decision : '';
@@ -1577,12 +1649,70 @@ async function startServer() {
     });
   }
 
+  // ── Health checks (GA) ───────────────────────────────────────────────────
+  // Liveness: the process is up. Always 200 — used by container/orchestrator
+  // liveness probes (restart if this fails).
+  app.get('/healthz', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
+  // Readiness: the process can serve traffic. Checks the DB pool and the
+  // archive store. Used by load-balancer readiness probes (remove from
+  // rotation if this fails). 503 with per-check detail when degraded.
+  app.get('/readyz', async (_req, res) => {
+    const checks: Record<string, 'ok' | 'fail' | 'disabled'> = {};
+    let allOk = true;
+
+    // DB pool: a trivial `select 1` with the configured query timeout.
+    try {
+      if (dbEnabledForReadiness()) {
+        await db.execute(sql`select 1`);
+        checks.db = 'ok';
+      } else {
+        // DB layer intentionally disabled (no SQL_HOST) — not a failure.
+        checks.db = 'ok';
+        checks.dbNote = 'disabled';
+      }
+    } catch (err) {
+      checks.db = 'fail';
+      allOk = false;
+      logger.warn({ err }, 'readiness: db check failed');
+    }
+
+    // Archive store: must be hydrated (or at least initialized).
+    try {
+      getArchiveStore();
+      checks.archive = 'ok';
+    } catch (err) {
+      checks.archive = 'fail';
+      allOk = false;
+      logger.warn({ err }, 'readiness: archive check failed');
+    }
+
+    res.status(allOk ? 200 : 503).json({ status: allOk ? 'ready' : 'degraded', checks });
+  });
+
+  // Register shutdown flush hooks (telemetry, analytics). The chapter-media
+  // cache and content pool persist on their own timers; a hard kill may lose
+  // at most one interval of those, which is acceptable.
+  registerShutdownHook(async () => {
+    await flushTelemetryQueue();
+  });
+  registerShutdownHook(async () => {
+    await flushAnalyticsStore();
+  });
+
+  // Install signal-driven graceful shutdown: stops accepting connections,
+  // drains in-flight requests, runs the flush hooks above, and closes the
+  // DB pool before exit. Replaces the old immediate process.exit(0).
+  installGracefulShutdown({ httpServer: server, pool, flushes: [] });
+
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running at http://0.0.0.0:${PORT}`);
+    logger.info({ port: PORT, env: process.env.NODE_ENV }, 'Server running');
   });
 }
 
 startServer().catch((err) => {
-  console.error('[Server] Failed to start:', err);
+  logger.fatal({ err }, '[Server] Failed to start');
   process.exit(1);
 });
