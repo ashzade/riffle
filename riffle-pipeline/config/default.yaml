@@ -1,0 +1,117 @@
+config_version: 1
+
+# --- Gemini -----------------------------------------------------------------
+# Model names are configurable on purpose (spec: "check current Gemini model
+# names in the docs"). Flash is used for scoring/judging/diagnostics, Pro-tier
+# for planning. Override per run with RIFFLE_MODEL_FLASH / RIFFLE_MODEL_PRO.
+gemini:
+  flash_model: gemini-3.6-flash
+  pro_model: gemini-4-hydrogen
+  temperature:
+    planner: 0.3
+    judge: 0.0
+    curation: 0.0
+    quality: 0.0
+    diagnostic: 0.0
+  # Price book for the per-deck cost log, USD per 1M tokens. Unknown entries
+  # log tokens only.
+  cost_per_mtoken:
+    gemini-3.6-flash: { input: 0.30, output: 2.50 }
+    gemini-2.5-flash-lite: { input: 0.10, output: 0.40 }
+    gemini-4-hydrogen: { input: 1.25, output: 10.00 }
+  retry:
+    max_attempts: 4
+    base_delay_seconds: 2.0
+    max_delay_seconds: 60.0
+  timeout_seconds: 180
+
+# --- Paths ------------------------------------------------------------------
+paths:
+  out_dir: out
+  cache_dir: out/cache
+  decks_dir: out/decks
+  events_log: out/events.jsonl
+  reports_dir: out/reports
+  prompts_dir: src/riffle/prompts
+
+# --- Stage 1: topic curation ------------------------------------------------
+curation:
+  min_words: 1500
+  min_sections: 3
+  reject_namespaces: ["0"]          # reserved; list/disambiguation detected by title+content
+  score_threshold: 7                # keep articles scored >= this (1-10)
+  max_candidates_per_source: 50
+  sources: [featured, good, pageviews]
+  pageviews:
+    top: 200
+    days: 7
+    threshold: 100000
+
+# --- Stage 2: fetch and clean ----------------------------------------------
+fetch:
+  language: en
+  user_agent: "riffle-deck-pipeline/0.1 (research prototype; contact: dev@riffle.local)"
+  strip_sections:
+    - See also
+    - Notes
+    - References
+    - Bibliography
+    - Works cited
+    - External links
+    - Further reading
+    - Sources
+    - Citations
+  # Stage 2 "optional lede cleanup": deterministic removal of noise from
+  # sentence 0, logged when applied.
+  clean_lede: true
+
+# --- Stages 3-6: cards ------------------------------------------------------
+cards:
+  min_sentences_per_card: 1
+  max_sentences_per_card: 3
+  target_min_cards: 12
+  target_max_cards: 30
+  chapter_min: 3
+  chapter_max: 8
+  # Rule 4: a card may open with a connective only if it is adjacent to the
+  # previous card (previous.end == this.start - 1).
+  adjacency_required_for_connectives: true
+  repair_max_iterations: 3
+
+validation:
+  # spaCy is used for the fragment check; falls back to a conservative
+  # heuristic when spaCy or the model is missing.
+  spacy_model: en_core_web_sm
+  require_spacy: false
+
+# --- Stage 7 + publishing decisions ----------------------------------------
+quality:
+  min_score: 6.0            # 0-10 deck-level score; below this -> review queue
+  weight_arc: 0.35
+  weight_flow: 0.30
+  weight_hook: 0.20
+  weight_redundancy: 0.15
+
+publishing:
+  min_final_cards: 8
+  # A deck that still fails after the repair loop is truncated at the last
+  # passing card if at least this many cards survive, otherwise discarded.
+  min_cards_after_truncation: 5
+
+# --- Stage 9: diagnostics ---------------------------------------------------
+diagnostics:
+  rewrite_fixable: true
+  sample_rate: 0.2
+  golden_set_sample_rate: 1.0
+  dropped_card_sample: 20
+
+thresholds:
+  deck_discard_rate_ok_max: 0.10
+  deck_discard_rate_bad_min: 0.20
+  card_drop_rate_ok_max: 0.15
+  card_drop_rate_bad_min: 0.30
+  median_final_cards_ok_min: 12
+  median_final_cards_bad_max: 10
+  rewrite_fixable_share_ok_max: 0.40
+  rewrite_fixable_share_bad_min: 0.60
+  pronoun_definite_drop_share_bad_min: 0.60
