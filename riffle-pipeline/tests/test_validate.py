@@ -22,6 +22,7 @@ from riffle.deck.validate import (
     validate_deck,
 )
 from riffle.wiki.fetch import article_from_wikitext
+from riffle.wiki.models import Article
 
 ARTICLE = """= Lead =
 Apollo 11 was a 1969 NASA spaceflight. It was the first crewed landing on the Moon.
@@ -288,6 +289,54 @@ def test_cleaned_lede_replays_from_its_edit_records():
     problems = validate_deck(build_deck(article, plan), cfg())
     assert not find(problems, "E-CARD-901"), problems.items
     assert {e["rule_id"] for e in article.sentences[0].edits} == {"E-LEDE-001", "E-LEDE-002"}
+
+
+def test_a_removal_that_leaves_a_stray_space_still_replays():
+    """Blanking a span is not the whole cleanup: "Lovelace (…); also" becomes
+    "Lovelace , also" and then "Lovelace, also". The tidy-up is formatting rather than
+    content, so it is not logged, and the replay has to apply it too — otherwise a
+    correct log looks like its offsets drifted."""
+    article = article_from_wikitext(
+        "= Lead =\n'''Augusta Ada King, Countess of Lovelace''' ({{née|'''Byron'''}};"
+        " 10 December 1815 – 27 November 1852), also known as '''Ada Lovelace''', "
+        "was a mathematician.",
+        title="Ada Lovelace", revision_id="r1", url="u",
+    )
+    sentence = article.sentences[0]
+    assert sentence.edits, sentence.edits
+    assert sentence.original, "the pre-edit text is what the log is measured against"
+    assert "Lovelace, also" in sentence.text  # the tidy-up the log does not record
+    plan = DeckPlan.from_response({"title": "t", "teaser": "x", "chapters": [
+        {"cards": [{"start": 1, "end": 1}]}]})
+    problems = validate_deck(build_deck(article, plan), cfg())
+    assert not find(problems, "E-CARD-901"), problems.items
+
+
+def test_multiple_logged_removals_replay_together():
+    """Two removals both index the original sentence, so they are applied as coverage
+    marks rather than one after another (an earlier removal shifts later offsets)."""
+    article = article_from_wikitext(
+        "= Lead =\nIvan Petrov ({{IPA-ru|ɪˈvan}}; 7 March 1827 – 20 June 1894) was a poet"
+        " (a romantic of the second rank).",
+        title="Ivan Petrov", revision_id="r1", url="u",
+    )
+    assert len(article.sentences[0].edits) >= 2, article.sentences[0].edits
+    plan = DeckPlan.from_response({"title": "t", "teaser": "x", "chapters": [
+        {"cards": [{"start": 1, "end": 1}]}]})
+    problems = validate_deck(build_deck(article, plan), cfg())
+    assert not find(problems, "E-CARD-901"), problems.items
+
+
+def test_the_edit_log_survives_the_artifact_round_trip():
+    """`original` must come back out of JSON: without it the only base available is the
+    cleaned text, and every logged offset then looks like it drifted."""
+    article = article_from_wikitext(
+        "= Lead =\nIvan Petrov ({{IPA-ru|ɪˈvan}}; 7 March 1827 – 20 June 1894) was a poet.",
+        title="Ivan Petrov", revision_id="r1", url="u",
+    )
+    restored = Article.from_dict(json.loads(json.dumps(article.to_dict())))
+    assert restored.sentences[0].original == article.sentences[0].original
+    assert restored.sentences[0].edits == article.sentences[0].edits
 
 
 def test_tampered_edit_record_is_detected():

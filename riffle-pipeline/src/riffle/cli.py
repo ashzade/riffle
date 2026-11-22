@@ -20,6 +20,7 @@ COMMANDS: dict[str, str] = {
     "doctor": "check config, prompts, API key and optional spaCy",
     "fetch": "stage 2: fetch + clean an article into numbered sentences",
     "validate": "stage 4: deterministic validators over a written deck",
+    "plan": "stage 3+4: plan a deck from a fetched article and gate it",
 }
 
 
@@ -45,6 +46,13 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--json", action="store_true", help="print the article JSON to stdout")
     fetch.add_argument("--sentences", action="store_true", help="print the [S12] numbered sentences")
 
+    plan = sub.add_parser("plan", help=COMMANDS["plan"])
+    plan.add_argument("--article", type=Path, required=True, help="article.json from `riffle fetch`")
+    plan.add_argument("--out", type=Path, default=None, help="deck directory (default: out/decks/<slug>)")
+    plan.add_argument("--json", action="store_true", help="print the deck JSON instead of the summary")
+    plan.add_argument("--keep-going", action="store_true",
+                      help="write deck.json even when the validators reject it")
+
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
     validate.add_argument("--article", type=Path, default=None,
@@ -62,7 +70,6 @@ def build_parser() -> argparse.ArgumentParser:
 def _planned_commands() -> dict[str, str]:
     return {
         "curate": "stage 1: score candidate articles",
-        "plan": "stage 3: plan a deck with Gemini Pro",
         "judge": "stage 5: LLM reader-test judge",
         "build": "stages 2-8: article -> validated deck JSON",
         "report": "stage 9: drop-rate / coverage metrics from the event log",
@@ -133,6 +140,104 @@ def cmd_fetch(args: argparse.Namespace, cfg: Config) -> int:
     for warning in article.warnings:
         print(f"warning:      {warning}")
     return 0
+
+
+def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 3 plus the stage 4 gate: article.json in, deck.json out.
+
+    `--offline` plans deterministically (no key, no cost), which is how the later
+    stages are exercised; without it the plan comes from the planner prompt.
+    """
+    from .deck import build_deck, validate_deck
+    from .deck.models import PlanError
+    from .deck.plan import heuristic_plan, plan_deck
+    from .genai import GeminiClient, GeminiError
+    from .tracking import EventLog
+    from .wiki.fetch import load_article, save_article
+
+    try:
+        article = load_article(args.article)
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"cannot load article: {exc}", file=sys.stderr)
+        return 1
+
+    events = EventLog(
+        cfg.path("paths.events_log"),
+        slug=article.slug,
+        revision_id=article.revision_id,
+    )
+    try:
+        if cfg.offline:
+            result = heuristic_plan(article, cfg)
+        else:
+            client = GeminiClient(cfg, load_prompts(cfg), log=events)
+            result = plan_deck(article, client, cfg)
+    except (PlanError, GeminiError) as exc:
+        events.emit("plan", "deck_outcome", outcome="plan_failed", reason=str(exc))
+        print(f"planning failed: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        deck = build_deck(article, result.plan)
+    except Exception as exc:  # noqa: BLE001 - SpanError and friends: a bad plan, not a crash
+        events.emit("plan", "deck_outcome", outcome="build_failed", reason=str(exc))
+        print(f"cannot build the deck: {exc}", file=sys.stderr)
+        return 1
+
+    deck.problems = validate_deck(deck, cfg)
+    for card in deck.cards:
+        events.emit(
+            "plan",
+            "card_planned",
+            card=card.index,
+            start=card.span.start,
+            end=card.span.end,
+            chapter=card.chapter,
+        )
+
+    directory = (args.out or cfg.path("paths.decks_dir")) / article.slug
+    directory.mkdir(parents=True, exist_ok=True)
+    save_article(article, directory / "article.json")
+    deck_path = directory / "deck.json"
+    payload = json.dumps(deck.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
+
+    if args.json:
+        print(payload)
+    written = deck.problems.passed or args.keep_going
+    if written:
+        deck_path.write_text(payload + "\n", encoding="utf-8")
+
+    # `deck_outcome` is the spec's terminal event for a run: published when the gate
+    # passed, review_queue when it did not but the deck was kept for inspection.
+    events.emit(
+        "validate",
+        "deck_outcome",
+        outcome="published" if deck.problems.passed else ("review_queue" if written else "discarded"),
+        planner=result.source,
+        cards_planned=sum(len(chapter.cards) for chapter in result.plan.chapters),
+        cards_final=deck.card_count,
+        chapters=len(deck.chapters),
+        errors=len(deck.problems.errors),
+        flags=len(deck.problems.flags),
+        codes=deck.problems.codes,
+        cost_usd=result.cost_usd,
+        path=str(deck_path) if written else None,
+    )
+
+    if args.json:
+        return 0 if deck.problems.passed else 1
+
+    print(f"title:        {deck.title}")
+    print(f"planner:      {result.source}" + (f" ({result.model})" if result.model else ""))
+    print(f"cards:        {deck.card_count} in {len(deck.chapters)} chapters")
+    print(f"deck:         {deck_path if (deck.problems.passed or args.keep_going) else '(not written)'}")
+    for problem in deck.problems.items:
+        where = f"card {problem.card_index}" if problem.card_index else (
+            f"S{problem.sentence_id}" if problem.sentence_id else "deck"
+        )
+        print(f"  {problem.severity.upper():5} {problem.rule_id:11} {where}: {problem.message}")
+    print("PASS" if deck.problems.passed else f"FAIL ({len(deck.problems.errors)} errors)")
+    return 0 if deck.problems.passed else 1
 
 
 def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
@@ -223,7 +328,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 3
 
-    handlers = {"doctor": cmd_doctor, "fetch": cmd_fetch, "validate": cmd_validate}
+    handlers = {
+        "doctor": cmd_doctor,
+        "fetch": cmd_fetch,
+        "plan": cmd_plan,
+        "validate": cmd_validate,
+    }
     return handlers[args.command](args, cfg)
 
 

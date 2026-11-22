@@ -58,6 +58,9 @@ class Sentence:
             char_start=int(raw.get("char_start", 0)),
             char_end=int(raw.get("char_end", 0)),
             source_text=raw.get("source_text"),
+            # `original` is what the edit log is measured against; dropping it here would
+            # make every edited sentence look like its offsets drifted.
+            original=raw.get("original"),
             edits=[dict(e) for e in raw.get("edits", [])],
         )
 
@@ -142,6 +145,10 @@ class Article:
     @property
     def slug(self) -> str:
         return slugify(self.title or self.page)
+
+    @property
+    def first_sentence_id(self) -> int:
+        return self.sentences[0].id if self.sentences else 0
 
     def by_id(self, sentence_id: int) -> Sentence | None:
         if 1 <= sentence_id <= len(self.sentences):

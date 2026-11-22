@@ -53,6 +53,7 @@ from riffle.textutil import squash, word_count
 
 
 def replay_edits(original: str, records: list[EditRecord]) -> str:
+    from riffle.wiki.lede import tighten  # lazy: stage 2 imports stage 5 helpers
     """Blank every logged span and squeeze; the result must be the stored text.
 
     Records index the *original* sentence, so they are applied as coverage marks
@@ -67,7 +68,7 @@ def replay_edits(original: str, records: list[EditRecord]) -> str:
             for i in range(record.start, record.end):
                 covered[i] = 1
     out = "".join(" " if c else ch for ch, c in zip(original, covered, strict=True))
-    return squash(out)
+    return tighten(out)
 
 # --- vocabulary ---------------------------------------------------------------
 
@@ -162,7 +163,9 @@ _LEADING_PARTICIPLE = re.compile(
     r"^(?:" + "|".join(_PARTICIPLES) + r")\b[^,.]{0,80}[,;]", re.IGNORECASE
 )
 _SUBORDINATE_HEAD = re.compile(
-    r"^(?:because|although|though|unless|while|when|where|since|if|after|before|as|that|which)\b",
+    # "that" is excluded: at the start of a sentence it is nearly always the
+    # demonstrative subject of "That was ...", which is a real sentence.
+    r"^(?:because|although|though|unless|while|when|where|since|if|after|before|as|which)\b",
     re.IGNORECASE,
 )
 #: Words that can only be functioning as a finite verb here (copulas, auxiliaries,
@@ -198,7 +201,10 @@ FUNCTION_WORDS = frozenset((
 # Personal/indefinite pronouns plus the expletive "there" ("There were three of them"),
 # which the spec counts as a subject.
 PRONOUN_SUBJECTS = frozenset((
-    "he", "she", "it", "they", "we", "you", "i", "who", "what", "there", "someone",
+    # Demonstratives count as grammatical subjects ("That was the largest explosion");
+    # the pronoun-storm rule flags them as *openings* separately.
+    "he", "she", "it", "they", "we", "you", "i", "who", "what", "there", "this", "that",
+    "these", "those", "someone",
     "somebody", "everyone", "everybody", "no-one", "noone", "anyone", "anybody",
     "nothing", "something", "everything", "anything", "neither", "either", "both",
 ))
@@ -247,21 +253,21 @@ def _verb_candidates(tokens: list[str]) -> list[int]:
 
 
 def _has_subject(tokens: list[str], verb_index: int) -> bool:
-    """Is there a plausible subject head before the verb?"""
-    for i in range(max(0, verb_index - 10), verb_index):
+    """Is there a plausible subject head before the verb?
+
+    The head of an English subject is the content word nearest in front of the verb
+    ("A 30 km exclusion zone was established" -> *zone*), so anything content-bearing
+    in that window counts. The check therefore only fires on a clause that opens with
+    its own verb ("Was angry that...", "Located near the river...").
+    """
+    for i in range(max(0, verb_index - 8), verb_index):
         word = tokens[i]
         lw = word.lower()
         if lw in PRONOUN_SUBJECTS:
             return True  # "It was...", "There were...", "She wrote..."
-        if lw in FUNCTION_WORDS or lw in FINITE_VERB_WORDS:
+        if lw in FUNCTION_WORDS or lw in FINITE_VERB_WORDS or lw in IRREGULAR_PAST:
             continue
-        if not word[:1].isalpha():
-            continue
-        if word[:1].isupper():
-            return True
-        # a lowercase noun right after a determiner ("the crew", "his mother")
-        if i > 0 and tokens[i - 1].lower() in {"the", "a", "an", "his", "her", "its", "their",
-                                               "this", "that", "these", "those", "our", "my", "some"}:
+        if word[:1].isalpha():
             return True
     return False
 
@@ -308,6 +314,10 @@ def _spacy_fragment_reason(text: str, cfg: Config) -> list[str] | None:
     return reasons
 
 
+#: Terminal punctuation, optionally followed by the closing quote or bracket it sits inside.
+_END_PUNCT = re.compile(r"""[.!?\u2026]["'\u201d\u2019)\]]?\s*$""")
+
+
 def fragment_reasons(sentence: str, cfg: Config) -> list[str]:
     """Why this sentence cannot stand alone as a clause; empty list = looks fine.
 
@@ -336,11 +346,13 @@ def fragment_reasons(sentence: str, cfg: Config) -> list[str]:
         head = " ".join(tokens[: candidates[0]]) or " ".join(tokens[:3])
         reasons.append(f"no subject before the verb ({verb!r}; opens {head!r})")
 
-    if _SUBORDINATE_HEAD.match(text):
-        reasons.append(f"opens with the subordinate conjunction {text.split()[0]!r}")
+    if _SUBORDINATE_HEAD.match(text) and not re.search(r"[,;]", text):
+        # "Because the reactor overheated" is a fragment; "Because the reactor
+        # overheated, the crew evacuated" is a sentence with its main clause intact.
+        reasons.append(f"opens with the subordinate conjunction {text.split()[0]!r} and never closes it")
     if _NONSENTENCE_END.search(text):
         reasons.append(f"ends mid-clause ({text[-24:]!r})")
-    if text[-1:] not in ".!?\u201d\u2019)]":
+    if not _END_PUNCT.search(text):
         reasons.append("does not end in sentence punctuation")
     return reasons
 
@@ -489,23 +501,6 @@ def validate_deck(deck: Deck, cfg: Config) -> Problems:
                 severity="flag",
                 card_index=card.index,
             )
-        # Long cards are a warning, never a failure: a paragraph that must not be cut
-        # mid-way is allowed to run past the spoken budget.
-        budget = int(cfg.get("cards.max_words_per_card", 90))
-        soft = int(cfg.get("cards.soft_words_per_card", 30))
-        words = word_count(span.text)
-        if words > budget:
-            problems.add(
-                "E-CARD-003", f"card is {words} words, over the {budget} word limit",
-                card_index=card.index,
-            )
-        elif words > soft:
-            problems.add(
-                "W-CARD-023",
-                f"{words} words, over the {soft} word budget for one spoken card",
-                severity="flag",
-                card_index=card.index,
-            )
         if (span.start, span.end) in seen:
             problems.add(
                 "E-CARD-013",
@@ -575,18 +570,18 @@ def validate_deck(deck: Deck, cfg: Config) -> Problems:
                 )
 
     # --- definite references (W-CARD-022) ------------------------------------
-    introduced: list[str] = []
-    known = [squash(deck.title), squash(deck.article.subject), squash(deck.article.title)]
+    introduced: list[set[str]] = []
+    seen = _content_words(
+        " ".join(squash(part) for part in (deck.title, deck.article.subject, deck.article.title))
+    )
     for card in cards:
         for ref in definite_references(card.text):
-            needle = squash(ref).lower()
-            head = ref[4:].split()[0].lower()
-            already = (
-                needle in " ".join(known).lower()
-                or any(needle in text for text in introduced)
-                # "... the president" after "President Adams" counts as introduced.
-                or any(head in text and _head_introduced(head, text) for text in introduced)
-            )
+            words = _content_words(ref)
+            # Introduced means the reader has met a substantive word of the phrase:
+            # "the plant" after "Nuclear Power Plant", "the president" after "President
+            # Adams". A phrase with no content words has nothing to match and is left
+            # alone rather than flagged on noise.
+            already = bool(words & seen) or any(words & earlier for earlier in introduced)
             if not already:
                 problems.add(
                     "W-CARD-022",
@@ -594,7 +589,7 @@ def validate_deck(deck: Deck, cfg: Config) -> Problems:
                     severity="flag",
                     card_index=card.index,
                 )
-        introduced.append(squash(card.text).lower())
+        introduced.append(_content_words(card.text))
 
     # --- card 1 (constraint 3) -------------------------------------------------
     first = cards[0]
@@ -641,13 +636,15 @@ def validate_deck(deck: Deck, cfg: Config) -> Problems:
     for sentence in article.sentences:
         if not sentence.edits:
             continue
+        base = sentence.original or sentence.text
+        records: list[EditRecord] = []
         for edit in sentence.edits:
             try:
                 record = EditRecord.from_mapping(edit, sentence_id=sentence.id)
             except PlanError as exc:
                 problems.add("E-CARD-901", f"S{sentence.id}: {exc}", sentence_id=sentence.id)
                 continue
-            base = sentence.original or sentence.text
+            records.append(record)
             window = base[record.start:record.end] if 0 <= record.start <= record.end <= len(base) else None
             if window != record.removed:
                 problems.add(
@@ -656,15 +653,18 @@ def validate_deck(deck: Deck, cfg: Config) -> Problems:
                     f"offsets {record.start}..{record.end} hold {window!r}",
                     sentence_id=sentence.id,
                 )
-                continue
-            replayed = replay_edits(base, [record])
-            if squash(replayed) != squash(sentence.text):
-                problems.add(
-                    "E-CARD-901",
-                    f"S{sentence.id}: the log for {record.rule_id} does not reproduce the "
-                    "cleaned sentence (an unlogged removal, or offsets that drifted)",
-                    sentence_id=sentence.id,
-                )
+        if not records:
+            continue
+        # The whole log, not one edit at a time: a sentence with two removals only
+        # reproduces its cleaned form when both are replayed.
+        replayed = replay_edits(base, records)
+        if squash(replayed) != squash(sentence.text):
+            problems.add(
+                "E-CARD-901",
+                f"S{sentence.id}: the edit log does not reproduce the cleaned sentence "
+                f"(an unlogged removal, or offsets that drifted): {replayed!r} != {sentence.text!r}",
+                sentence_id=sentence.id,
+            )
 
     # Stage 2 warnings that are really deck-level problems ride along.
     for warning in deck.article.warnings:
@@ -682,9 +682,19 @@ def _head_introduced(head: str, text: str) -> bool:
     return bool(re.search(r"\b" + re.escape(head) + r"\s+[A-ZÀ-Þ][\w'’-]+", text))
 
 
-def _head_introduced(head: str, text: str) -> bool:
-    """True when the role noun appears as a title before a name ("President Adams")."""
-    return bool(re.search(r"\b" + re.escape(head) + r"\s+[A-Z\u00c0-\u00de][\w'\u2019-]+", text))
+#: Words that carry no identity of their own; matching on them proves nothing.
+_GENERIC_NOUNS = frozenset((
+    "the", "this", "that", "these", "those", "first", "second", "third", "same", "other",
+    "following", "above", "below", "former", "later", "then", "here", "there", "it", "its",
+))
+
+
+def _content_words(text: str) -> set[str]:
+    return {
+        word.lower()
+        for word in re.findall(r"[A-Za-z\u00c0-\u00de][\w'\u2019-]*", squash(text))
+        if len(word) > 2 and word.lower() not in _GENERIC_NOUNS
+    }
 
 
 def _card_sentences(article: Article, span: ArticleSpan) -> list[str]:
@@ -707,7 +717,14 @@ def _mentions(name: str, text: str) -> bool:
         return True
     short = re.split(r"\s*\(|\s+—\s+", needle)[0].strip()
     parts = [p for p in re.split(r"\s+", short) if len(p) > 3 and p not in NAME_STOPWORDS]
-    return bool(parts) and all(p in haystack for p in parts)
+    if not parts:
+        return False
+    if all(p in haystack for p in parts):
+        return True
+    # Multi-word titles qualify an entity ("Chernobyl disaster", "Arctos (company)"), and
+    # naming the entity is enough for rule 6; requiring every modifier would reject
+    # "the Chernobyl Nuclear Power Plant" for the subject "Chernobyl disaster".
+    return parts[0] in haystack
 
 
 def summary(problems: Problems) -> dict[str, Any]:

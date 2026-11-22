@@ -441,7 +441,7 @@ def inline_clean(text: str) -> str:
 
 
 def _drop_tables(text: str) -> str:
-    """Remove wikitables line-by-line, tracking nesting.
+    r"""Remove wikitables line-by-line, tracking nesting.
 
     A regex is wrong here: one table with an indented or missing `|}` makes a
     lazy `^\{\|.*?^\|\}` span the rest of the article and silently delete prose.
@@ -464,8 +464,44 @@ def _drop_tables(text: str) -> str:
     return "\n".join(kept)
 
 
+def own_line_breaks(text: str) -> str:
+    """Put a blank line around every block of markup that owns whole lines.
+
+    Wikipedia editors separate paragraphs with blank lines, but a `{{Blockquote}}` or a
+    standalone `[[File:...]]` often sits between two sentences of prose with no blank
+    line around it. Once that markup is deleted the prose either side merges into one
+    paragraph and then into one runaway sentence, so a line owned by block markup
+    becomes a paragraph break. The markup itself stays in place — it is removed later,
+    along with the empty paragraph it now forms.
+    """
+    spans = [(start, end) for start, end, _inner in iter_templates(text)]
+    spans += [(m.start(), m.end()) for m in re.finditer(r"\[\[[^\n]*\]\]|<!--.*?-->", text, re.S)]
+    spans = [(a, b) for a, b in spans if not any(c <= a and b <= d and (c, d) != (a, b) for c, d in spans)]
+    if not spans:
+        return text
+
+    out: list[str] = []
+    cursor = 0
+    for start, end in sorted(spans):
+        if start < cursor:
+            continue  # already inside a block that was cut out
+        line_start = text.rfind("\n", 0, start) + 1
+        line_end = text.find("\n", end)
+        line_end = len(text) if line_end < 0 else line_end
+        if text[line_start:start].strip() or text[end:line_end].strip():
+            continue  # the markup shares its line with prose: not a block
+        out.append(text[cursor:start])
+        out.append("\n\n")
+        cursor = line_end + 1 if line_end < len(text) else len(text)
+    out.append(text[cursor:])
+    return "".join(out)
+
+
 def structural_strip(wikitext: str) -> str:
     """Remove block-level constructs (tables, comments, refs, galleries) first.
+
+    Templates are left in place: an infobox is markup for prose purposes but it is
+    where article images live, so image extraction runs on structural-stripped text.
 
     This has to happen before heading detection: a wide table can contain
     `===Land areas===` and other wiki-markup that only *looks* like structure,
@@ -481,7 +517,6 @@ def structural_strip(wikitext: str) -> str:
     text = _MATH.sub(" ", text)
     text = _CODE.sub(" ", text)
     text = _drop_tables(text)
-    text, _dropped = drop_block_templates(text)
     return text
 
 
@@ -495,7 +530,11 @@ def drop_block_templates(text: str) -> tuple[str, int]:
     out = text
     dropped = 0
     while True:
-        blocks = [(start, end) for start, end, inner in iter_templates(out) if _BLANK_LINE.search(inner)]
+        blocks = [
+            (start, end)
+            for start, end, inner in iter_templates(out)
+            if _BLANK_LINE.search(inner) or _own_line(out, start, end)
+        ]
         if not blocks:
             return out, dropped
         outermost: list[tuple[int, int]] = []
@@ -503,7 +542,11 @@ def drop_block_templates(text: str) -> tuple[str, int]:
             if not any(a <= start and end <= b for a, b in outermost):
                 outermost.append((start, end))
         for start, end in reversed(outermost):
-            out = out[:start] + " " + out[end:]
+            # A template containing a blank line, or sitting on a line of its own, is
+            # block-level: prose on the line before it and prose on the line after it
+            # are different paragraphs. Replacing it with a space would glue them into
+            # one paragraph, and then into one runaway sentence.
+            out = out[:start] + "\n\n" + out[end:]
             dropped += 1
         if dropped > 2000:  # a runaway page must not hang the pipeline
             return out, dropped
@@ -512,12 +555,22 @@ def drop_block_templates(text: str) -> tuple[str, int]:
 _BLANK_LINE = re.compile(r"\n[ \t]*\n")
 
 
+def _own_line(text: str, start: int, end: int) -> bool:
+    """True when `text[start:end]` occupies a line by itself (ignoring indentation)."""
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    if line_end < 0:
+        line_end = len(text)
+    return not text[line_start:start].strip() and not text[end:line_end].strip()
+
+
 def inline_strip(text: str) -> str:
     """Remove templates, links, emphasis and list markup from already-stripped text.
 
     Split out from `structural_strip` so section boundaries can be found on text
     where block junk is gone but offsets into the *same* string are still valid.
     """
+    text, _dropped = drop_block_templates(text)
     text = _SPACE_TEMPLATES.sub(lambda m: _TEMPLATE_CHAR[m.group(1).strip().lower()], text)
     text = strip_templates(text)
     text = strip_links(text)
@@ -665,7 +718,7 @@ def split_sections(wikitext: str, *, strip_sections: list[str] | None = None) ->
             stack.append((level, title))
         paras = [
             RawParagraph(text=cleaned, source=raw)
-            for raw in (block for block in body.split("\n\n") if squash(block))
+            for raw in (block for block in own_line_breaks(body).split("\n\n") if squash(block))
             for cleaned in [inline_clean(raw)]
             if cleaned.strip()
         ]

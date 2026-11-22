@@ -11,9 +11,9 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | Phase | Spec stage | Status |
 |---|---|---|
 | 0 | scaffolding: config, prompt book, Gemini client (cache/retry/schema), event log writers, CLI | done |
-| 1 | stage 2 — fetch and clean | next |
-| 2 | stage 4 — deterministic validators | planned |
-| 3 | stage 3 — deck planning | planned |
+| 1 | stage 2 — fetch and clean | done |
+| 2 | stage 4 — deterministic validators | done |
+| 3 | stage 3 — deck planning | done |
 | 4 | stage 5 — LLM reader-test judge | planned |
 | 5 | stage 6 — repair loop | planned |
 | 6 | stage 7+8 — quality pass, deck JSON | planned |
@@ -33,12 +33,13 @@ riffle-pipeline/
     genai.py            cache, retries/backoff, strict JSON schema
     tracking.py         append-only JSONL event log, stage timing, cost totals
     wiki/               stage 2: fetch + clean + sentence splitting
-    validate.py         stage 4: deterministic validators
-    plan.py             stage 3: deck planning (Pro)
+    deck/
+      models.py         deck/card/span models, verbatim span cutting
+      validate.py       stage 4: deterministic validators
+      plan.py           stage 3: deck planning (Pro) + offline planner
     judge.py            stage 5: reader-test judge (Flash)
     repair.py           stage 6: repair loop
     quality.py          stage 7: deck-level quality pass
-    deck.py             stage 8: deck JSON output
     curation/           stage 1: topic curation
     metrics.py          stage 9: metrics + thresholds
   tests/
@@ -60,6 +61,9 @@ picture, so the whole pipeline can be exercised in tests).
 
 ```bash
 uv run riffle doctor                    # config / prompts / key / spaCy
+uv run riffle fetch --url <article>     # stage 2 artifact
+uv run riffle plan --article <json>     # stage 3 + 4: plan, gate, write deck.json
+uv run riffle validate <deck.json>      # stage 4 on its own
 uv run riffle build --url <article>     # stages 2-8, once implemented
 uv run riffle report --by article_type  # stage 9 metrics, once implemented
 uv run pytest -q

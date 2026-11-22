@@ -103,6 +103,11 @@ def _cannot_stand_alone(piece: str, previous: str) -> bool:
         return False
     if not TERMINAL.search(previous):
         return True  # the previous piece was never finished
+    body = piece.lstrip('"\u201c\u2018\'(')
+    if body[:1].islower():
+        # Encyclopaedic prose never opens a sentence with a bare lowercase word, so a
+        # lowercase piece is a continuation ("... Pravyk, | who was ultimately to die").
+        return True
     return len(piece) < _MIN_STANDALONE_CHARS and not _STARTS_STANDALONE.match(piece)
 
 

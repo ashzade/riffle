@@ -225,9 +225,7 @@ def clean_lede(sentence: str, *, article_title: str = "", name: str = "") -> tup
 
     text = _ALIAS_PAREN.sub(drop_alias, text)
 
-    text = _EMPTY.sub(" ", text)
-    text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
-    text = squash(text)
+    text = tighten(text)
 
     # Rule 4: card 1 leads with the subject, not a pronoun.
     if name and _PRONOUN_OPEN.match(text):
@@ -294,6 +292,16 @@ def pronunciation_edits(sentence: str) -> tuple[str, list[dict]]:
 
 _EMPTY = re.compile(r"\(\s*\)|\[\s*\]")
 _SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.;:!?)\]])")
+
+
+def tighten(text: str) -> str:
+    """The mechanical tidy-up that follows every logged removal.
+
+    Dropping a bracket leaves "word , next" and empty pairs behind. This is formatting,
+    not content, so it is not logged as an edit — but the artifact's replay must apply
+    it too, or a correct log looks like it drifted.
+    """
+    return squash(_SPACE_BEFORE_PUNCT.sub(r"\1", _EMPTY.sub(" ", text)))
 
 
 # --- subject recognition -----------------------------------------------------

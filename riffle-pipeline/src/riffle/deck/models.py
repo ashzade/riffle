@@ -339,11 +339,16 @@ class DeckPlan:
                     start, end = int(card["start"]), int(card["end"])
                 except (TypeError, ValueError) as exc:
                     raise PlanError(f"chapter {i} card {j}: start/end must be integers") from exc
-                if "text" in card:
-                    # Constraint 1: text is reconstructed by index, so model text is
-                    # not merely ignored, it is rejected — otherwise a silently
-                    # paraphrased card could pass every other check.
-                    raise PlanError(f"chapter {i} card {j} sent `text`; card text is never accepted")
+                unexpected = sorted(set(card) - {"start", "end"})
+                if unexpected:
+                    # Constraint 1: text is reconstructed by index, so anything else a
+                    # model puts on a card is rejected rather than ignored — otherwise a
+                    # paraphrased card under another name (`quote`, `content`) could pass
+                    # every other check and publish words that are not Wikipedia's.
+                    raise PlanError(
+                        f"chapter {i} card {j} sent {unexpected}; a card is only ever "
+                        f"a start and an end sentence id, never text"
+                    )
                 ranges.append((start, end))
             chapters.append(
                 ChapterPlan(

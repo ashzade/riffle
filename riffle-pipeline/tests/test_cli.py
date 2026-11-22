@@ -21,7 +21,10 @@ def test_doctor_reports_config_prompts_and_key(capsys, monkeypatch):
     assert report["offline"] is True
     assert report["api_key_present"] is False
     assert report["hard_rules_partial"]["version"] >= 1
-    assert report["prompts"] == {}  # stage prompts land with their own phase
+    # Stage prompts land with their phase; the planner arrived with stage 3.
+    assert set(report["prompts"]) == {"planner"}
+    assert report["prompts"]["planner"]["version"] == 1
+    assert report["hard_rules_partial"]["chars"] > 0
     # offline mode must not nag about the key
     assert not any("GEMINI_API_KEY" in w for w in report["warnings"])
 

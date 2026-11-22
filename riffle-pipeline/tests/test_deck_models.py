@@ -71,7 +71,7 @@ class TestPlans:
         try:
             one_chapter([{"start": 1, "end": 1, "text": "Ada Lovelace was great."}])
         except PlanError as exc:
-            assert "never accepted" in str(exc)
+            assert "never text" in str(exc)
         else:
             raise AssertionError("expected PlanError")
 
