@@ -483,6 +483,32 @@ def compare_baseline(
 # --------------------------------------------------------------------------- printing
 
 
+def failure_reason(result: GoldenRun) -> str:
+    """The last line a build printed, which is where `build` puts its stop reason."""
+    if result.log_path is None or not result.log_path.exists():
+        return ""
+    tail = [line.strip() for line in result.log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return tail[-1] if tail else ""
+
+
+def shared_failure_reason(runs: Sequence[GoldenRun]) -> str | None:
+    """When every failed article stopped for the same reason, that reason in one line.
+
+    A golden set run against an unavailable model fails twenty times with the same tail line, and
+    "see the logs" is a poor answer when the answer is one sentence. Returns None when the
+    failures differ, because then they really are twenty separate problems.
+    """
+    reasons: set[str] = set()
+    for result in runs:
+        if not result.exit_code or result.log_path is None or not result.log_path.exists():
+            continue
+        reason = failure_reason(result)
+        if not reason:
+            return None
+        reasons.add(reason)
+    return reasons.pop() if len(reasons) == 1 else None
+
+
 def format_summary(
     runs: Sequence[GoldenRun],
     payload: dict[str, Any],
@@ -495,7 +521,12 @@ def format_summary(
     lines: list[str] = []
     lines.append("==> golden set")
     lines.append(f"  log:      {events_path}")
-    lines.append(f"  articles: {len(runs)} ({sum(1 for r in runs if r.exit_code)} failed)")
+    failed = [run for run in runs if run.exit_code]
+    lines.append(f"  articles: {len(runs)} ({len(failed)} failed)")
+    if failed and len(failed) == len(runs):
+        reason = shared_failure_reason(runs)
+        if reason:
+            lines.append(f"  every one stopped at: {reason}")
     for result in runs:
         state = "FAILED" if result.exit_code else (result.slug or "no deck")
         suffix = "" if result.deck_dir else "  (no deck folder)"

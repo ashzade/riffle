@@ -1444,10 +1444,8 @@ def cmd_golden(args: argparse.Namespace, cfg: Config) -> int:
         503 for the whole run. `build` prints its stop reason last, so that line is the diagnosis.
         """
         state = f"exit {result.exit_code}" if result.exit_code else (result.slug or "no deck")
-        if result.exit_code and result.log_path:
-            tail = [line for line in result.log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-            if tail:
-                state += f" - {tail[-1].strip()[:120]}"
+        if result.exit_code:
+            state += f" - {golden.failure_reason(result)[:120]}"
         name = result.log_path.name if result.log_path else ""
         print(
             f"  {result.entry.position:>2} {result.entry.article_type:<10} "

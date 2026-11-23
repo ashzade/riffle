@@ -267,6 +267,29 @@ class TestBaseline:
         assert header["generated_at"]
 
 
+class TestFailureDiagnosis:
+    def test_twenty_articles_failing_the_same_way_are_reported_once(self, tmp_path):
+        """A 503 from the planner fails the whole set identically; the console should say which."""
+        out = tmp_path / "out"
+        entries = golden.load_manifest(write_manifest(tmp_path))
+        runs = golden.run_set(entries, out, runner=lambda argv: 1)
+        for run in runs:
+            run.log_path.write_text("==> plan\nbuild stopped at stage 3 (planning)\n", encoding="utf-8")
+        assert golden.shared_failure_reason(runs) == "build stopped at stage 3 (planning)"
+
+        runs[1].log_path.write_text("build stopped at stage 2 (prefilter: too short)\n", encoding="utf-8")
+        assert golden.shared_failure_reason(runs) is None
+
+    def test_a_set_that_all_failed_the_same_way_says_it_in_the_summary(self, tmp_path):
+        out = tmp_path / "out"
+        entries = golden.load_manifest(write_manifest(tmp_path))
+        runs = golden.run_set(entries, out, runner=lambda argv: 1)
+        for run in runs:
+            run.log_path.write_text("build stopped at stage 3 (planning)\n", encoding="utf-8")
+        text = golden.format_summary(runs, {"metrics": {}, "findings": [], "acceptance": {}}, events_path=out / "events.jsonl")
+        assert "every one stopped at: build stopped at stage 3 (planning)" in text
+
+
 class TestReport:
     def test_the_summary_prints_the_acceptance_lines_the_spec_asks_for(self, tmp_path):
         entry = golden.GoldenEntry(url="https://en.wikipedia.org/wiki/A", article_type="event", position=1)
