@@ -31,3 +31,28 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  # The deck pipeline is a second program with its own test suite, and nothing above runs it: a
+  # change to the app used to be able to land alongside 545 Python tests nobody executed. `uv sync
+  # --frozen` is what a fresh contributor gets, so this job also catches a lockfile that no longer
+  # matches pyproject. SpaCy is deliberately not installed — without it the fragment check falls
+  # back to the conservative heuristic, which is the configuration these tests were written
+  # against.
+  pipeline:
+    name: Deck pipeline (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: riffle-pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Install the locked environment
+        run: uv sync --frozen
+
+      - name: Test
+        run: uv run --frozen pytest -q
