@@ -8,3 +8,13 @@ coverage/
 !.env.example
 /data/
 /logs/
+pi-session-*.html
+/on
+.vscode/
+.idea/
+*.tsbuildinfo
+.env.local
+bun.lock
+.kilo/
+__pycache__/
+*.pyc

@@ -30,8 +30,6 @@ export interface AiCurationResult {
   facts: CuratedFactOutput[];
   rejectedByGrounding: Array<{ text: string; reason: string }>;
   fallbackReason?: string;
-  /** Model that actually served the request (first entry of the chain unless it fell back). */
-  model?: string;
 }
 
 export interface AiGenerateAdapter {
@@ -43,12 +41,7 @@ export interface AiGenerateAdapter {
   }): Promise<string>;
 }
 
-/**
- * Model preference chain, cheapest/free-tier first. `AI_CURATION_MODEL` may hold a
- * single model id or a comma-separated preference list; the first entry wins and the
- * rest are used as fallbacks when a model is unavailable for this key (402/403/404).
- */
-const DEFAULT_MODEL_CHAIN = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-4-hydrogen'];
+const DEFAULT_MODEL = 'gemini-4-hydrogen';
 const DEFAULT_MAX_RPM = 15;
 
 // Sliding-window rate limiter timestamps (epoch ms)
@@ -61,20 +54,8 @@ export function isAiCurationEnabled(): boolean {
   return Boolean(key && key !== 'MY_GEMINI_API_KEY');
 }
 
-/** Ordered list of models to try; index 0 is the preferred model. */
-export function getAiCurationModels(): string[] {
-  const raw = (process.env.AI_CURATION_MODEL || '').trim();
-  if (!raw) return [...DEFAULT_MODEL_CHAIN];
-  const models = raw
-    .split(',')
-    .map((m) => m.trim())
-    .filter(Boolean);
-  return models.length ? models : [...DEFAULT_MODEL_CHAIN];
-}
-
-/** Preferred model (kept for backwards compatibility with single-model callers). */
 export function getAiCurationModel(): string {
-  return getAiCurationModels()[0];
+  return (process.env.AI_CURATION_MODEL || '').trim() || DEFAULT_MODEL;
 }
 
 export function getAiMaxRpm(): number {
@@ -349,21 +330,6 @@ function isRetryableStatusError(err: unknown): boolean {
 }
 
 /**
- * True when the *model itself* cannot be served by this key/project (billing-blocked,
- * not enabled, unknown id). Retrying the same model is pointless there, so callers walk
- * to the next entry of the preference chain instead.
- */
-export function isModelUnavailableError(err: unknown): boolean {
-  const msg = String((err as { message?: string })?.message || err || '');
-  const status =
-    (err as { status?: number })?.status ?? (err as { statusCode?: number })?.statusCode;
-  if (status === 402 || status === 403 || status === 404) return true;
-  return /\b(402|403|404)\b|payment required|prepayment|credits are depleted|permission denied|not found|not available|unsupported generation method/i.test(
-    msg
-  );
-}
-
-/**
  * Curates 6-8 facts from the article's top ~20 shortlisted candidates via Gemini.
  * Handles missing keys, disabled flag, rate limits (exponential backoff), errors,
  * `skip: true`, and strict grounding checks — falling back cleanly on failure.
@@ -404,7 +370,7 @@ export async function curateArticleWithAi(
   }
 
   const adapter = options.adapter || createDefaultGeminiAdapter();
-  const models = getAiCurationModels();
+  const model = getAiCurationModel();
   const maxRetries = options.maxRetries ?? 2;
   const baseBackoffMs = options.baseBackoffMs ?? 1200;
   const maxRpm = options.maxRpm ?? getAiMaxRpm();
@@ -423,48 +389,30 @@ export async function curateArticleWithAi(
   ].join('\n\n');
 
   let rawJson = '';
-  let servedBy = '';
-  let lastError = '';
-  let modelBlocked = false;
-  for (const model of models) {
-    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-      try {
-        await waitForRateLimitSlot(maxRpm);
-        rawJson = await adapter.generateJson({
-          model,
-          systemInstruction: CURATION_SYSTEM_INSTRUCTION,
-          prompt,
-          responseSchema: CURATION_RESPONSE_SCHEMA,
-        });
-        servedBy = model;
-        break;
-      } catch (err) {
-        lastError = (err as Error)?.message || String(err);
-        if (isModelUnavailableError(err)) {
-          modelBlocked = true;
-          break; // next model in the preference chain
-        }
-        modelBlocked = false;
-        if (isRetryableStatusError(err) && attempt < maxRetries) {
-          const delay = baseBackoffMs * Math.pow(2, attempt);
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
-        }
-        break; // non-retryable, non-model error: fail like before
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      await waitForRateLimitSlot(maxRpm);
+      rawJson = await adapter.generateJson({
+        model,
+        systemInstruction: CURATION_SYSTEM_INSTRUCTION,
+        prompt,
+        responseSchema: CURATION_RESPONSE_SCHEMA,
+      });
+      break;
+    } catch (err) {
+      if (isRetryableStatusError(err) && attempt < maxRetries) {
+        const delay = baseBackoffMs * Math.pow(2, attempt);
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
       }
+      return {
+        usedLlm: false,
+        skippedByLlm: false,
+        facts: [],
+        rejectedByGrounding: [],
+        fallbackReason: `llm_error:${(err as Error)?.message || String(err)}`,
+      };
     }
-    if (rawJson || !modelBlocked) break;
-  }
-
-  if (!rawJson) {
-    return {
-      usedLlm: false,
-      skippedByLlm: false,
-      facts: [],
-      rejectedByGrounding: [],
-      model: servedBy || models[0],
-      fallbackReason: `llm_error:${lastError}`,
-    };
   }
 
   let parsed: {
@@ -491,7 +439,6 @@ export async function curateArticleWithAi(
       skipReason: parsed.skipReason || 'llm_skipped_low_interest_article',
       facts: [],
       rejectedByGrounding: [],
-      model: servedBy,
     };
   }
 
@@ -536,7 +483,6 @@ export async function curateArticleWithAi(
       skippedByLlm: false,
       facts: [],
       rejectedByGrounding,
-      model: servedBy,
       fallbackReason: `insufficient_grounded_facts:${accepted.length}`,
     };
   }
@@ -546,7 +492,6 @@ export async function curateArticleWithAi(
     skippedByLlm: false,
     facts: accepted.slice(0, 8),
     rejectedByGrounding,
-    model: servedBy,
   };
 }
 
@@ -583,22 +528,13 @@ export async function judgeDeckQualityWithAi(
   };
 
   try {
-    let raw = '';
-    for (const model of getAiCurationModels()) {
-      try {
-        raw = await runner.generateJson({
-          model,
-          systemInstruction:
-            'You are an impartial editorial quality judge comparing two sets of encyclopedia fact cards.',
-          prompt,
-          responseSchema: schema,
-        });
-        break;
-      } catch (err) {
-        if (!isModelUnavailableError(err)) throw err;
-      }
-    }
-    if (!raw) return null;
+    const raw = await runner.generateJson({
+      model: getAiCurationModel(),
+      systemInstruction:
+        'You are an impartial editorial quality judge comparing two sets of encyclopedia fact cards.',
+      prompt,
+      responseSchema: schema,
+    });
     const parsed = JSON.parse(raw);
     const winner = parsed?.winner === 'A' || parsed?.winner === 'B' ? parsed.winner : 'tie';
     return { winner, reasoning: String(parsed?.reasoning || '') };
