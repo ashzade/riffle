@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .config import Config
 from .prompts import PromptBook
+from .tracking import new_run_id
 
 #: Populated as stages are implemented; keys are spec stages.
 COMMANDS: dict[str, str] = {
@@ -27,6 +28,7 @@ COMMANDS: dict[str, str] = {
     "repair": "stage 6: run the repair loop over a judged deck",
     "quality": "stage 7: rate a finished deck on arc, flow, hook and redundancy",
     "publish": "stage 8: assemble the final deck JSON with validation and tracking",
+    "build": "stages 2-8 in one command: article -> published deck JSON",
 }
 
 
@@ -37,6 +39,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-v", "--verbose", action="store_true")
     parser.add_argument("--offline", action="store_true", help="do not call Gemini")
     sub = parser.add_subparsers(dest="command")
+
+    # Stages share one flag: `riffle build` runs the chain under a single run_id (§9.1 groups by
+    # run), and a staged run that was interrupted can be resumed under the id it printed.
+    stage = argparse.ArgumentParser(add_help=False)
+    stage.add_argument("--run-id", default=None,
+                       help="run id to tag this stage's event rows with (default: a new one)")
 
     doctor = sub.add_parser("doctor", help=COMMANDS["doctor"])
     doctor.add_argument("--json", action="store_true")
@@ -52,14 +60,14 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--json", action="store_true", help="print the article JSON to stdout")
     fetch.add_argument("--sentences", action="store_true", help="print the [S12] numbered sentences")
 
-    plan = sub.add_parser("plan", help=COMMANDS["plan"])
+    plan = sub.add_parser("plan", parents=[stage], help=COMMANDS["plan"])
     plan.add_argument("--article", type=Path, required=True, help="article.json from `riffle fetch`")
     plan.add_argument("--out", type=Path, default=None, help="deck directory (default: out/decks/<slug>)")
     plan.add_argument("--json", action="store_true", help="print the deck JSON instead of the summary")
     plan.add_argument("--keep-going", action="store_true",
                       help="write deck.json even when the validators reject it")
 
-    judge = sub.add_parser("judge", help=COMMANDS["judge"])
+    judge = sub.add_parser("judge", parents=[stage], help=COMMANDS["judge"])
     judge.add_argument("deck", type=Path, help="path to deck.json")
     judge.add_argument("--article", type=Path, default=None,
                        help="article.json (default: sibling of deck.json)")
@@ -67,7 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
                        help="where to write judge.json (default: next to deck.json)")
     judge.add_argument("--json", action="store_true", help="print the verdicts as JSON")
 
-    repair = sub.add_parser("repair", help=COMMANDS["repair"])
+    repair = sub.add_parser("repair", parents=[stage], help=COMMANDS["repair"])
     repair.add_argument("deck", type=Path, help="path to deck.json")
     repair.add_argument("--article", type=Path, default=None,
                         help="article.json (default: sibling of deck.json)")
@@ -79,7 +87,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="overwrite deck.json instead of writing deck.repaired.json")
     repair.add_argument("--json", action="store_true", help="print the repair report as JSON")
 
-    publish = sub.add_parser("publish", help=COMMANDS["publish"])
+    publish = sub.add_parser("publish", parents=[stage], help=COMMANDS["publish"])
     publish.add_argument("deck", type=Path, help="path to deck.json or deck.repaired.json")
     publish.add_argument("--article", type=Path, default=None,
                          help="article.json (default: sibling of deck.json)")
@@ -93,7 +101,7 @@ def build_parser() -> argparse.ArgumentParser:
                               "directory when the deck is not publishable)")
     publish.add_argument("--json", action="store_true", help="print the document as JSON")
 
-    quality = sub.add_parser("quality", help=COMMANDS["quality"])
+    quality = sub.add_parser("quality", parents=[stage], help=COMMANDS["quality"])
     quality.add_argument("deck", type=Path, help="path to deck.json or deck.repaired.json")
     quality.add_argument("--article", type=Path, default=None,
                          help="article.json (default: sibling of deck.json)")
@@ -102,6 +110,19 @@ def build_parser() -> argparse.ArgumentParser:
     quality.add_argument("--out", type=Path, default=None,
                          help="where to write quality.json (default: next to deck.json)")
     quality.add_argument("--json", action="store_true", help="print the scores as JSON")
+
+    build = sub.add_parser("build", parents=[stage], help=COMMANDS["build"])
+    source = build.add_mutually_exclusive_group(required=True)
+    source.add_argument("--url", help="article URL or title to fetch, plan, judge, repair and publish")
+    source.add_argument("--article", type=Path, help="article.json from a previous `riffle fetch`")
+    build.add_argument("--title", default=None, help="title for --article when it has none")
+    build.add_argument("--deck-dir", type=Path, default=None,
+                       help="where deck artifacts go (default: paths.decks_dir/<slug>)")
+    build.add_argument("--published-dir", type=Path, default=None,
+                       help="where the document goes (default: paths.published_dir)")
+    build.add_argument("--skip-quality", action="store_true",
+                       help="skip the whole-deck call; publish is then gated on the hard constraints alone")
+    build.add_argument("--json", action="store_true", help="print the run as JSON instead of the stage log")
 
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
@@ -130,10 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _planned_commands() -> dict[str, str]:
-    return {
-        "build": "stages 2-8: article -> published deck JSON, in one command",
-        "report": "stage 9: drop-rate / coverage metrics from the event log",
-    }
+    return {"report": "stage 9: drop-rate / coverage metrics from the event log"}
 
 
 def load_config(args: argparse.Namespace) -> Config:
@@ -145,6 +163,50 @@ def load_config(args: argparse.Namespace) -> Config:
 
 def load_prompts(cfg: Config) -> PromptBook:
     return PromptBook(cfg.path("paths.prompts_dir"))
+
+
+def _emit(args: argparse.Namespace):
+    """A `print` the stage commands use for their human summary.
+
+    `riffle build` runs these stages with `quiet=True` and reads the lines back, so the
+    one-command path and the staged path cannot drift into reporting different things — there
+    is one implementation of what a stage says, not two.
+    """
+    if getattr(args, "quiet", False):
+        collected = getattr(args, "collected", None)
+
+        def emit(text: str = "", **kwargs: object) -> None:
+            if kwargs.get("file") is not None:
+                print(text, **kwargs)  # a diagnostic is not part of the stage's report
+            elif collected is not None:
+                collected.append(str(text))
+
+        return emit
+    return lambda text="", **kwargs: print(text, **kwargs)
+
+
+def _events(cfg: Config, args: argparse.Namespace, *, slug: str, revision_id: str):
+    """The run's event log, carrying `--run-id` when one was given.
+
+    §9.1's metrics group by run, and a pipeline execution is one run: without a shared id the
+    rows of a single `riffle build` would look like six unrelated deck runs, and a staged run
+    that was interrupted and resumed would look like two.
+    """
+    from .tracking import EventLog
+
+    return EventLog(
+        cfg.path("paths.events_log"),
+        slug=slug,
+        revision_id=revision_id,
+        run_id=getattr(args, "run_id", None) or new_run_id(),
+    )
+
+
+def _record(args: argparse.Namespace, key: str, value: str) -> None:
+    """Hand an artifact path back to whoever is chaining the stages together."""
+    sink = getattr(args, "artifacts", None)
+    if isinstance(sink, dict):
+        sink[key] = value
 
 
 def cmd_curate(args: argparse.Namespace, cfg: Config) -> int:
@@ -280,19 +342,25 @@ def cmd_fetch(args: argparse.Namespace, cfg: Config) -> int:
         min_words=int(cfg.get("curation.min_words", 1500)),
         min_sections=int(cfg.get("curation.min_sections", 3)),
     )
-    print(f"title:        {article.title}")
-    print(f"revision:     {article.revision_id}")
-    print(f"url:          {article.url}")
-    print(f"saved:        {out_path}")
-    print(f"sections:     {len(article.sections)}")
-    print(f"sentences:    {len(article.sentences)} (S1..S{article.last_sentence_id})")
-    print(f"images:       {len(article.images)}")
-    print(f"words:        {article.word_count}")
-    print(f"prefilter:    {reason or 'pass'}")
+    _record(args, "article", str(out_path))
+    emit = _emit(args)
+    if getattr(args, "quiet", False) and reason:
+        # `build` refuses to plan an article the stage 1 pre-filter rejects, so the reason has
+        # to be reachable from the chain rather than only visible to a person reading a tty.
+        _record(args, "prefilter", reason)
+    emit(f"title:        {article.title}")
+    emit(f"revision:     {article.revision_id}")
+    emit(f"url:          {article.url}")
+    emit(f"saved:        {out_path}")
+    emit(f"sections:     {len(article.sections)}")
+    emit(f"sentences:    {len(article.sentences)} (S1..S{article.last_sentence_id})")
+    emit(f"images:       {len(article.images)}")
+    emit(f"words:        {article.word_count}")
+    emit(f"prefilter:    {reason or 'pass'}")
     for note in article.notes:
-        print(f"lede cleanup: {note}")
+        emit(f"lede cleanup: {note}")
     for warning in article.warnings:
-        print(f"warning:      {warning}")
+        emit(f"warning:      {warning}")
     return 0
 
 
@@ -306,7 +374,6 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
     from .deck.models import PlanError
     from .deck.plan import heuristic_plan, plan_deck
     from .genai import GeminiClient, GeminiError
-    from .tracking import EventLog
     from .wiki.fetch import load_article, save_article
 
     try:
@@ -315,11 +382,7 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
         print(f"cannot load article: {exc}", file=sys.stderr)
         return 1
 
-    events = EventLog(
-        cfg.path("paths.events_log"),
-        slug=article.slug,
-        revision_id=article.revision_id,
-    )
+    events = _events(cfg, args, slug=article.slug, revision_id=article.revision_id)
     try:
         if cfg.offline:
             result = heuristic_plan(article, cfg)
@@ -354,15 +417,17 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
 
     directory = (args.out or cfg.path("paths.decks_dir")) / article.slug
     directory.mkdir(parents=True, exist_ok=True)
-    save_article(article, directory / "article.json")
+    article_path = save_article(article, directory / "article.json")
     deck_path = directory / "deck.json"
+    _record(args, "article", str(article_path))
     payload = json.dumps(deck.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
 
     if args.json:
         print(payload)
-    written = deck.problems.passed or args.keep_going
+    written = deck.problems.passed or args.keep_going or getattr(args, "quiet", False)
     if written:
         deck_path.write_text(payload + "\n", encoding="utf-8")
+        _record(args, "deck", str(deck_path))
 
     # `deck_outcome` is the spec's terminal event for a run: published when the gate
     # passed, review_queue when it did not but the deck was kept for inspection.
@@ -384,16 +449,18 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
     if args.json:
         return 0 if deck.problems.passed else 1
 
-    print(f"title:        {deck.title}")
-    print(f"planner:      {result.source}" + (f" ({result.model})" if result.model else ""))
-    print(f"cards:        {deck.card_count} in {len(deck.chapters)} chapters")
-    print(f"deck:         {deck_path if (deck.problems.passed or args.keep_going) else '(not written)'}")
+    emit = _emit(args)
+    _record(args, "gate", "pass" if deck.problems.passed else "fail")
+    emit(f"title:        {deck.title}")
+    emit(f"planner:      {result.source}" + (f" ({result.model})" if result.model else ""))
+    emit(f"cards:        {deck.card_count} in {len(deck.chapters)} chapters")
+    emit(f"deck:         {deck_path if written else '(not written)'}")
     for problem in deck.problems.items:
         where = f"card {problem.card_index}" if problem.card_index else (
             f"S{problem.sentence_id}" if problem.sentence_id else "deck"
         )
-        print(f"  {problem.severity.upper():5} {problem.rule_id:11} {where}: {problem.message}")
-    print("PASS" if deck.problems.passed else f"FAIL ({len(deck.problems.errors)} errors)")
+        emit(f"  {problem.severity.upper():5} {problem.rule_id:11} {where}: {problem.message}")
+    emit("PASS" if deck.problems.passed else f"FAIL ({len(deck.problems.errors)} errors)")
     return 0 if deck.problems.passed else 1
 
 
@@ -407,7 +474,6 @@ def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
     from .deck import load_deck, validate_deck
     from .deck.judge import heuristic_judge, judge_deck
     from .genai import GeminiClient, GeminiError
-    from .tracking import EventLog
 
     article_path = args.article or args.deck.parent / "article.json"
     try:
@@ -418,7 +484,7 @@ def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
     deck = loaded.deck
     deck.problems = validate_deck(deck, cfg)
 
-    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
     try:
         if cfg.offline:
             result = heuristic_judge(deck, cfg)
@@ -446,21 +512,24 @@ def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
     out_path = args.out or args.deck.parent / "judge.json"
     payload = json.dumps(result.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
     out_path.write_text(payload + "\n", encoding="utf-8")
+    _record(args, "judge", str(out_path))
+    _record(args, "judge_passed", "pass" if result.passed else "fail")
 
     if args.json:
         print(payload)
         return 0 if result.passed else 1
 
-    print(f"deck:   {deck.slug} @ {deck.revision_id}")
-    print(f"judge:  {result.source}" + (f" ({result.model})" if result.model else ""))
-    print(f"cards:  {len(result.passing)} pass, {len(result.failing)} fail"
-          + (f" after {result.isolated_calls} isolated re-checks" if result.isolated_calls else ""))
+    emit = _emit(args)
+    emit(f"deck:   {deck.slug} @ {deck.revision_id}")
+    emit(f"judge:  {result.source}" + (f" ({result.model})" if result.model else ""))
+    emit(f"cards:  {len(result.passing)} pass, {len(result.failing)} fail"
+         + (f" after {result.isolated_calls} isolated re-checks" if result.isolated_calls else ""))
     for verdict in result.failing:
-        print(f"  card {verdict.card:2} {','.join(verdict.codes):24} {verdict.notes}")
+        emit(f"  card {verdict.card:2} {','.join(verdict.codes):24} {verdict.notes}")
         if verdict.evidence:
-            print(f"        evidence: {'; '.join(verdict.evidence[:4])}")
-    print(f"verdicts: {out_path}")
-    print("READABLE" if result.passed else f"NEEDS REPAIR ({len(result.failing)} cards)")
+            emit(f"        evidence: {'; '.join(verdict.evidence[:4])}")
+    emit(f"verdicts: {out_path}")
+    emit("READABLE" if result.passed else f"NEEDS REPAIR ({len(result.failing)} cards)")
     return 0 if result.passed else 1
 
 
@@ -477,7 +546,6 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     from .deck.judge import judge_deck, judge_result_from_dict
     from .deck.repair import STRATEGIES, repair_deck
     from .genai import GeminiClient, GeminiError
-    from .tracking import EventLog
 
     article_path = args.article or args.deck.parent / "article.json"
     try:
@@ -500,7 +568,7 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
             print(f"cannot read judge verdicts: {exc}", file=sys.stderr)
             return 1
 
-    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
     plan = plan_from_deck(deck)
     rejudge = None
     if not cfg.offline:
@@ -537,7 +605,10 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     report_path = deck_path.parent / "repair.json"
     payload = json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
     report_path.write_text(payload + "\n", encoding="utf-8")
+    _record(args, "repair_report", str(report_path))
+    _record(args, "repair_status", outcome.status)
     if writeable:
+        _record(args, "repaired_deck", str(deck_path))
         deck_path.write_text(
             json.dumps(outcome.deck.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
@@ -547,24 +618,25 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
         print(payload)
         return 0 if publishable else 1
 
-    print(f"deck:      {deck.slug} @ {deck.revision_id}")
+    emit = _emit(args)
+    emit(f"deck:      {deck.slug} @ {deck.revision_id}")
     changed = f", {outcome.cards_dropped} dropped" if outcome.cards_dropped else ""
-    print(f"cards:     {outcome.cards_planned} planned -> {outcome.deck.card_count} final"
-          + (f" ({len(outcome.repairs)} repair(s){changed})" if outcome.attempts else ""))
+    emit(f"cards:     {outcome.cards_planned} planned -> {outcome.deck.card_count} final"
+         + (f" ({len(outcome.repairs)} repair(s){changed})" if outcome.attempts else ""))
     for attempt in outcome.repairs:
         moved = f"{attempt.before} -> {attempt.after}" if attempt.after else attempt.before
-        print(f"  card {attempt.card:2} {attempt.strategy:13} {moved}: {attempt.detail}")
+        emit(f"  card {attempt.card:2} {attempt.strategy:13} {moved}: {attempt.detail}")
     for dropped in outcome.dropped:
-        print(f"  card {dropped.card:2} dropped        {dropped.span}: "
-              f"{','.join(dropped.codes)} (tried {'>'.join(dropped.tried) or 'nothing'})")
+        emit(f"  card {dropped.card:2} dropped        {dropped.span}: "
+             f"{','.join(dropped.codes)} (tried {'>'.join(dropped.tried) or 'nothing'})")
     for failure in outcome.kept:
-        print(f"  card {failure.card:2} kept           {failure.span}: {','.join(failure.codes)} unproven")
+        emit(f"  card {failure.card:2} kept           {failure.span}: {','.join(failure.codes)} unproven")
     for failure in outcome.remaining:
-        print(f"  card {failure.card:2} still failing  {failure.span}: {','.join(failure.codes)}")
-    print(f"loss:      {outcome.coverage_loss:.0%} of planned cards (strategies: {', '.join(STRATEGIES)})")
-    print(f"deck:      {deck_path if writeable else '(not written)'}")
-    print(f"report:    {report_path}")
-    print(outcome.status.upper() + f" - {outcome.reason}")
+        emit(f"  card {failure.card:2} still failing  {failure.span}: {','.join(failure.codes)}")
+    emit(f"loss:      {outcome.coverage_loss:.0%} of planned cards (strategies: {', '.join(STRATEGIES)})")
+    emit(f"deck:      {deck_path if writeable else '(not written)'}")
+    emit(f"report:    {report_path}")
+    emit(outcome.status.upper() + f" - {outcome.reason}")
     return 0 if publishable else 1
 
 
@@ -583,7 +655,6 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
         score_deck,
     )
     from .genai import GeminiClient, GeminiError
-    from .tracking import EventLog
 
     article_path = args.article or args.deck.parent / "article.json"
     try:
@@ -603,7 +674,7 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
         except json.JSONDecodeError:
             print(f"ignoring unreadable repair report: {report_path}", file=sys.stderr)
 
-    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
     try:
         if cfg.offline:
             result = offline_scores(deck, cfg)
@@ -629,6 +700,8 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
     out_path = args.out or args.deck.parent / "quality.json"
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
                         encoding="utf-8")
+    _record(args, "quality", str(out_path))
+    _record(args, "quality_passed", "pass" if result.passed else "fail")
 
     events.emit(
         "quality",
@@ -646,14 +719,15 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
     else:
-        print(f"title:    {deck.title}")
-        print(f"cards:    {deck.card_count}")
-        print("scores:   " + "  ".join(f"{key}={value}" for key, value in sorted(result.scores.items())))
-        print(f"overall:  {result.overall} (threshold {result.min_score}, {result.source})")
+        emit = _emit(args)
+        emit(f"title:    {deck.title}")
+        emit(f"cards:    {deck.card_count}")
+        emit("scores:   " + "  ".join(f"{key}={value}" for key, value in sorted(result.scores.items())))
+        emit(f"overall:  {result.overall} (threshold {result.min_score}, {result.source})")
         for note in result.notes:
-            print(f"  note: {note}")
-        print(f"report:   {out_path}")
-        print("PASS - " + result.reason if result.passed else "REVIEW_QUEUE - " + result.reason)
+            emit(f"  note: {note}")
+        emit(f"report:   {out_path}")
+        emit("PASS - " + result.reason if result.passed else "REVIEW_QUEUE - " + result.reason)
     return 0 if result.passed else 1
 
 
@@ -678,7 +752,6 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
     """
     from .deck import load_deck, validate_deck
     from .deck.output import build_document, read_json, save_document, stale_reason
-    from .tracking import EventLog
 
     deck_path = Path(args.deck)
     article_path = args.article or deck_path.parent / "article.json"
@@ -727,26 +800,180 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
         return 1
 
     reason = _outcome_reason(validation, quality=quality, repair=repair)
-    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
     events.emit("output", "deck_outcome", reason=reason, path=str(path), **tracking)
 
+    _record(args, "document", str(path))
+    _record(args, "outcome", str(tracking["outcome"]))
+    _record(args, "reason", reason)
     if args.json:
         print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
         return 0 if publishable else 1
 
-    print(f"title:    {document['title']}")
-    print(f"cards:    {tracking['cards_final']} of {tracking['cards_planned']} planned"
-          f" ({tracking['cards_dropped']} dropped, coverage loss {tracking['coverage_loss']})")
-    print(f"chapters: {len(document['chapters'])}")
-    print(f"outcome:  {tracking['outcome']}" + (f" - {reason}" if reason else ""))
+    emit = _emit(args)
+    emit(f"title:    {document['title']}")
+    emit(f"cards:    {tracking['cards_final']} of {tracking['cards_planned']} planned"
+         f" ({tracking['cards_dropped']} dropped, coverage loss {tracking['coverage_loss']})")
+    emit(f"chapters: {len(document['chapters'])}")
+    emit(f"outcome:  {tracking['outcome']}" + (f" - {reason}" if reason else ""))
     if quality is None:
-        print("note:     no quality.json - gated on the hard constraints alone (run `riffle quality`)")
+        emit("note:     no quality.json - gated on the hard constraints alone (run `riffle quality`)")
     if validation["errors"]:
         for line in validation["errors"][:10]:
-            print(f"  error: {line}")
-    print(f"document: {path}")
-    print("PUBLISHED" if publishable else "NOT PUBLISHED")
+            emit(f"  error: {line}")
+    emit(f"document: {path}")
+    emit("PUBLISHED" if publishable else "NOT PUBLISHED")
     return 0 if publishable else 1
+
+
+def cmd_build(args: argparse.Namespace, cfg: Config) -> int:
+    """Stages 2-8 in one command: an article in, a published document or a review queue entry out.
+
+    Each stage is the same function the separate command runs, writing the same artifacts to
+    the same places, so a chain that stops halfway is resumed with the staged commands and no
+    one has to remember which path a deck came from. Two things differ from typing the six
+    commands by hand, and both are about being a chain rather than about the stages:
+
+    * a stage 4 failure is not fatal. `riffle plan` exits non-zero to make a person look at it;
+      here the repair loop is downstream and is what fixes it, so the deck is written regardless
+      and the run continues.
+    * one `run_id` covers every row the chain emits, because a pipeline execution is one run.
+
+    A stage that cannot produce its artifact stops the chain: continuing would have the publish
+    step write a document assembled from a deck that was never judged.
+    """
+    run_id = args.run_id or new_run_id()
+    artifacts: dict[str, str] = {}
+    log: dict[str, list[str]] = {}
+    codes: dict[str, int] = {}
+
+    def run(name: str, handler, **fields: object) -> int:
+        namespace = argparse.Namespace(
+            run_id=run_id,
+            json=False,
+            quiet=True,
+            artifacts=artifacts,
+            collected=log.setdefault(name, []),
+            **fields,
+        )
+        codes[name] = code = handler(namespace, cfg)
+        return code
+
+    def stop(reason: str, code: int) -> int:
+        _report(args, cfg, run_id=run_id, log=log, codes=codes, artifacts=artifacts)
+        print(f"build stopped at {reason}", file=sys.stderr)
+        return code
+
+    # ---- stage 2: fetch --------------------------------------------------------------------
+    if args.article is not None:
+        article_path = args.article
+        _record(args, "article", str(article_path))
+    else:
+        code = run(
+            "fetch", cmd_fetch,
+            url=args.url, wikitext_file=None, from_json=None,
+            title=args.title, revision=None, out=None, sentences=False,
+        )
+        if "article" not in artifacts:
+            return stop("stage 2 (fetch)" + (f" exited {code}" if code else ""), 1)
+        article_path = Path(artifacts["article"])
+        if "prefilter" in artifacts:
+            # Stage 1 would have dropped this article before it was ever fetched; a deck planned
+            # from a stub would only teach the metrics that short articles produce bad decks.
+            return stop(f"stage 2 (prefilter: {artifacts['prefilter']})", 1)
+
+    # ---- stages 3+4: plan and gate ---------------------------------------------------------
+    run("plan", cmd_plan, article=article_path, out=args.deck_dir, keep_going=True)
+    if "deck" not in artifacts:
+        return stop("stage 3 (planning)", 1)
+    deck_path = Path(artifacts["deck"])
+
+    # ---- stage 5: judge --------------------------------------------------------------------
+    run("judge", cmd_judge, deck=deck_path, article=None, out=None)
+    if "judge" not in artifacts:
+        return stop("stage 5 (judging)", 1)
+
+    # ---- stage 6: repair -------------------------------------------------------------------
+    run("repair", cmd_repair, deck=deck_path, article=None, judge=None, out=None, in_place=False)
+    if "repaired_deck" not in artifacts:
+        # `discarded`: the loop could not produce a deck the judge accepts. Publishing the
+        # un-repaired deck instead would skip the very verdict that killed it.
+        return stop(f"stage 6 (repair: {artifacts.get('repair_status', 'no report')})", 1)
+    final_deck = Path(artifacts["repaired_deck"])
+
+    # ---- stage 7: quality ------------------------------------------------------------------
+    if args.skip_quality:
+        log["quality"] = ["skipped (--skip-quality): publish gates on the hard constraints alone"]
+    else:
+        run("quality", cmd_quality, deck=final_deck, article=None, repair=None, out=None)
+
+    # ---- stage 8: publish ------------------------------------------------------------------
+    code = run(
+        "publish", cmd_publish,
+        deck=final_deck, article=None, judge=None, repair=None, quality=None, out=args.published_dir,
+    )
+    _report(args, cfg, run_id=run_id, log=log, codes=codes, artifacts=artifacts)
+    return code
+
+
+def _report(
+    args: argparse.Namespace,
+    cfg: Config,
+    *,
+    run_id: str,
+    log: dict[str, list[str]],
+    codes: dict[str, int],
+    artifacts: dict[str, str],
+) -> None:
+    """Print the chain: each stage's own summary, then the run's totals."""
+    cost = _run_cost(cfg, run_id)
+    if args.json:
+        print(json.dumps({
+            "run_id": run_id,
+            "outcome": artifacts.get("outcome"),
+            "reason": artifacts.get("reason"),
+            "cost_usd": cost,
+            "stages": [{"name": name, "code": codes[name], "lines": log[name]} for name in log],
+            "artifacts": artifacts,
+        }, ensure_ascii=False, indent=2, sort_keys=True))
+        return
+
+    for name, lines in log.items():
+        banner = f"==> {name}"
+        if name == "plan" and artifacts.get("gate") == "fail":
+            banner += "  (stage 4 failed; the repair loop is downstream)"
+        print(banner)
+        for line in lines:
+            print(f"  {line}")
+    print("==> summary")
+    print(f"  run:      {run_id}")
+    if artifacts.get("outcome"):
+        print(f"  outcome:  {artifacts['outcome']}")
+    if artifacts.get("document"):
+        print(f"  document: {artifacts['document']}")
+    print(f"  cost:     ${cost:.4f} across the run")
+    print(f"  events:   {cfg.path('paths.events_log')}")
+
+
+def _run_cost(cfg: Config, run_id: str) -> float:
+    """What one run spent, read back out of the event log it just wrote.
+
+    The per-stage summaries print their own cost; this is the number that matters when the run
+    is over, and taking it from the log rather than a local accumulator is what makes it the
+    same number `riffle report` will show (stage 9).
+    """
+    path = cfg.path("paths.events_log")
+    if not path.exists():
+        return 0.0
+    total = 0.0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if row.get("run_id") == run_id and isinstance(row.get("cost_usd"), (int, float)):
+            total += float(row["cost_usd"])
+    return total
 
 
 def _outcome_reason(validation: dict, *, quality: dict | None, repair: dict | None) -> str:
@@ -863,6 +1090,7 @@ def main(argv: list[str] | None = None) -> int:
         "repair": cmd_repair,
         "quality": cmd_quality,
         "publish": cmd_publish,
+        "build": cmd_build,
         "validate": cmd_validate,
     }
     return handlers[args.command](args, cfg)

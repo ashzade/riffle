@@ -18,8 +18,9 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | 5 | stage 6 — repair loop | done |
 | 6 | stage 7+8 — quality pass, deck JSON | done |
 | 7 | stage 1 — topic curation | done |
-| 8 | stage 9 — drop-rate tracking, metrics, `riffle report` | planned |
-| 9 | golden set + baseline run | planned |
+| 8 | wiring — `riffle build` chains stages 2-8 under one run id | done |
+| 9 | stage 9 — drop-rate tracking, metrics, `riffle report` | planned |
+| 10 | golden set + baseline run | planned |
 
 ## Layout
 
@@ -73,7 +74,7 @@ uv run riffle judge <deck.json>         # stage 5: reader test, card by card
 uv run riffle repair <deck.json>        # stage 6: repair loop -> deck.repaired.json
 uv run riffle quality <deck.json>       # stage 7: rate the finished deck -> quality.json
 uv run riffle publish <deck.json>       # stage 8: the app's document -> out/published/<slug>.json
-uv run riffle build --url <article>     # stages 2-8, once wired together
+uv run riffle build --url <article>     # stages 2-8 in one command (add --skip-quality to save a call)
 uv run riffle report --by article_type  # stage 9 metrics, once implemented
 uv run pytest -q
 ```
