@@ -171,6 +171,22 @@ What stays a human action: a deck stage 8 refused goes to that run's `review-que
 loop marks it final, because the loop's opinion of a topic is stage 1's score plus stages 4–7's
 veto, not a licence to publish.
 
+## What `localhost:3000` is allowed to ask for
+
+A published deck arrives over HTTP the same way anything else does, so the request budget matters:
+`server/rateLimit.ts` decides what the limiters count, and they count `/` and `/api/*` only.
+
+That distinction exists because of a bug. In dev, Vite's middleware serves every source module,
+dependency chunk and source map through the same Express app the global limiter is mounted on, so
+**one page load is roughly a hundred counted requests**. Opening the app twice spent the entire
+100-per-minute budget and the third load returned the limiter's sentence *as the document* — a
+browser showing "Too many requests, please try again later." with nothing unusual going on, and a
+message that named no limit among the six that could have produced it. A refusal now says which
+(`(feed: 30 per 1 min)`).
+
+Flooding is still refused at the same numbers: the 101st request for `/` and the 31st for
+`/api/feed` are both 429s.
+
 ## Gaps, deliberately left open
 
 * **The archive round trip loses the marker.** `server/archiveDeck.ts` rebuilds card metadata from
