@@ -17,6 +17,7 @@ from riffle.genai import (
     Usage,
     is_model_busy,
     is_model_unavailable,
+    is_quota_exhausted,
     schema_for,
 )
 from riffle.prompts import PromptBook
@@ -447,6 +448,67 @@ def test_busy_and_unavailable_are_different_questions():
     # A model that is not enabled for the project will never start serving it, so "busy" must
     # not claim a retry could help.
     assert not is_model_busy(ApiError(403, "PERMISSION_DENIED: model not enabled"))
+
+
+QUOTA_ERROR = ApiError(
+    429,
+    "RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, "
+    "please check your plan and billing details. Quota exceeded for metric: "
+    "generativelanguage.googleapis.com/generate_content_free_tier_requests, limit 20'",
+)
+
+
+def test_an_exhausted_quota_moves_to_the_next_model_without_retrying_the_first(tmp_path, prompts, cfg):
+    """The fallback chain exists for a key that cannot serve a model; an empty meter is that case."""
+    good = {"title": "t", "cards": [{"start": 1, "end": 2}]}
+    transport = transport_for({"pro-model": [QUOTA_ERROR], "flash-model": [good]})
+    client = GeminiClient(cfg, prompts, offline=False, transport=transport, sleep=lambda s: None)
+    outcome = client.call(
+        prompt="planner", response_model=Plan, variables={"sentences": "S1"}, revision="r1", stage="plan"
+    )
+    assert outcome.model == "flash-model"
+    assert transport.models == ["pro-model", "flash-model"]
+
+
+def test_an_exhausted_quota_stops_rather_than_burning_the_backoff_budget(tmp_path, cfg):
+    """With no model left, say what ran out; retrying an empty meter cannot change the answer."""
+    root = tmp_path / "single"
+    (root / "config").mkdir(parents=True)
+    (root / "prompts").mkdir(parents=True)
+    (root / "config" / "test.yaml").write_text(
+        json.dumps(
+            {
+                "gemini": {
+                    "flash_model": "flash-model",
+                    "pro_model": "pro-model",
+                    "model_fallbacks": [],
+                    "retry": {"max_attempts": 3, "base_delay_seconds": 0.0, "max_delay_seconds": 8.0},
+                },
+                "paths": {"cache_dir": "out/cache", "prompts_dir": "prompts"},
+            }
+        )
+    )
+    (root / "prompts" / "planner.v1.md").write_text(PROMPT)
+    solo = Config.load(root / "config" / "test.yaml", env={})
+    book = PromptBook(solo.path("paths.prompts_dir"))
+    transport = transport_for({"pro-model": [QUOTA_ERROR]})
+    slept: list[float] = []
+    client = GeminiClient(solo, book, offline=False, transport=transport, sleep=slept.append)
+    with pytest.raises(GeminiError, match="quota for pro-model is exhausted") as raised:
+        client.call(
+            prompt="planner", response_model=Plan, variables={"sentences": "S1"}, revision="r1", stage="plan"
+        )
+    assert transport.models == ["pro-model"]  # one attempt, not the whole budget
+    assert not slept
+    # The operator needs the reason, not Google's wall of links.
+    assert "check your plan and billing" in str(raised.value)
+
+
+def test_an_exhausted_meter_and_a_busy_minute_are_different_questions():
+    assert is_quota_exhausted(QUOTA_ERROR)
+    # A rate limit clears on its own; the backoff that waits it out is the right response.
+    assert not is_quota_exhausted(ApiError(429, "RESOURCE_EXHAUSTED: rate limit, try again in 5s"))
+    assert not is_quota_exhausted(ApiError(503, "UNAVAILABLE. high demand"))
 
 
 def _capturing_client(cfg, prompts, responses):

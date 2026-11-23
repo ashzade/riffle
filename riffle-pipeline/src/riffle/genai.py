@@ -49,6 +49,17 @@ class SchemaViolation(Exception):
         self.message = message
 
 
+def _reason(exc: BaseException | None) -> str:
+    """Google's quota text is paragraphs of links; the operator wants the sentence about quota.
+
+    Splitting at the first full stop loses it, since the status line comes first, so the links go
+    and the rest is kept to one readable line.
+    """
+    text = re.sub(r"https?://\S+", "", str(exc or ""))
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:240]
+
+
 def is_model_unavailable(exc: BaseException) -> bool:
     """True when the *model* is the problem, not the request.
 
@@ -75,8 +86,27 @@ def is_model_unavailable(exc: BaseException) -> bool:
     )
 
 
+def is_quota_exhausted(exc: BaseException) -> bool:
+    """True when 429 meant "this meter is empty", not "come back in a minute".
+
+    A saturated minute and an exhausted quota arrive under the same status, and the difference is
+    the whole decision: retrying a busy model is right, retrying an empty one burns the backoff
+    budget on an answer that cannot change until Google resets the meter. The free tier says so in
+    its own words.
+    """
+    return bool(
+        re.search(
+            r"exceeded your current quota|free_tier|free tier|check your plan and billing",
+            str(exc),
+            re.I,
+        )
+    )
+
+
 def is_model_busy(exc: BaseException) -> bool:
-    """True when the model answered "not right now": 503 high demand, 429 quota.
+    """True when the model answered "not right now": 503 high demand, a rate-limit 429.
+
+    An *exhausted* quota is not this; see :func:`is_quota_exhausted`, which is checked first.
 
     Deliberately separate from :func:`is_model_unavailable`. A billing or model-id problem is
     answered identically forever, so that one leaves a model for good; a capacity spike clears,
@@ -299,6 +329,7 @@ class GeminiClient:
 
         attempts, last_error = 0, None
         busy = 0  # saturated answers from the model currently in use
+        empty_quota: str | None = None  # set when a model's quota was found exhausted
         max_attempts = int(self.cfg.get("gemini.retry.max_attempts", 4))
         user_prompt = user_text
         while attempts < max_attempts:
@@ -326,6 +357,23 @@ class GeminiClient:
                 continue
             except Exception as exc:  # noqa: BLE001 - transport errors: retry with backoff
                 last_error = exc
+                if is_quota_exhausted(exc):
+                    # Retrying this model cannot help: the meter is empty until Google resets it.
+                    # Another model in the chain has its own quota, so it is worth one try; past
+                    # that, stop rather than spend the remaining backoff on the same answer.
+                    if chain_index + 1 < len(chain):
+                        previous, chain_index = model, chain_index + 1
+                        model = chain[chain_index]
+                        busy = 0
+                        log.warning(
+                            "quota for %s is exhausted (%s); falling back to %s",
+                            previous,
+                            _reason(exc),
+                            model,
+                        )
+                        continue
+                    empty_quota = model
+                    break
                 if is_model_busy(exc):
                     busy += 1
                     if busy >= 2 and chain_index + 1 < len(chain):
@@ -404,6 +452,13 @@ class GeminiClient:
             )
             self._record(stage, outcome)
             return outcome
+
+        if empty_quota is not None:
+            raise GeminiError(
+                f"{prompt} v{resolved.version}: the quota for {empty_quota} is exhausted, and no "
+                f"model in the chain has requests left. Waiting will not help within this run: "
+                f"{_reason(last_error)}"
+            ) from last_error
 
         raise GeminiError(
             f"{prompt} v{resolved.version} failed after {attempts} attempts: {last_error}"
