@@ -57,7 +57,7 @@ def _reason(exc: BaseException | None) -> str:
     """
     text = re.sub(r"https?://\S+", "", str(exc or ""))
     text = re.sub(r"\s+", " ", text).strip()
-    return text[:240]
+    return text if len(text) <= 240 else text[:240].rsplit(" ", 1)[0] + " ..."
 
 
 def is_model_unavailable(exc: BaseException) -> bool:
