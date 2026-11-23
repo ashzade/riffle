@@ -1,0 +1,426 @@
+/**
+ * The bridge from the deck pipeline to the app (docs/v2/riffle-deck-pipeline.md §8).
+ *
+ * `riffle-pipeline` plans, validates, judges, repairs and publishes a deck as one JSON
+ * document. This module turns that document into a `RiffleCard` the pool serves, so a deck
+ * can be read the way a reader reads it — which is the only place §9.5's question ("does
+ * this card read with an unresolved pronoun?") can actually be answered. The JSON is a
+ * contract; a slide is the thing.
+ *
+ * Two mapping decisions are forced by how the app renders a deck
+ * (`flowingDeckToStatementCards` in src/services/feedService.ts), and are worth stating:
+ *
+ *  - **The document's `teaser` becomes the app's hook, and the deck is every published card,
+ *    first one included.** The app caps a hook at 45 words / 260 characters, and the pipeline's
+ *    `_teaser` exists precisely to satisfy that cap: it is card 1's first sentence, trimmed.
+ *    Hooking card 1 instead would truncate it, and hooking the teaser while dropping card 1 from
+ *    the deck would lose the sentence after it. Hooking the teaser and rendering the whole deck
+ *    repeats one sentence between the hook and the first slide, and loses nothing — and E-CARD-009
+ *    (card 1 introduces the entity) is a rule about the *deck*, which stays intact.
+ *  - **One fact per deck card, media on a chapter's first card only.** The app carries
+ *    media positionally (deck card i wears fact i's asset) and a deck's images belong to
+ *    its chapters, so facts mark the chapter openings and the rest of the deck renders as
+ *    text. That is what the pipeline published; it is not a degraded fallback.
+ *
+ * `passed: true` on every card is the pipeline's verdict rather than the app's: a card in a
+ * published document survived the judge and the repair loop. `repairs` and `failReasons` are
+ * left empty because §8 records the repair log per *deck*, in the pipeline's own strategy
+ * names (`extend_back`, `shift_start`, `insert_intro`, `drop`), which are not the app's
+ * `RepairKind` vocabulary — and inventing a translation would put a guess in the one field
+ * whose job is to say what happened to a card.
+ */
+import crypto from 'crypto';
+import type { RiffleCard, RiffleFact } from '../types.js';
+import type { DeckCard } from '../../src/utils/cardFlow.js';
+import type { NarrativeGroup } from '../../src/data/curationConfig.js';
+import { MIN_FACT_CARDS } from '../../src/utils/topicDeck.js';
+import { CURRENT_QUALITY_VERSION } from '../../src/utils/snippetPipeline.js';
+import { SAFETY_SIGNALS_VERSION, type EligibilityInput, type EligibilityResult } from '../eligibility.js';
+import { assessTopicSafety, type SafetySignals } from '../wikiSafety.js';
+import { estimateReadSeconds } from '../chronology.js';
+import { mergeCardsIntoPool, replaceCardsInPool } from '../contentPool.js';
+import {
+  discoverDeckDocuments,
+  licenseUrlFor,
+  loadArticleSentences,
+  loadDeckDocument,
+  type DeckDocument,
+  type DeckDocumentChapter,
+  type LoadedDocument,
+} from './document.js';
+
+export type { DeckDocument } from './document.js';
+export {
+  discoverDeckDocuments,
+  loadArticleSentences,
+  loadDeckDocument,
+  parseDeckDocument,
+} from './document.js';
+
+/**
+ * A deck needs the hook plus the app's floor of deck cards. Below that the app ignores the
+ * deck and renders the fact list instead, so importing it would publish a topic that is not
+ * the deck anyone reviewed.
+ */
+export const MIN_DECK_CARDS = MIN_FACT_CARDS + 1;
+
+/** `isValidCard` in the pool rejects a hook shorter than this. */
+const MIN_HOOK_CHARS = 50;
+
+export interface FlatCard {
+  text: string;
+  /** 1-indexed inclusive sentence range, as §8 spells it. */
+  range: [number, number];
+  chapterTitle: string;
+  chapterIndex: number;
+  /** First card of its chapter, which is where that chapter's image belongs. */
+  opensChapter: boolean;
+  image: DeckDocumentChapter['image'];
+}
+
+/** The deck as one ordered list: chapters are reading order, not separate topics. */
+export function flattenDeck(document: DeckDocument): FlatCard[] {
+  const flat: FlatCard[] = [];
+  document.chapters.forEach((chapter, chapterIndex) => {
+    chapter.cards.forEach((card, cardIndex) => {
+      flat.push({
+        text: card.text,
+        range: card.sentence_range,
+        chapterTitle: chapter.title,
+        chapterIndex,
+        opensChapter: cardIndex === 0,
+        image: chapter.image ?? null,
+      });
+    });
+  });
+  return flat;
+}
+
+/**
+ * Version-keyed, so re-cutting the same article at a new revision produces a new card rather
+ * than silently colliding with the one already in the pool. Title-based dedupe is still the
+ * pool's, which is why `--replace` exists.
+ */
+export function deckCardId(document: DeckDocument): string {
+  return crypto
+    .createHash('sha256')
+    .update(`riffle-deck:${document.source_url}:${document.revision_id}`)
+    .digest('hex');
+}
+
+/**
+ * Why this document must not be imported, or [] when it may.
+ *
+ * The document has already passed the pipeline's own gate (`validation.passed`), so these are
+ * the app's floor — the checks that decide whether the card would actually render as a deck,
+ * and whether it would survive the next pool cleanup. A refusal here is always better than a
+ * card that renders as something else.
+ */
+export function deckImportProblems(document: DeckDocument): string[] {
+  const problems: string[] = [];
+  const flat = flattenDeck(document);
+  if (flat.length < MIN_DECK_CARDS) {
+    problems.push(
+      `${flat.length} cards published; the app renders a flowing deck only past ${MIN_FACT_CARDS}, ` +
+        `so this would show as fact cards instead`
+    );
+  }
+  // The hook the app shows is the document's teaser, so that is what has to clear the floor.
+  const hook = (document.teaser.trim() || flat[0]?.text || '');
+  if (hook.length < MIN_HOOK_CHARS) {
+    problems.push(
+      `the document's teaser is ${hook.length} characters; the pool rejects a hook under ${MIN_HOOK_CHARS} ` +
+        'and the app caps it at 45 words'
+    );
+  }
+  if (!document.attribution.trim()) problems.push('no attribution line, which the article license requires');
+  if (flat.some((card) => !card.text.trim())) problems.push('a published card has no text');
+  return problems;
+}
+
+/** The four curation types map badly onto the app's six narrative groups, and the group only
+ * drives feed diversity, so it is inferred from the text the way the sourcing pipeline infers
+ * it rather than forced from a field the §8 document does not carry. */
+export function inferDeckGroup(document: DeckDocument): NarrativeGroup {
+  const text = `${document.title} ${document.teaser} ${flattenDeck(document)
+    .slice(0, 6)
+    .map((card) => card.text)
+    .join(' ')}`.toLowerCase();
+  if (/born|died|life of|she was|he was|her life|his life|biograph/.test(text)) return 'BIOGRAPHICAL_INTRIGUE';
+  if (/disaster|explosion|crash|collapse|accident|fatal|victims|earthquake|fire/.test(text)) {
+    return 'DISASTERS_AND_FAILURES';
+  }
+  if (/crime|murder|stolen|fraud|conspiracy|heist|suspect/.test(text)) return 'CRIME_AND_DECEPTION';
+  if (/species|gene|physics|chemical|planet|climate|disease|evolution|research|scientist/.test(text)) {
+    return 'SCIENTIFIC_PHENOMENON';
+  }
+  if (/culture|festival|tradition|myth|legend|folk|language|religion/.test(text)) return 'CULTURAL_LORE';
+  return 'HISTORICAL_MYSTERY';
+}
+
+function sentencesOf(card: FlatCard, article: string[] | null): string[] {
+  if (!article) return [card.text];
+  const [start, end] = card.range;
+  const slice = article.slice(Math.max(0, start - 1), end);
+  // A range that runs past the article it claims to quote is a broken document,
+  // not a card to be repaired here; the deck's own text stays authoritative.
+  return slice.length > 0 ? slice : [card.text];
+}
+
+export interface BuildCardOptions {
+  /** The source article's sentence list, when the run directory still has it. */
+  articleSentences?: string[] | null;
+  /** Safety signals from the gate, stamped onto the card so serving does not re-gate it. */
+  safety?: EligibilityResult & { signals?: SafetySignals };
+  now?: string;
+}
+
+/** A §8 document to a pool card. Pure: no I/O, no network, no pool. */
+export function deckCardFromDocument(document: DeckDocument, options: BuildCardOptions = {}): RiffleCard {
+  const flat = flattenDeck(document);
+  if (flat.length === 0) throw new Error(`"${document.slug}" published no cards; there is nothing to import`);
+  const article = options.articleSentences ?? null;
+  const now = options.now ?? new Date().toISOString();
+  // The pipeline's bounded hook surface; a document without one is refused by
+  // deckImportProblems, so this is a fallback for a hand-built card, not a licence to publish
+  // a truncated deck.
+  const hookText = document.teaser.trim() || flat[0].text;
+
+  const deck: DeckCard[] = flat.map((card) => ({
+    text: card.text,
+    sentences: sentencesOf(card, article),
+    // §8 numbers sentences from 1; the app's deck cards are 0-indexed array positions.
+    sourceStart: card.range[0] - 1,
+    sourceEnd: card.range[1] - 1,
+    // The image belongs to the chapter, and the chapter opens on this card. Carried here
+    // rather than only on the matching fact, because the app caps its fact list at 10 and a
+    // 28-card deck would lose every image past the tenth slide.
+    ...(card.opensChapter && card.image
+      ? {
+          mediaUrl: card.image.url,
+          mediaType: 'image' as const,
+          mediaAttribution: card.image.attribution || document.attribution,
+          mediaCaption: card.image.caption || undefined,
+        }
+      : {}),
+    passed: true,
+    failReasons: [],
+    repairs: [],
+  }));
+
+  const facts: RiffleFact[] = flat.map((card, index) => {
+    const image = card.opensChapter ? card.image : null;
+    return {
+      id: crypto.createHash('sha256').update(`${deckCardId(document)}:slide:${index + 1}`).digest('hex'),
+      title: card.chapterTitle || `${document.title} — Detail ${index + 1}`,
+      text: card.text,
+      focusTag: 'FACT',
+      ...(image
+        ? {
+            mediaUrl: image.url,
+            mediaType: 'image' as const,
+            mediaTier: 4 as const,
+            mediaSource: image.attribution || 'Wikimedia Commons',
+            mediaAttribution: image.attribution || undefined,
+            mediaCaption: image.caption || undefined,
+          }
+        : { mediaType: 'text_dominant' as const }),
+    };
+  });
+
+  const leadImage = document.chapters[0]?.image ?? null;
+  const wordCount = flat.reduce((total, card) => total + card.text.split(/\s+/).filter(Boolean).length, 0);
+  const signals = options.safety?.signals;
+  const contentNote = options.safety?.contentNote ?? null;
+
+  return {
+    id: deckCardId(document),
+    title: document.title,
+    sourceUrl: document.source_url,
+    mediaType: leadImage ? 'image' : 'text_dominant',
+    ...(leadImage
+      ? {
+          imageUrl: leadImage.url,
+          mediaTier: 4 as const,
+          mediaSource: leadImage.attribution || 'Wikimedia Commons',
+        }
+      : {}),
+    hookSection: { title: document.title, rawText: hookText },
+    facts,
+    deck,
+    license: document.license,
+    licenseUrl: licenseUrlFor(document.license),
+    // The pipeline's own attribution string, which carries the page title, the URL and the
+    // license — Wikipedia's attribution requirement, not the app's "Via Wikipedia" default.
+    leadAttribution: document.attribution,
+    focusTag: 'FACT',
+    takeaways: [],
+    estimatedReadSeconds: estimateReadSeconds(hookText, facts),
+    declaredCardCount: deck.length + 1,
+    wordCount,
+    sourcedAt: now,
+    addedAt: now,
+    qualityVersion: CURRENT_QUALITY_VERSION,
+    ...(contentNote ? { contentNote } : {}),
+    metadata: {
+      curationType: 'automatic',
+      // slotIndex 0 is what keeps an externally imported card through pool cleanup:
+      // `initContentPool` only re-admits a loaded card whose slot is unset or 0.
+      slotIndex: 0,
+      narrativeGroup: inferDeckGroup(document),
+      parentCategory: 'Wiki',
+      sourceOrigin: 'verbatim-expanded',
+      sourceName: 'en-wiki',
+      // Render the deck as published: the app does not re-chunk or §C-filter it.
+      deckProvenance: 'riffle-pipeline',
+      safetySignalsVersion: SAFETY_SIGNALS_VERSION,
+      ...(signals
+        ? {
+            categories: signals.categories,
+            birthYear: signals.birthYear,
+            deathYear: signals.deathYear,
+            personEntity: signals.personEntity,
+            vitalityVerified: signals.vitalityVerified,
+            safetyVerified: true,
+          }
+        : {}),
+      ...(contentNote ? { contentNote } : {}),
+    },
+  };
+}
+
+export type SafetyAssess = (
+  input: EligibilityInput,
+  options?: { strict?: boolean }
+) => Promise<EligibilityResult & { signals: SafetySignals }>;
+
+export interface ImportOptions {
+  /** Publish cards whose deck-level checks passed but the safety gate rejected. Preview only. */
+  force?: boolean;
+  /** Replace an existing card of the same title (a newer revision of the same article). */
+  replace?: boolean;
+  /** Skip the pool entirely and report what would be imported. */
+  dryRun?: boolean;
+  /** Injectable for tests, and because `assessTopicSafety` reaches the network. */
+  assess?: SafetyAssess;
+  /** Skip the gate at all (offline tests only; publishing without it is not a real import). */
+  skipSafetyGate?: boolean;
+  now?: string;
+}
+
+export interface ImportRefusal {
+  path: string;
+  title?: string;
+  reasons: string[];
+}
+
+export interface ImportReport {
+  added: number;
+  replaced: number;
+  imported: { path: string; title: string; cardId: string; cards: number }[];
+  refused: ImportRefusal[];
+  skipped: { path: string; reason: string }[];
+}
+
+function refused(loaded: LoadedDocument, reasons: string[]): ImportRefusal {
+  const title = loaded.ok ? loaded.document.title : undefined;
+  return { path: loaded.path, ...(title ? { title } : {}), reasons };
+}
+
+/**
+ * Import published deck documents into the pool.
+ *
+ * Every document is checked before the safety gate (cheap, offline), and the gate runs with
+ * `strict: true` — the same fail-closed call every other publication path makes
+ * (`expandVerbatimItem` in server/sourcing/expand.ts). An LLM pipeline that picked a living
+ * person is not a reason to skip the biography gate; the pipeline's own prefilter and the
+ * app's gate ask different questions, and the app's answer is the one that governs serving.
+ */
+export async function importDeckDocuments(paths: string[], options: ImportOptions = {}): Promise<ImportReport> {
+  const report: ImportReport = { added: 0, replaced: 0, imported: [], refused: [], skipped: [] };
+  const assess = options.assess ?? assessTopicSafety;
+  const cards: RiffleCard[] = [];
+
+  for (const filePath of paths) {
+    const loaded = loadDeckDocument(filePath);
+    if (!loaded.ok) {
+      report.refused.push(refused(loaded, [loaded.error]));
+      continue;
+    }
+    const { document } = loaded;
+    const problems = deckImportProblems(document);
+    if (problems.length > 0 && !options.force) {
+      report.refused.push(refused(loaded, problems));
+      continue;
+    }
+
+    let safety: (EligibilityResult & { signals?: SafetySignals }) | undefined;
+    if (!options.skipSafetyGate) {
+      const flat = flattenDeck(document);
+      const verdict = await assess(
+        {
+          title: document.title,
+          text: document.teaser || flat[0]?.text || '',
+          candidateCount: flat.length,
+          lengthBytes: flat.reduce((total, card) => total + card.text.length, 0),
+        },
+        { strict: true }
+      );
+      safety = verdict;
+      if (!verdict.ok && !options.force) {
+        report.refused.push(refused(loaded, [`safety gate: ${verdict.reasons.join(', ') || 'rejected'}`]));
+        continue;
+      }
+    }
+
+    cards.push(
+      deckCardFromDocument(document, {
+        articleSentences: loadArticleSentences(document, filePath),
+        ...(safety ? { safety } : {}),
+        ...(options.now ? { now: options.now } : {}),
+      })
+    );
+  }
+
+  if (options.dryRun) {
+    for (const card of cards) {
+      report.imported.push({
+        path: '',
+        title: card.title,
+        cardId: card.id,
+        cards: (card.deck?.length ?? 0) + 1,
+      });
+    }
+    return report;
+  }
+
+  const merged = options.replace ? replaceCardsInPool(cards) : { added: mergeCardsIntoPool(cards), replaced: 0 };
+  report.added = merged.added;
+  report.replaced = merged.replaced;
+  for (const card of cards) {
+    report.imported.push({
+      path: '',
+      title: card.title,
+      cardId: card.id,
+      cards: (card.deck?.length ?? 0) + 1,
+    });
+  }
+  return report;
+}
+
+/** Convenience: discover and import everything under a pipeline output directory. */
+export async function importDeckDirectory(target: string, options: ImportOptions = {}): Promise<ImportReport> {
+  const found = discoverDeckDocuments(target);
+  const report = await importDeckDocuments(found, options);
+  for (const filePath of found) {
+    const loaded = loadDeckDocument(filePath);
+    if (!loaded.ok && !report.refused.some((entry) => entry.path === filePath)) {
+      report.refused.push(refused(loaded, [loaded.error]));
+    }
+  }
+  if (found.length === 0) {
+    report.skipped.push({ path: target, reason: 'no published deck documents found (looked in <dir>/published)' });
+  }
+  return report;
+}
+

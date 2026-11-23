@@ -49,6 +49,14 @@ export interface RiffleCardMetadata {
   // all special-case it (no fact gating, no text re-processing).
   sourceOrigin?: 'pre_narrated' | 'verbatim' | 'verbatim-expanded';
   sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
+  /**
+   * The deck on this card was published by another system and must be rendered as
+   * published (docs/v2/riffle-deck-pipeline.md §8). `riffle-pipeline` plans, validates,
+   * judges and repairs a deck into a document; re-chunking or §C-filtering its cards on the
+   * way to the reader would silently drop content upstream approved (measured: 15 of a real
+   * 28-card deck's cards). Only this marker opts a card out of that filtering.
+   */
+  deckProvenance?: 'riffle-pipeline';
   // Dispute / myth labeling (docs/v2/phase_2 task 5).
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
   /**

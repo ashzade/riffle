@@ -456,6 +456,42 @@ export function mergeCardsIntoPool(cards: RiffleCard[]): number {
 }
 
 /**
+ * Replace-by-title variant of {@link mergeCardsIntoPool}, for re-importing the
+ * same topic from a newer source revision.
+ *
+ * The pipeline version-keys its card ids (`…:<revision_id>`), so a re-cut of an
+ * article has a different id while keeping the same title — which
+ * `mergeCardsIntoPool` reports as a duplicate and skips. Re-importing then
+ * silently serves the older deck. Callers that asked to replace get the newer
+ * card in the older card's slot; the id/title guards still apply across the
+ * rest of the pool, so two titles that differ cannot collide here.
+ */
+export function replaceCardsInPool(cards: RiffleCard[]): { added: number; replaced: number } {
+  let added = 0;
+  let replaced = 0;
+  for (const card of cards) {
+    const key = normalizeTopicKey(card.title);
+    const index = cardPool.findIndex(
+      (existing) => existing.id === card.id || normalizeTopicKey(existing.title) === key
+    );
+    if (index === -1) {
+      cardPool.push(card);
+      added++;
+      continue;
+    }
+    cardPool[index] = card;
+    replaced++;
+  }
+  if (added + replaced > 0) {
+    console.log(
+      `[ContentPool] Imported ${added} new and replaced ${replaced} card(s). Pool size: ${cardPool.length}`
+    );
+    persistPoolNow();
+  }
+  return { added, replaced };
+}
+
+/**
  * Generates card ID using SHA-256 hash of (Wikipedia Page Title + Section Index)
  */
 export function generateCardId(pageTitle: string, sectionIndex: number | string): string {

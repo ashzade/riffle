@@ -69,6 +69,17 @@ export interface DeckCard {
   sourceStart: number;
   /** Index of the last source sentence (inclusive). */
   sourceEnd: number;
+  /**
+   * Media belonging to this card rather than to a fact card at the same index. The app caps
+   * its fact list at MAX_FACTS, so a deck longer than that loses every image past the cap
+   * when media is carried positionally — which is why a published deck
+   * (docs/v2/riffle-deck-pipeline.md §8) carries its own. Optional: app-chunked decks leave
+   * it unset and keep the positional carry-over.
+   */
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video';
+  mediaAttribution?: string;
+  mediaCaption?: string;
   /** Passed the reader test (after any repair). */
   passed: boolean;
   /** Reader-test failures, if any. */

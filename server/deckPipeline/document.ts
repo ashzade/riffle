@@ -1,0 +1,265 @@
+/**
+ * The deck pipeline's published document (docs/v2/riffle-deck-pipeline.md §8),
+ * in the app's types.
+ *
+ * This is the whole contract between the two codebases: `riffle-pipeline`
+ * writes one JSON file per deck into `<run>/published/<slug>.json`, and this
+ * module is what the app knows about it. It deliberately mirrors §8 field for
+ * field — including the snake_case, which is the document's spelling, not the
+ * app's — because the alternative (an adapter that accepts several shapes) is
+ * how a producer silently diverges from its consumer.
+ *
+ * Reading is strict on purpose. `loadDeckDocument` returns a reason rather than
+ * throwing, and every reason here is a document the pipeline should not have
+ * published: a deck that failed validation, a document with no attribution (the
+ * Wikipedia license requires it), a deck whose cards do not add up to its own
+ * reported count. An importer that shrugs at those turns a pipeline bug into
+ * app content.
+ */
+import fs from 'fs';
+import path from 'path';
+
+export interface DeckDocumentCard {
+  sentence_range: [number, number];
+  text: string;
+}
+
+export interface DeckDocumentImage {
+  url: string;
+  caption?: string;
+  attribution?: string;
+}
+
+export interface DeckDocumentChapter {
+  title: string;
+  image?: DeckDocumentImage | null;
+  cards: DeckDocumentCard[];
+}
+
+export interface DeckDocumentTracking {
+  cards_planned?: number;
+  first_pass_cards?: number;
+  cards_dropped?: number;
+  cards_final?: number;
+  outcome?: string;
+  failure_codes?: Record<string, number>;
+}
+
+export interface DeckDocumentValidation {
+  passed: boolean;
+  errors?: string[];
+  repairs?: unknown[];
+  scores?: Record<string, number>;
+  tracking?: DeckDocumentTracking;
+}
+
+export interface DeckDocument {
+  slug: string;
+  source_url: string;
+  revision_id: string;
+  license: string;
+  language: string;
+  attribution: string;
+  title: string;
+  teaser: string;
+  chapters: DeckDocumentChapter[];
+  validation: DeckDocumentValidation;
+}
+
+export type LoadedDocument =
+  | { ok: true; document: DeckDocument; path: string }
+  | { ok: false; error: string; path: string };
+
+const LICENSE_URLS: Record<string, string> = {
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
+  'CC BY-SA 4.1': 'https://creativecommons.org/licenses/by-sa/4.1/',
+  'CC0-1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
+};
+
+/** The app renders English only; the pipeline plans per-language decks. */
+export const SUPPORTED_LANGUAGE = 'en';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function stringField(raw: Record<string, unknown>, key: string): string | null {
+  const value = raw[key];
+  return typeof value === 'string' ? value.trim() : null;
+}
+
+/**
+ * Validate one published document.
+ *
+ * Checks are ordered from "this file is not a deck document" to "this deck must
+ * not be published", so the error a person sees names the closest true thing
+ * about the file in front of them.
+ */
+export function parseDeckDocument(input: unknown, filePath: string): LoadedDocument {
+  if (!isRecord(input)) return fail(filePath, 'not a JSON object');
+
+  for (const key of ['slug', 'source_url', 'revision_id', 'title', 'license', 'attribution'] as const) {
+    const value = stringField(input, key);
+    if (!value) return fail(filePath, `missing or empty "${key}"`);
+  }
+  const language = stringField(input, 'language') || SUPPORTED_LANGUAGE;
+  if (language.toLowerCase() !== SUPPORTED_LANGUAGE) {
+    return fail(filePath, `language "${language}" is not ${SUPPORTED_LANGUAGE}`);
+  }
+  if (!Array.isArray(input.chapters)) return fail(filePath, '"chapters" is not a list');
+
+  const validation = input.validation;
+  if (!isRecord(validation) || validation.passed !== true) {
+    // §8's one signal for the app. A deck that did not pass is a review-queue
+    // entry, and importing it would publish text the pipeline itself rejected.
+    return fail(filePath, 'validation.passed is not true (a review-queue deck is not importable)');
+  }
+
+  const chapters: DeckDocumentChapter[] = [];
+  let cardCount = 0;
+  for (const [index, chapter] of input.chapters.entries()) {
+    if (!isRecord(chapter)) return fail(filePath, `chapter ${index + 1} is not an object`);
+    if (!Array.isArray(chapter.cards)) return fail(filePath, `chapter ${index + 1} has no card list`);
+    const cards: DeckDocumentCard[] = [];
+    for (const [cardIndex, card] of chapter.cards.entries()) {
+      if (!isRecord(card)) return fail(filePath, `chapter ${index + 1} card ${cardIndex + 1} is not an object`);
+      const text = stringField(card, 'text');
+      if (!text) return fail(filePath, `chapter ${index + 1} card ${cardIndex + 1} has no text`);
+      const range = card.sentence_range;
+      if (
+        !Array.isArray(range) ||
+        range.length !== 2 ||
+        !range.every((n) => typeof n === 'number' && Number.isInteger(n)) ||
+        (range as number[])[0] > (range as number[])[1]
+      ) {
+        return fail(filePath, `chapter ${index + 1} card ${cardIndex + 1} has an invalid sentence_range`);
+      }
+      cards.push({ sentence_range: range as [number, number], text });
+      cardCount += 1;
+    }
+    const image = isRecord(chapter.image) ? (chapter.image as unknown as DeckDocumentImage) : null;
+    chapters.push({
+      title: stringField(chapter, 'title') || '',
+      image: image && stringField(image as unknown as Record<string, unknown>, 'url') ? image : null,
+      cards,
+    });
+  }
+
+  if (cardCount === 0) return fail(filePath, 'the deck published no cards');
+
+  const tracking = isRecord(validation) && isRecord(validation.tracking) ? (validation.tracking as DeckDocumentTracking) : undefined;
+  if (tracking?.cards_final != null && tracking.cards_final !== cardCount) {
+    // The document argues with itself: the cards here are not the cards that
+    // were counted. Publishing either number would corrupt §9.3's metrics.
+    return fail(filePath, `validation.tracking.cards_final is ${tracking.cards_final} but the document holds ${cardCount} cards`);
+  }
+
+  return {
+    ok: true,
+    path: filePath,
+    document: {
+      slug: stringField(input, 'slug')!,
+      source_url: stringField(input, 'source_url')!,
+      revision_id: stringField(input, 'revision_id')!,
+      license: stringField(input, 'license')!,
+      language,
+      attribution: stringField(input, 'attribution')!,
+      title: stringField(input, 'title')!,
+      teaser: stringField(input, 'teaser') || '',
+      chapters,
+      validation: validation as unknown as DeckDocumentValidation,
+    },
+  };
+}
+
+function fail(filePath: string, error: string): LoadedDocument {
+  return { ok: false, error, path: filePath };
+}
+
+export function loadDeckDocument(filePath: string): LoadedDocument {
+  let raw: string;
+  try {
+    raw = fs.readFileSync(filePath, 'utf-8');
+  } catch (err) {
+    return fail(filePath, `unreadable: ${(err as Error).message}`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    return fail(filePath, `not valid JSON: ${(err as Error).message}`);
+  }
+  return parseDeckDocument(parsed, filePath);
+}
+
+/** Every published document under a pipeline output directory. */
+export function isDeckDocument(filePath: string): boolean {
+  return /\.json$/i.test(filePath) && path.basename(filePath) !== 'review-queue.json';
+}
+
+/**
+ * Resolve the argument to a list of candidate document paths.
+ *
+ * Three shapes, most-specific first: one file; a run directory (`<out>/published/`);
+ * a `published/` directory itself. A directory is walked one level rather than
+ * recursively so pointing at `out/` does not also pull in every per-deck
+ * `deck.json` / `article.json` intermediate, which are internal shapes, not §8.
+ */
+export function discoverDeckDocuments(target: string): string[] {
+  const resolved = path.resolve(target);
+  if (!fs.existsSync(resolved)) return [];
+  if (fs.statSync(resolved).isFile()) return [resolved];
+
+  const published = path.join(resolved, 'published');
+  const roots = fs.existsSync(published) ? [published] : [resolved];
+  const found: string[] = [];
+  for (const root of roots) {
+    for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+      if (entry.isFile() && isDeckDocument(entry.name)) found.push(path.join(root, entry.name));
+    }
+  }
+  return found.sort();
+}
+
+/**
+ * The article's sentences, for `DeckCard.sentences`.
+ *
+ * The pipeline writes `<run>/decks/<slug>/article.json` beside the deck, and the
+ * app's own deck card carries the source sentences next to its text so the chunk
+ * can be traced back. When that file is not there — a copied-out document, a
+ * published-only directory — the sentence list is the card text itself rather
+ * than a guess at the article.
+ */
+export function loadArticleSentences(document: DeckDocument, documentPath: string): string[] | null {
+  const runRoot = path.dirname(path.dirname(path.dirname(documentPath))); // <run>/published/x.json
+  const candidates = [
+    path.join(runRoot, 'decks', document.slug, 'article.json'),
+    path.join(path.dirname(documentPath), `${document.slug}.article.json`),
+  ];
+  for (const candidate of candidates) {
+    if (!fs.existsSync(candidate)) continue;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as { sentences?: unknown };
+      const sentences = Array.isArray(parsed.sentences) ? parsed.sentences : null;
+      if (!sentences) continue;
+      const texts = sentences
+        .map((sentence) =>
+          isRecord(sentence as Record<string, unknown>)
+            ? stringField(sentence as Record<string, unknown>, 'text') ||
+              stringField(sentence as Record<string, unknown>, 'source_text')
+            : typeof sentence === 'string'
+              ? sentence
+              : null
+        )
+        .filter((text): text is string => Boolean(text));
+      if (texts.length > 0) return texts;
+    } catch {
+      // A malformed article sidecar is not a reason to lose the deck.
+    }
+  }
+  return null;
+}
+
+export function licenseUrlFor(license: string): string | undefined {
+  return LICENSE_URLS[license.trim()];
+}

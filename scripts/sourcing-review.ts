@@ -12,7 +12,13 @@
 
 import { getSourcingReviewQueue, decideSourcingReview } from '../server/sourcing/index.js';
 
+// Approving persists through mergeCardsIntoPool, which writes the whole in-memory pool to
+// disk. Without loading it first, approving one item replaces data/contentPool.json with a
+// pool of one. (Same reason safetySweep.ts calls this.)
+const { initContentPool } = await import('../server/contentPool.ts');
+
 const [command, arg] = process.argv.slice(2);
+if (command === 'approve') await initContentPool();
 const queue = getSourcingReviewQueue();
 
 if (!command) {

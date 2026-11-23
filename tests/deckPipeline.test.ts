@@ -1,0 +1,304 @@
+/**
+ * The bridge from the deck pipeline's published document (§8) to a card the app serves.
+ *
+ * The fixture is the real stage-8 document the pipeline produced for "The Chernobyl
+ * disaster", byte for byte — one field excepted, and `publishedLike()` below says which and
+ * why. Testing the mapping against the producer's own output rather than a hand-written
+ * imitation is the point: a fixture I wrote to match my own parser proves nothing about the
+ * 17,000 lines of Python that actually emit it.
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+import {
+  MIN_DECK_CARDS,
+  deckCardFromDocument,
+  deckCardId,
+  deckImportProblems,
+  discoverDeckDocuments,
+  flattenDeck,
+  importDeckDocuments,
+  parseDeckDocument,
+} from '../server/deckPipeline/index.js';
+import { getCardsInPool, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { transformCardToTopic } from '../src/services/feedService.js';
+import { MIN_FACT_CARDS } from '../src/utils/topicDeck.js';
+
+const FIXTURE = path.join(import.meta.dirname, 'riffleDeckDocument.json');
+const raw = JSON.parse(fs.readFileSync(FIXTURE, 'utf-8')) as any;
+
+/**
+ * The fixture as committed is a review-queue document: `validation.passed` is false, because
+ * the run that produced it was interrupted during the repair loop's verification re-judge and
+ * §7.5 will not publish a repair the judge never re-read. That is the right call by the
+ * pipeline, and the first test below asserts the bridge honours it.
+ *
+ * To exercise the accept path against real pipeline bytes, this flips that one flag. Nothing
+ * else is touched — the cards, the ranges, the counts and the attribution are the pipeline's.
+ */
+function publishedLike(): any {
+  return JSON.parse(
+    JSON.stringify({ ...raw, validation: { ...raw.validation, passed: true, tracking: { ...raw.validation.tracking, outcome: 'published' } } })
+  );
+}
+
+function load(value: unknown, filePath = FIXTURE) {
+  const parsed = parseDeckDocument(value, filePath);
+  if (!parsed.ok) throw new Error(`expected the document to parse, got: ${parsed.error}`);
+  return parsed.document;
+}
+
+test('a document the pipeline did not publish is not importable', () => {
+  const parsed = parseDeckDocument(raw, FIXTURE);
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as any).error, /validation\.passed is not true/);
+});
+
+test('the pipeline’s real document parses, with every card and range intact', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  assert.equal(document.title, raw.title);
+  assert.equal(document.slug, 'chernobyl-disaster');
+  assert.equal(document.language, 'en');
+  assert.equal(flat.length, raw.validation.tracking.cards_final);
+  assert.equal(flat[0].text, raw.chapters[0].cards[0].text);
+  // Chapter 1 is the deck's own label for the opening section; the rest are article headings.
+  assert.deepEqual(
+    document.chapters.map((chapter) => chapter.cards.length),
+    raw.chapters.map((chapter: any) => chapter.cards.length)
+  );
+  for (const card of flat) {
+    assert.equal(card.range.length, 2);
+    assert.ok(card.range[0] <= card.range[1]);
+    assert.ok(card.text.trim().length > 0);
+  }
+});
+
+test('a document that contradicts its own card count is refused', () => {
+  const broken = publishedLike();
+  broken.validation.tracking.cards_final = 999;
+  const parsed = parseDeckDocument(broken, 'broken.json');
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as any).error, /cards_final is 999 but the document holds 28/);
+});
+
+test('no attribution, no import', () => {
+  const stripped = publishedLike();
+  stripped.attribution = '   ';
+  const parsed = parseDeckDocument(stripped, 'stripped.json');
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as any).error, /attribution/);
+});
+
+test('a non-English deck is refused rather than served to an English-only app', () => {
+  const german = publishedLike();
+  german.language = 'de';
+  const parsed = parseDeckDocument(german, 'de.json');
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as any).error, /language "de" is not en/);
+});
+
+test('a deck under the app’s floor is refused before the gate runs', () => {
+  const short = publishedLike();
+  short.chapters = [{ title: 'Lead', image: null, cards: short.chapters[0].cards.slice(0, 3) }];
+  short.validation.tracking = { cards_final: 3 };
+  const document = load(short);
+  const problems = deckImportProblems(document);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], new RegExp(String(MIN_FACT_CARDS)));
+  assert.ok(MIN_DECK_CARDS > 3);
+  assert.deepEqual(deckImportProblems(load(publishedLike())), []);
+});
+
+test('the teaser is the hook and every published card is the deck', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  const card = deckCardFromDocument(document);
+
+  // The app caps a hook at 45 words; the pipeline's teaser exists to satisfy that cap, and
+  // card 1 keeps its second sentence only by staying in the deck. Neither surface loses text.
+  assert.equal(card.hookSection.rawText, raw.teaser);
+  assert.equal(card.deck!.length, flat.length);
+  assert.equal(card.deck![0].text, flat[0].text);
+  assert.equal(card.deck![card.deck!.length - 1].text, flat[flat.length - 1].text);
+  assert.equal(card.facts.length, card.deck!.length, 'facts and deck cards stay index-aligned');
+
+  for (const [index, deckCard] of card.deck!.entries()) {
+    const source = flat[index];
+    // §8 counts sentences from 1; DeckCard indexes arrays from 0.
+    assert.equal(deckCard.sourceStart, source.range[0] - 1);
+    assert.equal(deckCard.sourceEnd, source.range[1] - 1);
+    // Published cards survived the judge and the repair loop.
+    assert.equal(deckCard.passed, true);
+    assert.deepEqual(deckCard.failReasons, []);
+    assert.deepEqual(deckCard.repairs, []);
+  }
+});
+
+test('the deck’s own sentences are carried when the article is beside it', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  const sentences = Array.from({ length: 400 }, (_, i) => `Sentence ${i + 1}.`);
+  const card = deckCardFromDocument(document, { articleSentences: sentences });
+  const first = card.deck![0];
+  assert.deepEqual(first.sentences, sentences.slice(first.sourceStart, first.sourceEnd + 1));
+
+  // Without article.json the text is still the sentence list it claims to be.
+  const alone = deckCardFromDocument(document);
+  assert.deepEqual(alone.deck![0].sentences, [flat[0].text]);
+});
+
+test('media belongs to the chapter that opens it', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  const card = deckCardFromDocument(document);
+  const withMedia = card.facts.filter((fact) => fact.mediaUrl);
+  // The document's chapters that carry an image, at the card that opens each one.
+  const expected = flat.filter((entry) => entry.opensChapter && entry.image).length;
+  assert.equal(expected, raw.chapters.filter((chapter: any) => chapter.image).length);
+  assert.equal(withMedia.length, expected);
+  assert.ok(expected > 0, 'the fixture should contain at least one chapter image');
+  for (const fact of withMedia) {
+    assert.equal(fact.mediaType, 'image');
+    assert.ok(fact.mediaAttribution, 'a Commons image without attribution is not publishable');
+  }
+});
+
+test('every image the document published reaches the reader', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  const topic = transformCardToTopic(deckCardFromDocument(document));
+  const images = flat.filter((entry) => entry.opensChapter && entry.image);
+  // The app caps its fact list at 10; an image past that cap only survives because the deck
+  // carries its own. If the fixture ever shrinks under the cap this test proves nothing.
+  assert.ok(images.some((entry) => flat.indexOf(entry) >= 10), 'fixture needs an image past the fact cap');
+  assert.equal(images.length, 5);
+  for (const entry of images) {
+    const slide = topic.cards.find((candidate) => candidate.extractText === entry.text);
+    assert.ok(slide, `the slide for "${entry.text.slice(0, 40)}…" is not rendered`);
+    assert.equal(slide.mediaUrl, entry.image!.url);
+  }
+});
+
+test('the card is provenance-complete and survives the pool’s own admission rules', () => {
+  const document = load(publishedLike());
+  const card = deckCardFromDocument(document);
+  assert.equal(card.title, raw.title);
+  assert.equal(card.sourceUrl, raw.source_url);
+  assert.equal(card.license, 'CC BY-SA 4.0');
+  assert.equal(card.leadAttribution, raw.attribution);
+  assert.equal(card.metadata.curationType, 'automatic');
+  assert.equal(card.metadata.slotIndex, 0, 'anything else is evicted at the next pool load');
+  assert.equal(card.metadata.sourceOrigin, 'verbatim-expanded');
+  assert.equal(card.declaredCardCount, card.deck!.length + 1);
+  assert.ok(card.wordCount! > 0 && card.estimatedReadSeconds! > 0);
+  assert.ok(card.hookSection.rawText.length >= 50, 'isValidCard rejects a shorter hook');
+});
+
+test('the card id is keyed to the source revision', () => {
+  const document = load(publishedLike());
+  assert.equal(deckCardId(document), deckCardId(document));
+  const newer = { ...document, revision_id: '1122334455' };
+  assert.notEqual(deckCardId(document), deckCardId(newer));
+});
+
+test('the app renders the whole published deck, in order', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  const topic = transformCardToTopic(deckCardFromDocument(document));
+
+  // Nothing eaten, nothing re-cut: the hook plus every card the pipeline published.
+  assert.equal(topic.cards.length, flat.length + 1);
+  assert.ok(topic.cards.length - 1 >= MIN_FACT_CARDS, 'below the floor the deck is ignored entirely');
+  assert.deepEqual(
+    topic.cards.slice(1).map((statement) => statement.extractText),
+    flat.map((entry) => entry.text)
+  );
+  assert.equal(topic.cards[0].cardType, 'narrative');
+  assert.equal(topic.cards[0].extractText, raw.teaser);
+  assert.equal(topic.displayName, raw.title);
+  assert.equal(topic.category, 'Wiki');
+  assert.equal(topic.declaredCardCount, topic.cards.length + 1, 'hook + deck + summary, as the app counts');
+});
+
+test('without the provenance marker the app eats the deck, which is why it exists', () => {
+  const document = load(publishedLike());
+  const flat = flattenDeck(document);
+  const card = deckCardFromDocument(document);
+  const unmarked = { ...card, metadata: { ...card.metadata, deckProvenance: undefined } };
+  const topic = transformCardToTopic(unmarked);
+  // The app's own chunker + §C checks drop published cards. If this ever renders the whole
+  // deck, the marker is doing nothing and the exemption should go.
+  assert.ok(
+    topic.cards.length < flat.length + 1,
+    `expected the app's filtering to drop cards, got ${topic.cards.length} of ${flat.length + 1}`
+  );
+});
+
+test('the safety gate decides, and its signals ride on the card', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-import-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+  setCardsInPoolForTesting([]);
+
+  const blocked = await importDeckDocuments([filePath], {
+    assess: async () => ({ ok: false, reasons: ['biography: living person'], signals: {} as any }),
+  });
+  assert.equal(blocked.imported.length, 0);
+  assert.match(blocked.refused[0].reasons[0], /living person/);
+  assert.equal(getCardsInPool().length, 0);
+
+  const categories = ['articles with hCard microformats', '1986 disasters'];
+  const allowed = await importDeckDocuments([filePath], {
+    assess: async () => ({
+      ok: true,
+      reasons: [],
+      signals: { categories, categoriesComplete: true, livingPersonConfirmed: false, birthYear: null, deathYear: null, personEntity: false, vitalityVerified: true },
+    }),
+  });
+  assert.equal(allowed.imported.length, 1);
+  assert.equal(allowed.added, 1);
+  const [imported] = getCardsInPool();
+  assert.equal(imported.metadata.categories, categories, 'serving re-checks must not need the network');
+  assert.equal(imported.metadata.safetyVerified, true);
+  assert.equal(imported.metadata.safetySignalsVersion, (await import('../server/eligibility.js')).SAFETY_SIGNALS_VERSION);
+
+  // A second import of the same revision is a duplicate, not a second card; --replace is how a
+  // newer revision takes the older one's slot.
+  const again = await importDeckDocuments([filePath], { assess: async () => ({ ok: true, reasons: [], signals: {} as any }) });
+  assert.equal(again.added, 0);
+  assert.equal(getCardsInPool().length, 1);
+  const replaced = await importDeckDocuments([filePath], {
+    replace: true,
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+  });
+  assert.equal(replaced.replaced, 1);
+  assert.equal(getCardsInPool().length, 1);
+});
+
+test('a dry run checks everything and writes nothing', async () => {
+  setCardsInPoolForTesting([]);
+  const report = await importDeckDocuments([FIXTURE], {
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+  });
+  assert.equal(report.imported.length, 0, 'the committed fixture is a review-queue document');
+  assert.match(report.refused[0].reasons[0], /validation\.passed/);
+  assert.equal(getCardsInPool().length, 0);
+});
+
+test('discovery finds published documents and ignores pipeline internals', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-discover-'));
+  fs.mkdirSync(path.join(dir, 'published'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'decks', 'some-deck'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'published', 'a.json'), JSON.stringify(publishedLike()));
+  fs.writeFileSync(path.join(dir, 'decks', 'some-deck', 'deck.repaired.json'), '{}');
+  fs.writeFileSync(path.join(dir, 'decks', 'some-deck', 'review-queue.json'), '{}');
+
+  assert.deepEqual(discoverDeckDocuments(dir), [path.join(dir, 'published', 'a.json')]);
+  assert.deepEqual(discoverDeckDocuments(path.join(dir, 'published', 'a.json')), [path.join(dir, 'published', 'a.json')]);
+  assert.deepEqual(discoverDeckDocuments(path.join(dir, 'nope')), []);
+});

@@ -47,6 +47,9 @@ export interface RiffleCardMetadata {
   parentCategory?: string;
   sourceOrigin?: 'pre_narrated' | 'verbatim' | 'verbatim-expanded';
   sourceName?: 'apod' | 'dpla' | 'wiki-dyk' | 'simple-wiki' | 'en-wiki' | 'cleveland';
+  /** Mirrors server/types.ts: this card's deck was published by riffle-pipeline and is
+   * rendered as published, without the app's own chunking or §C filtering (§8). */
+  deckProvenance?: 'riffle-pipeline';
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
@@ -190,6 +193,71 @@ function overlapsOverview(factText: string, overviewText: string, subject?: stri
  * (videos only where the fact had one); deck cards past the fact list are
  * text-dominant pacing cards.
  */
+/**
+ * A deck published by the deck pipeline (docs/v2/riffle-deck-pipeline.md §8) is the artifact,
+ * not raw material: its cards were planned, validated, judged and repaired upstream, so the
+ * app renders them in order and verbatim.
+ *
+ * `flowingDeckToStatementCards` below walks the same list but filters it — dropping a card that
+ * overlaps the hook, an exact repeat, or anything the app's §C checks reject. Those guards exist
+ * because for an app-chunked deck the filter *is* the validator. Applied to a published deck
+ * they silently remove content the pipeline approved and a reviewer signed off on: on a real
+ * 28-card document, 15 of its cards disappear once the app's own chunker has had its way.
+ * Media is still carried positionally from the fact list, as with any deck.
+ */
+export function publishedDeckToStatementCards(
+  card: RiffleCard,
+  factCards: FeedCard[],
+  hookCard: FeedCard
+): FeedCard[] | null {
+  if (card.metadata?.deckProvenance !== 'riffle-pipeline') return null;
+  const deck = card.deck;
+  if (!deck || deck.length === 0) return null;
+
+  return deck.map((deckCard, deckIndex) => {
+    const factCard = factCards[deckIndex];
+    // The deck's own image wins; a deck without one falls back to the fact list's
+    // positional carry-over, exactly as an app-chunked deck does.
+    const media = deckCard.mediaUrl
+      ? {
+          mediaUrl: deckCard.mediaUrl,
+          mediaType: deckCard.mediaType || 'image',
+          mediaTier: 4 as const,
+          mediaSource: deckCard.mediaAttribution || 'Wikimedia Commons',
+          mediaAttribution: deckCard.mediaAttribution,
+          mediaCaption: deckCard.mediaCaption,
+        }
+      : factCard
+      ? {
+          mediaType: factCard.mediaType,
+          mediaHeight: factCard.mediaHeight,
+          mediaWidth: factCard.mediaWidth,
+          mediaUrl: factCard.mediaUrl,
+          mediaTier: factCard.mediaTier,
+          mediaSource: factCard.mediaSource,
+          videoUrl: factCard.videoUrl,
+          videoThumbnailUrl: factCard.videoThumbnailUrl,
+          youtubeVideoId: factCard.youtubeVideoId,
+          aspectRatio: factCard.aspectRatio,
+        }
+      : {};
+    return {
+      ...hookCard,
+      ...media,
+      id: `${card.id}_deck_${deckIndex}`,
+      title: factCard?.title || deckCard.sentences?.[0]?.slice(0, 80) || card.title,
+      extractText: deckCard.text,
+      cardType: 'statement',
+      // The pipeline's card, at the pipeline's position: no resolveLeadingPronouns, no
+      // boundCardText, no chunkIntoCards — rewriting it here would unpick what §5–§7 did.
+      labelSource: factCard?.labelSource,
+      arcStage: factCard?.arcStage,
+      sourceStart: deckCard.sourceStart ?? deckIndex,
+      sourceEnd: deckCard.sourceEnd ?? deckIndex,
+    };
+  });
+}
+
 function flowingDeckToStatementCards(
   card: RiffleCard,
   factCards: FeedCard[],
@@ -389,13 +457,21 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 
   // Flowing deck (docs/v2/chunking-rules.md §B): when the harvest attached a
   // published deck, THE DECK — not the fact list — is what the reader sees.
-  const deckStatementCards = flowingDeckToStatementCards(card, pacedFactCards, hookCard, cleanExtract);
+  const publishedDeckCards = publishedDeckToStatementCards(card, pacedFactCards, hookCard);
+  const deckStatementCards =
+    publishedDeckCards ?? flowingDeckToStatementCards(card, pacedFactCards, hookCard, cleanExtract);
   const statementCards = deckStatementCards ?? pacedFactCards;
 
   // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): the single
   // hook card IS the deck — never modularized (the passage must not be
   // re-chunked or bounded) and never followed by a summary card.
-  const cards = isVerbatim ? [hookCard] : modularizeTopicCards([hookCard, ...statementCards]);
+  const cards = isVerbatim
+    ? [hookCard]
+    : // A deck published by the pipeline is chunked upstream; modularizing it here would
+      // re-cut cards the pipeline already validated.
+      publishedDeckCards
+      ? [hookCard, ...publishedDeckCards]
+      : modularizeTopicCards([hookCard, ...statementCards]);
   const featuredQuote = isVerbatim ? '' : verbatimExcerpt(card.hookSection.rawText, 120);
 
   const topic: TopicDirectoryItem = {
