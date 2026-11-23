@@ -361,6 +361,28 @@ class DeckPlan:
         return cls(title=str(data["title"]), teaser=str(data["teaser"]), chapters=chapters)
 
 
+def plan_from_deck(deck: Deck) -> DeckPlan:
+    """The plan a deck was built from, read back off the deck itself.
+
+    Stage 6 repairs plans, not text, and `riffle repair` has to work on a deck.json whose
+    plan was never kept on disk. A plan holds only titles and sentence ranges, and a deck
+    carries both, so the reconstruction is lossless for everything the loop may edit.
+    """
+    return DeckPlan(
+        title=deck.title,
+        teaser=deck.teaser,
+        chapters=[
+            ChapterPlan(
+                title=chapter.title,
+                section=chapter.section,
+                arc_note=chapter.arc_note,
+                cards=[(card.start, card.end) for card in chapter.cards],
+            )
+            for chapter in deck.chapters
+        ],
+    )
+
+
 def _edits_for(article: Article, start: int, end: int) -> list[EditRecord]:
     records: list[EditRecord] = []
     for sentence in article.sentences:

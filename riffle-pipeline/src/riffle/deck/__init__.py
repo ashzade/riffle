@@ -17,6 +17,7 @@ from riffle.deck.models import (
     SpanError,
     build_deck,
     load_deck,
+    plan_from_deck,
 )
 from riffle.deck.validate import validate_deck
 
@@ -35,5 +36,6 @@ __all__ = [
     "LoadedDeck",
     "build_deck",
     "load_deck",
+    "plan_from_deck",
     "validate_deck",
 ]

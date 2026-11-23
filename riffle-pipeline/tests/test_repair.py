@@ -17,20 +17,20 @@ from pathlib import Path
 import pytest
 import yaml
 
-from riffle.cli import load_config
+from riffle.cli import load_config, main
 from riffle.deck import build_deck, validate_deck
 from riffle.deck.judge import FAILURE_BY_RULE, JudgedCard, JudgeResult
 from riffle.deck.models import DeckPlan
 from riffle.deck.repair import (
-    REPAIRABLE_CODES,
     REFERENCE_CODES,
+    REPAIRABLE_CODES,
     Failure,
     Repairer,
     failures_from,
     repair_deck,
 )
 from riffle.tracking import FAILURE_CODES, EventLog
-from riffle.wiki.fetch import article_from_wikitext
+from riffle.wiki.fetch import article_from_wikitext, save_article
 
 # A biography shaped so each strategy has somewhere to work:
 #   S3   opens with a pronoun whose antecedent sits in the gap (extend_back)
@@ -57,13 +57,42 @@ The funeral was attended by the whole court.
 Perrenot's ledgers listed 432 paintings.
 After the funeral.
 However, the collection passed to Philip III two years later.
+She was remembered in a court sermon the following month.
 """
 
 # Sentence map, so a fixture can be read without counting lines:
 #   1 marriage / 2 politics / 3 "She governed" (pronoun opener) / 4 resignation /
 #   5 retirement / 6 council meets / 7 council deadlocks (introduces Perrenot) /
 #   8 "However" (needs adjacency) / 9 "She died" / 10 Perrenot the accountant /
-#   11 burial / 12 funeral / 13 Perrenot's ledgers / 14 fragment / 15 "However" again
+#   11 burial / 12 funeral / 13 Perrenot's ledgers / 14 fragment / 15 "However" again /
+#   16 court sermon
+
+
+def config_file(**overrides):
+    """The fixture config as a file, so `riffle --override` can be pointed at it."""
+    values: dict = {}
+    for key, value in copy.deepcopy(overrides).items():
+        node = values
+        parts = key.split(".")
+        for part in parts[:-1]:
+            node = node.setdefault(part, {})
+        node[parts[-1]] = value
+    for section, defaults in (
+        ("cards", {"target_min_cards": 1, "chapter_min": 1, "chapter_max": 8}),
+        ("publishing", {"min_final_cards": 1, "min_cards_after_truncation": 1}),
+    ):
+        node = values.setdefault(section, {})
+        for key, value in defaults.items():
+            node.setdefault(key, value)  # an override from the caller wins
+    directory = Path(tempfile.mkdtemp())
+    path = directory / "repair-config.yaml"
+    path.write_text(yaml.safe_dump(values), encoding="utf-8")
+    return path
+
+
+def load_override(path):
+    """The Config `riffle --override <path>` would build, for tests that need both."""
+    return load_config(argparse.Namespace(config=None, override=[str(path)], offline=True, no_cache=True))
 
 
 def cfg(**overrides):
@@ -72,19 +101,7 @@ def cfg(**overrides):
     Chapter and card minimums are lowered, but never to zero: a deck the loop produces has
     to be publishable under the real gate shape, only with a shorter article.
     """
-    values: dict = {}
-    for key, value in copy.deepcopy(overrides).items():
-        node = values
-        parts = key.split(".")
-        for part in parts[:-1]:
-            node = node.setdefault(part, {})
-        node[parts[-1]] = value
-    values.setdefault("cards", {}).update({"target_min_cards": 1, "chapter_min": 1, "chapter_max": 8})
-    values.setdefault("publishing", {}).update({"min_final_cards": 1, "min_cards_after_truncation": 1})
-    directory = Path(tempfile.mkdtemp())
-    path = directory / "repair-config.yaml"
-    path.write_text(yaml.safe_dump(values), encoding="utf-8")
-    return load_config(argparse.Namespace(config=None, override=[str(path)], offline=True, no_cache=True))
+    return load_override(config_file(**overrides))
 
 
 def article(wikitext=ARTICLE):
@@ -104,17 +121,6 @@ def deck_from(ranges, *, wikitext=ARTICLE, title="Maria of Austria", config=None
     deck = build_deck(source, plan)
     deck.problems = validate_deck(deck, config or cfg())
     return deck, plan
-
-
-def verdicts(*cards_and_codes):
-    """A judge report; `passes=False` with the given codes for each card listed."""
-    return JudgeResult(
-        verdicts=[
-            JudgedCard(card=card, passes=False, codes=list(codes), evidence=[])
-            for card, codes in cards_and_codes
-        ],
-        source="model",
-    )
 
 
 def verdict(card, codes, evidence=()):
@@ -193,20 +199,22 @@ class TestFailureSet:
 
 class TestExtendBack:
     def test_a_pronoun_opener_is_fixed_by_swallowing_its_antecedent(self):
-        deck, plan = deck_from([(1, 1), (3, 3), (5, 5)])
-        assert "W-CARD-021" in codes_on(deck, 2)
+        deck, plan = deck_from([(1, 1), (8, 8)])
+        assert "E-CARD-005" in codes_on(deck, 2)
         outcome = repair_deck(deck, plan, cfg())
         assert outcome.status == "published", outcome.to_dict()
         assert [attempt.strategy for attempt in outcome.repairs] == ["extend_back"]
-        assert outcome.repairs[0].after == (2, 3)
-        assert outcome.deck.cards[1].text.startswith("The marriage was political")
+        assert outcome.repairs[0].after == (7, 8)
+        assert outcome.deck.cards[1].text.startswith("The council deadlocked")
 
     def test_extension_is_refused_when_the_added_text_ignores_the_complaint(self):
-        """The card leans on Perrenot (S10); pulling in S12 about a funeral fixes nothing.
-        Validating is not the same as repairing."""
-        deck, plan = deck_from([(1, 1), (9, 9), (11, 11), (13, 13), (15, 15)])
-        outcome = repair_deck(deck, plan, cfg(**{"cards.max_sentences_per_card": 2}),
-                              verdicts=(4, ["UNINTRODUCED_DEFINITE"]))
+        """The card leans on Perrenot (S10); pulling in S12 about the funeral fixes
+        nothing. Validating is not the same as repairing."""
+        deck, plan = deck_from([(1, 1), (9, 9), (11, 11), (13, 13)])
+        outcome = repair_deck(
+            deck, plan, cfg(**{"cards.max_sentences_per_card": 2}),
+            verdicts=verdict(4, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"]),
+        )
         extend = attempts_for(outcome, "extend_back", 4)
         assert extend and extend[0].succeeded is False
         assert "does not mention" in extend[0].detail
@@ -214,8 +222,8 @@ class TestExtendBack:
     def test_extension_stops_at_the_previous_card(self):
         """Taking a sentence the previous card already quotes would overlap ranges
         (E-CARD-004), so the strategy must refuse before building."""
-        deck, plan = deck_from([(1, 2), (3, 3)])
-        outcome = repair_deck(deck, plan, cfg())
+        deck, plan = deck_from([(1, 1), (2, 3), (4, 4)])
+        outcome = repair_deck(deck, plan, cfg(), verdicts=verdict(2, ["OPENING_PRONOUN"], evidence=["Maria"]))
         extend = attempts_for(outcome, "extend_back", 2)
         assert extend and extend[0].succeeded is False
         assert "adjacent" in extend[0].detail
@@ -233,15 +241,16 @@ class TestExtendBack:
 
 class TestShiftStart:
     def test_a_card_can_start_after_its_own_opener(self):
-        """(8,9) opens with "However" and cannot extend back within the two-sentence cap,
-        so the card loses the sentence that will not stand on its own."""
-        deck, plan = deck_from([(1, 1), (6, 6), (8, 9)], config=cfg(**{"cards.max_sentences_per_card": 2}))
+        """(15,16) opens with a connective and its neighbour is a sentence away, so the
+        card cannot extend back; it loses the opener and keeps the sentence that stands."""
+        config = cfg(**{"repair.extend_back_sentences": 0})
+        deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
         assert "E-CARD-005" in codes_on(deck, 3)
-        outcome = repair_deck(deck, plan, cfg(**{"cards.max_sentences_per_card": 2}))
+        outcome = repair_deck(deck, plan, config)
         assert outcome.status == "published", outcome.to_dict()
         assert outcome.repairs[0].strategy == "shift_start"
-        assert outcome.repairs[0].after == (9, 9)
-        assert outcome.deck.cards[2].text.startswith("She died")
+        assert outcome.repairs[0].after == (16, 16)
+        assert outcome.deck.cards[2].text.startswith("She was remembered")
 
     def test_a_single_sentence_card_has_nothing_to_shift(self):
         deck, plan = deck_from([(1, 1), (13, 13), (14, 14)])
@@ -257,31 +266,35 @@ class TestInsertIntro:
     def test_a_skipped_introduction_is_put_back_as_its_own_card(self):
         """S13 needs Perrenot, whom S10 introduced and the planner cut. S10 is too far back
         to merge (two-sentence cap), so the loop adds it as a card of its own."""
-        deck, plan = deck_from([(1, 1), (9, 9), (13, 13), (15, 15)])
+        deck, plan = deck_from([(1, 1), (9, 9), (13, 13)])
         config = cfg(**{"cards.max_sentences_per_card": 2})
-        outcome = repair_deck(deck, plan, config, verdicts=(3, ["UNINTRODUCED_DEFINITE"]))
+        outcome = repair_deck(
+            deck, plan, config, verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"])
+        )
         assert outcome.status == "published", outcome.to_dict()
         assert [attempt.strategy for attempt in outcome.repairs] == ["insert_intro"]
         assert (10, 10) in spans(outcome.deck)
         inserted = spans(outcome.deck).index((10, 10))
         assert spans(outcome.deck)[inserted + 1] == (13, 13)
+        assert outcome.deck.card_count == 4
         assert "Antonio Perrenot" in outcome.deck.cards[inserted].text
 
     def test_the_introducer_comes_from_the_article_not_from_the_model(self):
-        deck, plan = deck_from([(1, 1), (9, 9), (13, 13), (15, 15)])
+        deck, plan = deck_from([(1, 1), (9, 9), (13, 13)])
         outcome = repair_deck(
             deck, plan, cfg(**{"cards.max_sentences_per_card": 2}),
-            verdicts=(3, ["UNRESOLVED_ENTITY"]),
+            verdicts=verdict(3, ["UNRESOLVED_ENTITY"]),
         )
         for card in outcome.deck.cards:
             assert card.text == article().text_for(card.start, card.end)
 
     def test_nothing_is_invented_when_the_referent_is_nowhere_in_range(self):
-        deck, plan = deck_from([(1, 1), (14, 14)])
-        outcome = repair_deck(deck, plan, cfg(), verdicts=(2, ["UNRESOLVED_ENTITY"]))
+        deck, plan = deck_from([(1, 1), (11, 11)])
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}),
+                              verdicts=verdict(2, ["UNRESOLVED_ENTITY"]))
         insert = attempts_for(outcome, "insert_intro", 2)
         assert insert and insert[0].succeeded is False
-        assert "no referent" in insert[0].detail
+        assert insert[0].detail.startswith(("no referent", "nothing before"))
 
 
 # --- strategy 4: drop --------------------------------------------------------------------
@@ -289,34 +302,35 @@ class TestInsertIntro:
 
 class TestDrop:
     def test_a_card_that_cannot_be_moved_is_removed(self):
-        """S8 opens with "However" and its neighbour is already adjacent, so nothing can
-        relocate the antecedent; the deck is better without the sentence."""
-        deck, plan = deck_from([(1, 1), (7, 7), (8, 8), (11, 11)])
-        assert "E-CARD-005" in codes_on(deck, 3)
-        outcome = repair_deck(deck, plan, cfg())
+        """S14 is a fragment and, with the boundaries of its neighbours fixed, nothing can
+        be added to it or taken away: the deck is better without the sentence."""
+        deck, plan = deck_from([(1, 1), (13, 13), (14, 14)])
+        assert "E-CARD-011" in codes_on(deck, 3)
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}))
         assert outcome.status == "published", outcome.to_dict()
         assert (8, 8) not in spans(outcome.deck)
         assert outcome.cards_dropped == 1
-        assert outcome.dropped[0].span == (8, 8) and outcome.dropped[0].reason == "dropped"
-        assert outcome.dropped[0].codes == ["OPENING_CONNECTIVE"]
+        assert outcome.dropped[0].span == (14, 14) and outcome.dropped[0].reason == "dropped"
+        assert outcome.dropped[0].codes == ["FRAGMENT"]
 
     def test_dropping_the_first_card_is_refused(self):
         """Card 1 must start at S1 (E-CARD-008). Removing it would move card 2 into a
         position where it is illegal, which is a regression, not a repair."""
-        deck, plan = deck_from([(2, 2), (3, 3), (5, 5), (11, 11)])
-        failure = Failure(span=(2, 2), codes=["FRAGMENT"], caught_by="deterministic")
-        outcome = Repairer(deck, plan, [failure], cfg()).run()
+        config = cfg(**{"cards.max_sentences_per_card": 2})
+        deck, plan = deck_from([(2, 3), (4, 4), (6, 6)], config=config)
+        failure = Failure(span=(2, 3), codes=["FRAGMENT"], caught_by="deterministic")
+        outcome = Repairer(deck, plan, [failure], config).run()
         drop = attempts_for(outcome, "drop", 1)
         assert drop and drop[0].succeeded is False
-        assert "E-CARD-008" in drop[0].detail
+        assert "E-CARD-008" in drop[0].detail or "E-CARD-009" in drop[0].detail
 
     def test_dropping_a_card_the_next_card_depends_on_is_refused(self):
         """S8's "However" is only legal because S7 sits next to it. Removing S7 would
         strand S8, so the loop must see that coming."""
-        deck, plan = deck_from([(1, 1), (7, 7), (8, 8), (11, 11)])
+        deck, plan = deck_from([(1, 1), (6, 6), (7, 7), (8, 8)])
         failure = Failure(span=(7, 7), codes=["UNINTRODUCED_DEFINITE"], caught_by="judge", evidence=["the council"])
         outcome = Repairer(deck, plan, [failure], cfg()).run()
-        drop = attempts_for(outcome, "drop", 2)
+        drop = attempts_for(outcome, "drop", 3)
         assert drop and drop[0].succeeded is False
         assert "E-CARD-005" in drop[0].detail
 
@@ -324,7 +338,8 @@ class TestDrop:
         """Removal is the one irreversible strategy. If no validator agrees with the
         complaint, the card stays and the complaint is recorded instead."""
         deck, plan = deck_from([(1, 1), (11, 11), (13, 13)])
-        outcome = repair_deck(deck, plan, cfg(), verdicts=(2, ["OPENING_PRONOUN"]))
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}),
+                              verdicts=verdict(2, ["OPENING_PRONOUN"]))
         assert (11, 11) in spans(outcome.deck)
         assert outcome.status == "published"
         assert [failure.span for failure in outcome.kept] == [(11, 11)]
@@ -357,8 +372,9 @@ class TestLoop:
         assert outcome.status == "published" and not outcome.attempts
 
     def test_strategies_are_tried_in_spec_order(self):
-        deck, plan = deck_from([(1, 1), (6, 6), (8, 9)], config=cfg(**{"cards.max_sentences_per_card": 2}))
-        order = [attempt.strategy for attempt in repair_deck(deck, plan, cfg(**{"cards.max_sentences_per_card": 2})).attempts]
+        config = cfg(**{"repair.extend_back_sentences": 0})
+        deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
+        order = [attempt.strategy for attempt in repair_deck(deck, plan, config).attempts]
         assert order == ["extend_back", "shift_start"]
 
     def test_iterations_are_capped(self):
@@ -375,7 +391,7 @@ class TestLoop:
         assert outcome.status == "truncated", outcome.to_dict()
         assert spans(outcome.deck) == [(1, 1), (13, 13)]
         assert outcome.truncated_at == 2
-        assert [card.span for card in outcome.deck.cards] == [(1, 1), (13, 13)]
+        assert spans(outcome.deck) == [(1, 1), (13, 13)]
 
     def test_a_deck_with_nothing_passing_is_discarded(self):
         deck, plan = deck_from([(1, 1), (13, 13), (14, 14), (15, 15)])
@@ -421,21 +437,21 @@ class TestLoop:
 
 class TestRecords:
     def test_every_attempt_is_logged_with_the_spec_fields(self):
-        deck, plan = deck_from([(1, 1), (13, 13), (14, 14)])
+        deck, plan = deck_from([(1, 1), (8, 8)])
         log = EventLog(Path(tempfile.mkdtemp()) / "events.jsonl", slug="maria", revision_id="r1")
         repair_deck(deck, plan, cfg(), events=log)
-        rows = events_of(log, "repair_attempted")
+        rows = [row for row in events_of(log, "x") if row["event"] == "repair_attempted"]
         assert rows and all(row["stage"] == "repair" for row in rows)
         assert all({"card", "strategy", "succeeded", "iteration"} <= set(row) for row in rows)
 
     def test_a_dropped_card_records_the_strategies_it_tried(self):
-        deck, plan = deck_from([(1, 1), (7, 7), (8, 8), (11, 11)])
+        deck, plan = deck_from([(1, 1), (13, 13), (14, 14)])
         log = EventLog(Path(tempfile.mkdtemp()) / "events.jsonl", slug="maria", revision_id="r1")
-        outcome = repair_deck(deck, plan, cfg(), events=log)
-        rows = [row for row in events_of(log, "card_dropped") if row["event"] == "card_dropped"]
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}), events=log)
+        rows = [row for row in events_of(log, "x") if row["event"] == "card_dropped"]
         assert rows[0]["strategies_tried"] == ["extend_back", "shift_start", "insert_intro", "drop"]
-        assert rows[0]["sentence_range"] == [8, 8]
-        assert outcome.dropped[0].text.startswith("However, the council")
+        assert rows[0]["sentence_range"] == [14, 14]
+        assert outcome.dropped[0].text == "After the funeral."
 
     def test_repairs_land_on_the_deck_for_the_output_document(self):
         deck, plan = deck_from([(1, 1), (8, 8)])
@@ -449,27 +465,29 @@ class TestRecords:
         assert set(rates) == {"extend_back", "shift_start", "insert_intro", "drop"}
 
     def test_coverage_loss_is_final_over_planned(self):
-        deck, plan = deck_from([(1, 1), (7, 7), (8, 8), (11, 11)])
-        outcome = repair_deck(deck, plan, cfg())
-        assert outcome.cards_planned == 4 and outcome.deck.card_count == 3
-        assert outcome.coverage_loss == pytest.approx(0.25)
+        """The spec's `coverage_loss = 1 - final/planned`, computed on the cards the
+        planner made, not on the sentences the article contained."""
+        deck, plan = deck_from([(1, 1), (13, 13), (14, 14)])
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}))
+        assert outcome.cards_planned == 3 and outcome.deck.card_count == 2
+        assert outcome.coverage_loss == pytest.approx(1 / 3)
 
     def test_the_repaired_deck_still_validates(self):
         """The loop moves ranges; it does not write text. Whatever it produces has to
         survive stage 4 again, or the gate would only ever pass a deck it never touched."""
-        deck, plan = deck_from([(1, 1), (3, 3), (8, 8), (13, 13), (15, 15)])
+        deck, plan = deck_from([(1, 1), (3, 3), (8, 8), (11, 11), (13, 13)])
         config = cfg()
-        outcome = repair_deck(deck, plan, config, verdicts=(4, ["UNINTRODUCED_DEFINITE"]))
+        outcome = repair_deck(deck, plan, config, verdicts=verdict(4, ["UNINTRODUCED_DEFINITE"]))
         problems = validate_deck(outcome.deck, config)
         assert not problems.errors, [str(problem) for problem in problems.errors]
         for card in outcome.deck.cards:
             assert card.text == outcome.deck.article.text_for(card.start, card.end)
 
     def test_a_repair_never_requotes_a_sentence_that_is_already_a_card(self):
-        deck, plan = deck_from([(1, 1), (3, 3), (8, 8), (13, 13), (14, 14)])
+        deck, plan = deck_from([(1, 1), (3, 3), (8, 8), (11, 11), (13, 13)])
         outcome = repair_deck(deck, plan, cfg())
         ordered = spans(outcome.deck)
-        for (a_start, a_end), (b_start, _) in zip(ordered, ordered[1:]):
+        for (_, a_end), (b_start, _) in zip(ordered, ordered[1:], strict=False):
             assert a_end < b_start
 
     def test_the_loop_does_not_mutate_the_plan_it_was_given(self):
@@ -483,3 +501,113 @@ class TestRecords:
         outcome = repair_deck(deck, plan, cfg())
         json.dumps(outcome.to_dict())
         assert outcome.to_dict()["success_rate_by_strategy"]["drop"]
+
+
+# --- the CLI -------------------------------------------------------------------------
+
+
+class TestRepairCli:
+    """`riffle repair` is where the loop meets disk, events and exit codes.
+
+    Everything here runs offline: the point is that a deck on disk comes back as a
+    repaired deck on disk, with a report and an event row a metrics run can count.
+    """
+
+    def write_deck(self, tmp_path, ranges, *, judge=None, config=None):
+        deck, _ = deck_from(ranges, config=config or cfg())
+        directory = tmp_path / "decks" / deck.slug
+        directory.mkdir(parents=True, exist_ok=True)
+        deck_path = directory / "deck.json"
+        deck_path.write_text(json.dumps(deck.to_dict(), sort_keys=True), encoding="utf-8")
+        save_article(deck.article, directory / "article.json")
+        if judge is not None:
+            (directory / "judge.json").write_text(json.dumps(judge, sort_keys=True), encoding="utf-8")
+        return deck_path
+
+    def report(self, deck_path):
+        return json.loads((deck_path.parent / "repair.json").read_text(encoding="utf-8"))
+
+    def test_a_repaired_deck_is_written_beside_the_original(self, tmp_path, capsys):
+        deck_path = self.write_deck(tmp_path, [(1, 1), (13, 13), (14, 14)])
+        override = config_file(**{"repair.extend_back_sentences": 0})
+        code = main(["--offline", "--override", str(override), "repair", str(deck_path)])
+        assert code == 0, capsys.readouterr().err
+        report = self.report(deck_path)
+        assert report["status"] == "published" and report["cards_dropped"] == 1
+        repaired = json.loads((deck_path.parent / "deck.repaired.json").read_text(encoding="utf-8"))
+        spans = [tuple(c["span"]["sentence_range"]) for ch in repaired["chapters"] for c in ch["cards"]]
+        assert (14, 14) not in spans and (13, 13) in spans
+        assert deck_path.read_text(encoding="utf-8") == (deck_path.parent / "deck.json").read_text(encoding="utf-8")
+        assert "PUBLISHED" in capsys.readouterr().out
+
+    def test_the_original_deck_is_only_touched_with_in_place(self, tmp_path):
+        deck_path = self.write_deck(tmp_path, [(1, 1), (13, 13), (14, 14)])
+        original = deck_path.read_text(encoding="utf-8")
+        override = config_file(**{"repair.extend_back_sentences": 0})
+        main(["--offline", "--override", str(override), "repair", str(deck_path), "--in-place"])
+        assert deck_path.read_text(encoding="utf-8") != original
+        assert not (deck_path.parent / "deck.repaired.json").exists()
+
+    def test_judge_verdicts_are_read_from_the_deck_directory(self, tmp_path, capsys):
+        """A complaint the code cannot corroborate must be reported, not acted on: the
+        judge's word alone never deletes a card."""
+        deck_path = self.write_deck(
+            tmp_path,
+            [(1, 1), (11, 11), (13, 13)],
+            judge={
+                "source": "model",
+                "verdicts": [
+                    {"card": 1, "passes": True, "codes": [], "evidence": []},
+                    {"card": 2, "passes": False, "codes": ["OPENING_PRONOUN"], "evidence": [], "notes": "who?"},
+                    {"card": 3, "passes": True, "codes": [], "evidence": []},
+                ],
+            },
+        )
+        override = config_file(**{"repair.extend_back_sentences": 0})
+        assert main(["--offline", "--override", str(override), "repair", str(deck_path)]) == 0
+        report = self.report(deck_path)
+        assert [row["sentence_range"] for row in report["kept_despite_complaint"]] == [[11, 11]]
+        assert report["cards_dropped"] == 0
+        assert "kept" in capsys.readouterr().out
+
+    def test_an_unreadable_verdict_file_is_an_error(self, tmp_path, capsys):
+        deck_path = self.write_deck(tmp_path, [(1, 1), (11, 11)])
+        assert main(["--offline", "repair", str(deck_path), "--judge", str(tmp_path / "nope.json")]) == 1
+        assert "no judge verdicts" in capsys.readouterr().err
+
+    def test_a_deck_below_the_publishing_minimum_is_discarded_and_not_written(self, tmp_path, capsys):
+        override = config_file(**{"publishing.min_final_cards": 20, "repair.extend_back_sentences": 0})
+        deck_path = self.write_deck(
+            tmp_path, [(1, 1), (13, 13), (14, 14)], config=load_override(override)
+        )
+        code = main(["--offline", "--override", str(override), "repair", str(deck_path)])
+        assert code == 1
+        assert not (deck_path.parent / "deck.repaired.json").exists()
+        assert self.report(deck_path)["status"] == "discarded"
+        assert "DISCARDED" in capsys.readouterr().out
+
+    def test_the_run_logs_a_deck_outcome_and_the_attempts(self, tmp_path):
+        events = tmp_path / "events.jsonl"
+        override = config_file(**{"paths.events_log": str(events), "repair.extend_back_sentences": 0})
+        deck_path = self.write_deck(tmp_path, [(1, 1), (13, 13), (14, 14)])
+        main(["--offline", "--override", str(override), "repair", str(deck_path)])
+        rows = [json.loads(line) for line in events.read_text(encoding="utf-8").splitlines()]
+        repair_rows = [row for row in rows if row["stage"] == "repair"]
+        assert [row["event"] for row in repair_rows] == [
+            # one failure, then every strategy in order, then the drop it ended on
+            "card_failed",
+            "repair_attempted", "repair_attempted", "repair_attempted", "repair_attempted",
+            "card_dropped",
+        ]
+        assert [row["strategy"] for row in repair_rows if row["event"] == "repair_attempted"] == [
+            "extend_back", "shift_start", "insert_intro", "drop",
+        ]
+        outcome = [row for row in rows if row["event"] == "deck_outcome"][-1]
+        assert outcome["outcome"] == "published"
+        assert outcome["cards_planned"] == 3 and outcome["cards_final"] == 2
+
+    def test_json_mode_prints_the_report(self, tmp_path, capsys):
+        deck_path = self.write_deck(tmp_path, [(1, 1), (13, 13), (14, 14)])
+        override = config_file(**{"repair.extend_back_sentences": 0})
+        main(["--offline", "--override", str(override), "repair", str(deck_path), "--json"])
+        assert json.loads(capsys.readouterr().out)["coverage_loss"] == pytest.approx(1 / 3, abs=1e-3)

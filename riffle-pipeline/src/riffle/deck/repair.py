@@ -25,12 +25,17 @@ disguise a new problem as an old one.
 **A repaired card is not a judged card.** The loop can only check a repair against the
 deterministic validators; whether a reader now follows the card needs the judge again.
 Callers pass `rejudge` to do that between iterations, or re-judge the result afterwards.
+
+**Nothing is "fixed" by making the deck unpublishable.** A repair that drops the deck
+under `publishing.min_final_cards` is refused, and a run that ends short of it reports
+`discarded` rather than `published` — the event log drives drop-rate metrics, so a
+shrunken deck recorded as a success would hide exactly the failures stage 9 counts.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ..config import Config
@@ -265,8 +270,6 @@ def failures_from(deck: Deck, problems: Problems, verdicts: JudgeResult | None =
 
 def _copy(plan: DeckPlan) -> DeckPlan:
     """A plan with fresh chapter card lists, so a trial never mutates the real one."""
-    from dataclasses import replace
-
     return replace(
         plan,
         chapters=[replace(chapter, cards=list(chapter.cards)) for chapter in plan.chapters],
@@ -414,6 +417,10 @@ class Repairer:
         self.failures = {failure.span: failure for failure in failures}
         self.events = events
         self.rejudge = rejudge
+        # Stage 8 refuses a deck shorter than this, so the loop must not "repair" a card
+        # by shrinking the deck under the minimum: a drop that leaves an unpublishable
+        # deck is a failed repair, not a success.
+        self.min_cards = int(cfg.get("publishing.min_final_cards", 8))
         self.limits = {
             "max_sentences": int(cfg.get("cards.max_sentences_per_card", 3)),
             "max_words": int(cfg.get("cards.max_words_per_card", 90)),
@@ -462,14 +469,15 @@ class Repairer:
         fresh = {failure.span: failure for failure in failures_from(self.deck, self.deck.problems)}
         merged = dict(fresh)
         for span, failure in self.failures.items():
-            if failure.caught_by != "judge" or span in merged:
-                continue
-            if _index_of(self.deck, span) is None:
-                continue  # the card is gone
+            if span in merged or _index_of(self.deck, span) is None:
+                continue  # re-derived just now, or the card is gone
             merged[span] = failure
         return [merged[span] for span in sorted(merged)]
 
-    def _accept(self, trial: Deck, span: tuple[int, int], fresh_span: tuple[int, int] | None = None) -> str:
+    def _accept(
+        self, trial: Deck, span: tuple[int, int], *, target: tuple[int, int] | None = None,
+        window: tuple[int, int] | None = None,
+    ) -> str:
         """Return "" when the trial is good enough to keep, else why it was refused.
 
         Two things may change: the card under repair (its own findings are the point) and,
@@ -478,24 +486,31 @@ class Repairer:
         out of range, a deck that fell under the minimum size — is a regression and the
         trial is thrown away. That is what "re-validate the whole deck" is for.
         """
+        if trial.card_count < self.min_cards:
+            return f"deck would fall to {trial.card_count} card(s), below the minimum of {self.min_cards}"
         before = _signatures(self.deck, self.deck.problems)
         allowed = {key for key in before if not _overlaps(key[1], span)}
         for rule, key in _signatures(trial, trial.problems):
-            if _overlaps(key, span):
-                continue  # the card under repair is judged by `_target_clear`
-            if fresh_span is not None and key == fresh_span and BY_ID[rule].severity != "error":
+            if _overlaps(key, span) or (target is not None and _overlaps(key, target)):
+                continue  # the card under repair is judged below, not here
+            if window is not None and key == window and BY_ID[rule].severity != "error":
                 continue  # an introducer may carry a flag; the judge will look at it
             if (rule, key) in allowed:
                 continue
             return f"new problem {rule} at {key}"
-        if _index_of(trial, span) is not None:
-            refusal = self._target_clear(trial, span)
-            if refusal:
-                return refusal
-            return self._addresses(trial, span)
-        return ""
+        # Where the card under repair ended up: same range for an insert, a new one for a
+        # resize. If it is gone, the strategy was `drop` and there is nothing left to check.
+        moved = span if _index_of(trial, span) is not None else target
+        if moved is None or _index_of(trial, moved) is None:
+            return ""
+        refusal = self._target_clear(trial, moved)
+        if refusal:
+            return refusal
+        # Only a resize changes what the card says; `insert_intro` leaves it alone, and
+        # the text it added is a different card (already found by searching for the name).
+        return "" if moved == span else self._addresses(trial, span, moved)
 
-    def _addresses(self, trial: Deck, span: tuple[int, int]) -> str:
+    def _addresses(self, trial: Deck, span: tuple[int, int], new_span: tuple[int, int]) -> str:
         """Does the widened card actually answer the complaint, or just validate?
 
         Without this, "extend backwards" would happily swallow any neighbour and report a
@@ -508,7 +523,7 @@ class Repairer:
         names = _referent_names(failure.evidence)
         if not names:
             return ""
-        index = _index_of(trial, span)
+        index = _index_of(trial, new_span)
         original = _index_of(self.deck, span)
         if index is None or original is None:
             return ""
@@ -648,18 +663,24 @@ class Repairer:
             if trial is None:
                 self._record(RepairAttempt(card_index, strategy, iteration, False, span, None, "unbuildable"))
                 continue
-            refusal = self._accept(trial, span, after if strategy == "insert_intro" else None)
+            refusal = self._accept(
+                trial,
+                span,
+                target=after if strategy in ("extend_back", "shift_start") else None,
+                window=after if strategy == "insert_intro" else None,
+            )
             if refusal:
                 self._record(RepairAttempt(card_index, strategy, iteration, False, span, after, refusal))
                 continue
             self._record(RepairAttempt(card_index, strategy, iteration, True, span, after, detail))
+            text = self._text(span)
             self.plan = plan
             self.deck = trial
             self.failures.pop(span, None)
             if strategy == "drop":
                 self.dropped.append(
                     DroppedCard(
-                        card_index, span, self._text(span), failure.codes, tried, failure.caught_by, "dropped"
+                        card_index, span, text, failure.codes, tried, failure.caught_by, "dropped"
                     )
                 )
                 self._emit(
@@ -699,6 +720,7 @@ class Repairer:
         return "kept"
 
     def _text(self, span: tuple[int, int]) -> str:
+        """The card's text, read before the plan change that removes it."""
         index = _index_of(self.deck, span)
         return self.deck.cards[index - 1].text if index else ""
 
@@ -722,7 +744,7 @@ class Repairer:
                 if failure.repairable and failure.span not in self.kept
             ]
             if not failing:
-                return self._finish("published", self._clean_reason())
+                return self._gate("published", self._clean_reason())
             for failure in failing:
                 self._emit(
                     "card_failed",
@@ -742,14 +764,17 @@ class Repairer:
     def _truncate_or_discard(self, max_iterations: int) -> RepairOutcome:
         remaining = self._remaining_failures()
         if not remaining:
-            return self._finish("published", f"clean after {self.iterations} iteration(s)")
+            return self._gate("published", f"clean after {self.iterations} iteration(s)")
         last_passing = self._last_passing_card(remaining)
         minimum = int(self.cfg.get("publishing.min_cards_after_truncation", 5))
         if last_passing >= minimum:
-            ci, pi = _locate(self.plan, remaining[0].span)
+            keep = {(card.start, card.end) for card in self.deck.cards if card.index <= last_passing}
             trial = _copy(self.plan)
-            trial.chapters = trial.chapters[: ci + 1]
-            trial.chapters[ci].cards = trial.chapters[ci].cards[: pi + 1]
+            trial.chapters = []
+            for chapter in self.plan.chapters:
+                cards = [span for span in chapter.cards if span in keep]
+                if cards:
+                    trial.chapters.append(replace(chapter, cards=cards))
             truncated = self._rebuild(trial)
             if truncated is not None and not truncated.problems.errors:
                 gone = [card for card in self.deck.cards if card.index > last_passing]
@@ -777,7 +802,7 @@ class Repairer:
                         reason="truncated",
                         iteration=self.iterations,
                     )
-                return self._finish(
+                return self._gate(
                     "truncated",
                     f"still failing after {max_iterations} iteration(s); kept the first {last_passing} cards",
                 )
@@ -822,6 +847,21 @@ class Repairer:
             kept=[self.kept_witness[span] for span in sorted(self.kept)] if self.kept else [],
             truncated_at=self.truncated_at,
         )
+
+    def _gate(self, status: str, reason: str) -> RepairOutcome:
+        """Final say on a would-be deck: too short to publish is discarded.
+
+        The loop can legitimately end clean after dropping cards; if what remains is
+        under the publishing minimum, reporting `published` would hand stage 8 a deck it
+        is going to reject anyway, with an event log that claims success.
+        """
+        if status in ("published", "truncated") and self.deck.card_count < self.min_cards:
+            return self._finish(
+                "discarded",
+                f"{status} at {self.deck.card_count} card(s), below the publishing minimum "
+                f"of {self.min_cards}",
+            )
+        return self._finish(status, reason)
 
     def _remaining_failures(self) -> list[Failure]:
         return [

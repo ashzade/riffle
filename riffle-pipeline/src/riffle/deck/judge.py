@@ -200,6 +200,46 @@ class JudgeResult:
         }
 
 
+def judge_result_from_dict(data: dict[str, Any]) -> JudgeResult:
+    """Read back a `judge.json` written by `JudgeResult.to_dict()`.
+
+    Stage 6 needs the judge's complaints as data; re-running the model over an unchanged
+    deck to get them would pay for a call the pipeline already made. A verdict with no
+    card or no pass flag is refused rather than guessed at, because a silently missing
+    verdict reads as a pass and publishes an unjudged deck.
+    """
+    raw = data.get("verdicts")
+    if not isinstance(raw, list) or not raw:
+        raise ValueError("judge result has no verdicts; run `riffle judge` first")
+    verdicts: list[JudgedCard] = []
+    for i, item in enumerate(raw, 1):
+        if not isinstance(item, dict) or "card" not in item or "passes" not in item:
+            raise ValueError(f"verdict {i} needs a card and a passes flag")
+        verdicts.append(
+            JudgedCard(
+                card=int(item["card"]),
+                passes=bool(item["passes"]),
+                codes=[str(code) for code in item.get("codes", [])],
+                evidence=[str(evidence) for evidence in item.get("evidence", [])],
+                notes=str(item.get("notes", "")),
+                source=str(item.get("source", "model")),
+                confirmed_isolated=bool(item.get("confirmed_isolated", False)),
+                overturned_by_isolation=bool(item.get("overturned_by_isolation", False)),
+            )
+        )
+    if len({verdict.card for verdict in verdicts}) != len(verdicts):
+        raise ValueError("judge result has more than one verdict for a card")
+    return JudgeResult(
+        verdicts=verdicts,
+        source=str(data.get("source", "model")),
+        model=str(data.get("model", "")),
+        attempts=int(data.get("attempts", 0)),
+        isolated_calls=int(data.get("isolated_calls", 0)),
+        cost_usd=float(data.get("cost_usd", 0.0)),
+        prompt_sha=str(data.get("prompt_sha", "")),
+    )
+
+
 # --- prompt material -------------------------------------------------------------
 
 

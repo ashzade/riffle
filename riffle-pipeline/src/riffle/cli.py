@@ -22,6 +22,7 @@ COMMANDS: dict[str, str] = {
     "validate": "stage 4: deterministic validators over a written deck",
     "plan": "stage 3+4: plan a deck from a fetched article and gate it",
     "judge": "stage 5: reader-test a written deck, card by card",
+    "repair": "stage 6: run the repair loop over a judged deck",
 }
 
 
@@ -61,6 +62,18 @@ def build_parser() -> argparse.ArgumentParser:
     judge.add_argument("--out", type=Path, default=None,
                        help="where to write judge.json (default: next to deck.json)")
     judge.add_argument("--json", action="store_true", help="print the verdicts as JSON")
+
+    repair = sub.add_parser("repair", help=COMMANDS["repair"])
+    repair.add_argument("deck", type=Path, help="path to deck.json")
+    repair.add_argument("--article", type=Path, default=None,
+                        help="article.json (default: sibling of deck.json)")
+    repair.add_argument("--judge", type=Path, default=None,
+                        help="judge.json from `riffle judge` (default: sibling of deck.json)")
+    repair.add_argument("--out", type=Path, default=None,
+                        help="repaired deck path (default: deck.repaired.json beside deck.json)")
+    repair.add_argument("--in-place", action="store_true",
+                        help="overwrite deck.json instead of writing deck.repaired.json")
+    repair.add_argument("--json", action="store_true", help="print the repair report as JSON")
 
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
@@ -315,6 +328,107 @@ def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
     return 0 if result.passed else 1
 
 
+def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 6: move sentences around until the failing cards pass, or say why not.
+
+    The loop edits the *plan* — a card is a sentence range — so every repair here is a
+    re-cut out of the same article. Judge verdicts are read from `judge.json` when it is
+    beside the deck; offline, only what the validators proved is repaired, since a guess
+    about what a reader would complain about is not a finding. Live runs re-judge after
+    each round, which is the only way to learn that a repair satisfied the complaint.
+    """
+    from .deck import load_deck, plan_from_deck, validate_deck
+    from .deck.judge import judge_deck, judge_result_from_dict
+    from .deck.repair import STRATEGIES, repair_deck
+    from .genai import GeminiClient, GeminiError
+    from .tracking import EventLog
+
+    article_path = args.article or args.deck.parent / "article.json"
+    try:
+        loaded = load_deck(args.deck, article_path)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        print(f"cannot load deck: {exc}", file=sys.stderr)
+        return 1
+    deck = loaded.deck
+    deck.problems = validate_deck(deck, cfg)
+
+    judge_path = args.judge or args.deck.parent / "judge.json"
+    verdicts = None
+    if args.judge is not None and not judge_path.exists():
+        print(f"no judge verdicts at {judge_path}", file=sys.stderr)
+        return 1
+    if judge_path.exists():
+        try:
+            verdicts = judge_result_from_dict(json.loads(judge_path.read_text(encoding="utf-8")))
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"cannot read judge verdicts: {exc}", file=sys.stderr)
+            return 1
+
+    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    plan = plan_from_deck(deck)
+    rejudge = None
+    if not cfg.offline:
+        try:
+            client = GeminiClient(cfg, load_prompts(cfg), log=events)
+
+            def _rejudge(candidate):  # stage 5 again, on the repaired deck
+                candidate.problems = validate_deck(candidate, cfg)
+                return judge_deck(candidate, client, cfg, events=events)
+
+            rejudge = _rejudge
+        except (GeminiError, ValueError) as exc:
+            print(f"cannot start the judge for re-checks: {exc}", file=sys.stderr)
+            return 1
+
+    try:
+        outcome = repair_deck(deck, plan, cfg, verdicts=verdicts, events=events, rejudge=rejudge)
+    except ValueError as exc:
+        print(f"repair failed: {exc}", file=sys.stderr)
+        return 1
+
+    publishable = outcome.status in ("published", "truncated")
+    events.deck_outcome(
+        outcome=outcome.status,
+        cards_planned=outcome.cards_planned,
+        cards_final=outcome.deck.card_count if publishable else 0,
+        reason=outcome.reason,
+    )
+
+    deck_path = args.deck if args.in_place else (args.out or args.deck.parent / "deck.repaired.json")
+    report_path = deck_path.parent / "repair.json"
+    payload = json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
+    report_path.write_text(payload + "\n", encoding="utf-8")
+    if publishable:
+        deck_path.write_text(
+            json.dumps(outcome.deck.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+
+    if args.json:
+        print(payload)
+        return 0 if publishable else 1
+
+    print(f"deck:      {deck.slug} @ {deck.revision_id}")
+    changed = f", {outcome.cards_dropped} dropped" if outcome.cards_dropped else ""
+    print(f"cards:     {outcome.cards_planned} planned -> {outcome.deck.card_count} final"
+          + (f" ({len(outcome.repairs)} repair(s){changed})" if outcome.attempts else ""))
+    for attempt in outcome.repairs:
+        moved = f"{attempt.before} -> {attempt.after}" if attempt.after else attempt.before
+        print(f"  card {attempt.card:2} {attempt.strategy:13} {moved}: {attempt.detail}")
+    for dropped in outcome.dropped:
+        print(f"  card {dropped.card:2} dropped        {dropped.span}: "
+              f"{','.join(dropped.codes)} (tried {'>'.join(dropped.tried) or 'nothing'})")
+    for failure in outcome.kept:
+        print(f"  card {failure.card:2} kept           {failure.span}: {','.join(failure.codes)} unproven")
+    for failure in outcome.remaining:
+        print(f"  card {failure.card:2} still failing  {failure.span}: {','.join(failure.codes)}")
+    print(f"loss:      {outcome.coverage_loss:.0%} of planned cards (strategies: {', '.join(STRATEGIES)})")
+    print(f"deck:      {deck_path if publishable else '(not written)'}")
+    print(f"report:    {report_path}")
+    print(outcome.status.upper() + f" - {outcome.reason}")
+    return 0 if publishable else 1
+
+
 def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
     """Re-load a deck from disk and run every deterministic check over it.
 
@@ -408,6 +522,7 @@ def main(argv: list[str] | None = None) -> int:
         "fetch": cmd_fetch,
         "plan": cmd_plan,
         "judge": cmd_judge,
+        "repair": cmd_repair,
         "validate": cmd_validate,
     }
     return handlers[args.command](args, cfg)
