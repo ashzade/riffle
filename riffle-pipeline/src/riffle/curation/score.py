@@ -368,3 +368,37 @@ __all__ = [
     "score_article",
     "write_assessments",
 ]
+
+
+def article_type_lookup(cfg: Config, *, slug: str = "", url: str = "") -> str | None:
+    """Recover an article's `article_type` from the curation files, newest day first.
+
+    Section 9.1 groups every metric by `article_type`, and curation is the only stage that
+    tags one. Stages 2-8 run from artifacts that carry no tag of their own, and section 8's
+    published deck shape is fixed, so the join is made at read time here instead of adding
+    a field the application would have to tolerate.
+
+    A deck whose title was never curated returns None and is reported under `unknown`, which
+    is the honest label: guessing a type from the text at this point would be a second,
+    unlabeled classifier in the middle of the metrics.
+    """
+    wanted = {value for value in (slug, url) if value}
+    if not wanted:
+        return None
+    directory = Path(cfg.path("paths.out_dir")) / "curation"
+    for path in sorted(directory.glob("*.jsonl"), reverse=True):  # ISO dates sort newest first
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except OSError:
+            continue
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if {row.get("slug"), row.get("url")} & wanted and row.get("article_type"):
+                return str(row["article_type"])
+    return None

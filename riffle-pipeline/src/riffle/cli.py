@@ -10,12 +10,13 @@ import argparse
 import json
 import logging
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+from typing import Any
 
 from .config import Config
 from .prompts import PromptBook
-from .tracking import new_run_id
+from .tracking import new_run_id, write_json
 
 #: Populated as stages are implemented; keys are spec stages.
 COMMANDS: dict[str, str] = {
@@ -29,10 +30,13 @@ COMMANDS: dict[str, str] = {
     "quality": "stage 7: rate a finished deck on arc, flow, hook and redundancy",
     "publish": "stage 8: assemble the final deck JSON with validation and tracking",
     "build": "stages 2-8 in one command: article -> published deck JSON",
+    "report": "stage 9: drop-rate and coverage metrics from the event log",
 }
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from .curation import ARTICLE_TYPES
+
     parser = argparse.ArgumentParser(prog="riffle", description=__doc__)
     parser.add_argument("--config", type=Path, default=None, help="path to config yaml")
     parser.add_argument("--override", type=Path, action="append", default=[], help="extra config to merge")
@@ -40,11 +44,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--offline", action="store_true", help="do not call Gemini")
     sub = parser.add_subparsers(dest="command")
 
-    # Stages share one flag: `riffle build` runs the chain under a single run_id (§9.1 groups by
-    # run), and a staged run that was interrupted can be resumed under the id it printed.
+    # Stages share flags: `riffle build` runs the chain under a single run_id (§9.1 groups by
+    # run), a staged run that was interrupted can be resumed under the id it printed, and
+    # --article-type overrides the tag curation would otherwise be asked for (§9.1's other
+    # grouping key).
     stage = argparse.ArgumentParser(add_help=False)
     stage.add_argument("--run-id", default=None,
                        help="run id to tag this stage's event rows with (default: a new one)")
+    stage.add_argument("--article-type", default=None, choices=list(ARTICLE_TYPES),
+                       help="override the article_type tag §9.1 groups metrics by "
+                            "(default: this article's curation row)")
 
     doctor = sub.add_parser("doctor", help=COMMANDS["doctor"])
     doctor.add_argument("--json", action="store_true")
@@ -124,6 +133,23 @@ def build_parser() -> argparse.ArgumentParser:
                        help="skip the whole-deck call; publish is then gated on the hard constraints alone")
     build.add_argument("--json", action="store_true", help="print the run as JSON instead of the stage log")
 
+    report = sub.add_parser("report", help=COMMANDS["report"])
+    report.add_argument("--events", type=Path, default=None,
+                        help="event log to read (default: paths.events_log)")
+    report.add_argument("--since", default=None,
+                        help="only runs from this date, e.g. 2026-11-01")
+    report.add_argument("--by", default=None, choices=("article_type", "outcome", "stage"),
+                        help="cut the metrics by a key instead of over every run")
+    report.add_argument("--runs", type=int, default=10,
+                        help="how many per-run one-line summaries to print (0 for all)")
+    report.add_argument("--snapshot", action="store_true",
+                        help="write this window's metrics to out/metrics/<iso-week>.json")
+    report.add_argument("--sample", type=int, default=0, metavar="N",
+                        help="also write N dropped cards to out/metrics/dropped-cards.json")
+    report.add_argument("--json", action="store_true", help="machine-readable output")
+    report.add_argument("--fail-on-breach", action="store_true",
+                        help="exit 1 when a threshold is breached (for a scheduled run)")
+
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
     validate.add_argument("--article", type=Path, default=None,
@@ -151,7 +177,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _planned_commands() -> dict[str, str]:
-    return {"report": "stage 9: drop-rate / coverage metrics from the event log"}
+    """Stages that have a parser but no implementation yet.
+
+    Every stage in the spec is wired, so this is empty; the mechanism stays because a phase
+    boundary is exactly where a command that silently does nothing is worst.
+    """
+    return {}
 
 
 def load_config(args: argparse.Namespace) -> Config:
@@ -185,19 +216,25 @@ def _emit(args: argparse.Namespace):
     return lambda text="", **kwargs: print(text, **kwargs)
 
 
-def _events(cfg: Config, args: argparse.Namespace, *, slug: str, revision_id: str):
+def _events(cfg: Config, args: argparse.Namespace, *, slug: str, revision_id: str, url: str = ""):
     """The run's event log, carrying `--run-id` when one was given.
 
     §9.1's metrics group by run, and a pipeline execution is one run: without a shared id the
     rows of a single `riffle build` would look like six unrelated deck runs, and a staged run
     that was interrupted and resumed would look like two.
+
+    `article_type` (§9.1's other grouping key) is tagged at curation and carried by nothing
+    downstream, so it is looked up from the day's curation file unless `--article-type` says
+    otherwise. A deck nobody curated stays `unknown` in the report rather than being guessed.
     """
+    from .curation import article_type_lookup
     from .tracking import EventLog
 
     return EventLog(
         cfg.path("paths.events_log"),
         slug=slug,
         revision_id=revision_id,
+        article_type=getattr(args, "article_type", None) or article_type_lookup(cfg, slug=slug, url=url),
         run_id=getattr(args, "run_id", None) or new_run_id(),
     )
 
@@ -382,7 +419,9 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
         print(f"cannot load article: {exc}", file=sys.stderr)
         return 1
 
-    events = _events(cfg, args, slug=article.slug, revision_id=article.revision_id)
+    events = _events(
+        cfg, args, slug=article.slug, revision_id=article.revision_id, url=getattr(article, "url", "")
+    )
     try:
         if cfg.offline:
             result = heuristic_plan(article, cfg)
@@ -484,7 +523,9 @@ def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
     deck = loaded.deck
     deck.problems = validate_deck(deck, cfg)
 
-    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(
+        cfg, args, slug=deck.slug, revision_id=deck.revision_id, url=getattr(deck, "source_url", "")
+    )
     try:
         if cfg.offline:
             result = heuristic_judge(deck, cfg)
@@ -568,7 +609,9 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
             print(f"cannot read judge verdicts: {exc}", file=sys.stderr)
             return 1
 
-    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(
+        cfg, args, slug=deck.slug, revision_id=deck.revision_id, url=getattr(deck, "source_url", "")
+    )
     plan = plan_from_deck(deck)
     rejudge = None
     if not cfg.offline:
@@ -674,7 +717,9 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
         except json.JSONDecodeError:
             print(f"ignoring unreadable repair report: {report_path}", file=sys.stderr)
 
-    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(
+        cfg, args, slug=deck.slug, revision_id=deck.revision_id, url=getattr(deck, "source_url", "")
+    )
     try:
         if cfg.offline:
             result = offline_scores(deck, cfg)
@@ -800,7 +845,9 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
         return 1
 
     reason = _outcome_reason(validation, quality=quality, repair=repair)
-    events = _events(cfg, args, slug=deck.slug, revision_id=deck.revision_id)
+    events = _events(
+        cfg, args, slug=deck.slug, revision_id=deck.revision_id, url=getattr(deck, "source_url", "")
+    )
     events.emit("output", "deck_outcome", reason=reason, path=str(path), **tracking)
 
     _record(args, "document", str(path))
@@ -1023,6 +1070,206 @@ def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
     return 0 if problems.passed else 1
 
 
+def _metric_value(name: str, value: Any) -> str:
+    """One metric, printed the way it is read.
+
+    Rates are percentages because section 9.4's bands are written as percentages, and a
+    reader comparing `0.23595505617977527` to "above 0.20" is doing arithmetic the report
+    should have done. Nothing is printed as a bare number where a sample size matters:
+    `rewrite_fixable_share` without its count is a guess.
+    """
+    if value is None:
+        return "no data"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, float):
+        if name == "cost_usd":
+            return f"${value:.4f}"
+        percent = {
+            "first_pass_card_rate",
+            "card_drop_rate",
+            "drop_rate_median",
+            "repair_success_rate",
+            "deck_discard_rate",
+            "deck_truncation_rate",
+            "review_queue_rate",
+            "run_failure_rate",
+            "rewrite_fixable_share",
+            "pronoun_definite_drop_share",
+        }
+        if name in percent:
+            return f"{value:.1%}"
+        return f"{value:.3g}"
+    if isinstance(value, dict):
+        parts = [
+            f"{key}={_metric_value(name, item)}" for key, item in value.items() if key != "note"
+        ]
+        return ", ".join(parts) or "-"
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value) or "-"
+    return str(value)
+
+
+def _previous_snapshot(directory: Path, current: str) -> dict[str, Any] | None:
+    """The newest snapshot older than `current`, for the week-over-week line."""
+    weeks = sorted(path.stem for path in directory.glob("*.json") if path.stem != current)
+    if not weeks:
+        return None
+    try:
+        return json.loads((directory / f"{weeks[-1]}.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 9.5: the metrics table, the threshold flags, and the files that make trends visible.
+
+    This command only reads. It is the one place section 9 is allowed to speak, and the run's
+    own one-line summary is printed here rather than at publish time, so a deck run never
+    depends on a metric to decide what it wrote.
+    """
+    from .metrics import dropped_card_sample, group_by, runs_from_events
+    from .metrics import report as build_report
+    from .tracking import read_events
+
+    events_path = args.events or cfg.path("paths.events_log")
+    rows = read_events(events_path)
+    since = None
+    if args.since:
+        try:
+            # A date-only `--since` is the start of that day, local time: the report window
+            # is read by a person who means "from Tuesday onward", not an instant in UTC.
+            since = datetime.fromisoformat(args.since).timestamp()
+        except ValueError:
+            print("`--since` wants a date like 2026-11-01", file=sys.stderr)
+            return 2
+    if not rows:
+        print(f"no event rows at {events_path}", file=sys.stderr)
+        return 1
+
+    payload = build_report(rows, cfg, since=since)
+    metrics = payload["metrics"]
+
+    out_root = Path(cfg.path("paths.out_dir")) / "metrics"
+    written: list[Path] = []
+    if args.sample:
+        sample = dropped_card_sample(runs_from_events(rows).values(), limit=args.sample)
+        path = write_json(out_root / "dropped-cards.json", {"count": len(sample), "cards": sample})
+        written.append(path)
+    if args.snapshot:
+        week = date.today().strftime("%G-W%V")  # one file per ISO week, so trends are comparable
+        directory = out_root
+        directory.mkdir(parents=True, exist_ok=True)
+        path = write_json(
+            directory / f"{week}.json",
+            {
+                "week": week,
+                "generated_at": date.today().isoformat(),
+                "events_log": str(events_path),
+                "metrics": metrics,
+                "findings": payload["findings"],
+            },
+        )
+        written.append(path)
+        previous = _previous_snapshot(directory, week)
+        if previous:
+            before = (previous.get("metrics") or {}).get("card_drop_rate")
+            if before is not None and metrics.get("card_drop_rate") is not None:
+                payload["trend"] = {
+                    "week": previous.get("week"),
+                    "card_drop_rate": {"before": before, "after": metrics["card_drop_rate"]},
+                }
+
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True, default=str))
+        breach = any(item["state"].startswith("verbatim probably") for item in payload["findings"])
+        return 1 if breach and args.fail_on_breach else 0
+
+    window = payload["window"]
+    print("==> window")
+    print(f"  log:      {events_path} ({len(rows)} rows)")
+    print(f"  runs:     {payload['runs']} in this window")
+    print(f"  decks:    {metrics['decks']} planned"
+          f" ({metrics['runs_stopped_before_a_deck']} stopped before a deck existed)")
+    if window.get("since"):
+        print(f"  since:    {date.fromtimestamp(window['since']).isoformat()}")
+
+    print(f"==> runs ({len(payload['runs_detail'])})")
+    detail = payload["runs_detail"]
+    for run in detail if args.runs == 0 else detail[-args.runs :]:
+        print(f"  {run['one_line']}")
+
+    if not metrics.get("decks"):
+        # Nothing in the window reached the validators, so there is no table to read. The
+        # rates are printed as "no data" nowhere: an empty window is not a zero.
+        for note in payload["interpretation"]:
+            print(f"  - {note}")
+        return 0
+
+    print("==> metrics")
+    for name in (
+        "first_pass_card_rate",
+        "card_drop_rate",
+        "repair_success_rate",
+        "deck_discard_rate",
+        "deck_truncation_rate",
+        "review_queue_rate",
+        "median_final_cards",
+        "coverage_loss",
+        "failure_code_mix",
+        "rewrite_fixable_share",
+        "quality_score_delta",
+        "range_violations",
+        "cost_usd",
+    ):
+        extra = ""
+        if name == "rewrite_fixable_share":
+            extra = f"  ({metrics.get('rewrite_fixable_samples', 0)} cards diagnosed)"
+        if name == "failure_code_mix" and metrics.get("failure_code_basis") != "dropped cards":
+            extra = f"  (no drops in window; these are {metrics.get('failure_code_basis')})"
+        print(f"  {name:<26} {_metric_value(name, metrics.get(name))}{extra}")
+
+    print("==> by " + (args.by or "article_type"))
+    table = group_by(runs_from_events(rows).values(), args.by) if args.by else metrics["by_article_type"]
+    for name, row in table.items():
+        print(
+            f"  {name:<16} decks {_metric_value('decks', row.get('decks'))}"
+            f"  drop {_metric_value('card_drop_rate', row.get('card_drop_rate'))}"
+            f"  discard {_metric_value('deck_discard_rate', row.get('deck_discard_rate'))}"
+            f"  median final {_metric_value('median_final_cards', row.get('median_final_cards'))}"
+        )
+
+    print("==> thresholds")
+    if not payload["findings"]:
+        print("  every signal inside its band")
+    for item in payload["findings"]:
+        flag = {"fine": "ok   ", "no data": "n/a  "}.get(item["state"], "BREACH")
+        print(
+            f"  {flag} {item['signal']:<26} "
+            f"{_metric_value(item['signal'], item['value'])}  {item['detail']}"
+        )
+    if "trend" in payload:
+        trend = payload["trend"]
+        move = trend["card_drop_rate"]
+        print(
+            f"  since {trend['week']}: card_drop_rate"
+            f" {_metric_value('card_drop_rate', move['before'])} ->"
+            f" {_metric_value('card_drop_rate', move['after'])}"
+        )
+
+    print("==> reads")
+    for note in payload["interpretation"]:
+        print(f"  - {note}")
+
+    if written:
+        print("==> written")
+        for path in written:
+            print(f"  {path}")
+
+    breach = any(item["state"].startswith("verbatim probably") for item in payload["findings"])
+    return 1 if breach and args.fail_on_breach else 0
+
+
 def cmd_doctor(args: argparse.Namespace, cfg: Config) -> int:
     prompts = load_prompts(cfg)
     partial_text, partial_version, partial_sha = prompts.partial("hard_rules")
@@ -1092,6 +1339,7 @@ def main(argv: list[str] | None = None) -> int:
         "publish": cmd_publish,
         "build": cmd_build,
         "validate": cmd_validate,
+        "report": cmd_report,
     }
     return handlers[args.command](args, cfg)
 

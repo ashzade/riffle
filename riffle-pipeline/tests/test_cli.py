@@ -48,9 +48,24 @@ def test_missing_subcommand_prints_help(capsys):
     assert "usage: riffle" in capsys.readouterr().out
 
 
-def test_planned_but_unimplemented_stage_exits_with_a_message(capsys):
-    assert main(["report"]) == 3
+def test_a_planned_but_unimplemented_stage_exits_with_a_message(monkeypatch, capsys):
+    """Every spec stage is wired now, so the stub machinery is pinned against a fake one.
+
+    Worth keeping: a phase boundary is exactly where a command that parses, dispatches and
+    then does nothing is worst, and an empty `_planned_commands()` on its own would let that
+    happen silently.
+    """
+    monkeypatch.setattr("riffle.cli._planned_commands", lambda: {"twelve": "stage 12: later"})
+    assert main(["twelve"]) == 3
     assert "not implemented yet" in capsys.readouterr().err
+
+
+def test_every_stage_the_spec_defines_is_wired():
+    from riffle.cli import COMMANDS, _planned_commands
+
+    assert _planned_commands() == {}
+    for stage in ("curate", "fetch", "plan", "validate", "judge", "repair", "quality", "publish", "build", "report"):
+        assert stage in COMMANDS
 
 
 def test_fetch_from_wikitext_file_offline(tmp_path, capsys):

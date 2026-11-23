@@ -6,6 +6,7 @@ from riffle.curation.score import (
     ARTICLE_TYPES,
     Assessment,
     CurateResponse,
+    article_type_lookup,
     assess,
     assess_all,
     classify,
@@ -29,6 +30,7 @@ from riffle.curation.sources import (
 
 __all__ = [
     "ARTICLE_TYPES",
+    "article_type_lookup",
     "Assessment",
     "Candidate",
     "CategorySource",

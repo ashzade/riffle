@@ -34,6 +34,9 @@ EVENTS = (
     "card_dropped",
     "deck_outcome",
     "deck_run",
+    # §9.2's counterfactual. It is an event and never a mutation: the diagnostic measures
+    # what a substitution would have saved, and the deck it wrote about is untouched.
+    "rewrite_fixable",
 )
 
 #: Spec section 9.1. RANGE_VIOLATION "should be near zero; treat any

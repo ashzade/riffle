@@ -19,8 +19,9 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | 6 | stage 7+8 — quality pass, deck JSON | done |
 | 7 | stage 1 — topic curation | done |
 | 8 | wiring — `riffle build` chains stages 2-8 under one run id | done |
-| 9 | stage 9 — drop-rate tracking, metrics, `riffle report` | planned |
-| 10 | golden set + baseline run | planned |
+| 9 | stage 9.3-9.5 — metrics, decision thresholds, `riffle report` | done |
+| 10 | stage 9.2 — rewrite-fixable diagnostic | planned |
+| 11 | golden set + baseline run | planned |
 
 ## Layout
 
@@ -75,7 +76,8 @@ uv run riffle repair <deck.json>        # stage 6: repair loop -> deck.repaired.
 uv run riffle quality <deck.json>       # stage 7: rate the finished deck -> quality.json
 uv run riffle publish <deck.json>       # stage 8: the app's document -> out/published/<slug>.json
 uv run riffle build --url <article>     # stages 2-8 in one command (add --skip-quality to save a call)
-uv run riffle report --by article_type  # stage 9 metrics, once implemented
+uv run riffle report                   # stage 9: metrics and threshold flags from the event log
+uv run riffle report --since 2026-11-01 --by article_type --snapshot
 uv run pytest -q
 ```
 
@@ -99,8 +101,8 @@ uv run pytest -q
   the pool is walked — including the rejects and the fetch failures — because §1 asks for the
   scores to be stored, and the rejected articles are the half you tune against.
 - **`article_type` is asked for here** (§9.1 groups every metric by it, and no later stage sees
-  the whole article cheaply). It is stored per slug in the curation file; wiring it onto the
-  event log's rows lands with stage 9.
+  the whole article cheaply). It is stored per slug in the curation file, and `_events()` joins
+  it back onto every later stage's rows from there (see Stage 9 semantics).
 - **A high score costs the full article fetch.** Curation reads an article through stage 2 to
   get word counts and headings that mean the same thing as they do downstream; if pool scanning
   ever gets big, the cheap way to fix it is a `prop=extracts` variant of the fetcher, not a
@@ -124,6 +126,30 @@ uv run pytest -q
   `kept_despite_complaint`.
 - A repair that would leave fewer than `publishing.min_final_cards` is refused rather than
   reported as a success, because that row feeds `deck_discard_rate`.
+
+## Stage 9 semantics
+
+- **The log is the source of truth, and it is read, not rewritten.** §9.1 is append-only, so
+  earlier phases' spellings (`card`, `codes`) stay in the file and `metrics.py` normalises them
+  at read time. A metric that only understood today's writers would report yesterday's runs as
+  zeros.
+- **A run that never planned a deck is not evidence about Rule 1.** `deck_discard_rate` counts
+  decks that were planned; a run that died on a 503, a schema violation or a fetch error is
+  counted separately as `run_failure_rate`. Mixing them would make a capacity incident look
+  like the verbatim rule failing, and someone would go and loosen a validator.
+- **A number is not a zero.** `first_pass_card_rate`, `rewrite_fixable_share` and the quality
+  delta report `no data` when nothing was measured, and §9.4's bands have a gap between
+  "fine" and "breach" that the report leaves unlisted rather than inventing a verdict for.
+- **`quality_score_delta` compares model-scored decks only.** The offline proxies measure word
+  counts, so including them would put a metric about prose next to a metric about length.
+- **`article_type` is joined from the curation file at read time.** Stage 1 tags it, the deck
+  artifact does not carry it, and section 8's published shape is fixed, so `--article-type`
+  overrides and the lookup covers the normal path. An article nobody curated reports under
+  `unknown` rather than being re-classified by a second, unlabeled model.
+- **`riffle report` only reads, and only exits non-zero when asked.** `--fail-on-breach` is
+  for a scheduled run; a person reading the numbers gets 0 and the table. `--snapshot` writes
+  `out/metrics/<ISO week>.json` so the week-over-week line has something to compare against,
+  and `--sample N` writes the dropped cards §9.5 asks a human to eyeball.
 
 ## Stage 7 and 8 semantics
 
