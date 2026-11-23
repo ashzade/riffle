@@ -112,9 +112,11 @@ export async function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promi
       deviceId = hs.deviceId || getDeviceId();
     }
     if (!deviceId || deviceId === 'anonymous_client') return merged;
+    // GA: bookmarks authenticate via the Bearer token; the server reads the
+    // device identity from the verified JWT, not a query string.
     const token = getDeviceToken();
-    const res = await fetch(`/api/bookmarks`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    const res = await fetch('/api/bookmarks', {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) return merged;
     const records: Array<{

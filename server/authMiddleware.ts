@@ -1,11 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { verifyDeviceToken } from './auth.js';
 
-/**
- * Express augmentation: routes protected by `requireDeviceAuth` can read the
- * verified device id from `req.deviceId`. Never trust a client-supplied
- * `deviceId` in the body/query once this middleware has run.
- */
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
@@ -15,17 +10,11 @@ declare global {
   }
 }
 
-export interface AuthedRequest extends Request {
-  deviceId: string;
-}
-
 /**
  * Requires a valid `Authorization: Bearer <deviceToken>` header.
  *
  * On success sets `req.deviceId` to the verified id from the JWT — callers
- * MUST use this instead of any `deviceId` from the request body/query. This
- * closes the IDOR where anyone could read or delete another device's
- * bookmarks by passing an arbitrary `deviceId`.
+ * MUST use this instead of any `deviceId` from the request body/query.
  */
 export function requireDeviceAuth(req: Request, res: Response, next: NextFunction): void {
   const header = req.headers.authorization;

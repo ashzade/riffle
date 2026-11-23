@@ -498,20 +498,19 @@ async function fetchSummary(title: string): Promise<{ extract?: string; thumbnai
 // Per-category buffered member titles and pagination cursors so repeated
 // discovery fetches walk deeper into each Wikipedia category instead of
 // re-reading the same first few alphabetical articles.
-// GA: bounded — these Maps persist for the SPA's lifetime. Cap each at a
-// reasonable number of categories (the app never walks more than a few dozen).
-const MAX_CATEGORY_QUEUES = 50;
+// GA: bound the number of tracked categories so a long session can't leak an
+// unbounded map of per-category buffers.
+const MAX_CATEGORY_QUEUES = 200;
 const categoryMemberQueue = new Map<string, string[]>();
 const categoryContinueTokens = new Map<string, string | null>();
 
-function capCategoryMaps(): void {
-  if (categoryMemberQueue.size > MAX_CATEGORY_QUEUES) {
-    const oldest = categoryMemberQueue.keys().next().value;
-    if (oldest) categoryMemberQueue.delete(oldest);
-  }
-  if (categoryContinueTokens.size > MAX_CATEGORY_QUEUES) {
-    const oldest = categoryContinueTokens.keys().next().value;
-    if (oldest) categoryContinueTokens.delete(oldest);
+/** Evict an arbitrary category entry when over the cap (oldest-first by Map order). */
+function evictCategoryIfNeeded(): void {
+  while (categoryMemberQueue.size >= MAX_CATEGORY_QUEUES) {
+    const oldest = categoryMemberQueue.keys().next().value as string | undefined;
+    if (oldest === undefined) break;
+    categoryMemberQueue.delete(oldest);
+    categoryContinueTokens.delete(oldest);
   }
 }
 
@@ -696,8 +695,8 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
   const data = await res.json();
   const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
   const nextContinue: string | null = data?.continue?.cmcontinue || null;
+  evictCategoryIfNeeded();
   categoryContinueTokens.set(category, nextContinue);
-  capCategoryMaps();
 
   const titles = members
     .map((m) => m.title)
@@ -706,7 +705,6 @@ async function refillCategoryQueue(category: string): Promise<string[]> {
     .filter((title) => !isDisallowedContemporaryTopic(title));
 
   categoryMemberQueue.set(category, titles);
-  capCategoryMaps();
   return titles;
 }
 

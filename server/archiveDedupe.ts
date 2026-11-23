@@ -115,9 +115,9 @@ export async function dedupeActiveTopics(opts: { by?: string } = {}): Promise<De
     );
     const keep = list[0];
     for (const dup of list.slice(1)) {
-      // jsonb || jsonb is Postgres 16+; Supabase serves 15 — use a
-      // parameterized jsonb concat via drizzle's sql template. The patch
-      // object is passed as a bound parameter, never string-interpolated.
+      // jsonb || jsonb is Postgres 16+; Supabase serves 15. Bind the patch as a
+      // parameter (drizzle serialises the JS value to a safe jsonb literal) so
+      // nothing user-influenced is string-concatenated into SQL.
       const patch = JSON.stringify({
         retireReason: `duplicate_of_${keep.id}`,
         retiredBy: by,

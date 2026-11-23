@@ -67,9 +67,7 @@ export const createPool = () => {
     //
     // GA: verify the server certificate instead of disabling validation.
     // When SQL_SSL_CA is set (path to the Supabase root CA bundle), use it;
-    // otherwise fall back to Node's default trust store (which includes
-    // common roots). The old `rejectUnauthorized: false` made every
-    // connection MITM-able.
+    // otherwise fall back to Node's default trust store.
     const isSupabase = /supabase\.com/.test(process.env.SQL_HOST || '');
     const sslEnabled = process.env.SQL_SSL
       ? process.env.SQL_SSL === 'true'
@@ -145,7 +143,6 @@ export { pool };
 export async function closePool(): Promise<void> {
   if (pool) {
     await pool.end();
-    // Clear the global so a subsequent createPool() (e.g. in tests) re-creates it.
     global._postgresPool = undefined;
   }
 }

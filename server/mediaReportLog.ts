@@ -42,22 +42,21 @@ function field(value?: string): string {
  * Appends one report to the log. Fire-and-forget: a disk failure must never
  * affect the HTTP response — the client's localStorage suppression has
  * already executed before this is called.
- *
- * GA privacy: the device id is hashed (SHA-256, truncated) so the log
- * remains greppable for abuse-correlation without storing a raw device
- * identifier in plain text.
  */
 export function logMediaReport(entry: MediaReportEntry): void {
+  // GA: hash the device id (SHA-256) so the append-only admin log can't be
+  // used to correlate a real device across reports, while still allowing
+  // duplicate-report detection by the same reporter.
   const deviceHash = entry.deviceId
     ? crypto.createHash('sha256').update(entry.deviceId).digest('hex').slice(0, 16)
-    : '';
+    : 'unknown';
   const line = [
     new Date().toISOString(),
     `media_id=${field(entry.mediaId)}`,
     `media_url=${field(entry.mediaUrl)}`,
     `topic=${field(entry.topicId)}`,
     `source_url=${field(entry.sourceUrl)}`,
-    `device=${deviceHash || 'unknown'}`,
+    `device=${deviceHash}`,
   ].join(' ');
 
   fs.mkdir(LOG_DIR, { recursive: true }, () => {

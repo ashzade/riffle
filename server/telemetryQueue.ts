@@ -1,6 +1,6 @@
 import { db } from '../src/db/index.ts';
-import { telemetryEvents, cards, topics } from '../src/db/schema.ts';
-import { sql, eq } from 'drizzle-orm';
+import { telemetryEvents, cards } from '../src/db/schema.ts';
+import { sql } from 'drizzle-orm';
 import {
   recordMetricEvent,
   adjustFeedbackCount,
@@ -75,8 +75,6 @@ export interface RawTelemetryEvent {
   // Direction for feedback events (MORE_LIKE_THIS = true, LESS_LIKE_THIS = false).
   positive?: boolean;
   timestamp?: string;
-  /** Internal: flush retry counter. Events dropped after MAX_RETRIES. */
-  _retries?: number;
 }
 
 // Telemetry event types that carry no real device identity (legacy / anon).
@@ -285,28 +283,33 @@ function applyEventToStores(event: RawTelemetryEvent): void {
 let eventQueue: RawTelemetryEvent[] = [];
 let isFlushing = false;
 
-// Running session stats for Depth Conversion Rate (DCR) calculation.
-// GA: bounded — these Sets would otherwise grow unbounded over a long-lived
-// server process. A cap drops the oldest entries; a periodic sweep clears
-// sessions idle longer than the TTL.
+// GA: hard caps so the in-memory queue and session sets can't grow without
+// bound over a long-lived process. The oldest events are dropped first (the
+// newest are the most representative of current behavior).
+const MAX_QUEUE_EVENTS = 50_000;
 const MAX_TRACKED_SESSIONS = 50_000;
-const SESSION_IDLE_TTL_MS = 24 * 60 * 60 * 1000; // 24h
-const activeSessions = new Set<string>();
-const depthConvertedSessions = new Set<string>();
-// Insertion-order Map is not available on Set; track last-seen time separately.
-const sessionLastSeen = new Map<string, number>();
+/** Session ids older than this are swept from the DCR sets on each enqueue. */
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
-let lastSessionSweepAt = Date.now();
-function sweepIdleSessions(): void {
-  const now = Date.now();
-  for (const [id, seen] of sessionLastSeen) {
-    if (now - seen > SESSION_IDLE_TTL_MS) {
-      sessionLastSeen.delete(id);
+// Running session stats for Depth Conversion Rate (DCR) calculation.
+// Map<deviceId, lastSeenAt> so we can TTL-sweep stale sessions.
+const activeSessions = new Map<string, number>();
+const depthConvertedSessions = new Set<string>();
+
+function capQueue(): void {
+  if (eventQueue.length > MAX_QUEUE_EVENTS) {
+    eventQueue = eventQueue.slice(-MAX_QUEUE_EVENTS);
+  }
+}
+
+function sweepSessions(now: number): void {
+  if (activeSessions.size <= MAX_TRACKED_SESSIONS) return;
+  for (const [id, lastSeen] of activeSessions) {
+    if (now - lastSeen > SESSION_TTL_MS) {
       activeSessions.delete(id);
       depthConvertedSessions.delete(id);
     }
   }
-  lastSessionSweepAt = now;
 }
 
 /**
@@ -319,27 +322,10 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
   };
   eventQueue.push(stamped);
 
+  const now = Date.now();
   if (event.deviceId) {
-    // GA: bound the session sets — sweep idle sessions hourly, and if the
-    // set is still over cap after sweeping, drop the oldest (Map iterates
-    // in insertion order, so the first entries are the oldest).
-    if (Date.now() - lastSessionSweepAt > 60 * 60 * 1000) {
-      sweepIdleSessions();
-    }
-    if (activeSessions.size >= MAX_TRACKED_SESSIONS) {
-      const oldest = activeSessions.values().next().value;
-      if (oldest) activeSessions.delete(oldest);
-    }
-    if (depthConvertedSessions.size >= MAX_TRACKED_SESSIONS) {
-      const oldest = depthConvertedSessions.values().next().value;
-      if (oldest) depthConvertedSessions.delete(oldest);
-    }
-    activeSessions.add(event.deviceId);
-    sessionLastSeen.set(event.deviceId, Date.now());
-    if (sessionLastSeen.size > MAX_TRACKED_SESSIONS) {
-      const oldest = sessionLastSeen.keys().next().value;
-      if (oldest) sessionLastSeen.delete(oldest);
-    }
+    activeSessions.set(event.deviceId, now);
+    sweepSessions(now);
     // Depth Conversion Rate (V1, docs/v2/phase_3): a session "converts" when
     // it takes a DELIBERATE destination action — deep dive, deck completion,
     // save, share. External source clicks are explicitly EXCLUDED: they must
@@ -356,6 +342,8 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
       depthConvertedSessions.add(event.deviceId);
     }
   }
+
+  capQueue();
 
   // Fast in-memory reflection for active recommendation scoring (global
   // quality store + per-device personalization store, anti-gaming applied).
@@ -451,43 +439,43 @@ async function flushTelemetryQueueOnce(): Promise<{
     }
 
     // 3. Update PostgreSQL cards table with refreshed Laplace & Decay scores.
-    // GA: batch update — a single INSERT ... ON CONFLICT DO UPDATE for all
-    // cards in this flush instead of one UPDATE per card (was N+1).
-    const cardRows: Array<typeof cards.$inferInsert> = [];
-    for (const [cardId, delta] of cardDeltaMap.entries()) {
+    // GA: a single batched UPDATE ... FROM (VALUES ...) instead of one round
+    // trip per card. Cards that don't exist in the table are simply not matched
+    // (the join drops them), preserving the old "dynamic live card" behaviour.
+    const cardRows: { cardId: string; impressions: number; swipes: number; engagementScore: number; finalRankScore: number }[] = [];
+    for (const [cardId] of cardDeltaMap.entries()) {
       try {
         const metric = getMetricRecord(cardId);
-        const engagementScore = calculateEngagementScore(metric);
-        const finalRankScore = calculateFinalRankScore(metric);
         cardRows.push({
-          id: cardId,
-          topicId: '',
-          cardType: 'statement_twist',
-          content: {},
-          totalImpressions: metric.impressions,
-          totalSwipes: metric.swipes,
-          engagementScore,
-          finalRankScore,
-          updatedAt: new Date(),
+          cardId,
+          impressions: metric.impressions,
+          swipes: metric.swipes,
+          engagementScore: calculateEngagementScore(metric),
+          finalRankScore: calculateFinalRankScore(metric),
         });
       } catch {
-        // Card metric lookup failed — skip this card's update.
+        // Topic/card might not yet be persisted — skip it.
       }
     }
+
     if (cardRows.length > 0) {
-      await db
-        .insert(cards)
-        .values(cardRows)
-        .onConflictDoUpdate({
-          target: cards.id,
-          set: {
-            totalImpressions: sql`excluded.total_impressions`,
-            totalSwipes: sql`excluded.total_swipes`,
-            engagementScore: sql`excluded.engagement_score`,
-            finalRankScore: sql`excluded.final_rank_score`,
-            updatedAt: sql`excluded.updated_at`,
-          },
-        });
+      const valuesSql = sql.join(
+        cardRows.map(
+          (r) =>
+            sql`(${r.cardId}::text, ${r.impressions}::int, ${r.swipes}::int, ${r.engagementScore}::real, ${r.finalRankScore}::real)`
+        ),
+        sql`, `
+      );
+      await db.execute(sql`
+        UPDATE ${cards} AS c
+        SET total_impressions = v.impressions,
+            total_swipes = v.swipes,
+            engagement_score = v.engagement_score,
+            final_rank_score = v.final_rank_score,
+            updated_at = NOW()
+        FROM (VALUES ${valuesSql}) AS v(id, impressions, swipes, engagement_score, final_rank_score)
+        WHERE c.id = v.id
+      `);
     }
 
     console.log(
@@ -496,27 +484,8 @@ async function flushTelemetryQueueOnce(): Promise<{
     return { flushedCount: batch.length, remainingCount: eventQueue.length };
   } catch (err) {
     console.error('[TelemetryQueue] Failed to flush telemetry batch to PostgreSQL:', err);
-    // Restore unsent events to the queue on transient failure, with a retry
-    // counter. Events that exceed MAX_RETRIES are dropped to a dead-letter
-    // log instead of re-queued forever (infinite retry loop risk).
-    const MAX_RETRIES = 5;
-    const deadLetter: RawTelemetryEvent[] = [];
-    const requeue: RawTelemetryEvent[] = [];
-    for (const ev of batch) {
-      const retries = (ev._retries ?? 0) + 1;
-      if (retries > MAX_RETRIES) {
-        deadLetter.push({ ...ev, _retries: retries });
-      } else {
-        requeue.push({ ...ev, _retries: retries });
-      }
-    }
-    if (deadLetter.length > 0) {
-      console.error(
-        `[TelemetryQueue] Dropping ${deadLetter.length} event(s) after ${MAX_RETRIES} failed flushes:`,
-        deadLetter.map((e) => e.eventType).join(', '),
-      );
-    }
-    eventQueue = [...requeue, ...eventQueue];
+    // Restore events back to queue on transient failure
+    eventQueue = [...batch, ...eventQueue];
     return { flushedCount: 0, remainingCount: eventQueue.length };
   } finally {
     isFlushing = false;
@@ -524,12 +493,7 @@ async function flushTelemetryQueueOnce(): Promise<{
 }
 
 /**
- * Initializes the 60-second periodic batch flush timer.
- *
- * GA: shutdown-time flush is handled by the central graceful-shutdown module
- * (server/shutdown.ts) which calls `flushTelemetryQueue` as a registered
- * hook. The old per-module SIGTERM/SIGINT handlers here duplicated that and
- * could race the central drain — removed.
+ * Initializes the 60-second periodic batch flush timer
  */
 export function initTelemetryQueue(): void {
   const FLUSH_INTERVAL_MS = 60 * 1000; // 60s batch writes as required by PRD § 3.1
@@ -540,6 +504,14 @@ export function initTelemetryQueue(): void {
   }, FLUSH_INTERVAL_MS);
 
   timer.unref();
+
+  // Flush on server shutdown
+  process.on('SIGTERM', () => {
+    flushTelemetryQueue();
+  });
+  process.on('SIGINT', () => {
+    flushTelemetryQueue();
+  });
 }
 
 /**

@@ -8,15 +8,16 @@
  *   - Riffle watermark + quick-link QR code to the source article
  * Then shares via the Native Web Share API (with file), falling back to a
  * direct download when file sharing is unsupported.
- *
- * GA: html2canvas (~50KB) and qrcode (~30KB) are dynamically imported only
- * when a share action fires, so they are code-split out of the main bundle.
  */
 
-import type { FeedCard, TopicDirectoryItem } from '../types';
+import { FeedCard, TopicDirectoryItem } from '../types';
 import { getProxiedImageUrl } from './imageProxy';
 import { getCategoryGradientCss } from './categoryGradients';
 import { isMediaSuppressed } from '../services/mediaSuppression';
+
+// GA: html2canvas (~199KB) and qrcode are only needed when a user actually
+// shares. Loading them statically put ~200KB in the main bundle; the dynamic
+// import below defers them to a separate chunk fetched on first share.
 
 const CARD_W = 270;
 const CARD_H = 480; // 9:16 portrait
@@ -62,6 +63,12 @@ export async function generateStoryCardImage(
   card: FeedCard,
   topic: TopicDirectoryItem
 ): Promise<Blob> {
+  // GA: load the heavy capture/QR libraries lazily — only when a share happens.
+  const [{ default: html2canvas }, { default: QRCode }] = await Promise.all([
+    import('html2canvas'),
+    import('qrcode'),
+  ]);
+
   const host = document.createElement('div');
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${CARD_W}px;height:${CARD_H}px;overflow:hidden;background:#F7F5EE;`;
   document.body.appendChild(host);
@@ -180,9 +187,6 @@ export async function generateStoryCardImage(
 
     const qrWrap = el('div', 'background:#F7F5EE;padding:6px;border-radius:8px;border:1px solid rgba(16,35,26,0.12);box-shadow:0 1px 4px rgba(16,35,26,0.1);');
     try {
-      // GA: qrcode is dynamically imported so it's code-split out of the
-      // main bundle — only loaded when a share action fires.
-      const { default: QRCode } = await import('qrcode');
       const qrDataUrl = await QRCode.toDataURL(card.sourceUrl || topic.leadImage || 'https://en.wikipedia.org', {
         width: 116,
         margin: 1,
@@ -201,9 +205,6 @@ export async function generateStoryCardImage(
     host.appendChild(content);
 
     // 4. Capture at 4x scale -> 1080x1920
-    // GA: html2canvas is dynamically imported so it's code-split out of the
-    // main bundle — only loaded when a share action fires.
-    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(host, {
       width: CARD_W,
       height: CARD_H,

@@ -1,80 +1,81 @@
-import { test, describe, before, after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mintDeviceToken, verifyDeviceToken, assertAuthConfig } from '../server/auth.js';
+import jwt from 'jsonwebtoken';
 
-describe('auth: device JWT', () => {
-  const originalEnv = { ...process.env };
+// Tests run with NODE_ENV unset (not production) so a missing JWT_SECRET uses
+// the ephemeral dev secret. We set one explicitly so mint/verify are stable.
+process.env.JWT_SECRET = 'test_secret_for_unit_tests_only';
 
-  before(() => {
-    // Set a known test secret so mint/verify round-trips are deterministic.
-    process.env.JWT_SECRET = 'test-secret-for-unit-tests-only';
-    process.env.NODE_ENV = 'test';
-  });
+import {
+  mintDeviceToken,
+  verifyDeviceToken,
+  assertAuthConfig,
+} from '../server/auth.js';
 
-  after(() => {
-    process.env = originalEnv;
-  });
+test('auth: a freshly minted device token verifies back to the same deviceId', () => {
+  const token = mintDeviceToken('device_abc123');
+  const decoded = verifyDeviceToken(token);
+  assert.ok(decoded, 'token should verify');
+  assert.equal(decoded.deviceId, 'device_abc123');
+  assert.equal(decoded.type, 'anonymous_device');
+});
 
-  test('mintDeviceToken + verifyDeviceToken round-trip', () => {
-    const deviceId = 'dev_test_123';
-    const token = mintDeviceToken(deviceId);
-    assert.ok(token, 'token should be a non-empty string');
+test('auth: a tampered token (changed payload) fails verification', () => {
+  const token = mintDeviceToken('device_abc123');
+  const [header, , sig] = token.split('.');
+  // Forge a different deviceId but keep the original signature.
+  const forgedPayload = Buffer.from(
+    JSON.stringify({ deviceId: 'device_evil', type: 'anonymous_device' })
+  ).toString('base64url');
+  const forged = `${header}.${forgedPayload}.${sig}`;
+  assert.equal(verifyDeviceToken(forged), null);
+});
 
-    const decoded = verifyDeviceToken(token);
-    assert.ok(decoded, 'token should verify');
-    assert.equal(decoded!.deviceId, deviceId);
-    assert.equal(decoded!.type, 'anonymous_device');
-  });
+test('auth: an expired token is rejected', () => {
+  const expired = jwt.sign(
+    { deviceId: 'device_old', type: 'anonymous_device' },
+    process.env.JWT_SECRET as string,
+    { expiresIn: '-1s', issuer: 'riffle', audience: 'riffle-device' }
+  );
+  assert.equal(verifyDeviceToken(expired), null);
+});
 
-  test('verifyDeviceToken rejects a tampered token', () => {
-    const token = mintDeviceToken('dev_test_456');
-    // Flip the last character of the signature.
-    const tampered = token.slice(0, -1) + (token.slice(-1) === 'a' ? 'b' : 'a');
-    const decoded = verifyDeviceToken(tampered);
-    assert.equal(decoded, null, 'tampered token should not verify');
-  });
+test('auth: a token with the wrong audience is rejected', () => {
+  const wrongAud = jwt.sign(
+    { deviceId: 'device_x', type: 'anonymous_device' },
+    process.env.JWT_SECRET as string,
+    { expiresIn: '1h', issuer: 'riffle', audience: 'some-other-audience' }
+  );
+  assert.equal(verifyDeviceToken(wrongAud), null);
+});
 
-  test('verifyDeviceToken rejects a token signed with a different secret', async () => {
-    const token = mintDeviceToken('dev_test_789');
-    // Re-import with a different secret to simulate a forged token.
-    process.env.JWT_SECRET = 'different-secret';
-    // The module already loaded JWT_SECRET at import time, so this test
-    // verifies the CURRENT secret still accepts the original token. To
-    // truly test cross-secret rejection we'd need to re-import the module.
-    // Instead, verify a garbage token is rejected.
-    const garbage = verifyDeviceToken('not.a.jwt.token');
-    assert.equal(garbage, null, 'garbage token should not verify');
-    // Restore.
-    process.env.JWT_SECRET = 'test-secret-for-unit-tests-only';
-    const stillValid = verifyDeviceToken(token);
-    assert.ok(stillValid, 'original token should still verify with original secret');
-  });
+test('auth: a token signed with a different secret is rejected', () => {
+  const foreign = jwt.sign(
+    { deviceId: 'device_x', type: 'anonymous_device' },
+    'a_completely_different_secret',
+    { expiresIn: '1h', issuer: 'riffle', audience: 'riffle-device' }
+  );
+  assert.equal(verifyDeviceToken(foreign), null);
+});
 
-  test('verifyDeviceToken rejects an empty token', () => {
-    assert.equal(verifyDeviceToken(''), null);
-    assert.equal(verifyDeviceToken('   '), null);
-  });
+test('auth: a garbage / malformed token returns null (never throws)', () => {
+  assert.equal(verifyDeviceToken('not.a.jwt'), null);
+  assert.equal(verifyDeviceToken(''), null);
+  assert.equal(verifyDeviceToken('onlyonepart'), null);
+});
 
-  test('assertAuthConfig passes when JWT_SECRET is set', () => {
-    process.env.JWT_SECRET = 'a-secret';
+test('auth: production boot requires JWT_SECRET (assertAuthConfig)', () => {
+  const prev = process.env.NODE_ENV;
+  const prevSecret = process.env.JWT_SECRET;
+  try {
     process.env.NODE_ENV = 'production';
-    assert.doesNotThrow(() => assertAuthConfig());
-  });
-
-  test('assertAuthConfig throws in production without JWT_SECRET', () => {
     delete process.env.JWT_SECRET;
-    process.env.NODE_ENV = 'production';
-    assert.throws(() => assertAuthConfig(), /JWT_SECRET is required in production/);
-    // Restore for other tests.
-    process.env.JWT_SECRET = 'test-secret-for-unit-tests-only';
-    process.env.NODE_ENV = 'test';
-  });
-
-  test('assertAuthConfig is a no-op in development without JWT_SECRET', () => {
-    delete process.env.JWT_SECRET;
-    process.env.NODE_ENV = 'development';
-    assert.doesNotThrow(() => assertAuthConfig());
-    process.env.JWT_SECRET = 'test-secret-for-unit-tests-only';
-    process.env.NODE_ENV = 'test';
-  });
+    assert.throws(
+      () => assertAuthConfig(),
+      /JWT_SECRET is required in production/
+    );
+  } finally {
+    process.env.NODE_ENV = prev;
+    process.env.JWT_SECRET = prevSecret;
+  }
 });

@@ -16,10 +16,6 @@ export default defineConfig(() => {
       sourcemap: process.env.NODE_ENV !== 'production',
       rollupOptions: {
         output: {
-          // GA: manual chunks split the heavy libraries into separate bundles
-          // so the main app bundle stays small and each chunk is cached
-          // independently across deploys. Vite 8 / rolldown expects a
-          // function form of manualChunks.
           manualChunks(id: string) {
             if (id.includes('node_modules')) {
               if (id.includes('react') || id.includes('react-dom') || id.includes('scheduler')) {

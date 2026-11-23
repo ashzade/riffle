@@ -177,23 +177,6 @@ function overlapsOverview(factText: string, overviewText: string, subject?: stri
 }
 
 /**
- * Flowing-deck consumption (docs/v2/chunking-rules.md §B): when the harvest
- * attached a published flowing deck, the deck — not the fact list — is what
- * the reader sees: its cards are 1–3 consecutive sentences in source order
- * that passed the §B reader test and the §C automatic checks at build time.
- *
- * Returns null (the fact cards render instead) when:
- *  - the card carries no deck (older/live topics) — the fact path stays the
- *    documented fallback,
- *  - fewer than MIN_FACT_CARDS deck cards passed (the deck is not publishable
- *    on its own — §B rule 8),
- *  - hook-overlap / fingerprint dedupe would drop it below the 5-card floor.
- *
- * Media carries over positionally: deck card i wears the media of fact card i
- * (videos only where the fact had one); deck cards past the fact list are
- * text-dominant pacing cards.
- */
-/**
  * A deck published by the deck pipeline (docs/v2/riffle-deck-pipeline.md §8) is the artifact,
  * not raw material: its cards were planned, validated, judged and repaired upstream, so the
  * app renders them in order and verbatim.
@@ -258,6 +241,23 @@ export function publishedDeckToStatementCards(
   });
 }
 
+/**
+ * Flowing-deck consumption (docs/v2/chunking-rules.md §B): when the harvest
+ * attached a published flowing deck, the deck — not the fact list — is what
+ * the reader sees: its cards are 1–3 consecutive sentences in source order
+ * that passed the §B reader test and the §C automatic checks at build time.
+ *
+ * Returns null (the fact cards render instead) when:
+ *  - the card carries no deck (older/live topics) — the fact path stays the
+ *    documented fallback,
+ *  - fewer than MIN_FACT_CARDS deck cards passed (the deck is not publishable
+ *    on its own — §B rule 8),
+ *  - hook-overlap / fingerprint dedupe would drop it below the 5-card floor.
+ *
+ * Media carries over positionally: deck card i wears the media of fact card i
+ * (videos only where the fact had one); deck cards past the fact list are
+ * text-dominant pacing cards.
+ */
 function flowingDeckToStatementCards(
   card: RiffleCard,
   factCards: FeedCard[],
@@ -547,43 +547,59 @@ export interface FetchFeedOptions {
 }
 
 /**
- * Calls POST /api/feed to get recommended cards.
- *
- * GA: in-flight request dedup — concurrent callers with identical exclusion
- * args share the same promise instead of firing duplicate network calls.
- * Each fetch also has a 15s timeout so a wedged network can't block the
- * loading UI forever.
+ * GA: in-flight request dedup. App startup, a StrictMode double-mount, or a
+ * fast re-render can all fire the same feed request at once. We share one
+ * promise per identical request key so the network is hit once.
  */
-const inFlightFeedRequests = new Map<string, Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }>>();
+const inFlightFeedRequests = new Map<string, Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[]; networkError?: boolean }>>();
+const FEED_TIMEOUT_MS = 15_000;
 
+function feedRequestKey(
+  seenIds: string[],
+  limit: number,
+  curationType: string,
+  seenTitles: string[],
+  options: FetchFeedOptions
+): string {
+  return JSON.stringify({
+    curationType,
+    seenIds: seenIds.slice().sort(),
+    seenTitles: seenTitles.slice().sort(),
+    skippedIds: (options.skippedIds ?? []).slice().sort(),
+    skippedTitles: (options.skippedTitles ?? []).slice().sort(),
+    sharedTopicId: options.sharedTopicId ?? null,
+    batchSeed: options.batchSeed ?? null,
+    limit,
+  });
+}
+
+/**
+ * Calls POST /api/feed to get recommended cards
+ */
 export async function fetchRecommendationFeed(
   seenIds: string[],
   limit = 10,
   curationType: 'automatic' | 'user_theme' = 'automatic',
   seenTitles: string[] = [],
   options: FetchFeedOptions = {}
-): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> {
-  // Dedup key: the exclusion args + limit + curation type define the request.
-  const dedupKey = JSON.stringify({
-    seenIds: [...seenIds].sort(),
-    seenTitles: [...seenTitles].sort(),
-    skippedIds: [...(options.skippedIds ?? [])].sort(),
-    skippedTitles: [...(options.skippedTitles ?? [])].sort(),
-    limit,
-    curationType,
-  });
-
-  const existing = inFlightFeedRequests.get(dedupKey);
+): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[]; networkError?: boolean }> {
+  const key = feedRequestKey(seenIds, limit, curationType, seenTitles, options);
+  const existing = inFlightFeedRequests.get(key);
   if (existing) return existing;
 
-  const promise = (async (): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[] }> => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15_000);
+  const request = (async () => {
+    // GA: abort a hung request after 15s so the UI can fall back to cache
+    // instead of spinning forever on a stalled network.
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? setTimeout(() => controller.abort(), FEED_TIMEOUT_MS)
+      : null;
+
     try {
       const res = await fetch('/api/feed', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
+        ...(controller ? { signal: controller.signal } : {}),
         body: JSON.stringify({
           curationType,
           seenIds,
@@ -616,18 +632,21 @@ export async function fetchRecommendationFeed(
 
       return { topics, rawCards };
     } catch (err) {
+      // GA: surface that this was a network/transport failure (not an empty
+      // feed) so callers (e.g. the offline bookmark rehydration) don't mistake
+      // "offline" for "no saved items" and wipe local state.
       console.error('Failed to fetch recommendation feed from server:', err);
-      return { topics: [], rawCards: [] };
+      return { topics: [], rawCards: [], networkError: true };
     } finally {
-      clearTimeout(timeout);
+      if (timeoutId) clearTimeout(timeoutId);
     }
   })();
 
-  inFlightFeedRequests.set(dedupKey, promise);
+  inFlightFeedRequests.set(key, request);
   try {
-    return await promise;
+    return await request;
   } finally {
-    inFlightFeedRequests.delete(dedupKey);
+    inFlightFeedRequests.delete(key);
   }
 }
 
@@ -635,8 +654,7 @@ export async function fetchRecommendationFeed(
 export type SharedTopicResult =
   | { kind: 'topic'; topic: TopicDirectoryItem }
   | { kind: 'retired'; title: string | null }
-  | { kind: 'unknown' }
-  | { kind: 'network-error' };
+  | { kind: 'unknown' };
 
 /**
  * Resolve a shared deep-link back to a topic (docs/riffle-improvements.md §4).
@@ -669,9 +687,7 @@ export async function fetchSharedTopic(cardId: string): Promise<SharedTopicResul
     return meetsMinFactCards(topic) ? { kind: 'topic', topic } : { kind: 'unknown' };
   } catch (err) {
     console.warn('Failed to resolve shared topic:', err);
-    // GA: distinguish network failure from a genuine 404 so callers don't
-    // delete a live bookmark when the user is simply offline.
-    return { kind: 'network-error' };
+    return { kind: 'unknown' };
   }
 }
 

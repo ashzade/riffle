@@ -1,45 +1,45 @@
 # syntax=docker/dockerfile:1
 
-# ── Build stage: install deps, build client SPA ────────────────────────────
+# ── Builder: install all deps and produce the client bundle ───────────────
 FROM node:22-alpine AS builder
-
 WORKDIR /app
 
-# Install dependencies first (layer cache)
+# Install dependencies against the committed npm lockfile for reproducible
+# builds. Dev deps are needed here for `vite build`.
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Copy source and build the client bundle
+# Copy sources and build the Vite SPA into /app/dist.
 COPY . .
 RUN npm run build
 
-# ── Runtime stage: non-root, minimal ───────────────────────────────────────
+# ── Runtime: minimal image that runs the Express + tsx server ─────────────
 FROM node:22-alpine AS runtime
-
 WORKDIR /app
+ENV NODE_ENV=production
 
-# dumb-init for signal forwarding (graceful shutdown)
+# dumb-init gives proper PID-1 signal handling so SIGTERM reaches the
+# graceful-shutdown hooks in server/shutdown.ts.
 RUN apk add --no-cache dumb-init
 
-# Copy built artifacts + runtime deps
+# Runtime deps only. `tsx` ships in dependencies so the TypeScript server can
+# run directly without a compile step.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
+# App code + the built client bundle from the builder stage.
 COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-COPY --from=builder /app/server.ts ./server.ts
 COPY --from=builder /app/server ./server
 COPY --from=builder /app/src ./src
+COPY --from=builder /app/server.ts ./server.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
-COPY --from=builder /app/drizzle ./drizzle
 
-# Non-root user
-RUN addgroup -S riffle && adduser -S riffle -G riffle
-USER riffle
+# Run as an unprivileged user.
+RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
+USER app
 
-ENV NODE_ENV=production
-ENV PORT=3000
+EXPOSE 8080
+ENV PORT=8080
 
-EXPOSE 3000
-
-# dumb-init handles SIGTERM → graceful shutdown path in server.ts
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["npm", "run", "start:prod"]

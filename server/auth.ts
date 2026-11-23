@@ -8,14 +8,11 @@ import { eq } from 'drizzle-orm';
  * JWT signing secret for device tokens.
  *
  * GA safety: there is NO hardcoded fallback. In production a missing
- * JWT_SECRET is a fatal misconfiguration — anyone could otherwise mint a
- * token for any deviceId and read/write that device's bookmarks. The
- * check runs at module load and again explicitly at boot (see
- * `assertAuthConfig`), so a bad deploy fails fast before binding a port.
+ * JWT_SECRET is a fatal misconfiguration. The check runs at module load and
+ * again explicitly at boot (see `assertAuthConfig`).
  *
  * Local development: when NODE_ENV !== 'production' and JWT_SECRET is unset,
- * an ephemeral random secret is generated for this process only. Tokens do
- * not survive a restart, which is the correct dev behavior.
+ * an ephemeral random secret is generated for this process only.
  */
 function loadJwtSecret(): string {
   const fromEnv = process.env.JWT_SECRET;
@@ -26,13 +23,11 @@ function loadJwtSecret(): string {
         '(e.g. `openssl rand -hex 32`) so device tokens cannot be forged.'
     );
   }
-  // Dev-only ephemeral secret — never commit, never reuse across restarts.
   return crypto.randomBytes(32).toString('hex');
 }
 
 const JWT_SECRET = loadJwtSecret();
 
-/** Token audience/issuer — bind tokens to this service. */
 const JWT_OPTIONS: jwt.SignOptions = {
   expiresIn: '30d',
   issuer: 'riffle',
@@ -97,16 +92,13 @@ export async function getOrCreateDeviceUser(deviceId: string) {
   try {
     const existing = await db.select().from(users).where(eq(users.deviceId, deviceId)).limit(1);
     if (existing.length > 0) {
-      // Touch last_active_at
       await db.update(users).set({ lastActiveAt: new Date() }).where(eq(users.deviceId, deviceId));
       return existing[0];
     }
 
     const inserted = await db
       .insert(users)
-      .values({
-        deviceId,
-      })
+      .values({ deviceId })
       .onConflictDoNothing()
       .returning();
 

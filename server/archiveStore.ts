@@ -581,11 +581,9 @@ export class ArchiveStore {
     const features = await db.select().from(dailyFeatures);
     for (const f of features) this.dailyByDate.set(f.featureDate, f.topicId);
 
-    // GA: runtime DDL (CREATE UNIQUE INDEX) moved to a drizzle migration
-    // (drizzle/0000_*.sql). The `uq_topic_chapters_topic_chapter` unique
-    // index is already declared in src/db/schema.ts and created by
-    // `npm run db:migrate`. The old inline `CREATE UNIQUE INDEX IF NOT EXISTS`
-    // here ran DDL from application code on every boot — removed.
+    // GA: the unique (topic_id, chapter_index) index is created by the Drizzle
+    // migration (`drizzle/`), not by a runtime CREATE INDEX. Schema changes are
+    // applied once at deploy time via `npm run db:migrate`.
 
     return this.byId.size;
   }
@@ -615,13 +613,16 @@ export class ArchiveStore {
     }
 
     if (this.dbEnabled) {
-      // GA: batch upserts — one INSERT ... ON CONFLICT for all topics, then
-      // one for all slides. The old shape ran one round-trip per card and
-      // one per slide (N+1); a batch of 50 cards × ~8 slides = ~450 queries
-      // became 2. Chunked to stay under Postgres parameter limits (~65535).
-      const CHUNK = 500;
-      const topicRows: Array<typeof topics.$inferInsert> = [];
-      const slideRows: Array<typeof topicCards.$inferInsert> = [];
+      // GA: batch the whole card set into two bulk upserts (topics, then deck
+      // slides) instead of 1 + N per-card round-trips. Drizzle multi-row
+      // .values([...]) with onConflictDoUpdate maps the per-row `excluded`
+      // columns correctly.
+      const topicValues: any[] = [];
+      const slideValues: any[] = [];
+      let preserveCounts = new Map<string, number>();
+      if (opts.preserveDeck) {
+        preserveCounts = await this.slideCountsFor(list.map((c) => c.id));
+      }
 
       for (const card of list) {
         const row = this.byId.get(card.id)!;
@@ -636,7 +637,7 @@ export class ArchiveStore {
           topicQualityScore: row.qualityScore,
           deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
         };
-        topicRows.push({
+        topicValues.push({
           id: row.id,
           title: row.title,
           category: row.category,
@@ -661,11 +662,11 @@ export class ArchiveStore {
         });
 
         const slides =
-          opts.preserveDeck && (await this.slideCountsFor([row.id])).get(row.id)! > 0
+          opts.preserveDeck && (preserveCounts.get(row.id) ?? 0) > 0
             ? []
             : cardToDeckSlides(card);
         for (const slide of slides) {
-          slideRows.push({
+          slideValues.push({
             topicId: row.id,
             slideIndex: slide.slideIndex,
             cardType: slide.cardType,
@@ -681,12 +682,10 @@ export class ArchiveStore {
         }
       }
 
-      // Batch topic upserts. COALESCE(excluded.x, topics.x) preserves a
-      // backfilled graph / dispute label when a re-ingested card omits it.
-      for (let i = 0; i < topicRows.length; i += CHUNK) {
+      if (topicValues.length > 0) {
         await db
           .insert(topics)
-          .values(topicRows.slice(i, i + CHUNK))
+          .values(topicValues)
           .onConflictDoUpdate({
             target: topics.id,
             set: {
@@ -697,24 +696,26 @@ export class ArchiveStore {
               mediaUrl: sql`excluded.media_url`,
               mediaType: sql`excluded.media_type`,
               mediaSource: sql`excluded.media_source`,
-              relatedTopicIds: sql`COALESCE(excluded.related_topic_ids, ${topics.relatedTopicIds})`,
-              disputeLabel: sql`COALESCE(excluded.dispute_label, ${topics.disputeLabel})`,
-              contentNote: sql`COALESCE(excluded.content_note, ${topics.contentNote})`,
-              sourceName: sql`COALESCE(excluded.source_name, ${topics.sourceName})`,
-              sourceLabel: sql`COALESCE(excluded.source_label, ${topics.sourceLabel})`,
+              // Preserve the backfilled graph / dispute label when the
+              // re-ingested card doesn't carry one (docs/v2/phase_2).
+              relatedTopicIds: sql`COALESCE(excluded.related_topic_ids, ${topics}.related_topic_ids)`,
+              disputeLabel: sql`COALESCE(excluded.dispute_label, ${topics}.dispute_label)`,
+              contentNote: sql`COALESCE(excluded.content_note, ${topics}.content_note)`,
+              // Legacy rows carry no provenance; keep the harvested value on
+              // idempotent re-runs (docs/v2/phase_6 task 1).
+              sourceName: sql`COALESCE(excluded.source_name, ${topics}.source_name)`,
+              sourceLabel: sql`COALESCE(excluded.source_label, ${topics}.source_label)`,
               sourceUrl: sql`excluded.source_url`,
-              tags: sql`COALESCE(excluded.tags, ${topics.tags})`,
+              tags: sql`excluded.tags`,
               metadata: sql`excluded.metadata`,
             },
           });
       }
 
-      // Batch slide upserts (initial deck: hook, facts, summary). Idempotent
-      // re-ingest preserves existing slides — ON CONFLICT updates in place.
-      for (let i = 0; i < slideRows.length; i += CHUNK) {
+      if (slideValues.length > 0) {
         await db
           .insert(topicCards)
-          .values(slideRows.slice(i, i + CHUNK))
+          .values(slideValues)
           .onConflictDoUpdate({
             target: [topicCards.topicId, topicCards.slideIndex],
             set: {
@@ -872,54 +873,72 @@ export class ArchiveStore {
     }
 
     if (this.dbEnabled) {
-      // GA: batch chapter upserts — one round-trip for the whole batch
-      // instead of one per chapter. The unique (topic_id, chapter_index)
-      // index (uq_topic_chapters_topic_chapter) makes ON CONFLICT idempotent.
-      // A single retry covers transient pooler failures.
-      const CHUNK = 500;
-      const rows: Array<typeof topicChapters.$inferInsert> = chapters.map((ch) => ({
-        topicId: ch.topicId,
-        chapterIndex: ch.chapterIndex,
-        sectionTitle: ch.sectionTitle,
-        passages: ch.passages,
-        mediaUrl: ch.mediaUrl,
-        mediaType: ch.mediaType,
-        mediaAttribution: ch.mediaAttribution,
-      }));
-
-      for (let i = 0; i < rows.length; i += CHUNK) {
-        const chunk = rows.slice(i, i + CHUNK);
+      for (const ch of chapters) {
+        // Idempotent upsert + one retry: the backfill's 50-topic bursts hit
+        // transient pooler failures on chapter writes while deck writes land
+        // (docs/v2/phase_7). Retrying a conflict-upsert is safe.
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
+            // id is a serial PK; idempotency rides the existing unique
+            // (topic_id, chapter_index) index (uq_topic_chapters_topic_chapter).
             await db
               .insert(topicChapters)
-              .values(chunk)
+              .values({
+                topicId: ch.topicId,
+                chapterIndex: ch.chapterIndex,
+                sectionTitle: ch.sectionTitle,
+                passages: ch.passages,
+                mediaUrl: ch.mediaUrl,
+                mediaType: ch.mediaType,
+                mediaAttribution: ch.mediaAttribution,
+              })
               .onConflictDoUpdate({
                 target: [topicChapters.topicId, topicChapters.chapterIndex],
                 set: {
-                  sectionTitle: sql`excluded.section_title`,
-                  passages: sql`excluded.passages`,
-                  mediaUrl: sql`excluded.media_url`,
-                  mediaType: sql`excluded.media_type`,
-                  mediaAttribution: sql`excluded.media_attribution`,
+                  sectionTitle: ch.sectionTitle,
+                  passages: ch.passages,
+                  mediaUrl: ch.mediaUrl,
+                  mediaType: ch.mediaType,
+                  mediaAttribution: ch.mediaAttribution,
                 },
               });
             break;
           } catch (err: any) {
             const msg = String(err?.message || '');
+            const code = err?.code || err?.cause?.code;
             const causeMsg = String(err?.cause?.message || '');
             const isSchemaMismatch =
-              err?.code === '42P10' ||
-              err?.cause?.code === '42P10' ||
-              /no unique or exclusion constraint matching the ON CONFLICT/i.test(msg + ' ' + causeMsg);
-            // Schema-mismatch fallback is gone: the unique index is created by
-            // a drizzle migration (drizzle/), not at runtime. A 42P10 here
-            // means the migration hasn't been applied — surface it, don't
-            // silently DELETE+INSERT (which raced under concurrent writes).
-            if (isSchemaMismatch && attempt === 1) {
-              throw new Error(
-                'topic_chapters unique index missing — run `npm run db:migrate`',
+              code === '42P10' ||
+              code === '23502' ||
+              /no unique or exclusion constraint matching the ON CONFLICT/i.test(msg + ' ' + causeMsg) ||
+              /null value in column "id"/i.test(msg + ' ' + causeMsg);
+            if (isSchemaMismatch && pool) {
+              const rowId = `${ch.topicId}_ch_${ch.chapterIndex}`;
+              await pool.query(
+                `DELETE FROM topic_chapters WHERE topic_id = $1 AND chapter_index = $2 AND id <> $3`,
+                [ch.topicId, ch.chapterIndex, rowId]
               );
+              await pool.query(
+                `INSERT INTO topic_chapters (id, topic_id, chapter_index, section_title, passages, media_url, media_type, media_attribution)
+                 VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8)
+                 ON CONFLICT (id) DO UPDATE SET
+                   section_title = EXCLUDED.section_title,
+                   passages = EXCLUDED.passages,
+                   media_url = EXCLUDED.media_url,
+                   media_type = EXCLUDED.media_type,
+                   media_attribution = EXCLUDED.media_attribution`,
+                [
+                  rowId,
+                  ch.topicId,
+                  ch.chapterIndex,
+                  ch.sectionTitle,
+                  JSON.stringify(ch.passages),
+                  ch.mediaUrl,
+                  ch.mediaType,
+                  ch.mediaAttribution,
+                ]
+              );
+              break;
             }
             if (attempt === 1) throw err;
             await new Promise((r) => setTimeout(r, 500));

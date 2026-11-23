@@ -535,16 +535,17 @@ export default function App() {
     (async () => {
       try {
         try {
-          const { deviceId } = await initDeviceHandshake();
+          const { deviceId, token } = await initDeviceHandshake();
           if (!cancelled && deviceId) {
             // Bookmark sync is independent of the first feed batch (its
             // exclusions come from local session state), so it runs in the
             // background instead of adding another round trip to the loading
             // screen before slot 0 can paint.
+            // GA: bookmarks are a private per-device resource; the server
+            // authenticates via the Bearer token, not a query-string deviceId.
             void (async () => {
-              const token = getDeviceToken();
-              const res = await fetch(`/api/bookmarks`, {
-                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+              const res = await fetch('/api/bookmarks', {
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
               });
               if (!cancelled && res.ok) {
                 const serverBookmarks: Array<{
@@ -729,7 +730,8 @@ export default function App() {
 
       if (isSaving) {
         telemetryQueue.recordTopicSave(cardId);
-        const deviceId = getDeviceId();
+        // GA: server derives deviceId from the Bearer token — the body carries
+        // only the topic. Drop deviceId from the body (it's ignored now).
         const token = getDeviceToken();
         fetch('/api/bookmarks', {
           method: 'POST',
@@ -741,7 +743,6 @@ export default function App() {
         }).catch((err) => console.warn('Cloud bookmark persist notice:', err));
       } else {
         // V1 (docs/v2/phase_5 task 2): un-saving mirrors to the server too.
-        const deviceId = getDeviceId();
         const token = getDeviceToken();
         fetch('/api/bookmarks', {
           method: 'DELETE',
@@ -1169,18 +1170,14 @@ export default function App() {
           return;
         }
         if (shared.kind === 'topic') target = shared.topic;
-        // GA: a network-error (offline / server down) must NOT delete the
-        // bookmark — the story may still exist. Only a genuine 'unknown'
-        // (server confirmed the id doesn't resolve) triggers deletion.
-        if (shared.kind === 'network-error') return;
       }
       if (!target) target = await fetchRelatedTopic(title);
       if (!target) {
-        // The story is gone (server confirmed unknown id, no Wikipedia
-        // fallback) — drop the dead bookmark so the row stops appearing in
-        // the drawer. We only reach here when the server was reachable and
-        // returned 'unknown', so no navigator.onLine heuristic is needed.
-        setUserSession((prev) => {
+        // The story is gone (unknown id, no Wikipedia fallback) — drop the
+        // dead bookmark so the row stops appearing in the drawer. Guarded by
+        // navigator.onLine so an offline miss never deletes a live bookmark.
+        if (typeof navigator === 'undefined' || navigator.onLine) {
+          setUserSession((prev) => {
             if (!prev.savedCards.includes(topicId)) return prev;
             const updated: UserSession = {
               ...prev,
@@ -1200,6 +1197,7 @@ export default function App() {
             },
             body: JSON.stringify({ topicId }),
           }).catch(() => {});
+        }
         return;
       }
       descendIntoTopic(activeTopicRef.current, target);
