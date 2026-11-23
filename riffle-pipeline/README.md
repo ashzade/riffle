@@ -17,7 +17,7 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | 4 | stage 5 — LLM reader-test judge | done |
 | 5 | stage 6 — repair loop | done |
 | 6 | stage 7+8 — quality pass, deck JSON | done |
-| 7 | stage 1 — topic curation | planned |
+| 7 | stage 1 — topic curation | done |
 | 8 | stage 9 — drop-rate tracking, metrics, `riffle report` | planned |
 | 9 | golden set + baseline run | planned |
 
@@ -41,7 +41,9 @@ riffle-pipeline/
       repair.py         stage 6: repair loop (extend, shift, insert, drop)
       quality.py        stage 7: deck-level quality pass (arc/flow/hook/redundancy)
       output.py         stage 8: the published document (spec section 8 shape)
-    curation/           stage 1: topic curation
+    curation/
+      sources.py        stage 1: candidate pools (featured, good, pageviews)
+      score.py          stage 1: AI-free pre-filter + narrative-potential score
     metrics.py          stage 9: metrics + thresholds
   tests/
 ```
@@ -62,6 +64,8 @@ picture, so the whole pipeline can be exercised in tests).
 
 ```bash
 uv run riffle doctor                    # config / prompts / key / spaCy
+uv run riffle curate --per-source 5     # stage 1: score a pool -> out/curation/<date>.jsonl
+uv run riffle curate --title "Kossuth"  # stage 1: score a shortlist you made yourself
 uv run riffle fetch --url <article>     # stage 2 artifact
 uv run riffle plan --article <json>     # stage 3 + 4: plan, gate, write deck.json
 uv run riffle validate <deck.json>      # stage 4 on its own
@@ -73,6 +77,33 @@ uv run riffle build --url <article>     # stages 2-8, once wired together
 uv run riffle report --by article_type  # stage 9 metrics, once implemented
 uv run pytest -q
 ```
+
+## Stage 1 semantics
+
+- **Pools are sources, not stages.** Featured, Good and Pageviews all produce the same
+  `Candidate`, and `build_sources` reads the list from `curation.sources`; an unconfigured pool
+  name is an error rather than a silent gap. A source you type (`--title`) is a pool too, so a
+  shortlist from anywhere else needs no code change.
+- **Every pool's titles are merged before anything is fetched.** A Featured article that is
+  also in the day's top 100 arrives from three places; scoring it three times would triple its
+  weight in the counts stage 9 makes about the pool.
+- **The cheap gate runs first.** The pre-filter needs one fetch and no model, so nothing goes to
+  Gemini that code could have rejected for free. `riffle curate --per-source 5` on the live
+  pools kept 1 of 9: five were too short, three scored below the threshold.
+- **`gcmsort=timestamp` matters.** The category API's default order is alphabetical, which means
+  a pool of 50 is always the same handful of punctuation titles. Newest-edited is how this API
+  approximates "promoted this month".
+- **The score is a ranking, not a permission.** A 9 does not let anything skip stages 4-7; the
+  threshold only decides what is worth the cost of building. Rows are appended per candidate as
+  the pool is walked — including the rejects and the fetch failures — because §1 asks for the
+  scores to be stored, and the rejected articles are the half you tune against.
+- **`article_type` is asked for here** (§9.1 groups every metric by it, and no later stage sees
+  the whole article cheaply). It is stored per slug in the curation file; wiring it onto the
+  event log's rows lands with stage 9.
+- **A high score costs the full article fetch.** Curation reads an article through stage 2 to
+  get word counts and headings that mean the same thing as they do downstream; if pool scanning
+  ever gets big, the cheap way to fix it is a `prop=extracts` variant of the fetcher, not a
+  different pre-filter.
 
 ## Stage 5 and 6 semantics
 
@@ -122,7 +153,9 @@ uv run pytest -q
 
 Working artifacts per deck under `out/decks/<slug>/` (`article.json`, `deck.json`,
 `judge.json`, `deck.repaired.json`, `repair.json`, `quality.json`, and `review-queue.json`
-when the deck did not pass). Published decks go to `out/published/<slug>.json` in the shape of
+when the deck did not pass). Stage 1's shortlist is `out/curation/<date>.jsonl`, one line per
+candidate scored: it is deliberately *not* in `events.jsonl`, which §9.1 defines as a log of
+deck runs and every §9.3 metric divides by. Published decks go to `out/published/<slug>.json` in the shape of
 spec section 8. The append-only event log is `out/events.jsonl` and cached Gemini responses
 are under `out/cache/`, keyed by model + prompt hash + revision, which is what makes a rerun
 of the whole chain finish in seconds.

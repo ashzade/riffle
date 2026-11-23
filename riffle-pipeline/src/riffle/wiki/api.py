@@ -56,7 +56,7 @@ def _resolved_title(payload: dict[str, Any], fallback: str) -> str:
 
 
 class Transport(Protocol):
-    def get_json(self, params: dict[str, Any]) -> dict[str, Any]: ...
+    def get_json(self, params: dict[str, Any], *, url: str | None = None) -> dict[str, Any]: ...
 
 
 @dataclass
@@ -73,17 +73,24 @@ class RequestsTransport:
     timeout: float = 30.0
     max_attempts: int = 4
     base_delay: float = 1.5
+    #: The action API wants `format=json`; the REST API (pageviews) does not have that
+    #: parameter, so a transport pointed at it must not invent one.
+    inject_format: bool = True
     session: Any = field(default_factory=requests.Session)
     sleep: Callable[[float], None] = time.sleep
 
-    def get_json(self, params: dict[str, Any]) -> dict[str, Any]:
+    def get_json(self, params: dict[str, Any], *, url: str | None = None) -> dict[str, Any]:
+        """GET one JSON document. `url` overrides `base_url` for endpoints that carry
+        their request in the path (the Wikimedia REST API does), rather than the query."""
         query = dict(params)
-        query.setdefault("format", "json")
+        if self.inject_format:
+            query.setdefault("format", "json")
+        endpoint = url or self.base_url
         last_error: Exception | None = None
         for attempt in range(1, self.max_attempts + 1):
             try:
                 response = self.session.get(
-                    self.base_url,
+                    endpoint,
                     params=query,
                     headers={"User-Agent": self.user_agent, "Accept": "application/json"},
                     timeout=self.timeout,
@@ -93,9 +100,9 @@ class RequestsTransport:
             else:
                 status = getattr(response, "status_code", 200)
                 if status == 429 or status >= 500:
-                    last_error = HttpError(f"HTTP {status} from MediaWiki API")
+                    last_error = HttpError(f"HTTP {status} from {endpoint}")
                 elif status >= 400:
-                    raise HttpError(f"HTTP {status} from MediaWiki API (not retried)")
+                    raise HttpError(f"HTTP {status} from {endpoint} (not retried)")
                 else:
                     try:
                         payload = response.json()
@@ -197,6 +204,48 @@ class MediaWikiClient:
         main = slots.get("main") or {}
         content = main.get("*") or main.get("content") or revision.get("*") or revision.get("content") or ""
         return content, str(revision.get("revid") or "")
+
+    def category_members(
+        self, category: str, limit: int, *, order: str = "newest"
+    ) -> list[str]:
+        """Main-namespace titles in a category, e.g. `Category:Featured articles`.
+
+        `order="newest"` sorts by last revision, which is how you ask this API for *recently
+        promoted* articles: the category holds every article ever featured, and its default
+        alphabetical order starts with the punctuation titles, so `limit=50` would score the
+        same odd titles forever and never see the ones editors are promoting this month.
+
+        Paged through continuation, because `limit` counts the candidates the caller wants,
+        not the API calls it will make: Featured is ~7k pages and one `gcmlimit=max` page is
+        not enough to fill a bigger request.
+        """
+        sort = {"newest": {"gcmsort": "timestamp", "gcmdir": "descending"}}.get(order, {})
+        titles: list[str] = []
+        cont: dict[str, Any] = {}
+        while len(titles) < limit:
+            payload = self.transport.get_json(
+                {
+                    "action": "query",
+                    "generator": "categorymembers",
+                    "gcmtitle": category,
+                    "gcmtype": "page",  # subcategories and portals are not articles
+                    "gcmlimit": "max",
+                    "prop": "info",
+                    **sort,
+                    **cont,
+                }
+            )
+            for page in _pages(payload):
+                title = page.get("title")
+                if title and int(page.get("ns", 0) or 0) == 0:
+                    titles.append(title)
+                    if len(titles) >= limit:
+                        return titles
+            token = (payload.get("continue") or {}).get("gcmcontinue")
+            if not token:
+                break
+            cont = {"gcmcontinue": token}
+        return titles
 
     def image_info(self, titles: list[str]) -> dict[str, dict[str, Any]]:
         """Caption/license/attribution for File: titles (metadata only)."""

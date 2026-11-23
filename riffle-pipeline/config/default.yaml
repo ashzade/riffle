@@ -53,6 +53,10 @@ curation:
   score_threshold: 7                # keep articles scored >= this (1-10)
   max_candidates_per_source: 50
   sources: [featured, good, pageviews]
+  # `newest` asks the category for its most recently edited members, which is how this API
+  # approximates "promoted this month"; its default alphabetical order starts with the
+  # punctuation titles, so a 50-article pool would be the same odd list forever.
+  category_order: newest
   pageviews:
     top: 200
     days: 7

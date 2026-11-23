@@ -10,6 +10,7 @@ import argparse
 import json
 import logging
 import sys
+from datetime import date
 from pathlib import Path
 
 from .config import Config
@@ -18,6 +19,7 @@ from .prompts import PromptBook
 #: Populated as stages are implemented; keys are spec stages.
 COMMANDS: dict[str, str] = {
     "doctor": "check config, prompts, API key and optional spaCy",
+    "curate": "stage 1: pre-filter a candidate pool and score its narrative potential",
     "fetch": "stage 2: fetch + clean an article into numbered sentences",
     "validate": "stage 4: deterministic validators over a written deck",
     "plan": "stage 3+4: plan a deck from a fetched article and gate it",
@@ -107,6 +109,18 @@ def build_parser() -> argparse.ArgumentParser:
                           help="path to article.json (defaults to the sibling file)")
     validate.add_argument("--json", action="store_true")
 
+    curate = sub.add_parser("curate", help=COMMANDS["curate"])
+    curate.add_argument("--source", action="append", default=None, dest="sources",
+                        help="candidate pool: featured, good, pageviews (default: curation.sources)")
+    curate.add_argument("--title", action="append", default=[], dest="titles",
+                        help="score this article too; repeatable (a shortlist you made by hand)")
+    curate.add_argument("--limit", type=int, default=None, help="stop after this many candidates")
+    curate.add_argument("--per-source", type=int, default=None,
+                        help="titles to take from each pool (default: curation.max_candidates_per_source)")
+    curate.add_argument("--out", type=Path, default=None,
+                        help="candidate JSONL to append to (default: out/curation/<date>.jsonl)")
+    curate.add_argument("--json", action="store_true", help="print the assessments as JSON")
+
     for name, help_text in _planned_commands().items():
         if name in COMMANDS:
             continue
@@ -117,7 +131,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _planned_commands() -> dict[str, str]:
     return {
-        "curate": "stage 1: score candidate articles",
         "build": "stages 2-8: article -> published deck JSON, in one command",
         "report": "stage 9: drop-rate / coverage metrics from the event log",
     }
@@ -132,6 +145,100 @@ def load_config(args: argparse.Namespace) -> Config:
 
 def load_prompts(cfg: Config) -> PromptBook:
     return PromptBook(cfg.path("paths.prompts_dir"))
+
+
+def cmd_curate(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 1: build a pool, throw away what cannot be a deck, score the rest.
+
+    The output is a shortlist plus the reason every rejected article was rejected, appended to
+    a JSONL file: §1 asks for the scores to be *stored*, because the only way to learn whether
+    the threshold is right is to compare it later against the decks that were built from the
+    articles it kept.
+
+    Nothing downstream treats a high score as permission. This ranks what is worth building;
+    stages 4-7 are still what decide whether an article became a deck.
+    """
+    from .curation import Candidate, assess_all, build_sources, collect, merge, write_assessments
+    from .genai import GeminiClient, GeminiError
+    from .wiki.api import MediaWikiClient
+
+    pool: list[Candidate] = []
+    if args.sources:
+        wanted = {str(name).strip().lower() for name in args.sources}
+        sources = build_sources(cfg)
+        unknown = wanted - {source.name for source in sources}
+        if unknown:
+            names = ", ".join(sorted(source.name for source in sources))
+            print(f"unknown pool(s): {', '.join(sorted(unknown))}; configured: {names}", file=sys.stderr)
+            return 1
+        pool = collect(cfg, [source for source in sources if source.name in wanted],
+                       limit=args.limit, per_source=args.per_source)
+    elif not args.titles:
+        pool = collect(cfg, build_sources(cfg), limit=args.limit, per_source=args.per_source)
+
+    # `--title` is the pluggable-source design seen from the other side: a person with a list
+    # of their own is a source, and it should not need a config edit to be one.
+    if args.titles:
+        pool = merge(pool + [Candidate(title=title, sources=["titles"]) for title in args.titles])
+    if args.limit:
+        pool = pool[: args.limit]
+    if not pool:
+        print("every pool returned nothing; check the network or pass --title", file=sys.stderr)
+        return 1
+
+    try:
+        # Offline scores articles mechanically instead of asking Gemini, exactly as the deck
+        # stages do; the Wikipedia calls are still real, because "offline" means no model.
+        client = None if cfg.offline else GeminiClient(cfg, load_prompts(cfg))
+    except GeminiError as exc:
+        print(f"cannot start Gemini: {exc} (or use --offline)", file=sys.stderr)
+        return 1
+
+    destination = args.out or (
+        cfg.path("paths.out_dir") / "curation" / f"{date.today().isoformat()}.jsonl"
+    )
+    threshold = int(cfg.get("curation.score_threshold", 7))
+    wiki = MediaWikiClient.create(cfg)
+    print(f"pool: {len(pool)} candidate(s) -> {destination}", file=sys.stderr)
+
+    rows: list = []
+
+    def record(row) -> None:
+        rows.append(row)
+        # Written as it happens: a pass over Featured articles is hundreds of fetches, and
+        # losing the first two hundred to a Ctrl-C would make the rest unaffordable.
+        write_assessments([row], destination)
+        print(
+            f"{row.status:<15} {str(row.score if row.score is not None else '-'):>3}  {row.title}"
+            + (f"  - {row.reason or row.error}" if row.reason or row.error else ""),
+            file=sys.stderr,
+        )
+
+    assess_all(cfg, pool, client=client, wiki=wiki, on_row=record)
+
+    if args.json:
+        print(json.dumps([row.to_dict() for row in rows], ensure_ascii=False, indent=2))
+        return 0
+
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row.status] = counts.get(row.status, 0) + 1
+    kept = [row for row in rows if row.kept]
+    cost = sum(row.cost_usd for row in rows)
+    print(f"candidates:   {len(rows)}")
+    note = "  (offline: heading vocabulary, not a judgement)" if cfg.offline else ""
+    print(f"threshold:    {threshold}{note}")
+    print(f"kept:         {len(kept)}")
+    for status in ("prefiltered", "below_threshold", "fetch_failed", "score_failed"):
+        if counts.get(status):
+            print(f"{status + ':':<14} {counts[status]}")
+    print(f"file:         {destination}")
+    if cost:
+        print(f"cost:         ${cost:.4f}")
+    if kept:
+        print()
+        print("next:         riffle fetch --url <url> && riffle plan --article <article.json>")
+    return 0
 
 
 def cmd_fetch(args: argparse.Namespace, cfg: Config) -> int:
@@ -749,6 +856,7 @@ def main(argv: list[str] | None = None) -> int:
 
     handlers = {
         "doctor": cmd_doctor,
+        "curate": cmd_curate,
         "fetch": cmd_fetch,
         "plan": cmd_plan,
         "judge": cmd_judge,

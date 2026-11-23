@@ -21,8 +21,8 @@ def test_doctor_reports_config_prompts_and_key(capsys, monkeypatch):
     assert report["offline"] is True
     assert report["api_key_present"] is False
     assert report["hard_rules_partial"]["version"] >= 1
-    # Stage prompts land with their phase: the planner with stage 3, the judge with 5.
-    assert set(report["prompts"]) == {"planner", "judge", "judge_card", "quality"}
+    # Stage prompts land with their phase: curation with stage 1, the planner with 3.
+    assert set(report["prompts"]) == {"curate", "planner", "judge", "judge_card", "quality"}
     assert all(entry["version"] == 1 for entry in report["prompts"].values())
     assert report["hard_rules_partial"]["chars"] > 0
     # offline mode must not nag about the key
