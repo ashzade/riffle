@@ -57,6 +57,13 @@ export interface RiffleCardMetadata {
    * 28-card deck's cards). Only this marker opts a card out of that filtering.
    */
   deckProvenance?: 'riffle-pipeline';
+  /**
+   * `deckContentHash()` of the document this card was built from. The card id is keyed to the
+   * source *revision*, which is what serving should look at; this is what an automated import
+   * looks at to decide it has nothing to do, so a steady-state pass costs a directory read and
+   * no network.
+   */
+  deckContentHash?: string;
   // Dispute / myth labeling (docs/v2/phase_2 task 5).
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
   /**

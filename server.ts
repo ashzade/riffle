@@ -42,6 +42,7 @@ import {
   hydratePoolChapters,
   sweepPoolSafety,
 } from './server/contentPool.js';
+import { autoImportDeckDocuments } from './server/deckPipeline/index.js';
 import {
   noteServedCardsForMedia,
   noteServedChapters,
@@ -346,6 +347,47 @@ async function startServer() {
   // subject at any time. The sweep is a no-op once every card has signals.
   const safetySweepInterval = setInterval(poolSafetyTick, getPoolSafetySweepMs());
   safetySweepInterval.unref();
+
+  // docs/v2/riffle-deck-app-bridge.md: a deck the pipeline published is content, and seeing it
+  // in the app should not depend on someone remembering to run a CLI. So the import runs at
+  // boot and on a timer. Background, like the sweep above, because a *new* document runs the
+  // strict safety gate — network, and it must never delay the first feed. A document the pool
+  // already holds verbatim is skipped before the gate, so a steady-state pass is one directory
+  // read and a few hashes.
+  //
+  // On by default in development, off in production: the pipeline's output directory does not
+  // ship, and an unattended publish belongs where a human is watching the logs.
+  // DECK_AUTOREIMPORT=1 forces it on, =0 forces it off.
+  if (
+    process.env.DECK_AUTOREIMPORT === '1' ||
+    (process.env.DECK_AUTOREIMPORT !== '0' && process.env.NODE_ENV !== 'production')
+  ) {
+    const deckImportLimit = Math.max(1, Number(process.env.DECK_AUTOREIMPORT_LIMIT ?? 10));
+    let deckImportRunning = false;
+    const deckImportTick = () => {
+      // Overlapping passes would gate the same new deck twice, so a slow pass simply means the
+      // next tick is skipped.
+      if (deckImportRunning) return;
+      deckImportRunning = true;
+      autoImportDeckDocuments({ limit: deckImportLimit })
+        .then((report) => {
+          if (report.added || report.replaced) {
+            console.log(`[DeckImport] ${describeServingSet(getCardsInPool())}`);
+          }
+        })
+        .catch((err) => console.warn('[DeckImport] pass failed:', (err as Error)?.message || err))
+        .finally(() => {
+          deckImportRunning = false;
+        });
+    };
+    const deckImportKick = setTimeout(deckImportTick, 8_000);
+    deckImportKick.unref();
+    const deckImportMinutes = Number(process.env.DECK_AUTOREIMPORT_INTERVAL_MINUTES ?? 15);
+    if (deckImportMinutes > 0) {
+      const deckImportTimer = setInterval(deckImportTick, Math.max(1, deckImportMinutes) * 60_000);
+      deckImportTimer.unref();
+    }
+  }
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /
   // Wikipedia-DYK rotate on the PRD's 6h cadence, independent of the 24h

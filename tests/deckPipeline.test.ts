@@ -20,6 +20,8 @@ import {
   deckImportProblems,
   discoverDeckDocuments,
   flattenDeck,
+  autoImportDeckDocuments,
+  defaultDeckDirectory,
   importDeckDocuments,
   parseDeckDocument,
 } from '../server/deckPipeline/index.js';
@@ -267,17 +269,30 @@ test('the safety gate decides, and its signals ride on the card', async () => {
   assert.equal(imported.metadata.safetyVerified, true);
   assert.equal(imported.metadata.safetySignalsVersion, (await import('../server/eligibility.js')).SAFETY_SIGNALS_VERSION);
 
-  // A second import of the same revision is a duplicate, not a second card; --replace is how a
-  // newer revision takes the older one's slot.
-  const again = await importDeckDocuments([filePath], { assess: async () => ({ ok: true, reasons: [], signals: {} as any }) });
+  // Re-importing a deck the pool already holds changes nothing, and costs nothing: no gate
+  // call, no write. This is what lets an automated pass run on a timer.
+  let gateCalls = 0;
+  const counting = async () => {
+    gateCalls++;
+    return { ok: true, reasons: [], signals: {} as any };
+  };
+  const again = await importDeckDocuments([filePath], { replace: true, assess: counting });
+  assert.equal(again.unchanged, 1);
   assert.equal(again.added, 0);
+  assert.equal(gateCalls, 0, 'an unchanged deck must not be re-gated');
   assert.equal(getCardsInPool().length, 1);
-  const replaced = await importDeckDocuments([filePath], {
-    replace: true,
-    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
-  });
+
+  // The fingerprint is of the deck's content, not the file: same revision, different cards is
+  // a different deck, and --replace is how it takes the older card's slot.
+  const reCut = publishedLike();
+  reCut.chapters[0].cards[0].text = `${reCut.chapters[0].cards[0].text} (re-cut)`;
+  fs.writeFileSync(filePath, JSON.stringify(reCut));
+  const replaced = await importDeckDocuments([filePath], { replace: true, assess: counting });
+  assert.equal(gateCalls, 1, 'a deck whose text changed has to be gated again');
   assert.equal(replaced.replaced, 1);
+  assert.equal(replaced.unchanged, 0);
   assert.equal(getCardsInPool().length, 1);
+  assert.match(getCardsInPool()[0].deck![0].text, /re-cut\)$/, 'the pool holds the re-cut deck');
 });
 
 test('a dry run checks everything and writes nothing', async () => {
@@ -301,4 +316,85 @@ test('discovery finds published documents and ignores pipeline internals', () =>
   assert.deepEqual(discoverDeckDocuments(dir), [path.join(dir, 'published', 'a.json')]);
   assert.deepEqual(discoverDeckDocuments(path.join(dir, 'published', 'a.json')), [path.join(dir, 'published', 'a.json')]);
   assert.deepEqual(discoverDeckDocuments(path.join(dir, 'nope')), []);
+});
+
+/** Write `n` distinguishable published documents into <dir>/published. */
+function deckDirectory(count = 1): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-auto-'));
+  const published = path.join(dir, 'published');
+  fs.mkdirSync(published, { recursive: true });
+  for (let index = 0; index < count; index++) {
+    const doc = publishedLike();
+    doc.slug = `deck-${index}`;
+    doc.title = `Deck ${index}`;
+    doc.source_url = `https://en.wikipedia.org/wiki/Deck_${index}`;
+    doc.revision_id = `${1000 + index}`;
+    // Newest-written-last gets the newest mtime, which is what the cap keeps.
+    fs.writeFileSync(path.join(published, `deck-${index}.json`), JSON.stringify(doc));
+  }
+  return dir;
+}
+
+test('the automatic pass imports a deck once, then has nothing to do', async () => {
+  const root = deckDirectory(1);
+  let gateCalls = 0;
+  const assess = async () => {
+    gateCalls++;
+    return { ok: true, reasons: [], signals: {} as any };
+  };
+  setCardsInPoolForTesting([]);
+
+  const first = await autoImportDeckDocuments({ root, assess });
+  assert.equal(first.added, 1, 'a published deck reaches the pool with no one running a CLI');
+  assert.equal(gateCalls, 1);
+  const cardId = getCardsInPool()[0].id;
+
+  // The boot pass and the timer pass are the same call; the second one is where a naive
+  // implementation would spend a Wikidata round trip per deck, per minute, forever.
+  const second = await autoImportDeckDocuments({ root, assess });
+  assert.equal(second.added, 0);
+  assert.equal(second.unchanged, 1);
+  assert.equal(gateCalls, 1, 'an unchanged deck must not be re-gated');
+  assert.equal(getCardsInPool()[0].id, cardId, 'and the card is left alone');
+});
+
+test('a deck published after the server started is picked up by the next pass', async () => {
+  const root = deckDirectory(1);
+  setCardsInPoolForTesting([]);
+  await autoImportDeckDocuments({ root, assess: async () => ({ ok: true, reasons: [], signals: {} as any }) });
+
+  const extra = publishedLike();
+  extra.slug = 'deck-late';
+  extra.title = 'Deck Late';
+  extra.source_url = 'https://en.wikipedia.org/wiki/Deck_Late';
+  extra.revision_id = '2000';
+  fs.writeFileSync(path.join(root, 'published', 'deck-late.json'), JSON.stringify(extra));
+
+  const pass = await autoImportDeckDocuments({ root, assess: async () => ({ ok: true, reasons: [], signals: {} as any }) });
+  assert.equal(pass.added, 1);
+  assert.equal(pass.unchanged, 1);
+  assert.equal(getCardsInPool().length, 2);
+});
+
+test('a pass is capped, newest first, so a golden run cannot spend the boot', async () => {
+  const root = deckDirectory(3);
+  setCardsInPoolForTesting([]);
+  const pass = await autoImportDeckDocuments({
+    root,
+    limit: 2,
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+  });
+  assert.equal(pass.added, 2);
+  const titles = getCardsInPool().map((card) => card.title).sort();
+  assert.deepEqual(titles, ['Deck 1', 'Deck 2'], 'the oldest document waits for the next pass');
+});
+
+test('no deck directory is not an error', async () => {
+  const missing = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-nobeards-')), 'published');
+  const notes: string[] = [];
+  const pass = await autoImportDeckDocuments({ root: missing, log: (message) => notes.push(message) });
+  assert.equal(pass.added, 0);
+  assert.equal(pass.refused.length, 0);
+  assert.match(notes.join(' '), /no deck directory/);
+  assert.ok(path.isAbsolute(defaultDeckDirectory()));
 });

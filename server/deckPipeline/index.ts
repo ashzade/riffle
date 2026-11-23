@@ -30,6 +30,8 @@
  * whose job is to say what happened to a card.
  */
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import type { RiffleCard, RiffleFact } from '../types.js';
 import type { DeckCard } from '../../src/utils/cardFlow.js';
 import type { NarrativeGroup } from '../../src/data/curationConfig.js';
@@ -38,7 +40,8 @@ import { CURRENT_QUALITY_VERSION } from '../../src/utils/snippetPipeline.js';
 import { SAFETY_SIGNALS_VERSION, type EligibilityInput, type EligibilityResult } from '../eligibility.js';
 import { assessTopicSafety, type SafetySignals } from '../wikiSafety.js';
 import { estimateReadSeconds } from '../chronology.js';
-import { mergeCardsIntoPool, replaceCardsInPool } from '../contentPool.js';
+import { REPO_ROOT } from '../paths.js';
+import { getCardsInPool, mergeCardsIntoPool, replaceCardsInPool } from '../contentPool.js';
 import {
   discoverDeckDocuments,
   licenseUrlFor,
@@ -105,6 +108,33 @@ export function deckCardId(document: DeckDocument): string {
   return crypto
     .createHash('sha256')
     .update(`riffle-deck:${document.source_url}:${document.revision_id}`)
+    .digest('hex');
+}
+
+/**
+ * The deck's content, as the pool will hold it, hashed.
+ *
+ * Deliberately not a hash of the file: `generated_at`, notes and prompt-version bookkeeping
+ * change when a run is re-rendered without the deck changing, and an automated pass that
+ * re-ran the safety gate on every one of those would spend network to prove nothing happened.
+ * What a reader sees is the title, the language, the attribution, the teaser and the cards.
+ */
+export function deckContentHash(document: DeckDocument): string {
+  const deck = document.chapters.map((chapter) => ({
+    title: chapter.title,
+    image: chapter.image?.url ?? null,
+    cards: chapter.cards.map((card) => [card.text, card.sentence_range]),
+  }));
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify({
+      title: document.title,
+      language: document.language,
+      attribution: document.attribution,
+      license: document.license,
+      teaser: document.teaser,
+      deck,
+    }))
     .digest('hex');
 }
 
@@ -273,6 +303,7 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
       sourceName: 'en-wiki',
       // Render the deck as published: the app does not re-chunk or §C-filter it.
       deckProvenance: 'riffle-pipeline',
+    deckContentHash: deckContentHash(document),
       safetySignalsVersion: SAFETY_SIGNALS_VERSION,
       ...(signals
         ? {
@@ -316,6 +347,8 @@ export interface ImportRefusal {
 
 export interface ImportReport {
   added: number;
+  /** Documents whose deck is already in the pool unchanged; no gate, no write, no network. */
+  unchanged: number;
   replaced: number;
   imported: { path: string; title: string; cardId: string; cards: number }[];
   refused: ImportRefusal[];
@@ -337,7 +370,7 @@ function refused(loaded: LoadedDocument, reasons: string[]): ImportRefusal {
  * app's gate ask different questions, and the app's answer is the one that governs serving.
  */
 export async function importDeckDocuments(paths: string[], options: ImportOptions = {}): Promise<ImportReport> {
-  const report: ImportReport = { added: 0, replaced: 0, imported: [], refused: [], skipped: [] };
+  const report: ImportReport = { added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   const assess = options.assess ?? assessTopicSafety;
   const cards: RiffleCard[] = [];
 
@@ -352,6 +385,18 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
     if (problems.length > 0 && !options.force) {
       report.refused.push(refused(loaded, problems));
       continue;
+    }
+
+    // Already in the pool, byte-for-byte the same deck? Then there is nothing to check: the
+    // gate ran when it was published, and re-running it on a timer would spend a Wikidata round
+    // trip per document to reach the same answer. `force` re-imports anyway, which is how you
+    // restamp a card whose safety signals have gone stale.
+    if (!options.force && !options.dryRun) {
+      const published = getCardsInPool().find((card) => card.id === deckCardId(document));
+      if (published?.metadata?.deckContentHash === deckContentHash(document)) {
+        report.unchanged++;
+        continue;
+      }
     }
 
     let safety: (EligibilityResult & { signals?: SafetySignals }) | undefined;
@@ -409,6 +454,69 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
 }
 
 /** Convenience: discover and import everything under a pipeline output directory. */
+/**
+ * Where a published deck waits for the app. The pipeline's own contract (`paths.published_dir`
+ * in its config) is `out/published/<slug>.json`; `RIFFLE_DECK_DIR` overrides it for a checkout
+ * that keeps its output somewhere else.
+ */
+export function defaultDeckDirectory(): string {
+  return process.env.RIFFLE_DECK_DIR
+    ? path.resolve(process.env.RIFFLE_DECK_DIR)
+    : path.resolve(REPO_ROOT, 'riffle-pipeline', 'out', 'published');
+}
+
+export interface AutoImportOptions extends ImportOptions {
+  /** Directory to scan; defaults to `defaultDeckDirectory()`. */
+  root?: string;
+  /** Documents to consider in one pass, newest first. Bounds the network one pass can spend. */
+  limit?: number;
+  log?: (message: string) => void;
+}
+
+/**
+ * The import that runs by itself: at server start, and on a timer after that.
+ *
+ * Calling it repeatedly is what makes it automatic, and it is cheap because a document whose
+ * deck the pool already holds is skipped before the safety gate (`importDeckDocuments`) — so a
+ * steady-state pass is a directory read and a handful of hashes. Only a genuinely new or changed
+ * deck costs a gate call, which is why a pass is capped: a golden run that publishes twelve
+ * decks at once should not spend twelve Wikidata round trips in front of a developer's first
+ * request. That is also why this runs in the background rather than as a boot step.
+ *
+ * It decides nothing about whether a deck *should have* been published: a document with
+ * `validation.passed: false` is refused here exactly as it is at the CLI.
+ */
+export async function autoImportDeckDocuments(options: AutoImportOptions = {}): Promise<ImportReport> {
+  const root = options.root ? path.resolve(options.root) : defaultDeckDirectory();
+  const log = options.log ?? ((message: string) => console.log(`[DeckImport] ${message}`));
+  if (!fs.existsSync(root)) {
+    log(`no deck directory at ${root}; nothing to import`);
+    return { added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
+  }
+
+  // Same discovery the CLI uses, so a run directory and a published directory both work;
+  // newest first, because a cap that kept the oldest decks would never get round to the one
+  // that was just published.
+  const files = discoverDeckDocuments(root)
+    .map((file) => ({ file, modified: fs.statSync(file).mtimeMs }))
+    .sort((a, b) => b.modified - a.modified)
+    .slice(0, options.limit ?? 10)
+    .map((entry) => entry.file);
+
+  if (files.length === 0) {
+    log(`no published deck documents under ${root}`);
+    return { added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
+  }
+
+  const report = await importDeckDocuments(files, { replace: true, ...options });
+  log(
+    `${report.added} added, ${report.replaced} replaced, ${report.unchanged} unchanged, ` +
+      `${report.refused.length} refused — ${root}`
+  );
+  for (const entry of report.refused) log(`refused ${entry.path}: ${entry.reasons.join('; ')}`);
+  return report;
+}
+
 export async function importDeckDirectory(target: string, options: ImportOptions = {}): Promise<ImportReport> {
   const found = discoverDeckDocuments(target);
   const report = await importDeckDocuments(found, options);

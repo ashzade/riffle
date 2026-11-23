@@ -59,7 +59,10 @@ for (const entry of report.imported) {
 }
 
 if (report.added || report.replaced) {
-  console.log(`\npool: +${report.added} new, ${report.replaced} replaced. Restart the dev server (or wait for its reload) to serve them.`);
+  console.log(`\npool: +${report.added} new, ${report.replaced} replaced. A running dev server picks them up on its own; restart it to see them immediately.`);
+}
+if (report.unchanged > 0) {
+  console.log(`\n${report.unchanged} already in the pool, unchanged — not re-checked, not rewritten.`);
 }
 
 if (report.skipped.length > 0) {

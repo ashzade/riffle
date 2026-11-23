@@ -7,9 +7,16 @@ document on disk is the only seam.
 
 ```
 riffle build --url …            →  out/published/<slug>.json        (§8 document)
-npm run deck:import -- out/published                                →  data/contentPool.json
-npm run dev                     →  http://localhost:3000/?t=<cardId>
+npm run dev                     →  imports it, no CLI run           →  data/contentPool.json
 ```
+
+`npm run deck:import -- <run dir>` still exists for an explicit, one-off import (and prints the
+deep link), but a running dev server imports on its own: 8 seconds after boot and every 15
+minutes after that. `DECK_AUTOREIMPORT=0` turns it off, `=1` turns it on in production (off
+there by default — the pipeline's output directory does not ship, and an unattended publish
+belongs where someone is watching the log), `DECK_AUTOREIMPORT_INTERVAL_MINUTES` and
+`DECK_AUTOREIMPORT_LIMIT` set the cadence and the per-pass cap, and `RIFFLE_DECK_DIR` says where
+the pipeline publishes (default `riffle-pipeline/out/published`).
 
 | File | Role |
 | --- | --- |
@@ -101,6 +108,20 @@ npm run dev        # http://localhost:3000/?t=<cardId>
 `?t=<cardId>` is the app's deep link (`parseDeepLink` in `src/App.tsx` → `sharedTopicId` on the
 feed request), which pins the topic at slot 0 instead of hoping the ranker surfaces it. Import into
 a scratch pool with `DATA_DIR=/tmp/riffle-check npm run deck:import -- …`.
+
+## The timer pass costs nothing when nothing changed
+
+`metadata.deckContentHash` is the deck's content — title, language, attribution, teaser, every
+card's text and range — hashed. `importDeckDocuments` skips a document whose id *and* content
+hash the pool already holds, before the safety gate runs, so a pass over an up-to-date directory
+is one directory read and a few hashes; only a genuinely new or edited deck costs a Wikidata
+round trip. The id alone would not do: it is keyed to the source revision (so serving knows which
+revision a reader is looking at), and an in-place edit at the same revision is a different deck.
+
+The cap exists for the same reason as the background scheduling: `riffle golden` publishes twelve
+decks in one go, and a boot that gated twelve living-person articles before serving a feed would
+feel like a broken server. The newest documents go first, so a deck published while the app is
+running is in the pool inside one interval.
 
 ## Gaps, deliberately left open
 
