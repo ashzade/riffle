@@ -435,6 +435,20 @@ let isRefreshing = false;
  * the archive is permanent (docs/v2/phase_1). Returns the number of cards
  * actually added.
  */
+/**
+ * A card whose deck came from the pipeline's published document.
+ *
+ * This is a write lock, not a label. Those cards were planned, rewritten, judged
+ * and validated upstream; a deterministic re-harvest of the same article would
+ * trade authored cards for sentence extraction, which is a silent downgrade of
+ * content that is already serving. The deck bridge (`replaceCardsInPool`) is the
+ * only writer allowed to supersede one, because it replaces a deck with a newer
+ * deck.
+ */
+export function isPipelineDeck(card: RiffleCard | undefined): boolean {
+  return card?.metadata?.deckProvenance === 'riffle-pipeline';
+}
+
 export function mergeCardsIntoPool(cards: RiffleCard[]): number {
   if (cards.length === 0) return 0;
   const byId = new Set(cardPool.map((c) => c.id));
@@ -2846,6 +2860,12 @@ export function queueLiveTopicUpgrade(
   if (!key) return { queued: false, reason: 'invalid_title' };
 
   const existing = cardPool.find((c) => normalizeTopicKey(c.title) === key);
+  // Checked before anything else, so a deck-owned topic never spends a Wikipedia
+  // harvest on a card that is not allowed to land.
+  if (isPipelineDeck(existing)) {
+    console.log(`[LiveUpgrade] Skipped "${cleanTitle}": a pipeline deck serves it`);
+    return { queued: false, reason: 'pipeline_deck' };
+  }
   if (
     existing &&
     (existing.qualityVersion ?? 0) >= CURRENT_QUALITY_VERSION &&
@@ -2869,6 +2889,12 @@ export function queueLiveTopicUpgrade(
       if (!upgraded || upgraded.facts.length < MIN_FACTS) return;
 
       const idx = cardPool.findIndex((c) => normalizeTopicKey(c.title) === key);
+      // The pool can change between queueing and writing; the lock is re-checked
+      // at the write itself rather than trusted from the decision above.
+      if (idx >= 0 && isPipelineDeck(cardPool[idx])) {
+        console.log(`[LiveUpgrade] Discarded harvest for "${cleanTitle}": a deck took its place while we were fetching`);
+        return;
+      }
       if (idx >= 0) {
         cardPool[idx] = upgraded;
       } else {

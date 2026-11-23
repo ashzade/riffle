@@ -27,7 +27,7 @@ import {
 } from '../server/deckPipeline/index.js';
 import { planBuildLoop, startDeckBuildLoop } from '../server/deckPipeline/buildLoop.js';
 import type { ChildProcess, SpawnOptions } from 'child_process';
-import { getCardsInPool, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { getCardsInPool, queueLiveTopicUpgrade, setCardsInPoolForTesting } from '../server/contentPool.js';
 import { transformCardToTopic } from '../src/services/feedService.js';
 import { MIN_FACT_CARDS } from '../src/utils/topicDeck.js';
 
@@ -278,23 +278,76 @@ test('the safety gate decides, and its signals ride on the card', async () => {
     gateCalls++;
     return { ok: true, reasons: [], signals: {} as any };
   };
-  const again = await importDeckDocuments([filePath], { replace: true, assess: counting });
+  const again = await importDeckDocuments([filePath], { assess: counting });
   assert.equal(again.unchanged, 1);
   assert.equal(again.added, 0);
   assert.equal(gateCalls, 0, 'an unchanged deck must not be re-gated');
   assert.equal(getCardsInPool().length, 1);
 
   // The fingerprint is of the deck's content, not the file: same revision, different cards is
-  // a different deck, and --replace is how it takes the older card's slot.
+  // a different deck, and the import takes the older card's slot.
   const reCut = publishedLike();
   reCut.chapters[0].cards[0].text = `${reCut.chapters[0].cards[0].text} (re-cut)`;
   fs.writeFileSync(filePath, JSON.stringify(reCut));
-  const replaced = await importDeckDocuments([filePath], { replace: true, assess: counting });
+  const replaced = await importDeckDocuments([filePath], { assess: counting });
   assert.equal(gateCalls, 1, 'a deck whose text changed has to be gated again');
   assert.equal(replaced.replaced, 1);
   assert.equal(replaced.unchanged, 0);
   assert.equal(getCardsInPool().length, 1);
   assert.match(getCardsInPool()[0].deck![0].text, /re-cut\)$/, 'the pool holds the re-cut deck');
+});
+
+test('a deck takes the slot of the uncurated card for its title, unless told not to', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-supersede-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+  const publish = async (options = {}) =>
+    importDeckDocuments([filePath], {
+      assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+      ...options,
+    });
+
+  const document = load(publishedLike());
+  // The app's own version of the same topic: same title and id, mechanically chunked deck,
+  // no provenance. This is the state the pool is in for every topic the harvest reached first.
+  const full = deckCardFromDocument(document);
+  const uncurated = {
+    ...full,
+    deck: full.deck?.slice(0, 1),
+    facts: full.facts.slice(0, 1),
+    metadata: { ...full.metadata },
+  };
+  // What the app's own harvest leaves behind for this title: same id (both derive it from the
+  // article), no provenance and no deck fingerprint, because it was never a deck.
+  delete (uncurated.metadata as any).deckProvenance;
+  delete (uncurated.metadata as any).deckContentHash;
+
+  setCardsInPoolForTesting([uncurated]);
+  const superseded = await publish();
+  assert.equal(superseded.replaced, 1, 'the curated deck supersedes the uncurated card by default');
+  assert.equal(getCardsInPool().length, 1, 'and does not leave a duplicate topic behind');
+  assert.equal(getCardsInPool()[0].metadata.deckProvenance, 'riffle-pipeline');
+  assert.ok((getCardsInPool()[0].deck?.length ?? 0) > 1, 'the served deck is the pipeline\'s');
+
+  setCardsInPoolForTesting([uncurated]);
+  const untouched = await publish({ addOnly: true });
+  assert.equal(untouched.replaced, 0);
+  assert.equal(untouched.added, 0, 'add-only imports neither');
+  assert.equal(getCardsInPool()[0].metadata.deckProvenance, undefined, 'live traffic is left alone');
+});
+
+test('a live upgrade does not evict a curated deck', () => {
+  // The upgrader fires on a card below the current quality version — which is exactly how a
+  // deck imported before a version bump looks. Without the lock it would re-harvest the article
+  // and overwrite 30 authored cards with sentence extraction, silently and while serving.
+  const deck = deckCardFromDocument(load(publishedLike()));
+  setCardsInPoolForTesting([{ ...deck, qualityVersion: 0 }]);
+
+  const attempt = queueLiveTopicUpgrade(deck.title, 'History');
+  assert.equal(attempt.queued, false);
+  assert.equal(attempt.reason, 'pipeline_deck');
+  assert.equal(getCardsInPool()[0].metadata.deckProvenance, 'riffle-pipeline');
 });
 
 test('a dry run checks everything and writes nothing', async () => {

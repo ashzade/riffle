@@ -35,7 +35,7 @@ the pipeline publishes (default `riffle-pipeline/out/published`).
 | same list, one entry each | `facts` | `isValidCard` and the archive floor count facts, and media used to ride on them positionally |
 | `chapters[].image` | the deck card that opens its chapter, and the matching fact | images belong to chapters, and the app caps its fact list at 10 — see "the app eats decks" below |
 | `attribution` | `leadAttribution` | Wikipedia's attribution requirement, verbatim, not the `"Via Wikipedia"` default |
-| `revision_id` + `source_url` | `id` (sha256) | a re-cut at a new revision is a new card; `--replace` is how it takes the old one's slot |
+| `revision_id` + `source_url` | `id` (sha256) | a re-cut at a new revision is a new card; the import supersedes the card of that title either way, so the curated deck is what gets served |
 | `validation.passed` | the import gate | `false` → refused. A review-queue deck is not a publish |
 | `language` | the import gate | anything but `en` → refused |
 | `validation.tracking.cards_final` | the import gate | must equal the cards actually present |
@@ -69,6 +69,25 @@ chapter opened on. (The app's media cadence then pads some text-only slides with
 as it does for every deck; that is the app's visual rhythm, not the deck's.) The test
 `without the provenance marker the app eats the deck, which is why it exists` asserts the
 opposite case, so the exemption cannot rot into something that does nothing.
+
+## Who may overwrite a deck
+
+A deck and the app's mechanically chunked card for the same article end up with the same id —
+both are derived from the title — so only one of them can be in the pool, and "who writes last"
+is the whole question. Two rules settle it:
+
+- **An import supersedes.** `importDeckDocuments` replaces the card of that title, because a
+  planned, rewritten and judged deck is a better version of the topic than sentence extraction.
+  `--add-only` publishes only topics the app has never served.
+- **A deterministic writer may not evict one.** `metadata.deckProvenance` is a write lock: the
+  live-upgrade path — `POST /api/topics/curate`, which re-harvests one title in the background —
+  refuses a title whose card came from a published document and answers
+  `{"queued": false, "reason": "pipeline_deck"}`, so the caller is told instead of left guessing.
+  Without the lock, a routine quality-version bump would quietly swap 30 authored, judged, sourced
+  cards back for extracted sentences while the topic was serving.
+
+The app's own sourcing path keeps its behaviour for every topic the pipeline has not published;
+the lock only applies to cards the bridge wrote.
 
 ## What is refused, and by whom
 

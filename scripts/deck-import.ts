@@ -5,12 +5,18 @@
  *   npm run deck:import -- riffle-pipeline/out/golden/<stamp>     # a golden run directory
  *   npm run deck:import -- riffle-pipeline/out/published          # the standing published dir
  *   npm run deck:import -- riffle-pipeline/out/golden/<stamp> --dry-run
- *   npm run deck:import -- some/deck.json --replace               # newer revision wins
+ *   npm run deck:import -- some/deck.json --add-only              # do not supersede live cards
  *
  * Point it at a run directory and it finds `<run>/published/*.json`; the per-deck working
  * files beside it (`deck.repaired.json`, `review-queue.json`) are pipeline internals with a
  * different shape and are never read. `--dry-run` runs every check, including the safety
- * gate, and writes nothing — which is how to see what would be refused and why.
+ * gate, and publishes nothing — which is how to see what would be refused and why. (It still
+ * initialises the pool, which writes the pool file; aim `DATA_DIR` at a scratch directory to
+ * keep a look at the output off live content.)
+ *
+ * A deck replaces the card of the same title, because that is the point of the bridge: the
+ * curated deck is the better version of the topic the category harvest reached first. Use
+ * `--add-only` to publish only topics the app has never served.
  *
  * `DATA_DIR` is respected, so a spot check can be aimed at a scratch pool:
  *   DATA_DIR=/tmp/riffle-check npm run deck:import -- riffle-pipeline/out/golden/<stamp>
@@ -23,8 +29,14 @@ const flags = new Set(argv.filter((arg) => arg.startsWith('--')));
 const targets = argv.filter((arg) => !arg.startsWith('--'));
 
 if (targets.length === 0) {
-  console.error('usage: npm run deck:import -- <published-dir | deck.json> [...] [--dry-run] [--replace] [--force]');
+  console.error(
+    'usage: npm run deck:import -- <published-dir | deck.json> [...] [--dry-run] [--add-only] [--force]'
+  );
   process.exit(2);
+}
+
+if (flags.has('--replace')) {
+  console.log('--replace is now the default behaviour (a deck supersedes the card of its title); nothing to do.');
 }
 
 const dryRun = flags.has('--dry-run');
@@ -48,7 +60,7 @@ console.log(`${paths.length} document(s) under ${targets.join(', ')}${dryRun ? '
 
 const report = await importDeckDocuments(paths, {
   dryRun,
-  replace: flags.has('--replace'),
+  addOnly: flags.has('--add-only'),
   force: flags.has('--force'),
 });
 

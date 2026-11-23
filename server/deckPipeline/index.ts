@@ -102,7 +102,7 @@ export function flattenDeck(document: DeckDocument): FlatCard[] {
 /**
  * Version-keyed, so re-cutting the same article at a new revision produces a new card rather
  * than silently colliding with the one already in the pool. Title-based dedupe is still the
- * pool's, which is why `--replace` exists.
+ * pool's, which is why an import supersedes the card of the same title by default.
  */
 export function deckCardId(document: DeckDocument): string {
   return crypto
@@ -328,8 +328,16 @@ export type SafetyAssess = (
 export interface ImportOptions {
   /** Publish cards whose deck-level checks passed but the safety gate rejected. Preview only. */
   force?: boolean;
-  /** Replace an existing card of the same title (a newer revision of the same article). */
-  replace?: boolean;
+  /**
+   * Add-only: never touch a card that is already in the pool.
+   *
+   * Off by default, because a deck and the mechanically sourced card for the same
+   * article share an id (both derive it from the title), so add-only means the
+   * curated deck loses to whatever the category harvest published first — i.e. the
+   * bridge does nothing for nearly every topic. Set it only to preview an import
+   * against live traffic without changing what is served.
+   */
+  addOnly?: boolean;
   /** Skip the pool entirely and report what would be imported. */
   dryRun?: boolean;
   /** Injectable for tests, and because `assessTopicSafety` reaches the network. */
@@ -444,7 +452,9 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
     return report;
   }
 
-  const merged = options.replace ? replaceCardsInPool(cards) : { added: mergeCardsIntoPool(cards), replaced: 0 };
+  const merged = options.addOnly
+    ? { added: mergeCardsIntoPool(cards), replaced: 0 }
+    : replaceCardsInPool(cards);
   report.added = merged.added;
   report.replaced = merged.replaced;
   for (const card of cards) {
@@ -514,7 +524,7 @@ export async function autoImportDeckDocuments(options: AutoImportOptions = {}): 
     return { warnings: [], added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   }
 
-  const report = await importDeckDocuments(files, { replace: true, ...options });
+  const report = await importDeckDocuments(files, options);
   log(
     `${report.added} added, ${report.replaced} replaced, ${report.unchanged} unchanged, ` +
       `${report.refused.length} refused — ${root}`
