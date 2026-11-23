@@ -2,20 +2,18 @@ config_version: 1
 
 # --- Gemini -----------------------------------------------------------------
 # Model names are configurable on purpose (spec: "check current Gemini model
-# names in the docs"). Flash is used for scoring/judging/diagnostics, Pro-tier
-# for planning. Override per run with RIFFLE_MODEL_FLASH / RIFFLE_MODEL_PRO.
+# names in the docs"). Only two models are in use: gemini-3.5-flash-lite is the
+# cheap one for judging/scoring/diagnostics, gemini-3.6-flash is the stronger one
+# for planning and curation. Override per run with RIFFLE_MODEL_FLASH / RIFFLE_MODEL_PRO.
 gemini:
-  # Preferred models. gemini-3.5-flash-lite is first on purpose: it is the cheapest
-  # flash model, and the free-tier-friendly one.
   flash_model: gemini-3.5-flash-lite
-  pro_model: gemini-4-hydrogen
+  pro_model: gemini-3.6-flash
   # Ordered fallbacks tried when the preferred model cannot be served by the current
   # key/project (402 billing-blocked, 403 not enabled, 404 unknown id). Retrying the
   # same model would never help, so the client walks this list instead.
   model_fallbacks:
     - gemini-3.5-flash-lite
     - gemini-3.6-flash
-    - gemini-2.5-flash-lite
   temperature:
     planner: 0.3
     judge: 0.0
@@ -27,8 +25,6 @@ gemini:
   cost_per_mtoken:
     gemini-3.5-flash-lite: { input: 0.10, output: 0.40 }
     gemini-3.6-flash: { input: 0.30, output: 2.50 }
-    gemini-2.5-flash-lite: { input: 0.10, output: 0.40 }
-    gemini-4-hydrogen: { input: 1.25, output: 10.00 }
   retry:
     max_attempts: 4
     base_delay_seconds: 2.0

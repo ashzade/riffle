@@ -46,10 +46,11 @@ class ArticleSpan:
     def from_article(cls, article: Article, start: int, end: int) -> ArticleSpan:
         """Cut `start..end` (inclusive sentence ids) out of the article.
 
-        Consecutive ids that cross a paragraph or section boundary are allowed — the
-        article's own `text_for` inserts the paragraph break — but the ids must all
-        exist and be contiguous, otherwise a card would silently quote two unrelated
-        parts of the article.
+        The ids must exist and sit in one paragraph of one section: a card is read
+        aloud as a single breath, so a range that crosses a paragraph boundary is not a
+        card with a break in it, it is two cards that were never meant to be one. The
+        check lives here so stage 3 can reject an illegal plan and ask the model again
+        before stage 4 has to discard the deck (`deck/plan.check_plan`).
         """
         by_id = {s.id: s for s in article.sentences}
         if start > end:

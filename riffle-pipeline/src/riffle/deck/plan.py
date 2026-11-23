@@ -20,7 +20,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from riffle.config import Config
-from riffle.deck.models import DeckPlan, PlanError
+from riffle.deck.models import ArticleSpan, DeckPlan, PlanError, SpanError
 from riffle.genai import GeminiClient, SchemaViolation
 from riffle.prompts import PromptBook
 from riffle.textutil import squash
@@ -120,6 +120,14 @@ def check_plan(article: Article, cfg: Config) -> Any:
                     f"range {start}..{end} has {end - start + 1} sentences; "
                     f"the limit is {limits['max_sentences_per_card']}"
                 )
+            try:
+                # A card is one span of one paragraph, and `ArticleSpan.from_article` is the only place that
+                # definition lives. Checking it here rather than letting `build_deck` raise means
+                # the model is told what it did wrong and gets another try, instead of the whole
+                # run dying on a plan that was one boundary away from legal.
+                ArticleSpan.from_article(article, start, end)
+            except SpanError as exc:
+                raise SchemaViolation(str(exc)) from exc
         previous_end = 0
         for index, (start, end) in enumerate(cards, 1):
             if start <= previous_end:

@@ -212,6 +212,27 @@ class TestCheckPlan:
         reason = rejection(plan_dict(chapters=chapters((1, 1), (90, 99))))
         assert "outside the article" in reason
 
+    def test_a_range_crossing_sections_is_rejected(self):
+        """S3 is the lead's last sentence and S4 the next section's first.
+
+        Nothing in the budgets forbids a two-sentence card, so this is caught by the span
+        rule alone — and catching it here, rather than as a SpanError out of `build_deck`,
+        is what lets the model be told and asked again.
+        """
+        reason = rejection(plan_dict(chapters=chapters((1, 1), (3, 4))))
+        assert "spans more than one paragraph" in reason
+
+    def test_a_range_crossing_paragraphs_in_one_section_is_rejected(self):
+        two_paragraphs = article_from_wikitext(
+            "= Lead =\nOne. Two.\n\nThree. Four.\n",
+            title="Apollo 11",
+            revision_id="r1",
+            url="u",
+        )
+        assert {s.para_id for s in two_paragraphs.sentences} == {0, 1}
+        reason = rejection(plan_dict(chapters=chapters((1, 1), (2, 3))), art=two_paragraphs)
+        assert "spans more than one paragraph" in reason
+
     def test_card_one_must_open_the_deck(self):
         assert "first sentence" in rejection(plan_dict(chapters=chapters((2, 3))))
 

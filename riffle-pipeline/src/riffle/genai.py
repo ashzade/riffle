@@ -75,6 +75,25 @@ def is_model_unavailable(exc: BaseException) -> bool:
     )
 
 
+def is_model_busy(exc: BaseException) -> bool:
+    """True when the model answered "not right now": 503 high demand, 429 quota.
+
+    Deliberately separate from :func:`is_model_unavailable`. A billing or model-id problem is
+    answered identically forever, so that one leaves a model for good; a capacity spike clears,
+    so the model is retried - but the second saturated answer is a better moment to try the other
+    model in the chain than a third backoff on one that is already saying it is full.
+    """
+    code = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    try:
+        if code is not None and int(code) in (429, 503):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return bool(
+        re.search(r"\b(429|503)\b|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|rate limit", str(exc), re.I)
+    )
+
+
 @dataclass
 class Usage:
     input_tokens: int = 0
@@ -123,11 +142,26 @@ def schema_for(model: type[BaseModel]) -> dict[str, Any]:
     return _clean(raw)
 
 
-def _clean(node: Any) -> Any:
+# Keys whose *children are schemas* are maps of field name -> schema; everywhere else a dict's
+# keys are JSON Schema keywords. `title` means two different things depending on which side of
+# that line it is on, and stripping it as a keyword inside a properties map deletes a real field
+# from the schema while `required` still names it - which the API rejects with 400 "schema at
+# top-level requires unspecified property 'title'".
+_FIELD_MAPS = ("properties", "$defs", "patternProperties")
+_KEYWORDS = ("title", "$schema")
+
+
+def _clean(node: Any, *, in_fields: bool = False) -> Any:
     if isinstance(node, dict):
-        return {k: _clean(v) for k, v in node.items() if k not in ("title", "$schema")}
+        if in_fields:
+            return {name: _clean(schema) for name, schema in node.items()}
+        return {
+            key: (_clean(value, in_fields=True) if key in _FIELD_MAPS else _clean(value))
+            for key, value in node.items()
+            if key not in _KEYWORDS
+        }
     if isinstance(node, list):
-        return [_clean(v) for v in node]
+        return [_clean(item) for item in node]
     return node
 
 
@@ -257,10 +291,14 @@ class GeminiClient:
                 )
                 self._record(stage, outcome)
                 return outcome
-            except (ValidationError, ValueError) as exc:
+            except (ValidationError, SchemaViolation, ValueError) as exc:
+                # A check is code's opinion about an answer, and it can change underneath a cached
+                # response: a tightened validator must recompute, not crash the run. (A plan that
+                # `build_deck` used to reject only after the call is exactly this case.)
                 log.warning("cache entry %s no longer valid (%s); recomputing", key[:12], exc)
 
         attempts, last_error = 0, None
+        busy = 0  # saturated answers from the model currently in use
         max_attempts = int(self.cfg.get("gemini.retry.max_attempts", 4))
         user_prompt = user_text
         while attempts < max_attempts:
@@ -277,13 +315,30 @@ class GeminiClient:
                 )
                 latency_ms = (time.perf_counter() - started) * 1000
             except SchemaViolation as exc:
+                # Only a stub or a transport seam raises here (production rejects after parsing,
+                # below), but the retry gets the same treatment: a second identical request to a
+                # caller that just explained why the first was wrong is a wasted call.
                 last_error = exc
                 log.warning("attempt %d rejected: %s", attempts, exc.message)
+                user_prompt = self._with_correction(user_text, exc.message)
                 if retrying:
                     self._sleep_backoff(attempts)
                 continue
             except Exception as exc:  # noqa: BLE001 - transport errors: retry with backoff
                 last_error = exc
+                if is_model_busy(exc):
+                    busy += 1
+                    if busy >= 2 and chain_index + 1 < len(chain):
+                        chain_index += 1
+                        model = chain[chain_index]
+                        busy = 0
+                        log.warning(
+                            "model %s is saturated (%s); moving to %s",
+                            chain[chain_index - 1],
+                            exc,
+                            model,
+                        )
+                        continue  # no backoff: the other model is a separate capacity bucket
                 if is_model_unavailable(exc) and chain_index + 1 < len(chain):
                     chain_index += 1
                     model = chain[chain_index]
