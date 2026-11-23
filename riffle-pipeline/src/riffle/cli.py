@@ -386,7 +386,10 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
         print(f"repair failed: {exc}", file=sys.stderr)
         return 1
 
+    # `review_queue` means the loop produced a deck that passes the code but that no
+    # judge has re-read: kept on disk for a person, never counted as a publish.
     publishable = outcome.status in ("published", "truncated")
+    writeable = publishable or outcome.status == "review_queue"
     events.deck_outcome(
         outcome=outcome.status,
         cards_planned=outcome.cards_planned,
@@ -398,7 +401,7 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     report_path = deck_path.parent / "repair.json"
     payload = json.dumps(outcome.to_dict(), ensure_ascii=False, indent=2, sort_keys=True)
     report_path.write_text(payload + "\n", encoding="utf-8")
-    if publishable:
+    if writeable:
         deck_path.write_text(
             json.dumps(outcome.deck.to_dict(), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
             encoding="utf-8",
@@ -423,7 +426,7 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     for failure in outcome.remaining:
         print(f"  card {failure.card:2} still failing  {failure.span}: {','.join(failure.codes)}")
     print(f"loss:      {outcome.coverage_loss:.0%} of planned cards (strategies: {', '.join(STRATEGIES)})")
-    print(f"deck:      {deck_path if publishable else '(not written)'}")
+    print(f"deck:      {deck_path if writeable else '(not written)'}")
     print(f"report:    {report_path}")
     print(outcome.status.upper() + f" - {outcome.reason}")
     return 0 if publishable else 1

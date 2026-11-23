@@ -130,6 +130,13 @@ def verdict(card, codes, evidence=()):
     )
 
 
+def all_pass(deck):
+    """A re-judge that clears the deck: every card, in its current order, passes."""
+    return JudgeResult(
+        verdicts=[JudgedCard(card=card.index, passes=True) for card in deck.cards], source="model"
+    )
+
+
 def spans(deck):
     return [(card.start, card.end) for card in deck.cards]
 
@@ -269,9 +276,12 @@ class TestInsertIntro:
         deck, plan = deck_from([(1, 1), (9, 9), (13, 13)])
         config = cfg(**{"cards.max_sentences_per_card": 2})
         outcome = repair_deck(
-            deck, plan, config, verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"])
+            deck, plan, config,
+            verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"]),
+            rejudge=all_pass,  # the reader test has to agree the hole is filled
         )
         assert outcome.status == "published", outcome.to_dict()
+        assert outcome.unverified_repairs == 0
         assert [attempt.strategy for attempt in outcome.repairs] == ["insert_intro"]
         assert (10, 10) in spans(outcome.deck)
         inserted = spans(outcome.deck).index((10, 10))
@@ -371,6 +381,24 @@ class TestLoop:
         outcome = repair_deck(deck, plan, cfg(), verdicts=passed)
         assert outcome.status == "published" and not outcome.attempts
 
+
+    def test_the_placeholder_judges_verdicts_cannot_drop_a_card(self):
+        """`judge --offline` echoes stage 4's flags so the pipeline runs without a key. A
+        flag asks a reader to look; acting on one would let a regex false positive delete
+        verbatim history, so only verdicts a model wrote can fail a card on their own."""
+        deck, plan = deck_from([(1, 1), (13, 13), (14, 14), (15, 15), (16, 16)])
+        placeholder = JudgeResult(
+            verdicts=[
+                JudgedCard(card=1, passes=False, codes=["UNINTRODUCED_DEFINITE"], evidence=["maybe"]),
+                JudgedCard(card=2, passes=False, codes=["UNINTRODUCED_DEFINITE"], evidence=["maybe"]),
+            ],
+            source="offline",
+        )
+        outcome = repair_deck(deck, plan, cfg(), verdicts=placeholder)
+        # Card 3 is a fragment the validators proved; cards 1-2 were only ever flagged.
+        assert [row.card for row in outcome.dropped if row.reason == "dropped"] == []
+        assert outcome.truncated_at == 2, outcome.to_dict()
+        assert outcome.unverified_repairs == 0
     def test_strategies_are_tried_in_spec_order(self):
         config = cfg(**{"repair.extend_back_sentences": 0})
         deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
@@ -389,9 +417,22 @@ class TestLoop:
         deck, plan = deck_from([(1, 1), (13, 13), (14, 14), (15, 15)])
         outcome = repair_deck(deck, plan, cfg())
         assert outcome.status == "truncated", outcome.to_dict()
-        assert spans(outcome.deck) == [(1, 1), (13, 13)]
         assert outcome.truncated_at == 2
         assert spans(outcome.deck) == [(1, 1), (13, 13)]
+
+    def test_the_cut_is_attributed_to_the_card_that_forced_it(self):
+        """Truncation deletes the card that failed, so a report that recomputes the cause
+        afterwards explains the cut with an empty list. The cards that merely came after
+        the cut were never judged and must not look like drops."""
+        deck, plan = deck_from([(1, 1), (13, 13), (14, 14), (15, 15), (16, 16)])
+        outcome = repair_deck(deck, plan, cfg())
+        assert outcome.status == "truncated", outcome.to_dict()
+        assert [(f.span, f.card) for f in outcome.remaining] == [((14, 14), 3)]
+        assert [(row.card, row.reason, row.codes) for row in outcome.dropped] == [
+            (3, "truncated", ["FRAGMENT"]),
+            (4, "truncated", []),
+            (5, "truncated", []),
+        ]
 
     def test_a_deck_with_nothing_passing_is_discarded(self):
         deck, plan = deck_from([(1, 1), (13, 13), (14, 14), (15, 15)])
@@ -503,6 +544,112 @@ class TestRecords:
         assert outcome.to_dict()["success_rate_by_strategy"]["drop"]
 
 
+class TestOscillation:
+    """The four strategies are not independent: `extend_back` hands back exactly what
+    `shift_start` cut. Without a memory of the ranges a card has already held, a judge
+    that keeps complaining makes the loop undo itself and pay for a whole-deck re-judge
+    to arrive back where it started."""
+
+    def test_a_repair_never_returns_a_card_to_a_range_it_already_held(self):
+        config = cfg(**{"cards.max_sentences_per_card": 3})
+        deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
+        stubborn = verdict(3, ["OPENING_CONNECTIVE"], evidence=["However"])
+        outcome = repair_deck(deck, plan, config, rejudge=lambda current: stubborn)
+        assert [attempt.after for attempt in outcome.repairs] == [(16, 16)]
+        assert spans(outcome.deck)[2] == (16, 16)
+        refused = [a for a in outcome.attempts if not a.succeeded and a.strategy == "extend_back"]
+        assert any("already tried" in a.detail for a in refused), [a.detail for a in refused]
+
+    def test_the_loop_moves_on_to_the_next_strategy_instead(self):
+        """Refusing the round trip must not stall the card: insert_intro and drop are
+        still tried, and an unsupported complaint ends with the card kept, not churned."""
+        config = cfg(**{"cards.max_sentences_per_card": 3})
+        deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
+        stubborn = verdict(3, ["OPENING_CONNECTIVE"], evidence=["However"])
+        outcome = repair_deck(deck, plan, config, rejudge=lambda current: stubborn)
+        second = [a.strategy for a in outcome.attempts if a.iteration == 2]
+        assert second == ["extend_back", "shift_start", "insert_intro", "drop"]
+        # ...and once the card is kept the loop stops working it rather than churning to
+        # the iteration cap: round 3 finds nothing to do.
+        assert not [a for a in outcome.attempts if a.iteration == 3]
+        assert spans(outcome.deck)[2] == (16, 16)
+
+
+class TestVerification:
+    """Stage 6 can prove a card validates; only stage 5 can prove a reader follows it."""
+
+    def test_a_judge_repair_that_was_never_re_judged_is_not_reported_as_published(self):
+        deck, plan = deck_from([(1, 1), (9, 9), (13, 13)])
+        outcome = repair_deck(
+            deck, plan, cfg(**{"cards.max_sentences_per_card": 2}),
+            verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"]),
+        )
+        assert outcome.status == "review_queue", outcome.to_dict()
+        assert outcome.unverified_repairs == 1
+        assert "never re-judged" in outcome.reason
+        assert (10, 10) in spans(outcome.deck)  # the work is done and worth looking at
+
+    def test_a_rejudge_clears_the_debt_and_the_deck_publishes(self):
+        deck, plan = deck_from([(1, 1), (9, 9), (13, 13)])
+        outcome = repair_deck(
+            deck, plan, cfg(**{"cards.max_sentences_per_card": 2}),
+            verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"]),
+            rejudge=all_pass,
+        )
+        assert outcome.status == "published" and outcome.unverified_repairs == 0
+
+    def test_a_deterministic_repair_needs_no_rejudge(self):
+        """A fragment the validators proved is fixed by removal; making the reader test
+        vouch for it would spend a call to confirm what the code already knows."""
+        deck, plan = deck_from([(1, 1), (13, 13), (14, 14)])
+        outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}))
+        assert outcome.status == "published" and outcome.unverified_repairs == 0
+
+    def test_the_loop_buys_one_more_read_instead_of_guessing(self):
+        """Running out of rounds with repairs in flight is not a pass and not a fail:
+        the cheapest honest move is to read the deck once more before answering."""
+        calls: list[int] = []
+
+        def rejudge(current):
+            calls.append(current.card_count)
+            return all_pass(current)
+
+        deck, plan = deck_from([(1, 1), (9, 9), (13, 13)])
+        outcome = repair_deck(
+            deck, plan,
+            cfg(**{"cards.max_sentences_per_card": 2, "repair.max_iterations": 1}),
+            verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["Antonio Perrenot"]),
+            rejudge=rejudge,
+        )
+        assert calls, "the deck is re-read before the run answers"
+        assert outcome.status == "published" and outcome.unverified_repairs == 0
+
+    def test_a_rejudge_that_blows_up_does_not_lose_the_run(self):
+        """An outage mid-loop must not crash a deck that is already repaired on disk,
+        and must not be reported as a pass either."""
+
+        def rejudge(current):
+            raise RuntimeError("429 quota exhausted")
+
+        deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=cfg(**{"cards.max_sentences_per_card": 3}))
+        stubborn = verdict(3, ["OPENING_CONNECTIVE"], evidence=["However"])
+        outcome = repair_deck(
+            deck, plan, cfg(**{"cards.max_sentences_per_card": 3}),
+            verdicts=stubborn, rejudge=rejudge,
+        )
+        assert outcome.status == "review_queue", outcome.to_dict()
+        assert "429 quota exhausted" in outcome.reason
+        assert spans(outcome.deck)[2] == (16, 16)  # the repair it did make is still there
+
+    def test_the_reason_says_when_a_complaint_was_left_unproven(self):
+        deck, plan = deck_from([(1, 1), (11, 11), (13, 13)])
+        outcome = repair_deck(
+            deck, plan, cfg(**{"repair.extend_back_sentences": 0}),
+            verdicts=verdict(2, ["OPENING_PRONOUN"]),
+        )
+        assert "unproven" in outcome.reason
+
+
 # --- the CLI -------------------------------------------------------------------------
 
 
@@ -605,6 +752,29 @@ class TestRepairCli:
         outcome = [row for row in rows if row["event"] == "deck_outcome"][-1]
         assert outcome["outcome"] == "published"
         assert outcome["cards_planned"] == 3 and outcome["cards_final"] == 2
+
+    def test_a_deck_the_judge_has_not_re_read_goes_to_the_review_queue(self, tmp_path):
+        """Offline there is nobody to re-read a repaired card, so the loop must not hand
+        back `published`: the deck is written, and the run says it needs a look."""
+        deck_path = self.write_deck(
+            tmp_path,
+            [(1, 1), (9, 9), (13, 13)],
+            judge={
+                "source": "model",
+                "verdicts": [
+                    {"card": 1, "passes": True, "codes": [], "evidence": []},
+                    {"card": 2, "passes": True, "codes": [], "evidence": []},
+                    {"card": 3, "passes": False, "codes": ["UNINTRODUCED_DEFINITE"],
+                     "evidence": ["Antonio Perrenot"]},
+                ],
+            },
+        )
+        override = config_file(**{"cards.max_sentences_per_card": 2})
+        code = main(["--offline", "--override", str(override), "repair", str(deck_path)])
+        assert code == 1
+        report = self.report(deck_path)
+        assert report["status"] == "review_queue" and report["unverified_repairs"] == 1
+        assert (deck_path.parent / "deck.repaired.json").exists()
 
     def test_json_mode_prints_the_report(self, tmp_path, capsys):
         deck_path = self.write_deck(tmp_path, [(1, 1), (13, 13), (14, 14)])

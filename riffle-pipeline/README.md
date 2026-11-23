@@ -71,6 +71,25 @@ uv run riffle report --by article_type  # stage 9 metrics, once implemented
 uv run pytest -q
 ```
 
+## Stage 5 and 6 semantics
+
+- **Placeholder verdicts are not failures.** `judge --offline` echoes stage 4's flags, and a
+  flag means "this might be dangling, ask a reader". `repair` ignores verdicts no model
+  wrote, so a regex false positive can never delete verbatim history.
+- **A repaired card is not a judged card.** Repairs answering a model's complaint are
+  counted until a re-judge clears them; a deck that runs out of rounds with unconfirmed
+  repairs comes back `review_queue` — written to disk, never counted as published. When the
+  rounds end with repairs in flight the loop buys one more read and one more round instead
+  of cutting the deck: on the Chernobyl deck that turned a 53% coverage loss into 7%.
+- **`extend_back` and `shift_start` are inverses**, so the loop remembers every range a card
+  has held and refuses to hand back what it just cut. Without that it oscillates and spends
+  a whole-deck re-judge undoing itself.
+- **A complaint with nothing deterministic behind it does not drop the card.** If all four
+  strategies fail on a purely model-raised failure the card is kept and listed in
+  `kept_despite_complaint`.
+- A repair that would leave fewer than `publishing.min_final_cards` is refused rather than
+  reported as a success, because that row feeds `deck_discard_rate`.
+
 ## Output
 
 One JSON file per deck under `out/decks/<slug>.json`, an append-only event log at

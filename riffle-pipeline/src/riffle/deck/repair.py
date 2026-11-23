@@ -158,6 +158,7 @@ class RepairOutcome:
     remaining: list[Failure] = field(default_factory=list)
     kept: list[Failure] = field(default_factory=list)
     truncated_at: int | None = None
+    unverified_repairs: int = 0
 
     @property
     def repairs(self) -> list[RepairAttempt]:
@@ -194,6 +195,7 @@ class RepairOutcome:
             "cards_dropped": self.cards_dropped,
             "coverage_loss": round(self.coverage_loss, 4),
             "truncated_at": self.truncated_at,
+            "unverified_repairs": self.unverified_repairs,
             "repairs": [attempt.to_dict() for attempt in self.attempts],
             "dropped": [card.to_dict() for card in self.dropped],
             "remaining": [failure.to_dict() for failure in self.remaining],
@@ -246,7 +248,12 @@ def failures_from(deck: Deck, problems: Problems, verdicts: JudgeResult | None =
             failure.caught_by = "deterministic"
             note(failure, code, problem.message)
 
-    for verdict in verdicts.failing if verdicts is not None else ():
+    # A model's verdict is the only thing that can put a card in the loop on its own
+    # account. The placeholder judge echoes stage 4's flags, and a flag says "this might be
+    # dangling, ask a reader": acting on one would let a regex false positive delete verbatim
+    # history. Anything the placeholder could find is already in `problems`.
+    read_by_a_model = verdicts is not None and verdicts.source == "model"
+    for verdict in verdicts.failing if read_by_a_model else ():
         failure = bucket(verdict.card)
         if failure is None:
             continue
@@ -421,6 +428,19 @@ class Repairer:
         # by shrinking the deck under the minimum: a drop that leaves an unpublishable
         # deck is a failed repair, not a success.
         self.min_cards = int(cfg.get("publishing.min_final_cards", 8))
+        # Every range a card has held during this run, keyed by the range it holds now.
+        # `extend_back` and `shift_start` are inverses of each other, so without this the
+        # loop undoes its own last repair and pays for another re-judge to discover it.
+        self.held: dict[tuple[int, int], set[tuple[int, int]]] = {
+            span: {span} for span in self.failures
+        }
+        #: repairs the judge asked for that no re-judge has confirmed. An unconfirmed
+        #: deck goes to the review queue, not to publishing.
+        self.unverified = 0
+        #: why a re-read could not happen (an outage must not read as a pass)
+        self.rejudge_error = ""
+        #: the failures that caused the cut, kept because the cut removes them from the deck
+        self.cause: list[Failure] = []
         self.limits = {
             "max_sentences": int(cfg.get("cards.max_sentences_per_card", 3)),
             "max_words": int(cfg.get("cards.max_words_per_card", 90)),
@@ -659,6 +679,17 @@ class Repairer:
             if plan is None:
                 self._record(RepairAttempt(card_index, strategy, iteration, False, span, None, detail))
                 continue
+            held = self.held.get(span, {span}) | {span}
+            if after in held and strategy in ("extend_back", "shift_start"):
+                # Exactly the range this card already sat at in this run: trying it again
+                # would walk the deck back to where the last round started from.
+                self._record(
+                    RepairAttempt(
+                        card_index, strategy, iteration, False, span, after,
+                        f"range {after} was already tried for this card in this run",
+                    )
+                )
+                continue
             trial = self._rebuild(plan)
             if trial is None:
                 self._record(RepairAttempt(card_index, strategy, iteration, False, span, None, "unbuildable"))
@@ -677,6 +708,13 @@ class Repairer:
             self.plan = plan
             self.deck = trial
             self.failures.pop(span, None)
+            if failure.caught_by == "judge":
+                self.unverified += 1
+            if strategy in ("extend_back", "shift_start") and after is not None:
+                self.held[after] = held | {after}
+                self.held.pop(span, None)
+            elif strategy == "insert_intro":
+                self.held[span] = held
             if strategy == "drop":
                 self.dropped.append(
                     DroppedCard(
@@ -732,12 +770,8 @@ class Repairer:
         while self.iterations < max_iterations:
             self.iterations += 1
             if self.rejudge is not None and self.iterations > 1:
-                verdicts = self.rejudge(self.deck)
-                if verdicts is not None:
-                    self.failures = {
-                        failure.span: failure
-                        for failure in failures_from(self.deck, validate_deck(self.deck, self.cfg), verdicts)
-                    }
+                if self._rejudge() is not None:
+                    self.rejudge_error = ""
             failing = [
                 failure
                 for failure in self._current_failures()
@@ -759,12 +793,29 @@ class Repairer:
         return self._truncate_or_discard(max_iterations)
 
     def _clean_reason(self) -> str:
-        return "all cards pass" if not self.attempts else f"clean after {len(self.repairs)} repair(s)"
+        if not self.attempts:
+            return "all cards pass"
+        reason = f"clean after {len(self.repairs)} repair(s)"
+        if self.kept:
+            reason += f", {len(self.kept)} complaint(s) left unproven"
+        return reason
 
     def _truncate_or_discard(self, max_iterations: int) -> RepairOutcome:
         remaining = self._remaining_failures()
+        if self.unverified and self.rejudge is not None:
+            # The last round left repairs nobody has read. Spending one more round on what
+            # that read turns up costs a call; cutting the deck short because a model
+            # disagreed with a repair it has never seen costs the back half of the story.
+            self._rejudge()
+            self.iterations += 1
+            for failure in self._remaining_failures():
+                self._try(failure.span, self.iterations)
+            remaining = self._remaining_failures()
         if not remaining:
             return self._gate("published", f"clean after {self.iterations} iteration(s)")
+        # Held for the report: after the cut, the failing card is no longer in the deck,
+        # so recomputing the cause here would say the deck was truncated for no reason.
+        self.cause = remaining
         last_passing = self._last_passing_card(remaining)
         minimum = int(self.cfg.get("publishing.min_cards_after_truncation", 5))
         if last_passing >= minimum:
@@ -780,25 +831,32 @@ class Repairer:
                 gone = [card for card in self.deck.cards if card.index > last_passing]
                 self.plan, self.deck = trial, truncated
                 self.truncated_at = last_passing
+                culprit = remaining[0]
                 for card in gone:
+                    # Only the card that forced the cut failed. The rest were never
+                    # published, which is a different fact and must not be logged as a
+                    # drop attributed to a complaint nobody made about them.
+                    first = (card.start, card.end) == culprit.span
+                    codes = culprit.codes if first else []
+                    tried = list(STRATEGIES) if first else []
                     self.dropped.append(
                         DroppedCard(
                             card.index,
                             (card.start, card.end),
                             card.text,
-                            remaining[0].codes,
-                            list(STRATEGIES),
-                            remaining[0].caught_by,
+                            codes,
+                            tried,
+                            culprit.caught_by if first else "repair",
                             "truncated",
                         )
                     )
                     self._emit(
                         "card_dropped",
                         card=card.index,
-                        codes=remaining[0].codes,
-                        strategies_tried=list(STRATEGIES),
+                        codes=codes,
+                        strategies_tried=tried,
                         sentence_range=[card.start, card.end],
-                        caught_by="repair",
+                        caught_by=culprit.caught_by if first else "repair",
                         reason="truncated",
                         iteration=self.iterations,
                     )
@@ -843,9 +901,10 @@ class Repairer:
             dropped=self.dropped,
             cards_planned=self.cards_planned,
             first_pass_cards=self.first_pass_cards,
-            remaining=[] if status == "published" else self._remaining_failures(),
+            remaining=[] if status == "published" else (self.cause or self._remaining_failures()),
             kept=[self.kept_witness[span] for span in sorted(self.kept)] if self.kept else [],
             truncated_at=self.truncated_at,
+            unverified_repairs=self.unverified,
         )
 
     def _gate(self, status: str, reason: str) -> RepairOutcome:
@@ -855,6 +914,13 @@ class Repairer:
         under the publishing minimum, reporting `published` would hand stage 8 a deck it
         is going to reject anyway, with an event log that claims success.
         """
+        if status == "published" and self.unverified:
+            why = f" ({self.rejudge_error})" if self.rejudge_error else ""
+            return self._finish(
+                "review_queue",
+                f"{self.unverified} repair(s) answering the judge were never re-judged; "
+                f"deck is structurally clean but unread{why}",
+            )
         if status in ("published", "truncated") and self.deck.card_count < self.min_cards:
             return self._finish(
                 "discarded",
@@ -862,6 +928,27 @@ class Repairer:
                 f"of {self.min_cards}",
             )
         return self._finish(status, reason)
+
+    def _rejudge(self) -> JudgeResult | None:
+        """Ask stage 5 again, treating an outage as "no news" rather than a crash.
+
+        By now the deck may hold repairs nothing has confirmed; throwing the run away on a
+        transport error would lose work that is already valid, while reporting it verified
+        would be a lie. So the failure to re-read is recorded and the deck lands in the
+        review queue, which is the outcome that says "a person should look at this".
+        """
+        try:
+            verdicts = self.rejudge(self.deck) if self.rejudge is not None else None
+        except Exception as exc:  # noqa: BLE001 - any transport or schema failure means unverified
+            self.rejudge_error = f"{type(exc).__name__}: {exc}"[:200]
+            return None
+        if verdicts is not None:
+            self.unverified = 0
+            self.failures = {
+                failure.span: failure
+                for failure in failures_from(self.deck, validate_deck(self.deck, self.cfg), verdicts)
+            }
+        return verdicts
 
     def _remaining_failures(self) -> list[Failure]:
         return [
