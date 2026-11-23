@@ -13,7 +13,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 import requests
 
@@ -23,16 +23,21 @@ class HttpError(RuntimeError):
 
 
 def title_from_url(url_or_title: str) -> str:
-    """Accept `https://en.wikipedia.org/wiki/Foo_(bar)` or `Foo_(bar)`."""
+    """Accept `https://en.wikipedia.org/wiki/Foo_(bar)` or `Foo_(bar)`.
+
+    The path is unescaped because the address bar is where these URLs come from, and it writes
+    `Halley%27s_Comet` for a title that contains an apostrophe. Passed through as-is, that is
+    sent to the API as a literal percent sequence and resolves to nothing: the fetch would
+    report the article as missing when it exists and was merely pasted correctly.
+    """
     candidate = (url_or_title or "").strip()
     if not candidate:
         raise ValueError("empty article title or URL")
     if candidate.startswith(("http://", "https://")):
-        parsed = urlparse(candidate)
-        path = parsed.path
+        path = urlparse(candidate).path
         if "/wiki/" in path:
-            return path.split("/wiki/", 1)[1]
-        return path.strip("/")
+            return unquote(path.split("/wiki/", 1)[1]).split("#", 1)[0]
+        return unquote(path.strip("/"))
     return candidate.replace(" ", "_")
 
 

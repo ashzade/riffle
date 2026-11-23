@@ -56,6 +56,17 @@ def test_title_from_url_forms():
         title_from_url("")
 
 
+def test_a_title_copied_from_the_address_bar_is_unescaped():
+    """The browser shows `Halley%27s_Comet` for a title with an apostrophe.
+
+    Passed through as-is, that is sent to the API as a literal percent sequence and resolves to
+    nothing, so an article that exists and was pasted correctly would be reported missing — which
+    in the golden set would look like a pipeline failure.
+    """
+    assert title_from_url("https://en.wikipedia.org/wiki/Halley%27s_Comet") == "Halley's_Comet"
+    assert title_from_url("https://en.wikipedia.org/wiki/Pripyat#History") == "Pripyat"
+
+
 def test_retries_then_succeeds():
     ok = FakeResponse({"query": {"pages": {"1": {"title": "X"}}}})
     t = transport([FakeResponse({}, 500), FakeResponse({}, 429), ok])

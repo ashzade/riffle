@@ -141,6 +141,14 @@ diagnostics:
   golden_set_sample_rate: 1.0
   dropped_card_sample: 20
 
+# --- Stage 9.3: the golden set -------------------------------------------------------------
+golden:
+  manifest: config/golden.yaml
+  # Absolute tolerance a baseline comparison allows before it calls a metric regressed. Rates
+  # here are noisy at 20 decks, so this is deliberately loose: a real regression is a prompt or
+  # validator change, and those move a number by more than this.
+  tolerance: 0.05
+
 thresholds:
   deck_discard_rate_ok_max: 0.10
   deck_discard_rate_bad_min: 0.20

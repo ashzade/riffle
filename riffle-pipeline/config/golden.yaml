@@ -1,0 +1,97 @@
+# The golden set (spec, "Tests and acceptance").
+#
+# Twenty articles run as one reference point, a mix of the four types curation tags, so that a
+# change to a prompt or a validator is judged against biography *and* dry expository prose *and*
+# an event with a chronology. Run it with:
+#
+#   uv run riffle golden --record config/golden-baseline.json
+#   uv run riffle golden --compare config/golden-baseline.json --fail-on-regression
+#
+# What makes an entry worth being here is written next to it: when a number moves, the note says
+# whether the set got harder or the pipeline got worse. Prefer articles that are long, wikidata-
+# stable and Featured or Good — a stub teaches the metrics nothing except that short articles
+# produce short decks.
+articles:
+  # --- biography: the type the deck format was designed for -------------------------------
+  - url: https://en.wikipedia.org/wiki/Marie_Curie
+    article_type: biography
+    note: two careers, two countries, and names that recur far apart; tests coreferent pronouns.
+
+  - url: https://en.wikipedia.org/wiki/Alan_Turing
+    article_type: biography
+    note: wartime prose with heavy OPENING_CONNECTIVE risk in the middle sections.
+
+  - url: https://en.wikipedia.org/wiki/Harriet_Tubman
+    article_type: biography
+    note: long, chronology-driven; many consecutive sentences sharing one subject.
+
+  - url: https://en.wikipedia.org/wiki/Genghis_Khan
+    article_type: biography
+    note: names unfamiliar to a reader; tests UNRESOLVED_ENTITY and UNINTRODUCED_DEFINITE.
+
+  - url: https://en.wikipedia.org/wiki/Srinivasa_Ramanujan
+    article_type: biography
+    note: short biography, technical asides; a plausible place for a deck to lose coverage.
+
+  # --- event: chronology, and the clearest test of a card that needs the one before it -----
+  - url: https://en.wikipedia.org/wiki/Chernobyl_disaster
+    article_type: event
+    note: the live-run deck. Named officials, telephones, hedged sources; FRAGMENT-prone.
+
+  - url: https://en.wikipedia.org/wiki/Triangle_Shirtwaist_Factory_fire
+    article_type: event
+    note: dense with proper nouns introduced in quick succession, and a named factory that recurs.
+
+  - url: https://en.wikipedia.org/wiki/1906_San_Francisco_earthquake
+    article_type: event
+    note: "a disaster article: the lede is a summary, which tempts the planner into overlap."
+
+  - url: https://en.wikipedia.org/wiki/Assassination_of_John_F._Kennedy
+    article_type: event
+    note: enormous, heavily edited; a ceiling test for max_cards and chapter count.
+
+  - url: https://en.wikipedia.org/wiki/1883_eruption_of_Krakatoa
+    article_type: event
+    note: 19th-century sources quoted verbatim; archaic spellings and UNRESOLVED_ENTITY.
+
+  - url: https://en.wikipedia.org/wiki/Battle_of_Hastings
+    article_type: event
+    note: contested dating and hedged claims; tests whether hedge stripping stays verbatim-safe.
+
+  # --- science: the dry end. This is where Rule 1 is expected to cost the most ------------
+  - url: https://en.wikipedia.org/wiki/Photosynthesis
+    article_type: science
+    note: expository prose with almost no actors; expect INNER_PRONOUN and high coverage loss.
+
+  - url: https://en.wikipedia.org/wiki/CRISPR
+    article_type: science
+    note: acronym-heavy; a card that begins "It was first observed..." is the failure mode.
+
+  - url: https://en.wikipedia.org/wiki/Plate_tectonics
+    article_type: science
+    note: process prose, no narrative spine; measures what a deck of definitions reads like.
+
+  - url: https://en.wikipedia.org/wiki/General_relativity
+    article_type: science
+    note: long and abstract; tests the arc/flow scores as much as the validators.
+
+  - url: https://en.wikipedia.org/wiki/Halley%27s_Comet
+    article_type: science
+    note: history-of-a-thought style; the percent-encoded URL is also a title-parsing case.
+
+  # --- place: description prose, where definites abound -----------------------------------
+  - url: https://en.wikipedia.org/wiki/Pripyat
+    article_type: place
+    note: the companion to the disaster article; UNINTRODUCED_DEFINITE over descriptive passages.
+
+  - url: https://en.wikipedia.org/wiki/Machu_Picchu
+    article_type: place
+    note: tourism and archaeology sections in one article; tone drift mid-deck.
+
+  - url: https://en.wikipedia.org/wiki/Pompeii
+    article_type: place
+    note: ancient names, multiple spellings; a good source of genuine ambiguity.
+
+  - url: https://en.wikipedia.org/wiki/Angkor_Wat
+    article_type: place
+    note: architecture description; sentences that are clauses of each other.

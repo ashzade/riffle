@@ -21,7 +21,7 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | 8 | wiring — `riffle build` chains stages 2-8 under one run id | done |
 | 9 | stage 9.3-9.5 — metrics, decision thresholds, `riffle report` | done |
 | 10 | stage 9.2 — rewrite-fixable diagnostic, §9.5's dropped-card sample | done |
-| 11 | golden set + baseline run | planned |
+| 11 | stage 9.3 baseline: the golden set, `riffle golden`, hard constraints re-checked | done |
 
 ## Layout
 
@@ -48,6 +48,8 @@ riffle-pipeline/
       sources.py        stage 1: candidate pools (featured, good, pageviews)
       score.py          stage 1: AI-free pre-filter + narrative-potential score
     metrics.py          stage 9: metrics + thresholds
+    golden.py           stage 9.3: the golden set, its acceptance lines and its baseline
+  config/golden.yaml    the 20 articles the baseline is measured on
   tests/
 ```
 
@@ -81,6 +83,10 @@ uv run riffle build --url <article>     # stages 2-8 in one command (add --skip-
 uv run riffle report                   # stage 9: metrics and threshold flags from the event log
 uv run riffle report --since 2026-11-01 --by article_type --snapshot
 uv run riffle report --sample 20        # stage 9.5: the dropped cards a person should read
+uv run riffle golden                    # stage 9.3: run the 20-article set, print its metrics
+uv run riffle golden --only science     # one article_type, to see where the drops cluster
+uv run riffle golden --record config/golden-baseline.json
+uv run riffle golden --compare config/golden-baseline.json --fail-on-regression
 uv run pytest -q
 ```
 
@@ -184,6 +190,35 @@ uv run pytest -q
   single-deck folder is only read when its slug matches, and a drop whose files are gone stays in
   the sample with `missing_artifacts: true`, because a cleaned-up file should shrink what can be
   read, not silently shrink the sample.
+
+## Golden set semantics
+
+- **The set runs `riffle build`, not a copy of it.** `riffle golden` calls the CLI per article with
+  its own run id, so a flag that works only when typed by hand is caught here, and the chain a
+  baseline measures is the chain that publishes decks.
+- **Each run gets its own directory** (`out/golden/<utc>/`) with its own event log, decks,
+  published documents and per-article build logs, plus the `config.yaml` overlay that says so. The
+  report reads only the run ids this command started: the log is append-only, so a second golden
+  run into the same folder must not report four decks when it ran two. `paths.cache_dir` is left
+  shared, because the Gemini cache is keyed by model, prompt and revision — a rerun of the baseline
+  is therefore idempotent and cheap.
+- **Acceptance is re-checked, not re-claimed.** The spec's "100% of published cards satisfy the
+  hard constraints" is computed by running stage 4's deterministic validators over the decks this
+  set published. A pipeline that believed its own output was valid would otherwise report itself
+  as passing.
+- **A run that measured nothing cannot become the baseline.** If every article failed (a 503 for
+  the whole run is the common case), or if no deck was published, the command exits non-zero and
+  refuses `--record`: a reference point made of `no data` makes every later comparison a
+  comparison against nothing.
+- **`--compare` needs a direction per metric.** `card_drop_rate` rising is a regression,
+  `first_pass_card_rate` rising is not; the tolerance (`golden.tolerance`) is relative because
+  rates at 20 decks are noisy. Metrics whose sign is not safe to assert — the coverage-loss
+  distribution, `quality_score_delta`, the failure-code mix — are printed, not judged.
+- **The manifest is YAML so that each article carries the reason it is in the set.** Twenty
+  articles across the four curation types; unknown `article_type` values are refused rather than
+  pooled into `other`, since §9.4's "drops concentrated in one type" is only actionable if the
+  groups are real. When a number moves, the note beside an entry says whether the set got harder
+  or the pipeline got worse.
 
 ## Stage 7 and 8 semantics
 

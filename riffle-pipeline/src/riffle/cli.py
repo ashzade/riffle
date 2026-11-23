@@ -10,11 +10,12 @@ import argparse
 import json
 import logging
 import sys
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
 from .config import Config
+from .golden import ARTICLE_TYPES as GOLDEN_TYPES
 from .prompts import PromptBook
 from .tracking import new_run_id, write_json
 
@@ -31,6 +32,7 @@ COMMANDS: dict[str, str] = {
     "publish": "stage 8: assemble the final deck JSON with validation and tracking",
     "build": "stages 2-8 in one command: article -> published deck JSON",
     "report": "stage 9: drop-rate and coverage metrics from the event log",
+    "golden": "run the golden set and record the §9.3 baseline the spec asks for",
 }
 
 
@@ -164,6 +166,29 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--json", action="store_true", help="machine-readable output")
     report.add_argument("--fail-on-breach", action="store_true",
                         help="exit 1 when a threshold is breached (for a scheduled run)")
+
+    golden = sub.add_parser("golden", help=COMMANDS["golden"])
+    golden.add_argument("--manifest", type=Path, default=None, metavar="PATH",
+                        help="golden set manifest (default: golden.manifest)")
+    golden.add_argument("--out", type=Path, default=None, metavar="DIR",
+                        help="where this run's log, decks and logs go (default: out/golden/<utc time>)")
+    golden.add_argument("--only", nargs="+", default=None, choices=list(GOLDEN_TYPES),
+                        help="run just these article_types (a pilot, or one group's regression)")
+    golden.add_argument("--limit", type=int, default=0, help="stop after this many articles")
+    golden.add_argument("--diagnostic-sample-rate", type=float, default=None, metavar="RATE",
+                        help="§9.2 sampling for this set (default: diagnostics.golden_set_sample_rate)")
+    golden.add_argument("--skip-quality", action="store_true",
+                        help="forward --skip-quality to every build (cheapens the set; §9.3's "
+                             "quality_score_delta then has no data)")
+    golden.add_argument("--record", type=Path, default=None, metavar="PATH",
+                        help="also write this run as the reference baseline here")
+    golden.add_argument("--compare", type=Path, default=None, metavar="PATH",
+                        help="judge this run against a recorded baseline")
+    golden.add_argument("--fail-on-breach", action="store_true",
+                        help="exit 1 when a §9.4 threshold says verbatim is too restrictive")
+    golden.add_argument("--fail-on-regression", action="store_true",
+                        help="exit 1 when --compare finds a metric worse than the baseline")
+    golden.add_argument("--json", action="store_true", help="machine-readable output")
 
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
@@ -1367,6 +1392,161 @@ def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
     return 1 if breach and args.fail_on_breach else 0
 
 
+def cmd_golden(args: argparse.Namespace, cfg: Config) -> int:
+    """Run the golden set and print §9.3's metrics as this run's baseline.
+
+    The set is a measurement, so the command is deliberately not a second implementation of the
+    chain: it calls `riffle build` per article with its own run id, into its own directory. That
+    keeps the log scoped to the twenty decks (an experiment run the same afternoon cannot move
+    the reference number), and it means a flag that works only when typed by hand shows up here.
+
+    Two things it does that a loop of builds does not: it re-runs the stage 4 validators over the
+    decks the set published, and it writes the run out as a baseline that `--compare` can judge a
+    later change against. Both exist because acceptance here is a claim about the corpus, not a
+    feeling about one deck.
+    """
+    from . import golden
+    from .metrics import report as build_report
+
+    manifest = Path(args.manifest) if args.manifest else cfg.path("golden.manifest")
+    try:
+        entries = golden.load_manifest(manifest)
+    except golden.GoldenError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
+    if args.only:
+        wanted = set(args.only)
+        entries = [entry for entry in entries if entry.article_type in wanted]
+    if args.limit:
+        entries = entries[: args.limit]
+    if not entries:
+        print("the manifest has no articles left after --only/--limit", file=sys.stderr)
+        return 2
+
+    out = Path(args.out) if args.out else Path(cfg.path("paths.out_dir")) / "golden" / (
+        # A timestamped directory, because the log inside it is the run: rerunning the set the
+        # next week must add a second record rather than merge into the first.
+        datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    )
+    rate = (
+        args.diagnostic_sample_rate
+        if args.diagnostic_sample_rate is not None
+        else cfg.get("diagnostics.golden_set_sample_rate", 1.0)
+    )
+
+    print(f"==> golden set: {len(entries)} articles from {manifest} into {out}", file=sys.stderr)
+
+    def progress(result) -> None:
+        """One line per article, and for a failure the last line of that build's own output.
+
+        Twenty builds is twenty logs nobody wants to open one by one to learn that Gemini was at
+        503 for the whole run. `build` prints its stop reason last, so that line is the diagnosis.
+        """
+        state = f"exit {result.exit_code}" if result.exit_code else (result.slug or "no deck")
+        if result.exit_code and result.log_path:
+            tail = [line for line in result.log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if tail:
+                state += f" - {tail[-1].strip()[:120]}"
+        name = result.log_path.name if result.log_path else ""
+        print(
+            f"  {result.entry.position:>2} {result.entry.article_type:<10} "
+            f"{result.entry.url:<56} {state}  [{name}]",
+            file=sys.stderr,
+        )
+
+    runs = golden.run_set(
+        entries,
+        out,
+        offline=cfg.offline,
+        overrides=list(args.override or []),
+        diagnostic_sample_rate=rate,
+        skip_quality=args.skip_quality,
+        on_run=progress,
+    )
+
+    # Scoped to the ids this command started: the log is the run's own, but a shared --events
+    # path or a resumed directory would otherwise report somebody else's decks as the baseline.
+    run_ids = {result.run_id for result in runs}
+    rows = [row for row in golden.read_rows(out / "events.jsonl") if row.get("run_id") in run_ids]
+    payload = build_report(rows, cfg)
+    constraints = golden.verify_hard_constraints(runs, cfg)
+    payload["acceptance"] = golden.acceptance(runs, payload["metrics"], constraints)
+    payload["scope"] = {
+        "manifest": str(manifest),
+        "out": str(out),
+        "run_ids": sorted(run_ids),
+        "diagnostic_sample_rate": rate,
+        "articles": [
+            {
+                "url": result.entry.url,
+                "article_type": result.entry.article_type,
+                "run_id": result.run_id,
+                "slug": result.slug,
+                "exit_code": result.exit_code,
+                "deck_dir": str(result.deck_dir) if result.deck_dir else None,
+            }
+            for result in runs
+        ],
+    }
+
+    notes: list[str] = []
+    if args.compare:
+        try:
+            baseline = json.loads(Path(args.compare).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"cannot read the baseline {args.compare}: {exc}", file=sys.stderr)
+            return 2
+        tolerance = cfg.get("golden.tolerance", 0.05)
+        notes = golden.compare_baseline(payload["metrics"], baseline, tolerance=tolerance)
+        payload["baseline"] = {"path": str(args.compare), "regressions": notes}
+    payload["regressions"] = notes
+
+    # The verdict is worked out before anything is written, because two of these conditions say
+    # the run must not become a reference point.
+    breach = any(item["state"].startswith("verbatim probably") for item in payload["findings"])
+    failure = 0
+    if args.record and not constraints["decks_checked"]:
+        # A baseline is what later runs are judged against; recording one where no deck was
+        # published would make every future comparison a comparison against nothing.
+        print(
+            "golden: refusing to --record a run that published no deck; fix the failures first",
+            file=sys.stderr,
+        )
+        failure = 1
+    elif runs and all(result.exit_code for result in runs):
+        # Nothing was measured at all: an empty table printed with exit 0 would read as a clean set.
+        print(f"golden: every article failed; the set measured nothing (see {out / 'logs'})", file=sys.stderr)
+        failure = 1
+    elif constraints["violations"]:
+        print(
+            f"golden: {constraints['violations']} published cards failed the deterministic "
+            f"validators; acceptance requires none",
+            file=sys.stderr,
+        )
+        failure = 1
+    elif (args.fail_on_breach and breach) or (args.fail_on_regression and notes):
+        failure = 1
+
+    written = write_json(out / "golden.json", payload)
+    payload["written"] = str(written)
+    if args.record and not failure:
+        # The committed reference point, separate from the run's own directory: `--record` is the
+        # act of promoting this run, and it says so by writing where it is told to.
+        written = write_json(Path(args.record), payload)
+
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True, default=str))
+    else:
+        print(golden.format_summary(runs, payload, events_path=out / "events.jsonl", baseline_notes=notes))
+        print(f"  record:     {written}")
+        print(
+            f"  sample:     riffle report --events {out / 'events.jsonl'} --decks {out / 'decks'} "
+            f"--sample {cfg.get('diagnostics.dropped_card_sample', 20)}"
+        )
+    return failure
+
+
 def cmd_doctor(args: argparse.Namespace, cfg: Config) -> int:
     prompts = load_prompts(cfg)
     partial_text, partial_version, partial_sha = prompts.partial("hard_rules")
@@ -1437,6 +1617,7 @@ def main(argv: list[str] | None = None) -> int:
         "build": cmd_build,
         "validate": cmd_validate,
         "report": cmd_report,
+        "golden": cmd_golden,
     }
     return handlers[args.command](args, cfg)
 
