@@ -6,6 +6,7 @@
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
+import { FLASH, type FlashModel, resolveFlashModel } from './aiModels.js';
 import {
   ScoredCandidate,
   LabelSource,
@@ -14,6 +15,9 @@ import {
   stripDisambiguator,
 } from '../src/utils/snippetPipeline.js';
 import { MIN_FACTS } from './textUtils.js';
+
+/** Re-exported so callers (and tests) can build the curator's input without reaching into the pipeline. */
+export type { ScoredCandidate };
 
 export interface CuratedFactOutput {
   text: string;
@@ -41,7 +45,8 @@ export interface AiGenerateAdapter {
   }): Promise<string>;
 }
 
-const DEFAULT_MODEL = 'gemini-4-hydrogen';
+/** Snippet curation is a prose job, so it gets the stronger of the two models. */
+const DEFAULT_MODEL: FlashModel = FLASH;
 const DEFAULT_MAX_RPM = 15;
 
 // Sliding-window rate limiter timestamps (epoch ms)
@@ -54,8 +59,8 @@ export function isAiCurationEnabled(): boolean {
   return Boolean(key && key !== 'MY_GEMINI_API_KEY');
 }
 
-export function getAiCurationModel(): string {
-  return (process.env.AI_CURATION_MODEL || '').trim() || DEFAULT_MODEL;
+export function getAiCurationModel(): FlashModel {
+  return resolveFlashModel(process.env.AI_CURATION_MODEL, DEFAULT_MODEL, 'AI_CURATION_MODEL');
 }
 
 export function getAiMaxRpm(): number {
@@ -299,12 +304,22 @@ function normalizeLabel(rawLabel: string | undefined, text: string, sectionTitle
   return assignContentLabel(text, sectionTitle);
 }
 
-function createDefaultGeminiAdapter(): AiGenerateAdapter {
+function createDefaultGeminiAdapter(): AiGenerateAdapter | null {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
+
+  let ai: GoogleGenAI;
+  try {
+    ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  } catch (err) {
+    // A client we cannot build is a model we cannot use. Throwing from here would
+    // escape the fallback below and cost the article its topic.
+    console.warn('[AiCurator] Gemini client unavailable, using deterministic curation:', err);
+    return null;
+  }
 
   return {
     async generateJson({ model, systemInstruction, prompt, responseSchema }) {
@@ -369,7 +384,18 @@ export async function curateArticleWithAi(
     };
   }
 
-  const adapter = options.adapter || createDefaultGeminiAdapter();
+  // No adapter is not an error: it means curation falls back to deterministic
+  // selection, which is what the product wants when the model is unusable.
+  const adapter = options.adapter ?? createDefaultGeminiAdapter();
+  if (!adapter) {
+    return {
+      usedLlm: false,
+      skippedByLlm: false,
+      facts: [],
+      rejectedByGrounding: [],
+      fallbackReason: 'llm_unavailable:no_client',
+    };
+  }
   const model = getAiCurationModel();
   const maxRetries = options.maxRetries ?? 2;
   const baseBackoffMs = options.baseBackoffMs ?? 1200;
@@ -510,7 +536,8 @@ export async function judgeDeckQualityWithAi(
     return null;
   }
 
-  const runner = adapter || createDefaultGeminiAdapter();
+  const runner = adapter ?? createDefaultGeminiAdapter();
+  if (!runner) return null; // no client is the same outcome as a failed call: no judgement
   const prompt = [
     `Article: ${articleTitle}`,
     `Deck A:\n${factsA.map((f, i) => `${i + 1}. ${f}`).join('\n')}`,

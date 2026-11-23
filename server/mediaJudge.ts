@@ -6,6 +6,7 @@
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
+import { FLASH_LITE, type FlashModel, resolveFlashModel } from './aiModels.js';
 import { getMediaFlags } from './mediaConfig.js';
 import { tokenizeNormalized } from './mediaQuery.js';
 
@@ -87,18 +88,34 @@ export function computeSummarySimilarity(
   return Math.max(0, Math.min(1, Number((cosine * 0.55 + containment * 0.45).toFixed(4))));
 }
 
+/**
+ * Which model breaks a borderline media tie. This is a judgement call, not prose,
+ * so it is the cheaper of the two; MEDIA_JUDGE_MODEL overrides within the pair.
+ */
+export function getMediaJudgeModel(): FlashModel {
+  return resolveFlashModel(process.env.MEDIA_JUDGE_MODEL, FLASH_LITE, 'MEDIA_JUDGE_MODEL');
+}
+
 function createDefaultLlmAdapter(): SemanticLlmAdapter | null {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
 
-  const ai = new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+  let ai: GoogleGenAI;
+  try {
+    ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
       },
-    },
-  });
+    });
+  } catch (err) {
+    // Called from inside `judgeMediaRelevance` without a guard around it, so a
+    // throw here would take the whole harvest (and the topic) with it.
+    console.warn('[MediaJudge] Gemini client unavailable, deciding on lexical similarity only:', err);
+    return null;
+  }
 
   return {
     async judgeRelevance({ topic, summary, candidateTitle, candidateDescription }) {
@@ -114,7 +131,7 @@ function createDefaultLlmAdapter(): SemanticLlmAdapter | null {
           .join('\n');
 
         const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
+          model: getMediaJudgeModel(),
           contents: prompt,
           config: {
             systemInstruction:
@@ -190,13 +207,15 @@ export async function relevanceJudge(
         llmAdapter = createDefaultLlmAdapter();
       }
       if (llmAdapter) {
-        usedLlm = true;
         const llmOk = await llmAdapter.judgeRelevance({
           topic: topicTitle,
           summary: topicSummary || '',
           candidateTitle: cand.title,
           candidateDescription: cand.description || '',
         });
+        // A call that failed (null) contributed no judgement; counting it as LLM
+        // work would make cost per topic read higher than it was.
+        usedLlm = llmOk !== null;
         if (llmOk === true) {
           verdict = 'relevant';
         } else if (llmOk === false) {
