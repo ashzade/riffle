@@ -419,6 +419,15 @@ class Deck:
     scores: dict[str, Any] = field(default_factory=dict)
 
     @property
+    def license(self) -> str:
+        """Wikipedia's licence for article text (spec section 8).
+
+        A property rather than a field: it is a fact about the source, not a value the
+        pipeline chooses, so it cannot be left blank or edited into something else.
+        """
+        return "CC BY-SA 4.0"
+
+    @property
     def cards(self) -> list[Card]:
         return [c for ch in self.chapters for c in ch.cards]
 
@@ -441,7 +450,7 @@ class Deck:
             "slug": self.slug,
             "source_url": self.source_url,
             "revision_id": self.revision_id,
-            "license": "CC BY-SA 4.0",
+            "license": self.license,
             "language": self.language,
             "attribution": self.attribution,
             "title": self.title,

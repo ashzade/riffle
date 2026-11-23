@@ -40,6 +40,7 @@ paths:
   out_dir: out
   cache_dir: out/cache
   decks_dir: out/decks
+  published_dir: out/published   # stage 8 writes <slug>.json here; failing decks stay put
   events_log: out/events.jsonl
   reports_dir: out/reports
   prompts_dir: src/riffle/prompts

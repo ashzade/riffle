@@ -77,6 +77,20 @@ def build_parser() -> argparse.ArgumentParser:
                         help="overwrite deck.json instead of writing deck.repaired.json")
     repair.add_argument("--json", action="store_true", help="print the repair report as JSON")
 
+    publish = sub.add_parser("publish", help=COMMANDS["publish"])
+    publish.add_argument("deck", type=Path, help="path to deck.json or deck.repaired.json")
+    publish.add_argument("--article", type=Path, default=None,
+                         help="article.json (default: sibling of deck.json)")
+    publish.add_argument("--judge", type=Path, default=None,
+                         help="judge.json (default: sibling; omitted -> no reader-test codes)")
+    publish.add_argument("--repair", type=Path, default=None, help="repair.json (default: sibling)")
+    publish.add_argument("--quality", type=Path, default=None,
+                         help="quality.json (default: sibling; omitted -> gated on hard constraints)")
+    publish.add_argument("--out", type=Path, default=None,
+                         help="output directory (default: paths.published_dir, or the deck's own "
+                              "directory when the deck is not publishable)")
+    publish.add_argument("--json", action="store_true", help="print the document as JSON")
+
     quality = sub.add_parser("quality", help=COMMANDS["quality"])
     quality.add_argument("deck", type=Path, help="path to deck.json or deck.repaired.json")
     quality.add_argument("--article", type=Path, default=None,
@@ -104,8 +118,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _planned_commands() -> dict[str, str]:
     return {
         "curate": "stage 1: score candidate articles",
-        "publish": "stage 8: assemble the final deck JSON with validation and tracking",
-        "build": "stages 2-8: article -> validated deck JSON",
+        "build": "stages 2-8: article -> published deck JSON, in one command",
         "report": "stage 9: drop-rate / coverage metrics from the event log",
     }
 
@@ -207,14 +220,17 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
             client = GeminiClient(cfg, load_prompts(cfg), log=events)
             result = plan_deck(article, client, cfg)
     except (PlanError, GeminiError) as exc:
-        events.emit("plan", "deck_outcome", outcome="plan_failed", reason=str(exc))
+        # The spec's outcome vocabulary is published/truncated/discarded/review_queue, and
+        # stage 9 counts `discarded` as the deck-discard rate. A deck that never got a plan
+        # was discarded; inventing a fifth value here would quietly drop it out of that rate.
+        events.emit("plan", "deck_outcome", outcome="discarded", reason=f"planning failed: {exc}")
         print(f"planning failed: {exc}", file=sys.stderr)
         return 1
 
     try:
         deck = build_deck(article, result.plan)
     except Exception as exc:  # noqa: BLE001 - SpanError and friends: a bad plan, not a crash
-        events.emit("plan", "deck_outcome", outcome="build_failed", reason=str(exc))
+        events.emit("plan", "deck_outcome", outcome="discarded", reason=f"building failed: {exc}")
         print(f"cannot build the deck: {exc}", file=sys.stderr)
         return 1
 
@@ -534,6 +550,115 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
     return 0 if result.passed else 1
 
 
+def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 8: assemble the published document and write it where the app reads it.
+
+    Three things happen here that no earlier stage can do:
+
+    The deck is **re-validated on the way out**. `deck.json` may have been edited, or written
+    by an older build; nothing satisfies the hard constraints except a fresh pass, and this is
+    the last chance to notice.
+
+    The **document is not the deck**. Cards shrink to `sentence_range` and `text`; provenance,
+    edit journals and findings stay behind in `deck.json` for whoever debugs a run.
+
+    The **outcome is emitted from the document**, not recomputed, so the event log and the
+    published file can never disagree about where the run ended.
+
+    A deck that does not pass is written beside its deck.json as `review-queue.json` rather
+    than into the published directory: a person reads it there, and `out/published` stays a
+    directory the app can serve without checking.
+    """
+    from .deck import load_deck, validate_deck
+    from .deck.output import build_document, read_json, save_document, stale_reason
+    from .tracking import EventLog
+
+    deck_path = Path(args.deck)
+    article_path = args.article or deck_path.parent / "article.json"
+    try:
+        loaded = load_deck(deck_path, article_path)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        print(f"cannot load deck: {exc}", file=sys.stderr)
+        return 1
+    deck = loaded.deck
+    deck.problems = validate_deck(deck, cfg)
+
+    parent = deck_path.parent
+    try:
+        judge = read_json(args.judge or parent / "judge.json")
+        repair = read_json(args.repair or parent / "repair.json")
+        quality = read_json(args.quality or parent / "quality.json")
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"cannot read a stage report beside {parent}: {exc}", file=sys.stderr)
+        return 1
+
+    # The judge's report is deliberately allowed to describe the pre-repair deck: stage 6
+    # drops cards *because* of it. The repair and quality reports must match this deck, or
+    # their counters would be pasted onto a document they were never computed for.
+    for label, report, key in (("repair", repair, "cards_final"), ("quality", quality, "cards")):
+        stale = stale_reason(report, deck, cards_key=key)
+        if stale:
+            print(f"ignoring {label} report: {stale}", file=sys.stderr)
+            if label == "repair":
+                repair = None
+            else:
+                quality = None
+
+    document = build_document(deck, judge=judge, repair=repair, quality=quality)
+    validation = document["validation"]
+    tracking = validation["tracking"]
+    publishable = validation["passed"]
+
+    out_dir = Path(args.out) if args.out else (
+        cfg.path("paths.published_dir") if publishable else parent
+    )
+    filename = f"{deck.slug}.json" if publishable else "review-queue.json"
+    try:
+        path = save_document(document, out_dir / filename)
+    except ValueError as exc:  # no attribution: a legal problem, not a formatting one
+        print(str(exc), file=sys.stderr)
+        return 1
+
+    reason = _outcome_reason(validation, quality=quality, repair=repair)
+    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    events.emit("output", "deck_outcome", reason=reason, path=str(path), **tracking)
+
+    if args.json:
+        print(json.dumps(document, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0 if publishable else 1
+
+    print(f"title:    {document['title']}")
+    print(f"cards:    {tracking['cards_final']} of {tracking['cards_planned']} planned"
+          f" ({tracking['cards_dropped']} dropped, coverage loss {tracking['coverage_loss']})")
+    print(f"chapters: {len(document['chapters'])}")
+    print(f"outcome:  {tracking['outcome']}" + (f" - {reason}" if reason else ""))
+    if quality is None:
+        print("note:     no quality.json - gated on the hard constraints alone (run `riffle quality`)")
+    if validation["errors"]:
+        for line in validation["errors"][:10]:
+            print(f"  error: {line}")
+    print(f"document: {path}")
+    print("PUBLISHED" if publishable else "NOT PUBLISHED")
+    return 0 if publishable else 1
+
+
+def _outcome_reason(validation: dict, *, quality: dict | None, repair: dict | None) -> str:
+    """Why the run ended where it did, in the one line stage 9 prints.
+
+    Errors first: they are why a deck cannot publish *now*. Quality next, because it is the
+    softer gate. The repair loop's own reason last, since it explains a cut that was already
+    accepted rather than a decision still being made.
+    """
+    if validation["errors"]:
+        return str(validation["errors"][0])
+    scores = validation.get("scores") or {}
+    if quality and not quality.get("passed", True):
+        return f"quality {quality.get('overall')} below {quality.get('min_score', scores.get('min_score'))}"
+    if repair and repair.get("status") not in (None, "published"):
+        return str(repair.get("reason", repair["status"]))
+    return ""
+
+
 def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
     """Re-load a deck from disk and run every deterministic check over it.
 
@@ -629,6 +754,7 @@ def main(argv: list[str] | None = None) -> int:
         "judge": cmd_judge,
         "repair": cmd_repair,
         "quality": cmd_quality,
+        "publish": cmd_publish,
         "validate": cmd_validate,
     }
     return handlers[args.command](args, cfg)

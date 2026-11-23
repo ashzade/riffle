@@ -16,7 +16,7 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | 3 | stage 3 — deck planning | done |
 | 4 | stage 5 — LLM reader-test judge | done |
 | 5 | stage 6 — repair loop | done |
-| 6 | stage 7+8 — quality pass, deck JSON | planned |
+| 6 | stage 7+8 — quality pass, deck JSON | done |
 | 7 | stage 1 — topic curation | planned |
 | 8 | stage 9 — drop-rate tracking, metrics, `riffle report` | planned |
 | 9 | golden set + baseline run | planned |
@@ -39,7 +39,8 @@ riffle-pipeline/
       plan.py           stage 3: deck planning (Pro) + offline planner
       judge.py          stage 5: reader-test judge (Flash), no-lookahead re-checks
       repair.py         stage 6: repair loop (extend, shift, insert, drop)
-      quality.py        stage 7: deck-level quality pass
+      quality.py        stage 7: deck-level quality pass (arc/flow/hook/redundancy)
+      output.py         stage 8: the published document (spec section 8 shape)
     curation/           stage 1: topic curation
     metrics.py          stage 9: metrics + thresholds
   tests/
@@ -66,7 +67,9 @@ uv run riffle plan --article <json>     # stage 3 + 4: plan, gate, write deck.js
 uv run riffle validate <deck.json>      # stage 4 on its own
 uv run riffle judge <deck.json>         # stage 5: reader test, card by card
 uv run riffle repair <deck.json>        # stage 6: repair loop -> deck.repaired.json
-uv run riffle build --url <article>     # stages 2-8, once implemented
+uv run riffle quality <deck.json>       # stage 7: rate the finished deck -> quality.json
+uv run riffle publish <deck.json>       # stage 8: the app's document -> out/published/<slug>.json
+uv run riffle build --url <article>     # stages 2-8, once wired together
 uv run riffle report --by article_type  # stage 9 metrics, once implemented
 uv run pytest -q
 ```
@@ -90,7 +93,36 @@ uv run pytest -q
 - A repair that would leave fewer than `publishing.min_final_cards` is refused rather than
   reported as a success, because that row feeds `deck_discard_rate`.
 
+## Stage 7 and 8 semantics
+
+- **The reviewer does not set its own pass mark.** The model returns four sub-scores; the
+  weights and `quality.min_score` are config, so the threshold means the same thing from run
+  to run and `overall` is a forbidden response key. A response missing a dimension is a
+  schema violation rather than a defaulted number.
+- **Only a model's score can hold a deck back.** `riffle quality --offline` produces
+  mechanical proxies labelled `source="offline"`, which measure what code can see and never
+  fail a deck: a regex cannot tell whether a story goes anywhere.
+- **The reviewer is told what the repair loop did.** A deck the loop cut short has a hole near
+  the end; without knowing the hole was a cut, flow and arc punish the same wound twice.
+- **The published document is not the deck.** `deck.json` keeps provenance spans, edit
+  journals and validator findings for whoever debugs a run; the section 8 document shrinks
+  every card to `sentence_range` and `text` and carries only `validation.passed`,
+  `repairs`, `scores` and `tracking`.
+- **`passed` is one signal from one place:** `validation.passed` is
+  `outcome in (published, truncated)`, so the app never has to know that a hard-constraint
+  gate and a quality gate exist upstream. `truncated` publishes — that is what truncating is
+  for — and stage 9 counts it as the cost of Rule 1.
+- **A deck that cannot publish is never written to `out/published/`.** It lands beside its
+  `deck.json` as `review-queue.json` for a person to read.
+- **Stage reports must match the deck they describe.** `publish` compares the card counts in
+  `repair.json` and `quality.json` against the deck in front of it and ignores (out loud) a
+  report from another generation, rather than pasting someone else's counters onto a document.
+
 ## Output
 
-One JSON file per deck under `out/decks/<slug>.json`, an append-only event log at
-`out/events.jsonl`, cached Gemini responses under `out/cache/`. Schema: spec stage 8.
+Working artifacts per deck under `out/decks/<slug>/` (`article.json`, `deck.json`,
+`judge.json`, `deck.repaired.json`, `repair.json`, `quality.json`, and `review-queue.json`
+when the deck did not pass). Published decks go to `out/published/<slug>.json` in the shape of
+spec section 8. The append-only event log is `out/events.jsonl` and cached Gemini responses
+are under `out/cache/`, keyed by model + prompt hash + revision, which is what makes a rerun
+of the whole chain finish in seconds.
