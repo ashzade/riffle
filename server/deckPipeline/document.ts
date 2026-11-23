@@ -67,8 +67,21 @@ export interface DeckDocument {
 }
 
 export type LoadedDocument =
-  | { ok: true; document: DeckDocument; path: string }
+  | { ok: true; document: DeckDocument; path: string; warnings: string[] }
   | { ok: false; error: string; path: string };
+
+export interface ParseOptions {
+  /**
+   * Accept a document whose own verdict is `validation.passed: false`.
+   *
+   * That is what `--force` means: a developer wants to read a review-queue deck in the app. It is
+   * not a publishing path, so the refusal is reported as a warning on the way through rather than
+   * disappearing. Everything structural stays hard — a file with no attribution, or whose card
+   * count contradicts its own `tracking.cards_final`, is not a published document, and no flag
+   * makes it one.
+   */
+  allowUnvalidated?: boolean;
+}
 
 const LICENSE_URLS: Record<string, string> = {
   'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/',
@@ -95,7 +108,11 @@ function stringField(raw: Record<string, unknown>, key: string): string | null {
  * not be published", so the error a person sees names the closest true thing
  * about the file in front of them.
  */
-export function parseDeckDocument(input: unknown, filePath: string): LoadedDocument {
+export function parseDeckDocument(
+  input: unknown,
+  filePath: string,
+  options: ParseOptions = {}
+): LoadedDocument {
   if (!isRecord(input)) return fail(filePath, 'not a JSON object');
 
   for (const key of ['slug', 'source_url', 'revision_id', 'title', 'license', 'attribution'] as const) {
@@ -109,10 +126,19 @@ export function parseDeckDocument(input: unknown, filePath: string): LoadedDocum
   if (!Array.isArray(input.chapters)) return fail(filePath, '"chapters" is not a list');
 
   const validation = input.validation;
-  if (!isRecord(validation) || validation.passed !== true) {
-    // §8's one signal for the app. A deck that did not pass is a review-queue
-    // entry, and importing it would publish text the pipeline itself rejected.
-    return fail(filePath, 'validation.passed is not true (a review-queue deck is not importable)');
+  if (!isRecord(validation)) {
+    // §8's one signal for the app. A document without a verdict was never through stage 8.
+    return fail(filePath, 'missing "validation" (a published document carries stage 8\'s verdict)');
+  }
+  const warnings: string[] = [];
+  if (validation.passed !== true) {
+    // A deck that did not pass is a review-queue entry: text the pipeline itself rejected.
+    if (!options.allowUnvalidated) {
+      return fail(filePath, 'validation.passed is not true (a review-queue deck is not importable)');
+    }
+    warnings.push(
+      `${filePath}: validation.passed is not true — imported by --force to be looked at, not published`
+    );
   }
 
   const chapters: DeckDocumentChapter[] = [];
@@ -157,6 +183,7 @@ export function parseDeckDocument(input: unknown, filePath: string): LoadedDocum
   return {
     ok: true,
     path: filePath,
+    warnings,
     document: {
       slug: stringField(input, 'slug')!,
       source_url: stringField(input, 'source_url')!,
@@ -176,7 +203,7 @@ function fail(filePath: string, error: string): LoadedDocument {
   return { ok: false, error, path: filePath };
 }
 
-export function loadDeckDocument(filePath: string): LoadedDocument {
+export function loadDeckDocument(filePath: string, options: ParseOptions = {}): LoadedDocument {
   let raw: string;
   try {
     raw = fs.readFileSync(filePath, 'utf-8');
@@ -189,7 +216,7 @@ export function loadDeckDocument(filePath: string): LoadedDocument {
   } catch (err) {
     return fail(filePath, `not valid JSON: ${(err as Error).message}`);
   }
-  return parseDeckDocument(parsed, filePath);
+  return parseDeckDocument(parsed, filePath, options);
 }
 
 /** Every published document under a pipeline output directory. */

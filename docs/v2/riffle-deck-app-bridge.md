@@ -95,7 +95,11 @@ the app's answer governs serving. Its signals are stamped onto the card
 (`categories`, `birthYear`, `deathYear`, `personEntity`, `vitalityVerified`, `safetyVerified`,
 `safetySignalsVersion`) so the serving-time re-check needs no network round trip.
 
-`--force` publishes past 1 and 2 for a local look. It is not a publishing path.
+`--force` gets past 1's *verdict* and past 2, for a local look: a review-queue deck can be read in
+the browser, and the import prints the reason it is not publishable so nobody mistakes that deck
+for a published one. It buys nothing else — a file with no attribution, or whose card count
+contradicts its own tracking, is refused with or without the flag, because it is not a published
+document at all. And the timer pass has no force: only a person at a keyboard asks for this.
 
 ## Reading it
 

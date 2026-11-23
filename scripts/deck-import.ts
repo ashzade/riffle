@@ -58,6 +58,12 @@ for (const entry of report.imported) {
   console.log(`  ${' '.repeat(13)}  ${APP_ORIGIN}/?t=${entry.cardId}`);
 }
 
+// What `--force` overrode. A forced import that printed no warning would be indistinguishable
+// from a published deck, and the whole point of the flag is to look at something unpublished.
+for (const warning of report.warnings) {
+  console.log(`\n  ! ${warning}`);
+}
+
 if (report.added || report.replaced) {
   console.log(`\npool: +${report.added} new, ${report.replaced} replaced. A running dev server picks them up on its own; restart it to see them immediately.`);
 }

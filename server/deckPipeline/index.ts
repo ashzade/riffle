@@ -346,6 +346,8 @@ export interface ImportRefusal {
 }
 
 export interface ImportReport {
+  /** Truths about an imported document that are not refusals — what `--force` overlooked. */
+  warnings: string[];
   added: number;
   /** Documents whose deck is already in the pool unchanged; no gate, no write, no network. */
   unchanged: number;
@@ -370,17 +372,20 @@ function refused(loaded: LoadedDocument, reasons: string[]): ImportRefusal {
  * app's gate ask different questions, and the app's answer is the one that governs serving.
  */
 export async function importDeckDocuments(paths: string[], options: ImportOptions = {}): Promise<ImportReport> {
-  const report: ImportReport = { added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
+  const report: ImportReport = { warnings: [], added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   const assess = options.assess ?? assessTopicSafety;
   const cards: RiffleCard[] = [];
 
   for (const filePath of paths) {
-    const loaded = loadDeckDocument(filePath);
+    const loaded = loadDeckDocument(filePath, { allowUnvalidated: options.force });
     if (!loaded.ok) {
       report.refused.push(refused(loaded, [loaded.error]));
       continue;
     }
     const { document } = loaded;
+    // `--force` is the only way a document with a failing verdict gets this far, and the reason
+    // it failed stays visible: an import that says nothing is an import nobody remembers.
+    report.warnings.push(...loaded.warnings);
     const problems = deckImportProblems(document);
     if (problems.length > 0 && !options.force) {
       report.refused.push(refused(loaded, problems));
@@ -484,14 +489,15 @@ export interface AutoImportOptions extends ImportOptions {
  * request. That is also why this runs in the background rather than as a boot step.
  *
  * It decides nothing about whether a deck *should have* been published: a document with
- * `validation.passed: false` is refused here exactly as it is at the CLI.
+ * `validation.passed: false` is refused here exactly as it is at the CLI. The automatic pass has
+ * no `force` — only a person running the CLI can look at a review-queue deck.
  */
 export async function autoImportDeckDocuments(options: AutoImportOptions = {}): Promise<ImportReport> {
   const root = options.root ? path.resolve(options.root) : defaultDeckDirectory();
   const log = options.log ?? ((message: string) => console.log(`[DeckImport] ${message}`));
   if (!fs.existsSync(root)) {
     log(`no deck directory at ${root}; nothing to import`);
-    return { added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
+    return { warnings: [], added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   }
 
   // Same discovery the CLI uses, so a run directory and a published directory both work;
@@ -505,7 +511,7 @@ export async function autoImportDeckDocuments(options: AutoImportOptions = {}): 
 
   if (files.length === 0) {
     log(`no published deck documents under ${root}`);
-    return { added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
+    return { warnings: [], added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   }
 
   const report = await importDeckDocuments(files, { replace: true, ...options });

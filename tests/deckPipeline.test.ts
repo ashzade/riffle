@@ -512,3 +512,51 @@ test('a disabled loop starts nothing and logs its reason', () => {
   assert.equal(handle.child, null);
   handle.stop();
 });
+
+test('--force imports a review-queue deck and says that is what it did', async () => {
+  setCardsInPoolForTesting([]);
+  const report = await importDeckDocuments([FIXTURE], {
+    force: true,
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+  });
+  assert.equal(report.imported.length, 1, 'the committed fixture is a review-queue document, which force can look at');
+  assert.equal(report.warnings.length, 1, 'and the reason it is not publishable has to be said out loud');
+  assert.match(report.warnings[0], /validation\.passed is not true/);
+  assert.match(report.warnings[0], /--force/);
+  assert.equal(getCardsInPool().length, 1);
+});
+
+test('the automatic pass cannot force: a review-queue deck never reaches the pool by itself', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-auto-force-'));
+  fs.mkdirSync(path.join(dir, 'published'), { recursive: true });
+  // The fixture as committed, verdict and all — not publishedLike().
+  fs.writeFileSync(path.join(dir, 'published', 'chernobyl-disaster.json'), JSON.stringify(raw));
+  setCardsInPoolForTesting([]);
+
+  const pass = await autoImportDeckDocuments({
+    root: dir,
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+  });
+  assert.equal(pass.imported.length, 0);
+  assert.match(pass.refused[0].reasons[0], /validation\.passed/);
+  assert.equal(pass.warnings.length, 0);
+  assert.equal(getCardsInPool().length, 0);
+});
+
+test('force buys you the verdict, nothing else', () => {
+  // Attribution is what a reader has to credit the source with; a document without it is not a
+  // document, and no flag makes it one.
+  const noCredit = publishedLike();
+  delete noCredit.attribution;
+  const parsed = parseDeckDocument(noCredit, FIXTURE, { allowUnvalidated: true });
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as any).error, /attribution/);
+});
+
+test('a file with no validation block never went through stage 8', () => {
+  const noVerdict = JSON.parse(JSON.stringify(raw));
+  delete noVerdict.validation;
+  const parsed = parseDeckDocument(noVerdict, FIXTURE, { allowUnvalidated: true });
+  assert.equal(parsed.ok, false);
+  assert.match((parsed as any).error, /validation/);
+});
