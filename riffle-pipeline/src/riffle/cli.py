@@ -16,6 +16,7 @@ from typing import Any
 
 from .config import Config
 from .golden import ARTICLE_TYPES as GOLDEN_TYPES
+from .loop import cmd_loop
 from .prompts import PromptBook
 from .tracking import new_run_id, write_json
 
@@ -33,6 +34,7 @@ COMMANDS: dict[str, str] = {
     "build": "stages 2-8 in one command: article -> published deck JSON",
     "report": "stage 9: drop-rate and coverage metrics from the event log",
     "golden": "run the golden set and record the §9.3 baseline the spec asks for",
+    "loop": "curate and build on a schedule, publishing into the directory the app reads",
 }
 
 
@@ -189,6 +191,40 @@ def build_parser() -> argparse.ArgumentParser:
     golden.add_argument("--fail-on-regression", action="store_true",
                         help="exit 1 when --compare finds a metric worse than the baseline")
     golden.add_argument("--json", action="store_true", help="machine-readable output")
+
+    loop = sub.add_parser("loop", help=COMMANDS["loop"])
+    loop.add_argument("--max-topics", type=int, default=3, metavar="N",
+                      help="decks to build per pass (a deck is ~140 model calls; default 3)")
+    loop.add_argument("--pool-size", type=int, default=25, metavar="N",
+                      help="candidates for stage 1 to score per pass; every candidate is fetched "
+                           "and scored, so the pool is a cost of its own (default 25)")
+    loop.add_argument("--source", action="append", default=None, dest="sources",
+                      help="score only these pools: featured, good, pageviews (default: curation.sources)")
+    loop.add_argument("--per-source", type=int, default=None, metavar="N",
+                      help="titles to ask each pool for (default: curation.max_candidates_per_source)")
+    loop.add_argument("--url", action="append", default=[], metavar="URL",
+                      help="consider this article too; repeatable. A URL is a request to score an "
+                           "article, not permission to publish one.")
+    loop.add_argument("--interval-minutes", type=float, default=60.0, metavar="MIN",
+                      help="wait this long between passes (default 60)")
+    loop.add_argument("--passes", type=int, default=1, metavar="N",
+                      help="passes to make before exiting (default 1)")
+    loop.add_argument("--forever", action="store_true",
+                      help="keep passing until interrupted, which is what a dev server starts")
+    loop.add_argument("--retry-failed", action="store_true",
+                      help="re-attempt topics a previous pass failed to fetch or build. A published "
+                           "deck and a review-queue deck are never retried.")
+    loop.add_argument("--published-dir", type=Path, default=None, metavar="DIR",
+                      help="where decks are published (default: paths.published_dir, which is where "
+                           "the app looks)")
+    loop.add_argument("--out", type=Path, default=None, metavar="DIR",
+                      help="where the ledger and each pass's run directory go (default: out/loop)")
+    loop.add_argument("--diagnostic-sample-rate", type=float, default=None, metavar="RATE",
+                      help="forward §9.2 sampling to every build")
+    loop.add_argument("--skip-quality", action="store_true",
+                      help="forward --skip-quality to every build")
+    loop.add_argument("--dry-run", action="store_true",
+                      help="score the pool and print what would be built; build nothing")
 
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
@@ -1616,6 +1652,7 @@ def main(argv: list[str] | None = None) -> int:
         "validate": cmd_validate,
         "report": cmd_report,
         "golden": cmd_golden,
+        "loop": cmd_loop,
     }
     return handlers[args.command](args, cfg)
 

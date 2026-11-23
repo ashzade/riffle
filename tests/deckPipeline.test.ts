@@ -25,6 +25,8 @@ import {
   importDeckDocuments,
   parseDeckDocument,
 } from '../server/deckPipeline/index.js';
+import { planBuildLoop, startDeckBuildLoop } from '../server/deckPipeline/buildLoop.js';
+import type { ChildProcess, SpawnOptions } from 'child_process';
 import { getCardsInPool, setCardsInPoolForTesting } from '../server/contentPool.js';
 import { transformCardToTopic } from '../src/services/feedService.js';
 import { MIN_FACT_CARDS } from '../src/utils/topicDeck.js';
@@ -397,4 +399,116 @@ test('no deck directory is not an error', async () => {
   assert.equal(pass.refused.length, 0);
   assert.match(notes.join(' '), /no deck directory/);
   assert.ok(path.isAbsolute(defaultDeckDirectory()));
+});
+
+// --- the build loop: `npm run dev` also runs the curator -----------------------------------
+
+/** A child process the tests can watch without starting one. */
+function fakeChild() {
+  const events: Record<string, Array<(arg?: unknown) => void>> = {};
+  const child = {
+    killed: false,
+    kill: () => {
+      child.killed = true;
+      return true;
+    },
+    on: (name: string, fn: (arg?: unknown) => void) => {
+      (events[name] = events[name] || []).push(fn);
+    },
+    emit: (name: string, ...args: unknown[]) => (events[name] || []).forEach((fn) => fn(...(args as [unknown]))),
+  };
+  return child as unknown as ChildProcess & { emit: (name: string, ...args: unknown[]) => void };
+}
+
+/** A pipeline checkout the plan can find, at the layout `scripts/setup-riffle-pipeline.sh` makes. */
+function fakePipeline(): { bin: string; dir: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-loop-'));
+  const pipelineDir = path.join(dir, 'riffle-pipeline');
+  const bin = path.join(pipelineDir, '.venv', 'bin', 'riffle');
+  fs.mkdirSync(path.dirname(bin), { recursive: true });
+  fs.writeFileSync(bin, '#!/bin/sh\nexit 0\n');
+  fs.chmodSync(bin, 0o755);
+  return { bin, dir: pipelineDir };
+}
+
+test('the loop starts when there is a pipeline and a key, and says why when there is not', () => {
+  const { bin, dir } = fakePipeline();
+  const base = { GEMINI_API_KEY: 'k', RIFFLE_BIN: bin, RIFFLE_PIPELINE_DIR: dir };
+
+  const go = planBuildLoop(base as NodeJS.ProcessEnv);
+  assert.equal(go.enabled, true, go.reason);
+  assert.deepEqual(go.args.slice(0, 2), ['loop', '--forever']);
+  assert.ok(go.args.includes('--max-topics'), 'a pass is bounded, because a deck is ~140 model calls');
+  assert.ok(go.args.includes('--interval-minutes'));
+
+  // Production does not run an unattended publisher it was never asked to run.
+  const prod = planBuildLoop({ ...base, NODE_ENV: 'production' } as NodeJS.ProcessEnv);
+  assert.equal(prod.enabled, false);
+  assert.match(prod.reason, /production/);
+  assert.equal(planBuildLoop({ ...base, NODE_ENV: 'production', RIFFLE_LOOP: '1' } as NodeJS.ProcessEnv).enabled, true);
+
+  // A box with no key would spend a whole pass discovering stage 3 cannot write.
+  const noKey = planBuildLoop({ RIFFLE_BIN: bin, RIFFLE_PIPELINE_DIR: dir } as NodeJS.ProcessEnv);
+  assert.equal(noKey.enabled, false);
+  assert.match(noKey.reason, /GEMINI_API_KEY/);
+
+  // And a missing pipeline is the one case where the answer is an instruction.
+  const noBin = planBuildLoop({ GEMINI_API_KEY: 'k', RIFFLE_BIN: path.join(dir, 'nope') } as NodeJS.ProcessEnv);
+  assert.equal(noBin.enabled, false);
+  assert.match(noBin.reason, /pipeline/);
+});
+
+test('the pool the loop scores is the configured one, and so is the directory it publishes to', () => {
+  const { bin, dir } = fakePipeline();
+  const plan = planBuildLoop({
+    GEMINI_API_KEY: 'k',
+    RIFFLE_BIN: bin,
+    RIFFLE_PIPELINE_DIR: dir,
+    RIFFLE_LOOP_MAX_TOPICS: '5',
+    RIFFLE_LOOP_POOL_SIZE: '40',
+    RIFFLE_LOOP_INTERVAL_MINUTES: '5',
+    RIFFLE_LOOP_SOURCES: 'good',
+  } as NodeJS.ProcessEnv);
+  const args = plan.args.join(' ');
+  assert.match(args, /--max-topics 5/);
+  assert.match(args, /--pool-size 40/);
+  assert.match(args, /--interval-minutes 5/);
+  assert.match(args, /--source good/);
+  assert.ok(!args.includes('--published-dir'), 'by default the directory the pipeline is configured for');
+});
+
+test('the child is started once, tied to this process, and not relaunched when it dies', () => {
+  const { bin, dir } = fakePipeline();
+  const started: Array<{ command: string; args: string[]; options: SpawnOptions }> = [];
+  const child = fakeChild();
+  const handle = startDeckBuildLoop({ GEMINI_API_KEY: 'k', RIFFLE_BIN: bin, RIFFLE_PIPELINE_DIR: dir } as NodeJS.ProcessEnv,
+    (command, args, options) => {
+      started.push({ command, args, options });
+      return child as unknown as ChildProcess;
+    });
+
+  assert.equal(started.length, 1);
+  assert.equal(started[0].command, bin);
+  assert.equal(started[0].options.cwd, dir);
+  assert.equal(started[0].options.stdio, 'inherit', 'its pass lines belong in the dev log');
+
+  handle.stop();
+  assert.equal(child.killed, true, 'a loop that outlived the server would keep publishing');
+
+  // A failed pass already said why in its own log; relaunching it would pay for the same failure.
+  child.emit('exit', 1);
+  assert.equal(started.length, 1);
+});
+
+test('a disabled loop starts nothing and logs its reason', () => {
+  const { bin, dir } = fakePipeline();
+  let calls = 0;
+  const handle = startDeckBuildLoop({ RIFFLE_LOOP: '0', GEMINI_API_KEY: 'k', RIFFLE_BIN: bin, RIFFLE_PIPELINE_DIR: dir } as NodeJS.ProcessEnv,
+    () => {
+      calls += 1;
+      return fakeChild() as unknown as ChildProcess;
+    });
+  assert.equal(calls, 0);
+  assert.equal(handle.child, null);
+  handle.stop();
 });

@@ -127,7 +127,7 @@ def load_manifest(path: Path) -> list[GoldenEntry]:
 # --------------------------------------------------------------------------- running
 
 
-def write_overlay(out: Path) -> Path:
+def write_overlay(out: Path, *, published_dir: Path | None = None) -> Path:
     """A config overlay that points every output path inside this golden run's directory.
 
     `--override` takes files, not `key=value` pairs, so the run's layout is written as YAML. It
@@ -136,6 +136,11 @@ def write_overlay(out: Path) -> Path:
     type later if those paths are on disk next to the numbers. `paths.cache_dir` is deliberately
     left alone: the Gemini cache is keyed by model, prompt and revision, so a rerun of the set is
     both idempotent and cheap, which is the point of a baseline.
+
+    `published_dir` is the exception a caller with a consumer asks for. A golden set keeps its
+    published documents inside the run, because the run is a measurement to be re-read later; a
+    loop publishes into the one directory the app watches, and keeps its working artifacts in the
+    run beside it.
     """
     import yaml
 
@@ -148,7 +153,7 @@ def write_overlay(out: Path) -> Path:
                     "out_dir": str(out),
                     "events_log": str(out / "events.jsonl"),
                     "decks_dir": str(out / "decks"),
-                    "published_dir": str(out / "published"),
+                    "published_dir": str(published_dir or out / "published"),
                     "reports_dir": str(out / "reports"),
                 }
             },
@@ -202,6 +207,7 @@ def run_set(
     overrides: Sequence[str] = (),
     diagnostic_sample_rate: float | None = None,
     skip_quality: bool = False,
+    published_dir: Path | None = None,
     on_run: Callable[[GoldenRun], None] | None = None,
 ) -> list[GoldenRun]:
     """Run every entry through `riffle build`, one run id each, and keep going when one fails.
@@ -212,7 +218,7 @@ def run_set(
     re-running it, and the console keeps one line per article.
     """
     runner_fn: Callable[[list[str]], int] = runner if runner is not None else _default_runner()
-    overlay = write_overlay(out)
+    overlay = write_overlay(Path(out), published_dir=published_dir)
 
     logs = out / "logs"
     logs.mkdir(parents=True, exist_ok=True)

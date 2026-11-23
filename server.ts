@@ -43,6 +43,7 @@ import {
   sweepPoolSafety,
 } from './server/contentPool.js';
 import { autoImportDeckDocuments } from './server/deckPipeline/index.js';
+import { startDeckBuildLoop } from './server/deckPipeline/buildLoop.js';
 import {
   noteServedCardsForMedia,
   noteServedChapters,
@@ -387,6 +388,12 @@ async function startServer() {
       const deckImportTimer = setInterval(deckImportTick, Math.max(1, deckImportMinutes) * 60_000);
       deckImportTimer.unref();
     }
+
+    // ... and the thing worth importing. `riffle loop` curates a fresh pool, builds the topics
+    // stage 1 ranks highest, and publishes each one that survives stages 4-8 into the directory
+    // the pass above reads. A child process, never a boot step: a pass takes minutes and spends
+    // the Gemini meter, and the app serves fine whether or not it is running.
+    startDeckBuildLoop();
   }
 
   // Pre-narrated sources (docs/pre-narrated-sources-plan.md §5): APOD /

@@ -123,6 +123,51 @@ decks in one go, and a boot that gated twelve living-person articles before serv
 feel like a broken server. The newest documents go first, so a deck published while the app is
 running is in the pool inside one interval.
 
+## Nobody types anything: the loop, and the dev server that starts it
+
+`riffle build` takes one URL. It was never meant to decide what to read, and it does not — stage 1
+does. `riffle loop` is the part that remembers and budgets:
+
+```bash
+cd riffle-pipeline && .venv/bin/riffle loop --dry-run --pool-size 20   # what stage 1 would pick
+.venv/bin/riffle loop --max-topics 2 --pool-size 20 --interval-minutes 60 --forever
+```
+
+Each pass scores a fresh pool through stage 1, builds the top candidates with the real
+`riffle build` (stages 2–8, one run id and one captured log each, in its own run directory), and
+publishes into `paths.published_dir` — the directory the import pass above reads. Two things make
+it a loop rather than a shell script:
+
+* **A ledger**, `out/loop/ledger.json`, keyed by the normalised article title. A topic that was
+  published, or sent to the review queue, is never picked again; `--retry-failed` re-opens the ones
+  that died on a fetch or a 503. Without it, "ongoing" would mean the same three articles every
+  hour and a pool that never grows.
+* **A budget.** `--pool-size` bounds what stage 1 fetches and scores, `--max-topics` bounds what a
+  pass builds (a deck is roughly 140 model calls), and a pass *stops* when every build in it failed
+  on the same quota message, because an exhausted meter answers identically until it refills and
+  continuing would pay the backoff for the privilege.
+
+`npm run dev` starts that loop as a child process (`startDeckBuildLoop` in
+`server/deckPipeline/buildLoop.ts`), so booting the app is the whole job: curate → build → publish
+→ import → serve. Its lines land in the same log, and together they read
+
+```
+[DeckLoop] riffle loop --forever --max-topics 2 --pool-size 20 --interval-minutes 60 (in .../riffle-pipeline)
+pass 1: 1 published, 0 to review, 0 failed - $0.3100
+  + chernobyl-disaster
+[DeckImport] published 1 deck(s) into the pool
+```
+
+Off in production unless `RIFFLE_LOOP=1`, and off when there is no `GEMINI_API_KEY` or no pipeline
+checkout (the log says which, and how to fix it). A pass that fails is *not* relaunched — the child
+exits, prints its reason once, and leaves the app running. Knobs: `RIFFLE_LOOP_MAX_TOPICS`,
+`_POOL_SIZE`, `_INTERVAL_MINUTES`, `_SOURCES`, `RIFFLE_BIN`, `RIFFLE_PIPELINE_DIR`; run it on its
+own with `npm run deck:loop` (or one pass with `npm run deck:once`).
+
+What stays a human action: a deck stage 8 refused goes to that run's `review-queue.json` and the
+loop marks it final, because the loop's opinion of a topic is stage 1's score plus stages 4–7's
+veto, not a licence to publish.
+
 ## Gaps, deliberately left open
 
 * **The archive round trip loses the marker.** `server/archiveDeck.ts` rebuilds card metadata from
@@ -133,5 +178,9 @@ running is in the pool inside one interval.
 * **`sourceSentences` on the archived deck** is the card's own text when `article.json` is not
   beside the document (a copied-out `published/` directory, a `published_dir` outside the run). The
   pipeline's `decks/<slug>/article.json` is read when present, so ranges stay traceable in a run.
-* **Nothing runs this automatically.** An accepted deck is content; publishing content stays a human
-  action. `riffle golden` measures decks, and `deck:import` is where a person decides to look at one.
+* **The loop never publishes over a gate.** It runs the same `riffle build`, so a deck stage 8
+  refuses is recorded in the ledger and left out of the published directory. Nothing in the loop
+  path can put a card in the pool that `safetyGateEnabled` would not have approved.
+* **`RIFFLE_PUBLISHED_DIR` and `RIFFLE_DECK_DIR` have to agree.** The loop publishes where the
+  pipeline is configured; the app reads `riffle-pipeline/out/published` unless told otherwise. Point
+  both at the same directory, or the loop builds decks the app never sees.
