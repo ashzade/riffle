@@ -29,6 +29,7 @@ from riffle.loop import (
     Attempt,
     candidate_key,
     classify,
+    looks_transient,
     pass_cost,
     run_pass,
     select,
@@ -199,6 +200,40 @@ def test_pass_cost_adds_up_the_runs_it_owns(tmp_path: Path):
     assert pass_cost(events, ["mine"]) == pytest.approx(0.5)
 
 
+def test_a_failure_that_clears_on_its_own_is_retried_and_one_that_does_not_is_not():
+    assert looks_transient("planner v1 failed after 4 attempts: 503 UNAVAILABLE. high demand")
+    assert looks_transient("cannot start Gemini: 429 RESOURCE_EXHAUSTED, exceeded your current quota")
+    assert looks_transient("Wikipedia request timed out after 30s")
+    assert not looks_transient("E-CARD-009: card 1 does not name the article's subject")
+    assert not looks_transient("")
+
+
+def test_a_transient_failure_is_what_a_503_afternoon_leaves_behind(tmp_path: Path):
+    """Google was saturated for an hour; the loop must not shelve every topic it touched."""
+    published = tmp_path / "published"
+    entries = [golden.GoldenEntry(url="https://en.wikipedia.org/wiki/Marie_Curie", article_type="biography")]
+    ledger = Ledger.load(tmp_path / "ledger.json")
+
+    run_pass(
+        None,
+        entries=entries,
+        ledger=ledger,
+        published_dir=published,
+        out=tmp_path / "run",
+        offline=True,
+        runner=fake_runner(fail={"https://en.wikipedia.org/wiki/Marie_Curie"}, quota=True),
+    )
+    attempt = ledger.get(candidate_key("Marie Curie"))
+    assert attempt.status == FAILED and attempt.transient is True
+    assert ledger.blocks(candidate_key("Marie Curie")) is False, "the next pass tries it again by itself"
+
+    # The same topic refused by a stage is a different answer, and re-building it forever would be
+    # paying for a decision the pipeline already made.
+    ledger.record(Attempt(key="refused", title="Refused", status=FAILED, tried_at="now", reason="stage 4: 6 validator failures"))
+    assert ledger.blocks("refused") is True
+    assert ledger.blocks("refused", retry_failed=True) is False
+
+
 # --- selection ---------------------------------------------------------------------------
 
 
@@ -226,7 +261,8 @@ def test_selection_takes_the_best_untried_candidates(cfg, patch_pool):
     patch_pool(candidates, [row("A", score=8), row("B", score=9), row("C", score=3)])
     ledger = Ledger.load(Path("/tmp") / "unused-ledger.json")
 
-    entries, rows = select(cfg, max_topics=2, pool_size=3, ledger=ledger)
+    found = select(cfg, max_topics=2, pool_size=3, ledger=ledger)
+    entries, rows = found.entries, found.rows
     assert [entry.url for entry in entries] == [
         "https://en.wikipedia.org/wiki/B",
         "https://en.wikipedia.org/wiki/A",
@@ -241,8 +277,24 @@ def test_selection_skips_what_the_ledger_has_dealt_with(cfg, patch_pool):
     ledger = Ledger.load(Path("/tmp") / "unused-2.json")
     ledger.record(Attempt(key=candidate_key("https://en.wikipedia.org/wiki/A"), title="A", status=PUBLISHED, tried_at="now"))
 
-    entries, _ = select(cfg, max_topics=5, pool_size=2, ledger=ledger)
+    entries = select(cfg, max_topics=5, pool_size=2, ledger=ledger).entries
     assert [entry.url for entry in entries] == ["https://en.wikipedia.org/wiki/B"]
+
+
+def test_nothing_to_build_says_which_kind_of_nothing(cfg, patch_pool):
+    candidates = [Candidate(title="A")]
+    patch_pool(candidates, [row("A", score=9)])
+    ledger = Ledger.load(Path("/tmp") / "unused-4.json")
+    ledger.record(Attempt(key=candidate_key("A"), title="A", status=PUBLISHED, tried_at="now"))
+
+    done = select(cfg, max_topics=3, pool_size=1, ledger=ledger)
+    assert done.entries == [] and done.blocked == 1
+    assert done.empty_because_of_the_ledger is True
+
+    patch_pool([Candidate(title="A"), Candidate(title="B")], [row("A", score=2, status="below_threshold"), row("B", score=1, status="below_threshold")])
+    refused = select(cfg, max_topics=3, pool_size=2, ledger=Ledger.load(Path("/tmp") / "unused-5.json"))
+    assert refused.entries == [] and refused.blocked == 0
+    assert refused.empty_because_of_the_ledger is False, "a rubric to tune is not a pool to widen"
 
 
 def test_a_seed_url_is_scored_like_anything_else(cfg, patch_pool, monkeypatch):
@@ -255,7 +307,7 @@ def test_a_seed_url_is_scored_like_anything_else(cfg, patch_pool, monkeypatch):
     monkeypatch.setattr("riffle.curation.score.assess_all", fake_assess_all)
     ledger = Ledger.load(Path("/tmp") / "unused-3.json")
 
-    entries, _ = select(cfg, max_topics=3, pool_size=0, ledger=ledger, seeds=["https://en.wikipedia.org/wiki/Pompeii"])
+    entries = select(cfg, max_topics=3, pool_size=0, ledger=ledger, seeds=["https://en.wikipedia.org/wiki/Pompeii"]).entries
     assert seen["titles"] == ["pompeii"], "a seed goes into the same pool as the featured articles"
     assert entries == [], "a URL is a request to consider an article, not permission to publish one"
 

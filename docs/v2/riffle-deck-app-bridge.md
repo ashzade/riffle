@@ -139,9 +139,12 @@ publishes into `paths.published_dir` — the directory the import pass above rea
 it a loop rather than a shell script:
 
 * **A ledger**, `out/loop/ledger.json`, keyed by the normalised article title. A topic that was
-  published, or sent to the review queue, is never picked again; `--retry-failed` re-opens the ones
-  that died on a fetch or a 503. Without it, "ongoing" would mean the same three articles every
-  hour and a pool that never grows.
+  published, or sent to the review queue, is never picked again — without that, "ongoing" would
+  mean the same three articles every hour and a pool that never grows. A build that *died* is sorted
+  into one that will clear on its own (503, a full meter, a timeout: retried by the next pass,
+  because a saturated afternoon must not shelve a whole pool) and one that will not (retried only
+  with `--retry-failed`). What stage 1 rejected is not in the ledger at all: those rows go to
+  `assessments.jsonl` every pass, since a threshold is tuned by watching what it kept saying no to.
 * **A budget.** `--pool-size` bounds what stage 1 fetches and scores, `--max-topics` bounds what a
   pass builds (a deck is roughly 140 model calls), and a pass *stops* when every build in it failed
   on the same quota message, because an exhausted meter answers identically until it refills and

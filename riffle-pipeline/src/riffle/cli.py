@@ -212,8 +212,9 @@ def build_parser() -> argparse.ArgumentParser:
     loop.add_argument("--forever", action="store_true",
                       help="keep passing until interrupted, which is what a dev server starts")
     loop.add_argument("--retry-failed", action="store_true",
-                      help="re-attempt topics a previous pass failed to fetch or build. A published "
-                           "deck and a review-queue deck are never retried.")
+                      help="also re-attempt topics whose build failed for a reason that will not "
+                           "clear on its own. Transient failures (503, a full meter, a timeout) are "
+                           "retried anyway; a published deck and a review-queue deck never are.")
     loop.add_argument("--published-dir", type=Path, default=None, metavar="DIR",
                       help="where decks are published (default: paths.published_dir, which is where "
                            "the app looks)")
@@ -1620,12 +1621,36 @@ def cmd_doctor(args: argparse.Namespace, cfg: Config) -> int:
     return 0
 
 
+class _LazyStreamHandler(logging.StreamHandler):
+    """A handler that writes to whatever `sys.stderr` is *now*, not what it was when logging was set up.
+
+    `golden.run_set` captures one article's output with `contextlib.redirect_stderr` so a failed
+    build can be read from its own log file later. A plain StreamHandler holds the stream object it
+    was given, so every `logging.warning` — including the 503s that explain why a stage gave up —
+    walked past the capture and onto the terminal, leaving a log whose last line says "stopped at
+    stage 3" and nothing about stage 3's actual answer.
+    """
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.stream = None  # the base class' stream is never used; see emit
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            stream = sys.stderr
+            stream.write(self.format(record) + self.terminator)
+            stream.flush()
+        except Exception:  # noqa: BLE001 - a logger that cannot write must not break the run
+            self.handleError(record)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     logging.basicConfig(
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+        handlers=[_LazyStreamHandler()],
     )
     if not args.command:
         parser.print_help()

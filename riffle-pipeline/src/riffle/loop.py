@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import time
 from dataclasses import asdict, dataclass, field
@@ -33,18 +34,41 @@ from typing import Any, Callable, Iterable, Sequence
 from .config import Config
 from .curation.score import Assessment
 from .curation.sources import Candidate
-from .genai import is_quota_exhausted
+from .genai import is_model_busy, is_quota_exhausted
 from .golden import GoldenEntry, GoldenRun, failure_reason, run_set
 
 LEDGER_NAME = "ledger.json"
 
-#: What the ledger calls an attempt. `scored_out` is a candidate stage 1 rejected; it is recorded
-#: so a pass does not re-score the same article every hour, and it is retryable in the sense that
-#: a *new* pool may raise a different score later — but not for the same candidate.
+#: What the ledger calls an attempt. It records topics the loop *built*, because that is the
+#: expensive and irreversible part; what stage 1 rejected is written to `assessments.jsonl` every
+#: pass instead, which is where §1 wants the rejected scores — a threshold is tuned by watching
+#: what it kept saying no to, so re-scoring a pool is the point, not waste to be memoised.
 PUBLISHED = "published"
 REVIEW_QUEUE = "review_queue"
 FAILED = "failed"
-SCORED_OUT = "scored_out"
+
+#: A build that died with one of these in its last lines is a build worth running again. Google's
+#: capacity answers (503, a rate-limit 429) and a meter that refills both clear on their own; a
+#: Wikipedia redirect that 404s, or a stage that refused the deck, will say the same thing forever.
+_NETWORK = re.compile(
+    r"timed? ?out|timeout|connection|network|name resolution|Temporary failure|ReadError|"
+    r"RemoteDisconnected|DEADLINE_EXCEEDED|50[234]|Service Unavailable",
+    re.I,
+)
+
+
+def looks_transient(reason: str) -> bool:
+    """Whether a failed build is worth another pass, or only another look.
+
+    The distinction is the one an operator makes by hand: a 503 is retried, a refusal is read. A
+    loop that treated both as final would shelve every topic it touched on a bad afternoon, and a
+    loop that retried both would pay for a stage 4 veto forever.
+    """
+    if not reason:
+        return False
+    error = RuntimeError(reason)
+    return is_model_busy(error) or is_quota_exhausted(error) or bool(_NETWORK.search(reason))
+
 
 #: Statuses a pass never tries again. A published deck is done; a review-queue deck is a
 #: person's job, not the loop's, and rebuilding it would bury the finding under a new attempt.
@@ -64,6 +88,7 @@ class Attempt:
     score: int | None = None
     document: str = ""
     reason: str = ""
+    transient: bool = False
     attempts: int = 1
 
     def to_dict(self) -> dict[str, Any]:
@@ -104,12 +129,19 @@ class Ledger:
         return self.attempts.get(key)
 
     def blocks(self, key: str, *, retry_failed: bool = False) -> bool:
-        """True when this topic must not be built again by a later pass."""
+        """True when this topic must not be built again by a later pass.
+
+        A transient failure is the one thing a pass re-opens on its own: on a saturated afternoon
+        a whole pool can fail with 503s, and a loop that shelved every one of them would finish the
+        day with an empty shelf and a full ledger.
+        """
         attempt = self.attempts.get(key)
         if attempt is None:
             return False
         if attempt.status in FINAL_STATUSES:
             return True
+        if attempt.transient:
+            return False
         return not retry_failed
 
     def record(self, attempt: Attempt) -> None:
@@ -148,6 +180,34 @@ def candidate_key(title_or_url: str) -> str:
     return tail.split("#")[0].replace("_", " ").strip().casefold()
 
 
+_CAUSE = re.compile(
+    r"failed|error|exception|traceback|\b[45]\d\d\b|UNAVAILABLE|RESOURCE_EXHAUSTED|quota|timeout",
+    re.I,
+)
+
+
+def failure_detail(run: GoldenRun) -> str:
+    """What a build said when it stopped, which is usually not its last line.
+
+    `build` ends with the stage it stopped at — a useful sentence on its own, and a useless one
+    when the stage's actual answer, a few lines above, was Google saying it was at capacity. The
+    loop's retry decision and the operator's log line both turn on that difference.
+    """
+    reason = failure_reason(run)
+    if run.log_path is None or not run.log_path.exists():
+        return reason
+    tail = [line.strip() for line in run.log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for line in reversed(tail[-40:]):
+        if line != reason and _CAUSE.search(line):
+            # Logging lines come out as "<timestamp> WARNING riffle.genai: <text>"; the timestamp
+            # is the run's own clock and adds nothing the operator cannot look up.
+            detail = re.sub(r"^\d{4}-\d\d-\d\d .*?\w+: ", "", line)
+            if detail not in reason:
+                return f"{reason}: {detail}" if reason else detail
+            return reason
+    return reason
+
+
 def classify(run: GoldenRun, published_dir: Path) -> tuple[str, str]:
     """Where one build ended, as a ledger status plus the one-line reason.
 
@@ -159,7 +219,10 @@ def classify(run: GoldenRun, published_dir: Path) -> tuple[str, str]:
         return PUBLISHED, ""
     if run.deck_dir is not None and (run.deck_dir / "review-queue.json").exists():
         return REVIEW_QUEUE, failure_reason(run) or "stage 8 did not pass the deck"
-    return FAILED, failure_reason(run) or f"build exited {run.exit_code}"
+    reason = failure_detail(run) or f"build exited {run.exit_code}"
+    if looks_transient(reason):
+        reason += " (transient; tried again on the next pass)"
+    return FAILED, reason
 
 
 def stopped_on_quota(runs: Sequence[GoldenRun]) -> str | None:
@@ -171,13 +234,32 @@ def stopped_on_quota(runs: Sequence[GoldenRun]) -> str | None:
     failed = [run for run in runs if run.exit_code]
     if not failed or len(failed) != len(runs):
         return None
-    reasons = {failure_reason(run) for run in failed}
+    reasons = {failure_detail(run) for run in failed}
     if len(reasons) != 1:
         return None
     reason = reasons.pop()
     # genai matches quota out of an exception's text; a build's last log line is the same text
     # the exception carried, so the vocabulary lives in one place instead of being copied here.
     return reason if reason and is_quota_exhausted(RuntimeError(reason)) else None
+
+
+@dataclass
+class Selection:
+    """What one pass found to build, and what stopped it finding more."""
+
+    entries: list[GoldenEntry] = field(default_factory=list)
+    rows: list[Assessment] = field(default_factory=list)
+    blocked: int = 0
+
+    @property
+    def empty_because_of_the_ledger(self) -> bool:
+        """True when the only reason there is nothing to build is that it has all been done.
+
+        "Nothing cleared the threshold" and "everything here has already been built" look the same
+        on the console and mean opposite things — the first is a rubric to tune, the second is a
+        pool to widen — so the pass that prints either has to know which it is printing.
+        """
+        return not self.entries and self.blocked > 0 and not any(row.kept for row in self.rows)
 
 
 def select(
@@ -194,7 +276,7 @@ def select(
     wiki: Any = None,
     fetch: Callable[..., Any] | None = None,
     on_row: Callable[[Assessment], None] | None = None,
-) -> tuple[list[GoldenEntry], list[Assessment]]:
+) -> Selection:
     """Stage 1 over a pool, minus what the ledger says has already been dealt with.
 
     Selection is *not* a second idea of what makes a good topic: the same `assess_all` runs, with
@@ -228,7 +310,7 @@ def select(
         if not ledger.blocks(candidate_key(candidate.url or candidate.title), retry_failed=retry_failed)
     ]
     if not fresh:
-        return [], []
+        return Selection(rows=[], blocked=len(pool))
 
     kwargs: dict[str, Any] = {}
     if fetch is not None:
@@ -246,7 +328,7 @@ def select(
         )
         for index, row in enumerate(kept[:max_topics])
     ]
-    return entries, rows
+    return Selection(entries=entries, rows=rows, blocked=len(pool) - len(fresh))
 
 
 @dataclass
@@ -320,6 +402,7 @@ def run_pass(
     result.runs = list(runs)
     for run in runs:
         status, reason = classify(run, published_dir)
+        transient = status == FAILED and looks_transient(reason)
         title = run.slug or (run.entry.url.rsplit("/wiki/", 1)[-1] if run.entry.url else "unknown")
         attempt = Attempt(
             key=candidate_key(run.entry.url or title),
@@ -329,6 +412,7 @@ def run_pass(
             url=run.entry.url,
             run_id=run.run_id,
             reason=reason,
+            transient=transient,
             document=str(Path(published_dir) / f"{run.slug}.json") if status == PUBLISHED else "",
         )
         ledger.record(attempt)
@@ -389,7 +473,7 @@ def cmd_loop(args: argparse.Namespace, cfg: Config) -> int:
             write_assessments([row], root / "assessments.jsonl", run_id=out.name)
 
         try:
-            entries, rows = select(
+            found = select(
                 cfg,
                 max_topics=args.max_topics,
                 pool_size=args.pool_size,
@@ -410,16 +494,25 @@ def cmd_loop(args: argparse.Namespace, cfg: Config) -> int:
             return 1
 
         if args.dry_run:
-            print(f"pass {index}: {len(rows)} candidate(s) scored, {len(entries)} to build", file=sys.stderr)
-            for entry in entries:
+            print(
+                f"pass {index}: {len(found.rows)} candidate(s) scored, {len(found.entries)} to build"
+                + (f", {found.blocked} already dealt with" if found.blocked else ""),
+                file=sys.stderr,
+            )
+            for entry in found.entries:
                 print(f"  {entry.note:<28} {entry.url}", file=sys.stderr)
-            if not entries:
-                print("  nothing new; the ledger has already dealt with this pool", file=sys.stderr)
+            if not found.entries:
+                print(
+                    "  the ledger has already dealt with this pool; widen it (--pool-size) or pass --retry-failed"
+                    if found.empty_because_of_the_ledger
+                    else "  nothing cleared stage 1's threshold; the scores are in assessments.jsonl",
+                    file=sys.stderr,
+                )
             return 0
 
         result = run_pass(
             cfg,
-            entries=entries,
+            entries=found.entries,
             ledger=ledger,
             published_dir=published_dir,
             out=out,
