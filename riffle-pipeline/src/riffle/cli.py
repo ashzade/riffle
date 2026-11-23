@@ -23,6 +23,8 @@ COMMANDS: dict[str, str] = {
     "plan": "stage 3+4: plan a deck from a fetched article and gate it",
     "judge": "stage 5: reader-test a written deck, card by card",
     "repair": "stage 6: run the repair loop over a judged deck",
+    "quality": "stage 7: rate a finished deck on arc, flow, hook and redundancy",
+    "publish": "stage 8: assemble the final deck JSON with validation and tracking",
 }
 
 
@@ -75,6 +77,16 @@ def build_parser() -> argparse.ArgumentParser:
                         help="overwrite deck.json instead of writing deck.repaired.json")
     repair.add_argument("--json", action="store_true", help="print the repair report as JSON")
 
+    quality = sub.add_parser("quality", help=COMMANDS["quality"])
+    quality.add_argument("deck", type=Path, help="path to deck.json or deck.repaired.json")
+    quality.add_argument("--article", type=Path, default=None,
+                         help="article.json (default: sibling of deck.json)")
+    quality.add_argument("--repair", type=Path, default=None,
+                         help="repair.json, so the reviewer knows what the loop did")
+    quality.add_argument("--out", type=Path, default=None,
+                         help="where to write quality.json (default: next to deck.json)")
+    quality.add_argument("--json", action="store_true", help="print the scores as JSON")
+
     validate = sub.add_parser("validate", help=COMMANDS["validate"])
     validate.add_argument("deck", type=Path, help="path to deck.json")
     validate.add_argument("--article", type=Path, default=None,
@@ -92,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
 def _planned_commands() -> dict[str, str]:
     return {
         "curate": "stage 1: score candidate articles",
+        "publish": "stage 8: assemble the final deck JSON with validation and tracking",
         "build": "stages 2-8: article -> validated deck JSON",
         "report": "stage 9: drop-rate / coverage metrics from the event log",
     }
@@ -432,6 +445,95 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     return 0 if publishable else 1
 
 
+def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
+    """Stage 7: score a finished deck. Reads the deck, writes quality.json, changes nothing.
+
+    The four sub-scores come from the model; the weighting and the threshold are config, so
+    a reviewer cannot decide its own pass mark. Offline the scores are mechanical proxies and
+    are never allowed to fail a deck (see deck/quality.py).
+    """
+    from .deck import load_deck, validate_deck
+    from .deck.quality import (
+        apply_scores,
+        history_from_report,
+        offline_scores,
+        score_deck,
+    )
+    from .genai import GeminiClient, GeminiError
+    from .tracking import EventLog
+
+    article_path = args.article or args.deck.parent / "article.json"
+    try:
+        loaded = load_deck(args.deck, article_path)
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as exc:
+        print(f"cannot load deck: {exc}", file=sys.stderr)
+        return 1
+    deck = loaded.deck
+    # The offline proxies read stage 4's findings, and the model is told what they suspect.
+    deck.problems = validate_deck(deck, cfg)
+
+    report = None
+    report_path = args.repair or args.deck.parent / "repair.json"
+    if report_path.exists():
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            print(f"ignoring unreadable repair report: {report_path}", file=sys.stderr)
+
+    events = EventLog(cfg.path("paths.events_log"), slug=deck.slug, revision_id=deck.revision_id)
+    try:
+        if cfg.offline:
+            result = offline_scores(deck, cfg)
+        else:
+            client = GeminiClient(cfg, load_prompts(cfg), log=events)
+            result = score_deck(deck, client, cfg, history=history_from_report(report))
+    except (GeminiError, ValueError) as exc:
+        print(f"scoring failed: {exc}", file=sys.stderr)
+        return 1
+
+    apply_scores(deck, result)
+    payload = {
+        "scores": result.scores,
+        "overall": result.overall,
+        "min_score": result.min_score,
+        "passed": result.passed,
+        "source": result.source,
+        "model": result.model,
+        "notes": result.notes,
+        "cost_usd": result.cost_usd,
+        "cards": deck.card_count,
+    }
+    out_path = args.out or args.deck.parent / "quality.json"
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+                        encoding="utf-8")
+
+    events.emit(
+        "quality",
+        "deck_outcome",
+        outcome="published" if result.passed else "review_queue",
+        quality_source=result.source,
+        overall=result.overall,
+        min_score=result.min_score,
+        scores=result.scores,
+        cards_final=deck.card_count,
+        cost_usd=result.cost_usd,
+        path=str(out_path),
+    )
+
+    if args.json:
+        print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
+    else:
+        print(f"title:    {deck.title}")
+        print(f"cards:    {deck.card_count}")
+        print("scores:   " + "  ".join(f"{key}={value}" for key, value in sorted(result.scores.items())))
+        print(f"overall:  {result.overall} (threshold {result.min_score}, {result.source})")
+        for note in result.notes:
+            print(f"  note: {note}")
+        print(f"report:   {out_path}")
+        print("PASS - " + result.reason if result.passed else "REVIEW_QUEUE - " + result.reason)
+    return 0 if result.passed else 1
+
+
 def cmd_validate(args: argparse.Namespace, cfg: Config) -> int:
     """Re-load a deck from disk and run every deterministic check over it.
 
@@ -526,6 +628,7 @@ def main(argv: list[str] | None = None) -> int:
         "plan": cmd_plan,
         "judge": cmd_judge,
         "repair": cmd_repair,
+        "quality": cmd_quality,
         "validate": cmd_validate,
     }
     return handlers[args.command](args, cfg)
