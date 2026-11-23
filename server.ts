@@ -5,6 +5,7 @@ import fs from 'fs';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
+import { isPageLoadRequest, limitMessage } from './server/rateLimit.js';
 import { DATA_DIR } from './server/paths.js';
 
 // Load .env with override so the file's values win over any pre-existing
@@ -504,21 +505,30 @@ async function startServer() {
 
   // Global rate limit — protects against basic flooding. Per-route limits
   // below are stricter for expensive/abusable endpoints.
-  const globalLimiter = rateLimit({
-    windowMs: 60_000,
-    max: 100,
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
+  //
+  // `skip` is the whole reason this is a module and not a literal: in dev, Vite serves every
+  // source module and dependency chunk through this same app, and counting a page load against a
+  // request budget 429s the browser for loading the page. Only `/` and `/api/*` are counted.
+  const limiter = (scope: string, max: number, windowMs = 60_000) =>
+    rateLimit({
+      windowMs,
+      max,
+      standardHeaders: true,
+      legacyHeaders: false,
+      skip: (req) => isPageLoadRequest(req),
+      message: limitMessage(scope, max, windowMs),
+    });
+
+  const globalLimiter = limiter('global', 100);
   app.use(globalLimiter);
 
   // Per-route limiters for expensive / abusable endpoints. Defined here so
   // they share the rate-limit store; applied inline on each route below.
-  const proxyLimiter = rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false });
-  const feedLimiter = rateLimit({ windowMs: 60_000, max: 30, standardHeaders: true, legacyHeaders: false });
-  const telemetryLimiter = rateLimit({ windowMs: 60_000, max: 200, standardHeaders: true, legacyHeaders: false });
-  const writeLimiter = rateLimit({ windowMs: 60_000, max: 10, standardHeaders: true, legacyHeaders: false });
-  const adminLimiter = rateLimit({ windowMs: 60_000, max: 5, standardHeaders: true, legacyHeaders: false });
+  const proxyLimiter = limiter('proxy', 60);
+  const feedLimiter = limiter('feed', 30);
+  const telemetryLimiter = limiter('telemetry', 200);
+  const writeLimiter = limiter('write', 10);
+  const adminLimiter = limiter('admin', 5);
 
   // Parse raw / string bodies so the SPARQL middleware can forward the query text.
   // GA: explicit size limits prevent unbounded body buffering (DoS).
