@@ -20,7 +20,7 @@ Spec: [`../docs/v2/riffle-deck-pipeline.md`](../docs/v2/riffle-deck-pipeline.md)
 | 7 | stage 1 — topic curation | done |
 | 8 | wiring — `riffle build` chains stages 2-8 under one run id | done |
 | 9 | stage 9.3-9.5 — metrics, decision thresholds, `riffle report` | done |
-| 10 | stage 9.2 — rewrite-fixable diagnostic | planned |
+| 10 | stage 9.2 — rewrite-fixable diagnostic, §9.5's dropped-card sample | done |
 | 11 | golden set + baseline run | planned |
 
 ## Layout
@@ -41,6 +41,7 @@ riffle-pipeline/
       plan.py           stage 3: deck planning (Pro) + offline planner
       judge.py          stage 5: reader-test judge (Flash), no-lookahead re-checks
       repair.py         stage 6: repair loop (extend, shift, insert, drop)
+      diagnostics.py    stage 9.2: "would one substitution have saved this card?" (counted, never applied)
       quality.py        stage 7: deck-level quality pass (arc/flow/hook/redundancy)
       output.py         stage 8: the published document (spec section 8 shape)
     curation/
@@ -73,11 +74,13 @@ uv run riffle plan --article <json>     # stage 3 + 4: plan, gate, write deck.js
 uv run riffle validate <deck.json>      # stage 4 on its own
 uv run riffle judge <deck.json>         # stage 5: reader test, card by card
 uv run riffle repair <deck.json>        # stage 6: repair loop -> deck.repaired.json
+uv run riffle repair <deck.json> --diagnostic-sample-rate 1.0   # stage 6 + stage 9.2 on every lost card
 uv run riffle quality <deck.json>       # stage 7: rate the finished deck -> quality.json
 uv run riffle publish <deck.json>       # stage 8: the app's document -> out/published/<slug>.json
 uv run riffle build --url <article>     # stages 2-8 in one command (add --skip-quality to save a call)
 uv run riffle report                   # stage 9: metrics and threshold flags from the event log
 uv run riffle report --since 2026-11-01 --by article_type --snapshot
+uv run riffle report --sample 20        # stage 9.5: the dropped cards a person should read
 uv run pytest -q
 ```
 
@@ -150,6 +153,37 @@ uv run pytest -q
   for a scheduled run; a person reading the numbers gets 0 and the table. `--snapshot` writes
   `out/metrics/<ISO week>.json` so the week-over-week line has something to compare against,
   and `--sample N` writes the dropped cards §9.5 asks a human to eyeball.
+
+## Stage 9.2 semantics
+
+- **The answer is counted, never applied.** No text from the diagnostic reaches a published
+  card, and it runs after the loop and after `repair.json` is written, so it cannot shape the
+  thing it measures. If it could, the ratio would be evidence about a deck it had edited.
+- **What it decides is a config decision.** A high fixable share means the judge and the
+  validators are too strict for this corpus and their thresholds should move; a low one means
+  Rule 1 is costing real coverage and should stay. That is why `unfixable_reason` is required to
+  name the surviving code, and why a "fixable" with no substitution named is thrown away rather
+  than counted: nobody could check it afterwards.
+- **Dropped *and* repaired cards are asked about.** §9.1 counts both populations, and the spec
+  wants the fixable share of each; `kind` on the row keeps them apart. Cards are located by
+  sentence range rather than by index, because the loop renumbers the deck after every drop.
+- **A review-queue deck is included, a discarded deck is not.** Every `card_dropped` row counts
+  in §9.1's drop rate whatever the deck's fate, so the ratio is measured over the same
+  population; a discarded deck contributes no card-level signals to either.
+- **Sampling is keyed on `slug:revision:kind:card`.** Rerunning a deck asks about the same
+  cards, so the golden set's numbers are reproducible; a new revision samples afresh. 1.0 is
+  what the golden set uses; `diagnostics.sample_rate` (0.2) is what normal runs pay.
+- **A diagnostic that breaks cannot lose a deck.** Each card's call is guarded on its own and an
+  unusable response is counted in `errors`, so the worst case is a smaller denominator. Offline
+  runs and `diagnostics.rewrite_fixable: false` say so on the `diag:` line rather than printing
+  a 0% that would read like a finding.
+- **§9.5's sample joins the log to the artifacts.** §9.1's rows deliberately hold no prose, so
+  `--sample` reads `repair.json` and the surviving deck beside it for the card text, what was
+  tried and the cards before it. Artifacts are looked for in `decks/<slug>/` under the log's own
+  directory (or `--decks`), in either the deck or the published-document shape; a flat
+  single-deck folder is only read when its slug matches, and a drop whose files are gone stays in
+  the sample with `missing_artifacts: true`, because a cleaned-up file should shrink what can be
+  read, not silently shrink the sample.
 
 ## Stage 7 and 8 semantics
 

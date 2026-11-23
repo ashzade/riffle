@@ -9,6 +9,7 @@ hand — 10 planned, 1 dropped, 0.1 — rather than decks this pipeline happened
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ from riffle.cli import main
 from riffle.config import Config
 from riffle.metrics import (
     DeckRun,
+    dropped_card_report,
     dropped_card_sample,
     findings,
     group_by,
@@ -76,9 +78,15 @@ class SyntheticRun:
         self.log.card_dropped(index=index, reason_codes=codes, strategies_tried=list(tried), iteration=3)
         return self
 
-    def diagnosed(self, index: int, *, fixable: bool) -> SyntheticRun:
+    def diagnosed(self, index: int, *, fixable: bool, detail: str = "replace 'He'", reason: str = "") -> SyntheticRun:
         self.log.emit(
-            "diagnostic", "rewrite_fixable", card=index, fixable_by_substitution=fixable, detail="replace 'He'"
+            "diagnostic",
+            "rewrite_fixable",
+            card=index,
+            fixable_by_substitution=fixable,
+            detail=detail,
+            unfixable_reason=reason,
+            kind="dropped",
         )
         return self
 
@@ -269,8 +277,145 @@ def rule_only(config: Config) -> dict:
     return thresholds_for(config)
 
 
-def test_the_drop_sample_points_at_the_deck_rather_than_quoting_the_card():
-    """The event log holds measurements, not card text, and §9.5's sample is read from the log."""
+def write_deck_artifacts(root, slug, *, dropped, kept, repaired=True):
+    """`decks/<slug>/` as stage 6 leaves it: the drop list, and the deck that survived without it."""
+    folder = root / "decks" / slug
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "repair.json").write_text(
+        json.dumps({"status": "published", "dropped": dropped}, sort_keys=True), encoding="utf-8"
+    )
+    deck = {"slug": slug, "chapters": [{"cards": kept}]}
+    (folder / ("deck.repaired.json" if repaired else "deck.json")).write_text(
+        json.dumps(deck, sort_keys=True), encoding="utf-8"
+    )
+    return folder
+
+
+def test_the_sample_report_shows_the_text_context_and_verdict(tmp_path):
+    """§9.5: "card text, prior cards, failure codes, diagnostic verdict". The log holds none of
+    that prose, so this joins it from the deck artifacts the run left behind."""
+    write_deck_artifacts(
+        tmp_path,
+        "kossuth",
+        dropped=[
+            {
+                "card": 3,
+                "text": "In 1867.",
+                "sentence_range": [13, 13],
+                "strategies_tried": ["extend_back", "shift_start", "drop"],
+                "caught_by": "validator",
+            }
+        ],
+        kept=[
+            {"index": 1, "text": "Lajos Kossuth was a Hungarian lawyer."},
+            {"index": 2, "text": "He led the 1848 revolution."},
+            {"index": 4, "text": "His son inherited his seat."},
+        ],
+    )
+    rows = SyntheticRun("r", slug="kossuth").planned(3).dropped(3, codes=["FRAGMENT"]).diagnosed(3, fixable=False).rows()
+
+    entry = dropped_card_report(runs_from_events(rows).values(), limit=20, decks_dir=tmp_path / "decks")[0]
+    assert entry["text"] == "In 1867."
+    assert entry["codes"] == ["FRAGMENT"]
+    assert entry["strategies_tried"] == ["extend_back", "shift_start", "drop"]
+    assert entry["prior_cards"] == ["Lajos Kossuth was a Hungarian lawyer.", "He led the 1848 revolution."]
+    assert entry["diagnostic"] == {
+        "fixable": False,
+        "substitution": "replace 'He'",
+        "unfixable_reason": "",
+        "kind": "dropped",
+    }
+    # the repaired deck, not the original: the original still contains the card that was removed
+    assert entry["read_from"] == "kossuth/deck.repaired.json", "relative to the decks root given"
+    assert entry["missing_artifacts"] is False
+
+
+def test_a_drop_with_no_artifacts_left_is_still_a_row(tmp_path):
+    """`repair.json` is a working file, so an older drop may have been cleaned up. A missing
+    artifact shrinks what a reader can check; it must not quietly shrink the sample."""
+    rows = SyntheticRun("r", slug="gone").planned(3).dropped(2, codes=["UNRESOLVED_ENTITY"]).rows()
+
+    entry = dropped_card_report(runs_from_events(rows).values(), limit=20, decks_dir=tmp_path)[0]
+    assert entry["missing_artifacts"] is True and entry["text"] is None and entry["prior_cards"] == []
+
+
+def test_a_single_deck_directory_is_read_without_a_slug_folder(tmp_path):
+    """`riffle repair path/to/deck.json` puts repair.json beside the deck, with no `decks/<slug>/`
+    around it; pointing --decks at that directory must still find the card."""
+    folder = tmp_path / "live-check"
+    folder.mkdir()
+    (folder / "repair.json").write_text(
+        json.dumps({"dropped": [{"card": 3, "text": "In 1867.", "strategies_tried": ["drop"]}]}), encoding="utf-8"
+    )
+    (folder / "deck.json").write_text(
+        json.dumps({"slug": "chernobyl-disaster", "chapters": [{"cards": [{"index": 1, "text": "Kossuth lived in exile."}]}]}),
+        encoding="utf-8",
+    )
+    rows = SyntheticRun("r", slug="chernobyl-disaster").planned(4).dropped(3, codes=["FRAGMENT"]).rows()
+
+    entry = dropped_card_report(runs_from_events(rows).values(), limit=20, decks_dir=folder)[0]
+    assert entry["text"] == "In 1867." and entry["missing_artifacts"] is False
+    assert entry["prior_cards"] == ["Kossuth lived in exile."]
+
+
+def test_the_published_document_keeps_its_words_under_the_span(tmp_path):
+    """`deck.repaired.json` is stage 8's document: `card["span"]["text"]`, not `card["text"]`.
+    Reading the deck shape only would leave every prior-card list empty, silently."""
+    folder = tmp_path / "decks" / "chernobyl"
+    folder.mkdir(parents=True)
+    (folder / "repair.json").write_text(json.dumps({"dropped": [{"card": 3, "text": "He replied."}]}), encoding="utf-8")
+    (folder / "deck.repaired.json").write_text(
+        json.dumps(
+            {
+                "slug": "chernobyl",
+                "chapters": [
+                    {"cards": [{"index": 1, "span": {"text": "The reactor exploded."}}]},
+                    {"cards": [{"index": 2, "span": {"text": "The plant was sealed."}}]},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    rows = SyntheticRun("r", slug="chernobyl").planned(4).dropped(3, codes=["UNRESOLVED_ENTITY"]).rows()
+
+    entry = dropped_card_report(runs_from_events(rows).values(), limit=20, decks_dir=tmp_path / "decks")[0]
+    assert entry["prior_cards"] == ["The reactor exploded.", "The plant was sealed."]
+
+
+def test_a_flat_folder_belonging_to_another_article_is_not_read_as_this_one(tmp_path):
+    """Guessing across slugs would print one article's sentence under another's failure code,
+    which is worse than the honest gap an absent artifact leaves."""
+    folder = tmp_path / "one-deck"
+    folder.mkdir()
+    (folder / "deck.json").write_text(json.dumps({"slug": "maria", "chapters": []}), encoding="utf-8")
+    (folder / "repair.json").write_text(
+        json.dumps({"dropped": [{"card": 1, "text": "She married Antonio."}]}), encoding="utf-8"
+    )
+    rows = SyntheticRun("r", slug="chernobyl-disaster").planned(4).dropped(1, codes=["FRAGMENT"]).rows()
+
+    entry = dropped_card_report(runs_from_events(rows).values(), limit=20, decks_dir=folder)[0]
+    assert entry["missing_artifacts"] is True and entry["text"] is None
+
+
+def test_the_report_prefers_the_repaired_deck_but_falls_back(tmp_path):
+    """A fully discarded deck has no deck.repaired.json; its neighbours are still the original."""
+    write_deck_artifacts(
+        tmp_path,
+        "kossuth",
+        dropped=[{"card": 2, "text": "He was elected.", "sentence_range": [4, 4]}],
+        kept=[{"index": 1, "text": "Lajos Kossuth was a Hungarian lawyer."}],
+        repaired=False,
+    )
+    rows = SyntheticRun("r", slug="kossuth").planned(3).dropped(2, codes=["FRAGMENT"]).rows()
+
+    entry = dropped_card_report(runs_from_events(rows).values(), limit=20, decks_dir=tmp_path / "decks")[0]
+    assert entry["read_from"] == "kossuth/deck.json"
+    assert entry["prior_cards"] == ["Lajos Kossuth was a Hungarian lawyer."]
+
+
+def test_the_log_only_sample_names_the_card_without_quoting_it():
+    """§9.1's rows carry no prose, so the log-only view is a pointer; the report version below
+    is what §9.5 asks a person to read."""
     run = SyntheticRun("r", slug="kossuth").planned(3).dropped(2, codes=["UNRESOLVED_ENTITY"]).diagnosed(
         2, fixable=False
     )
@@ -283,7 +428,14 @@ def test_the_drop_sample_points_at_the_deck_rather_than_quoting_the_card():
             "card_index": 2,
             "codes": ["UNRESOLVED_ENTITY"],
             "deck": "decks/kossuth/deck.json",
-            "diagnostic": False,
+            # the whole verdict, not just the boolean: §9.5 asks whether the drops were fair,
+            # and "fixable" without the substitution named is not an answer anyone can check
+            "diagnostic": {
+                "fixable": False,
+                "substitution": "replace 'He'",
+                "unfixable_reason": "",
+                "kind": "dropped",
+            },
         }
     ]
 
@@ -362,6 +514,69 @@ class TestReportCommand:
         payload = json.loads(capsys.readouterr().out)
         assert payload["metrics"]["decks"] == 1
         assert payload["runs_detail"][0]["slug"] == "kossuth"
+
+    def sample_events(self, tmp_path):
+        path = tmp_path / "events.jsonl"
+        path.write_text(
+            "".join(
+                json.dumps(row) + "\n"
+                for row in SyntheticRun("r1", slug="kossuth")
+                .planned(3)
+                .dropped(2, codes=["OPENING_PRONOUN"])
+                .diagnosed(2, fixable=False, detail="a name", reason="two referents")
+                .rows()
+            ),
+            encoding="utf-8",
+        )
+        write_deck_artifacts(
+            tmp_path,
+            "kossuth",
+            dropped=[{"card": 2, "text": "He was elected.", "sentence_range": [4, 4], "strategies_tried": ["drop"]}],
+            kept=[{"index": 1, "text": "Lajos Kossuth was a Hungarian lawyer."}],
+            repaired=False,
+        )
+        return path
+
+    def out_config(self, tmp_path):
+        config = tmp_path / "override.yaml"
+        config.write_text(yaml.safe_dump({"paths": {"out_dir": str(tmp_path / "out")}}), encoding="utf-8")
+        return config
+
+    def test_sample_joins_the_deck_artifacts_beside_the_log(self, tmp_path, capsys):
+        """§9.5 through the CLI: the file a reviewer opens has the card text and its neighbours.
+
+        The artifact root defaults to `decks/` beside the log, which makes `--events /tmp/x.jsonl`
+        self-contained; a run built with `--out` somewhere else needs `--decks`.
+        """
+        path = self.sample_events(tmp_path)
+        assert main(["--offline", "--override", str(self.out_config(tmp_path)), "report",
+                     "--events", str(path), "--sample", "5"]) == 0
+
+        payload = json.loads((tmp_path / "out" / "metrics" / "dropped-cards.json").read_text(encoding="utf-8"))
+        assert payload["count"] == 1
+        card = payload["cards"][0]
+        assert card["text"] == "He was elected."
+        assert card["prior_cards"] == ["Lajos Kossuth was a Hungarian lawyer."]
+        assert card["diagnostic"]["unfixable_reason"] == "two referents"
+        assert "cards a person should read" in capsys.readouterr().out
+
+    def test_a_run_built_with_out_elsewhere_needs_decks(self, tmp_path, capsys):
+        path = self.sample_events(tmp_path)
+        elsewhere = tmp_path / "somewhere"
+        shutil.copytree(tmp_path / "decks", elsewhere)
+        (tmp_path / "decks" / "kossuth" / "repair.json").unlink()
+
+        assert main(["--offline", "--override", str(self.out_config(tmp_path)), "report",
+                     "--events", str(path), "--sample", "5", "--decks", str(elsewhere)]) == 0
+        payload = json.loads((tmp_path / "out" / "metrics" / "dropped-cards.json").read_text(encoding="utf-8"))
+        assert payload["cards"][0]["text"] == "He was elected.", "--decks points at the artifacts"
+
+    def test_without_a_sample_flag_no_sample_is_written(self, tmp_path, capsys):
+        path = self.events(tmp_path)
+        assert main(["--offline", "--override", str(self.out_config(tmp_path)), "report",
+                     "--events", str(path)]) == 0
+        assert not (tmp_path / "out" / "metrics" / "dropped-cards.json").exists()
+
 
     def test_an_empty_log_says_so_on_stderr(self, tmp_path, capsys):
         path = tmp_path / "events.jsonl"

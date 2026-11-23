@@ -97,6 +97,37 @@ class TestChain:
         for stage in ("fetch", "plan", "judge", "repair", "quality", "publish"):
             assert f"==> {stage}" in out
 
+    def test_the_diagnostic_sample_rate_reaches_the_repair_stage(self, tmp_path, monkeypatch):
+        """§9.2 runs inside stage 6, and `build` builds that stage's namespace by hand.
+
+        The golden set is `riffle build --diagnostic-sample-rate 1.0`: one command that asks
+        about every lost card. A flag dropped here would sample at the config default and the
+        acceptance line would be read off 20% of the drops.
+        """
+        from riffle.cli import cmd_repair
+        from riffle.wiki import article_from_wikitext
+
+        monkeypatch.setattr(
+            "riffle.wiki.fetch_article",
+            lambda cfg, url, **kwargs: article_from_wikitext(
+                ARTICLE, title="Maria of Austria", revision_id="r1", url=url
+            ),
+        )
+        seen: list[object] = []
+
+        def spy(args, cfg):
+            seen.append(getattr(args, "diagnostic_sample_rate", "MISSING"))
+            return cmd_repair(args, cfg)
+
+        monkeypatch.setattr("riffle.cli.cmd_repair", spy)
+        config = override(tmp_path, curation={"min_words": 20, "min_sections": 2})
+        build(tmp_path, config, "--url", "https://en.wikipedia.org/wiki/Maria")
+        assert seen == [None], "not asked for, so the config default applies inside the stage"
+
+        seen.clear()
+        build(tmp_path, config, "--url", "https://en.wikipedia.org/wiki/Maria", "--diagnostic-sample-rate", "1.0")
+        assert seen == [1.0]
+
     def test_every_stage_writes_the_artifact_the_next_stage_reads(self, tmp_path):
         article = write_article(tmp_path)
         assert build(tmp_path, override(tmp_path), "--article", str(article)) == 0

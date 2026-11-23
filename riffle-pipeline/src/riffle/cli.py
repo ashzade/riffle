@@ -51,6 +51,14 @@ def build_parser() -> argparse.ArgumentParser:
     stage = argparse.ArgumentParser(add_help=False)
     stage.add_argument("--run-id", default=None,
                        help="run id to tag this stage's event rows with (default: a new one)")
+    stage.add_argument(
+        "--diagnostic-sample-rate",
+        type=float,
+        default=None,
+        metavar="RATE",
+        help="stage 9.2: fraction of dropped/repaired cards to ask about"
+        " (default: diagnostics.sample_rate; the golden set uses 1.0)",
+    )
     stage.add_argument("--article-type", default=None, choices=list(ARTICLE_TYPES),
                        help="override the article_type tag §9.1 groups metrics by "
                             "(default: this article's curation row)")
@@ -144,6 +152,13 @@ def build_parser() -> argparse.ArgumentParser:
                         help="how many per-run one-line summaries to print (0 for all)")
     report.add_argument("--snapshot", action="store_true",
                         help="write this window's metrics to out/metrics/<iso-week>.json")
+    report.add_argument(
+        "--decks",
+        type=Path,
+        default=None,
+        metavar="DIR",
+        help="stage 9.5: where deck artifacts are, for --sample (default: decks/ beside the event log)",
+    )
     report.add_argument("--sample", type=int, default=0, metavar="N",
                         help="also write N dropped cards to out/metrics/dropped-cards.json")
     report.add_argument("--json", action="store_true", help="machine-readable output")
@@ -614,6 +629,7 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     )
     plan = plan_from_deck(deck)
     rejudge = None
+    client = None
     if not cfg.offline:
         try:
             client = GeminiClient(cfg, load_prompts(cfg), log=events)
@@ -657,8 +673,50 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
             encoding="utf-8",
         )
 
+    # Stage 9.2: ask, for the cards this run lost or rewrote, whether one substitution would have
+    # saved them. Deliberately after the loop and after the artifact: the answer is only counted,
+    # so running it inside the loop would let a diagnostic shape the deck it is measuring.
+    #
+    # A review-queue deck is included on purpose. §9.1's card_drop_rate counts every drop row,
+    # so measuring fixability only on published decks would compute the ratio over a different
+    # population than the rate it is read against. A *discarded* deck is excluded, because 9.1
+    # discards its card-level signals too.
+    diag: dict[str, Any] | None = None
+    if client is None:
+        diag = {"skipped": "offline: there is no model to ask"}
+    elif not cfg.get("diagnostics.rewrite_fixable", True):
+        diag = {"skipped": "off in config (diagnostics.rewrite_fixable)"}
+    elif outcome.status == "discarded":
+        diag = {"skipped": "the deck was discarded, so its cards are not in §9.1's numerator either"}
+    else:
+        from .deck.diagnostics import diagnose
+
+        try:
+            diag = diagnose(
+                cfg,
+                deck=outcome.deck,
+                plan=plan,
+                outcome=outcome,
+                client=client,
+                events=events,
+                url=getattr(deck, "source_url", "") or getattr(args, "url", "") or "",
+                # left None on purpose: the event log resolved `article_type` for the whole run
+                # (flag, then this slug's curation row) and its rows inherit it from there
+                article_type=None,
+                # the codes a repaired card failed are the judge's finding about it, which the
+                # repair attempt itself does not repeat
+                codes_by_card=(
+                    {} if verdicts is None else {v.card: list(v.codes) for v in verdicts.verdicts}
+                ),
+                rate=getattr(args, "diagnostic_sample_rate", None),
+            ).to_dict()
+        except Exception as exc:  # noqa: BLE001 - a diagnostic that cannot run is not a failed repair
+            print(f"repair: the rewrite-fixable diagnostic did not run: {exc}", file=sys.stderr)
+            diag = {"error": str(exc), "asked": 0, "answered": 0, "verdicts": []}
+
     if args.json:
-        print(payload)
+        body = {**outcome.to_dict(), "diagnostics": diag or {}}
+        print(json.dumps(body, ensure_ascii=False, indent=2, sort_keys=True))
         return 0 if publishable else 1
 
     emit = _emit(args)
@@ -677,6 +735,24 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     for failure in outcome.remaining:
         emit(f"  card {failure.card:2} still failing  {failure.span}: {','.join(failure.codes)}")
     emit(f"loss:      {outcome.coverage_loss:.0%} of planned cards (strategies: {', '.join(STRATEGIES)})")
+    if diag is not None:
+        if diag.get("skipped"):
+            emit(f"diag:      rewrite-fixable not sampled - {diag['skipped']}")
+        elif "error" in diag:
+            emit(f"diag:      rewrite-fixable did not run - {diag['error']}")
+        else:
+            fixable = sum(1 for verdict in diag["verdicts"] if verdict["fixable"])
+            emit(
+                f"diag:      {diag['answered']} of {diag['asked']} cards asked"
+                f" (sample rate {diag['sample_rate']}, {fixable} fixable by substitution"
+                + (f", {diag['errors']} unusable responses" if diag["errors"] else "")
+                + ")"
+            )
+            for verdict in diag["verdicts"]:
+                emit(
+                    f"  card {verdict['card_id']:2} [{verdict['kind']:8}]: "
+                    f"{verdict['detail'] or verdict['unfixable_reason'] or '(no reason given)'}"
+                )
     emit(f"deck:      {deck_path if writeable else '(not written)'}")
     emit(f"report:    {report_path}")
     emit(outcome.status.upper() + f" - {outcome.reason}")
@@ -941,7 +1017,18 @@ def cmd_build(args: argparse.Namespace, cfg: Config) -> int:
         return stop("stage 5 (judging)", 1)
 
     # ---- stage 6: repair -------------------------------------------------------------------
-    run("repair", cmd_repair, deck=deck_path, article=None, judge=None, out=None, in_place=False)
+    run(
+        "repair",
+        cmd_repair,
+        deck=deck_path,
+        article=None,
+        judge=None,
+        out=None,
+        in_place=False,
+        # forwarded, so `riffle build --diagnostic-sample-rate 1.0` is the golden-set run: one
+        # command, every lost card asked. Without it the chain silently pays the 0.2 default.
+        diagnostic_sample_rate=args.diagnostic_sample_rate,
+    )
     if "repaired_deck" not in artifacts:
         # `discarded`: the loop could not produce a deck the judge accepts. Publishing the
         # un-repaired deck instead would skip the very verdict that killed it.
@@ -1128,7 +1215,7 @@ def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
     own one-line summary is printed here rather than at publish time, so a deck run never
     depends on a metric to decide what it wrote.
     """
-    from .metrics import dropped_card_sample, group_by, runs_from_events
+    from .metrics import dropped_card_report, group_by, runs_from_events
     from .metrics import report as build_report
     from .tracking import read_events
 
@@ -1151,11 +1238,21 @@ def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
     metrics = payload["metrics"]
 
     out_root = Path(cfg.path("paths.out_dir")) / "metrics"
+    # Deck artifacts live beside the log they produced unless told otherwise, which is what makes
+    # `--events /tmp/x/events.jsonl` self-contained and `--decks` the escape hatch for a run that
+    # was built with `--out` somewhere else.
+    decks_root = Path(args.decks) if args.decks else Path(events_path).parent / "decks"
     written: list[Path] = []
     if args.sample:
-        sample = dropped_card_sample(runs_from_events(rows).values(), limit=args.sample)
+        # §9.5 asks for text and prior context, which the log does not hold, so this reads the
+        # deck artifacts next to the log it was generated from.
+        sample = dropped_card_report(runs_from_events(rows).values(), limit=args.sample, decks_dir=decks_root)
         path = write_json(out_root / "dropped-cards.json", {"count": len(sample), "cards": sample})
         written.append(path)
+        print(
+            f"==> {len(sample)} dropped cards a person should read (§9.5): text, prior cards, "
+            f"codes, verdict"
+        )
     if args.snapshot:
         week = date.today().strftime("%G-W%V")  # one file per ISO week, so trends are comparable
         directory = out_root

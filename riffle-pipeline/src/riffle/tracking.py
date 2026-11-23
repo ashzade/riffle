@@ -181,6 +181,43 @@ class EventLog:
             reason=reason,
         )
 
+    def rewrite_fixable(
+        self,
+        *,
+        index: int,
+        fixable: bool,
+        kind: str,
+        detail: str = "",
+        reason: str = "",
+        codes: list[str] | None = None,
+        strategies_tried: list[str] | None = None,
+        url: str = "",
+        article_type: str | None = None,
+        prompt_version: int | None = None,
+        prompt_hash: str | None = None,
+    ) -> dict:
+        """§9.2's diagnostic row: would one substitution have saved this card?
+
+        Counted, never applied. `kind` is "dropped" or "repaired" — the two things the spec asks
+        about — and the row keeps `article_type` per run so §9.1's grouping works even when a
+        single report spans articles the curation file never labelled.
+        """
+        return self.emit(
+            "diagnostic",
+            "rewrite_fixable",
+            card_index=index,
+            fixable_by_substitution=fixable,
+            detail=detail,
+            unfixable_reason=reason,
+            kind=kind,
+            reason_codes=codes or [],
+            strategies_tried=strategies_tried or [],
+            url=url,
+            article_type=article_type if article_type is not None else self.article_type,
+            prompt_version=prompt_version,
+            prompt_hash=prompt_hash,
+        )
+
     # -- internals ----------------------------------------------------------
     def _buffer(self, row: dict[str, Any]) -> None:
         self.rows.append(row)

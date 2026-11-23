@@ -20,6 +20,9 @@ gemini:
     curation: 0.0
     quality: 0.0
     diagnostic: 0.0
+    # §9.2's verdict is a judgement about a fact, not a creative act: the same deck must produce
+    # the same answer when the golden set is re-run.
+    rewrite_fixable: 0.0
   # Price book for the per-deck cost log, USD per 1M tokens. Unknown entries
   # log tokens only.
   cost_per_mtoken:

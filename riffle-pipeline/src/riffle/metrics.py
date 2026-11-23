@@ -12,10 +12,12 @@ spec's fields it fills, never by trusting one spelling.
 
 from __future__ import annotations
 
+import json
 import statistics
 from collections import Counter, defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from .tracking import FAILURE_CODES, REPAIR_STRATEGIES
@@ -78,6 +80,8 @@ class DeckRun:
     repaired_cards: set[int] = field(default_factory=set)
     first_failure_codes: Counter = field(default_factory=Counter)
     fixable: dict[int, bool] = field(default_factory=dict)
+    #: card -> the whole §9.2 verdict, for §9.5's human sample; `fixable` is the ratio's input.
+    fixable_verdicts: dict[int, dict[str, Any]] = field(default_factory=dict)
     failures_by_stage: Counter = field(default_factory=Counter)
     judge_findings: int = 0
     range_violations: int = 0
@@ -208,6 +212,12 @@ def runs_from_events(rows: Iterable[dict[str, Any]]) -> dict[str, DeckRun]:
             verdict = _pick(row, "fixable_by_substitution", default=None)
             if index is not None and isinstance(verdict, bool):
                 run.fixable[int(index)] = verdict
+                run.fixable_verdicts[int(index)] = {
+                    "fixable": verdict,
+                    "substitution": _pick(row, "detail", default="") or "",
+                    "unfixable_reason": _pick(row, "unfixable_reason", default="") or "",
+                    "kind": _pick(row, "kind", default="") or "",
+                }
         elif event == "deck_outcome":
             outcome = _pick(row, "outcome")
             if outcome in OUTCOMES:
@@ -594,11 +604,11 @@ def report(rows: Iterable[dict[str, Any]], cfg, *, since: float | None = None) -
 
 
 def dropped_card_sample(runs: Iterable[DeckRun], limit: int = 20) -> list[dict[str, Any]]:
-    """Spec 9.5: a readable sample of dropped cards, newest first.
+    """Spec 9.5's sample from the log alone: which cards went missing, and what we concluded.
 
-    Only what the log holds per drop — index, codes, strategies tried, and the 9.2 verdict
-    when one was taken. The card's text is not in the event log by design (the log records
-    measurements, not content), so the sample points at the deck instead of quoting it.
+    The log records measurements, not content, so there is no card text here. Use
+    :func:`dropped_card_report` to read the artifacts alongside it, which is what §9.5 actually
+    asks for and what `riffle report --sample` writes.
     """
     sample: list[dict[str, Any]] = []
     for run in sorted(runs, key=lambda item: -item.first_timestamp):
@@ -611,9 +621,135 @@ def dropped_card_sample(runs: Iterable[DeckRun], limit: int = 20) -> list[dict[s
                     "card_index": index,
                     "codes": codes,
                     "deck": f"decks/{run.slug}/deck.json" if run.slug else None,
-                    "diagnostic": run.fixable.get(index),
+                    "diagnostic": run.fixable_verdicts.get(index),
                 }
             )
             if len(sample) >= limit:
                 return sample
     return sample
+
+
+def _deck_slug(folder: Path) -> str:
+    """The slug a folder's deck belongs to, from whichever artifact states it."""
+    for name in ("deck.repaired.json", "deck.json", "repair.json"):
+        raw = _read_json(folder / name)
+        if isinstance(raw, dict) and raw.get("slug"):
+            return str(raw["slug"])
+    return ""
+
+
+def _deck_folder(root: Path | None, slug: str | None) -> tuple[Path | None, dict[str, Any]]:
+    """Where a slug's artifacts are, and its `repair.json` body, or (None, {}).
+
+    Two layouts are real: `riffle build` writes `decks/<slug>/`, and a single-deck run pointed at
+    its own directory writes `repair.json` right there. The flat form is only accepted when the
+    deck inside it *is* this slug — otherwise a drop from one article would be printed with
+    another article's text, which is worse than an honest gap.
+    """
+    if root is None:
+        return None, {}
+    if slug:
+        folder = root / slug
+        if folder.is_dir():
+            return folder, _as_dict(_read_json(folder / "repair.json"))
+    if root.is_dir() and (not slug or _deck_slug(root) in ("", slug)):
+        for name in ("deck.repaired.json", "deck.json", "repair.json"):
+            if (root / name).exists():
+                return root, _as_dict(_read_json(root / "repair.json"))
+    return None, {}
+
+
+def _as_dict(raw: Any) -> dict[str, Any]:
+    return raw if isinstance(raw, dict) else {}
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _card_text(card: Mapping[str, Any]) -> str:
+    """A card's words, in either shape it is written in.
+
+    `deck.json` keeps `text` on the card; the stage 8 document keeps the whole article span
+    under `span`, which is where its text is. Reading the wrong key silently empties the prior
+    cards, and an empty context is the one thing §9.5's sample cannot afford.
+    """
+    span = card.get("span")
+    return str(card.get("text") or (span.get("text") if isinstance(span, dict) else "") or "")
+
+
+def _cards_of(raw: Any) -> list[dict[str, Any]]:
+    if not isinstance(raw, dict):
+        return []
+    return [
+        card
+        for chapter in raw.get("chapters", [])
+        if isinstance(chapter, dict)
+        for card in chapter.get("cards", [])
+    ]
+
+
+def dropped_card_report(
+    runs: Iterable[DeckRun],
+    *,
+    limit: int = 20,
+    decks_dir: Path | str | None = None,
+) -> list[dict[str, Any]]:
+    """Spec 9.5: card text, prior-card context, failure codes and the diagnostic verdict.
+
+    Joined from the deck artifacts because the event log deliberately holds none of that prose;
+    `read_from` is relative to the `decks_dir` that was passed in. A flat single-deck directory is
+    found as well as a `decks/<slug>/` tree (see :func:`_deck_folder`).
+    A drop whose `repair.json` has been cleaned up still appears, with `text: null` and a note:
+    §9.5's point is to let someone read the drops of a period, and a missing file should shrink
+    what they can read, not silently drop the row from the sample.
+    """
+    root = Path(decks_dir) if decks_dir is not None else None
+    report: list[dict[str, Any]] = []
+    for entry in dropped_card_sample(runs, limit=limit):
+        slug = entry.get("slug")
+        folder, artifacts = _deck_folder(root, slug)
+        position = entry["card_index"]
+        verdict = entry.get("diagnostic") or {}
+
+        drop = next(
+            (
+                row
+                for row in artifacts.get("dropped", [])
+                if isinstance(row, dict) and row.get("card") == position
+            ),
+            {},
+        ) if artifacts else {}
+
+        prior: list[str] = []
+        source = None
+        for name in ("deck.repaired.json", "deck.json"):
+            cards = _cards_of(_read_json(folder / name)) if folder is not None else []
+            if not cards:
+                continue
+            prior = [
+                text
+                for card in cards
+                if int(card.get("index", 0) or 0) < position and (text := _card_text(card))
+            ]
+            here = folder.name if (root is None or folder == root) else str(folder.relative_to(root))
+            source = f"{here}/{name}"
+            break
+
+        entry.update(
+            {
+                "text": drop.get("text"),
+                "sentence_range": drop.get("sentence_range"),
+                "strategies_tried": drop.get("strategies_tried", []),
+                "caught_by": drop.get("caught_by"),
+                "prior_cards": prior,
+                "read_from": source or (str(folder) if folder is not None else None),
+                "missing_artifacts": not drop,
+                "diagnostic": verdict or None,
+            }
+        )
+        report.append(entry)
+    return report
