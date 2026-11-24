@@ -325,15 +325,23 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWikiClick}
-            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
-              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[11px]'
+            className={`inline-flex min-w-0 flex-col items-start gap-0.5 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
+              wide ? 'text-[13px]' : 'text-[11px]'
             }`}
-            title={`Read full article on ${sourceLabel}`}
-            aria-label={`Read full article on ${sourceLabel}`}
+            title={`${categoryText} — read the full source article`}
+            aria-label={`Read full article: ${categoryText} on ${sourceLabel}`}
           >
-            <span className="shrink-0">{sourceLabel}</span>
-            <span className="truncate">{categoryText}</span>
-            <ExternalLink className={wide ? 'w-3.5 h-3.5 shrink-0' : 'w-3 h-3 shrink-0'} />
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              <span className="shrink-0">{sourceLabel}</span>
+              <ExternalLink className={wide ? 'w-3.5 h-3.5 shrink-0' : 'w-3 h-3 shrink-0'} />
+            </span>
+            <span
+              className={`font-sans font-normal normal-case tracking-[0.01em] text-[#3D4A42] line-clamp-2 leading-[1.3] ${
+                wide ? 'text-[13.5px]' : 'text-[12.5px]'
+              }`}
+            >
+              {categoryText}
+            </span>
           </a>
         ) : (
           <span
