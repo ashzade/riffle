@@ -1,9 +1,11 @@
 # AI topic curation, and what happens when the model is down
 
-Two call sites in the app talk to Gemini, and only ever to the two flash models:
+One call site in the app talks to Gemini, and only ever to the two flash models:
 
 - `server/aiCurator.ts` — selects and rewrites a card's facts while an article is harvested.
-- `server/mediaJudge.ts` — decides whether an image actually matches a passage.
+
+(`server/mediaJudge.ts` once judged image relevance; it never gained a caller and was removed as
+dead code — media relevance is decided lexically in `server/mediaQuery.ts`.)
 
 `server/aiModels.ts` is what makes that true: it resolves a name, refuses anything that is not one
 of the two, and is asserted against `.env.example` by `tests/aiModels.test.ts` so a config edit

@@ -45,22 +45,6 @@ export function tokenizeTopic(text: string): string[] {
   );
 }
 
-/**
- * Tokenizer with an explicit minimum length (mediaJudge shims, docs/v2/phase_7):
- * the original helper was lost in the media-refactor; `minLen` mirrors the
- * historical behaviour where judges tokenized with `minLen: 3`.
- */
-export function tokenizeNormalized(text: string, opts: { minLen?: number } = {}): string[] {
-  const min = opts.minLen ?? 3;
-  return Array.from(
-    new Set(
-      stripDiacritics((text || '').toLowerCase())
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length >= min && !STOPWORDS.has(w))
-    )
-  );
-}
-
 export interface NormalizedTopic {
   clean: string;
   disambiguator?: string;
