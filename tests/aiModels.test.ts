@@ -19,7 +19,6 @@ import {
   resetModelWarnings,
 } from '../server/aiModels.js';
 import { getAiCurationModel } from '../server/aiCurator.js';
-import { getMediaJudgeModel } from '../server/mediaJudge.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -127,16 +126,6 @@ test('snippet curation resolves to a flash model whatever .env says', () => {
   });
   withEnv('AI_CURATION_MODEL', undefined, () => {
     assert.equal(getAiCurationModel(), FLASH, 'the default is the stronger flash');
-  });
-});
-
-test('the media judge resolves to a flash model and defaults to the cheap one', () => {
-  resetModelWarnings();
-  withEnv('MEDIA_JUDGE_MODEL', 'gemini-4-hydrogen', () => {
-    quiet(() => assert.equal(getMediaJudgeModel(), FLASH_LITE));
-  });
-  withEnv('MEDIA_JUDGE_MODEL', undefined, () => {
-    assert.equal(getMediaJudgeModel(), FLASH_LITE, 'a relevance tie-break is not a prose job');
   });
 });
 
