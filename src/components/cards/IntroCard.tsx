@@ -139,11 +139,11 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
                     {isCoarsePointer ? (
                       <>
-                        <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+                        <span className="text-[#18623D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
                       </>
                     ) : (
                       <>
-                        <span className="text-[#1F7A4D] font-medium">Scroll or press ↓</span> for a new topic. Skip what doesn&apos;t hook you.
+                        <span className="text-[#18623D] font-medium">Scroll or press ↓</span> for a new topic. Skip what doesn&apos;t hook you.
                       </>
                     )}
                   </p>
@@ -159,11 +159,11 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
                     {isCoarsePointer ? (
                       <>
-                        <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
+                        <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper into anything you like.
                       </>
                     ) : (
                       <>
-                        <span className="text-[#1F7A4D] font-medium">Press →</span> to go deeper into anything you like.
+                        <span className="text-[#18623D] font-medium">Press →</span> to go deeper into anything you like.
                       </>
                     )}
                   </p>
@@ -177,7 +177,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <RotateCw className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+                    <span className="text-[#18623D] font-medium">Your feed learns.</span> The topics people love rise to the top.
                   </p>
                 </li>
               </ul>
@@ -187,7 +187,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               <button
                 type="button"
                 onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
-                className="min-h-[56px] px-9 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-white font-mono font-medium text-[15px] uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                className="min-h-[56px] px-9 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-white font-mono font-medium text-[15px] uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
                 title={isHelpMode ? 'Back to topic' : 'Start exploring the feed'}
               >
                 {isHelpMode ? (
@@ -317,7 +317,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 )}
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#1F7A4D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
+                <span className="text-[#18623D] font-medium">Swipe {swipeDirectionWord}</span> for a new topic. Skip what doesn&apos;t hook you.
               </p>
             </li>
 
@@ -330,7 +330,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <ArrowLeft className="w-5 h-5 stroke-[2.2]" />
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#1F7A4D] font-medium">Swipe left</span> to go deeper into anything you like.
+                <span className="text-[#18623D] font-medium">Swipe left</span> to go deeper into anything you like.
               </p>
             </li>
 
@@ -343,7 +343,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <RotateCw className="w-5 h-5 stroke-[2.2]" />
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#1F7A4D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+                <span className="text-[#18623D] font-medium">Your feed learns.</span> The topics people love rise to the top.
               </p>
             </li>
           </ul>
@@ -363,7 +363,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           <button
             type="button"
             onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
-            className="w-full h-14 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            className="w-full h-14 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
             title={isHelpMode ? 'Back to topic' : 'Start exploring the feed'}
           >
             {isHelpMode ? (

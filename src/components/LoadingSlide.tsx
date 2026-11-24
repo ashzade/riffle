@@ -168,7 +168,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
                 type="button"
                 onClick={onRevisitLastTopic}
                 disabled={!canRevisitLastTopic}
-                className="self-start mt-1 xl:mt-3 min-h-[52px] px-5 lg:px-6 xl:px-7 py-2.5 rounded-[14px] bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-50 text-white font-sans font-semibold text-[15px] xl:text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-colors cursor-pointer lg:whitespace-nowrap max-w-full focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+                className="self-start mt-1 xl:mt-3 min-h-[52px] px-5 lg:px-6 xl:px-7 py-2.5 rounded-[14px] bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-50 text-white font-sans font-semibold text-[15px] xl:text-[16px] inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-colors cursor-pointer lg:whitespace-nowrap max-w-full focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
                 title="Go back up to the previous topic"
               >
                 <ArrowUp className="w-4 h-4 shrink-0 stroke-[2.25]" />
@@ -196,9 +196,9 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
             {readTodayCount} read today
           </p>
 
-          <h3 className="mt-1.5 text-[27px] sm:text-[31px] font-display font-bold text-[#10231A] leading-[1.14] tracking-tight text-balance">
+          <h2 className="mt-1.5 text-[27px] sm:text-[31px] font-display font-bold text-[#10231A] leading-[1.14] tracking-tight text-balance">
             {headline}
-          </h3>
+          </h2>
 
           <p className="mt-1.5 text-[14.5px] sm:text-[15px] font-sans font-normal text-[#5B6B61] leading-[1.45]">
             {subtext}
@@ -284,7 +284,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
               type="button"
               onClick={onRevisitLastTopic}
               disabled={!canRevisitLastTopic}
-              className="w-full h-[52px] rounded-[14px] bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-50 text-[#F7F5EE] font-sans font-semibold text-[14.5px] sm:text-[15px] inline-flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+              className="w-full h-[52px] rounded-[14px] bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-50 text-[#F7F5EE] font-sans font-semibold text-[14.5px] sm:text-[15px] inline-flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
               title="Go back up to the previous topic"
             >
               <ArrowUp className="w-4 h-4 shrink-0 stroke-[2.25]" />

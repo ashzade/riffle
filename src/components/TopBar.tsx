@@ -12,8 +12,6 @@ interface TopBarProps {
   onSourceClick?: (e: React.MouseEvent) => void;
 }
 
-const SEGMENT_COUNT = 8;
-
 export const TopBar: React.FC<TopBarProps> = ({
   variant = 'feed',
   currentIndex = 0,
@@ -23,10 +21,10 @@ export const TopBar: React.FC<TopBarProps> = ({
   showSourceLink = false,
   onSourceClick,
 }) => {
-  const activeSegment =
-    totalSlides <= 1
-      ? 0
-      : Math.min(SEGMENT_COUNT - 1, Math.round((currentIndex / (totalSlides - 1)) * (SEGMENT_COUNT - 1)));
+  const progressPct =
+    variant === 'loading'
+      ? 12
+      : Math.min(100, Math.max(6, ((currentIndex + 1) / Math.max(1, totalSlides)) * 100));
 
   return (
     <header className="w-full h-[72px] shrink-0 px-8 xl:px-12 max-w-[1440px] mx-auto flex items-center justify-between gap-8 select-none z-30">
@@ -40,25 +38,14 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </div>
 
-      {/* Center: 8-Segment Progress Indicator (decorative) */}
-      <div
-        className="flex-1 max-w-[320px] grid grid-cols-8 gap-1"
-        aria-hidden="true"
-      >
-        {Array.from({ length: SEGMENT_COUNT }).map((_, i) => {
-          const segClass =
-            variant === 'loading'
-              ? 'bg-[#DDE4D8]'
-              : i === activeSegment
-                ? 'bg-[#1F7A4D]'
-                : 'bg-[#CFE8D5]';
-          return (
-            <span
-              key={i}
-              className={`block h-1 rounded-[2px] transition-colors duration-200 ${segClass}`}
-            />
-          );
-        })}
+      {/* Center: deck progress rail — filled proportionally to the real card position */}
+      <div className="flex-1 max-w-[320px]" aria-hidden="true">
+        <div className="relative w-full h-1 rounded-full bg-[#DDE4D8] overflow-hidden">
+          <div
+            className="absolute inset-y-0 left-0 rounded-full bg-[#18623D] transition-[width] duration-300 ease-out"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
       {/* Right: Source Link (Media Card only) */}
@@ -69,7 +56,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={onSourceClick}
-            className="inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#1F7A4D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            className="inline-flex items-center gap-2 min-h-[44px] px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#18623D] bg-transparent text-[12px] font-mono font-medium uppercase tracking-[0.1em] text-[#10231A] hover:text-[#18623D] transition-colors cursor-pointer shrink-0 whitespace-nowrap active:scale-95 focus-visible:outline-2 focus-visible:outline-[#18623D] focus-visible:outline-offset-2"
             title={`Read full article on ${sourceLabel}`}
             aria-label={`Read full article on ${sourceLabel}`}
           >

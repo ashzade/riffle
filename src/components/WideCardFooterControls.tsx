@@ -17,7 +17,7 @@ export const WideBackButton: React.FC<WideBackButtonProps> = ({
       type="button"
       onClick={hasPrev ? onPrevFact : undefined}
       disabled={!hasPrev}
-      className="min-h-[44px] xl:min-h-[48px] px-3.5 xl:px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[#5B6B61] hover:text-[#10231A] disabled:opacity-35 disabled:hover:border-[#C9CFC8] disabled:hover:text-[#5B6B61] disabled:cursor-not-allowed font-mono font-medium text-[12px] uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 active:scale-95 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+      className="min-h-[44px] xl:min-h-[48px] px-3.5 xl:px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#18623D] bg-transparent text-[#5B6B61] hover:text-[#10231A] disabled:opacity-35 disabled:hover:border-[#C9CFC8] disabled:hover:text-[#5B6B61] disabled:cursor-not-allowed font-mono font-medium text-[12px] uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 active:scale-95 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#18623D] focus-visible:outline-offset-2"
       title="Previous slide (←)"
       aria-label="Previous slide"
     >
@@ -48,7 +48,7 @@ export const WideNextButton: React.FC<WideNextButtonProps> = ({
     <button
       type="button"
       onClick={hasNext && onNextFact ? onNextFact : onScrollNextTopic}
-      className="min-h-[44px] xl:min-h-[48px] px-5 xl:px-7 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-white font-mono font-semibold text-[13px] xl:text-[14px] uppercase tracking-[0.1em] inline-flex items-center justify-center gap-2 transition-colors active:scale-95 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+      className="min-h-[44px] xl:min-h-[48px] px-5 xl:px-7 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-white font-mono font-semibold text-[13px] xl:text-[14px] uppercase tracking-[0.1em] inline-flex items-center justify-center gap-2 transition-colors active:scale-95 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#18623D] focus-visible:outline-offset-2"
       title={hasNext ? 'Advance to next slide (→)' : 'Finished topic — jump to next topic (↓)'}
     >
       {isLoadingNextTopic && !hasNext ? (
@@ -76,7 +76,7 @@ export const WideTopicButton: React.FC<WideTopicButtonProps> = ({ onScrollNextTo
   <button
     type="button"
     onClick={onScrollNextTopic}
-    className="min-h-[44px] xl:min-h-[48px] px-3.5 xl:px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#1F7A4D] bg-transparent text-[#10231A] hover:text-[#1F7A4D] font-mono font-medium text-[12px] uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+    className="min-h-[44px] xl:min-h-[48px] px-3.5 xl:px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#18623D] bg-transparent text-[#10231A] hover:text-[#18623D] font-mono font-medium text-[12px] uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#18623D] focus-visible:outline-offset-2"
     title="Jump down to next topic (↓)"
   >
     <span>Topic</span>

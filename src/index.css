@@ -110,6 +110,18 @@
   }
 }
 
+/* Light sweep across the dark media-loading overlay (RiffleMediaViewer).
+   The sweeping strip is 50% of the overlay wide and starts fully off-screen
+   left, so a 0 -> 400% translate of its own width carries it fully across. */
+@keyframes riffle-media-shimmer {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}
+
 .riffle-skeleton-shimmer {
   background: linear-gradient(90deg, #E6E8DF 0%, #F3F4EC 50%, #E6E8DF 100%);
   background-size: 400px 100%;

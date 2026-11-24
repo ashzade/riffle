@@ -106,7 +106,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         type="button"
         onClick={onKeepReading}
         disabled={keepReadingLoading}
-        className="self-start inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+        className="self-start inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
         aria-label="Dive deeper — load the next chapter"
       >
         {keepReadingLoading ? (
@@ -125,7 +125,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         )}
       </button>
       {keepReadingError && !keepReadingLoading && (
-        <p className="text-[12px] font-sans text-[#B98A2F]" role="status">
+        <p className="text-[12px] font-sans text-[#8A6420]" role="status">
           {keepReadingError}
         </p>
       )}
@@ -181,8 +181,8 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWikiClick}
-            className={`inline-flex min-w-0 truncate hover:text-[#1F7A4D] transition-colors cursor-pointer ${
-              wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'
+            className={`inline-flex min-w-0 truncate hover:text-[#18623D] transition-colors cursor-pointer ${
+              wide ? 'text-[13px]' : 'text-[11px]'
             }`}
             title={`Read full article on ${sourceLabel}`}
             aria-label={`Read full article on ${sourceLabel}`}
@@ -190,7 +190,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             {sourceLine}
           </a>
         ) : (
-          <span className={`min-w-0 truncate ${wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'}`}>
+          <span className={`min-w-0 truncate ${wide ? 'text-[13px]' : 'text-[11px]'}`}>
             {sourceLine}
           </span>
         )}
@@ -205,15 +205,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         ) : null}
         {hasMoreChapters ? (
           <span
-            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] ${
-              wide ? 'text-[12px]' : 'text-[10px] sm:text-[11px]'
+            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#18623D] ${
+              wide ? 'text-[12px]' : 'text-[11px]'
             }`}
           >
             · Deep dive
           </span>
         ) : null}
         {topic.disputeLabel && (
-          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#B98A2F]">
+          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#8A6420]">
             {topic.disputeLabel}
           </span>
         )}
@@ -321,7 +321,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     <button
       type="button"
       onClick={handleUpNextClick}
-      className="flex-1 min-w-0 inline-flex items-center gap-3 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-[#F7F5EE] pl-2.5 pr-4 sm:pr-5 py-2 transition-colors cursor-pointer active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+      className="flex-1 min-w-0 inline-flex items-center gap-3 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-[#F7F5EE] pl-2.5 pr-4 sm:pr-5 py-2 transition-colors cursor-pointer active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
       aria-label={`Up next: ${nextTopic?.displayName ?? 'next topic'}`}
     >
       <span
@@ -332,7 +332,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         <RiffleLogo variant="app" size={wide ? 20 : 18} />
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className="block text-[9.5px] xl:text-[10px] font-mono font-medium uppercase tracking-[0.16em] text-[#F7F5EE]/85 truncate">
+        <span className="block text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#F7F5EE]/95 truncate">
           {wide ? 'Up Next' : 'Next'}
           {nextTopic?.feedReason ? ` · ${nextTopic.feedReason}` : ''}
         </span>
@@ -382,7 +382,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       {contentNoteBlock && <div className="relative z-10">{contentNoteBlock}</div>}
       {keepReadingCta && <div className="relative z-10">{keepReadingCta}</div>}
       {fullArticleCovered && !keepReadingCta && (
-        <p className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] relative z-10">
+        <p className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#18623D] relative z-10">
           Full article covered
         </p>
       )}
@@ -396,6 +396,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           {renderSourceCategoryRow(true)}
 
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
+            <div className="flex flex-col gap-5 my-auto shrink-0">
             <h1
               className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[clamp(2.25rem,3.4vw,3.4rem)] text-balance break-words [overflow-wrap:anywhere]"
               title={topic.displayName}
@@ -406,6 +407,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
               {takeawaysList(true)}
               {keepReadingBlock}
               {renderKeepExploring(true)}
+            </div>
             </div>
           </div>
 

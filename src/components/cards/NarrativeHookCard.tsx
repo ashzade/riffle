@@ -295,7 +295,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             telemetryQueue.recordDislikeReason(effectiveCardId, topic.id, 'not_for_me');
             setDislikePromptOpen(false);
           }}
-          className="text-[11px] font-sans font-medium text-[#1F7A4D] hover:text-[#18623D] transition-colors cursor-pointer whitespace-nowrap"
+          className="text-[11px] font-sans font-medium text-[#18623D] hover:text-[#10231A] transition-colors cursor-pointer whitespace-nowrap"
         >
           Not for me
         </button>
@@ -306,7 +306,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             telemetryQueue.recordDislikeReason(effectiveCardId, topic.id, 'low_quality');
             setDislikePromptOpen(false);
           }}
-          className="text-[11px] font-sans font-medium text-[#1F7A4D] hover:text-[#18623D] transition-colors cursor-pointer whitespace-nowrap"
+          className="text-[11px] font-sans font-medium text-[#18623D] hover:text-[#10231A] transition-colors cursor-pointer whitespace-nowrap"
         >
           Inaccurate or low quality
         </button>
@@ -325,8 +325,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWikiClick}
-            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#1F7A4D] transition-colors cursor-pointer ${
-              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[10px] sm:text-[11px]'
+            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
+              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[11px]'
             }`}
             title={`Read full article on ${sourceLabel}`}
             aria-label={`Read full article on ${sourceLabel}`}
@@ -338,7 +338,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         ) : (
           <span
             className={`min-w-0 truncate font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] ${
-              wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'
+              wide ? 'text-[13px]' : 'text-[11px]'
             }`}
           >
             {categoryText}
@@ -346,15 +346,15 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         )}
         {hasDeepDive && (
           <span
-            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#1F7A4D] ${
-              wide ? 'text-[12px]' : 'text-[10px] sm:text-[11px]'
+            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#18623D] ${
+              wide ? 'text-[12px]' : 'text-[11px]'
             }`}
           >
             · Deep dive
           </span>
         )}
         {dispute && (
-          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#B98A2F]">
+          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#8A6420]">
             {dispute}
           </span>
         )}
@@ -418,8 +418,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               {/* Unified source + category link + card actions */}
               {renderSourceCategoryRow(true)}
 
-              {kicker && (
-                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D] shrink-0">
+              <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
+              {kicker && !feedReason && (
+                <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D] shrink-0">
                   {kicker}
                 </p>
               )}
@@ -437,6 +438,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
               {contentNoteLine}
               {dislikeReasonBlock}
+              </div>
             </div>
 
             {/* Footer pinned at bottom */}
@@ -466,12 +468,13 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
             {renderSourceCategoryRow(true)}
 
+            <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
             {isDesktop ? (
               <div className="grid grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-12 items-start">
                 {/* Left Column: Title */}
                 <div className="flex flex-col gap-4 min-w-0">
-                  {kicker && (
-                    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+                  {kicker && !feedReason && (
+                    <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                       {kicker}
                     </p>
                   )}
@@ -496,8 +499,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             ) : (
               /* Tablet Landscape: single column */
               <div className="flex flex-col gap-6">
-                {kicker && (
-                  <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+                {kicker && !feedReason && (
+                  <p className="text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                     {kicker}
                   </p>
                 )}
@@ -516,6 +519,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 {dislikeReasonBlock}
               </div>
             )}
+            </div>
           </div>
 
           <WideCardFooter
@@ -556,8 +560,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
         {/* Bottom Overlay Content Sheet (z-10) */}
         <div className="relative z-10 shrink-0 w-full min-h-[34%] max-h-[58%] bg-white rounded-t-[28px] shadow-[0_-8px_24px_rgba(16,35,26,0.12)] flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 sm:pt-6 pb-3 flex flex-col">
-            {kicker && (
-              <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+            {kicker && !feedReason && (
+              <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
                 {kicker}
               </p>
             )}
@@ -592,8 +596,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     <article className={`relative w-full h-full ${getCategoryGradient(topic?.category)} flex flex-col items-center justify-center p-4 sm:p-8 select-none overflow-hidden`}>
       <div className="relative z-10 w-full max-w-xl max-h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
         <div className="min-h-0 overflow-y-auto no-scrollbar px-5 sm:px-8 py-6 sm:py-8 flex flex-col">
-          {kicker && (
-            <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+          {kicker && !feedReason && (
+            <p className="mb-1.5 shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.16em] text-[#18623D]">
               {kicker}
             </p>
           )}

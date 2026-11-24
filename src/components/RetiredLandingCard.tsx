@@ -52,7 +52,7 @@ export const RetiredLandingCard: React.FC<RetiredLandingCardProps> = ({
         <button
           type="button"
           onClick={onExplore}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1F7A4D] hover:bg-[#18623D] text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs"
         >
           <span>Explore Today's topic</span>
           <ArrowRight className="w-3.5 h-3.5" />

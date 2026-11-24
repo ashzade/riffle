@@ -512,18 +512,43 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   // memory budget on mobile. Unmounting it also stops playback for free.
   useEffect(() => {
     if (!hasYouTubeVideo || !isActive) return;
+    // An embed that never reports ready (consent walls, error 153/101/2
+    // configurations) must NOT be revealed — its iframe renders a raw
+    // "Video player configuration error" screen over a black void. Treat
+    // silence as breakage: remember the id for the session and fall back
+    // to the poster / image path, same as an explicit onError event.
+    const markEmbedBroken = () => {
+      if (youtubeVideoId) brokenYouTubeEmbeds.add(youtubeVideoId);
+      setVideoFailed(true);
+      if (!rawPoster) onMediaFailed?.();
+    };
+    // An embed that never speaks at all cannot be trusted to be healthy:
+    // revealing it may paint the player's own error UI (153/101) over a
+    // black void. If the postMessage channel produced events but no
+    // onReady, reveal anyway (today's behaviour — the API is talking, the
+    // player is almost certainly fine).
+    let sawAnyMessage = false;
     const onMessage = (e: MessageEvent) => {
-      if (typeof e.data === 'string' && e.data.includes('"onReady"')) {
+      if (e.origin !== 'https://www.youtube-nocookie.com' || typeof e.data !== 'string') return;
+      sawAnyMessage = true;
+      if (e.data.includes('"onReady"')) {
         setEmbedReady(true);
         markViewed();
+        return;
       }
+      // The internal player API posts JSON events; onError carries the code.
+      if (e.data.includes('"onError"')) markEmbedBroken();
     };
     window.addEventListener('message', onMessage);
-    const t = setTimeout(() => setEmbedReady(true), 8000);
+    const t = setTimeout(() => {
+      if (sawAnyMessage) setEmbedReady(true);
+      else markEmbedBroken();
+    }, 8000);
     return () => {
       window.removeEventListener('message', onMessage);
       clearTimeout(t);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasYouTubeVideo, youtubeVideoId, isActive]);
 
   // Re-arm the ready gate whenever the embed is torn down, so re-entering the
@@ -574,6 +599,25 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       onMediaFailed?.();
     }
   };
+
+  // A hanging load must reach the same designed fallback as a hard error.
+  // Without this the reader sits on an endless spinner over a dark void on
+  // flaky networks; with it, after the grace window the card shows "Media
+  // unavailable" + Retry/Report (image mode) or fails over to the poster
+  // (video mode), and the failure is reported so the parent can re-source.
+  useEffect(() => {
+    if (!isActive) return;
+    if (hasDirectVideo) {
+      if (videoStarted || videoFailed) return;
+      const t = setTimeout(() => handleVideoError(), 10_000);
+      return () => clearTimeout(t);
+    }
+    if (isVideoMode) return;
+    if (imageLoaded || imageFailed || !effectivePosterSrc) return;
+    const t = setTimeout(() => handlePosterError(), 8_000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isActive, hasDirectVideo, usingProxy, videoStarted, videoFailed, isVideoMode, showImageMode, imageLoaded, imageFailed, effectivePosterSrc]);
 
   // Retry after a failure (docs/riffle-ux-ui-fixes.md #6): clear the
   // failed state and cache-bust the URL so the request is genuinely re-made.
@@ -788,10 +832,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-white/10">
-            <span className="text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80">
+            <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80">
               Licensing Details
             </span>
-            <span className="text-[9px] font-mono font-medium px-1.5 py-0.5 rounded bg-[#1F7A4D]/40 text-[#C6F04A]">
+            <span className="text-[11px] font-mono font-medium px-1.5 py-0.5 rounded bg-[#1F7A4D]/40 text-[#C6F04A]">
               {licenseBadge}
             </span>
           </div>
@@ -810,7 +854,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => telemetryQueue.recordSourceClick(card.id, card.topicId)}
-                  className="inline-flex items-center gap-1 text-[10px] font-mono font-medium text-[#C6F04A] hover:underline underline-offset-2"
+                  className="inline-flex items-center gap-1 text-[11px] font-mono font-medium text-[#C6F04A] hover:underline underline-offset-2"
                 >
                   <span>View Archival Source</span>
                   <ExternalLink className="w-2.5 h-2.5" />
@@ -824,7 +868,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <button
               type="button"
               onClick={() => setShowLicenseDetails((prev) => !prev)}
-              className="inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80 hover:text-[#F7F5EE] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]/80 hover:text-[#F7F5EE] transition-colors cursor-pointer"
             >
               {showLicenseDetails ? 'Hide details' : 'Details'}
               <ChevronDown className={`w-3 h-3 transition-transform ${showLicenseDetails ? 'rotate-180' : ''}`} />
@@ -833,7 +877,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               type="button"
               onClick={handleSheetReport}
               disabled={mediaReported}
-              className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium uppercase tracking-[0.14em] transition-colors ${
+              className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium uppercase tracking-[0.14em] transition-colors ${
                 mediaReported
                   ? 'text-[#CFE8D5]/40 cursor-default'
                   : 'text-[#CFE8D5]/70 hover:text-[#F28C6B] cursor-pointer'
@@ -901,14 +945,19 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 aria-hidden
                 loading={isActive ? 'eager' : 'lazy'}
                 decoding="async"
+                onError={() => setPosterOk(false)}
                 className="absolute inset-0 w-full h-full object-cover object-[center_20%] z-20 pointer-events-none"
               />
             )}
 
             {/* Loading spinner while buffering / before the first frame */}
             {isActive && (isBuffering || !videoStarted) && (
-              <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-                <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-label="Loading video" />
+              <div className={`absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 pointer-events-none overflow-hidden ${posterOk ? 'bg-[#0C1A14]/70' : 'bg-[#0C1A14]'}`}>
+                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
+                <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin motion-reduce:animate-none" aria-label="Loading video" />
+                <span className="relative text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
+                  Loading video…
+                </span>
               </div>
             )}
 
@@ -997,7 +1046,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               </div>
             </div>
 
-            <span className="text-[10px] font-mono font-medium tabular-nums text-[#CFE8D5]/85 shrink-0 select-none">
+            <span className="text-[11px] font-mono font-medium tabular-nums text-[#CFE8D5]/85 shrink-0 select-none">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
 
@@ -1018,7 +1067,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           {/* Source credit (mobile only; wide layout renders attribution below media pane) */}
           {!wideLayout && (
             <div className="w-full px-3 py-1 bg-[#10231A] border-t border-white/5 shrink-0">
-              <p className="text-[9px] font-mono text-[#CFE8D5]/60 truncate text-center">
+              <p className="text-[11px] font-mono text-[#CFE8D5]/60 truncate text-center">
                 Source: {attributionText}
               </p>
             </div>
@@ -1038,6 +1087,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               aria-hidden
               loading={isActive ? 'eager' : 'lazy'}
               decoding="async"
+              onError={() => setPosterOk(false)}
               className="absolute inset-0 w-full h-full object-cover object-[center_20%] z-10 pointer-events-none"
             />
           )}
@@ -1064,10 +1114,14 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             />
           )}
 
-          {/* Loading spinner until the embed is ready */}
+          {/* Loading state until the embed is ready */}
           {isActive && !embedReady && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none">
-              <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-label="Loading video" />
+            <div className={`absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 pointer-events-none overflow-hidden ${posterOk ? 'bg-[#0C1A14]/70' : 'bg-[#0C1A14]'}`}>
+              <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
+              <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin motion-reduce:animate-none" aria-label="Loading video" />
+              <span className="relative text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
+                Loading video…
+              </span>
             </div>
           )}
 
@@ -1102,9 +1156,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {!isActive ? null : !imageLoaded && !imageFailed && effectivePosterSrc && (
-              <div className="absolute inset-0 bg-[#10231A]/70 animate-pulse flex items-center justify-center z-20">
-                <span className="text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
-                  Loading Archive Record...
+              <div className="absolute inset-0 bg-[#0C1A14] overflow-hidden z-20 flex flex-col items-center justify-center gap-3">
+                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
+                <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin motion-reduce:animate-none" />
+                <span className="relative text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
+                  Loading image…
                 </span>
               </div>
             )}
@@ -1157,8 +1213,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             ) : (
               /* Media unavailable fallback: explained state + retry */
               <div className={`relative w-full h-full ${wideLayout ? '' : 'pb-7'} flex flex-col items-center justify-center text-[#5B6B61] z-10 select-none overflow-hidden ${getCategoryGradient(category)}`}>
-                <div className="absolute -top-12 -right-12 w-48 h-48 bg-[#F7F5EE]/70 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-12 -left-12 w-48 h-48 bg-[#CFE8D5]/60 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(120%_90%_at_88%_-5%,rgba(247,245,238,0.75),transparent_55%),radial-gradient(120%_90%_at_12%_105%,rgba(207,232,213,0.6),transparent_55%)]" />
 
                 <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center">
                   <div className="w-12 h-12 rounded-2xl bg-[#F7F5EE]/85 border border-[#10231A]/10 flex items-center justify-center mb-3 shadow-xs">
@@ -1174,7 +1229,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                     {rawPoster && (
                       <button
                         onClick={handleRetryMedia}
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F7F5EE] border border-[#10231A]/15 text-xs font-mono font-medium text-[#10231A] hover:border-[#1F7A4D] hover:text-[#1F7A4D] transition-all cursor-pointer active:scale-95 shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#F7F5EE] border border-[#10231A]/15 text-xs font-mono font-medium text-[#10231A] hover:border-[#18623D] hover:text-[#18623D] transition-all cursor-pointer active:scale-95 shadow-xs"
                         title="Retry loading the media"
                       >
                         <RefreshCw className="w-3.5 h-3.5" />
@@ -1187,7 +1242,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                       className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full border text-xs font-mono font-medium transition-all active:scale-95 shadow-xs ${
                         mediaReported
                           ? 'bg-[#CFE8D5]/70 border-[#1F7A4D]/30 text-[#1F7A4D] cursor-default'
-                          : 'bg-[#F7F5EE] border-[#10231A]/15 text-[#10231A] hover:border-[#1F7A4D] hover:text-[#1F7A4D] cursor-pointer'
+                          : 'bg-[#F7F5EE] border-[#10231A]/15 text-[#10231A] hover:border-[#18623D] hover:text-[#18623D] cursor-pointer'
                       }`}
                       title={mediaReported ? 'Reported — the source will be replaced' : 'Report this media as broken'}
                     >

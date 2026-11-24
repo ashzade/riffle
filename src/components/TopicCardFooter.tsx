@@ -76,7 +76,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             title="Jump down to next topic in feed"
           >
             <span>Topic</span>
-            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#1F7A4D] animate-soft-bounce" />
+            <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#18623D]" />
           </button>
         </div>
 
@@ -116,9 +116,6 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
               ))}
             </div>
           )}
-          <span className="text-[12px] font-mono font-medium text-[#5B6B61] tabular-nums ml-0.5 select-none">
-            {currentIndex + 1}/{totalCards}
-          </span>
           </div>
         </div>
 
@@ -127,7 +124,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
           <button
             type="button"
             onClick={hasNext ? onNextFact : onScrollNextTopic}
-            className="relative after:content-[''] after:absolute after:-inset-1 h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#1F7A4D] text-[#F7F5EE] hover:bg-[#18623D] shadow-xs shrink-0"
+            className="relative after:content-[''] after:absolute after:-inset-1 h-9 px-4 inline-flex items-center justify-center gap-1.5 rounded-full text-xs font-mono font-medium tracking-[0.06em] transition-all cursor-pointer active:scale-95 bg-[#18623D] text-[#F7F5EE] hover:bg-[#134C2F] shadow-xs shrink-0"
             title={hasNext ? 'Advance to next slide' : 'Finished topic — jump to next topic'}
           >
             {isLoadingNextTopic && !hasNext ? (

@@ -101,8 +101,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWikiClick}
-            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#1F7A4D] transition-colors cursor-pointer ${
-              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[10px] sm:text-[11px]'
+            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
+              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[11px]'
             }`}
             title={`Read full article on ${sourceLabel}`}
             aria-label={`Read full article on ${sourceLabel}`}
@@ -114,14 +114,14 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
         ) : (
           <span
             className={`min-w-0 truncate font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] ${
-              wide ? 'text-[13px]' : 'text-[10px] sm:text-[11px]'
+              wide ? 'text-[13px]' : 'text-[11px]'
             }`}
           >
             {categoryLabel}
           </span>
         )}
         {topic?.disputeLabel && (
-          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#B98A2F]">
+          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#8A6420]">
             {topic.disputeLabel}
           </span>
         )}
@@ -183,6 +183,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               {/* Unified source + category link + card actions */}
               {renderSourceCategoryRow(true)}
 
+              <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
               <h1
                 className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
                 title={topicTitle}
@@ -195,6 +196,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               </p>
 
               {contentNoteLine}
+              </div>
             </div>
 
             <WideCardFooter
@@ -217,6 +219,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
             {renderSourceCategoryRow(true)}
 
+            <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
             {isDesktop ? (
               <div className="grid grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-12 items-start">
                 <div className="flex flex-col gap-4 min-w-0">
@@ -252,6 +255,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
                 {contentNoteLine}
               </div>
             )}
+            </div>
           </div>
 
           <WideCardFooter
