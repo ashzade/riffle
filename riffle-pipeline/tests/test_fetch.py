@@ -203,3 +203,17 @@ def test_fetch_article_flags_disambiguation():
     client = MediaWikiClient(FakeWikiTransport("May refer to:\n\n* Foo\n* Bar", disambig=True))
     article = fetch_article(Config.load(None, []), "Foo", client=client)
     assert "disambiguation page" in article.warnings
+
+
+def test_fetch_article_flags_living_people_and_prefilters_it():
+    class LivingTransport(FakeWikiTransport):
+        def get_json(self, params):
+            payload = super().get_json(params)
+            if "cllimit" in params:
+                payload["query"]["pages"]["123"]["categories"] = [{"title": "Category:Living people"}]
+            return payload
+
+    client = MediaWikiClient(LivingTransport(FIXTURE.read_text()))
+    article = fetch_article(Config.load(None, []), "Chernobyl_disaster", client=client)
+    assert "living person" in article.warnings
+    assert prefilter_reason(article, min_words=1, min_sections=1) == "living person"

@@ -29,6 +29,7 @@ import {
 import { planBuildLoop, startDeckBuildLoop } from '../server/deckPipeline/buildLoop.js';
 import type { ChildProcess, SpawnOptions } from 'child_process';
 import { cleanCard, getCardsInPool, queueLiveTopicUpgrade, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { ArchiveStore } from '../server/archiveStore.js';
 import { MAX_FACTS } from '../server/textUtils.js';
 import { transformCardToTopic } from '../src/services/feedService.js';
 import { MIN_FACT_CARDS } from '../src/utils/topicDeck.js';
@@ -690,4 +691,37 @@ test('a file with no validation block never went through stage 8', () => {
   const parsed = parseDeckDocument(noVerdict, FIXTURE, { allowUnvalidated: true });
   assert.equal(parsed.ok, false);
   assert.match((parsed as any).error, /validation/);
+});
+
+test('importDeckDocuments records the resolved document path for both dry-run and live imports', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-import-path-'));
+  const docPath = path.join(dir, 'chernobyl-disaster.json');
+  fs.writeFileSync(docPath, JSON.stringify(publishedLike()));
+  setCardsInPoolForTesting([]);
+
+  const dry = await importDeckDocuments([docPath], {
+    dryRun: true,
+    skipSafetyGate: true,
+  });
+  assert.equal(dry.imported.length, 1);
+  assert.equal(dry.imported[0].path, path.resolve(docPath));
+
+  const live = await importDeckDocuments([docPath], {
+    skipSafetyGate: true,
+  });
+  assert.equal(live.imported.length, 1);
+  assert.equal(live.imported[0].path, path.resolve(docPath));
+});
+
+test('ArchiveStore preserves deckProvenance and deckContentHash across upsertCards and getTopicCardPayload', async () => {
+  const card = deckCardFromDocument(publishedLike());
+  assert.equal(card.metadata?.deckProvenance, 'riffle-pipeline');
+  assert.ok(card.metadata?.deckContentHash);
+
+  const store = new ArchiveStore(false);
+  await store.upsertCards([card]);
+  const rebuilt = await store.getTopicCardPayload(card.id);
+  assert.ok(rebuilt, 'archived deck should rebuild cleanly');
+  assert.equal(rebuilt!.metadata?.deckProvenance, 'riffle-pipeline');
+  assert.equal(rebuilt!.metadata?.deckContentHash, card.metadata?.deckContentHash);
 });

@@ -197,6 +197,8 @@ def fetch_article(cfg: Config, article_ref: str, *, client: MediaWikiClient | No
         warnings.append("disambiguation page")
     if meta.is_list:
         warnings.append("list article")
+    if any(cat.lower() in ("category:living people", "living people") for cat in getattr(meta, "categories", ())):
+        warnings.append("living person")
 
     wikitext, revision_id = client.wikitext(meta.title)
     if not revision_id:
@@ -247,6 +249,8 @@ def prefilter_reason(article: Article, *, min_words: int, min_sections: int) -> 
         return "disambiguation page"
     if "list article" in article.warnings:
         return "list article"
+    if "living person" in article.warnings:
+        return "living person"
     return None
 
 

@@ -35,7 +35,7 @@ For each card return exactly one verdict:
 
 Report the words themselves, quoted from the card, not a description of the problem. If
 the card is understandable on its own, `passes` is true and the three lists are empty.
-Card 1 has no earlier cards, so any pronoun or definite in it is unexplained.
+Card 1 has no earlier cards, so any pronoun or definite whose referent was not introduced earlier within Card 1 itself is unexplained.
 
 Return `{"verdicts": [...]}` with one entry per card, 1 through {{ card_count }}.
 

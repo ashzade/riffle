@@ -445,7 +445,16 @@ def _article_replay(article: Article) -> list[str]:
     return bad
 
 
-def validate_deck(deck: Deck, cfg: Config) -> Problems:
+def publishing_min_cards(cfg: Config, *, truncated: bool = False) -> int:
+    """Hard floor for repaired/published decks, honoring lower fixture target_min_cards."""
+    target = int(cfg.get("cards.target_min_cards", 12))
+    floor = min(int(cfg.get("publishing.min_final_cards", 8)), target)
+    if truncated:
+        floor = min(int(cfg.get("publishing.min_cards_after_truncation", 5)), floor)
+    return floor
+
+
+def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> Problems:
     """Run every deterministic check; returns findings, does not raise."""
     problems = Problems()
     article = deck.article
@@ -610,11 +619,18 @@ def validate_deck(deck: Deck, cfg: Config) -> Problems:
         )
 
     # --- deck shape ------------------------------------------------------------
-    if deck.card_count < int(cfg.get("cards.target_min_cards", 12)):
+    target_min = int(cfg.get("cards.target_min_cards", 12))
+    hard_min = int(min_cards if min_cards is not None else target_min)
+    if deck.card_count < hard_min:
         problems.add(
             "E-CARD-006",
-            f"deck has {deck.card_count} cards, below the target minimum of "
-            f"{cfg.get('cards.target_min_cards')}",
+            f"deck has {deck.card_count} cards, below the minimum of {hard_min}",
+        )
+    elif deck.card_count < target_min:
+        problems.add(
+            "W-CARD-026",
+            f"deck has {deck.card_count} cards, below the target minimum of {target_min}",
+            severity="flag",
         )
     if deck.card_count > int(cfg.get("cards.target_max_cards", 30)):
         problems.add(

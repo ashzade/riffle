@@ -2,9 +2,9 @@ config_version: 1
 
 # --- Gemini -----------------------------------------------------------------
 # Model names are configurable on purpose (spec: "check current Gemini model
-# names in the docs"). Only two models are in use: gemini-3.5-flash-lite is the
-# cheap one for judging/scoring/diagnostics, gemini-3.6-flash is the stronger one
-# for planning and curation. Override per run with RIFFLE_MODEL_FLASH / RIFFLE_MODEL_PRO.
+# names in the docs"). Only two models are in use: flash_model (gemini-3.5-flash-lite)
+# for judging, curation, and diagnostics; pro_model (gemini-3.6-flash) for planning
+# and quality scoring. Override per run with RIFFLE_MODEL_FLASH / RIFFLE_MODEL_PRO.
 gemini:
   flash_model: gemini-3.5-flash-lite
   pro_model: gemini-3.6-flash

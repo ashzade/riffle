@@ -461,12 +461,14 @@ class Repairer:
 
     # -- plumbing ---------------------------------------------------------------
 
-    def _rebuild(self, plan: DeckPlan) -> Deck | None:
+    def _rebuild(self, plan: DeckPlan, *, min_cards: int | None = None) -> Deck | None:
         try:
             deck = build_deck(self.article, plan)
         except (SpanError, PlanError):
             return None
-        deck.problems = validate_deck(deck, self.cfg)
+        deck.problems = validate_deck(
+            deck, self.cfg, min_cards=self.min_cards if min_cards is None else min_cards
+        )
         return deck
 
     def _emit(self, event: str, **fields: Any) -> None:
@@ -656,9 +658,6 @@ class Repairer:
         return False
 
     def _drop(self, span: tuple[int, int]) -> tuple[DeckPlan | None, str, tuple[int, int] | None]:
-        failure = self.failures[span]
-        if not self._corroborated(span, failure):
-            return None, "judge-only complaint with no deterministic support; card kept", None
         ci, pi = _locate(self.plan, span)
         plan = _copy(self.plan)
         plan.chapters[ci].cards.pop(pi)
@@ -669,7 +668,7 @@ class Repairer:
     # -- one card ------------------------------------------------------------------
 
     def _try(self, span: tuple[int, int], iteration: int) -> str:
-        """Return "fixed", "kept" (the complaint is unsupported) or "unresolved"."""
+        """Return "fixed" or "unresolved"."""
         failure = self.failures[span]
         card_index = _index_of(self.deck, span) or 0
         tried: list[str] = []
@@ -708,7 +707,7 @@ class Repairer:
             self.plan = plan
             self.deck = trial
             self.failures.pop(span, None)
-            if failure.caught_by == "judge":
+            if failure.caught_by == "judge" and strategy != "drop":
                 self.unverified += 1
             if strategy in ("extend_back", "shift_start") and after is not None:
                 self.held[after] = held | {after}
@@ -730,32 +729,16 @@ class Repairer:
                     caught_by=failure.caught_by,
                     iteration=iteration,
                 )
-            return True
-        if self._corroborated(span, failure):
-            self._emit(
-                "card_failed",
-                card=card_index,
-                codes=failure.codes,
-                caught_by=failure.caught_by,
-                iteration=iteration,
-                detail="every strategy regressed the deck; card left in place",
-            )
-            return "unresolved"
-        # The judge asked for something and the code cannot support the complaint, so the
-        # last resort (removal) is off the table and the card stays as the planner wrote
-        # it. Recorded rather than retried forever.
-        self.kept.add(span)
-        self.kept_witness[span] = failure
-        self.failures.pop(span, None)
+            return "fixed"
         self._emit(
             "card_failed",
             card=card_index,
             codes=failure.codes,
             caught_by=failure.caught_by,
             iteration=iteration,
-            detail="kept: no deterministic support for the complaint",
+            detail="every strategy failed or regressed the deck; card left in place",
         )
-        return "kept"
+        return "unresolved"
 
     def _text(self, span: tuple[int, int]) -> str:
         """The card's text, read before the plan change that removes it."""
@@ -826,7 +809,7 @@ class Repairer:
                 cards = [span for span in chapter.cards if span in keep]
                 if cards:
                     trial.chapters.append(replace(chapter, cards=cards))
-            truncated = self._rebuild(trial)
+            truncated = self._rebuild(trial, min_cards=minimum)
             if truncated is not None and not truncated.problems.errors:
                 gone = [card for card in self.deck.cards if card.index > last_passing]
                 self.plan, self.deck = trial, truncated
@@ -921,11 +904,13 @@ class Repairer:
                 f"{self.unverified} repair(s) answering the judge were never re-judged; "
                 f"deck is structurally clean but unread{why}",
             )
-        if status in ("published", "truncated") and self.deck.card_count < self.min_cards:
+        trunc_floor = int(self.cfg.get("publishing.min_cards_after_truncation", 5))
+        floor = trunc_floor if status == "truncated" else self.min_cards
+        if status in ("published", "truncated") and self.deck.card_count < floor:
             return self._finish(
                 "discarded",
                 f"{status} at {self.deck.card_count} card(s), below the publishing minimum "
-                f"of {self.min_cards}",
+                f"of {floor}",
             )
         return self._finish(status, reason)
 
@@ -946,7 +931,9 @@ class Repairer:
             self.unverified = 0
             self.failures = {
                 failure.span: failure
-                for failure in failures_from(self.deck, validate_deck(self.deck, self.cfg), verdicts)
+                for failure in failures_from(
+                    self.deck, validate_deck(self.deck, self.cfg, min_cards=self.min_cards), verdicts
+                )
             }
         return verdicts
 
@@ -968,6 +955,7 @@ def repair_deck(
     rejudge: Callable[[Deck], JudgeResult | None] | None = None,
 ) -> RepairOutcome:
     """Run the stage 6 loop over a validated deck. Never writes anything itself."""
-    deck.problems = validate_deck(deck, cfg)
+    min_cards = int(cfg.get("publishing.min_final_cards", 8))
+    deck.problems = validate_deck(deck, cfg, min_cards=min_cards)
     failures = failures_from(deck, deck.problems, verdicts)
     return Repairer(deck, plan, failures, cfg, events=events, rejudge=rejudge).run()

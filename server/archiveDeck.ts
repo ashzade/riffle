@@ -334,14 +334,14 @@ export function archiveDeckToCard(params: {
       rawText: hookText,
     },
     metadata: {
-      // TODO(deck-pipeline bridge): `metadata.deckProvenance` does not survive this round
-      // trip. The archive rebuilds metadata from slide columns (source_origin, source_key),
-      // so carrying the marker needs either a new column or a new topic_type value — more
-      // schema than a spot check needs. Consequence: an archived deck-pipeline topic comes
-      // back through the app's own §C filtering and can lose cards. The pool path, which is
-      // where a spot check happens, is unaffected.
       curationType:
         harvestMeta.curationType === 'user_theme' ? 'user_theme' : 'automatic',
+      ...(harvestMeta.deckProvenance === 'riffle-pipeline'
+        ? { deckProvenance: 'riffle-pipeline' as const }
+        : {}),
+      ...(typeof harvestMeta.deckContentHash === 'string' && harvestMeta.deckContentHash
+        ? { deckContentHash: harvestMeta.deckContentHash }
+        : {}),
       slotIndex: 0,
       narrativeGroup:
         (typeof harvestMeta.narrativeGroup === 'string' && harvestMeta.narrativeGroup) ||

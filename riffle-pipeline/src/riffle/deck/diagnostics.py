@@ -264,6 +264,7 @@ def assess(
     client: Any,
     *,
     title: str = "",
+    revision: str = "",
     prompt_name: str = "rewrite_fixable",
     version: int = 1,
 ) -> SubstitutionVerdict:
@@ -282,7 +283,7 @@ def assess(
         prompt_version=version,
         response_model=SubstitutionVerdict,
         role="flash",
-        revision=str(getattr(client, "revision", "") or ""),
+        revision=revision or str(getattr(client, "revision", "") or ""),
         # the client records one row per call under this stage name, and STAGES is a closed set
         # ("diagnostic"); the prompt name goes in the payload. Passing the prompt name here made
         # every diagnostic call raise inside the client's own logging.
@@ -335,7 +336,13 @@ def diagnose(
     for target in targets:
         try:
             verdict = assess(
-                cfg, target, client, title=deck.title, prompt_name=prompt_name, version=prompt.version
+                cfg,
+                target,
+                client,
+                title=deck.title,
+                revision=deck.revision_id,
+                prompt_name=prompt_name,
+                version=prompt.version,
             )
         except Exception:  # noqa: BLE001 - a diagnostic is a counter, not a gate
             # Anything the model, the template or the client does wrong skips this card's answer

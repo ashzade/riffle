@@ -132,6 +132,7 @@ class PageMeta:
     namespaces: list[str]
     is_disambiguation: bool = False
     is_list: bool = False
+    categories: list[str] = field(default_factory=list)
 
 
 class MediaWikiClient:
@@ -157,9 +158,10 @@ class MediaWikiClient:
         payload = self.transport.get_json(
             {
                 "action": "query",
-                "prop": "info|pageprops|revisions",
+                "prop": "info|pageprops|revisions|categories",
                 "rvprop": "ids|timestamp|size",
                 "rvlimit": 1,
+                "cllimit": "max",
                 "ppprop": "disambiguation|displaytitle",
                 "titles": title,
                 "redirects": 1,
@@ -174,6 +176,11 @@ class MediaWikiClient:
         props = page.get("pageprops", {}) or {}
         revisions = page.get("revisions", []) or [{}]
         title_out = page.get("title") or _resolved_title(payload, title)
+        categories = [
+            str(item["title"])
+            for item in (page.get("categories") or [])
+            if isinstance(item, dict) and item.get("title")
+        ]
         return PageMeta(
             title=title_out,
             revision_id=str(revisions[0].get("revid") or page.get("lastrevid") or ""),
@@ -181,6 +188,7 @@ class MediaWikiClient:
             namespaces=[page.get("contentmodel", "wikitext")],
             is_disambiguation="disambiguation" in props,
             is_list=title_out.startswith(("List of", "Outline of", "Index of", "Glossary of", "Timeline of")),
+            categories=categories,
         )
 
     def wikitext(self, title: str, revision_id: str | None = None) -> tuple[str, str]:

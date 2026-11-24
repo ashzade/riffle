@@ -382,7 +382,7 @@ function refused(loaded: LoadedDocument, reasons: string[]): ImportRefusal {
 export async function importDeckDocuments(paths: string[], options: ImportOptions = {}): Promise<ImportReport> {
   const report: ImportReport = { warnings: [], added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   const assess = options.assess ?? assessTopicSafety;
-  const cards: RiffleCard[] = [];
+  const entries: Array<{ path: string; card: RiffleCard }> = [];
 
   for (const filePath of paths) {
     const loaded = loadDeckDocument(filePath, { allowUnvalidated: options.force });
@@ -447,19 +447,20 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
       }
     }
 
-    cards.push(
-      deckCardFromDocument(document, {
+    entries.push({
+      path: loaded.path,
+      card: deckCardFromDocument(document, {
         articleSentences: loadArticleSentences(document, filePath),
         ...(safety ? { safety } : {}),
         ...(options.now ? { now: options.now } : {}),
-      })
-    );
+      }),
+    });
   }
 
   if (options.dryRun) {
-    for (const card of cards) {
+    for (const { path: docPath, card } of entries) {
       report.imported.push({
-        path: '',
+        path: docPath,
         title: card.title,
         cardId: card.id,
         cards: (card.deck?.length ?? 0) + 1,
@@ -468,14 +469,15 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
     return report;
   }
 
+  const cards = entries.map((entry) => entry.card);
   const merged = options.addOnly
     ? { added: mergeCardsIntoPool(cards), replaced: 0 }
     : replaceCardsInPool(cards);
   report.added = merged.added;
   report.replaced = merged.replaced;
-  for (const card of cards) {
+  for (const { path: docPath, card } of entries) {
     report.imported.push({
-      path: '',
+      path: docPath,
       title: card.title,
       cardId: card.id,
       cards: (card.deck?.length ?? 0) + 1,

@@ -212,3 +212,22 @@ def test_page_url_and_user_agent():
     assert client.page_url("The Ring (film)") == "https://en.wikipedia.org/wiki/The_Ring_%28film%29"
     t = RequestsTransport("https://x/api.php", user_agent="riffle/1.0 (contact: tests@example.org)")
     assert MediaWikiClient(t).transport.user_agent.startswith("riffle/")
+
+
+def test_meta_parses_page_categories():
+    payload = {
+        "query": {
+            "pages": {
+                "9": {
+                    "title": "Jane Doe",
+                    "length": 4000,
+                    "revisions": [{"revid": 99}],
+                    "categories": [{"title": "Category:Living people"}],
+                }
+            }
+        }
+    }
+    t = transport([payload])
+    meta = MediaWikiClient(t).meta("Jane Doe")
+    assert meta.categories == ["Category:Living people"]
+    assert "categories" in t.session.calls[0]["params"]["prop"]  # type: ignore[index]

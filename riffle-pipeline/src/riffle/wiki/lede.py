@@ -5,12 +5,12 @@ fixed patterns — no AI — and every removal is logged with the exact span. Cl
 runs on sentence 1 in full; other sentences only lose pronunciation guides, which
 are never read aloud.
 
-Rules implemented (spec wording in brackets):
+Rules implemented (deletion-only; pronoun resolution runs in validate/judge/repair):
   1. remove dates of birth and death in parentheses after the subject's name
   2. remove pronunciation guides in parentheses or between slashes
   3. remove disambiguation text that exists only to distinguish from another
      article ("not to be confused with …", redirects, and their template forms)
-  4. use the subject's name rather than a pronoun when the sentence opens with one
+  4. (handled by validate/judge/repair) never mutate pronouns in source sentences
   5. remove unnecessary disambiguation qualifiers ("the newspaper, not the band")
   6. ensure the article entity is part of card 1 by guaranteeing the cleanup never
      strips it (a cleanup that would is reverted and logged instead)
@@ -91,7 +91,6 @@ _ALIAS_PAREN = re.compile(
     r"([^()|]{2,60}?)\s*\)",
     re.IGNORECASE,
 )
-_PRONOUN_OPEN = re.compile(r"^(He|She|They|It|His|Her|Their|Its)\b", re.IGNORECASE)
 _COPULA = re.compile(
     r"\b(?:is|are|was|were|has been|had been|serves?|served|became|becomes)\b", re.IGNORECASE
 )
@@ -177,8 +176,8 @@ def clean_lede(sentence: str, *, article_title: str = "", name: str = "") -> tup
     substring, and a human-readable reason. Rule ids map to the spec:
 
       E-LEDE-001 [1] birth/death dates · E-LEDE-002 [2] pronunciation guides
-      E-LEDE-003 [3] disambiguation text · E-LEDE-004 [4] opening pronoun
-      E-LEDE-005 [5] qualifier gloss · E-LEDE-006 [6] cleanup reverted to keep the entity
+      E-LEDE-003 [3] disambiguation text · E-LEDE-005 [5] qualifier gloss
+      E-LEDE-006 [6] cleanup reverted to keep the entity
     """
     original = squash(sentence)
     notes: list[dict] = []
@@ -226,18 +225,6 @@ def clean_lede(sentence: str, *, article_title: str = "", name: str = "") -> tup
     text = _ALIAS_PAREN.sub(drop_alias, text)
 
     text = tighten(text)
-
-    # Rule 4: card 1 leads with the subject, not a pronoun.
-    if name and _PRONOUN_OPEN.match(text):
-        replaced = f"{name}{text[len(match.group(0)):]}" if (match := _PRONOUN_OPEN.match(text)) else text
-        if _entity_first(replaced, article_title, name):
-            record(
-                "E-LEDE-004",
-                _PRONOUN_OPEN.match(text) or match,
-                _PRONOUN_OPEN.match(text).group(0) if _PRONOUN_OPEN.match(text) else "",
-                f"replaced opening pronoun with subject: {name!r}",
-            )
-            text = replaced
 
     # Rule 6: never let cleanup remove the entity from the first sentence. If the
     # cleaned text no longer opens with it but the original did, revert.

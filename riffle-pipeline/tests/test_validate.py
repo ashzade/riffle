@@ -251,6 +251,17 @@ def test_deck_below_the_minimum_is_an_error():
     assert "E-CARD-006" in codes(validate_deck(deck, cfg()))
 
 
+def test_min_cards_override_distinguishes_soft_target_from_hard_floor():
+    deck = deck_for([(1, 1), (2, 2)])
+    flagged = validate_deck(deck, cfg(), min_cards=2)
+    assert "W-CARD-026" in codes(flagged)
+    assert "E-CARD-006" not in codes(flagged)
+    assert not flagged.errors
+
+    too_short = validate_deck(deck, cfg(), min_cards=3)
+    assert "E-CARD-006" in codes(too_short)
+
+
 def test_article_that_is_not_addressable_by_index_is_an_error():
     deck = deck_for([(1, 1)])
     deck.article.sentences[1].id = 99  # a numbering hole breaks every later card

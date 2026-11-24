@@ -344,17 +344,18 @@ class TestDrop:
         assert drop and drop[0].succeeded is False
         assert "E-CARD-005" in drop[0].detail
 
-    def test_a_judge_only_complaint_never_cuts_a_card(self):
-        """Removal is the one irreversible strategy. If no validator agrees with the
-        complaint, the card stays and the complaint is recorded instead."""
+    def test_a_judge_only_complaint_can_cut_an_unrepairable_card(self):
+        """A judge failure that cannot be repaired via boundaries or introducers is dropped
+        rather than bypassed."""
         deck, plan = deck_from([(1, 1), (11, 11), (13, 13)])
         outcome = repair_deck(deck, plan, cfg(**{"repair.extend_back_sentences": 0}),
                               verdicts=verdict(2, ["OPENING_PRONOUN"]))
-        assert (11, 11) in spans(outcome.deck)
+        assert (11, 11) not in spans(outcome.deck)
         assert outcome.status == "published"
-        assert [failure.span for failure in outcome.kept] == [(11, 11)]
+        assert outcome.kept == []
+        assert outcome.cards_dropped == 1
         drop = attempts_for(outcome, "drop", 2)
-        assert drop and drop[0].succeeded is False and "no deterministic support" in drop[0].detail
+        assert drop and drop[0].succeeded is True
 
 
 # --- the loop -----------------------------------------------------------------------------
@@ -439,6 +440,27 @@ class TestLoop:
         outcome = repair_deck(deck, plan, cfg(**{"publishing.min_cards_after_truncation": 50}))
         assert outcome.status == "discarded", outcome.to_dict()
         assert outcome.deck.card_count >= 1  # discarding is a decision, not a mutation
+
+    def test_truncation_between_truncation_floor_and_min_final_cards_is_not_discarded(self):
+        """A truncated deck above min_cards_after_truncation survives even if below min_final_cards."""
+        wikitext = (
+            "= Lead =\n"
+            + " ".join(f"Maria visited Vienna in {1540 + n}." for n in range(1, 9))
+            + "\n= Later =\n"
+            + "After the war.\n"
+            + "However, the court returned home.\n"
+        )
+        config = cfg(**{
+            "cards.target_min_cards": 12,
+            "publishing.min_final_cards": 8,
+            "publishing.min_cards_after_truncation": 5,
+            "repair.max_iterations": 1,
+        })
+        deck, plan = deck_from([(i, i) for i in range(1, 11)], wikitext=wikitext, config=config)
+        outcome = repair_deck(deck, plan, config)
+        assert outcome.status == "truncated", outcome.to_dict()
+        assert outcome.truncated_at == 6
+        assert outcome.deck.card_count == 6
 
     def test_rejudge_is_asked_before_each_further_iteration(self):
         deck, plan = deck_from([(1, 1), (13, 13), (14, 14), (15, 15)])
@@ -562,17 +584,15 @@ class TestOscillation:
 
     def test_the_loop_moves_on_to_the_next_strategy_instead(self):
         """Refusing the round trip must not stall the card: insert_intro and drop are
-        still tried, and an unsupported complaint ends with the card kept, not churned."""
+        still tried, and drop resolves a stubborn card without churning to round 3."""
         config = cfg(**{"cards.max_sentences_per_card": 3})
         deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
         stubborn = verdict(3, ["OPENING_CONNECTIVE"], evidence=["However"])
         outcome = repair_deck(deck, plan, config, rejudge=lambda current: stubborn)
         second = [a.strategy for a in outcome.attempts if a.iteration == 2]
         assert second == ["extend_back", "shift_start", "insert_intro", "drop"]
-        # ...and once the card is kept the loop stops working it rather than churning to
-        # the iteration cap: round 3 finds nothing to do.
         assert not [a for a in outcome.attempts if a.iteration == 3]
-        assert spans(outcome.deck)[2] == (16, 16)
+        assert spans(outcome.deck) == [(1, 1), (13, 13)]
 
 
 class TestVerification:
@@ -641,13 +661,17 @@ class TestVerification:
         assert "429 quota exhausted" in outcome.reason
         assert spans(outcome.deck)[2] == (16, 16)  # the repair it did make is still there
 
-    def test_the_reason_says_when_a_complaint_was_left_unproven(self):
-        deck, plan = deck_from([(1, 1), (11, 11), (13, 13)])
+    def test_unresolved_judge_complaint_that_breaks_neighbour_stops_publishing(self):
+        """When dropping a judge-rejected card would strand its neighbour and no repair fits,
+        the card stays unresolved and the deck truncates/discards instead of publishing."""
+        deck, plan = deck_from([(1, 1), (6, 6), (7, 7), (8, 8)])
         outcome = repair_deck(
             deck, plan, cfg(**{"repair.extend_back_sentences": 0}),
-            verdicts=verdict(2, ["OPENING_PRONOUN"]),
+            verdicts=verdict(3, ["UNINTRODUCED_DEFINITE"], evidence=["the council"]),
         )
-        assert "unproven" in outcome.reason
+        assert outcome.status == "truncated"
+        assert (7, 7) not in spans(outcome.deck)
+        assert outcome.kept == []
 
 
 # --- the CLI -------------------------------------------------------------------------
@@ -696,8 +720,7 @@ class TestRepairCli:
         assert not (deck_path.parent / "deck.repaired.json").exists()
 
     def test_judge_verdicts_are_read_from_the_deck_directory(self, tmp_path, capsys):
-        """A complaint the code cannot corroborate must be reported, not acted on: the
-        judge's word alone never deletes a card."""
+        """Judge verdicts drive repair and, when unrepairable without breaking neighbours, drop the card."""
         deck_path = self.write_deck(
             tmp_path,
             [(1, 1), (11, 11), (13, 13)],
@@ -713,9 +736,10 @@ class TestRepairCli:
         override = config_file(**{"repair.extend_back_sentences": 0})
         assert main(["--offline", "--override", str(override), "repair", str(deck_path)]) == 0
         report = self.report(deck_path)
-        assert [row["sentence_range"] for row in report["kept_despite_complaint"]] == [[11, 11]]
-        assert report["cards_dropped"] == 0
-        assert "kept" in capsys.readouterr().out
+        assert report["kept_despite_complaint"] == []
+        assert report["cards_dropped"] == 1
+        assert [row["sentence_range"] for row in report["dropped"]] == [[11, 11]]
+        assert "PUBLISHED" in capsys.readouterr().out
 
     def test_an_unreadable_verdict_file_is_an_error(self, tmp_path, capsys):
         deck_path = self.write_deck(tmp_path, [(1, 1), (11, 11)])

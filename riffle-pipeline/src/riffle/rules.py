@@ -64,12 +64,12 @@ RULES: tuple[Rule, ...] = (
         "W-CLEAN-999": "unknown template encountered",
     }),
     *_rule("lede_extraction", ERROR, {
-        "E-LEDE-001": "pronunciation guide is still present in the lede",
-        "E-LEDE-002": "date span was not extracted",
-        "E-LEDE-003": "link syntax was not removed",
-        "E-LEDE-004": "citation markers were not removed",
-        "E-LEDE-005": "disambiguation parenthetical was not removed",
-        "E-LEDE-006": "leading meta sentence (for example a redirect note) remains",
+        "E-LEDE-001": "birth and death dates clutter in the lede",
+        "E-LEDE-002": "pronunciation guide in the article",
+        "E-LEDE-003": "disambiguation text in the lede",
+        "E-LEDE-004": "opening pronoun substitution (deprecated; handled by validate/repair)",
+        "E-LEDE-005": "disambiguation alias gloss in the lede",
+        "E-LEDE-006": "lede cleanup reverted to preserve the article entity",
         "E-LEDE-007": "bold markup remains in the lede",
         "E-LEDE-008": "sentence-initial capitalisation changed",
         "E-LEDE-009": "article title is quoted instead of named",
@@ -106,6 +106,7 @@ RULES: tuple[Rule, ...] = (
         "W-CARD-023": "card is longer than the spoken budget",
         "W-CARD-024": "deck is longer than the target maximum",
         "W-CARD-025": "a paragraph was cut in a way that needs review",
+        "W-CARD-026": "deck has fewer cards than the target minimum",
     }),
     *_rule("card_planning", ERROR, {
         # Internal defects: stage 2 bookkeeping, not prompt content.

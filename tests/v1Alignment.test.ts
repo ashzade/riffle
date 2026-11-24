@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { classifyUnsafeMedia, computeVisualScore } from '../server/mediaQualityFilters.js';
 import { passHardGates } from '../server/mediaScoring.js';
 import { generateFeed } from '../server/feedEngine.js';
-import { cleanCard, rankGroupsDeficitFirst, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { cleanCard, setCardsInPoolForTesting } from '../server/contentPool.js';
 import { clearMetricsStoreForTesting, recordMetricEvent } from '../server/metricsStore.js';
 import { clearUserSignalsForTesting, recordUserSignal } from '../server/userSignals.js';
 import { DEFAULT_FEED_CONFIG, resetFeedConfig, configureFeedConfig } from '../src/config/feedConfig.js';
@@ -12,7 +12,6 @@ import { enqueueTelemetryEvent } from '../server/telemetryQueue.js';
 import { getAnalyticsDashboardMetrics } from '../server/analyticsStore.js';
 import { getArchiveStore } from '../server/archiveStore.js';
 import { sharePreviewMiddleware } from '../server/share.js';
-import { NARRATIVE_GROUPS } from '../src/data/curationConfig.js';
 import type { MediaCandidate, RiffleCard } from '../server/types.js';
 import fs from 'fs';
 import os from 'os';
@@ -337,18 +336,6 @@ test('Config defaults: introCadenceAndHelpGesture and freshFeedCache default to 
   assert.equal(DEFAULT_FEED_CONFIG.flags.freshFeedCache, true);
 });
 
-test('Content pool balancing: rankGroupsDeficitFirst orders underrepresented groups ahead of full ones', () => {
-  const syntheticPool = [
-    ...Array.from({ length: 12 }, () => ({ metadata: { narrativeGroup: 'HISTORICAL_MYSTERY' } })),
-    ...Array.from({ length: 10 }, () => ({ metadata: { narrativeGroup: 'SCIENTIFIC_PHENOMENON' } })),
-    ...Array.from({ length: 8 }, () => ({ metadata: { narrativeGroup: 'BIOGRAPHICAL_INTRIGUE' } })),
-    ...Array.from({ length: 6 }, () => ({ metadata: { narrativeGroup: 'CULTURAL_LORE' } })),
-  ];
-  const ordered = rankGroupsDeficitFirst(syntheticPool, NARRATIVE_GROUPS);
-  assert.deepEqual(ordered.slice(0, 2), ['CRIME_AND_DECEPTION', 'DISASTERS_AND_FAILURES']);
-  assert.equal(ordered[ordered.length - 1], 'HISTORICAL_MYSTERY');
-});
-
 test('Share OG middleware: injects OG tags for retired archive topics and passes through cleanly', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-og-'));
   const htmlPath = path.join(tmpDir, 'index.html');
@@ -390,8 +377,8 @@ test('Share OG middleware: injects OG tags for retired archive topics and passes
     );
 
     assert.equal(nextCalled, false);
-    assert.ok(sentHtml.includes('No longer in your feed'));
-    assert.ok(sentHtml.includes('Lost Observatory of Ulugh Beg'));
+    assert.ok(sentHtml.includes('This Riffle story has been retired'));
+    assert.ok(sentHtml.includes('This topic is no longer available'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

@@ -573,3 +573,18 @@ def test_a_diagnostic_that_breaks_does_not_break_the_repair(tmp_path, monkeypatc
     assert "rewrite_fixable" in factory.prompts_asked and "judge" in factory.prompts_asked
     assert "PUBLISHED" in out, "the deck still publishes"
     assert "diagnostic" in out.lower()
+
+
+def test_diagnose_forwards_deck_revision_id_to_client_call():
+    deck, deck_plan = make_deck()
+    client = StubGeminiClient()
+    diagnose(
+        cfg(),
+        deck=deck,
+        plan=deck_plan,
+        outcome=outcome(dropped=[DROPPED]),
+        client=client,
+        rate=1.0,
+    )
+    assert len(client.calls) == 1
+    assert client.calls[0]["revision"] == deck.revision_id

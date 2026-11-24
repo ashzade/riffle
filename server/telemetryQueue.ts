@@ -64,7 +64,9 @@ export interface RawTelemetryEvent {
     // opened (first advance past the hook), related-topic trail click.
     | 'HOOK_VIEWED_3S'
     | 'DECK_OPENED'
-    | 'RELATED_TOPIC_CLICK';
+    | 'RELATED_TOPIC_CLICK'
+    | 'MEDIA_LOAD_FAILED'
+    | 'MISSING_MEDIA_IMPRESSION';
   dwellMs?: number;
   metadata?: Record<string, any>;
   // V1 funnel telemetry (docs/v2/phase_3): hook dwell >= 3s, browser session

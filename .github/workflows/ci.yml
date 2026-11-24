@@ -54,5 +54,8 @@ jobs:
       - name: Install the locked environment
         run: uv sync --frozen
 
+      - name: Lint
+        run: uv run --frozen ruff check .
+
       - name: Test
         run: uv run --frozen pytest -q

@@ -545,22 +545,23 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
         deck_path.write_text(payload + "\n", encoding="utf-8")
         _record(args, "deck", str(deck_path))
 
-    # `deck_outcome` is the spec's terminal event for a run: published when the gate
-    # passed, review_queue when it did not but the deck was kept for inspection.
-    events.emit(
-        "validate",
-        "deck_outcome",
-        outcome="published" if deck.problems.passed else ("review_queue" if written else "discarded"),
-        planner=result.source,
-        cards_planned=sum(len(chapter.cards) for chapter in result.plan.chapters),
-        cards_final=deck.card_count,
-        chapters=len(deck.chapters),
-        errors=len(deck.problems.errors),
-        flags=len(deck.problems.flags),
-        codes=deck.problems.codes,
-        cost_usd=result.cost_usd,
-        path=str(deck_path) if written else None,
-    )
+    # `deck_outcome` is the spec's terminal event for a run: only emitted when run standalone
+    # (`riffle build` delegates terminal outcome emission to `publish` or a stopping stage).
+    if not getattr(args, "in_chain", False):
+        events.emit(
+            "validate",
+            "deck_outcome",
+            outcome="published" if deck.problems.passed else ("review_queue" if written else "discarded"),
+            planner=result.source,
+            cards_planned=sum(len(chapter.cards) for chapter in result.plan.chapters),
+            cards_final=deck.card_count,
+            chapters=len(deck.chapters),
+            errors=len(deck.problems.errors),
+            flags=len(deck.problems.flags),
+            codes=deck.problems.codes,
+            cost_usd=result.cost_usd,
+            path=str(deck_path) if written else None,
+        )
 
     if args.json:
         return 0 if deck.problems.passed else 1
@@ -620,8 +621,11 @@ def cmd_judge(args: argparse.Namespace, cfg: Config) -> int:
             "judge",
             "card_failed",
             card=verdict.card,
+            card_index=verdict.card,
             codes=verdict.codes,
+            reason_codes=verdict.codes,
             caught_by="judge",
+            iteration=0,
             evidence=verdict.evidence,
             notes=verdict.notes,
             source=result.source,
@@ -672,7 +676,8 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
         print(f"cannot load deck: {exc}", file=sys.stderr)
         return 1
     deck = loaded.deck
-    deck.problems = validate_deck(deck, cfg)
+    min_cards = int(cfg.get("publishing.min_final_cards", 8))
+    deck.problems = validate_deck(deck, cfg, min_cards=min_cards)
 
     judge_path = args.judge or args.deck.parent / "judge.json"
     verdicts = None
@@ -697,7 +702,7 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
             client = GeminiClient(cfg, load_prompts(cfg), log=events)
 
             def _rejudge(candidate):  # stage 5 again, on the repaired deck
-                candidate.problems = validate_deck(candidate, cfg)
+                candidate.problems = validate_deck(candidate, cfg, min_cards=min_cards)
                 return judge_deck(candidate, client, cfg, events=events)
 
             rejudge = _rejudge
@@ -715,12 +720,13 @@ def cmd_repair(args: argparse.Namespace, cfg: Config) -> int:
     # judge has re-read: kept on disk for a person, never counted as a publish.
     publishable = outcome.status in ("published", "truncated")
     writeable = publishable or outcome.status == "review_queue"
-    events.deck_outcome(
-        outcome=outcome.status,
-        cards_planned=outcome.cards_planned,
-        cards_final=outcome.deck.card_count if publishable else 0,
-        reason=outcome.reason,
-    )
+    if not getattr(args, "in_chain", False) or not writeable:
+        events.deck_outcome(
+            outcome=outcome.status,
+            cards_planned=outcome.cards_planned,
+            cards_final=outcome.deck.card_count if writeable else 0,
+            reason=outcome.reason,
+        )
 
     deck_path = args.deck if args.in_place else (args.out or args.deck.parent / "deck.repaired.json")
     report_path = deck_path.parent / "repair.json"
@@ -835,6 +841,7 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
         offline_scores,
         score_deck,
     )
+    from .deck.validate import publishing_min_cards
     from .genai import GeminiClient, GeminiError
 
     article_path = args.article or args.deck.parent / "article.json"
@@ -844,8 +851,6 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
         print(f"cannot load deck: {exc}", file=sys.stderr)
         return 1
     deck = loaded.deck
-    # The offline proxies read stage 4's findings, and the model is told what they suspect.
-    deck.problems = validate_deck(deck, cfg)
 
     report = None
     report_path = args.repair or args.deck.parent / "repair.json"
@@ -854,6 +859,10 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
             report = json.loads(report_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             print(f"ignoring unreadable repair report: {report_path}", file=sys.stderr)
+
+    is_truncated = bool(report and (report.get("status") == "truncated" or report.get("truncated_at")))
+    # The offline proxies read stage 4's findings, and the model is told what they suspect.
+    deck.problems = validate_deck(deck, cfg, min_cards=publishing_min_cards(cfg, truncated=is_truncated))
 
     events = _events(
         cfg, args, slug=deck.slug, revision_id=deck.revision_id, url=getattr(deck, "source_url", "")
@@ -886,18 +895,19 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
     _record(args, "quality", str(out_path))
     _record(args, "quality_passed", "pass" if result.passed else "fail")
 
-    events.emit(
-        "quality",
-        "deck_outcome",
-        outcome="published" if result.passed else "review_queue",
-        quality_source=result.source,
-        overall=result.overall,
-        min_score=result.min_score,
-        scores=result.scores,
-        cards_final=deck.card_count,
-        cost_usd=result.cost_usd,
-        path=str(out_path),
-    )
+    if not getattr(args, "in_chain", False):
+        events.emit(
+            "quality",
+            "deck_outcome",
+            outcome="published" if result.passed else "review_queue",
+            quality_source=result.source,
+            overall=result.overall,
+            min_score=result.min_score,
+            scores=result.scores,
+            cards_final=deck.card_count,
+            cost_usd=result.cost_usd,
+            path=str(out_path),
+        )
 
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
@@ -935,6 +945,7 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
     """
     from .deck import load_deck, validate_deck
     from .deck.output import build_document, read_json, save_document, stale_reason
+    from .deck.validate import publishing_min_cards
 
     deck_path = Path(args.deck)
     article_path = args.article or deck_path.parent / "article.json"
@@ -944,7 +955,6 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
         print(f"cannot load deck: {exc}", file=sys.stderr)
         return 1
     deck = loaded.deck
-    deck.problems = validate_deck(deck, cfg)
 
     parent = deck_path.parent
     try:
@@ -966,6 +976,11 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
                 repair = None
             else:
                 quality = None
+
+    is_truncated = bool(repair and (repair.get("status") == "truncated" or repair.get("truncated_at")))
+    deck.problems = validate_deck(
+        deck, cfg, min_cards=publishing_min_cards(cfg, truncated=is_truncated)
+    )
 
     document = build_document(deck, judge=judge, repair=repair, quality=quality)
     validation = document["validation"]
@@ -1037,6 +1052,7 @@ def cmd_build(args: argparse.Namespace, cfg: Config) -> int:
             run_id=run_id,
             json=False,
             quiet=True,
+            in_chain=True,
             artifacts=artifacts,
             collected=log.setdefault(name, []),
             **fields,
@@ -1299,6 +1315,9 @@ def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
     payload = build_report(rows, cfg, since=since)
     metrics = payload["metrics"]
 
+    window_runs = [
+        run for run in runs_from_events(rows).values() if since is None or run.first_timestamp >= since
+    ]
     out_root = Path(cfg.path("paths.out_dir")) / "metrics"
     # Deck artifacts live beside the log they produced unless told otherwise, which is what makes
     # `--events /tmp/x/events.jsonl` self-contained and `--decks` the escape hatch for a run that
@@ -1308,7 +1327,7 @@ def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
     if args.sample:
         # §9.5 asks for text and prior context, which the log does not hold, so this reads the
         # deck artifacts next to the log it was generated from.
-        sample = dropped_card_report(runs_from_events(rows).values(), limit=args.sample, decks_dir=decks_root)
+        sample = dropped_card_report(window_runs, limit=args.sample, decks_dir=decks_root)
         path = write_json(out_root / "dropped-cards.json", {"count": len(sample), "cards": sample})
         written.append(path)
         print(
@@ -1389,7 +1408,7 @@ def cmd_report(args: argparse.Namespace, cfg: Config) -> int:
         print(f"  {name:<26} {_metric_value(name, metrics.get(name))}{extra}")
 
     print("==> by " + (args.by or "article_type"))
-    table = group_by(runs_from_events(rows).values(), args.by) if args.by else metrics["by_article_type"]
+    table = group_by(window_runs, args.by) if args.by else metrics["by_article_type"]
     for name, row in table.items():
         print(
             f"  {name:<16} decks {_metric_value('decks', row.get('decks'))}"

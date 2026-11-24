@@ -610,6 +610,12 @@ export class ArchiveStore {
       if (related.length > 0) row.relatedTopicIds = related;
       // Keep the deck gate honest for the newly ingested card (F-01).
       row.factCount = (card.facts || []).length;
+      this.memorySlides.set(card.id, cardToDeckSlides(card));
+      this.metadataById.set(card.id, {
+        ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
+        topicQualityScore: row.qualityScore,
+        deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
+      });
     }
 
     if (this.dbEnabled) {
@@ -626,17 +632,7 @@ export class ArchiveStore {
 
       for (const card of list) {
         const row = this.byId.get(card.id)!;
-        this.memorySlides.set(card.id, cardToDeckSlides(card));
-        this.metadataById.set(card.id, {
-          ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
-          topicQualityScore: row.qualityScore,
-          deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
-        });
-        const meta = {
-          ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
-          topicQualityScore: row.qualityScore,
-          deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
-        };
+        const meta = this.metadataById.get(card.id)!;
         topicValues.push({
           id: row.id,
           title: row.title,

@@ -75,6 +75,7 @@ class DeckRun:
     stages: set[str] = field(default_factory=set)
     failed_before_repair: set[int] = field(default_factory=set)
     dropped_cards: dict[int, list[str]] = field(default_factory=dict)
+    dropped_records: list[dict[str, Any]] = field(default_factory=list)
     repair_attempts: Counter = field(default_factory=Counter)
     repair_successes: Counter = field(default_factory=Counter)
     repaired_cards: set[int] = field(default_factory=set)
@@ -88,6 +89,15 @@ class DeckRun:
     stopped_before_deck: bool = False
 
     @property
+    def _drop_entries(self) -> list[dict[str, Any]]:
+        if self.dropped_records:
+            return self.dropped_records
+        return [
+            {"card_index": index, "codes": codes, "sentence_range": None}
+            for index, codes in sorted(self.dropped_cards.items())
+        ]
+
+    @property
     def is_deck_attempt(self) -> bool:
         """A deck was actually planned. Runs that died on a stage error are not evidence
         about Rule 1: a 503 from Gemini says nothing about whether cards may be verbatim.
@@ -98,7 +108,7 @@ class DeckRun:
     def drop_rate(self) -> float | None:
         if not self.cards_planned:
             return None
-        return len(self.dropped_cards) / self.cards_planned
+        return len(self._drop_entries) / self.cards_planned
 
     @property
     def first_pass_rate(self) -> float | None:
@@ -127,8 +137,8 @@ class DeckRun:
     def top_failure_code(self) -> str | None:
         """The code most often behind this deck's drops (spec 9.5's one-line summary)."""
         counter: Counter = Counter()
-        for codes in self.dropped_cards.values():
-            counter.update(codes)
+        for entry in self._drop_entries:
+            counter.update(entry["codes"])
         if not counter:
             counter.update(self.first_failure_codes)
         return counter.most_common(1)[0][0] if counter else None
@@ -205,8 +215,16 @@ def runs_from_events(rows: Iterable[dict[str, Any]]) -> dict[str, DeckRun]:
                     run.repaired_cards.add(int(index))
         elif event == "card_dropped":
             index = _pick(row, "card_index", "card")
+            codes = _codes(row)
             if index is not None:
-                run.dropped_cards[int(index)] = _codes(row)
+                run.dropped_cards[int(index)] = codes
+            run.dropped_records.append(
+                {
+                    "card_index": int(index) if index is not None else None,
+                    "codes": codes,
+                    "sentence_range": _pick(row, "sentence_range"),
+                }
+            )
         elif event == "rewrite_fixable":
             index = _pick(row, "card_index", "card")
             verdict = _pick(row, "fixable_by_substitution", default=None)
@@ -281,7 +299,7 @@ def summarise(runs: Iterable[DeckRun]) -> dict[str, Any]:
     runs = [run for run in all_runs if run.is_deck_attempt]
     incomplete = [run for run in all_runs if not run.is_deck_attempt]
     planned = sum(run.cards_planned for run in runs)
-    dropped = sum(len(run.dropped_cards) for run in runs)
+    dropped = sum(len(run._drop_entries) for run in runs)
     attempts_by_strategy = run_repair_rates(runs)
     successes = Counter()
     for run in runs:
@@ -302,13 +320,15 @@ def summarise(runs: Iterable[DeckRun]) -> dict[str, Any]:
 
     coverage = [value for value in (coverage_of(run) for run in runs) if value is not None]
     finals = [
-        float(run.cards_final) for run in runs if run.cards_final is not None and run.outcome == "published"
+        float(run.cards_final)
+        for run in runs
+        if run.cards_final is not None and run.outcome in ("published", "truncated")
     ]
 
     code_counts: Counter = Counter()
     for run in runs:
-        for codes in run.dropped_cards.values():
-            code_counts.update(codes)
+        for entry in run._drop_entries:
+            code_counts.update(entry["codes"])
     counted = "dropped cards"
     if not code_counts:
         # Nothing was dropped in this window, so the only failure evidence left is what the
@@ -572,7 +592,7 @@ def report(rows: Iterable[dict[str, Any]], cfg, *, since: float | None = None) -
             "interpretation": ["Nothing to read yet: this window has no deck that reached the validators."],
             "runs_detail": [],
         }
-    metrics["dropped_cards"] = sum(len(run.dropped_cards) for run in runs)
+    metrics["dropped_cards"] = sum(len(run._drop_entries) for run in runs)
     metrics["by_article_type"] = group_by(runs, "article_type")
     metrics["by_outcome"] = group_by(runs, "outcome")
     rules = thresholds_for(cfg)
@@ -593,7 +613,7 @@ def report(rows: Iterable[dict[str, Any]], cfg, *, since: float | None = None) -
                 "cards_planned": run.cards_planned,
                 "first_pass_cards": run.first_pass_cards,
                 "cards_final": run.cards_final,
-                "dropped": len(run.dropped_cards),
+                "dropped": len(run._drop_entries),
                 "top_failure_code": run.top_failure_code,
                 "cost_usd": round(run.cost_usd, 6),
                 "one_line": run.one_line(),
@@ -612,18 +632,20 @@ def dropped_card_sample(runs: Iterable[DeckRun], limit: int = 20) -> list[dict[s
     """
     sample: list[dict[str, Any]] = []
     for run in sorted(runs, key=lambda item: -item.first_timestamp):
-        for index, codes in sorted(run.dropped_cards.items()):
-            sample.append(
-                {
-                    "run_id": run.run_id,
-                    "slug": run.slug,
-                    "article_type": run.article_type,
-                    "card_index": index,
-                    "codes": codes,
-                    "deck": f"decks/{run.slug}/deck.json" if run.slug else None,
-                    "diagnostic": run.fixable_verdicts.get(index),
-                }
-            )
+        for entry in run._drop_entries:
+            index = entry["card_index"]
+            item: dict[str, Any] = {
+                "run_id": run.run_id,
+                "slug": run.slug,
+                "article_type": run.article_type,
+                "card_index": index,
+                "codes": entry["codes"],
+                "deck": f"decks/{run.slug}/deck.json" if run.slug else None,
+                "diagnostic": run.fixable_verdicts.get(index) if index is not None else None,
+            }
+            if entry.get("sentence_range") is not None:
+                item["sentence_range"] = entry["sentence_range"]
+            sample.append(item)
             if len(sample) >= limit:
                 return sample
     return sample
@@ -713,16 +735,16 @@ def dropped_card_report(
         slug = entry.get("slug")
         folder, artifacts = _deck_folder(root, slug)
         position = entry["card_index"]
+        entry_range = entry.get("sentence_range")
         verdict = entry.get("diagnostic") or {}
 
+        dropped_rows = [row for row in (artifacts.get("dropped", []) if artifacts else []) if isinstance(row, dict)]
         drop = next(
-            (
-                row
-                for row in artifacts.get("dropped", [])
-                if isinstance(row, dict) and row.get("card") == position
-            ),
-            {},
-        ) if artifacts else {}
+            (row for row in dropped_rows if entry_range is not None and row.get("sentence_range") == entry_range),
+            None,
+        )
+        if drop is None:
+            drop = next((row for row in dropped_rows if row.get("card") == position), {})
 
         prior: list[str] = []
         source = None

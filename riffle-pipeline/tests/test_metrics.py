@@ -608,3 +608,46 @@ def test_report_over_a_real_log_of_experimental_runs():
 def test_a_deck_run_with_no_events_at_all_needs_no_special_case():
     assert summarise([])["decks"] == 0
     assert DeckRun("empty").one_line().endswith("unfinished | none")
+
+
+def test_sequential_drops_at_the_same_index_are_not_overwritten():
+    rows = [
+        {"run_id": "seq", "stage": "plan", "event": "card_planned", "card": i, "timestamp": 1.0}
+        for i in range(1, 5)
+    ] + [
+        {
+            "run_id": "seq",
+            "stage": "repair",
+            "event": "card_dropped",
+            "card": 3,
+            "codes": ["FRAGMENT"],
+            "sentence_range": [14, 14],
+            "timestamp": 2.0,
+        },
+        {
+            "run_id": "seq",
+            "stage": "repair",
+            "event": "card_dropped",
+            "card": 3,
+            "codes": ["OPENING_PRONOUN"],
+            "sentence_range": [16, 16],
+            "timestamp": 3.0,
+        },
+        {
+            "run_id": "seq",
+            "stage": "output",
+            "event": "deck_outcome",
+            "outcome": "truncated",
+            "cards_planned": 4,
+            "cards_final": 2,
+            "timestamp": 4.0,
+        },
+    ]
+    runs = list(runs_from_events(rows).values())
+    metrics = summarise(runs)
+    assert metrics["card_drop_rate"] == pytest.approx(0.5)
+    assert metrics["failure_code_counts"] == {"FRAGMENT": 1, "OPENING_PRONOUN": 1}
+    assert metrics["median_final_cards"] == 2.0
+    sample = dropped_card_sample(runs, limit=10)
+    assert len(sample) == 2
+    assert [row["sentence_range"] for row in sample] == [[14, 14], [16, 16]]
