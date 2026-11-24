@@ -27,7 +27,8 @@ import {
 } from '../server/deckPipeline/index.js';
 import { planBuildLoop, startDeckBuildLoop } from '../server/deckPipeline/buildLoop.js';
 import type { ChildProcess, SpawnOptions } from 'child_process';
-import { getCardsInPool, queueLiveTopicUpgrade, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { cleanCard, getCardsInPool, queueLiveTopicUpgrade, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { MAX_FACTS } from '../server/textUtils.js';
 import { transformCardToTopic } from '../src/services/feedService.js';
 import { MIN_FACT_CARDS } from '../src/utils/topicDeck.js';
 
@@ -295,6 +296,59 @@ test('the safety gate decides, and its signals ride on the card', async () => {
   assert.equal(replaced.unchanged, 0);
   assert.equal(getCardsInPool().length, 1);
   assert.match(getCardsInPool()[0].deck![0].text, /re-cut\)$/, 'the pool holds the re-cut deck');
+});
+
+test('a fingerprint match on a truncated card rebuilds it instead of protecting it', async () => {
+  // The state the shipped pool snapshot is actually in: a Chernobyl card holding 10 of the deck's
+  // slides. Its `deckContentHash` matches the document, so the unchanged fast path called it
+  // current — forever, because the hash describes the document and not what the builder made from
+  // it. A fingerprint that cannot be repaired by a re-import is guarding a broken card.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-truncated-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+
+  const whole = deckCardFromDocument(load(publishedLike()));
+  setCardsInPoolForTesting([{ ...whole, facts: whole.facts.slice(0, 10) }]);
+
+  let gateCalls = 0;
+  const report = await importDeckDocuments([filePath], {
+    assess: async () => {
+      gateCalls++;
+      return { ok: true, reasons: [], signals: {} as any };
+    },
+  });
+
+  assert.equal(report.unchanged, 0, 'a card that is not the deck is not unchanged');
+  assert.equal(gateCalls, 1, 'and it goes back through the gate on the way in');
+  assert.equal(report.replaced, 1);
+  assert.equal(getCardsInPool()[0].facts.length, whole.facts.length, 'the pool holds the whole deck again');
+  assert.match(report.warnings.join(' '), /of \d+ slides — rebuilding it/, 'and the run says why');
+});
+
+test('pool cleanup keeps a curated deck whole; it used to trim it to the app cap', () => {
+  // The load path ran the app's 5–10 fact structure over every card in the pool, deck or not:
+  // 30 authored slides came out as 10, while contentPool.json still held 30. A deck is only
+  // curated until the next restart.
+  const document = load(publishedLike());
+  const authored = flattenDeck(document).length;
+  const card = deckCardFromDocument(document);
+
+  const cleaned = cleanCard(structuredClone(card));
+  assert.ok(cleaned, 'the 5-fact floor does not reject a deck');
+  assert.equal(cleaned.facts.length, authored, 'every authored slide survives a pool reload');
+  assert.equal(cleaned.declaredCardCount, authored + 2, 'hook + deck + takeaways, as the client counts');
+  assert.equal(new Set(cleaned.facts.map((f) => f.text)).size, authored, 'and none of them collapsed into each other');
+
+  // The exemption keys on provenance alone. The same slides without the marker are an ordinary
+  // card, and the app's structure still applies to those.
+  const unmarked = { ...structuredClone(card), metadata: { ...card.metadata, deckProvenance: undefined } };
+  const trimmed = cleanCard(unmarked);
+  assert.ok(trimmed, 'the unmarked card is still a card');
+  assert.ok(
+    trimmed.facts.length <= MAX_FACTS && trimmed.facts.length < authored,
+    `expected ≤ ${MAX_FACTS} of ${authored} slides for an unmarked card, got ${trimmed.facts.length}`
+  );
 });
 
 test('a deck takes the slot of the uncurated card for its title, unless told not to', async () => {

@@ -87,8 +87,20 @@ export function isVerbatimCard(card: { metadata?: { sourceOrigin?: string } }): 
  * Idempotent: facts already within the target bounds pass through unchanged
  * (a trailing period may be normalized).
  */
-export function standardizeFacts(card: RiffleCard): RiffleCard {
+export function standardizeFacts(
+  card: RiffleCard,
+  options: { keepAuthoredCards?: boolean } = {}
+): RiffleCard {
   const hookText = card.hookSection?.rawText || '';
+
+  // `keepAuthoredCards` is for content the app did not chunk itself (a pipeline deck). Everything
+  // below exists to turn article sentences into a presentable deck; applied to cards somebody
+  // wrote and judged, it destroys them — and it still has to declare a total that matches what
+  // the client will render, which is the one part of this function that is never optional.
+  if (options.keepAuthoredCards) {
+    const facts = (card.facts || []).map((fact) => ({ ...fact, text: fact.text.trim() }));
+    return { ...card, facts, declaredCardCount: 1 + facts.length + 1 };
+  }
 
   const expanded: RiffleFact[] = [];
   for (const fact of card.facts || []) {

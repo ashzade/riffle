@@ -400,15 +400,31 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
       continue;
     }
 
-    // Already in the pool, byte-for-byte the same deck? Then there is nothing to check: the
-    // gate ran when it was published, and re-running it on a timer would spend a Wikidata round
-    // trip per document to reach the same answer. `force` re-imports anyway, which is how you
-    // restamp a card whose safety signals have gone stale.
+    // Already in the pool, the same deck? Then there is nothing to check: the gate ran when it
+    // was published, and re-running it on a timer would spend a Wikidata round trip per document
+    // to reach the same answer. `force` re-imports anyway, which is how you restamp a card whose
+    // safety signals have gone stale.
+    //
+    // The hash alone is not enough. It fingerprints the *document*, so a card that this builder
+    // used to make badly — a shipped pool snapshot whose Chernobyl card holds 10 of the deck's 30
+    // slides — keeps matching forever, and the fast path would guard a truncated deck against
+    // repair. Requiring the slide count to agree costs nothing and rebuilds exactly those cards.
     if (!options.force && !options.dryRun) {
       const published = getCardsInPool().find((card) => card.id === deckCardId(document));
+      // Built here rather than assumed: asking this builder what it would produce is the only
+      // comparison that cannot disagree with itself, so a future change to the mapping rebuilds
+      // once instead of making every import look stale.
+      const slides = deckCardFromDocument(document).facts.length;
       if (published?.metadata?.deckContentHash === deckContentHash(document)) {
-        report.unchanged++;
-        continue;
+        if ((published.facts?.length ?? 0) !== slides) {
+          report.warnings.push(
+            `${document.title}: the deck's fingerprint matches a pool card that holds ` +
+              `${published.facts?.length ?? 0} of ${slides} slides — rebuilding it.`
+          );
+        } else {
+          report.unchanged++;
+          continue;
+        }
       }
     }
 

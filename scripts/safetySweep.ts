@@ -89,6 +89,12 @@ if (has('--pool')) {
   console.log(
     `[SafetySweep] pool: inspected=${poolSweep.inspected} verified=${poolSweep.verified} dropped=${poolSweep.dropped.length}`
   );
+  if (poolSweep.dropped.length > 0) {
+    // A count tells an operator that something happened; names tell them what to go look at.
+    const shown = poolSweep.dropped.slice(0, 12).map((t) => `"${t}"`).join(', ');
+    const more = poolSweep.dropped.length - 12;
+    console.log(`  stopped serving: ${shown}${more > 0 ? ` (+${more} more)` : ''}`);
+  }
 }
 
 if (has('--restore')) {

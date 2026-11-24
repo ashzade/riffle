@@ -138,5 +138,13 @@ the leak.
   superseded gate over-retired (audit trail: `retiredReason='safety_sweep'`). Current state:
   469 active / 469 stamped / 0 violations / 0 unverified / 392 servable, 0 duplicate groups.
 - Boot self-heals: `server.ts` runs the stamping sweep in the background on start.
+- `sweepPoolSafety` re-checks a card when its stored verdict is *not current*, not merely when a
+  field is missing: staleness is `safetySignalsVersion !== SAFETY_SIGNALS_VERSION || 
+  !safetyVerified || no categories`. Without the version term, bumping `SAFETY_SIGNALS_VERSION`
+  to change the gate's rules re-gated nothing — every card verified under the old rules stayed
+  verified forever, and the bump was decoration. A title the gate could not resolve is left
+  alone (and stays stale, so the next sweep tries again); only a verdict of *not safe* deletes.
 - Tests: `tests/v1GapF03.test.ts` (pagination, membership probe, fail-closed, tense taken from
-  the lead sentence only, and a corpus of real archive/pool lead sentences).
+  the lead sentence only, and a corpus of real archive/pool lead sentences) and
+  `tests/safetySweep.test.ts` (which cards the sweep asks about, what a missing verdict does to
+  content, with the gate injected so the outage path is pinned without network).

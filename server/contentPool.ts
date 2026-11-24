@@ -13,8 +13,13 @@ import { extractMediaKeys } from '../src/utils/mediaIdentity.js';
 import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
 import { buildTakeaways, estimateReadSeconds } from './chronology.js';
 import { detectDisputeLabel } from './eligibility.js';
-import { assessTopicSafety, assessTopicsSafety, fetchCompleteCategories } from './wikiSafety.js';
-import { SAFETY_SIGNALS_VERSION } from './eligibility.js';
+import {
+  assessTopicSafety,
+  assessTopicsSafety,
+  fetchCompleteCategories,
+  type SafetySignals,
+} from './wikiSafety.js';
+import { SAFETY_SIGNALS_VERSION, type EligibilityResult } from './eligibility.js';
 import {
   getMediaUpgradeBudget,
   getMediaUpgradeMaxAttempts,
@@ -1166,6 +1171,13 @@ const GENERIC_TITLES = /^(career|characteristics|history|early history|overview|
 export function cleanCard(c: RiffleCard): RiffleCard | null {
   const { card: unReported } = stripReportedMediaFromCard(c);
 
+  // A pipeline deck's slides were authored, validated and repaired by the pipeline; the filters
+  // below are for sentence extraction from article text. Run over a curated deck they drop most
+  // of it (the shipped Chernobyl deck loaded as 10 of its 30 slides) while the file on disk still
+  // said 30 — so every restart quietly un-curated a topic that is serving. Media and text
+  // sanitizing still apply; only the *dropping* is skipped.
+  const curated = isPipelineDeck(unReported);
+
   // V1 audit (Decision 3): the verbatim single-card bypass is retired. Old
   // single-slide verbatim entries now run the standard pipeline and are
   // rejected by the 5-fact floor (cleanCard returns null) instead of
@@ -1244,8 +1256,9 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
         mediaType: mediaUrl ? (f.mediaType ?? 'image') : f.mediaType === 'video' ? 'video' : 'text_dominant',
       };
     })
-    .filter((f) => f.text.length > 30 && !/cite error|is a stub|missing information|^\^|doi:\s*10\./i.test(f.text))
+    .filter((f) => curated || (f.text.length > 30 && !/cite error|is a stub|missing information|^\^|doi:\s*10\./i.test(f.text)))
     .filter((f) => {
+      if (curated) return true;
       // No repetition within a topic: drop facts that restate the hook or an
       // already-kept fact (robust phrase/similarity match, not just substring).
       if (hasOverviewOverlap(f.text, hookText, c.title)) return false;
@@ -1308,11 +1321,14 @@ export function cleanCard(c: RiffleCard): RiffleCard | null {
   // (docs/riffle-improvements.md §3): splits over-long facts with the same
   // chunker the client uses, re-dedupes, trims to MAX_FACTS, and computes
   // declaredCardCount from the actual list.
-  const standardized = standardizeFacts({
-    ...c,
-    hookSection: { title: hookTitle, rawText: hookText },
-    facts: cleanedFacts,
-  });
+  const standardized = standardizeFacts(
+    {
+      ...c,
+      hookSection: { title: hookTitle, rawText: hookText },
+      facts: cleanedFacts,
+    },
+    { keepAuthoredCards: curated }
+  );
 
   // Hard 5-fact floor (docs/riffle-improvements.md §3): cleaning can only
   // remove facts (dedupe / hook-overlap / length), and takeaways recovery
@@ -2688,6 +2704,24 @@ export async function refreshPreNarrated(): Promise<void> {
   }
 }
 
+/** The batch gate, injectable because the real one reads Wikidata and Wikipedia categories. */
+export type TopicsSafetyAssess = (
+  items: Array<{ title: string; text?: string; categories?: string[] }>,
+  options: { strict: boolean }
+) => Promise<Map<string, EligibilityResult & { signals: SafetySignals }>>;
+
+/**
+ * Whether a card's stored verdict was produced by the rules that are in force now.
+ *
+ * `SAFETY_SIGNALS_VERSION` exists so that changing the gate invalidates the verdicts the old
+ * gate reached — the version is stamped on every card the app verifies. Comparing it here is
+ * what makes a bump mean anything: without it, a card verified under a rule that no longer
+ * exists is skipped by every later sweep, forever.
+ */
+export function isSafetyVerdictCurrent(card: RiffleCard): boolean {
+  return (card.metadata?.safetySignalsVersion ?? 0) >= SAFETY_SIGNALS_VERSION;
+}
+
 /**
  * Pool safety sweep (V1 vision gap F-03).
  *
@@ -2699,21 +2733,26 @@ export async function refreshPreNarrated(): Promise<void> {
  * (soft-retired, so shared links still resolve to the retired landing) and the
  * JSON snapshot.
  *
+ * A card is only skipped when its verdict is complete *and* current; a missing
+ * verdict is never treated as a failure, so an outage leaves content alone rather
+ * than deleting it.
+ *
  * Network-bound and batched (20 titles per category call); runs in the
  * background at boot and from `npm run archive:safety`.
  */
 export async function sweepPoolSafety(
-  opts: { persist?: boolean; titles?: string[] } = {}
+  opts: { persist?: boolean; titles?: string[]; assess?: TopicsSafetyAssess } = {}
 ): Promise<{ inspected: number; verified: number; dropped: string[] }> {
   const wanted = opts.titles?.length ? new Set(opts.titles.map((t) => normalizeTopicKey(t))) : null;
   const stale = cardPool.filter(
     (c) =>
       (!wanted || wanted.has(normalizeTopicKey(c.title))) &&
-      !(c.metadata?.safetyVerified === true && (c.metadata?.categories?.length ?? 0) > 0)
+      !(isSafetyVerdictCurrent(c) && c.metadata?.safetyVerified === true && (c.metadata?.categories?.length ?? 0) > 0)
   );
   if (stale.length === 0) return { inspected: 0, verified: 0, dropped: [] };
 
-  const verdicts = await assessTopicsSafety(
+  const assess = opts.assess ?? assessTopicsSafety;
+  const verdicts = await assess(
     stale.map((c) => ({
       title: c.title,
       text: c.hookSection?.rawText || '',
@@ -2723,6 +2762,7 @@ export async function sweepPoolSafety(
   );
 
   const droppedKeys = new Set<string>();
+  const droppedTitles: string[] = [];
   const stamped: RiffleCard[] = [];
   const verifiedCards = new Set<string>();
   for (const card of stale) {
@@ -2730,6 +2770,7 @@ export async function sweepPoolSafety(
     if (!v) continue;
     if (!v.ok) {
       droppedKeys.add(normalizeTopicKey(card.title));
+      droppedTitles.push(card.title.trim());
       console.warn(`[SafetySweep] Pool drop "${card.title}": ${v.reasons.join(', ')}`);
       continue;
     }
@@ -2776,7 +2817,9 @@ export async function sweepPoolSafety(
   console.log(
     `[SafetySweep] pool: inspected=${stale.length} verified=${verified} dropped=${droppedKeys.size}`
   );
-  return { inspected: stale.length, verified, dropped: [...droppedKeys] };
+  // Titles, not the pool's normalized keys: whoever reads this line is trying to work out
+  // what stopped serving.
+  return { inspected: stale.length, verified, dropped: droppedTitles };
 }
 
 /**

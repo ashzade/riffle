@@ -70,6 +70,15 @@ as it does for every deck; that is the app's visual rhythm, not the deck's.) The
 `without the provenance marker the app eats the deck, which is why it exists` asserts the
 opposite case, so the exemption cannot rot into something that does nothing.
 
+The marker had to be honoured in two places, and for a day it was honoured in only one.
+`publishedDeckToStatementCards()` governs what a *reader* is served; the pool's own loader
+(`cleanCard()`) still ran `standardizeFacts()` over every card it read back from
+`contentPool.json`, and that trims to `MAX_FACTS = 10`. A 30-slide deck was therefore written to
+disk whole and came back as 10 slides on the next start: curated while the process that imported it
+was alive, silently un-curated after a restart. `cleanCard()` now skips its dropping filters and
+the trim for a marked deck — text and media sanitizing still apply — pinned by
+`pool cleanup keeps a curated deck whole` and proven end to end by `npm run deck:e2e`.
+
 ## Who may overwrite a deck
 
 A deck and the app's mechanically chunked card for the same article end up with the same id —
@@ -132,6 +141,17 @@ npm run dev        # http://localhost:3000/?t=<cardId>
 feed request), which pins the topic at slot 0 instead of hoping the ranker surfaces it. Import into
 a scratch pool with `DATA_DIR=/tmp/riffle-check npm run deck:import -- …`.
 
+Or let the machine do all of it:
+
+```bash
+npm run deck:e2e
+```
+
+That drives the shipped CLI, the pool file, a real boot (archive hydration, the safety sweep, the
+deck import loop) and `POST /api/feed` in a scratch `DATA_DIR`, and prints what it found. It needs
+network — publishing runs the real safety gate — so it is not in CI; it is what you run after
+touching the pipeline's output shape or anything in `server/deckPipeline/`.
+
 ## The timer pass costs nothing when nothing changed
 
 `metadata.deckContentHash` is the deck's content — title, language, attribution, teaser, every
@@ -140,6 +160,13 @@ hash the pool already holds, before the safety gate runs, so a pass over an up-t
 is one directory read and a few hashes; only a genuinely new or edited deck costs a Wikidata
 round trip. The id alone would not do: it is keyed to the source revision (so serving knows which
 revision a reader is looking at), and an in-place edit at the same revision is a different deck.
+
+The hash alone is not enough, and the shipped pool was the counter-example: it carried a Chernobyl
+card holding 10 of the deck's 30 slides whose hash matched its document exactly, because the hash
+describes the *document* and not what the builder made from it. So the fast path also requires that
+the card in the pool holds as many slides as `deckCardFromDocument()` would produce today; when it
+does not, the deck is rebuilt and the run says so. A fingerprint a re-import cannot repair is a
+fingerprint guarding a broken card.
 
 The cap exists for the same reason as the background scheduling: `riffle golden` publishes twelve
 decks in one go, and a boot that gated twelve living-person articles before serving a feed would

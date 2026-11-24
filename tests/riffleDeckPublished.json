@@ -1,0 +1,309 @@
+{
+  "attribution": "\"The Chernobyl disaster\" by Wikipedia contributors, https://en.wikipedia.org/wiki/Chernobyl_disaster, CC BY-SA 4.0; article text adapted from Wikipedia, some paragraphs removed.",
+  "chapters": [
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            1,
+            2
+          ],
+          "text": "On 26 April 1986, reactor 4 of the Chernobyl Nuclear Power Plant, located near Pripyat in the Ukrainian SSR of the Soviet Union, exploded. The accident resulted in dozens of direct deaths and a major release of radioactive material into the environment, causing widespread health effects and requiring the establishment of the Chernobyl exclusion zone."
+        },
+        {
+          "sentence_range": [
+            18,
+            19
+          ],
+          "text": "As of 2005, 6,000 cases of childhood thyroid cancer occurred within the affected populations (15 of them fatal), \"a large fraction\" being attributed to the accident. Long-term death estimates range from up to 4,000 in Ukraine, Belarus, and Russia (per the United Nations) to 16,000 in total across Europe."
+        },
+        {
+          "sentence_range": [
+            35,
+            36
+          ],
+          "text": "The turbine run-down energy capability still needed to be confirmed experimentally, and previous tests had ended unsuccessfully. An initial test carried out in 1982 indicated that the excitation voltage of the turbine-generator was insufficient."
+        },
+        {
+          "sentence_range": [
+            49,
+            50
+          ],
+          "text": "The voltage provided by the coasting turbine would be measured, along with the voltage and revolutions per minute (RPMs) of the four main circulating pumps being powered by the turbine. When the emergency generators supplied full electrical power, the turbine generator would be allowed to continue free-wheeling down."
+        }
+      ],
+      "image": {
+        "attribution": "IAEA Imagebank",
+        "caption": "Reactor 4 several months after the disaster. Reactor 3 can be seen behind the ventilation stack, Reactors 1 and 2 in the background.",
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/IAEA_02790015_%285613115146%29.jpg/1280px-IAEA_02790015_%285613115146%29.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "title": "Lead"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            65,
+            67
+          ],
+          "text": "The night shift had very limited time to prepare for and carry out the experiment. Anatoly Dyatlov, deputy chief-engineer of the Chernobyl Nuclear Power Plant (ChNPP), was present to direct the test. He was one of the test's chief authors and he was the highest-ranking individual present."
+        },
+        {
+          "sentence_range": [
+            81,
+            82
+          ],
+          "text": "The reactor was now producing only 5% of the minimum initial power level prescribed for the test. This low reactivity inhibited the burn-off of xenon-135 within the reactor core and hindered the rise of reactor power."
+        },
+        {
+          "sentence_range": [
+            96,
+            96
+          ],
+          "text": "Unknown to the operators, this positive feedback loop had little to restrain it, and the reactor became highly sensitive to void formation, and at risk of an uncontrolled power surge."
+        },
+        {
+          "sentence_range": [
+            112,
+            114
+          ],
+          "text": "It was known that in the RBMK design a scram could therefore initially increase the reaction rate within the core. This behaviour had been discovered in 1983, when the insertion of control rods in a similar reactor at Ignalina Nuclear Power Plant had induced a power spike. Countermeasures were, however, not implemented."
+        }
+      ],
+      "image": {
+        "attribution": "Alex.Bikfalvi",
+        "caption": "Process flow diagram of the reactor. There were four main coolant pumps (item 11) per loop, of which three were used in normal production with one in standby. The feedwater pumps are not shown.",
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/RBMK_en.svg/1280px-RBMK_en.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "title": "Test delay and shift change"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            129,
+            129
+          ],
+          "text": "The total water loss combined with a high positive void coefficient further increased the reactor's thermal power."
+        },
+        {
+          "sentence_range": [
+            142,
+            144
+          ],
+          "text": "Their evidence came from Cherepovets, a city 1000 km northeast of Chernobyl, where physicists from the V.G. Khlopin Radium Institute had measured anomalous high levels of xenon-135—a short half-life isotope—four days after the explosion. This meant that a nuclear event in the reactor may have ejected xenon to higher altitudes in the atmosphere than the later fire did, allowing widespread movement of xenon to remote locations. This was an alternative to the more accepted explanation of a positive-feedback power excursion where the reactor disassembled itself by a steam explosion."
+        },
+        {
+          "sentence_range": [
+            162,
+            162
+          ],
+          "text": "Anatoli Zakharov, a fireman stationed in Chernobyl, offered a different description in 2008: \"I remember joking to the others, 'There must be an incredible amount of radiation here. We'll be lucky if we're all still alive in the morning. He also stated, \"Of course we knew! If we'd followed regulations, we would never have gone near the reactor. But it was a moral obligation—our duty. We were like kamikaze.\""
+        },
+        {
+          "sentence_range": [
+            176,
+            176
+          ],
+          "text": "The reactor crew could ascertain only that the radiation levels were somewhere above 0.001 R/s (3.6 R/h), while the true levels were vastly higher in some areas."
+        }
+      ],
+      "image": null,
+      "title": "Explosions"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            188,
+            188
+          ],
+          "text": "Shevchenko then spoke by telephone to Volodymyr Shcherbytsky, General Secretary of the Communist Party of Ukraine and de facto head of state, who said he anticipated a delegation of the state commission headed by Boris Shcherbina, the deputy chairman of the Council of Ministers of the USSR."
+        },
+        {
+          "sentence_range": [
+            204,
+            204
+          ],
+          "text": "A new city of Slavutych has been built across the Dnieper marshes to house Chernobyl Nuclear Power Plant employees instead of Pripyat, with a direct rail connection to the Chernobyl NPP."
+        },
+        {
+          "sentence_range": [
+            221,
+            222
+          ],
+          "text": "Scientists were reporting that the radiological background level in Kiev was normal. It was decided to shorten celebrations from the regular three and a half to four hours to under two hours."
+        },
+        {
+          "sentence_range": [
+            238,
+            238
+          ],
+          "text": "In fact, all three survived and were awarded the Order for Courage in May 2018."
+        }
+      ],
+      "image": {
+        "attribution": "Jason Minshull",
+        "caption": "Pripyat with the Chernobyl Nuclear Power Plant in the distance",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/e/e0/View_of_Chernobyl_taken_from_Pripyat_zoomed.JPG?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      "title": "Evacuation"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            253,
+            253
+          ],
+          "text": "The precautionary underground channel, with its active cooling, was deemed redundant; instead, the excavation was filled with concrete to strengthen the foundation below the reactor."
+        },
+        {
+          "sentence_range": [
+            267,
+            268
+          ],
+          "text": "The damaged reactor was sealed off and 200 cubic metres of concrete was placed between the disaster site and the operational buildings. The Ukrainian government allowed the three remaining reactors to continue operating because of an energy shortage."
+        },
+        {
+          "sentence_range": [
+            281,
+            282
+          ],
+          "text": "With the open-air reactor fire extinguished, the next step was to prevent the spread of contamination due to wind or birds. In addition, rainwater could wash contamination into the sub-surface water table, where it could migrate outside the site."
+        },
+        {
+          "sentence_range": [
+            296,
+            297
+          ],
+          "text": "Following several models by Oleksandr Borovoi and Valery Legasov, they determined that 90% of the nuclear fuel remained inside the building. Now, needing to locate where exactly, members of the Kurchatov Institute came to Chernobyl on June 6, led by Konstantin Checherov, and began attempting to find routes into these high radiation areas."
+        }
+      ],
+      "image": null,
+      "title": "Foundation protection measures"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            316,
+            317
+          ],
+          "text": "The concrete sarcophagus which had been built in the months after the accident was never intended to last very long, with an expected lifespan of only 30 years. On 12 February 2013, a 600 square metre section of the roof of the turbine-building collapsed, adjacent to the sarcophagus, causing a new release of radioactivity."
+        },
+        {
+          "sentence_range": [
+            330,
+            331
+          ],
+          "text": "Moving fuel to ISF-1 was carried out in three stages: fuel from unit 3 was moved first, then all undamaged fuel from units 1 and 2, and finally the damaged fuel from units 1 and 2. Fuel transfers to ISF-1 were completed in June 2016."
+        },
+        {
+          "sentence_range": [
+            345,
+            346
+          ],
+          "text": "The porous lava is brown lava that dropped into water and thus cooled rapidly. It is unclear how long the ceramic form will retard the release of radioactivity."
+        },
+        {
+          "sentence_range": [
+            360,
+            360
+          ],
+          "text": "In early 2021, a ChNPP press release stated that the observed increase in neutron densities had levelled off since the beginning of that year."
+        }
+      ],
+      "image": {
+        "attribution": "Tim Porter",
+        "caption": "Chernobyl New Safe Confinement in 2017",
+        "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/NSC-Oct-2017.jpg/1280px-NSC-Oct-2017.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+      },
+      "title": "No. 4 reactor confinement"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            373,
+            374
+          ],
+          "text": "The Chernobyl Trust Fund was created in 1991 by the United Nations to help victims of the Chernobyl accident. It is administered by the United Nations Office for the Coordination of Humanitarian Affairs, which also manages strategy formulation, resource mobilization, and advocacy efforts."
+        },
+        {
+          "sentence_range": [
+            386,
+            387
+          ],
+          "text": "The first limited guided tours began in 2002. The 2007 release of the video game S.T.A.L.K.E.R. increased the site's popularity, and tour operators estimated that 40,000 tourists visited the site between 2007 and 2017."
+        },
+        {
+          "sentence_range": [
+            401,
+            401
+          ],
+          "text": "The most widely cited estimate, published by the Chernobyl Forum in 2005, projects up to 4,000 eventual deaths among the roughly 600,000 people who received the highest doses, alongside about 6,000 documented cases of thyroid cancer, of which around 15 had proved fatal by 2011, in people who were children or adolescents at the time."
+        },
+        {
+          "sentence_range": [
+            415,
+            416
+          ],
+          "text": "In Germany, the Chernobyl accident led to the creation of a federal environment ministry. The German environmental minister was given authority over reactor safety as well, a responsibility the minister still holds today."
+        }
+      ],
+      "image": null,
+      "title": "Recovery projects"
+    },
+    {
+      "cards": [
+        {
+          "sentence_range": [
+            429,
+            431
+          ],
+          "text": "Policy levers were not only implemented on a national level, but on an international level as well. In June 1986, the European Community implemented new standards for cesium. They attempted to do the same for iodine, but could not reach an agreement."
+        },
+        {
+          "sentence_range": [
+            445,
+            445
+          ],
+          "text": "The Ukrainian artist Roman Gumanyuk created a series of artworks called \"Pripyat Lights, or Chernobyl shadows\" that includes 30 oil paintings about the Chernobyl accident, exhibited in 2012–2013."
+        }
+      ],
+      "image": {
+        "attribution": "Frank Baldus (Ökologix)",
+        "caption": "Chernobyl fallout in Scandinavia",
+        "url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Umweltverschmutzung-Sapmi.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+      },
+      "title": "International response"
+    }
+  ],
+  "language": "en",
+  "license": "CC BY-SA 4.0",
+  "revision_id": "1385265076",
+  "slug": "chernobyl-disaster",
+  "source_url": "https://en.wikipedia.org/wiki/Chernobyl_disaster",
+  "teaser": "On 26 April 1986, reactor 4 of the Chernobyl Nuclear Power Plant, located near Pripyat in the Ukrainian SSR of the Soviet Union, exploded.",
+  "title": "Chernobyl disaster",
+  "validation": {
+    "errors": [],
+    "passed": true,
+    "repairs": [],
+    "scores": {},
+    "tracking": {
+      "cards_dropped": 0,
+      "cards_final": 30,
+      "cards_planned": 30,
+      "coverage_loss": 0.0,
+      "failure_codes": {
+        "INNER_PRONOUN": 3,
+        "UNINTRODUCED_DEFINITE": 5,
+        "UNRESOLVED_ENTITY": 5
+      },
+      "first_pass_cards": 25,
+      "outcome": "published"
+    }
+  }
+}
