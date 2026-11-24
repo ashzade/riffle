@@ -12,7 +12,11 @@ import { DATA_DIR } from './server/paths.js';
 // shell/deploy env vars (e.g. a stale YOUTUBE_API_KEY that would otherwise
 // shadow the valid key and 401 the YouTube channel).
 dotenv.config({ override: true, quiet: true });
-import { createServer as createViteServer } from 'vite';
+// `vite` is deliberately NOT imported here. It is a devDependency, and the production image
+// installs with `npm ci --omit=dev`, so a module-scope import of it made `tsx server.ts` die with
+// ERR_MODULE_NOT_FOUND before a single route was registered: the container never listened on $PORT,
+// /healthz never answered, and Render reported the deploy as failed. The dev-only Vite middleware
+// is loaded where it is used, below. See tests/runtimeDependencies.test.ts for the guard.
 import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
@@ -1710,6 +1714,7 @@ async function startServer() {
   app.use(sharePreviewMiddleware(path.resolve(__dirname, 'dist', 'index.html'), isProduction));
 
   if (!isProduction) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: {
         middlewareMode: true,

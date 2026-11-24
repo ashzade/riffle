@@ -112,9 +112,43 @@ hooks). [`render.yaml`](./render.yaml) is a Render blueprint using
 `/healthz` as the health check.
 
 ```bash
+npm run deploy:check   # does the runtime image contain what the server graph imports?
 docker build -t riffle .
 docker run -p 8080:8080 --env-file .env riffle
 ```
+
+### Why there is a deploy check
+
+The runtime layer installs with `npm ci --omit=dev` and then copies a *named list* of paths out of
+the builder, while `tsx` runs the TypeScript sources directly with no compile step. So two things
+that are invisible in a `npm run dev` checkout are fatal in the image: a module-scope import of a
+devDependency, and an imported file that the runtime stage never copied. Either one throws
+`ERR_MODULE_NOT_FOUND` before `listen()`, the port never opens, `/healthz` never answers and the
+deploy fails with nothing but a crash loop. Both happened, and `scripts/deploy-check.mjs` now walks
+the real module graph from `server.ts` and checks it against the real `Dockerfile`; CI runs it as
+`tests/deployImage.test.ts`.
+
+### Environment
+
+| variable | required | notes |
+| --- | --- | --- |
+| `JWT_SECRET` | **yes** in production | the process exits without it — device tokens are signed with it |
+| `PORT` | yes | `render.yaml` sets 8080, matching `EXPOSE` |
+| `SQL_HOST` / `SQL_USER` / `SQL_PASSWORD` / `SQL_DB_NAME` | no | unset ⇒ in-memory mode, the app runs on the JSON pool |
+| `SQL_SSL` / `SQL_SSL_CA` | with the above | Supabase's pooler is signed by its own root CA, which no OS trust store contains. Without the CA file, every connection fails `SELF_SIGNED_CERT_IN_CHAIN` and `/readyz` reports `db: down` — `SQL_SSL=false` is *not* the fix, the pooler requires TLS |
+| `ADMIN_API_KEY` | for admin routes | `/api/feed/refresh`, `/api/topics/curate`, the sourcing and chapter endpoints |
+| `GEMINI_API_KEY` | for AI curation | unset ⇒ deterministic pipeline only |
+| `BOOT_STEP_TIMEOUT_MS` | no | per-step cap before `listen()`; default 45000 |
+
+Two things to know before real traffic:
+
+- **Cold disk is the normal case.** Render's filesystem is ephemeral, so every deploy starts with an
+  empty `DATA_DIR`, and seeding the 9 built-in topics measured **37.5s** before `listen()` (warm:
+  0.15s). `GET /healthz` answers as soon as the port is open; nothing else is probed.
+- **Rate limits key off `req.ip` and `trust proxy` is not set.** Behind Render's load balancer that
+  can mean every visitor shares one bucket. Set it (and a matching key generator) deliberately —
+  enabling it blindly lets a client spoof `X-Forwarded-For` to escape the limits in
+  `server/rateLimit.ts`.
 
 ## License
 

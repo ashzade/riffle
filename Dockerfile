@@ -34,6 +34,14 @@ COPY --from=builder /app/src ./src
 COPY --from=builder /app/server.ts ./server.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
+# The server module graph reaches this repo-root file: server code imports
+# src/services/mediaSuppression.ts, which imports src/firebase.ts, which does a static
+# `import firebaseConfig from '../firebase-applet-config.json'`. tsx resolves JSON imports from
+# disk at load time, so without this line the container dies with ERR_MODULE_NOT_FOUND before it
+# listens. `npm run deploy:check` fails if anything else in the graph reaches for a file the image
+# does not copy.
+COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.json
+
 # Run as an unprivileged user.
 RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
 USER app
