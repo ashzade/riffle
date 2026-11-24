@@ -26,10 +26,11 @@ import json
 import re
 import sys
 import time
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any
 
 from .config import Config
 from .curation.score import Assessment
@@ -107,7 +108,7 @@ class Ledger:
     attempts: dict[str, Attempt] = field(default_factory=dict)
 
     @classmethod
-    def load(cls, path: Path) -> "Ledger":
+    def load(cls, path: Path) -> Ledger:
         ledger = cls(path=Path(path))
         if not ledger.path.exists():
             return ledger
@@ -298,7 +299,8 @@ def select(
                 f"unknown pool(s): {', '.join(sorted(unknown))}; configured: "
                 + ", ".join(sorted(source.name for source in available))
             )
-        pool = collect(cfg, [s for s in available if s.name in wanted], limit=pool_size, per_source=per_source)
+        chosen = [s for s in available if s.name in wanted]
+        pool = collect(cfg, chosen, limit=pool_size, per_source=per_source)
     elif pool_size:
         pool = collect(cfg, build_sources(cfg, client=wiki), limit=pool_size, per_source=per_source)
 
@@ -416,7 +418,12 @@ def run_pass(
             document=str(Path(published_dir) / f"{run.slug}.json") if status == PUBLISHED else "",
         )
         ledger.record(attempt)
-        {"published": result.published, "review_queue": result.review_queue, "failed": result.failed}[status].append(title)
+        buckets = {
+            "published": result.published,
+            "review_queue": result.review_queue,
+            "failed": result.failed,
+        }
+        buckets[status].append(title)
         if reason:
             result.reasons[title] = reason
     result.cost_usd = pass_cost(out / "events.jsonl", [run.run_id for run in runs])
@@ -468,9 +475,13 @@ def cmd_loop(args: argparse.Namespace, cfg: Config) -> int:
         out = root / f"{_stamp()}-pass{index}"
         scored: list[Assessment] = []
 
-        def record_row(row: Assessment) -> None:
-            scored.append(row)
-            write_assessments([row], root / "assessments.jsonl", run_id=out.name)
+        # Default arguments bind the per-pass `scored`/`out` at definition time: without them the
+        # closure would follow the loop variable and a late row would land in the next pass's list.
+        def record_row(
+            row: Assessment, _scored: list[Assessment] = scored, _out: Path = out
+        ) -> None:
+            _scored.append(row)
+            write_assessments([row], root / "assessments.jsonl", run_id=_out.name)
 
         try:
             found = select(
@@ -503,7 +514,8 @@ def cmd_loop(args: argparse.Namespace, cfg: Config) -> int:
                 print(f"  {entry.note:<28} {entry.url}", file=sys.stderr)
             if not found.entries:
                 print(
-                    "  the ledger has already dealt with this pool; widen it (--pool-size) or pass --retry-failed"
+                    "  the ledger has already dealt with this pool; widen it (--pool-size) "
+                    "or pass --retry-failed"
                     if found.empty_because_of_the_ledger
                     else "  nothing cleared stage 1's threshold; the scores are in assessments.jsonl",
                     file=sys.stderr,

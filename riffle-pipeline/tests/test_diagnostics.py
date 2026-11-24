@@ -579,7 +579,7 @@ def test_diagnose_forwards_deck_revision_id_to_client_call():
     deck, deck_plan = make_deck()
     client = StubGeminiClient()
     diagnose(
-        cfg(),
+        config(),
         deck=deck,
         plan=deck_plan,
         outcome=outcome(dropped=[DROPPED]),
