@@ -108,12 +108,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             onClick={handleWikiClick}
             title={`Read “${categoryLabel}” on ${sourceLabel}`}
             aria-label={`Read the full source article on ${sourceLabel}`}
-            className={`min-w-0 break-words font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
+            className={`group min-w-0 break-words font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
               wide ? 'text-[13px]' : 'text-[11px]'
             }`}
           >
             {categoryLabel}
-            <ExternalLink className={`ml-1.5 inline-block shrink-0 align-[-1.5px] opacity-60 ${wide ? 'w-3.5 h-3.5' : 'w-3 h-3'}`} />
+            <ExternalLink className={`ml-1.5 inline-block shrink-0 align-[-1.5px] opacity-40 transition-opacity group-hover:opacity-100 ${wide ? 'w-3.5 h-3.5' : 'w-3 h-3'}`} />
           </a>
         ) : (
           <span
@@ -172,6 +172,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               }}
               onMediaReported={onMediaReported}
               onMediaReplaced={onMediaReplaced}
+              topicLeadImage={topic?.leadImage}
+              topicLeadAttribution={topic?.leadAttribution}
               wideLayout={true}
             />
           </div>
@@ -292,6 +294,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             }}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
+              topicLeadImage={topic?.leadImage}
+              topicLeadAttribution={topic?.leadAttribution}
           />
         </div>
 

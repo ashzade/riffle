@@ -139,7 +139,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const topicTitle = topic?.displayName || displayHeadline;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
-  const categoryText = topic?.category || card.focusTag || 'PRIMARY OVERVIEW';
+  const categoryText = (topic?.category || card.focusTag || 'PRIMARY OVERVIEW').replace(/_/g, ' ');
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -331,12 +331,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             onClick={handleWikiClick}
             title={`Read “${categoryText}” on ${sourceLabel}`}
             aria-label={`Read the full source article on ${sourceLabel}`}
-            className={`min-w-0 break-words font-sans font-normal leading-[1.35] text-[#3D4A42] hover:text-[#18623D] transition-colors cursor-pointer ${
+            className={`group min-w-0 break-words font-sans font-normal leading-[1.35] text-[#3D4A42] hover:text-[#18623D] transition-colors cursor-pointer ${
               wide ? 'text-[13.5px]' : 'text-[12.5px]'
             }`}
           >
             {categoryText}
-            <ExternalLink className={`ml-1 inline-block shrink-0 align-[-1.5px] opacity-60 ${wide ? 'w-3.5 h-3.5' : 'w-3 h-3'}`} />
+            <ExternalLink className={`ml-1 inline-block shrink-0 align-[-1.5px] opacity-40 transition-opacity group-hover:opacity-100 ${wide ? 'w-3.5 h-3.5' : 'w-3 h-3'}`} />
           </a>
         ) : (
           <span
@@ -392,6 +392,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               onMediaFailed={handleMediaFailed}
               onMediaReported={onMediaReported}
               onMediaReplaced={onMediaReplaced}
+              topicLeadImage={topic?.leadImage}
+              topicLeadAttribution={topic?.leadAttribution}
               wideLayout={true}
             />
             {feedReason && (
@@ -543,6 +545,8 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             onMediaFailed={handleMediaFailed}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
+              topicLeadImage={topic?.leadImage}
+              topicLeadAttribution={topic?.leadAttribution}
           />
         </div>
 
