@@ -738,9 +738,14 @@ def dropped_card_report(
         entry_range = entry.get("sentence_range")
         verdict = entry.get("diagnostic") or {}
 
-        dropped_rows = [row for row in (artifacts.get("dropped", []) if artifacts else []) if isinstance(row, dict)]
+        dropped_raw = artifacts.get("dropped", []) if artifacts else []
+        dropped_rows = [row for row in dropped_raw if isinstance(row, dict)]
         drop = next(
-            (row for row in dropped_rows if entry_range is not None and row.get("sentence_range") == entry_range),
+            (
+                row
+                for row in dropped_rows
+                if entry_range is not None and row.get("sentence_range") == entry_range
+            ),
             None,
         )
         if drop is None:

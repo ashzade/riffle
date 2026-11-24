@@ -197,7 +197,8 @@ def fetch_article(cfg: Config, article_ref: str, *, client: MediaWikiClient | No
         warnings.append("disambiguation page")
     if meta.is_list:
         warnings.append("list article")
-    if any(cat.lower() in ("category:living people", "living people") for cat in getattr(meta, "categories", ())):
+    living_markers = ("category:living people", "living people")
+    if any(cat.lower() in living_markers for cat in getattr(meta, "categories", ())):
         warnings.append("living person")
 
     wikitext, revision_id = client.wikitext(meta.title)

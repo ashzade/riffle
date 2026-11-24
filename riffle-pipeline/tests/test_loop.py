@@ -12,21 +12,20 @@ import json
 from pathlib import Path
 
 import pytest
+from test_golden import TITLES, small_deck_overrides  # the same fixtures, so the same article
 
 from riffle import golden
 from riffle.cli import main
 from riffle.config import Config
-
-from test_golden import TITLES, small_deck_overrides  # the same fixtures, so the same article
 from riffle.curation.score import Assessment
 from riffle.curation.sources import Candidate
 from riffle.loop import (
     FAILED,
     PUBLISHED,
     REVIEW_QUEUE,
+    Attempt,
     Ledger,
     PassResult,
-    Attempt,
     candidate_key,
     classify,
     looks_transient,
