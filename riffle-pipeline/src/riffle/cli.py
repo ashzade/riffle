@@ -562,6 +562,19 @@ def cmd_plan(args: argparse.Namespace, cfg: Config) -> int:
             cost_usd=result.cost_usd,
             path=str(deck_path) if written else None,
         )
+    else:
+        # The chain still records that stage 4 ran and what it saw; only the terminal
+        # `deck_outcome` is delegated downstream so a run logs exactly one outcome.
+        events.emit(
+            "validate",
+            "gate_checked",
+            passed=deck.problems.passed,
+            cards_final=deck.card_count,
+            chapters=len(deck.chapters),
+            errors=len(deck.problems.errors),
+            flags=len(deck.problems.flags),
+            codes=deck.problems.codes,
+        )
 
     if args.json:
         return 0 if deck.problems.passed else 1
@@ -908,6 +921,19 @@ def cmd_quality(args: argparse.Namespace, cfg: Config) -> int:
             cost_usd=result.cost_usd,
             path=str(out_path),
         )
+    else:
+        # Same rule as stage 4: the chained run logs a `scored` row, publish logs the outcome.
+        events.emit(
+            "quality",
+            "scored",
+            quality_source=result.source,
+            overall=result.overall,
+            min_score=result.min_score,
+            scores=result.scores,
+            passed=result.passed,
+            cards_final=deck.card_count,
+            cost_usd=result.cost_usd,
+        )
 
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True))
@@ -978,9 +1004,13 @@ def cmd_publish(args: argparse.Namespace, cfg: Config) -> int:
                 quality = None
 
     is_truncated = bool(repair and (repair.get("status") == "truncated" or repair.get("truncated_at")))
-    deck.problems = validate_deck(
-        deck, cfg, min_cards=publishing_min_cards(cfg, truncated=is_truncated)
-    )
+    if is_truncated:
+        # The loop cut cards on purpose; the deal is the post-truncation floor.
+        deck.problems = validate_deck(deck, cfg, min_cards=publishing_min_cards(cfg, truncated=True))
+    else:
+        # An uncut deck must clear the full stage 4 gate, exactly as `riffle plan` judged
+        # it — the publishing minimum never substitutes for a failed target minimum.
+        deck.problems = validate_deck(deck, cfg)
 
     document = build_document(deck, judge=judge, repair=repair, quality=quality)
     validation = document["validation"]

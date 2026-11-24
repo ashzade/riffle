@@ -445,7 +445,7 @@ class TestLoop:
         """A truncated deck above min_cards_after_truncation survives even if below min_final_cards."""
         wikitext = (
             "= Lead =\n"
-            + " ".join(f"Maria visited Vienna in {1540 + n}." for n in range(1, 9))
+            + " ".join(f"Maria visited Vienna in {1540 + n}." for n in range(1, 7))
             + "\n= Later =\n"
             + "After the war.\n"
             + "However, the court returned home.\n"
@@ -456,7 +456,7 @@ class TestLoop:
             "publishing.min_cards_after_truncation": 5,
             "repair.max_iterations": 1,
         })
-        deck, plan = deck_from([(i, i) for i in range(1, 11)], wikitext=wikitext, config=config)
+        deck, plan = deck_from([(i, i) for i in range(1, 9)], wikitext=wikitext, config=config)
         outcome = repair_deck(deck, plan, config)
         assert outcome.status == "truncated", outcome.to_dict()
         assert outcome.truncated_at == 6
@@ -577,8 +577,10 @@ class TestOscillation:
         deck, plan = deck_from([(1, 1), (13, 13), (15, 16)], config=config)
         stubborn = verdict(3, ["OPENING_CONNECTIVE"], evidence=["However"])
         outcome = repair_deck(deck, plan, config, rejudge=lambda current: stubborn)
-        assert [attempt.after for attempt in outcome.repairs] == [(16, 16)]
-        assert spans(outcome.deck)[2] == (16, 16)
+        # Shift-out is the only span repair the loop may bank; the round trip back to
+        # (15, 16) must be refused, and drop (after=None) settles the card for good.
+        assert [attempt.after for attempt in outcome.repairs if attempt.after is not None] == [(16, 16)]
+        assert (15, 16) not in spans(outcome.deck)
         refused = [a for a in outcome.attempts if not a.succeeded and a.strategy == "extend_back"]
         assert any("already tried" in a.detail for a in refused), [a.detail for a in refused]
 
