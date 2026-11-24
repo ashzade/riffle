@@ -42,24 +42,44 @@ export interface ServerEligibilityBatch {
   reason?: string;
 }
 
+/** How long a throttled gate may hold a discovery pass, and no longer. */
+const ELIGIBILITY_MAX_WAIT_MS = 2_500;
+
+function retryWaitMs(res: Response): number {
+  const seconds = Number(res.headers.get('retry-after'));
+  if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, ELIGIBILITY_MAX_WAIT_MS);
+  return 750;
+}
+
 /**
  * Batch-checks candidate topics against the server safety gate.
  *
  * FAILS CLOSED (V1 vision gap F-03): an unreachable server, a non-2xx, or a
  * title the server did not return a verdict for all mean "not eligible", so
  * client-discovered live topics can never be published ungated.
+ *
+ * A refusal to answer *right now* (429/503) is waited out once before that, because "the gate is
+ * busy" and "the topic is unsafe" look identical to the caller — and both end in no topics.
  */
 export async function checkTopicsEligibility(
   items: ServerEligibilityCheck[]
 ): Promise<ServerEligibilityBatch> {
   if (items.length === 0) return { outcomes: new Map(), verified: true };
   const requested = items.map((i) => normalizeTopicKey(i.title)).filter(Boolean);
-  try {
-    const res = await fetch('/api/topics/eligibility', {
+  const request = () =>
+    fetch('/api/topics/eligibility', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ topics: items.slice(0, 25) }),
     });
+  try {
+    let res = await request();
+    if (!res.ok && (res.status === 429 || res.status === 503)) {
+      const wait = retryWaitMs(res);
+      console.warn(`[Eligibility] Gate is throttling (${res.status}); waiting ${wait}ms and asking once more.`);
+      await new Promise((r) => setTimeout(r, wait));
+      res = await request();
+    }
     if (!res.ok) {
       console.error(`[Eligibility] Safety gate unavailable (HTTP ${res.status}) — live topics blocked.`);
       return { outcomes: new Map(), verified: false, reason: `http_${res.status}` };

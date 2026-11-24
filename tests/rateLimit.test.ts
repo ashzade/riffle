@@ -9,7 +9,7 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPageLoadRequest, limitMessage } from '../server/rateLimit';
+import { isPageLoadRequest, limitMessage, LIMIT_POLICIES } from '../server/rateLimit';
 
 const req = (path: string) => ({ path } as never);
 
@@ -57,5 +57,52 @@ describe('rate limit scope (server/rateLimit.ts)', () => {
   it('names the limit that tripped, so a browser message is actionable', () => {
     assert.match(limitMessage('feed', 30, 60_000), /feed: 30 per 1 min/);
     assert.match(limitMessage('global', 100, 300_000), /global: 100 per 5 min/);
+  });
+});
+
+describe('request budgets (server/rateLimit.ts LIMIT_POLICIES)', () => {
+  /**
+   * What the loudest legitimate client minute costs. The client's live discovery pass fans out to
+   * dozens of proxied Wikipedia calls, a media resolution per card with an empty slot, an
+   * eligibility batch per chunk of candidates and a telemetry flush or two — measured against a
+   * real boot by `npm run deck:e2e`, which replays this shape and fails if the feed 429s during it.
+   */
+  const LOUDEST_LEGITIMATE_MINUTE = 100;
+
+  it('counts everything in one minute, so a budget refills while a reader is still reading', () => {
+    for (const [scope, policy] of Object.entries(LIMIT_POLICIES)) {
+      assert.equal(policy.windowMs, 60_000, scope);
+      assert.ok(Number.isInteger(policy.max) && policy.max > 0, `${scope}: ${policy.max}`);
+    }
+  });
+
+  it('leaves the flood guard above the loudest minute a real session makes', () => {
+    // The global bucket is shared by every /api path, so when it is smaller than a discovery pass
+    // it refuses telemetry, eligibility and the feed at once — three endpoints 429ing together is
+    // the signature of this bug, not of three separate ones.
+    assert.ok(
+      LIMIT_POLICIES.global.max > LOUDEST_LEGITIMATE_MINUTE,
+      `global is ${LIMIT_POLICIES.global.max}; a discovery pass alone is ~${LOUDEST_LEGITIMATE_MINUTE} requests`
+    );
+  });
+
+  it('does not let discovery spend the feed budget', () => {
+    // /api/wikimedia used to sit in the feed's 30-per-minute bucket. One pass makes far more calls
+    // than that, so the next /api/feed was refused and the reader saw no topics.
+    assert.ok(LIMIT_POLICIES.wikimedia.max > LIMIT_POLICIES.feed.max, 'a pass must not starve the feed');
+    assert.ok(LIMIT_POLICIES.media.max > LIMIT_POLICIES.feed.max, 'one resolution per card is not flooding');
+    assert.ok(LIMIT_POLICIES.read.max > LIMIT_POLICIES.feed.max, 'turning the pages of a deck is not flooding');
+  });
+
+  it('prices the buckets in the order the requests cost', () => {
+    const { admin, write, feed, eligibility, proxy, wikimedia, media, read, global } = LIMIT_POLICIES;
+    assert.ok(admin.max < write.max, 'admin actions are typed, reader actions are not');
+    assert.ok(write.max <= feed.max && feed.max <= eligibility.max);
+    assert.ok(eligibility.max < proxy.max, 'a proxy call is cheaper than a gate run');
+    // A media resolution can fan out upstream; a proxied JSON read cannot, but a discovery pass
+    // issues dozens of them. So: media stays tighter than wikimedia, and both stay under paging.
+    assert.ok(proxy.max < media.max && media.max < wikimedia.max && wikimedia.max < read.max);
+    assert.ok(read.max < global.max);
+    assert.ok(Object.keys(LIMIT_POLICIES).includes('global'));
   });
 });

@@ -179,6 +179,44 @@ try {
       after?.metadata?.safetyVerified === true,
     `provenance=${after?.metadata?.deckProvenance} facts=${after?.facts?.length} verified=${after?.metadata?.safetyVerified}`
   );
+
+  // ── 6. the request budget survives what the client actually does ──────────────────
+  // A deck is 30 slides, and the client's live discovery fans out: a proxied Wikimedia call per
+  // candidate, a media resolution per card with an empty slot, an eligibility batch per chunk of
+  // candidates, a telemetry flush or two. All of that used to sit in one 30-per-minute bucket with
+  // /api/feed, so a pass spent the reader's feed budget and the feed answered "Too many requests"
+  // with nothing wrong. Replaying the shape is the only way to catch the wiring, not the numbers.
+  console.log('\n[6] one discovery pass\'s worth of requests, then the feed again');
+  // No `url` parameter: the limiter runs first and the route then answers 400, so this walks the
+  // bucket without asking Wikipedia for anything. A shared 30-per-minute feed bucket would show up
+  // here as a 429 instead of a 400, which is exactly the bug.
+  const wikiUrl = `http://127.0.0.1:${port}/api/wikimedia`;
+  const wikis = [];
+  for (let i = 0; i < 35; i++) wikis.push((await fetch(wikiUrl)).status);
+  check('35 calls to /api/wikimedia are all allowed by the limiter', wikis.every((s) => s === 400), `${wikis.filter((s) => s !== 400).length} refused: ${[...new Set(wikis)].join(',')}`);
+
+  const gate = await fetch(`http://127.0.0.1:${port}/api/topics/eligibility`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topics: [{ title: 'Ada Lovelace', text: 'Ada Lovelace was an English mathematician.' }] }),
+  });
+  const gateBody = await gate.json().catch(() => ({}));
+  // The browser holds no admin key. Behind requireAdminAuth this answered 503 to every real
+  // request, the client read that as "the gate is unavailable", failed closed, and served nothing.
+  check('POST /api/topics/eligibility answers the browser without an admin key', gate.status === 200, `HTTP ${gate.status}: ${JSON.stringify(gateBody).slice(0, 120)}`);
+  check('and it returns a verdict for the title it was asked about', Array.isArray(gateBody.results) && gateBody.results.length === 1, JSON.stringify(gateBody).slice(0, 160));
+
+  const feedAgain = await fetch(`http://127.0.0.1:${port}/api/feed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ curationType: 'automatic', seenIds: [], seenTitles: [], limit: 10, deviceId: 'deck-e2e' }),
+  });
+  const feedAgainBody = await feedAgain.json().catch(() => ({}));
+  check(
+    'the feed still answers, and still serves the deck',
+    feedAgain.ok && (feedAgainBody.cards || []).some((c) => c.id === expectedId),
+    `HTTP ${feedAgain.status}, ${feedAgainBody.cards?.length ?? 0} cards`
+  );
 } catch (err) {
   check('the run completed', false, err?.message || String(err));
 } finally {

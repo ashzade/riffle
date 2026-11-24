@@ -5,7 +5,7 @@ import fs from 'fs';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
-import { isPageLoadRequest, limitMessage } from './server/rateLimit.js';
+import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, type LimitScope } from './server/rateLimit.js';
 import { DATA_DIR } from './server/paths.js';
 
 // Load .env with override so the file's values win over any pre-existing
@@ -499,8 +499,11 @@ async function startServer() {
   // every source module and dependency chunk through this same app, and counting a page load
   // against a request budget 429s the browser for loading the page. Only `/` and `/api/*`
   // are counted.
-  const limiter = (scope: string, max: number, windowMs = 60_000) =>
-    rateLimit({
+  // Every number comes from LIMIT_POLICIES (server/rateLimit.ts), where the cost each one
+  // protects against is written down next to it.
+  const limiter = (scope: LimitScope) => {
+    const { max, windowMs } = LIMIT_POLICIES[scope];
+    return rateLimit({
       windowMs,
       max,
       standardHeaders: true,
@@ -508,16 +511,22 @@ async function startServer() {
       skip: (req) => isPageLoadRequest(req),
       message: limitMessage(scope, max, windowMs),
     });
+  };
 
-  const globalLimiter = limiter('global', 100);
+  const globalLimiter = limiter('global');
   app.use(globalLimiter);
 
-  // Per-route limiters for expensive / abusable endpoints.
-  const proxyLimiter = limiter('proxy', 60);
-  const feedLimiter = limiter('feed', 30);
-  const telemetryLimiter = limiter('telemetry', 200);
-  const writeLimiter = limiter('write', 10);
-  const adminLimiter = limiter('admin', 5);
+  // One bucket per kind of cost. Sharing one bucket between a discovery pass and the feed is how
+  // a reader ends up with no topics: the pass spends the feed's budget.
+  const proxyLimiter = limiter('proxy');
+  const feedLimiter = limiter('feed');
+  const readLimiter = limiter('read');
+  const mediaLimiter = limiter('media');
+  const wikimediaLimiter = limiter('wikimedia');
+  const eligibilityLimiter = limiter('eligibility');
+  const telemetryLimiter = limiter('telemetry');
+  const writeLimiter = limiter('write');
+  const adminLimiter = limiter('admin');
 
   // GA: explicit size limits prevent unbounded body buffering (DoS).
   app.use(express.json({ limit: '1mb' }));
@@ -990,7 +999,7 @@ async function startServer() {
   // Usage:
   //   GET  /api/wikimedia?url=<encoded endpoint url>   (Action API + REST)
   //   POST /api/wikimedia?url=<encoded sparql endpoint>  body: raw SPARQL query
-  app.all('/api/wikimedia', feedLimiter, async (req, res) => {
+  app.all('/api/wikimedia', wikimediaLimiter, async (req, res) => {
     const rawUrl = req.query.url as string;
     if (!rawUrl) {
       res.status(400).send('Missing url parameter');
@@ -1111,7 +1120,7 @@ async function startServer() {
   // The first media-less chapter in a batch is enriched on demand via the
   // standard media cascade (topic-appropriate, attributed) and cached so a
   // re-fetch of the same batch never re-hits the stock API.
-  app.get('/api/topics/:id/chapters', feedLimiter, async (req, res) => {
+  app.get('/api/topics/:id/chapters', readLimiter, async (req, res) => {
     const rawTopicId = String(req.params?.id || '');
     if (!rawTopicId) {
       res.status(400).json({ error: 'Missing topic id' });
@@ -1217,7 +1226,7 @@ async function startServer() {
   // (infinite scroll) so live Wikipedia topics get the same media resolution
   // as pool cards, without exposing the YouTube API key to the browser.
   // Accepts: { title, category?, fallbackImageUrl? }
-  app.post('/api/media/resolve', feedLimiter, async (req, res) => {
+  app.post('/api/media/resolve', mediaLimiter, async (req, res) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     if (!title) {
       res.status(400).json({ error: 'Missing title' });
@@ -1558,7 +1567,14 @@ async function startServer() {
   // topics pass the exact same hard gate (living persons, extreme content,
   // minimum depth), receive the same contentNote advisories, and the same
   // Legend/Myth/Disputed labels as server-side ingestion.
-  app.post('/api/topics/eligibility', requireAdminAuth, adminLimiter, async (req, res) => {
+  //
+  // Deliberately NOT admin-gated. Its only caller is the browser (`checkTopicsEligibility` in
+  // src/services/eligibilityService.ts), and a browser holds no admin key: behind
+  // `requireAdminAuth` this answered 503 to every real request, the client read that as "the
+  // safety gate is unavailable", failed closed and served no live topics at all. An admin wall on
+  // a read-only classifier of public Wikipedia data protects nothing — it only breaks the feature.
+  // What it costs is a few batched upstream calls, so that is what the limiter bounds.
+  app.post('/api/topics/eligibility', eligibilityLimiter, async (req, res) => {
     const items: unknown[] = Array.isArray(req.body?.topics) ? req.body.topics : [];
     const asked = items.slice(0, 25).map((raw) => {
       const it = (raw ?? {}) as Record<string, unknown>;

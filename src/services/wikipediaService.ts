@@ -190,6 +190,14 @@ async function wikimediaFetch(endpoint: string): Promise<Response> {
     // content-type so we never parse HTML as JSON.
     const contentType = proxyRes.headers.get('content-type') || '';
     const looksLikeJson = contentType.includes('json') || contentType.includes('sparql');
+    // A refusal from our own limiter, or a throttled Wikimedia answer relayed through the proxy.
+    // Not "the route is missing": falling back to a direct call here would send the same burst at
+    // Wikipedia from a second direction, which is the behaviour that got the IP throttled. The
+    // refusal is what the caller sees; its parse fails, that hop is skipped and the pass steps back.
+    if (proxyRes.status === 429 || proxyRes.status === 503) {
+      console.warn(`[Wikimedia] Proxy refused ${new URL(endpoint).hostname} (HTTP ${proxyRes.status}).`);
+      return proxyRes;
+    }
     const proxyUnreachable = proxyRes.status === 502 || proxyRes.status === 403 || proxyRes.status === 404;
     if (!proxyUnreachable && looksLikeJson) {
       return proxyRes;

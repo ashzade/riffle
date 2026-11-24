@@ -229,13 +229,47 @@ A published deck arrives over HTTP the same way anything else does, so the reque
 That distinction exists because of a bug. In dev, Vite's middleware serves every source module,
 dependency chunk and source map through the same Express app the global limiter is mounted on, so
 **one page load is roughly a hundred counted requests**. Opening the app twice spent the entire
-100-per-minute budget and the third load returned the limiter's sentence *as the document* — a
-browser showing "Too many requests, please try again later." with nothing unusual going on, and a
-message that named no limit among the six that could have produced it. A refusal now says which
-(`(feed: 30 per 1 min)`).
+global budget and the third load returned the limiter's sentence *as the document* — a browser
+showing "Too many requests, please try again later." with nothing unusual going on, and a message
+that named no limit among the ones that could have produced it. A refusal now says which
+(`(feed: 30 per 1 min)`), and `/api/*` is the only thing counted.
 
-Flooding is still refused at the same numbers: the 101st request for `/` and the 31st for
-`/api/feed` are both 429s.
+The second bug was in the buckets rather than the skip rule, and it is the one a reader feels.
+Four endpoints of very different cost shared `feedLimiter`'s 30 per minute: `/api/feed` (one
+ranking pass), `/api/topics/:id/chapters` (one call per page a reader turns), `/api/media/resolve`
+(one per card with an empty slot) and `/api/wikimedia` (dozens per live-discovery pass). So reading
+two decks, or letting the client discover topics once, spent the feed's budget and the next
+`/api/feed` was refused — **the app 429s itself into showing no topics**. The other half of the
+same bug: several unrelated endpoints refusing at once (`telemetry/batch`, `eligibility`,
+`wikimedia`) is the shared global bucket, not three separate problems.
+
+Budgets now live in `LIMIT_POLICIES` (`server/rateLimit.ts`), one per kind of cost, on the
+principle that **a legitimate minute has to fit inside it**:
+
+| scope | / min | what it bounds |
+| --- | --- | --- |
+| `global` | 400 | flood guard over every `/api/*`; above the loudest real session (~100), far below a script |
+| `feed` | 30 | one ranking pass per refresh |
+| `eligibility` | 30 | the living-person gate, in batches of ≤25 titles |
+| `proxy` | 60 | proxied media bytes |
+| `media` | 90 | one resolution per card with an empty slot |
+| `wikimedia` | 120 | the discovery pass's fan-out to Wikimedia |
+| `read` | 180 | paging chapters, resolving a shared link: reading is not flooding |
+| `write` | 10 | bookmarks, reports, the device handshake |
+| `admin` | 5 | typed admin actions |
+
+`npm run deck:e2e` replays a pass's worth of requests against a real boot and fails if the feed
+refuses during it: the numbers are unit-testable, but *which endpoint sits in which bucket* only
+shows up over HTTP. Two client behaviours changed with it — a refusal from our own proxy is no
+longer retried straight against Wikipedia (that is how an IP gets throttled for real), and a
+throttled eligibility batch waits out one `Retry-After` before failing closed.
+
+The eligibility endpoint itself was dropping topics in a third way. `POST /api/topics/eligibility`
+is the gate the browser calls before serving live-discovered topics, and it was admin-gated. A
+browser holds no admin key, so it answered **503 to every request ever made**, and
+`checkTopicsEligibility` — correctly — read a silent gate as "not eligible" and blocked the batch.
+Client-side discovery has therefore never returned a topic, in dev or in production. It is a
+read-only classifier over public Wikipedia data, so it now has its own budget instead of a wall.
 
 ## Gaps, deliberately left open
 

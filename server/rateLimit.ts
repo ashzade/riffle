@@ -40,3 +40,47 @@ export function limitMessage(scope: string, max: number, windowMs: number): stri
   const minutes = Math.round(windowMs / 60_000) || 1;
   return `Too many requests, please try again later. (${scope}: ${max} per ${minutes} min)`;
 }
+
+/**
+ * One budget per kind of cost, and the number is that cost per minute from one client.
+ *
+ * The mistake this table exists to prevent is sharing a bucket between things that cost
+ * different amounts. `/api/wikimedia` (a proxied Wikipedia call, issued dozens of times by one
+ * discovery pass), `/api/feed` (one ranking pass), `/api/media/resolve` (one call per card with an
+ * empty slot) and `/api/topics/:id/chapters` (one call per page a *reader* turns) all used to sit
+ * in a single 30-per-minute bucket — so reading two decks, or letting the client discover topics
+ * once, spent the feed's budget and the next `/api/feed` answered 429. That is how a reader loses
+ * topics while nothing is broken.
+ *
+ * `global` is a flood guard, not a feature budget: it has to sit above the loudest minute a real
+ * browser can make (a discovery pass is roughly 60 proxy calls, 20 media resolves, 6 eligibility
+ * batches and a handful of telemetry flushes — call it a hundred) so that a legitimate session
+ * cannot reach it. A script can exceed it in seconds, which is the point.
+ *
+ * Every limit here is per client IP per minute, and `/api/*` is the only thing counted.
+ */
+export const LIMIT_POLICIES = {
+  /** Anything else: sized to a whole discovery pass, not to one page. */
+  global: { max: 400, windowMs: 60_000 },
+  /** One ranking pass. A reader refreshes a few times a minute at most. */
+  feed: { max: 30, windowMs: 60_000 },
+  /** Pool reads: chapters paging, a shared topic, a curated deck. Reading is not abuse. */
+  read: { max: 180, windowMs: 60_000 },
+  /** Media resolution: a cache hit most of the time, an upstream fan-out on a miss. */
+  media: { max: 90, windowMs: 60_000 },
+  /** Our proxy to Wikimedia. Wikimedia asks callers to identify themselves and throttle; this is the throttle. */
+  wikimedia: { max: 120, windowMs: 60_000 },
+  /** The living-person gate, in batches of ≤25 titles with signal hydration. */
+  eligibility: { max: 30, windowMs: 60_000 },
+  /** Proxying media bytes for the img/video tags the client cannot fetch itself. */
+  proxy: { max: 60, windowMs: 60_000 },
+  /** Fire-and-forget client telemetry: events, batches, DCR pings. */
+  telemetry: { max: 200, windowMs: 60_000 },
+  /** Anything that writes: bookmarks, reports, the device handshake. */
+  write: { max: 10, windowMs: 60_000 },
+  /** Admin actions, which are typed by a human. */
+  admin: { max: 5, windowMs: 60_000 },
+} as const;
+
+export type LimitScope = keyof typeof LIMIT_POLICIES;
+

@@ -138,6 +138,11 @@ the leak.
   superseded gate over-retired (audit trail: `retiredReason='safety_sweep'`). Current state:
   469 active / 469 stamped / 0 violations / 0 unverified / 392 servable, 0 duplicate groups.
 - Boot self-heals: `server.ts` runs the stamping sweep in the background on start.
+- The client's parity gate, `POST /api/topics/eligibility`, was admin-gated (`requireAdminAuth`) and
+  its only caller is a browser, which sends no admin key: every real request answered 503, the
+  client failed closed and live discovery returned nothing. It is a read-only classifier over public
+  Wikipedia data, so it is now open to any client with its own rate budget (`eligibility` in
+  `LIMIT_POLICIES`); `npm run deck:e2e` checks it answers 200 with no `Authorization` header.
 - `sweepPoolSafety` re-checks a card when its stored verdict is *not current*, not merely when a
   field is missing: staleness is `safetySignalsVersion !== SAFETY_SIGNALS_VERSION || 
   !safetyVerified || no categories`. Without the version term, bumping `SAFETY_SIGNALS_VERSION`
