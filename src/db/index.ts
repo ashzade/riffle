@@ -3,6 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as dotenv from 'dotenv';
 import * as fs from 'fs';
+import { fileURLToPath } from 'node:url';
 import * as schema from './schema.ts';
 
 // Load .env HERE, not only in server.ts: ESM evaluates all imports before the
@@ -59,6 +60,16 @@ const SQL_POOL_MAX = Math.max(1, Number(process.env.SQL_POOL_MAX) || 4);
 /** Per-query ceiling so a wedged pooler can never hang boot forever. */
 const SQL_QUERY_TIMEOUT_MS = Math.max(1000, Number(process.env.SQL_QUERY_TIMEOUT_MS) || 30_000);
 
+/** certs/supabase-ca-certificate.crt at the repo root, resolved from this module. */
+function bundledSslCaPath(): string | undefined {
+  try {
+    const p = fileURLToPath(new URL('../../certs/supabase-ca-certificate.crt', import.meta.url));
+    return fs.existsSync(p) ? p : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export const createPool = () => {
   if (!global._postgresPool) {
     // Supabase (and most managed Postgres) requires TLS for remote
@@ -74,13 +85,17 @@ export const createPool = () => {
       : isSupabase;
     let ssl: { rejectUnauthorized: boolean; ca?: string } | undefined;
     if (sslEnabled) {
-      const caPath = process.env.SQL_SSL_CA;
+      // Explicit SQL_SSL_CA wins. Without it, prefer the CA bundle shipped in
+      // certs/ — Supabase's chain is not in every system trust store, and a
+      // missing env var silently degraded verification everywhere else.
+      const caPath = process.env.SQL_SSL_CA || bundledSslCaPath();
       if (caPath) {
         try {
           ssl = { rejectUnauthorized: true, ca: fs.readFileSync(caPath, 'utf8') };
         } catch (err) {
-          console.error(`[DB] SQL_SSL_CA set but unreadable (${caPath}):`, (err as Error).message);
-          throw err;
+          if (process.env.SQL_SSL_CA) throw err; // operator asked for this CA: fail loudly
+          console.error(`[DB] bundled CA unreadable (${caPath}); falling back to system trust store`);
+          ssl = { rejectUnauthorized: true };
         }
       } else {
         ssl = { rejectUnauthorized: true };
