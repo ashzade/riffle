@@ -1,0 +1,72 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+Mobile-first by product shape (vertical snap-scroll feed, horizontal swipe decks, touch gestures), with desktop supported (responsive layouts; saved drawer becomes a right slide-over on desktop). No native app in scope.
+
+## Users
+
+- **Primary — "Guilt-Free Reset" scroller:** someone on a 10-minute break (commute, wind-down, work pause) who wants fast intrigue without outrage or brain fog. They arrive with no intent to study; the design must convert passive scrolling into one deliberate deeper action.
+- **Secondary — "Lifelong Knowledge Collector":** returns for a continuous, high-context stream of non-trivial historical and scientific narrative.
+
+## Product Purpose
+
+Riffle redirects the infinite-scroll dopamine loop toward low-friction micro-learning. Instead of a social feed, users scroll a vertical TikTok-style feed of **topics** — real historical anomalies, scientific phenomena, biographical intrigue, cultural lore — each rendered as a horizontal deck: one narrative hook card plus 5–10 fact cards, each with archival image or video. Success means a scroll session converts into depth exploration (deep-dive expansion, source click, or save).
+
+North-star metric: **Depth Conversion Rate (DCR)** — share of active scroll sessions converting to active depth exploration. Computed server-side; exposed at `GET /api/telemetry/dcr` with a metrics dashboard at `GET /api/telemetry/metrics`.
+
+## Positioning
+
+A feed a neighboring product could not truthfully copy:
+
+- **Verbatim-sourced, authenticity-gated content.** Card text is unmodified source prose (Wikipedia sections, pre-narrated archive passages) through a strict sanitization pipeline; an optional env-gated LLM curation step may only re-rank/label deterministic candidates and every emitted sentence must be grounded in the source (ungrounded sentences discarded; failure falls back to the deterministic pipeline). *(`docs/prd.md` claims "no generative AI"; `docs/riffle_prd.md` and the real `@google/genai` dependency supersede it.)*
+- **Trust guarantees:** license-verified public-domain/CC media only, license badge + visible attribution sheet per asset; strict quality gate and hard 5-fact floor per topic; no living pop celebrities, no stubs, no repeated topics.
+- **Optimization ethics:** the ranking model assigns **zero weight to dwell time** — the feed optimizes for learning value, not time-in-app.
+- **Zero-friction, anonymous identity:** feed is scrollable on landing, no forms or paywall; a silent device handshake mints a 365-day JWT; bookmarks and personalization are device-scoped, no advertising profiles.
+
+## Operating Context
+
+- Current stage: **private demo**. The owner collects feedback directly from a small set of users. Goal of upcoming design work: reach the best possible design before a **public beta**.
+- Usage scenes: short opportunistic sessions on a phone (commutes, breaks, wind-downs); desktop visits supported.
+- Content pipeline (server-side, factual parts of the product): deterministic sourcing/harvest from Wikipedia and archives (`riffle-pipeline`, `scripts/sourcing-*`), quality scoring (`server/qualityScore.ts`), media resolution through SSRF-guarded proxies, reported-content blocklist in Firestore.
+
+## Capabilities and Constraints
+
+- Feed prefetches the next batch 3 topics/cards ahead; scrolling never blocks.
+- Text-only "pacing cards" are a deliberate fallback for facts without media — never a random coin flip.
+- Sharing: every topic deep-links as `/?t=<cardId>` with server-rendered Open Graph previews; receiving client reconstructs from the pool with graceful fallback.
+- Onboarding: full-screen intro card (14-day return cadence), swipe-right gesture help, capped contextual tips, terminal "read today" loading slide.
+- Feedback signals: thumbs up/down with optional "more/less like this"; bookmarks are a private per-device resource.
+- Deck bounds: hook card ≤ ~45 words / 260 chars; fact cards target 160–220 chars, sentence-boundary splits only; deck capped at 19 fact cards + hook + summary.
+- Technical constraints: React 19 + Vite + Tailwind v4 SPA, Express + tsx server, PostgreSQL via Drizzle (optional locally — JSON file pools when `SQL_HOST` unset), Firestore blocklist, pino + optional Sentry, Docker/Render deploy.
+- Undecided: no accessibility standard (e.g. WCAG conformance level) has been explicitly committed to; treat keyboard/reduced-motion/screen-reader care as open questions for design work.
+
+## Brand Commitments
+
+- **Name: Riffle** — binding going forward; "smartscroll" is the retired project name (repo directory is legacy).
+- **Tagline:** "Flip through the odd and wonderful." (present in `index.html` metadata; treat as the working tagline.)
+- Narrative philosophy is a brand commitment: structural events and phenomena over celebrity chronology; no outrage content.
+- The incumbent visual system (Outfit / DM Sans / JetBrains Mono, riffle-green `#1F7A4D` on paper `#F7F5EE`) is **not** a locked commitment — the user is explicitly open to design change. Visual world decisions belong to new-work, not this record.
+
+## Evidence on Hand
+
+- Product documentation describing behavior as implemented: `docs/prd.md` (v2, as-built) and `docs/riffle_prd.md`; supporting docs in `docs/` (feed, media, topic engine, UX/UI fixes).
+- Working product at HEAD: runnable dev server (`npm run dev`, port 3000), test suite (`tests/`), telemetry endpoints that produce real DCR data in operation.
+- User feedback exists only as informal private-demo conversations — none is recorded in the repo.
+- **Absences future work must not fabricate:** no published testimonials, customer logos, press coverage, traffic/benchmark numbers, pricing, or case studies exist. Any specific figure shown in UI or marketing must come from the live telemetry APIs or be clearly labeled as sample/demo data.
+
+## Product Principles
+
+1. **Convert scrolling into depth.** Every design decision is judged against a passive swipe becoming one deliberate deeper action (DCR), not against time-in-app.
+2. **Friction is the enemy of the first second.** The feed is scrollable instantly; nothing may stand between landing and content (no walls, no setup, no loading dead-ends).
+3. **Authenticity is the product.** Sourcing, attribution, and license visibility are trust surfaces to design, not fine print to hide.
+4. **Rest without regret.** The tone is curiosity and calm — intrigue without outrage, learning without homework feel.
+5. **Anonymous by default.** Personalization must feel earned and private; no design may imply account creation or data collection beyond the device.
+
+## Accessibility & Inclusion
+
+No product-specific standard has been committed yet. Known needs: usable one-handed on a phone in motion-friendly contexts (commute), and legible in brief glances. Confirm required conformance (e.g. WCAG 2.1 AA) before public beta design work.
