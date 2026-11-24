@@ -24,6 +24,7 @@ import {
   defaultDeckDirectory,
   importDeckDocuments,
   parseDeckDocument,
+  orderDeckDocumentsByRecency,
 } from '../server/deckPipeline/index.js';
 import { planBuildLoop, startDeckBuildLoop } from '../server/deckPipeline/buildLoop.js';
 import type { ChildProcess, SpawnOptions } from 'child_process';
@@ -438,8 +439,13 @@ function deckDirectory(count = 1): string {
     doc.title = `Deck ${index}`;
     doc.source_url = `https://en.wikipedia.org/wiki/Deck_${index}`;
     doc.revision_id = `${1000 + index}`;
-    // Newest-written-last gets the newest mtime, which is what the cap keeps.
-    fs.writeFileSync(path.join(published, `deck-${index}.json`), JSON.stringify(doc));
+    const file = path.join(published, `deck-${index}.json`);
+    fs.writeFileSync(file, JSON.stringify(doc));
+    // Recency is authored, not incidental. Writing files back to back can land them inside one
+    // mtime tick on a fast runner, and a capped pass then kept an arbitrary two of the three
+    // (what CI saw, on ext4, where directory order is not creation order either).
+    const mtime = new Date(1_700_000_000_000 + index * 60_000);
+    fs.utimesSync(file, mtime, mtime);
   }
   return dir;
 }
@@ -483,6 +489,24 @@ test('a deck published after the server started is picked up by the next pass', 
   assert.equal(pass.added, 1);
   assert.equal(pass.unchanged, 1);
   assert.equal(getCardsInPool().length, 2);
+});
+
+test('a capped pass does not depend on the order the filesystem happens to list', () => {
+  // The regression CI caught. Three decks written in one loop can share an mtime, and a sort with
+  // only that key then leaves the tie to readdir: APFS returns creation order, ext4 hash order, so
+  // "which two of the three decks get imported" differed by machine. Ties must go to the path.
+  const stamp = 1_700_000_000_000;
+  const files = ['/decks/published/deck-2.json', '/decks/published/deck-0.json', '/decks/published/deck-1.json'];
+  assert.deepEqual(
+    orderDeckDocumentsByRecency(files, () => stamp),
+    ['/decks/published/deck-0.json', '/decks/published/deck-1.json', '/decks/published/deck-2.json'],
+    'identical mtimes import in path order, whatever order they were listed in'
+  );
+  // A real difference in recency still wins over the name, which is the whole point of the sort.
+  assert.deepEqual(
+    orderDeckDocumentsByRecency(files, (file) => (file.endsWith('deck-1.json') ? stamp + 1 : stamp)),
+    ['/decks/published/deck-1.json', '/decks/published/deck-0.json', '/decks/published/deck-2.json']
+  );
 });
 
 test('a pass is capped, newest first, so a golden run cannot spend the boot', async () => {

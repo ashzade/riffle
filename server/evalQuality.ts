@@ -46,7 +46,16 @@ export interface EvalSummary {
   baselinePrecisionAtK: Record<number, { strictInteresting: number; nonBad: number }>;
 }
 
-const DEFAULT_DATASET_PATH = path.resolve(process.cwd(), 'data/eval/labeledSnippets.json');
+/**
+ * Where the labeled corpus lives, resolved from the repo root the CLI is run from.
+ *
+ * It used to be `data/eval/labeledSnippets.json`. `2dfeb73` ("Untrack runtime data/ and logs/")
+ * turned that directory into gitignored environment-specific state, and the corpus was never
+ * regenerated — so the precision@k test was green on any machine that had ever run the app and
+ * died `ENOENT` on a fresh clone, which is what CI saw. An eval corpus is a fixture, not runtime
+ * state: it is tracked, under `tests/fixtures/`, and a caller can name it explicitly.
+ */
+export const DEFAULT_DATASET_PATH = path.resolve(process.cwd(), 'tests/fixtures/labeledSnippets.json');
 
 export function loadLabeledSnippets(filePath = DEFAULT_DATASET_PATH): LabeledSnippetItem[] {
   const raw = fs.readFileSync(filePath, 'utf-8');
@@ -296,12 +305,18 @@ export function buildBaselineVsV2ArticleDecks(sample: FixedArticleSample): {
   };
 }
 
+/** `--dataset <path>` for the CLI, so a corpus can be pointed at without editing the default. */
+function datasetPathFromArgs(args: string[]): string {
+  const index = args.indexOf('--dataset');
+  return index >= 0 && args[index + 1] ? path.resolve(args[index + 1]) : DEFAULT_DATASET_PATH;
+}
+
 async function runCli(): Promise<void> {
   const args = process.argv.slice(2);
   const useFit = args.includes('--fit');
   const useJudge = args.includes('--judge');
 
-  const dataset = loadLabeledSnippets();
+  const dataset = loadLabeledSnippets(datasetPathFromArgs(args));
   const baselineSummary = evaluateLabeledDataset(dataset);
 
   console.log('\n=== Riffle Snippet Quality Evaluation ===');

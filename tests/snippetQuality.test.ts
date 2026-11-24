@@ -1,4 +1,6 @@
 import test, { beforeEach, after } from 'node:test';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 import {
@@ -636,8 +638,21 @@ test('runAsyncPoolCleanup skips up-to-date topics, prunes bad facts, and drops t
 // 7. Offline Evaluation Dataset & precision@k (Decision 10)
 // ============================================================================
 
+/**
+ * The labeled corpus is an eval *fixture*, so it lives with the tests.
+ *
+ * It used to be read from `data/eval/`, which `2dfeb73` ("Untrack runtime data/ and logs/") turned
+ * into gitignored environment-specific state. The dataset was never regenerated, so this test was
+ * green on any machine that had ever run the app and died `ENOENT` on a fresh clone — which is what
+ * CI saw. A test cannot depend on a file the repository does not carry.
+ */
+const LABELED_CORPUS = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'fixtures/labeledSnippets.json'
+);
+
 test('precision@k evaluation runs on ~200-item labeled dataset and outperforms naive baseline', () => {
-  const dataset = loadLabeledSnippets();
+  const dataset = loadLabeledSnippets(LABELED_CORPUS);
   assert.ok(dataset.length >= 180, `Expected ~200 labeled snippets, found ${dataset.length}`);
 
   const summary = evaluateLabeledDataset(dataset);

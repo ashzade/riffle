@@ -505,6 +505,28 @@ export interface AutoImportOptions extends ImportOptions {
 }
 
 /**
+ * Deck documents, newest first.
+ *
+ * The second sort key is not decoration. A filesystem hands back directory entries in whatever
+ * order it likes — APFS in creation order, ext4 in hash order — and a capped pass keeps only the
+ * first `limit` documents, so with a single-key sort "which decks get imported on a boot" would
+ * differ between a laptop and a production container whenever two documents share an mtime. That
+ * is not hypothetical: three decks written back to back in one test loop land inside the same
+ * mtime tick on a fast runner, and the pass then imported an arbitrary two of the three. Ties go
+ * to the lower path, so a pass is a function of what is in the directory, not of how it happens to
+ * be laid out on disk.
+ */
+export function orderDeckDocumentsByRecency(
+  files: string[],
+  modifiedAt: (file: string) => number = (file) => fs.statSync(file).mtimeMs
+): string[] {
+  return [...files]
+    .map((file) => ({ file, modified: modifiedAt(file) }))
+    .sort((a, b) => b.modified - a.modified || (a.file > b.file ? 1 : a.file < b.file ? -1 : 0))
+    .map((entry) => entry.file);
+}
+
+/**
  * The import that runs by itself: at server start, and on a timer after that.
  *
  * Calling it repeatedly is what makes it automatic, and it is cheap because a document whose
@@ -529,11 +551,7 @@ export async function autoImportDeckDocuments(options: AutoImportOptions = {}): 
   // Same discovery the CLI uses, so a run directory and a published directory both work;
   // newest first, because a cap that kept the oldest decks would never get round to the one
   // that was just published.
-  const files = discoverDeckDocuments(root)
-    .map((file) => ({ file, modified: fs.statSync(file).mtimeMs }))
-    .sort((a, b) => b.modified - a.modified)
-    .slice(0, options.limit ?? 10)
-    .map((entry) => entry.file);
+  const files = orderDeckDocumentsByRecency(discoverDeckDocuments(root)).slice(0, options.limit ?? 10);
 
   if (files.length === 0) {
     log(`no published deck documents under ${root}`);
