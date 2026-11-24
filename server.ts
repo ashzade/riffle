@@ -43,6 +43,7 @@ import {
   stripReportedMediaFromPool,
   meetsMinFacts,
   queueLiveTopicUpgrade,
+  restoreLiveTopicUpgradeQueue,
   ensureChaptersForTopic,
   hydratePoolChapters,
   sweepPoolSafety,
@@ -421,6 +422,8 @@ async function startServer() {
   // Cadence is 6h, not 24h: the pass is cheap when nothing is due (the
   // backoff filter rejects a card before any network call), so a shorter clock
   // mostly costs idle candidates that just became eligible.
+  const restoredUpgrades = restoreLiveTopicUpgradeQueue();
+  if (restoredUpgrades > 0) console.log(`[Server] ${restoredUpgrades} live topic upgrade(s) survived the restart.`);
   const UPGRADE_INTERVAL_HOURS = Math.max(
     0.25,
     Number(process.env.MEDIA_UPGRADE_INTERVAL_HOURS ?? 6)

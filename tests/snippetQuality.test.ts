@@ -485,7 +485,8 @@ test('AI curator enforces strict grounding (unsourced numbers/entities/overlap) 
   });
   assert.equal(disabledRes.usedLlm, false);
 
-  // Retry on 429 then exhaust -> graceful fallback
+  // 429 is terminal: no retry budget burned, cooldown opens (quotaCooldownMs: 0
+  // keeps this from leaking a live cooldown into the tests below).
   let attempts429 = 0;
   const res429 = await curateArticleWithAi(
     { articleTitle: 'Antikythera mechanism', leadSummary: 'Ancient analog computer.', candidates },
@@ -493,6 +494,7 @@ test('AI curator enforces strict grounding (unsourced numbers/entities/overlap) 
       forceEnable: true,
       maxRetries: 1,
       baseBackoffMs: 5,
+      quotaCooldownMs: 0,
       adapter: {
         async generateJson() {
           attempts429 += 1;
@@ -503,7 +505,7 @@ test('AI curator enforces strict grounding (unsourced numbers/entities/overlap) 
       },
     }
   );
-  assert.equal(attempts429, 2);
+  assert.equal(attempts429, 1);
   assert.equal(res429.usedLlm, false);
   assert.ok(res429.fallbackReason?.startsWith('llm_error'));
 

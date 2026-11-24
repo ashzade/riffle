@@ -2903,20 +2903,157 @@ export function getCuratedCardByTitle(title: string): RiffleCard | undefined {
  * server via POST /api/topics/curate. The server queues the article for full
  * HTML + optional AI curation in the background so future views get an
  * upgraded v2/AI-curated deck without blocking the browser or exposing keys.
+ *
+ * The queue is persisted to disk (like the media-gap queue): a free-plan
+ * instance that sleeps or redeploys mid-upgrade would otherwise drop every
+ * pending job silently, and a topic the reader never revisits would never be
+ * re-signalled.
  */
-const queuedLiveUpgrades = new Set<string>();
-const attemptedLiveUpgrades = new Set<string>();
+interface LiveUpgradeJob {
+  key: string;
+  title: string;
+  group: NarrativeGroup;
+  category: string;
+  attempts: number;
+}
 
-function resolveNarrativeGroup(category?: string): NarrativeGroup {
-  if (!category) return 'HISTORICAL_MYSTERY';
-  const normalized = category.trim().toUpperCase().replace(/\s+/g, '_');
-  if ((NARRATIVE_GROUPS as readonly string[]).includes(normalized)) {
-    return normalized as NarrativeGroup;
+const MAX_LIVE_UPGRADE_ATTEMPTS = 3;
+const LIVE_UPGRADE_QUEUE_FILE = path.resolve(DATA_DIR, 'liveTopicUpgrades.json');
+const queuedLiveUpgrades = new Map<string, LiveUpgradeJob>();
+/** Terminal for this process: upgraded OK, or attempts exhausted. */
+const attemptedLiveUpgrades = new Set<string>();
+let liveUpgradeDrainScheduled = false;
+let liveUpgradePersistTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function persistLiveUpgradeQueue(): void {
+  try {
+    const queued = [...queuedLiveUpgrades.values()].slice(0, 200);
+    fs.mkdirSync(path.dirname(LIVE_UPGRADE_QUEUE_FILE), { recursive: true });
+    fs.writeFileSync(
+      LIVE_UPGRADE_QUEUE_FILE,
+      JSON.stringify({ savedAt: new Date().toISOString(), queued }, null, 2),
+      'utf-8'
+    );
+  } catch {
+    // Best-effort: a lost job is re-signalled by the next client visit.
   }
-  if (/bio|person|people|death|impostor|hermit/i.test(category)) return 'BIOGRAPHICAL_INTRIGUE';
-  if (/scien|astronom|physic|biolog|chem|space|phenomenon/i.test(category)) return 'SCIENTIFIC_PHENOMENON';
-  if (/cultur|lore|myth|art|folklore|misconception/i.test(category)) return 'CULTURAL_LORE';
-  return 'HISTORICAL_MYSTERY';
+}
+
+function scheduleLiveUpgradePersist(): void {
+  if (liveUpgradePersistTimer) return;
+  liveUpgradePersistTimer = setTimeout(() => {
+    liveUpgradePersistTimer = null;
+    persistLiveUpgradeQueue();
+  }, 1000);
+  liveUpgradePersistTimer.unref?.();
+}
+
+function scheduleLiveUpgradeDrain(delayMs = 2000): void {
+  if (liveUpgradeDrainScheduled || queuedLiveUpgrades.size === 0) return;
+  if (process.env.LIVE_UPGRADE_DRAIN === '0') return; // test seam: no network from queue
+  liveUpgradeDrainScheduled = true;
+  setTimeout(() => {
+    liveUpgradeDrainScheduled = false;
+    void drainLiveUpgradeQueue();
+  }, delayMs).unref?.();
+}
+
+/** Sequential on purpose: parallel drains would burst the Gemini RPM limiter. */
+async function drainLiveUpgradeQueue(): Promise<void> {
+  for (const job of [...queuedLiveUpgrades.values()]) {
+    await runLiveUpgradeJob(job);
+  }
+}
+
+function markLiveUpgradeFailed(job: LiveUpgradeJob, why: string): void {
+  if (job.attempts + 1 >= MAX_LIVE_UPGRADE_ATTEMPTS) {
+    if (attemptedLiveUpgrades.size > 2000) attemptedLiveUpgrades.clear();
+    attemptedLiveUpgrades.add(job.key);
+    queuedLiveUpgrades.delete(job.key);
+    console.warn(`[LiveUpgrade] Gave up on "${job.title}" after ${job.attempts + 1} attempts (${why}).`);
+  } else {
+    job.attempts += 1;
+    queuedLiveUpgrades.set(job.key, job);
+    // A 429 usually means daily quota, not a transient blip: wait long enough
+    // for a reset window instead of burning the remaining attempts in minutes.
+    scheduleLiveUpgradeDrain(30 * 60_000);
+  }
+  scheduleLiveUpgradePersist();
+}
+
+async function runLiveUpgradeJob(job: LiveUpgradeJob): Promise<void> {
+  try {
+    const upgraded = await fetchWikipediaCard(job.title, job.group, job.category);
+    if (!upgraded || upgraded.facts.length < MIN_FACTS) {
+      markLiveUpgradeFailed(job, upgraded ? 'too_few_facts' : 'harvest_failed');
+      return;
+    }
+    const idx = cardPool.findIndex((c) => normalizeTopicKey(c.title) === job.key);
+    // The pool can change between queueing and writing; the lock is re-checked
+    // at the write itself rather than trusted from the decision above.
+    if (idx >= 0 && isPipelineDeck(cardPool[idx])) {
+      console.log(`[LiveUpgrade] Discarded harvest for "${job.title}": a deck took its place while we were fetching`);
+      if (attemptedLiveUpgrades.size > 2000) attemptedLiveUpgrades.clear();
+      attemptedLiveUpgrades.add(job.key);
+      queuedLiveUpgrades.delete(job.key);
+      scheduleLiveUpgradePersist();
+      return;
+    }
+    if (idx >= 0) {
+      cardPool[idx] = upgraded;
+    } else {
+      cardPool = [...cardPool, upgraded];
+    }
+    await fs.promises.mkdir(path.dirname(CONTENT_POOL_FILE), { recursive: true });
+    await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
+    persistCardsToArchive([upgraded]).catch(() => {});
+    if (attemptedLiveUpgrades.size > 2000) attemptedLiveUpgrades.clear();
+    attemptedLiveUpgrades.add(job.key);
+    queuedLiveUpgrades.delete(job.key);
+    console.log(`[LiveUpgrade] Upgraded "${upgraded.title}" to qualityVersion=${upgraded.qualityVersion}`);
+  } catch (err) {
+    console.warn(`[LiveUpgrade] Failed upgrading "${job.title}":`, (err as Error)?.message || err);
+    markLiveUpgradeFailed(job, 'error');
+    return;
+  }
+  scheduleLiveUpgradePersist();
+}
+
+/**
+ * Boot restore (called from server.ts): re-arm pending upgrades lost to a
+ * sleep/redeploy. Returns the number of jobs restored.
+ */
+export function restoreLiveTopicUpgradeQueue(): number {
+  let jobs: LiveUpgradeJob[];
+  try {
+    const raw = JSON.parse(fs.readFileSync(LIVE_UPGRADE_QUEUE_FILE, 'utf-8')) as { queued?: LiveUpgradeJob[] };
+    if (!Array.isArray(raw.queued)) return 0;
+    jobs = raw.queued;
+  } catch {
+    return 0; // fresh install or corrupt file
+  }
+  let n = 0;
+  for (const job of jobs) {
+    if (!job?.title || !job.key) continue;
+    if (queuedLiveUpgrades.has(job.key) || attemptedLiveUpgrades.has(job.key)) continue;
+    if (job.attempts >= MAX_LIVE_UPGRADE_ATTEMPTS) {
+      attemptedLiveUpgrades.add(job.key);
+      continue;
+    }
+    queuedLiveUpgrades.set(job.key, { ...job, attempts: job.attempts || 0 });
+    n += 1;
+    if (queuedLiveUpgrades.size >= 200) break;
+  }
+  if (n > 0) {
+    console.log(`[LiveUpgrade] restored ${n} queued upgrade(s) from disk.`);
+    scheduleLiveUpgradeDrain(5000);
+  }
+  return n;
+}
+
+/** Test/ops seam: how many upgrades are pending right now. */
+export function getLiveUpgradeQueueDepth(): number {
+  return queuedLiveUpgrades.size;
 }
 
 export function queueLiveTopicUpgrade(
@@ -2942,45 +3079,29 @@ export function queueLiveTopicUpgrade(
     return { queued: false, reason: 'already_current' };
   }
 
-  if (queuedLiveUpgrades.has(key) || attemptedLiveUpgrades.has(key)) {
-    return { queued: false, reason: 'already_queued' };
-  }
-
-  queuedLiveUpgrades.add(key);
-  if (attemptedLiveUpgrades.size > 2000) attemptedLiveUpgrades.clear();
-  attemptedLiveUpgrades.add(key);
+  if (queuedLiveUpgrades.has(key)) return { queued: false, reason: 'already_queued' };
+  if (attemptedLiveUpgrades.has(key)) return { queued: false, reason: 'already_attempted' };
 
   const group = resolveNarrativeGroup(category);
-  setImmediate(async () => {
-    try {
-      const upgraded = await fetchWikipediaCard(cleanTitle, group, category || group);
-      if (!upgraded || upgraded.facts.length < MIN_FACTS) return;
-
-      const idx = cardPool.findIndex((c) => normalizeTopicKey(c.title) === key);
-      // The pool can change between queueing and writing; the lock is re-checked
-      // at the write itself rather than trusted from the decision above.
-      if (idx >= 0 && isPipelineDeck(cardPool[idx])) {
-        console.log(`[LiveUpgrade] Discarded harvest for "${cleanTitle}": a deck took its place while we were fetching`);
-        return;
-      }
-      if (idx >= 0) {
-        cardPool[idx] = upgraded;
-      } else {
-        cardPool = [...cardPool, upgraded];
-      }
-      await fs.promises.mkdir(path.dirname(CONTENT_POOL_FILE), { recursive: true });
-      await fs.promises.writeFile(CONTENT_POOL_FILE, JSON.stringify(cardPool, null, 2), 'utf-8');
-      persistCardsToArchive([upgraded]).catch(() => {});
-      console.log(`[LiveUpgrade] Upgraded "${upgraded.title}" to qualityVersion=${upgraded.qualityVersion}`);
-    } catch (err) {
-      console.warn(`[LiveUpgrade] Failed upgrading "${cleanTitle}":`, err);
-    } finally {
-      queuedLiveUpgrades.delete(key);
-    }
-  });
+  queuedLiveUpgrades.set(key, { key, title: cleanTitle, group, category: category || group, attempts: 0 });
+  scheduleLiveUpgradePersist();
+  scheduleLiveUpgradeDrain();
 
   return { queued: true };
 }
+
+function resolveNarrativeGroup(category?: string): NarrativeGroup {
+  if (!category) return 'HISTORICAL_MYSTERY';
+  const normalized = category.trim().toUpperCase().replace(/\s+/g, '_');
+  if ((NARRATIVE_GROUPS as readonly string[]).includes(normalized)) {
+    return normalized as NarrativeGroup;
+  }
+  if (/bio|person|people|death|impostor|hermit/i.test(category)) return 'BIOGRAPHICAL_INTRIGUE';
+  if (/scien|astronom|physic|biolog|chem|space|phenomenon/i.test(category)) return 'SCIENTIFIC_PHENOMENON';
+  if (/cultur|lore|myth|art|folklore|misconception/i.test(category)) return 'CULTURAL_LORE';
+  return 'HISTORICAL_MYSTERY';
+}
+
 
 /**
  * Chapter hydration for pool topics (docs/v2/phase_4 task 4):

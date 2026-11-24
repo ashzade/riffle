@@ -11,7 +11,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { curateArticleWithAi, type AiGenerateAdapter, type ScoredCandidate } from '../server/aiCurator.js';
+import {
+  curateArticleWithAi,
+  isAiCurationInCooldown,
+  _setAiCurationCooldownUntilMs,
+  type AiGenerateAdapter,
+  type ScoredCandidate,
+} from '../server/aiCurator.js';
 
 const FEATURES: ScoredCandidate['features'] = {
   meaningfulSpecific: 1,
@@ -77,11 +83,34 @@ test('a 503 is a fallback, not an exception', async () => {
   assert.equal(calls.n, 2, 'it retried once before giving up');
 });
 
-test('a 429 is a fallback too', async () => {
-  const { res } = await expectGraceful(
-    Object.assign(new Error('Resource has been exhausted (rate limit)'), { status: 429 }),
-  );
-  assert.match(res.fallbackReason!, /^llm_error/);
+test('a 429 is terminal: one attempt, no retry budget burned, cooldown opens', async () => {
+  _setAiCurationCooldownUntilMs(0);
+  try {
+    const calls = { n: 0 };
+    const res = await curateArticleWithAi(INPUT, {
+      forceEnable: true,
+      maxRetries: 3,
+      baseBackoffMs: 1,
+      quotaCooldownMs: 60_000,
+      adapter: throwingAdapter(
+        Object.assign(new Error('Resource has been exhausted (rate limit)'), { status: 429 }),
+        calls
+      ),
+    });
+    assert.match(res.fallbackReason!, /^llm_error/);
+    assert.equal(calls.n, 1, 'a spent daily quota is not beaten by retrying three times per topic');
+    assert.ok(isAiCurationInCooldown(), 'the quota error closed the LLM path for a window');
+
+    const second = { n: 0 };
+    const res2 = await curateArticleWithAi(INPUT, {
+      forceEnable: true,
+      adapter: throwingAdapter(new Error('must never run'), second),
+    });
+    assert.equal(res2.fallbackReason, 'llm_cooldown');
+    assert.equal(second.n, 0, 'cooldown short-circuits before any request is made');
+  } finally {
+    _setAiCurationCooldownUntilMs(0);
+  }
 });
 
 test('a non-retryable failure does not burn the retry budget', async () => {
