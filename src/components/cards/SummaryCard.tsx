@@ -124,6 +124,11 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </>
         )}
       </button>
+      {topic?.chaptersRemaining ? (
+        <p className="text-[12px] font-sans text-[#5B6B61] leading-[1.5]">
+          The story continues — {topic.chaptersRemaining} more {topic.chaptersRemaining === 1 ? 'chapter' : 'chapters'} from the same source.
+        </p>
+      ) : null}
       {keepReadingError && !keepReadingLoading && (
         <p className="text-[12px] font-sans text-[#8A6420]" role="status">
           {keepReadingError}
@@ -171,7 +176,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   // Header row (mockup): "{SOURCE} KEY TAKEAWAYS · 48s" on the left (single
   // outbound link to the source, no icons); Save + "…" + "✕" circular
   // buttons pinned right.
-  const sourceLine = isWide ? `${sourceLabel} Key Takeaways` : 'Key Takeaways';
+  const sourceLine = 'Key Takeaways';
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-4 ${wide ? 'gap-3' : 'gap-2'}`}>
       <div className="inline-flex items-baseline gap-1.5 min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
@@ -201,15 +206,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             }`}
           >
             · {readSeconds}s
-          </span>
-        ) : null}
-        {hasMoreChapters ? (
-          <span
-            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#18623D] ${
-              wide ? 'text-[12px]' : 'text-[11px]'
-            }`}
-          >
-            · Deep dive
           </span>
         ) : null}
         {topic.disputeLabel && (

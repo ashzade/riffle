@@ -77,9 +77,9 @@ export const WideTopicButton: React.FC<WideTopicButtonProps> = ({ onScrollNextTo
     type="button"
     onClick={onScrollNextTopic}
     className="min-h-[44px] xl:min-h-[48px] px-3.5 xl:px-[18px] rounded-full border border-[#C9CFC8] hover:border-[#18623D] bg-transparent text-[#10231A] hover:text-[#18623D] font-mono font-medium text-[12px] uppercase tracking-[0.08em] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#18623D] focus-visible:outline-offset-2"
-    title="Jump down to next topic (↓)"
+    title="Skip to the next topic (↓)"
   >
-    <span>Topic</span>
+    <span>Skip</span>
     <ArrowDown className="w-4 h-4 shrink-0" />
   </button>
 );
