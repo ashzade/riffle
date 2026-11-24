@@ -337,11 +337,42 @@ function createDefaultGeminiAdapter(): AiGenerateAdapter | null {
   };
 }
 
+/**
+ * 5xx and transport failures are worth a retry. A 429 is NOT: on the free tier
+ * it means the daily quota is spent, and retrying three times per curation
+ * hammers a wall for hours. Quota errors instead open a cooldown window (see
+ * `quotaCooldownUntilMs`) during which no LLM is attempted at all.
+ */
 function isRetryableStatusError(err: unknown): boolean {
   const msg = String((err as { message?: string })?.message || err || '');
   const status = (err as { status?: number; statusCode?: number })?.status ??
     (err as { statusCode?: number })?.statusCode;
-  return status === 429 || (typeof status === 'number' && status >= 500) || /\b(429|rate limit|resource exhausted|503|502|500)\b/i.test(msg);
+  return (typeof status === 'number' && status >= 500) || /\b(503|502|500)\b/i.test(msg);
+}
+
+function isQuotaError(err: unknown): boolean {
+  const msg = String((err as { message?: string })?.message || err || '');
+  const status = (err as { status?: number; statusCode?: number })?.status ??
+    (err as { statusCode?: number })?.statusCode;
+  return status === 429 || /\b429\b|rate limit|exhausted/i.test(msg);
+}
+
+///: After a 429 the LLM path is closed for this window so every subsequent
+///: curation falls back immediately instead of burning a retry chain per topic.
+let quotaCooldownUntilMs = 0;
+
+function getQuotaCooldownMs(): number {
+  const raw = Number(process.env.AI_CURATION_QUOTA_COOLDOWN_MS ?? 600_000);
+  return Number.isFinite(raw) ? Math.max(0, raw) : 600_000;
+}
+
+export function isAiCurationInCooldown(now = Date.now()): boolean {
+  return now < quotaCooldownUntilMs;
+}
+
+/** Test seam: force the cooldown clock to a known state. */
+export function _setAiCurationCooldownUntilMs(value: number): void {
+  quotaCooldownUntilMs = value;
 }
 
 /**
@@ -361,6 +392,8 @@ export async function curateArticleWithAi(
     maxRetries?: number;
     baseBackoffMs?: number;
     maxRpm?: number;
+    /** Cooldown opened by a quota error; 0 disables the cooldown entirely. */
+    quotaCooldownMs?: number;
   } = {}
 ): Promise<AiCurationResult> {
   if (!options.forceEnable && !isAiCurationEnabled()) {
@@ -386,6 +419,17 @@ export async function curateArticleWithAi(
 
   // No adapter is not an error: it means curation falls back to deterministic
   // selection, which is what the product wants when the model is unusable.
+  if (isAiCurationInCooldown()) {
+    const leftS = Math.ceil((quotaCooldownUntilMs - Date.now()) / 1000);
+    console.log(`[AiCurator] "${input.articleTitle}" LLM not attempted: quota cooldown active (${leftS}s left)`);
+    return {
+      usedLlm: false,
+      skippedByLlm: false,
+      facts: [],
+      rejectedByGrounding: [],
+      fallbackReason: 'llm_cooldown',
+    };
+  }
   const adapter = options.adapter ?? createDefaultGeminiAdapter();
   if (!adapter) {
     return {
@@ -426,6 +470,20 @@ export async function curateArticleWithAi(
       });
       break;
     } catch (err) {
+      if (isQuotaError(err)) {
+        const cooldownMs = options.quotaCooldownMs ?? getQuotaCooldownMs();
+        quotaCooldownUntilMs = Date.now() + cooldownMs;
+        console.warn(
+          `[AiCurator] "${input.articleTitle}" Gemini quota exhausted — pausing LLM curation for ${Math.round(cooldownMs / 1000)}s; deterministic selection serves meanwhile.`
+        );
+        return {
+          usedLlm: false,
+          skippedByLlm: false,
+          facts: [],
+          rejectedByGrounding: [],
+          fallbackReason: `llm_error:${(err as Error)?.message || String(err)}`,
+        };
+      }
       if (isRetryableStatusError(err) && attempt < maxRetries) {
         const delay = baseBackoffMs * Math.pow(2, attempt);
         await new Promise((r) => setTimeout(r, delay));
