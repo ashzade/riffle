@@ -3,6 +3,7 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as dotenv from 'dotenv';
 import * as fs from 'fs';
+import * as tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 import * as schema from './schema.ts';
 
@@ -83,15 +84,18 @@ export const createPool = () => {
     const sslEnabled = process.env.SQL_SSL
       ? process.env.SQL_SSL === 'true'
       : isSupabase;
-    let ssl: { rejectUnauthorized: boolean; ca?: string } | undefined;
+    let ssl: { rejectUnauthorized: boolean; ca?: string | string[] } | undefined;
     if (sslEnabled) {
       // Explicit SQL_SSL_CA wins. Without it, prefer the CA bundle shipped in
-      // certs/ — Supabase's chain is not in every system trust store, and a
-      // missing env var silently degraded verification everywhere else.
+      // certs/ — Supabase's chain is not in every system trust store, and the
+      // pooler has been observed to serve chains whose intermediate differs by
+      // edge. So the bundle is MERGED with the system roots, not substituted:
+      // trusting only the bundle reintroduces SELF_SIGNED_CERT_IN_CHAIN
+      // intermittently.
       const caPath = process.env.SQL_SSL_CA || bundledSslCaPath();
       if (caPath) {
         try {
-          ssl = { rejectUnauthorized: true, ca: fs.readFileSync(caPath, 'utf8') };
+          ssl = { rejectUnauthorized: true, ca: [...tls.rootCertificates, fs.readFileSync(caPath, 'utf8')] };
         } catch (err) {
           if (process.env.SQL_SSL_CA) throw err; // operator asked for this CA: fail loudly
           console.error(`[DB] bundled CA unreadable (${caPath}); falling back to system trust store`);
