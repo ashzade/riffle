@@ -9,7 +9,11 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPageLoadRequest, limitMessage, LIMIT_POLICIES } from '../server/rateLimit';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, resolveTrustProxy } from '../server/rateLimit';
 
 const req = (path: string) => ({ path } as never);
 
@@ -106,3 +110,63 @@ describe('request budgets (server/rateLimit.ts LIMIT_POLICIES)', () => {
     assert.ok(Object.keys(LIMIT_POLICIES).includes('global'));
   });
 });
+
+describe('reverse proxy trust (resolveTrustProxy)', () => {
+  it('defaults to 1 hop and avoids permissive boolean true', () => {
+    assert.equal(resolveTrustProxy(undefined), 1);
+    assert.equal(resolveTrustProxy(''), 1);
+    assert.equal(resolveTrustProxy('true'), 1);
+    assert.equal(resolveTrustProxy('false'), false);
+    assert.equal(resolveTrustProxy('2'), 2);
+    assert.equal(resolveTrustProxy('0'), 0);
+    assert.equal(resolveTrustProxy('loopback'), 'loopback');
+  });
+
+  it('handles X-Forwarded-For cleanly in express-rate-limit without ValidationError', async () => {
+    const errors: unknown[] = [];
+    const origError = console.error;
+    console.error = (...args: unknown[]) => {
+      errors.push(args);
+    };
+    let server: http.Server | undefined;
+    try {
+      const app = express();
+      app.set('trust proxy', resolveTrustProxy(undefined));
+      app.use(
+        rateLimit({
+          windowMs: 60_000,
+          max: 2,
+          standardHeaders: true,
+          legacyHeaders: false,
+        })
+      );
+      app.get('/api/ping', (_req, res) => res.json({ ok: true }));
+
+      server = http.createServer(app);
+      await new Promise<void>((resolve) => {
+        server!.listen(0, '127.0.0.1', () => resolve());
+      });
+      const { port } = server.address() as AddressInfo;
+      const baseUrl = `http://127.0.0.1:${port}/api/ping`;
+
+      const r1 = await fetch(baseUrl, { headers: { 'X-Forwarded-For': '203.0.113.10' } });
+      const r2 = await fetch(baseUrl, { headers: { 'X-Forwarded-For': '203.0.113.10' } });
+      const r3 = await fetch(baseUrl, { headers: { 'X-Forwarded-For': '203.0.113.10' } });
+      const otherClient = await fetch(baseUrl, { headers: { 'X-Forwarded-For': '198.51.100.77' } });
+
+      assert.equal(r1.status, 200);
+      assert.equal(r2.status, 200);
+      assert.equal(r3.status, 429);
+      assert.equal(otherClient.status, 200);
+      assert.equal(errors.length, 0);
+    } finally {
+      if (server) {
+        await new Promise<void>((resolve, reject) => {
+          server!.close((err) => (err ? reject(err) : resolve()));
+        });
+      }
+      console.error = origError;
+    }
+  });
+});
+

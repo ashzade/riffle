@@ -84,3 +84,22 @@ export const LIMIT_POLICIES = {
 
 export type LimitScope = keyof typeof LIMIT_POLICIES;
 
+/**
+ * Resolve Express's `trust proxy` setting so `req.ip` and `express-rate-limit`
+ * work accurately behind a reverse proxy (Cloud Run, Render, AI Studio preview)
+ * without triggering `ERR_ERL_UNEXPECTED_X_FORWARDED_FOR` or
+ * `ERR_ERL_PERMISSIVE_TRUST_PROXY`.
+ *
+ * Defaults to `1` (trust the immediate proxy hop). Honors explicit `TRUST_PROXY`
+ * overrides (`0`, `1`, `2`, `false`, or CIDR/subnet keywords like `loopback`).
+ */
+export function resolveTrustProxy(raw: string | undefined = process.env.TRUST_PROXY): number | boolean | string {
+  const trimmed = raw?.trim();
+  if (!trimmed) return 1;
+  const lower = trimmed.toLowerCase();
+  if (lower === 'false') return false;
+  if (lower === 'true') return 1;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  return trimmed;
+}
+

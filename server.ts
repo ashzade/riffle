@@ -5,7 +5,7 @@ import fs from 'fs';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
-import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, type LimitScope } from './server/rateLimit.js';
+import { isPageLoadRequest, limitMessage, LIMIT_POLICIES, resolveTrustProxy, type LimitScope } from './server/rateLimit.js';
 import { DATA_DIR } from './server/paths.js';
 
 // Load .env with override so the file's values win over any pre-existing
@@ -266,6 +266,7 @@ async function bootStep(label: string, fn: () => Promise<unknown>): Promise<void
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', resolveTrustProxy());
   const portArgIdx = process.argv.indexOf('--port');
   const cliPort = portArgIdx !== -1 && process.argv[portArgIdx + 1] ? Number(process.argv[portArgIdx + 1]) : NaN;
   const PORT = Number.isFinite(cliPort) && cliPort > 0
