@@ -48,8 +48,13 @@ export interface ResolutionFloors {
   videoMinHeight: number;
 }
 
+function getEnvValue(key: string): string | undefined {
+  if (typeof process === 'undefined' || !process.env) return undefined;
+  return process.env[key];
+}
+
 function readBoolEnv(key: string, defaultValue: boolean): boolean {
-  const raw = process.env[key];
+  const raw = getEnvValue(key);
   if (raw === undefined || raw.trim() === '') return defaultValue;
   const v = raw.trim().toLowerCase();
   if (v === '0' || v === 'false' || v === 'off' || v === 'no') return false;
@@ -58,7 +63,7 @@ function readBoolEnv(key: string, defaultValue: boolean): boolean {
 }
 
 function readNumEnv(key: string, defaultValue: number): number {
-  const raw = process.env[key];
+  const raw = getEnvValue(key);
   if (raw === undefined || raw.trim() === '') return defaultValue;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : defaultValue;
@@ -66,13 +71,11 @@ function readNumEnv(key: string, defaultValue: number): number {
 
 export function getMediaFlags(): MediaFlags {
   const hasAmbientKey = Boolean(
-    (process.env.PEXELS_API_KEY || '').trim() ||
-    (process.env.PIXABAY_API_KEY || '').trim()
+    (getEnvValue('PEXELS_API_KEY') || '').trim() ||
+    (getEnvValue('PIXABAY_API_KEY') || '').trim()
   );
-  const hasGeminiKey = Boolean(
-    (process.env.GEMINI_API_KEY || '').trim() &&
-    process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'
-  );
+  const geminiKey = getEnvValue('GEMINI_API_KEY') || '';
+  const hasGeminiKey = Boolean(geminiKey.trim() && geminiKey !== 'MY_GEMINI_API_KEY');
 
   return {
     trace: readBoolEnv('MEDIA_FLAG_TRACE', true),

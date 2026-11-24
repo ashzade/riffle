@@ -166,7 +166,6 @@ export function buildSummaryCard(topic: TopicDirectoryItem, base?: FeedCard): Fe
  * must never be re-chunked or bounded.
  */
 export function getDeckContentCards(topic: Pick<TopicDirectoryItem, 'cards' | 'sourceOrigin'>): FeedCard[] {
-  if (topic.sourceOrigin === 'verbatim') return topic.cards;
   const baseCards = topic.cards.filter((c) => !isChapterExtensionCard(c));
   const extensionCards = topic.cards.filter((c) => isChapterExtensionCard(c));
   // Chapter-extension cards are already one passage per slide (chaptersToFeedCards)

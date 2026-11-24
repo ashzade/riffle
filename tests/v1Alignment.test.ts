@@ -4,13 +4,19 @@ import assert from 'node:assert/strict';
 import { classifyUnsafeMedia, computeVisualScore } from '../server/mediaQualityFilters.js';
 import { passHardGates } from '../server/mediaScoring.js';
 import { generateFeed } from '../server/feedEngine.js';
-import { cleanCard, setCardsInPoolForTesting } from '../server/contentPool.js';
+import { cleanCard, rankGroupsDeficitFirst, setCardsInPoolForTesting } from '../server/contentPool.js';
 import { clearMetricsStoreForTesting, recordMetricEvent } from '../server/metricsStore.js';
 import { clearUserSignalsForTesting, recordUserSignal } from '../server/userSignals.js';
-import { resetFeedConfig, configureFeedConfig } from '../src/config/feedConfig.js';
+import { DEFAULT_FEED_CONFIG, resetFeedConfig, configureFeedConfig } from '../src/config/feedConfig.js';
 import { enqueueTelemetryEvent } from '../server/telemetryQueue.js';
 import { getAnalyticsDashboardMetrics } from '../server/analyticsStore.js';
+import { getArchiveStore } from '../server/archiveStore.js';
+import { sharePreviewMiddleware } from '../server/share.js';
+import { NARRATIVE_GROUPS } from '../src/data/curationConfig.js';
 import type { MediaCandidate, RiffleCard } from '../server/types.js';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -279,4 +285,114 @@ test('Analytics V1: tracks TTFC, first-visit first-topic deck open rate, topics/
   assert.ok(after.rates.topicsPerSessionMedian >= 1);
   assert.ok(after.rates.returningDevicesCount >= before.rates.returningDevicesCount + 1);
   assert.ok(after.rates.sessionsPerWeek > 0);
+});
+
+test('Analytics V1: tracks per-view MEDIA_LOAD_FAILED (image & video) and MISSING_MEDIA_IMPRESSION guardrails', () => {
+  const day = Date.parse('2026-09-05T12:00:00Z');
+  const before = getAnalyticsDashboardMetrics(day);
+
+  for (let i = 0; i < 4; i++) {
+    enqueueTelemetryEvent({
+      deviceId: 'dev_guard_1',
+      cardId: `cg_${i}`,
+      topicId: `tg_${i}`,
+      eventType: 'TOPIC_VIEW',
+      timestamp: new Date(day + i * 100).toISOString(),
+    });
+  }
+  enqueueTelemetryEvent({
+    deviceId: 'dev_guard_1',
+    cardId: 'cg_0',
+    topicId: 'tg_0',
+    eventType: 'MEDIA_LOAD_FAILED',
+    metadata: { mediaKind: 'image', reason: 'img_error' },
+  });
+  enqueueTelemetryEvent({
+    deviceId: 'dev_guard_1',
+    cardId: 'cg_1',
+    topicId: 'tg_1',
+    eventType: 'MEDIA_LOAD_FAILED',
+    metadata: { mediaKind: 'video', reason: 'youtube_player_error' },
+  });
+  enqueueTelemetryEvent({
+    deviceId: 'dev_guard_1',
+    cardId: 'cg_2',
+    topicId: 'tg_2',
+    eventType: 'MISSING_MEDIA_IMPRESSION',
+    metadata: { slideIndex: 0 },
+  });
+
+  const after = getAnalyticsDashboardMetrics(day);
+  assert.equal(after.qualityGuardrails.brokenImagesTotal - before.qualityGuardrails.brokenImagesTotal, 1);
+  assert.equal(after.qualityGuardrails.brokenVideosTotal - before.qualityGuardrails.brokenVideosTotal, 1);
+  assert.equal(after.qualityGuardrails.missingMediaTotal - before.qualityGuardrails.missingMediaTotal, 1);
+  assert.ok(after.qualityGuardrails.brokenImagesPer1kViews > 0);
+  assert.ok(after.qualityGuardrails.brokenVideosPer1kViews > 0);
+  assert.ok(after.qualityGuardrails.missingMediaPer1kViews > 0);
+  assert.ok(after.qualityGuardrails.brokenMediaPer1kViews > 0);
+});
+
+test('Config defaults: introCadenceAndHelpGesture and freshFeedCache default to true', () => {
+  assert.equal(DEFAULT_FEED_CONFIG.flags.introCadenceAndHelpGesture, true);
+  assert.equal(DEFAULT_FEED_CONFIG.flags.freshFeedCache, true);
+});
+
+test('Content pool balancing: rankGroupsDeficitFirst orders underrepresented groups ahead of full ones', () => {
+  const syntheticPool = [
+    ...Array.from({ length: 12 }, () => ({ metadata: { narrativeGroup: 'HISTORICAL_MYSTERY' } })),
+    ...Array.from({ length: 10 }, () => ({ metadata: { narrativeGroup: 'SCIENTIFIC_PHENOMENON' } })),
+    ...Array.from({ length: 8 }, () => ({ metadata: { narrativeGroup: 'BIOGRAPHICAL_INTRIGUE' } })),
+    ...Array.from({ length: 6 }, () => ({ metadata: { narrativeGroup: 'CULTURAL_LORE' } })),
+  ];
+  const ordered = rankGroupsDeficitFirst(syntheticPool, NARRATIVE_GROUPS);
+  assert.deepEqual(ordered.slice(0, 2), ['CRIME_AND_DECEPTION', 'DISASTERS_AND_FAILURES']);
+  assert.equal(ordered[ordered.length - 1], 'HISTORICAL_MYSTERY');
+});
+
+test('Share OG middleware: injects OG tags for retired archive topics and passes through cleanly', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-og-'));
+  const htmlPath = path.join(tmpDir, 'index.html');
+  fs.writeFileSync(
+    htmlPath,
+    '<!doctype html><html><head><title>Riffle</title><meta name="description" content="d" /><meta property="og:title" content="Riffle" /><meta property="og:description" content="d" /><meta property="og:type" content="website" /><meta property="og:url" content="https://riffle.app/" /><meta name="twitter:card" content="summary" /></head><body></body></html>',
+    'utf-8'
+  );
+
+  try {
+    const store = getArchiveStore();
+    const retiredCard = makeFeedCard('og_retired_test', { title: 'Lost Observatory of Ulugh Beg' });
+    store.seedArchiveForTesting([retiredCard]);
+    await store.retireTopic('og_retired_test');
+
+    const mw = sharePreviewMiddleware(htmlPath, true);
+    let sentHtml = '';
+    let nextCalled = false;
+    await mw(
+      {
+        method: 'GET',
+        query: { t: 'og_retired_test' },
+        headers: { accept: 'text/html' },
+        protocol: 'https',
+        get: (h: string) => (h.toLowerCase() === 'host' ? 'riffle.app' : ''),
+      } as any,
+      {
+        type() {
+          return this;
+        },
+        send(body: string) {
+          sentHtml = body;
+          return this;
+        },
+      } as any,
+      () => {
+        nextCalled = true;
+      }
+    );
+
+    assert.equal(nextCalled, false);
+    assert.ok(sentHtml.includes('No longer in your feed'));
+    assert.ok(sentHtml.includes('Lost Observatory of Ulugh Beg'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

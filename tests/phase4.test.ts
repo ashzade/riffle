@@ -123,10 +123,10 @@ test('getDeckContentCards: Keep-reading chapter cards extend the capped deck, un
   );
 });
 
-test('getDeckContentCards: verbatim decks pass through untouched', () => {
+test('getDeckContentCards: verbatim-flagged decks follow the uniform MAX_FACT_CARDS base cap', () => {
   const cards = Array.from({ length: 15 }, (_, i) => makeContentCard(`v${i}`));
   const content = getDeckContentCards({ cards, sourceOrigin: 'verbatim' as const });
-  assert.equal(content.length, 15);
+  assert.equal(content.length, MAX_FACT_CARDS);
 });
 
 // ============================================================================

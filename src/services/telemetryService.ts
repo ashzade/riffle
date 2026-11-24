@@ -166,7 +166,9 @@ export interface ClientQueuedEvent {
     // V1 funnel telemetry (docs/v2/phase_3)
     | 'HOOK_VIEWED_3S'
     | 'DECK_OPENED'
-    | 'RELATED_TOPIC_CLICK';
+    | 'RELATED_TOPIC_CLICK'
+    | 'MEDIA_LOAD_FAILED'
+    | 'MISSING_MEDIA_IMPRESSION';
   dwellMs?: number;
   metadata?: Record<string, any>;
   timestamp?: string;
@@ -298,6 +300,31 @@ class TelemetryClientQueue {
       topicId,
       eventType: 'RELATED_TOPIC_CLICK',
       metadata: extra ? { ...extra } : undefined,
+    });
+  }
+
+  /** Per-view broken media failure telemetry (image or video). */
+  recordMediaLoadFailed(
+    cardId: string,
+    topicId: string | undefined,
+    mediaKind: 'image' | 'video',
+    reason?: string
+  ) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'MEDIA_LOAD_FAILED',
+      metadata: { mediaKind, ...(reason ? { reason } : {}) },
+    });
+  }
+
+  /** Per-view missing/text-dominant hook impression telemetry. */
+  recordMissingMediaImpression(cardId: string, topicId?: string, slideIndex = 0) {
+    this.enqueue({
+      cardId,
+      topicId,
+      eventType: 'MISSING_MEDIA_IMPRESSION',
+      metadata: { slideIndex },
     });
   }
 

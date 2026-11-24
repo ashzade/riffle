@@ -132,6 +132,10 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   gesture_error: 0,
   hook_viewed_3s: 0,
   related_topic_click: 0,
+  media_load_failed: 0,
+  media_load_failed_image: 0,
+  media_load_failed_video: 0,
+  missing_media_impression: 0,
 };
 
 let store: PersistedAnalytics = {
@@ -349,6 +353,10 @@ function mapEventName(eventType: string): string | null {
       return 'gesture_used';
     case 'GESTURE_ERROR':
       return 'gesture_error';
+    case 'MEDIA_LOAD_FAILED':
+      return 'media_load_failed';
+    case 'MISSING_MEDIA_IMPRESSION':
+      return 'missing_media_impression';
     default:
       return null;
   }
@@ -447,6 +455,12 @@ export function recordAnalyticsEvent(input: {
 
   const now = input.timestamp ? Date.parse(input.timestamp) || Date.now() : Date.now();
   store.eventCounts[canonical] = (store.eventCounts[canonical] || 0) + 1;
+
+  if (canonical === 'media_load_failed') {
+    const kind = input.metadata?.mediaKind === 'video' ? 'video' : 'image';
+    const subKey = kind === 'video' ? 'media_load_failed_video' : 'media_load_failed_image';
+    store.eventCounts[subKey] = (store.eventCounts[subKey] || 0) + 1;
+  }
 
   // V1 topic funnel (docs/v2/phase_3 task 4):
   //   impression → hook_viewed_3s → deck_opened → deck_completed → deeper_action
@@ -864,15 +878,26 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
     },
     // V1 quality guardrails (docs/v2/phase_3 task 4): per-1,000-view rates.
     // Source clicks are tracked but NEVER included in these guardrails.
-    qualityGuardrails: {
-      thumbsDownPer1kViews: ratio(store.eventCounts.less_like_this || 0, topicViews) * 1000,
-      mediaReportsPer1kViews: ratio(getMediaReportCount(), topicViews) * 1000,
-      brokenImagesPer1kViews: ratio(getFailedUrls().size, topicViews) * 1000,
-      thumbsDownTotal: store.eventCounts.less_like_this || 0,
-      mediaReportsTotal: getMediaReportCount(),
-      brokenImagesTotal: getFailedUrls().size,
-      topicViewsTotal: topicViews,
-    },
+    qualityGuardrails: (() => {
+      const brokenImagesTotal = store.eventCounts.media_load_failed_image || 0;
+      const brokenVideosTotal = store.eventCounts.media_load_failed_video || 0;
+      const missingMediaTotal = store.eventCounts.missing_media_impression || 0;
+      return {
+        thumbsDownPer1kViews: ratio(store.eventCounts.less_like_this || 0, topicViews) * 1000,
+        mediaReportsPer1kViews: ratio(getMediaReportCount(), topicViews) * 1000,
+        brokenImagesPer1kViews: ratio(brokenImagesTotal, topicViews) * 1000,
+        brokenVideosPer1kViews: ratio(brokenVideosTotal, topicViews) * 1000,
+        missingMediaPer1kViews: ratio(missingMediaTotal, topicViews) * 1000,
+        brokenMediaPer1kViews: ratio(brokenImagesTotal + brokenVideosTotal, topicViews) * 1000,
+        thumbsDownTotal: store.eventCounts.less_like_this || 0,
+        mediaReportsTotal: getMediaReportCount(),
+        brokenImagesTotal,
+        brokenVideosTotal,
+        missingMediaTotal,
+        uniqueFailedMediaUrlsTotal: getFailedUrls().size,
+        topicViewsTotal: topicViews,
+      };
+    })(),
     rates: {
       topicCompletionRate: ratio(topicCompletes, topicViews),
       deepDiveRate: ratio(goDeeperOpens, topicViews),
