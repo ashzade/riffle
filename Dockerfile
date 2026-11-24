@@ -42,6 +42,11 @@ COPY --from=builder /app/tsconfig.json ./tsconfig.json
 # does not copy.
 COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.json
 
+# Supabase root + intermediate CA bundle. Read at runtime by src/db/index.ts when
+# SQL_SSL_CA is set; without it every Postgres connection fails SELF_SIGNED_CERT_IN_CHAIN
+# because the Supabase pooler is signed by a CA no OS trust store contains.
+COPY --from=builder /app/certs ./certs
+
 # Run as an unprivileged user.
 RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
 USER app
