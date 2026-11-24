@@ -94,35 +94,34 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   // source with Save + the "…" menu pinned right. Rendered above the title.
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
-      <div className="inline-flex items-center gap-1.5 min-w-0">
+      <div className="flex min-w-0 items-baseline gap-2">
+        {topic?.disputeLabel && (
+          <span className="shrink-0 rounded-full border border-[#8A6420]/35 px-2 py-[3px] text-[10px] font-mono font-medium uppercase tracking-[0.1em] leading-none text-[#8A6420]">
+            {topic.disputeLabel}
+          </span>
+        )}
         {topic && sourceUrl ? (
           <a
             href={sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleWikiClick}
-            className={`inline-flex items-center min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
-              wide ? 'gap-2 text-[13px]' : 'gap-1.5 text-[11px]'
-            }`}
-            title={`Read full article on ${sourceLabel}`}
-            aria-label={`Read full article on ${sourceLabel}`}
-          >
-            <span className="shrink-0">{sourceLabel}</span>
-            <span className="truncate">{categoryLabel}</span>
-            <ExternalLink className={wide ? 'w-3.5 h-3.5 shrink-0' : 'w-3 h-3 shrink-0'} />
-          </a>
-        ) : (
-          <span
-            className={`min-w-0 truncate font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61] ${
+            title={`Read “${categoryLabel}” on ${sourceLabel}`}
+            aria-label={`Read the full source article on ${sourceLabel}`}
+            className={`group min-w-0 break-words font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
               wide ? 'text-[13px]' : 'text-[11px]'
             }`}
           >
             {categoryLabel}
-          </span>
-        )}
-        {topic?.disputeLabel && (
-          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#8A6420]">
-            {topic.disputeLabel}
+            <ExternalLink className={`ml-1.5 inline-block shrink-0 align-[-1.5px] opacity-40 transition-opacity group-hover:opacity-100 ${wide ? 'w-3.5 h-3.5' : 'w-3 h-3'}`} />
+          </a>
+        ) : (
+          <span
+            className={`min-w-0 break-words font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] ${
+              wide ? 'text-[13px]' : 'text-[11px]'
+            }`}
+          >
+            {categoryLabel}
           </span>
         )}
       </div>
@@ -173,6 +172,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               }}
               onMediaReported={onMediaReported}
               onMediaReplaced={onMediaReplaced}
+              topicLeadImage={topic?.leadImage}
+              topicLeadAttribution={topic?.leadAttribution}
               wideLayout={true}
             />
           </div>
@@ -293,6 +294,8 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             }}
             onMediaReported={onMediaReported}
             onMediaReplaced={onMediaReplaced}
+              topicLeadImage={topic?.leadImage}
+              topicLeadAttribution={topic?.leadAttribution}
           />
         </div>
 

@@ -45,6 +45,13 @@ export interface RiffleMediaViewerProps {
    */
   onMediaReplaced?: (media: ReplacementMedia) => void;
   wideLayout?: boolean;
+  /**
+   * Topic lead image shown as the poster when the card's own asset carries no
+   * frame (video-only assets). Keeps the first second editorial instead of a
+   * dark plate; attribution follows the displayed asset.
+   */
+  topicLeadImage?: string;
+  topicLeadAttribution?: string;
 }
 
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
@@ -110,6 +117,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   onMediaReported,
   onMediaReplaced,
   wideLayout = false,
+  topicLeadImage,
+  topicLeadAttribution,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -219,10 +228,14 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const youtubeVideoId = card.youtubeVideoId || stillEmbedId || undefined;
   // A clip URL can never render as an `<img>`, so it is never a poster.
   const posterSlot = (u?: string) => (u && !isVideoFileUrl(u) ? u : undefined);
-  const rawPoster =
+  const cardPoster =
     posterSlot(card.videoThumbnailUrl) ||
     posterSlot(card.mediaUrl) ||
     (videoIsStill ? declaredVideoUrl : undefined);
+  // No frame of its own — borrow the topic's lead image so the video moment
+  // opens on editorial imagery, not a void, while the clip buffers.
+  const rawPoster = cardPoster || posterSlot(topicLeadImage);
+  const usingLeadPoster = !cardPoster && Boolean(rawPoster);
   const [currentPosterSrc, setCurrentPosterSrc] = useState(() => {
     const proxied = getProxiedImageUrl(rawPoster);
     return proxied || null;
@@ -808,7 +821,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   }, []);
 
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-  const attributionText = card.mediaAttribution || card.leadAttribution || card.mediaSource || 'Public Domain Archive';
+  const attributionText = usingLeadPoster
+    ? topicLeadAttribution || card.leadAttribution || 'Public Domain Archive'
+    : card.mediaAttribution || card.leadAttribution || card.mediaSource || 'Public Domain Archive';
 
   // Shared "Licensing Details" sheet trigger (info button + dropdown)
   const attributionSheet = (

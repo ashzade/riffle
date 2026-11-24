@@ -54,7 +54,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
   return (
     <footer className="w-full shrink-0 z-30 select-none px-5 sm:px-6 pt-2.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-white border-t border-[#10231A]/8">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 w-full">
-        {/* Left: Prev arrow (slide > 0) + Topic ↓ pill */}
+        {/* Left: Prev arrow (slide > 0) + Skip ↓ pill */}
         <div className="flex items-center justify-start gap-1.5 min-w-0">
           {hasPrev && (
             <button
@@ -73,9 +73,9 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             type="button"
             onClick={onScrollNextTopic}
             className="relative after:content-[''] after:absolute after:-inset-1 inline-flex items-center gap-1 h-9 px-3 rounded-full border border-[#10231A]/15 bg-white hover:bg-[#CFE8D5]/55 hover:border-[#1F7A4D]/40 text-xs font-mono font-medium uppercase tracking-[0.08em] text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer shrink-0 active:scale-95"
-            title="Jump down to next topic in feed"
+            title="Skip to the next topic"
           >
-            <span>Topic</span>
+            <span>Skip</span>
             <ArrowDown className="w-3.5 h-3.5 shrink-0 text-[#18623D]" />
           </button>
         </div>

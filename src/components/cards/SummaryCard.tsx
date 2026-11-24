@@ -52,7 +52,12 @@ interface SummaryCardProps {
 /**
  * Key Takeaway / Summary Card (docs/riffle-v2.md §2.1):
  * injected as the final card (N+1) of every topic deck. 3 extracted
- * takeaways + estimated read time + "Keep exploring" rail + up-next pill.
+ * takeaways + estimated read time + "Keep exploring" rail.
+ *
+ * Footer hierarchy: this card is the deck's depth-conversion moment — a
+ * reader who reached it is interested. When chapters remain, "Dive deeper"
+ * owns the thumb-zone footer and up-next drops to a quiet row beneath it;
+ * otherwise the standard up-next pill remains, as on every other card.
  */
 export const SummaryCard: React.FC<SummaryCardProps> = ({
   card,
@@ -87,10 +92,11 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     [topic.cards, topic.featuredQuote]
   );
 
-  /** "Keep exploring" rail: server-resolved related topics (3–5). */
+  /** "Keep exploring" rail: server-resolved related topics (capped at 3 —
+   * the decision card must not stack a second feed). */
   const relatedItems = useMemo(
-    () => (topic.relatedResolved?.filter((r) => r && r.id && r.title) ?? []).slice(0, isWide ? 3 : 5),
-    [topic.relatedResolved, isWide]
+    () => (topic.relatedResolved?.filter((r) => r && r.id && r.title) ?? []).slice(0, 3),
+    [topic.relatedResolved]
   );
 
   const shownUpNextReasonRef = useRef<string | null>(null);
@@ -98,39 +104,101 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const sourceUrl = card.sourceUrl || topic.cards[0]?.sourceUrl;
   const effectiveCardId = canonicalCardId ?? topic.cardId ?? card.id;
 
-  // V1 chapter continuation CTA: primary "Dive deeper" action on the key
-  // takeaways card. When hasMoreChapters === false, confirms full coverage.
-  const keepReadingCta = hasMoreChapters && onKeepReading ? (
-    <div className="flex flex-col items-start gap-1.5 relative z-10">
-      <button
-        type="button"
-        onClick={onKeepReading}
-        disabled={keepReadingLoading}
-        className="self-start inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-full bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-60 text-xs font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-95 shadow-xs relative z-10 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-        aria-label="Dive deeper — load the next chapter"
-      >
-        {keepReadingLoading ? (
-          <>
-            <span
-              className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin"
-              aria-hidden
-            />
-            Loading chapter…
-          </>
-        ) : (
-          <>
-            <span>Dive deeper</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </>
-        )}
-      </button>
-      {keepReadingError && !keepReadingLoading && (
-        <p className="text-[12px] font-sans text-[#8A6420]" role="status">
-          {keepReadingError}
-        </p>
+  // Depth conversion owns the footer: when chapters remain, "Dive deeper"
+  // is the card's primary action and the up-next pill yields to a quiet row.
+  const hasDiveDeeper = Boolean(hasMoreChapters && onKeepReading);
+
+  const renderDiveDeeper = (wide: boolean) => (
+    <button
+      type="button"
+      onClick={onKeepReading}
+      disabled={keepReadingLoading}
+      className={`inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-full bg-[#18623D] hover:bg-[#134C2F] disabled:opacity-60 text-[13px] font-mono font-medium uppercase tracking-[0.14em] text-[#F7F5EE] transition-colors cursor-pointer active:scale-[0.99] shadow-xs disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 flex-1 ${
+        wide ? 'max-w-[420px]' : 'min-w-0'
+      }`}
+      aria-label="Dive deeper — load the next chapter"
+    >
+      {keepReadingLoading ? (
+        <>
+          <span
+            className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin"
+            aria-hidden
+          />
+          Loading chapter…
+        </>
+      ) : (
+        <>
+          <span>Dive deeper</span>
+          <ArrowRight className="w-4 h-4" />
+        </>
       )}
-    </div>
+    </button>
+  );
+
+  const chapterPromise = topic?.chaptersRemaining ? (
+    <p className="px-1.5 text-[11px] font-mono tracking-[0.02em] text-[#5B6B61] leading-[1.5]">
+      The story continues — {topic.chaptersRemaining} more {topic.chaptersRemaining === 1 ? 'chapter' : 'chapters'} from the same source.
+    </p>
   ) : null;
+
+  const keepReadingErrorLine =
+    hasDiveDeeper && keepReadingError && !keepReadingLoading ? (
+      <p className="px-1.5 text-[12px] font-sans text-[#8A6420]" role="status">
+        {keepReadingError}
+      </p>
+    ) : null;
+
+  // Quiet up-next: same destination, half the voice — rendered only when
+  // "Dive deeper" holds the footer.
+  const renderQuietUpNext = () => (
+    <button
+      type="button"
+      onClick={handleUpNextClick}
+      className="w-full min-h-[40px] inline-flex items-center gap-2.5 px-1.5 text-left rounded-full text-[#5B6B61] hover:text-[#10231A] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+      aria-label={`Up next: ${nextTopic?.displayName ?? 'next topic'}`}
+    >
+      <span className="shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em]">
+        Next{nextTopic?.feedReason ? ` · ${nextTopic.feedReason}` : ''}
+      </span>
+      <span className="min-w-0 flex-1 font-display font-semibold text-[14px] leading-tight truncate text-[#10231A]">
+        {nextTopic?.displayName ?? 'Next topic'}
+      </span>
+      {isLoadingNextTopic ? (
+        <span
+          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin shrink-0"
+          aria-hidden
+        />
+      ) : (
+        <ArrowRight className="w-4 h-4 shrink-0" />
+      )}
+    </button>
+  );
+
+  // Wide: up-next keeps pill geometry but drops to an outlined ghost beside
+  // the solid primary — horizontal room fits both honestly.
+  const renderQuietUpNextWide = () => (
+    <button
+      type="button"
+      onClick={handleUpNextClick}
+      className="shrink-0 min-w-0 max-w-[360px] inline-flex items-center gap-2.5 min-h-[44px] pl-4 pr-3 rounded-full border border-[#1F7A4D]/40 hover:border-[#1F7A4D] hover:bg-[#CFE8D5]/40 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+      aria-label={`Up next: ${nextTopic?.displayName ?? 'next topic'}`}
+    >
+      <span className="shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+        Up next
+      </span>
+      <span className="min-w-0 font-display font-semibold text-[14px] leading-tight truncate text-[#18623D]">
+        {nextTopic?.displayName ?? 'Next topic'}
+      </span>
+      {isLoadingNextTopic ? (
+        <span
+          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin shrink-0"
+          aria-hidden
+        />
+      ) : (
+        <ArrowRight className="w-4 h-4 shrink-0 text-[#18623D]" />
+      )}
+    </button>
+  );
 
   const contentNoteBlock = topic.contentNote ? (
     <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61]">
@@ -171,7 +239,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   // Header row (mockup): "{SOURCE} KEY TAKEAWAYS · 48s" on the left (single
   // outbound link to the source, no icons); Save + "…" + "✕" circular
   // buttons pinned right.
-  const sourceLine = isWide ? `${sourceLabel} Key Takeaways` : 'Key Takeaways';
+  const sourceLine = 'Key Takeaways';
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-4 ${wide ? 'gap-3' : 'gap-2'}`}>
       <div className="inline-flex items-baseline gap-1.5 min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
@@ -201,15 +269,6 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             }`}
           >
             · {readSeconds}s
-          </span>
-        ) : null}
-        {hasMoreChapters ? (
-          <span
-            className={`whitespace-nowrap shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#18623D] ${
-              wide ? 'text-[12px]' : 'text-[11px]'
-            }`}
-          >
-            · Deep dive
           </span>
         ) : null}
         {topic.disputeLabel && (
@@ -351,6 +410,18 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     </button>
   );
 
+  // One end-of-topic message, identical at every breakpoint.
+  const endOfTopicLine = "That's the full story for this topic.";
+
+  const endNote =
+    !hasDiveDeeper && takeaways.length > 0 ? (
+      <p className="relative z-10 font-sans text-[14px] sm:text-[15px] leading-[1.6] text-[#5B6B61]">
+        {fullArticleCovered
+          ? "That's the full story — every chapter covered."
+          : endOfTopicLine}
+      </p>
+    ) : null;
+
   const takeawaysList = (wide: boolean) =>
     takeaways.length > 0 ? (
       <ul className={`space-y-4 relative z-10`}>
@@ -373,26 +444,22 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       </ul>
     ) : (
       <p className={`font-sans font-normal text-[#5B6B61] leading-[1.6] relative z-10 ${wide ? 'text-[17px]' : 'text-[15px]'}`}>
-        {wide ? 'End of the archive for this topic.' : "That's the full deck for this topic."}
+        {endOfTopicLine}
       </p>
     );
 
-  const keepReadingBlock = (
-    <>
-      {contentNoteBlock && <div className="relative z-10">{contentNoteBlock}</div>}
-      {keepReadingCta && <div className="relative z-10">{keepReadingCta}</div>}
-      {fullArticleCovered && !keepReadingCta && (
-        <p className="text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#18623D] relative z-10">
-          Full article covered
-        </p>
-      )}
-    </>
-  );
+  const keepReadingBlock =
+    contentNoteBlock || endNote ? (
+      <>
+        {contentNoteBlock && <div className="relative z-10">{contentNoteBlock}</div>}
+        {endNote}
+      </>
+    ) : null;
 
   if (isWide) {
     return (
-      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
-        <div className="w-full max-w-[1360px] min-h-0 bg-white rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden">
+      <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 overflow-hidden">
+        <div className="w-full max-w-[1360px] min-h-0 bg-white rounded-[32px] shadow-[0_12px_40px_rgba(16,35,26,0.10)] p-9 xl:p-12 flex flex-col overflow-hidden select-none">
           {renderSourceCategoryRow(true)}
 
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
@@ -403,7 +470,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             >
               {topic.displayName}
             </h1>
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-5 select-text">
               {takeawaysList(true)}
               {keepReadingBlock}
               {renderKeepExploring(true)}
@@ -411,9 +478,27 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             </div>
           </div>
 
-          <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-5 flex items-center gap-2.5 flex-wrap">
-            <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
-            {renderUpNextPill(true)}
+          <div className="shrink-0 mt-5 border-t border-[#E1E3DC] pt-5">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <WideBackButton currentIndex={cardIndex} onPrevFact={onPrevFact} />
+              {hasDiveDeeper ? (
+                <>
+                  {renderDiveDeeper(true)}
+                  {renderQuietUpNextWide()}
+                </>
+              ) : (
+                renderUpNextPill(true)
+              )}
+            </div>
+            {hasDiveDeeper && (
+              <div className="mt-1.5 flex flex-col gap-1">
+                {chapterPromise}
+                {keepReadingErrorLine}
+              </div>
+            )}
+            <p className="mt-2 text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]/70">
+              ← → flip cards · ↑ ↓ next topic
+            </p>
           </div>
         </div>
       </article>
@@ -422,37 +507,48 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
   return (
     <article
-      className={`relative w-full h-full flex flex-col items-center justify-center px-4 pt-[4.75rem] pb-4 sm:px-8 sm:pt-[4.75rem] sm:pb-6 select-none overflow-hidden ${getCategoryGradient(topic.category)}`}
+      className={`relative w-full h-full flex flex-col items-center justify-center px-4 pt-[4.75rem] pb-4 sm:px-8 sm:pt-[4.75rem] sm:pb-6 overflow-hidden ${getCategoryGradient(topic.category)}`}
     >
-      <div className="relative z-10 w-full max-w-xl max-h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden">
+      <div className="relative z-10 w-full max-w-xl max-h-full bg-white rounded-[24px] sm:rounded-[28px] shadow-[0_12px_32px_rgba(16,35,26,0.08)] flex flex-col overflow-hidden select-none">
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 sm:px-7 pt-5 sm:pt-6 pb-2 flex flex-col">
           {renderSourceCategoryRow(false)}
 
           <h1
-            className="mb-4 shrink-0 font-display font-semibold text-[#10231A] leading-[1.12] text-[26px] sm:text-[30px] tracking-[-0.01em] text-balance"
+            className="mb-4 shrink-0 font-display font-semibold text-[#10231A] leading-[1.12] text-[26px] sm:text-[30px] tracking-[-0.01em] text-balance select-text"
             title={topic.displayName}
           >
             {topic.displayName}
           </h1>
 
-          <div className="mb-5">{takeawaysList(false)}</div>
+          <div className="mb-5 select-text">{takeawaysList(false)}</div>
           <div className="flex flex-col gap-3 mb-5">{keepReadingBlock}</div>
           {renderKeepExploring(false)}
         </div>
 
-        {/* Footer: circular back + up-next pill (mockup) */}
-        <div className="shrink-0 flex items-center gap-3 px-4 pb-4 pt-1 sm:px-5 sm:pb-5">
-          <button
-            type="button"
-            onClick={hasPrevFact ? onPrevFact : undefined}
-            disabled={!hasPrevFact}
-            aria-label="Previous card"
-            title="Previous card (←)"
-            className="w-12 h-12 shrink-0 rounded-full border border-[#C9CFC8] bg-transparent text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D] flex items-center justify-center transition-colors cursor-pointer active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-[#5B6B61] disabled:hover:border-[#C9CFC8] disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          {renderUpNextPill(false)}
+        {/* Footer: depth conversion first. Dive deeper (when chapters
+            remain) shares the thumb zone with back; up-next yields to a
+            quiet row beneath. Otherwise the standard pill stands alone. */}
+        <div className="shrink-0 px-4 pb-4 pt-1 sm:px-5 sm:pb-5 flex flex-col gap-1.5">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={hasPrevFact ? onPrevFact : undefined}
+              disabled={!hasPrevFact}
+              aria-label="Previous card"
+              title="Previous card (←)"
+              className="w-12 h-12 shrink-0 rounded-full border border-[#C9CFC8] bg-transparent text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D] flex items-center justify-center transition-colors cursor-pointer active:scale-95 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-[#5B6B61] disabled:hover:border-[#C9CFC8] disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            {hasDiveDeeper ? renderDiveDeeper(false) : renderUpNextPill(false)}
+          </div>
+          {hasDiveDeeper ? (
+            <>
+              {chapterPromise}
+              {renderQuietUpNext()}
+              {keepReadingErrorLine}
+            </>
+          ) : null}
         </div>
       </div>
     </article>
