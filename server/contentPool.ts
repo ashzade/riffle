@@ -91,6 +91,13 @@ const CONTENT_POOL_FILE = path.resolve(DATA_DIR, 'contentPool.json');
 
 const WIKIMEDIA_USER_AGENT = 'Riffle/1.0 (Educational Public Domain Archive Viewer; https://wikipedia.org; mailto:contact@riffle.local)';
 export { WIKIMEDIA_USER_AGENT, extractParagraphsFromMediaWikiHtml };
+
+// Upstream calls here have no timeout of their own; a stalled socket once froze
+// the whole harvest silently (2026-11-24, Render). Bound every request instead.
+const WIKI_FETCH_TIMEOUT_MS = 30_000;
+async function fetchWiki(url: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(url, { ...init, signal: AbortSignal.timeout(WIKI_FETCH_TIMEOUT_MS) });
+}
 /**
  * Resolve the REST summary `title` (the canonical page title after redirects
  * — e.g. "Transits of Venus" for "Transit of Venus") or fall back to the
@@ -143,7 +150,7 @@ export async function fetchPageGallery(
     const imagesUrl =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(pageTitle)}` +
       `&prop=images&imlimit=${limit * 3}&format=json&formatversion=2`;
-    const res = await fetch(imagesUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    const res = await fetchWiki(imagesUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!res.ok) return [];
     const data = await res.json();
 
@@ -157,7 +164,7 @@ export async function fetchPageGallery(
     const infoUrl =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(titles.join('|'))}` +
       `&prop=imageinfo&iiurlwidth=960&iiprop=url|mime|size|extmetadata&format=json&formatversion=2`;
-    const infoRes = await fetch(infoUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    const infoRes = await fetchWiki(infoUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!infoRes.ok) return [];
     const infoData = await infoRes.json();
 
@@ -693,7 +700,7 @@ async function buildSeedCards(persistedSeeds?: Map<string, RiffleCard>): Promise
 async function fetchRelatedTopics(pageTitle: string, canonicalTitle: string): Promise<string[]> {
   try {
     const url = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=wikitext&format=json&origin=*`;
-    const res = await fetch(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    const res = await fetchWiki(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!res.ok) return [];
     const data = await res.json();
     let wikitext: string = data?.parse?.wikitext?.['*'] || '';
@@ -756,7 +763,7 @@ export async function fetchBatchTopicMetadata(titles: string[]): Promise<Map<str
     const url =
       `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(chunk.join('|'))}` +
       `&prop=info|langlinks|pageviews&lllimit=max&pvipdays=7&format=json&formatversion=2`;
-    const res = await fetch(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+    const res = await fetchWiki(url, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
     if (!res.ok) return out;
     const data = await res.json();
     // Categories come from their own paginated call so the set is COMPLETE
@@ -793,7 +800,7 @@ export async function fetchArticleHtml(pageTitle: string): Promise<{ html: strin
   let sectionTitles: string[] = [];
 
   try {
-    const restRes = await fetch(
+    const restRes = await fetchWiki(
       `https://en.wikipedia.org/api/rest_v1/page/html/${encodeURIComponent(pageTitle)}`,
       { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT, Accept: 'text/html' } }
     );
@@ -813,7 +820,7 @@ export async function fetchArticleHtml(pageTitle: string): Promise<{ html: strin
       const parseUrl =
         `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}` +
         `&redirects=1&prop=sections|text&format=json&origin=*`;
-      const parseRes = await fetch(parseUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
+      const parseRes = await fetchWiki(parseUrl, { headers: { 'User-Agent': WIKIMEDIA_USER_AGENT } });
       if (parseRes.ok) {
         const data = await parseRes.json();
         html = data?.parse?.text?.['*'] || '';
@@ -848,7 +855,7 @@ export async function fetchWikipediaCard(
     // Canonicalising from the summary title keeps display title, Action API
     // lookups, and the card ID honest.
     const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`;
-    const summaryRes = await fetch(summaryUrl, {
+    const summaryRes = await fetchWiki(summaryUrl, {
       headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
     });
     if (!summaryRes.ok) return null;
@@ -980,6 +987,7 @@ export async function fetchWikipediaCard(
         );
       }
       if (aiResult.usedLlm && aiResult.facts.length >= MIN_FACTS) {
+        console.log(`[AiCurator] "${canonicalTitle}" curated ${aiResult.facts.length} facts via LLM.`);
         finalFacts = aiResult.facts.map((f, idx) => ({
           id: generateCardId(canonicalTitle, 100 + idx),
           title: `${canonicalTitle} — Insight ${idx + 1}`,
@@ -988,7 +996,23 @@ export async function fetchWikipediaCard(
           score: f.score,
           labelSource: f.labelSource,
         }));
+      } else {
+        // Every non-skip failure path in curateArticleWithAi returns
+        // usedLlm=false with a fallbackReason; without this line the deck
+        // silently degrades to deterministic selection and the cause is
+        // undiagnosable from logs.
+        console.log(
+          `[AiCurator] "${canonicalTitle}" deterministic fallback: ${aiResult.fallbackReason ?? (aiResult.usedLlm ? 'too_few_grounded_facts' : 'usedLlm=false')}`
+        );
       }
+    } else if (pipeline.shortlisted.length < MIN_FACTS) {
+      console.log(
+        `[AiCurator] "${canonicalTitle}" AI not attempted: shortlisted=${pipeline.shortlisted.length} < MIN_FACTS=${MIN_FACTS}`
+      );
+    } else {
+      console.log(
+        `[AiCurator] "${canonicalTitle}" AI disabled: ENABLE_AI_SNIPPET_CURATION=${process.env.ENABLE_AI_SNIPPET_CURATION ?? '<unset>'}, GEMINI_API_KEY=${process.env.GEMINI_API_KEY ? 'set' : '<unset>'}`
+      );
     }
 
     if (finalFacts.length < MIN_FACTS) {
@@ -1782,7 +1806,7 @@ export async function refreshContentPool(): Promise<void> {
               `&cmlimit=50&cmtype=page&format=json&origin=*` +
               (continueToken ? `&cmcontinue=${encodeURIComponent(continueToken)}` : '');
 
-            const res = await fetch(membersUrl, {
+            const res = await fetchWiki(membersUrl, {
               headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
             });
 
