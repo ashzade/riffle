@@ -639,11 +639,13 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
             f"{cfg.get('cards.target_max_cards')}",
             severity="flag",
         )
-    if not int(cfg.get("cards.chapter_min", 3)) <= len(deck.chapters) <= int(cfg.get("cards.chapter_max", 8)):
+    # An explicit min_cards is the small-deck mode (fixtures, truncation floors): a deck
+    # that short cannot fill three chapters, so only the ceiling applies there.
+    chapter_floor = int(cfg.get("cards.chapter_min", 3)) if min_cards is None else 1
+    if not chapter_floor <= len(deck.chapters) <= int(cfg.get("cards.chapter_max", 8)):
         problems.add(
             "E-CARD-007",
-            f"{len(deck.chapters)} chapters, expected "
-            f"{cfg.get('cards.chapter_min')}..{cfg.get('cards.chapter_max')}",
+            f"{len(deck.chapters)} chapters, expected {chapter_floor}..{cfg.get('cards.chapter_max')}",
         )
 
     # --- stage 2 bookkeeping ---------------------------------------------------

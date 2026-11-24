@@ -801,6 +801,14 @@ class Repairer:
         self.cause = remaining
         last_passing = self._last_passing_card(remaining)
         minimum = int(self.cfg.get("publishing.min_cards_after_truncation", 5))
+        if last_passing >= self.deck.card_count:
+            # Nothing in front of the cut failed — the surviving complaints are deck-wide
+            # (too few cards), and a cut that removes no card cannot answer them.
+            return self._finish(
+                "discarded",
+                f"still failing after {max_iterations} iteration(s) with no card whose "
+                "removal the cut could act on",
+            )
         if last_passing >= minimum:
             keep = {(card.start, card.end) for card in self.deck.cards if card.index <= last_passing}
             trial = _copy(self.plan)
@@ -905,7 +913,13 @@ class Repairer:
                 f"deck is structurally clean but unread{why}",
             )
         trunc_floor = int(self.cfg.get("publishing.min_cards_after_truncation", 5))
-        floor = trunc_floor if status == "truncated" else self.min_cards
+        if status == "truncated" and self.cards_planned < self.min_cards:
+            # A deck that was already under the publishing minimum before the loop ran cannot
+            # be rescued by cutting it shorter; the truncation floor is only for decks the
+            # loop itself had to trim.
+            floor = self.min_cards
+        else:
+            floor = trunc_floor if status == "truncated" else self.min_cards
         if status in ("published", "truncated") and self.deck.card_count < floor:
             return self._finish(
                 "discarded",

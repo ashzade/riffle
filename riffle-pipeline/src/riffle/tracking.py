@@ -34,6 +34,10 @@ EVENTS = (
     "card_dropped",
     "deck_outcome",
     "deck_run",
+    # Chained `riffle build` rows: each stage logs what it saw, and only `publish` writes
+    # the terminal `deck_outcome`, so one run reports exactly one outcome.
+    "gate_checked",
+    "scored",
     # §9.2's counterfactual. It is an event and never a mutation: the diagnostic measures
     # what a substitution would have saved, and the deck it wrote about is untouched.
     "rewrite_fixable",
