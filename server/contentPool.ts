@@ -95,8 +95,9 @@ export { WIKIMEDIA_USER_AGENT, extractParagraphsFromMediaWikiHtml };
 // Upstream calls here have no timeout of their own; a stalled socket once froze
 // the whole harvest silently (2026-11-24, Render). Bound every request instead.
 const WIKI_FETCH_TIMEOUT_MS = 30_000;
-async function fetchWiki(url: string, init: RequestInit = {}): Promise<Response> {
-  return fetch(url, { ...init, signal: AbortSignal.timeout(WIKI_FETCH_TIMEOUT_MS) });
+export async function fetchWiki(url: string, init: RequestInit = {}): Promise<Response> {
+  // Respect a caller-provided signal; only supply the default bound when absent.
+  return fetch(url, { ...init, signal: init.signal ?? AbortSignal.timeout(WIKI_FETCH_TIMEOUT_MS) });
 }
 /**
  * Resolve the REST summary `title` (the canonical page title after redirects
