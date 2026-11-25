@@ -4,32 +4,32 @@ session:
   started: '2026-11-25T15:27:22Z'
   summary: >-
     survey-context bootstrap for i01-beta-polish, then plan-release, then slice-tasks
-    on e04. Baseline re-verified on main (typecheck clean, lint 0 errors / 51 warnings,
-    tests 415 run / 411 pass / 0 fail / 4 skip). Found and fixed a broken vendored
-    toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture were never
+    on e04 and e02. Baseline re-verified on main (typecheck clean, lint 0 errors / 51
+    warnings, tests 415 run / 411 pass / 0 fail / 4 skip). Found and fixed a broken
+    vendored toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture were never
     vendored, so every sanctioned specs-YAML write path failed. Landed as 92936e0.
-    Release index for e01-e04 written. e04 sliced into four vertical stories; slicing
-    re-cost it at 7 BCP against plan-release's 5, which drops e04 below e02 in WSJF.
-    Vendored pi subagents and a schema-valid bp-lifecycle-graph.json landed as fac8b13.
+    Release index for e01-e04 written. e04 sliced into four stories, e02 into three;
+    slicing overturned two plan-release premises. Vendored pi subagents and a
+    schema-valid bp-lifecycle-graph.json landed as fac8b13.
 git:
   kind: git
   branch: main
-  head: cbaff15
+  head: de7dae5
 active_epic_id: null
 active_story_id: null
 handoff:
   next_skill: plan-work
   notes: >-
-    e04 is sliced (specs/epics/e04-beta-operational-gates/e04s0{1,2,3,4}-tasks.yaml);
-    plan-work owns the story spec .md files for those four. e01, e02 and e03 still have
-    empty stories lists and need slice-tasks before plan-work can plan them. The release
-    order changed under honest costing: e02 (1.5) is now first, e04 (1.29) second. Two
-    corrections worth keeping: deploy:check already runs in CI via tests/deployImage.test.ts
-    inside npm test, so e04s03 only names the gate; and scripts/run-smoke.sh has always
-    existed but smoke-checks.yaml never did, so the smoke path was unrunnable rather than
-    unbuilt. specs/security_spec.md was moved into specs/ to satisfy CONVENTIONS.md.
-    Story markers seen during the survey (e82s02 / e03s03 / e03s01) were leftovers from an
-    unrelated session; no story is active.
+    Seven slices exist, all with verify commands that were executed and confirmed to fail
+    against the current tree (26 commands, zero vacuous passes). Order is now e02 3.0,
+    e04 1.29, e03 1.0, e01 1.0. e01 and e03 still have empty stories lists and need
+    slice-tasks before plan-work can plan them. plan-work owns the story spec .md files
+    for e02s01-03 and e04s01-04. Two premises plan-release asserted were disproved by
+    reading code: deploy:check already runs in CI via tests/deployImage.test.ts, and the
+    DCR depth signal exists, is wired, and is counted — it fires mid-deck (TopicRow.tsx:330)
+    instead of from the summary footer, which the footer CTA (App.tsx:954) never reaches at
+    all. Story markers seen during the survey (e82s02 / e03s03 / e03s01) were leftovers from
+    an unrelated session; no story is active.
 metrics:
   skill_timings:
     survey-context:

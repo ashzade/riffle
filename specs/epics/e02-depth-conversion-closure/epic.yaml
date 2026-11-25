@@ -1,20 +1,66 @@
 id: e02
 title: Depth Conversion Closure
 initiative: i01-beta-polish
-wsjf: 1.5
-total_bcps: 8
-status: planning
-stories: []
+wsjf: 1.75
+total_bcps: 4
+status: sliced
+stories:
+  - id: e02s01
+    title: Dive deeper is the moment DCR measures
+    bcps: 2
+    status: backlog
+    delta: MODIFIED
+    tasks: e02s01-tasks.yaml
+  - id: e02s02
+    title: Mid-deck swipes stop counting as depth conversion
+    bcps: 1
+    status: backlog
+    delta: MODIFIED
+    tasks: e02s02-tasks.yaml
+  - id: e02s03
+    title: The footer promise matches the chapters that exist
+    bcps: 1
+    status: backlog
+    delta: MODIFIED
+    tasks: e02s03-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 about: >-
   Prove the end-of-deck moment converts: dive-deeper and source-open events reach
   DCR telemetry, end-of-deck messaging is honest about remaining chapters, no
   mid-deck deep-dive signals.
+premise_correction: >-
+  plan-release recorded "grep dive_deeper returns nothing, so the signal does not
+  exist yet". That grep was wrong — events here are SCREAMING_SNAKE, and the signal
+  not only exists, it is already counted. Three findings replace the old premise:
+
+  1. server/telemetryQueue.ts:337 counts GO_DEEPER_OPEN, DECK_OPENED,
+     RELATED_TOPIC_CLICK, TOPIC_COMPLETE, TOPIC_SAVE and SHARE as a conversion.
+     GET /api/telemetry/dcr (server.ts:1341) is live behind them.
+  2. src/components/TopicRow.tsx:330 reportDeepDiveProgress fires GO_DEEPER_OPEN on
+     the FIRST FORWARD SWIPE past the hook slide (index > 0). That is mid-deck, which
+     SCOPE_LATEST.yaml explicitly forbids: "no mid-deck deep-dive signals".
+  3. The thing the scope actually asks to be measured — the "Dive deeper" CTA in the
+     summary footer (SummaryCard.tsx:111, onClick={onKeepReading}) — reaches
+     App.handleKeepReading (App.tsx:954), which fires NO telemetry at all.
+
+  So the epic is not "build a signal". It is "move the signal to the moment the
+  criterion names, and stop crediting a swipe". Job size falls 8 -> 4 for that reason.
+code_anchors:
+  - server/telemetryQueue.ts:337  # conversion set; GO_DEEPER_OPEN listed, GO_DEEPER_COMPLETE absent
+  - src/components/TopicRow.tsx:330  # reportDeepDiveProgress — mid-deck fire site
+  - src/components/cards/SummaryCard.tsx:111  # renderDiveDeeper, no telemetry on click
+  - src/App.tsx:954  # handleKeepReading, no telemetry call
+  - src/components/cards/SummaryCard.tsx:236  # recordWikiClick on the source link
 evidence:
   - PRODUCT.md
   - specs/tech-architecture/tech-stack.md
-code_anchors:
-  - server.ts:1341  # GET /api/telemetry/dcr exists; dive_deeper signal does not
 exit_criteria:
   - "GET /api/telemetry/dcr reflects dive_deeper events fired from the summary footer."
-next_skill: slice-tasks
+  - "A forward swipe that stays inside the deck does not mark a session depth-converted."
+  - "End-of-deck copy states chaptersRemaining truthfully when the fetch returns none."
+next_skill: plan-work
+slicing_note: >-
+  Three slices, no more: the behaviour is one click handler, one guard, and one copy
+  path. Adding a component-level test harness is deliberately not a story here — no
+  test infrastructure renders TopicRow today (tests/ holds no .test.tsx), so it would
+  be a separate initiative, not a slice of this one.

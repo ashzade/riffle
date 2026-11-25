@@ -1,0 +1,42 @@
+story_id: e02s02
+title: Mid-deck swipes stop counting as depth conversion
+status: todo
+bcps: 1
+spec: e02s02-no-mid-deck-signals.md  # authored by plan-work
+epic: e02
+delta: MODIFIED
+why: >-
+  SCOPE_LATEST.yaml lists "no mid-deck deep-dive signals" as in-scope for this epic, and the
+  code violates it. reportDeepDiveProgress (src/components/TopicRow.tsx:330) is called from the
+  carousel scroll handler (line 409) and from both keyboard advance paths (lines 519 and 553),
+  and it fires GO_DEEPER_OPEN the first time index > 0. index 1 is the first fact slide — still
+  mid-deck, not a deep dive. Because telemetryQueue.ts:337 treats GO_DEEPER_OPEN as a
+  conversion, every reader who swipes once past the hook is counted as depth-converted, which
+  inflates the north-star number for the beta announcement. DECK_OPENED is the correct event at
+  that point and already fires there.
+depends_on:
+  - e02s01
+acceptance:
+  - Given a reader who swipes to fact slide 1 and leaves, Then the session is not depth-converted.
+  - Given that same reader, Then DECK_OPENED still fires exactly once.
+tasks:
+  - id: 1
+    description: >-
+      Drop the GO_DEEPER_OPEN call from reportDeepDiveProgress and leave DECK_OPENED there.
+      Do not delete recordGoDeeperOpen from the service — e02s01 moves it to the footer path.
+    verify: "! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx"
+    status: todo
+  - id: 2
+    description: >-
+      Pin the new boundary with a test: swiping to slide 1 marks no conversion, tapping the
+      footer CTA does. Reuse the session helpers in tests/phase3.test.ts rather than inventing
+      a fixture layer.
+    verify: "test -f tests/midDeckNotCounted.test.ts && DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/midDeckNotCounted.test.ts 2>&1 | grep -q 'fail 0'"
+    status: todo
+  - id: 3
+    description: >-
+      Re-measure and record what DCR reports before versus after, in the story file, so the
+      inflation is quantified rather than asserted. Report the number, do not round it away.
+    verify: "grep -qiE 'dcr|depth' specs/epics/e02-depth-conversion-closure/e02s02-no-mid-deck-signals.md"
+    status: todo
+verify: "! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx && test -f tests/midDeckNotCounted.test.ts"
