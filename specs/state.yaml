@@ -1,20 +1,34 @@
 workflow_mode: solo-git
 active_flow: null
 session:
-  started: "2026-11-25T13:45:00Z"
+  started: '2026-11-25T15:27:22Z'
   summary: >-
-    Conventions seeded with bigpowers seed-conventions after the Riffle
-    deck-pipeline and feed-UX workstream landed on main.
+    survey-context bootstrap for i01-beta-polish. Baseline re-verified on main at 7d1d29f
+    (typecheck clean, lint 0 errors / 51 warnings, tests 415 run / 411 pass / 0 fail / 4 skip).
+    Discovered and fixed a broken vendored toolchain: scripts/yaml-tools.py and the G-09
+    round-trip fixture were never vendored, so every sanctioned specs-YAML write path failed.
 git:
   kind: git
   branch: main
-  head: ffb4abc
+  head: 7d1d29f
 active_epic_id: null
 active_story_id: null
 handoff:
-  next_skill: slice-tasks
+  next_skill: plan-release
   notes: >-
-    tech-stack.md derived (map-codebase) and SCOPE_LATEST.yaml drafted
-    (scope-work, i01-beta-polish, epics e01-e04). Next: slice-tasks to break
-    the four epics into stories, then plan-release for WSJF ordering.
-    Baseline green: 411/407/0.
+    Discover phase. scope-work is done (SCOPE_LATEST.yaml names e01-e04) but specs/epics/ is
+    empty and release-plan.yaml is still the empty stub, so validate-specs-yaml.sh exits 1.
+    The prior note put slice-tasks before plan-release; that inverts the spine and fails
+    slice-tasks pre-flight gate 2 (epic IDs must exist in release-plan.yaml before stories are
+    cut). Correct order: plan-release, then slice-tasks, then plan-work. Open P1:
+    BUG-2026-11-25T15-27-22Z, fix staged uncommitted on main and needing a chore branch.
+    Story markers seen during this survey (e82s02 / e03s03) were confirmed by the user as
+    leftovers from an unrelated session and are not part of this repository; no story is
+    active, so active_epic_id and active_story_id stay null.
+metrics:
+  skill_timings:
+    survey-context:
+      calls: 1
+      total_seconds: 141.0
+      avg_seconds: 141.0
+  story_start: null

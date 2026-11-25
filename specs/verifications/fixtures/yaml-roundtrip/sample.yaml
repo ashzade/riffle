@@ -1,0 +1,17 @@
+# Fixture for scripts/golden-g09-yaml-roundtrip.sh — proves yaml-tools.py `set`
+# preserves structure it does not touch (nested lists, flow-style lists, block
+# scalars, sibling fields). The gate asserts on these exact values; do not edit
+# ids, wsjf, codename, depends_on, bigpowers_version, or the "Delivered" note.
+bigpowers_version: "2.58.7"
+release:
+  version: 0.0.0-fixture
+  codename: Deepening
+epics:
+  - id: e19
+    wsjf: 4.7
+    note: >
+      Delivered in the deepen wave; the round trip must keep this block
+      scalar intact rather than flattening it onto one line.
+  - id: e40
+    wsjf: 3.1
+    depends_on: [e39, e28]
