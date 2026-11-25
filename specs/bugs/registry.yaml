@@ -10,3 +10,18 @@ bugs:
       golden-g09 round-trip gate. Workaround: direct edits.
     status: fix-staged-uncommitted
     file: specs/bugs/BUG-2026-11-25T15-27-22Z__bp-yaml-set-missing-yaml-tools.md
+  - bug_id: 2026-11-25T16-40-00Z
+    date: "2026-11-25"
+    severity: medium
+    priority: P2
+    scope: bigpowers upstream docs/
+    summary: >-
+      docs/countable-story-format.md is cited as a hard gate by five skills
+      (plan-work, plan-release, slice-tasks, elaborate-spec, verify-work) but is
+      absent from the installed tree, the _npx copy, and the published 2.96.1
+      tarball. The only enforced part is plan-consistency-check.sh:81, which greps
+      the spec for a 17./Acceptance/Verification Script heading. Story specs now use
+      the five recovered section anchors plus the shipped plan-work template; needs
+      an upstream report.
+    status: open-workaround-in-place
+    file: specs/bugs/BUG-2026-11-25T16-40-00Z__countable-story-format-doc-missing.md

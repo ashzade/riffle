@@ -1,43 +1,74 @@
 story_id: e02s01
 title: Dive deeper is the moment DCR measures
-status: todo
+status: failing
 bcps: 2
-spec: e02s01-dive-deeper-fires-dcr.md  # authored by plan-work
+spec: e02s01-dive-deeper-fires-dcr.md
 epic: e02
 delta: MODIFIED
+risk: P1
 why: >-
   The beta's north-star criterion is "GET /api/telemetry/dcr reflects dive_deeper events
   fired from the summary footer". The footer CTA exists (SummaryCard.tsx:111) and it works
   (App.tsx:954 fetches and appends the next chapter), but it emits no telemetry whatsoever.
   Nothing on that click path reaches enqueueTelemetryEvent, so the exact action the metric is
   named after is invisible. Meanwhile the server already counts GO_DEEPER_OPEN as a
-  conversion (telemetryQueue.ts:337), so wiring the click is a call, not a new subsystem.
+  conversion (server/telemetryQueue.ts:337), so wiring the click is a call, not a new subsystem.
+  Decision 1B: credit the tap only when a chapter actually arrives, so a failed or empty
+  fetch cannot inflate the number the beta announcement is built on.
 depends_on: []
 acceptance:
-  - Given a reader who taps Dive deeper, Then one GO_DEEPER_OPEN event is queued for that device.
+  - Given a reader whose dive deeper appends a chapter, Then one GO_DEEPER_OPEN event is queued for that device.
   - Given that tap, Then /api/telemetry/dcr reports one more depthConvertedSessions.
+  - Given a tap whose fetch fails or returns zero chapters, Then no event is queued.
 tasks:
   - id: 1
     description: >-
-      Record the conversion where the intent is expressed. Telemetry belongs in
+      Record the conversion where the depth actually arrived. Telemetry belongs in
       handleKeepReading (src/App.tsx:954), not in SummaryCard's markup, so the retry path and
-      the loading path cannot double-count. Fire recordGoDeeperOpen once per successful
-      chapter fetch, keyed by the canonical topic id the handler already computes.
-    verify: "grep -q 'recordGoDeeperOpen' src/App.tsx"
-    status: todo
+      the loading path cannot double-count. Fire recordGoDeeperOpen once, after the batch has
+      been appended and keepReading advanced (around App.tsx:1024), keyed by firstNewCardId
+      and the canonical topic id the handler already computes.
+    verify: grep -q 'recordGoDeeperOpen' src/App.tsx
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Telemetry"
+        - "DCR"
+        - "unit"
   - id: 2
     description: >-
       Prove it end to end against the real queue, not with a grep alone. Add a node:test that
       enqueues the event the click now emits and asserts getDepthConversionRate() increments,
       following the existing pattern in tests/phase3.test.ts (funnelDelta over
       getAnalyticsDashboardMetrics).
-    verify: "test -f tests/diveDeeperDcr.test.ts && DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/diveDeeperDcr.test.ts"
-    status: todo
+    verify: "test -f tests/diveDeeperDcr.test.ts && DATA_DIR=/tmp/riffle-test-dcr LOG_DIR=/tmp/riffle-test-dcr node --import tsx --test tests/diveDeeperDcr.test.ts"
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Telemetry"
+        - "DCR"
+        - "integration"
   - id: 3
     description: >-
-      Guard the click-once rule. handleKeepReading returns early while a fetch is in flight or
-      when hasMore is false (App.tsx:957); the telemetry must sit after the early return and
-      before the network call resolves, so a failed fetch never counts as depth conversion.
-    verify: "DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/diveDeeperDcr.test.ts 2>&1 | grep -q 'fail 0'"
-    status: todo
-verify: "grep -q 'recordGoDeeperOpen' src/App.tsx && test -f tests/diveDeeperDcr.test.ts"
+      Guard the click-once and never-on-failure rules. handleKeepReading returns early while a
+      fetch is in flight or when hasMore is false (App.tsx:957), reports a failed fetch without
+      clearing hasMore (App.tsx:969-982), and treats a zero-chapter fetch as covered
+      (App.tsx:984-990). Add assertions for both negative paths plus the double-tap, so the
+      telemetry cannot drift back above the early return.
+    verify: "grep -qE 'failed fetch|zero chapter' tests/diveDeeperDcr.test.ts && DATA_DIR=/tmp/riffle-test-dcr LOG_DIR=/tmp/riffle-test-dcr node --import tsx --test tests/diveDeeperDcr.test.ts"
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Telemetry"
+        - "DCR"
+        - "regression"
+verify: "test -f tests/diveDeeperDcr.test.ts && DATA_DIR=/tmp/riffle-test-dcr LOG_DIR=/tmp/riffle-test-dcr node --import tsx --test tests/diveDeeperDcr.test.ts"

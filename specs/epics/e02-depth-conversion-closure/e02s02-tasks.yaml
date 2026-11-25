@@ -1,16 +1,17 @@
 story_id: e02s02
 title: Mid-deck swipes stop counting as depth conversion
-status: todo
+status: failing
 bcps: 1
-spec: e02s02-no-mid-deck-signals.md  # authored by plan-work
+spec: e02s02-no-mid-deck-signals.md
 epic: e02
 delta: MODIFIED
+risk: P1
 why: >-
   SCOPE_LATEST.yaml lists "no mid-deck deep-dive signals" as in-scope for this epic, and the
   code violates it. reportDeepDiveProgress (src/components/TopicRow.tsx:330) is called from the
   carousel scroll handler (line 409) and from both keyboard advance paths (lines 519 and 553),
   and it fires GO_DEEPER_OPEN the first time index > 0. index 1 is the first fact slide — still
-  mid-deck, not a deep dive. Because telemetryQueue.ts:337 treats GO_DEEPER_OPEN as a
+  mid-deck, not a deep dive. Because server/telemetryQueue.ts:337 treats GO_DEEPER_OPEN as a
   conversion, every reader who swipes once past the hook is counted as depth-converted, which
   inflates the north-star number for the beta announcement. DECK_OPENED is the correct event at
   that point and already fires there.
@@ -24,19 +25,45 @@ tasks:
     description: >-
       Drop the GO_DEEPER_OPEN call from reportDeepDiveProgress and leave DECK_OPENED there.
       Do not delete recordGoDeeperOpen from the service — e02s01 moves it to the footer path.
+      Remove the now-unused import from TopicRow.tsx so lint stays clean.
     verify: "! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx"
-    status: todo
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Telemetry"
+        - "DCR"
+        - "unit"
   - id: 2
     description: >-
-      Pin the new boundary with a test: swiping to slide 1 marks no conversion, tapping the
-      footer CTA does. Reuse the session helpers in tests/phase3.test.ts rather than inventing
-      a fixture layer.
-    verify: "test -f tests/midDeckNotCounted.test.ts && DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/midDeckNotCounted.test.ts 2>&1 | grep -q 'fail 0'"
-    status: todo
+      Pin the new boundary with a test: swiping to slide 1 marks no conversion, while the
+      footer dive deeper does. Reuse the session helpers in tests/phase3.test.ts rather than
+      inventing a fixture layer.
+    verify: "test -f tests/midDeckNotCounted.test.ts && DATA_DIR=/tmp/riffle-test-mid LOG_DIR=/tmp/riffle-test-mid node --import tsx --test tests/midDeckNotCounted.test.ts"
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Telemetry"
+        - "DCR"
+        - "regression"
   - id: 3
     description: >-
-      Re-measure and record what DCR reports before versus after, in the story file, so the
-      inflation is quantified rather than asserted. Report the number, do not round it away.
-    verify: "grep -qiE 'dcr|depth' specs/epics/e02-depth-conversion-closure/e02s02-no-mid-deck-signals.md"
-    status: todo
+      Measure what this removes. Before the change and after it, read GET /api/telemetry/dcr on
+      a session that swipes to slide 1, and append two lines to this story's Measurements
+      section in the exact form "DCR before 0.00" and "DCR after 0.00" with the real values.
+      Report the number, do not round it away.
+    verify: "grep -qE 'DCR (before|after) [0-9]+\\.[0-9]+' specs/epics/e02-depth-conversion-closure/e02s02-no-mid-deck-signals.md"
+    risk: P3
+    security: none
+    status: failing
+    allure:
+      severity: minor
+      categories:
+        - "DCR"
+        - "measurement"
 verify: "! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx && test -f tests/midDeckNotCounted.test.ts"

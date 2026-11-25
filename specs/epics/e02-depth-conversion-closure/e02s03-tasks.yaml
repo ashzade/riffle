@@ -1,50 +1,79 @@
 story_id: e02s03
 title: The footer promise matches the chapters that exist
-status: todo
+status: failing
 bcps: 1
-spec: e02s03-honest-chapter-promise.md  # authored by plan-work
+spec: e02s03-honest-chapter-promise.md
 epic: e02
 delta: MODIFIED
+risk: P2
 why: >-
-  The footer copy is generated from a number the client invents. src/App.tsx:1018 sets
-  chaptersRemaining to Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length),
-  so when the server never supplied chaptersRemaining the expression collapses to a constant 1
-  and SummaryCard.tsx:140 renders "The story continues — 1 more chapter from the same source."
-  The reader is promised a chapter that may not exist; the fetch then returns nothing and
-  handleKeepReading silently marks the deck covered (App.tsx:985-989). Scope asks for
-  end-of-deck messaging that is honest about remaining chapters.
-
-  This story also closes a stated-scope contradiction. SCOPE_LATEST.yaml says source-open
-  events should reach DCR telemetry, but telemetryQueue.ts:331 deliberately excludes external
-  source clicks from conversion, with a comment saying so. One of the two trackers for that
-  surface, recordCitationClick, has zero call sites. The story decides which document moves.
+  Premise correction: slice-tasks claimed the footer invents a count because the server never
+  supplies chaptersRemaining. It does supply one (server/servingIndex.ts:314 and :330 via
+  getTopicChapterCount, read by feedService.ts:514), and the unreachable branch is the fallback:
+  the footer CTA is gated on that same number (FeedContainer.tsx:855, SummaryCard.tsx:109), so a
+  tap cannot happen while chaptersRemaining is undefined and '?? fetched.length + 1' never
+  evaluates. The two reachable defects are different. (1) A zero-chapter fetch (App.tsx:984-990)
+  silently marks the deck seen and completed, which makes FeedContainer.tsx:869 set
+  fullArticleCovered, so SummaryCard.tsx:417-422 tells a reader who was just promised another
+  chapter that every chapter was covered. The chapters route returns only { chapters, hasMore }
+  (server.ts:1225), so the client asserts coverage it cannot verify. (2) SCOPE_LATEST.yaml line 33
+  says source-open events reach DCR while telemetryQueue.ts:334-337 deliberately excludes them and
+  recordCitationClick has zero call sites. Decision 2B: the document moves, the server policy stays.
 depends_on: []
 acceptance:
-  - Given a topic with no server-supplied chaptersRemaining, Then the footer states no count.
-  - Given CITATION_CLICK, Then either it fires from the citation affordance or the scope drops it.
+  - Given a dive deeper fetch that returns zero chapters, Then the card never claims every chapter was covered.
+  - Given a reader who consumed every remaining chapter, Then the full-coverage line still appears.
+  - Given CITATION_CLICK, Then the scope records that source opens are tracked but never credited to DCR.
 tasks:
   - id: 1
     description: >-
-      Stop synthesising a count. Make chaptersRemaining on the client explicitly optional and
-      have SummaryCard render the qualitative promise ("The story continues from the same
-      source.") when the number is unknown, and the numeric form only when the server actually
-      reported it. Keep the Math.max floor for the post-fetch decrement path, where the count is
-      real.
+      Stop inventing a count. At App.tsx:1018 the remaining chapters are
+      Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length). The fallback is
+      unreachable and the floor can promise a chapter that does not exist. Make the value the
+      server-supplied count minus what was consumed, clamped at zero, and have SummaryCard.tsx:138
+      render the qualitative promise ("The story continues from the same source.") when the number
+      is zero while more may exist, and the numeric form only when the count is real.
     verify: "! grep -q 'fetched.length + 1' src/App.tsx"
-    status: todo
+    risk: P2
+    security: none
+    status: failing
+    allure:
+      severity: normal
+      categories:
+        - "Feed"
+        - "Copy"
+        - "unit"
   - id: 2
     description: >-
-      Settle the CITATION_CLICK question in writing. Either wire recordCitationClick to the
-      citation affordance SummaryCard already renders, or amend SCOPE_LATEST.yaml to state that
-      source opens are tracked but never credited to DCR. Do not leave the scope and the code
-      disagreeing.
-    verify: "grep -rn 'recordCitationClick' src/components/ | grep -q . || grep -qiE 'source opens|never credited' specs/product/SCOPE_LATEST.yaml"
-    status: todo
+      Make the empty-chapter path honest instead of silent. App.tsx:984-990 treats zero chapters
+      as covered; that reaches fullArticleCovered at FeedContainer.tsx:869 and the copy at
+      SummaryCard.tsx:417-422. Distinguish "no further chapter was available" from "every chapter
+      covered", and add a test that asserts the rendered copy on both paths. Assert the string, not
+      the flag — the flag is what lied.
+    verify: "test -f tests/endOfDeckHonesty.test.ts && DATA_DIR=/tmp/riffle-test-honest LOG_DIR=/tmp/riffle-test-honest node --import tsx --test tests/endOfDeckHonesty.test.ts"
+    risk: P2
+    security: none
+    status: failing
+    allure:
+      severity: normal
+      categories:
+        - "Feed"
+        - "Copy"
+        - "regression"
   - id: 3
     description: >-
-      Prove the empty-chapter path is honest rather than silent: a deck whose dive-deeper fetch
-      returns zero chapters must say the article is fully covered, and the test must assert the
-      copy, not the flag.
-    verify: "grep -rln 'chaptersRemaining' tests/ | grep -q ."
-    status: todo
-verify: "! grep -q 'fetched.length + 1' src/App.tsx && grep -rln 'chaptersRemaining' tests/ | grep -q ."
+      Settle the scope contradiction in writing, per Decision 2B. Amend SCOPE_LATEST.yaml so the
+      e02 outcome states that source opens are tracked for engagement and are never credited to
+      DCR, matching the deliberate exclusion at telemetryQueue.ts:334-337. Do not add a
+      recordCitationClick call site; the server comment is policy, and crediting an external link
+      tap is the same inflation e02s02 removes.
+    verify: "grep -qiE 'never credited' specs/product/SCOPE_LATEST.yaml && grep -q 'never count toward DCR' server/telemetryQueue.ts"
+    risk: P3
+    security: none
+    status: failing
+    allure:
+      severity: minor
+      categories:
+        - "Scope"
+        - "Documentation"
+verify: "! grep -q 'fetched.length + 1' src/App.tsx && grep -qiE 'never credited' specs/product/SCOPE_LATEST.yaml"

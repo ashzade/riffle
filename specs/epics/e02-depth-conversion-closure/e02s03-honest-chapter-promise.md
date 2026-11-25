@@ -1,0 +1,154 @@
+# Story e02.3 — The footer promise matches the chapters that exist
+
+**type:** fix
+**risk:** P2
+**context:** domain
+**bcps:** 1
+**spec:** `e02s03-honest-chapter-promise.md`
+**tasks:** `e02s03-tasks.yaml`
+
+## 1. Business narrative
+
+Scope requires end-of-deck messaging that is honest about remaining chapters
+(`SCOPE_LATEST.yaml`, e02: *"end-of-deck messaging is honest about remaining
+chapters"*). The deck can currently tell the reader two things that are not true,
+and both are reachable.
+
+**Premise correction.** Slice-tasks recorded the defect as *"when the server never
+supplied chaptersRemaining the expression collapses to a constant 1"*. That branch
+is **unreachable**, so the story as originally written described dead code:
+
+- `src/services/feedService.ts:514` does read the server value
+  (`card.metadata?.chaptersRemaining`), and `server/servingIndex.ts:314` and
+  `:330` populate it from `store.getTopicChapterCount(card.id)`.
+- The footer control is gated on that same number: `FeedContainer.tsx:855`
+  requires `(topic.chaptersRemaining ?? 0) > 0`, and `SummaryCard.tsx:109`
+  requires it to render **Dive deeper** at all.
+- A tap is therefore impossible while `chaptersRemaining` is undefined, which is
+  the only condition under which the `?? fetched.length + 1` fallback at
+  `App.tsx:1018` would evaluate.
+
+The defects that *are* reachable are stated below and are what this story fixes.
+
+## 5. Solution and main flow
+
+Two independent corrections, one of them to a document rather than the code.
+
+**A. The silent zero-chapter path.** When the fetch returns no chapters
+(`App.tsx:984-990`), the handler marks the topic seen and completed, `hasMore`
+becomes false, and `FeedContainer.tsx:869-872` turns that into
+`fullArticleCovered`. `SummaryCard.tsx:417-422` then renders:
+
+> That's the full story — every chapter covered.
+
+The reader was promised *N more chapters* a moment earlier, received none, and is
+now told every chapter was covered. Nothing on that path distinguishes "the
+supply ran out" from "the chapter never arrived". The server response carries only
+`{ chapters, hasMore }` (`server.ts:1225`), so the client cannot tell the
+difference either — it asserts coverage it did not verify.
+
+Fix: the completion copy must be earned. Assert it only when the deck actually
+consumed chapters; otherwise state that no further chapter was available.
+
+**B. Source-open events (Decision 2B).** Scope line 33 says dive-deeper **and
+source-open** events reach DCR. The server rejects that on purpose:
+`server/telemetryQueue.ts:334-337` comments *"External source clicks are explicitly
+EXCLUDED: they must never count toward DCR, engagement velocity, or quality"*, and
+`recordCitationClick` has zero call sites. The scope document moves; the server
+policy stays.
+
+## 6. Constraints and alternative flows
+
+- The numeric countdown at `App.tsx:1018` is the client's own arithmetic; the
+  server sends no remaining count on this route, so the client must not invent one
+  either. Removing the dead `?? fetched.length + 1` and the `Math.max(1, …)` floor
+  leaves the count as server-supplied minus consumed, clamped at zero.
+- `SummaryCard.tsx:138` already renders the numeric promise only when
+  `chaptersRemaining` is truthy, so the qualitative form needs an explicit branch
+  rather than a fallback-to-null.
+- Deleting the fallback is a Boy Scout change inside the touched expression, not a
+  drive-by rewrite.
+- Alternative flow considered and rejected: adding `chaptersRemaining` to the
+  chapters response. That widens an API contract for a copy fix.
+
+## Requirements
+
+#### MODIFIED: End-of-deck copy asserts only coverage the reader actually received
+**Before:** A dive deeper fetch that returns zero chapters silently marks the deck
+covered, and the summary card states "That's the full story — every chapter
+covered." even though the promised chapter never arrived.
+**After:** Full-coverage copy is shown only when chapters were actually appended.
+A dive deeper that finds no further chapter says so plainly, and the reader is not
+told the article was fully covered.
+
+#### MODIFIED: The client stops synthesising a remaining-chapter count
+**Before:** `App.tsx:1018` computes
+`Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length)`, so the
+displayed number is floored to at least one and carries an unreachable fallback.
+**After:** The number is the server-supplied count minus chapters consumed, floored
+at zero. When it is zero and chapters may still exist, the copy is qualitative
+("The story continues from the same source.") rather than a specific count.
+
+#### MODIFIED: Source opens are tracked but never credited to DCR
+**Before:** `SCOPE_LATEST.yaml` states that dive-deeper and source-open events
+reach DCR telemetry, while the server deliberately excludes citation clicks and the
+client never fires one.
+**After:** `SCOPE_LATEST.yaml` states that source opens are tracked for engagement
+and are never credited to DCR, matching the server policy. No client call site for
+`recordCitationClick` is added.
+
+## 17. Acceptance Criteria
+
+```gherkin
+Scenario: A promised chapter that does not arrive is reported honestly
+  Given a topic whose footer promises more chapters
+  When the reader taps Dive deeper
+  And the fetch returns zero chapters
+  Then the summary card does not claim every chapter was covered
+  And the reader is told no further chapter is available
+
+Scenario: Genuine completion still reads as completion
+  Given a reader who consumed every remaining chapter through dive deeper
+  When the final batch has no further chapters
+  Then the card states the full story is covered
+
+Scenario: No invented count
+  Given the client recomputes chaptersRemaining after a batch
+  Then the value is never raised above what the server reported minus what was consumed
+  And the expression contains no synthesised fallback
+
+Scenario: Scope and code agree on citation clicks
+  Given a reader taps a citation
+  Then no DCR conversion is credited for it
+  And SCOPE_LATEST.yaml records that source opens are never credited to DCR
+```
+
+## Verification Script
+
+1. Start the app and open a deck whose dive deeper is known to return nothing.
+   The reliable way is a topic whose `topic_chapters` row is empty while the
+   serving metadata still reports a count; clearing `chaptersByTopic` in a dev
+   server reproduces it.
+2. Tap **Dive deeper**.
+3. Observation: the card says no further chapter is available; it does not say
+   every chapter was covered.
+4. Repeat on a topic with real chapters and read to the end.
+5. Observation: only then does the full-coverage line appear.
+6. `grep -n 'chaptersRemaining' src/App.tsx` — the surviving expression has no
+   `fetched.length + 1` and no floor that can raise the count.
+7. `grep -n 'never credited' specs/product/SCOPE_LATEST.yaml` — the scope now
+   matches the server.
+8. Automated gate: `npm test -- endOfDeckHonesty`
+
+## Out of scope
+
+- Adding a remaining-count field to the chapters API.
+- Crediting citation clicks to DCR (explicitly declined by Decision 2B).
+- Deck-completion telemetry beyond the copy on the summary card.
+
+## Risks
+
+- **Copy regressions on the common path:** the honest-completion scenario must stay
+  green, or every finished deck starts apologising. Task 2 covers both directions.
+- **Doc drift:** the scope amendment is invisible to CI; the verify greps the file
+  so the disagreement cannot silently return.
