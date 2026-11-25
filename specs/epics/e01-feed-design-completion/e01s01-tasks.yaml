@@ -1,0 +1,52 @@
+story_id: e01s01
+title: Make the P1 gate runnable and record its baseline
+status: todo
+bcps: 2
+spec: e01s01-runnable-p1-gate.md  # authored by plan-work
+epic: e01
+delta: MODIFIED
+why: >-
+  The epic's exit criterion — "impeccable audit on feed routes reports zero open P1
+  findings" — cannot be evaluated as written, so it currently certifies nothing. Two
+  independent reasons. `npx impeccable detect http://localhost:3000/` dies with
+  "Navigation timeout of 30000 ms exceeded": URL mode waits for networkidle, which this
+  SPA never reaches even though the document serves in 2ms and all four boot endpoints
+  answer in under 4ms, and there is no flag to widen that wait. And there is no browser
+  on PATH — the error is explicit, "No Chrome, Chromium, Edge, or Brave installation
+  found."
+
+  The file-only fallback is not a substitute: it prints "findings are an undercount, not
+  a clean bill of health" and exits 0 regardless, so it is a gate that passes by
+  construction. scripts/feed-audit.sh establishes the working path instead —
+  Playwright's cached Chromium, exported through IMPECCABLE_BROWSER and attached via
+  --cdp, which never navigates and so sidesteps the wait. It reports 7 primary findings
+  and exits 2 today.
+depends_on: []
+acceptance:
+  - Given a clean checkout with no browser in PATH, Then the gate still finds a Chromium or fails loudly.
+  - Given the current feed, Then the gate reports the seven findings rather than exiting 0.
+  - Given a missing dev server, Then the gate exits 1, never 0.
+tasks:
+  - id: 1
+    description: >-
+      Commit scripts/feed-audit.sh and expose it as a package.json script so the gate is
+      discoverable rather than a tribal invocation. Keep the exit-code contract
+      documented in the header: 0 clean, 2 findings, 1 harness failure.
+    verify: "grep -q 'feed-audit' package.json && test -f scripts/feed-audit.sh"
+    status: todo
+  - id: 2
+    description: >-
+      Record the measured baseline in the epic capsule as the work list, with the rule,
+      the offending string and the file:line for each finding, so later slices are
+      checked against a fixed number rather than someone's memory.
+    verify: "test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"
+    status: todo
+  - id: 3
+    description: >-
+      Resolve the cream-palette finding honestly. DESIGN.md does not exist, so the
+      detector has nothing to justify rgb(247,245,238) against. Either author DESIGN.md
+      with the deliberate palette, or add an explicit ignore rule. Do not pass the gate
+      with --no-config, which disables project config and ignores wholesale.
+    verify: "test -f DESIGN.md || grep -qiE 'cream|ignoreRules' .impeccable/config.json"
+    status: todo
+verify: "grep -q 'feed-audit' package.json && test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"

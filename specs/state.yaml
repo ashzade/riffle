@@ -3,33 +3,36 @@ active_flow: null
 session:
   started: '2026-11-25T15:27:22Z'
   summary: >-
-    survey-context bootstrap for i01-beta-polish, then plan-release, then slice-tasks
-    on e04 and e02. Baseline re-verified on main (typecheck clean, lint 0 errors / 51
-    warnings, tests 415 run / 411 pass / 0 fail / 4 skip). Found and fixed a broken
-    vendored toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture were never
-    vendored, so every sanctioned specs-YAML write path failed. Landed as 92936e0.
-    Release index for e01-e04 written. e04 sliced into four stories, e02 into three;
-    slicing overturned two plan-release premises. Vendored pi subagents and a
-    schema-valid bp-lifecycle-graph.json landed as fac8b13.
+    survey-context bootstrap for i01-beta-polish, then plan-release, then slice-tasks on
+    all four epics. Baseline re-verified on main (typecheck clean, lint 0 errors / 51
+    warnings, tests 415 run / 411 pass / 0 fail / 4 skip). Fixed a broken vendored
+    toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture were never vendored,
+    so every sanctioned specs-YAML write path failed (landed 92936e0). Vendored pi
+    subagents and a schema-valid bp-lifecycle-graph.json (landed fac8b13). Slicing every
+    epic against source overturned four plan-release premises: e04 was under-costed
+    (5 -> 7 BCP), e02's DCR signal was claimed missing but exists and is mis-timed, e03's
+    fallback chain was claimed missing but is complete, and e01's exit criterion could
+    not be evaluated at all. Twelve slices, 46 verify commands, all confirmed to fail
+    against the current tree.
 git:
   kind: git
   branch: main
-  head: de7dae5
+  head: 40a4951
 active_epic_id: null
 active_story_id: null
 handoff:
   next_skill: plan-work
   notes: >-
-    Seven slices exist, all with verify commands that were executed and confirmed to fail
-    against the current tree (26 commands, zero vacuous passes). Order is now e02 3.0,
-    e04 1.29, e03 1.0, e01 1.0. e01 and e03 still have empty stories lists and need
-    slice-tasks before plan-work can plan them. plan-work owns the story spec .md files
-    for e02s01-03 and e04s01-04. Two premises plan-release asserted were disproved by
-    reading code: deploy:check already runs in CI via tests/deployImage.test.ts, and the
-    DCR depth signal exists, is wired, and is counted — it fires mid-deck (TopicRow.tsx:330)
-    instead of from the summary footer, which the footer CTA (App.tsx:954) never reaches at
-    all. Story markers seen during the survey (e82s02 / e03s03 / e03s01) were leftovers from
-    an unrelated session; no story is active.
+    All four epics are sliced; plan-work is next for each, starting with e02 (wsjf 3.0,
+    rank 1). Order is e02 3.0, e03 2.6, e01 1.33, e04 1.29. Inside e01, e01s01 must run
+    first regardless of score because the epic's gate is unrunnable until it lands:
+    scripts/feed-audit.sh establishes the CDP path that lets impeccable scan this app,
+    which URL mode cannot do because networkidle never fires and no browser is on PATH.
+    Two e03 defects are confirmed in source, not inferred: the licence badge at
+    RiffleMediaViewer.tsx:291-297 ignores the usingLeadPoster branch attributionText
+    honours at :834-836, and unrecognised attribution falls through to an asserted
+    'Public Domain' claim at :295. Story markers seen during the survey (e82s02 / e03s03
+    / e03s01) were leftovers from an unrelated session; no story is active.
 metrics:
   skill_timings:
     survey-context:

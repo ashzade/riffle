@@ -2,24 +2,51 @@ id: e03
 title: Media Robustness and Trust
 initiative: i01-beta-polish
 wsjf: 1.0
-total_bcps: 13
-status: planning
-stories: []
+total_bcps: 5
+status: sliced
+stories:
+  - id: e03s01
+    title: Runtime proof that no card renders a blank plate
+    file: epics/e03-media-robustness-trust/e03s01-tasks.yaml
+    status: todo
+    bcps: 3
+  - id: e03s02
+    title: Attribution is reachable for the asset actually on screen
+    file: epics/e03-media-robustness-trust/e03s02-tasks.yaml
+    status: todo
+    bcps: 2
 scope_source: specs/product/SCOPE_LATEST.yaml
-about: >-
-  Unified media fallback chain (poster -> lead image -> gradient plate) with no
-  dark-void loading states; licensing and attribution visible where the displayed
-  asset is borrowed; report/irrelevant affordance clarity.
+premise_correction:
+  superseded_claim: >-
+    The original capsule stated the unified media fallback chain does not exist and
+    cost the epic at 13 BCP on that basis.
+  finding: >-
+    The chain exists and is wired end to end. src/components/media/RiffleMediaViewer.tsx:230
+    defines posterSlot(); :231-237 builds card.videoThumbnailUrl -> card.mediaUrl ->
+    topicLeadImage, with usingLeadPoster at :238 tracking the rung in use; imageFailed at :208
+    and posterOk at :192 drive the fallback; getCategoryGradient renders the terminal plate at
+    :947, :1119 and :1249. Attribution is likewise built, not missing: topicLeadAttribution at
+    :54, showAttributionSheet at :200, licenseBadge at :291 and licensePlain at :301, and every
+    card passes topicLeadAttribution (NarrativeHookCard.tsx:428 and :581,
+    StatementTwistCard.tsx:176 and :298).
+  consequence: >-
+    Three of the epic's four scope bullets are already implemented. What is genuinely absent
+    is a runtime proof: package.json carries no puppeteer, playwright or jsdom, and
+    scripts/media-regression-run.ts is an offline resolver harness that states in its own
+    header that it makes live network calls and must not run in CI. Cost drops 13 -> 5, which
+    raises WSJF 1.0 -> 2.4 and moves this epic to rank 2.
 evidence:
   - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md
 code_anchors:
   - server/mediaResolver.ts
   - src/components/media/RiffleMediaViewer.tsx
+  - scripts/media-regression-run.ts
 existing_contracts:
   - >-
     CONVENTIONS.md §Defensive code: "media failures MUST fall back: poster -> lead
-    image -> gradient plate. Never render a blank void." This epic closes a written
-    contract that is currently violated, it does not create a new one.
+    image -> gradient plate. Never render a blank void." This epic no longer closes a
+    violated contract — the contract is met. It adds the proof that keeps it met.
 exit_criteria:
   - "Headless capture suite shows every card type renders with real or fallback media, never a blank plate."
-next_skill: slice-tasks
+  - "The attribution shown describes the asset currently displayed, including on the lead-poster rung."
+next_skill: plan-work
