@@ -172,6 +172,13 @@ export interface ResolveOptions {
   kinds?: ('video' | 'image')[];
   /** Slide text the media should illustrate (fact / chapter fills). */
   contextText?: string;
+  /**
+   * In-article media (the pool fact cards are assigned from) competing as
+   * scored candidates instead of being bypassed by a lead-image shortcut.
+   * Seeds pass the same hard gates, scorer, and semantic judge as adapter
+   * results, so intro and fact relevance run on one shared pipeline.
+   */
+  seedCandidates?: MediaCandidate[];
 }
 
 /** Phase 2.3: the score at which a cheap-source candidate is "good enough"
@@ -406,6 +413,11 @@ export async function resolveMediaForCard(
     opts.mode ?? '',
     opts.youtubePriority ?? '',
     excludeKey,
+    // Seed sets differ per article; fingerprint them so a seeded ingest run
+    // never reuses a non-seeded (or other-article) cached resolution.
+    opts.seedCandidates?.length
+      ? `${opts.seedCandidates.length}:${opts.seedCandidates[0]?.url ?? ''}`
+      : '',
   ].join('\u0000');
   const cachedMedia = resolvedMediaCache.get(mediaCacheKey);
   if (cachedMedia && Date.now() - cachedMedia.at < RESOLVED_MEDIA_CACHE_TTL_MS) {
@@ -522,6 +534,20 @@ export async function resolveMediaForCard(
 
   // 6. Hard gates + cross-tier scoring (the single choke point).
   const rawCandidates: MediaCandidate[] = results.flatMap((r) => r.candidates);
+
+  // Article-gallery seeds join the same pool before the single gate+score
+  // choke point (intro/fact media parity).
+  if (opts.seedCandidates?.length) {
+    rawCandidates.unshift(...opts.seedCandidates);
+    pushStep(trace, {
+      tier: 4,
+      source: 'article_gallery',
+      status: 'hit',
+      candidates: opts.seedCandidates.length,
+      rejected: [],
+      ms: 0,
+    });
+  }
 
   // Phase 3.2: structured-data lookups (the entity's own P18/P10 media + a
   // depicts/category rung) run here, after the entity is known. These are
