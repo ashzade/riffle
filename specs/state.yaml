@@ -23,19 +23,19 @@ handoff:
   next_skill: grill-me
   notes: 'RESOLVED 2026-11-25: the user chose option B with semantics (i) - DECK_OPENED
     becomes a pure funnel stage. e02s02 is re-scoped into 7 ordered tasks (title now
-    "Deck open is a funnel stage, not a depth conversion"), all red at plan time: contract
-    test first, then the three server mapping sites (telemetryQueue.ts:338 conversion set,
-    :116 -> metricsStore.ts:169 goDeeper quality weight at 0.22, analyticsStore.ts:311
+    "Deck open is a funnel stage, not a depth conversion"), all red at plan time:
+    contract test first, then the three server mapping sites (telemetryQueue.ts:338
+    conversion set, :116 -> metricsStore.ts:169 goDeeper quality weight at 0.22, analyticsStore.ts:311
     go_deeper_open alias), then the TopicRow latch via a dedicated reportedDeckOpenRef,
-    then the harness gate, then PRODUCT.md. Decoupling goes first because nothing emits
-    DECK_OPENED from a swipe today, so the consumer-rule change is a verifiable no-op.
-    Second measured defect found while scoping: handleMediaReportAdvance (TopicRow.tsx:547)
-    is the only caller that leaves hasSwipedRef unset, so reporting broken media is today
-    the sole live path into the block and it fires GO_DEEPER_OPEN, which converts. Epic
-    re-costed 4 -> 6 BCP, WSJF 3.0 -> 2.0, so e03 takes rank 1 in release-plan.yaml.
+    then the harness gate, then PRODUCT.md. Decoupling goes first because nothing
+    emits DECK_OPENED from a swipe today, so the consumer-rule change is a verifiable
+    no-op. Second measured defect found while scoping: handleMediaReportAdvance (TopicRow.tsx:547)
+    is the only caller that leaves hasSwipedRef unset, so reporting broken media is
+    today the sole live path into the block and it fires GO_DEEPER_OPEN, which converts.
+    Epic re-costed 4 -> 6 BCP, WSJF 3.0 -> 2.0, so e03 takes rank 1 in release-plan.yaml.
     Personalization is not affected - mapToUserEvent has no DECK_OPENED case and returns
-    null. assess-impact scored 9/10, so grill-me gates implementation. MEASURED on branch
-    measure/dcr-inflation: the e02s02 premise is false. scripts/dcr-inflation-measure.mjs
+    null. assess-impact scored 9/10, so grill-me gates implementation. MEASURED on
+    branch measure/dcr-inflation: the e02s02 premise is false. scripts/dcr-inflation-measure.mjs
     (npm run measure:dcr) drives one real swipe and one real ArrowRight on a fresh
     device against an isolated server. The deck advances a full slide (scrollLeft
     0 to 390) and the client sends no GO_DEEPER_OPEN and no DECK_OPENED, so mid-deck
@@ -82,8 +82,12 @@ metrics:
       total_seconds: 141.0
       avg_seconds: 141.0
     plan-work:
-      calls: 1
-      total_seconds: 1007.0
-      avg_seconds: 1007.0
-      _start: '2026-11-25T20:36:23Z'
+      calls: 2
+      total_seconds: 2358.0
+      avg_seconds: 1179.0
+    develop-tdd:
+      calls: 0
+      total_seconds: 0
+      avg_seconds: 0
+      _start: '2026-11-25T22:07:53Z'
   story_start: null

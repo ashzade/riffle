@@ -107,16 +107,24 @@ tasks:
     description: >-
       Restore the emission. In src/components/TopicRow.tsx, add a dedicated
       reportedDeckOpenRef so deck-open is latched independently of the swipe-metric latch
-      at :405-406 and :513-514, fire recordDeckOpened once when index > 0 from
-      reportDeepDiveProgress, and delete the recordGoDeeperOpen call at :335 together with
+      at :405-406 and :513-514, fire recordDeckOpened from reportDeepDiveProgress when the
+      index passes the hook, and delete the mid-swipe recordGoDeeperOpen call together with
       any import left unused. Keep the metadata the producer already sends — pool,
       isResurfaced, isFirstVisit, isFirstTopic — because analyticsStore.ts:655 needs the
-      last two. All four advance paths (swipe :410, footer :519, keyboard nav, media
-      report :553) reach this.
-    verify: "grep -q 'reportedDeckOpenRef' src/components/TopicRow.tsx && ! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx && npm run typecheck && npm run lint"
+      last two.
+
+      Amended after decision (ii): reportDeepDiveProgress takes a trigger argument and only
+      'swipe' lights the stage. The footer next-arrow — which keyboard ArrowRight also
+      routes through, via FeedContainer's nav map — passes 'button', and the media-report
+      advance passes 'report'; both are excluded. The scroll listener derives the trigger
+      from the existing 900ms wasButtonTriggered window.
+    # The second clause names the receiver (`telemetryQueue.`) rather than the bare method
+    # name: the call site is what must be gone, and the comment explaining why it was
+    # removed mentions the method by name.
+    verify: "grep -q 'reportedDeckOpenRef' src/components/TopicRow.tsx && ! grep -q 'telemetryQueue.recordGoDeeperOpen' src/components/TopicRow.tsx && npm run typecheck && npm run lint"
     risk: P1
     security: none
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:

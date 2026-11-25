@@ -31,7 +31,7 @@ tasks:
     verify: grep -q 'recordGoDeeperOpen' src/App.tsx
     risk: P1
     security: none
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -47,7 +47,7 @@ tasks:
     verify: "test -f tests/diveDeeperDcr.test.ts && DATA_DIR=/tmp/riffle-test-dcr LOG_DIR=/tmp/riffle-test-dcr node --import tsx --test tests/diveDeeperDcr.test.ts"
     risk: P1
     security: none
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -64,7 +64,7 @@ tasks:
     verify: "grep -qE 'failed fetch|zero chapter' tests/diveDeeperDcr.test.ts && DATA_DIR=/tmp/riffle-test-dcr LOG_DIR=/tmp/riffle-test-dcr node --import tsx --test tests/diveDeeperDcr.test.ts"
     risk: P1
     security: none
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
