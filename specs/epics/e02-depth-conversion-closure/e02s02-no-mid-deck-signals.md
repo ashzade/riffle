@@ -78,21 +78,33 @@ Scenario: The footer path is unaffected by this removal
 
 ## Verification Script
 
-1. Start the app and open a deck on a device whose DCR state you can reset
-   (`DATA_DIR` isolation, or restart the server).
-2. Swipe once from the hook to the first fact slide.
-3. `curl -s localhost:5174/api/telemetry/dcr | jq .`
-4. Observation: `depthConvertedSessions` did not move.
-5. Observation: the funnel still shows the deck open (`DECK_OPENED`).
-6. Record the measured rate in the Measurements section below, before and after,
+1. Use the dev server already listening on port **3000** (`npm run dev` is
+   `tsx server.ts`; dev listens on 3000 per `server.ts:275`). Do not restart it
+   before recording the *before* number: `activeSessions` and
+   `depthConvertedSessions` are in-memory (`server/telemetryQueue.ts:297-299`), so
+   a restart wipes the very baseline being measured.
+2. Open a deck on a device with no prior events, or accept the live totals and
+   measure the delta rather than the absolute.
+3. Swipe once from the hook to the first fact slide.
+4. `curl -s localhost:3000/api/telemetry/dcr | jq .`
+5. Observation: `depthConvertedSessions` did not move.
+6. Observation: the funnel still shows the deck open (`DECK_OPENED`).
+7. Record the measured rate in the Measurements section below, before and after,
    so the size of the inflation is a number rather than a claim.
-7. Automated gate: `npm test -- midDeckNotCounted`
+8. Automated gate: `npm test -- midDeckNotCounted`
 
 ## Measurements
 
-Two lines are appended here during implementation, using the real values returned
-by `GET /api/telemetry/dcr`. They are deliberately not filled at plan time, because
+Two lines are appended here during implementation, in the exact form
+`DCR before <n>.<n>` and `DCR after <n>.<n>`, using values returned by
+`GET /api/telemetry/dcr`. They are deliberately not filled at plan time, because
 the number has to come from a run of the code.
+
+Baseline captured on `main` at `3f3695b`, before any e02 change, from the live
+server on port 3000 — `totalActiveSessions=10`, `depthConvertedSessions=1`,
+`dcrPercentage=10`. This is the pre-change state of a long-running dev process, so
+it decays as sessions TTL out (`sweepSessions`, `telemetryQueue.ts:307-315`) and is
+gone once the server restarts.
 
 ## Out of scope
 
