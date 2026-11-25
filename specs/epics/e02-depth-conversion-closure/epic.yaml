@@ -1,7 +1,7 @@
 id: e02
 title: Depth Conversion Closure
 initiative: i01-beta-polish
-wsjf: 1.75
+wsjf: 3.0
 total_bcps: 4
 status: sliced
 stories:
@@ -25,9 +25,11 @@ stories:
     tasks: e02s03-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 about: >-
-  Prove the end-of-deck moment converts: dive-deeper and source-open events reach
-  DCR telemetry, end-of-deck messaging is honest about remaining chapters, no
-  mid-deck deep-dive signals.
+  Prove the end-of-deck moment converts: dive-deeper events from the summary footer
+  reach DCR telemetry, end-of-deck messaging is honest about remaining chapters, no
+  mid-deck deep-dive signals. Source opens stay tracked but are never credited to
+  DCR (scope amended per Decision 2B; the exclusion at telemetryQueue.ts:334-337 is
+  deliberate policy).
 premise_correction: >-
   plan-release recorded "grep dive_deeper returns nothing, so the signal does not
   exist yet". That grep was wrong — events here are SCREAMING_SNAKE, and the signal

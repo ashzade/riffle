@@ -2,18 +2,17 @@ workflow_mode: solo-git
 active_flow: null
 session:
   started: '2026-11-25T15:27:22Z'
-  summary: >-
-    survey-context bootstrap for i01-beta-polish, then plan-release, then slice-tasks on
-    all four epics. Baseline re-verified on main (typecheck clean, lint 0 errors / 51
-    warnings, tests 415 run / 411 pass / 0 fail / 4 skip). Fixed a broken vendored
-    toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture were never vendored,
-    so every sanctioned specs-YAML write path failed (landed 92936e0). Vendored pi
-    subagents and a schema-valid bp-lifecycle-graph.json (landed fac8b13). Slicing every
-    epic against source overturned four plan-release premises: e04 was under-costed
-    (5 -> 7 BCP), e02's DCR signal was claimed missing but exists and is mis-timed, e03's
-    fallback chain was claimed missing but is complete, and e01's exit criterion could
-    not be evaluated at all. Twelve slices, 46 verify commands, all confirmed to fail
-    against the current tree.
+  summary: 'survey-context bootstrap for i01-beta-polish, then plan-release, then
+    slice-tasks on all four epics. Baseline re-verified on main (typecheck clean,
+    lint 0 errors / 51 warnings, tests 415 run / 411 pass / 0 fail / 4 skip). Fixed
+    a broken vendored toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture
+    were never vendored, so every sanctioned specs-YAML write path failed (landed
+    92936e0). Vendored pi subagents and a schema-valid bp-lifecycle-graph.json (landed
+    fac8b13). Slicing every epic against source overturned four plan-release premises:
+    e04 was under-costed (5 -> 7 BCP), e02''s DCR signal was claimed missing but exists
+    and is mis-timed, e03''s fallback chain was claimed missing but is complete, and
+    e01''s exit criterion could not be evaluated at all. Twelve slices, 46 verify
+    commands, all confirmed to fail against the current tree.'
 git:
   kind: git
   branch: main
@@ -21,22 +20,39 @@ git:
 active_epic_id: null
 active_story_id: null
 handoff:
-  next_skill: plan-work
-  notes: >-
-    All four epics are sliced; plan-work is next for each, starting with e02 (wsjf 3.0,
-    rank 1). Order is e02 3.0, e03 2.6, e01 1.33, e04 1.29. Inside e01, e01s01 must run
-    first regardless of score because the epic's gate is unrunnable until it lands:
-    scripts/feed-audit.sh establishes the CDP path that lets impeccable scan this app,
-    which URL mode cannot do because networkidle never fires and no browser is on PATH.
-    Two e03 defects are confirmed in source, not inferred: the licence badge at
-    RiffleMediaViewer.tsx:291-297 ignores the usingLeadPoster branch attributionText
-    honours at :834-836, and unrecognised attribution falls through to an asserted
-    'Public Domain' claim at :295. Story markers seen during the survey (e82s02 / e03s03
-    / e03s01) were leftovers from an unrelated session; no story is active.
+  next_skill: kickoff-branch
+  notes: 'plan-work is complete for e02: three story specs written, all nine task verifies
+    plus three story verifies confirmed to fail against the current tree, and
+    plan-consistency-check passes with CRITICAL=0 HIGH=0 MED=0. Two user decisions are
+    recorded in the specs. 1B: DCR credits a dive deeper only when a chapter actually
+    arrives, not on tap, so a failed or empty fetch cannot inflate the north-star number.
+    2B: SCOPE_LATEST.yaml moves, the server does not; source opens stay tracked and are
+    never credited to DCR, matching telemetryQueue.ts:334-337. Fifth false planning
+    premise found: e02s03 claimed the footer invents chaptersRemaining, but the
+    fetched.length + 1 fallback is unreachable because FeedContainer.tsx:855 gates the CTA
+    on that very number; the reachable defect is the zero-chapter path at App.tsx:984-990
+    asserting full coverage it never verified. Capsule wsjf for e01/e02/e03 was stale
+    against release-plan and is now synced. Remaining: plan-work for e03, e01, e04. In e01,
+    e01s01 still runs first because the epic gate is unrunnable until scripts/feed-audit.sh
+    is wired into package.json. Original note follows. All four epics are sliced. Order is
+    e02 3.0, e03 2.6, e01 1.33, e04 1.29. Inside e01,
+    e01s01 must run first regardless of score because the epic''s gate is unrunnable
+    until it lands: scripts/feed-audit.sh establishes the CDP path that lets impeccable
+    scan this app, which URL mode cannot do because networkidle never fires and no
+    browser is on PATH. Two e03 defects are confirmed in source, not inferred: the
+    licence badge at RiffleMediaViewer.tsx:291-297 ignores the usingLeadPoster branch
+    attributionText honours at :834-836, and unrecognised attribution falls through
+    to an asserted ''Public Domain'' claim at :295. Story markers seen during the
+    survey (e82s02 / e03s03 / e03s01) were leftovers from an unrelated session; no
+    story is active.'
 metrics:
   skill_timings:
     survey-context:
       calls: 1
       total_seconds: 141.0
       avg_seconds: 141.0
+    plan-work:
+      calls: 1
+      total_seconds: 1007.0
+      avg_seconds: 1007.0
   story_start: null
