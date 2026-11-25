@@ -544,13 +544,23 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== 'https://www.youtube-nocookie.com' || typeof e.data !== 'string') return;
       sawAnyMessage = true;
+      let payload: { info?: { error_code?: number } } | null = null;
+      try { payload = JSON.parse(e.data); } catch { /* not player JSON */ }
+      const errorCode = payload?.info?.error_code;
+      if (e.data.includes('"onError"') || typeof errorCode === 'number') {
+        markEmbedBroken();
+        return;
+      }
       if (e.data.includes('"onReady"')) {
         setEmbedReady(true);
         markViewed();
         return;
       }
-      // The internal player API posts JSON events; onError carries the code.
-      if (e.data.includes('"onError"')) markEmbedBroken();
+      // A raw enablejsapi iframe never posts literal "onReady" — it speaks
+      // through infoDelivery events. Any healthy event means the player is
+      // alive: reveal it now instead of waiting for the 8s fallback.
+      setEmbedReady(true);
+      markViewed();
     };
     window.addEventListener('message', onMessage);
     const t = setTimeout(() => {
@@ -1115,7 +1125,18 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <iframe
               ref={iframeRef}
               title={card.title}
-              src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1`}
+              src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+              onLoad={() => {
+                // The player only starts posting once the parent registers as
+                // a listener; without this handshake the channel stays silent
+                // and every embed would hit the 8s "broken" fallback.
+                try {
+                  iframeRef.current?.contentWindow?.postMessage(
+                    JSON.stringify({ event: 'listening', channel: 'widget', id: youtubeVideoId }),
+                    'https://www.youtube-nocookie.com'
+                  );
+                } catch { /* the 8s watchdog still decides */ }
+              }}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
               className={`w-full h-full border-0 block relative z-20 transition-opacity duration-300 ${
