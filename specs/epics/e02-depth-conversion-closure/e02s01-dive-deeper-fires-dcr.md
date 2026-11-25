@@ -93,10 +93,12 @@ Scenario: A tapped control cannot double-count while loading
 
 ## Verification Script
 
-1. `npm run dev` (server and client; the dev port is already occupied on this
-   machine, so stop the stale `npm run dev` processes first or use another port).
+1. Use the dev server on port **3000** (`npm run dev` is `tsx server.ts`, which
+   listens on 3000 in dev per `server.ts:275`). One is already running on this
+   machine; `curl -s localhost:3000/` returning 200 means reuse it rather than
+   starting a second instance that would fail with `EADDRINUSE`.
 2. Open the feed and swipe to a topic's summary card that shows **Dive deeper**.
-3. Note the baseline: `curl -s localhost:5174/api/telemetry/dcr | jq .`
+3. Note the baseline: `curl -s localhost:3000/api/telemetry/dcr | jq .`
 4. Tap **Dive deeper**, then re-run step 3.
 5. Observation: `depthConvertedSessions` is one higher, and the Network tab shows
    one `GO_DEEPER_OPEN` in the telemetry flush.
