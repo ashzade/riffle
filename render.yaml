@@ -16,6 +16,11 @@ services:
         value: 8080
       - key: LOG_LEVEL
         value: info
+      # Lexical relevance judge (server/mediaScoring.ts): demotes same-name-
+      # different-thing assets against the article summary. Local cosine —
+      # no Gemini, no quota cost.
+      - key: MEDIA_FLAG_SEMANTIC_JUDGE
+        value: "true"
       # Secrets / environment-specific values — set these in the Render
       # dashboard (Environment tab), NOT here. Listed for documentation.
       # - key: JWT_SECRET        # required (openssl rand -hex 32)

@@ -74,8 +74,6 @@ export function getMediaFlags(): MediaFlags {
     (getEnvValue('PEXELS_API_KEY') || '').trim() ||
     (getEnvValue('PIXABAY_API_KEY') || '').trim()
   );
-  const geminiKey = getEnvValue('GEMINI_API_KEY') || '';
-  const hasGeminiKey = Boolean(geminiKey.trim() && geminiKey !== 'MY_GEMINI_API_KEY');
 
   return {
     trace: readBoolEnv('MEDIA_FLAG_TRACE', true),
@@ -84,8 +82,12 @@ export function getMediaFlags(): MediaFlags {
     negativeCacheHygiene: readBoolEnv('MEDIA_FLAG_NEGATIVE_CACHE_HYGIENE', true),
     nasaExpanded: readBoolEnv('MEDIA_FLAG_NASA_EXPANDED', true),
     unifiedScoring: readBoolEnv('MEDIA_FLAG_UNIFIED_SCORING', true),
-    semanticJudge: readBoolEnv('MEDIA_FLAG_SEMANTIC_JUDGE', true),
-    semanticJudgeLlm: readBoolEnv('MEDIA_FLAG_SEMANTIC_LLM', hasGeminiKey),
+    // Must mirror mediaScoring.isSemanticJudgeEnabled(), which gates on the
+    // raw env with a false default — this echo is diagnostics, not behaviour.
+    semanticJudge: readBoolEnv('MEDIA_FLAG_SEMANTIC_JUDGE', false),
+    // Reserved: no call site implements an LLM judge (the removed
+    // mediaJudge.ts was its unrealised draft).
+    semanticJudgeLlm: readBoolEnv('MEDIA_FLAG_SEMANTIC_LLM', false),
     wikidata: readBoolEnv('MEDIA_FLAG_WIKIDATA', true),
     articleMedia: readBoolEnv('MEDIA_FLAG_ARTICLE_MEDIA', true),
     factSectionMatch: readBoolEnv('MEDIA_FLAG_FACT_SECTION_MATCH', true),
