@@ -1,2 +1,74 @@
-# Populated by scope-work (planning spine step 1).
-scope: null
+# scope-work output — planning spine step 1. Refine before slice-tasks.
+feature_name: "Pre-beta feed quality & depth conversion initiative"
+initiative_id: i01-beta-polish
+core_value: >-
+  Convert passive scrollers into deliberate deep divers by closing every
+  design, media-trust, and reliability gap that would embarrass a public
+  beta of a verbatim-sourced feed.
+summary: >-
+  Riffle is a private demo heading to public beta. The content pipeline,
+  trust guarantees, and telemetry already work; what remains is finishing
+  the experience. This initiative closes the outstanding impeccable-critique
+  items on the feed surface, makes the end-of-deck depth-conversion moment
+  measurable and honest, hardens media presentation so a card never opens
+  on a dark void or a broken affordance, and wires the pre-beta operational
+  gates (CI, deploy checks, security review).
+
+  It deliberately does NOT pursue a visual re-skin, native apps, or new
+  content verticals. The existing deck pipeline is treated as a frozen
+  producer; changes here are consumer-side and server-route-side only, plus
+  thin contract checks at the pipeline boundary.
+
+  Success is observable, not aesthetic opinion: the DCR endpoint must show
+  dive-deeper conversions from the new summary footer, a headless capture
+  suite must prove no blank media states, and CI/deploy gates must be green.
+in_scope:
+  - epic: e01-feed-design-completion
+    about: >-
+      Finish the impeccable critique backlog on the feed surface: media
+      affordance placement, control-cluster consistency, optical alignment
+      of type and spacing on card headers/footers.
+  - epic: e02-depth-conversion-closure
+    about: >-
+      Prove the end-of-deck moment converts: dive-deeper and source-open
+      events reach DCR telemetry, end-of-deck messaging is honest about
+      remaining chapters, no mid-deck deep-dive signals.
+  - epic: e03-media-robustness-trust
+    about: >-
+      Unified media fallback chain (poster → lead image → gradient plate)
+      with no dark-void loading states; licensing and attribution visible
+      where the displayed asset is borrowed; report/irrelevant affordance
+      clarity.
+  - epic: e04-beta-operational-gates
+    about: >-
+      CI wiring, deploy-check and smoke in a green pipeline, security
+      review pass over media proxy and auth routes, documented accessibility
+      posture decision recorded as an ADR.
+out_of_scope:
+  - item: visual system re-skin (new type/color world)
+    why: deferred — needs its own design-direction initiative; polish here honors the incumbent system
+  - item: native mobile apps
+    why: not valuable for beta — product shape is web-first vertical feed
+  - item: generative rewriting of card text
+    why: conflicts with verbatim-sourced positioning; LLM stays re-rank/label only
+  - item: monetization, paywalls, accounts
+    why: not required for public beta; anonymous JWT identity stays
+  - item: new content verticals or pipeline capacity work
+    why: pipeline is a frozen producer this initiative; depends on separate infra effort
+constraints:
+  people: solo developer
+  stack: existing React+Vite / Express+tsx / Supabase-or-JSON (specs/tech-architecture/tech-stack.md)
+  timing: before public beta announcement
+  ethics: ranking must keep zero dwell-time weight
+success_criteria:
+  - "impeccable audit on feed routes reports zero open P1 findings."
+  - "GET /api/telemetry/dcr reflects dive_deeper events fired from the summary footer."
+  - "Headless capture suite shows every card type renders with real or fallback media, never a blank plate."
+  - "Preflight (typecheck+lint+test) and deploy:check run green in CI on every land."
+  - "security-review findings above medium severity are closed or logged as BUG-*.md."
+  - "Accessibility posture committed to a stated level in specs/adr/."
+references:
+  - PRODUCT.md
+  - specs/tech-architecture/tech-stack.md
+  - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md
+  - docs/prd.md

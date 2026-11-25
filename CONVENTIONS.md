@@ -61,3 +61,16 @@ Commit discovered fixes separately from feature work.
 - All planning, specs, ADRs, bug reports, and verification records go in `specs/`.
 - `specs/state.yaml` is the session cockpit; update it on handoff.
 - User prose in `AGENTS.md` outside `bigpowers:*` fences is sacred — replace fenced content only.
+
+## Glossary
+
+Canonical domain vocabulary lives in PRODUCT.md and specs/product/GLOSSARY_LATEST.yaml. Do not invent synonyms.
+
+## Related Skills
+
+- seed-conventions (this file)
+- define-language / model-domain (keep glossary and PRODUCT.md in sync)
+- impeccable (front-end design quality; reads PRODUCT.md / DESIGN.md)
+- audit-code → request-review → respond-review
+- develop-tdd + enforce-first (test authoring)
+- validate-contracts (cross-boundary data shape checks)

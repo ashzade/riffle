@@ -12,8 +12,9 @@ git:
 active_epic_id: null
 active_story_id: null
 handoff:
-  next_skill: scope-work
+  next_skill: slice-tasks
   notes: >-
-    Baseline green (411 tests / 407 pass / 0 fail). First structured task
-    should be scope-work on the UX backlog (deep-dive signaling, media
-    reporting affordances) or the next pipeline milestone.
+    tech-stack.md derived (map-codebase) and SCOPE_LATEST.yaml drafted
+    (scope-work, i01-beta-polish, epics e01-e04). Next: slice-tasks to break
+    the four epics into stories, then plan-release for WSJF ordering.
+    Baseline green: 411/407/0.

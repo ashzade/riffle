@@ -1,2 +1,14 @@
-# Populated by elaborate-spec / scope-work.
-vision: null
+# North-star alignment source: PRODUCT.md (impeccable:product-schema 1)
+vision:
+  product: Riffle
+  tagline: "Flip through the odd and wonderful."
+  north_star_metric: DCR — share of active scroll sessions converting to depth exploration
+  stage: private-demo
+  stage_target: public-beta
+  purpose: >-
+    Redirect the infinite-scroll loop into low-friction micro-learning with
+    verbatim-sourced, authenticity-gated content and license-verified media.
+  ethics:
+    - Zero ranking weight on dwell time.
+    - No outrage content; structural phenomena over celebrity chronology.
+    - Anonymous device-scoped identity; no advertising profiles.

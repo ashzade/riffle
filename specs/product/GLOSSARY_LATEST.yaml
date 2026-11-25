@@ -1,2 +1,34 @@
-# Populated by define-language / model-domain.
-terms: []
+# Tooling glossary — real module names (verified against HEAD 2026-11-25).
+# Canonical domain vocabulary lives in PRODUCT.md; keep both in sync via define-language / model-domain.
+terms:
+  - term: content pool
+    aliases: [deck pool, the pool]
+    definition: Curated set of topic decks served to the feed.
+    module: server/contentPool.ts
+  - term: file pool
+    aliases: [JSON fallback mode]
+    definition: Persistence mode using data/*.json when SQL_HOST is unset.
+    module: server/paths.ts
+  - term: deck pipeline
+    aliases: [riffle pipeline]
+    definition: Harvest/curation pipeline producing deck records.
+    module: server/deckPipeline/
+  - term: media resolver
+    aliases: [resolver]
+    definition: Resolves and scores media assets per fact card.
+    module: server/mediaResolver.ts
+  - term: feed engine
+    aliases: [ranker]
+    definition: Ranks and assembles feed responses (zero dwell-time weight).
+    module: server/feedEngine.ts
+  - term: signal
+    aliases: [media signal]
+    definition: Client feedback (irrelevant/report) that suppresses assets and triggers replacement.
+    module: src/services/mediaSignal.ts
+  - term: SSRF guard
+    aliases: [ssrfGuard]
+    definition: Proxy-side blocklist rejecting private IPs before any media fetch.
+    module: server/ssrfGuard.ts
+  - term: DCR
+    definition: Depth Conversion Rate — north-star metric; scroll sessions converting to depth exploration.
+    module: server/telemetryQueue.ts
