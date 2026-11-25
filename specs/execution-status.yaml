@@ -4,8 +4,8 @@ development_status:
   e01s02: backlog
   e01s03: backlog
   e02: backlog
-  e02s01: backlog
-  e02s02: backlog
+  e02s01: passing
+  e02s02: passing
   e02s03: backlog
   e03: backlog
   e03s01: backlog
@@ -64,23 +64,23 @@ stories:
     tasks_passing: 0
     tasks_failing: 0
   e02s01:
-    status: backlog
+    status: passing
     title: Dive deeper is the moment DCR measures
     bcps: 2
     epic: e02
     tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 3
+    tasks_passing: 3
+    tasks_failing: 0
     risk_max: P1
     security_max: none
   e02s02:
-    status: backlog
+    status: passing
     title: 'Deck open is a funnel stage, not a depth conversion'
     bcps: 3
     epic: e02
     tasks_total: 7
-    tasks_passing: 0
-    tasks_failing: 7
+    tasks_passing: 7
+    tasks_failing: 0
     risk_max: P1
     security_max: none
   e02s03:

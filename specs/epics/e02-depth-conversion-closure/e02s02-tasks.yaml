@@ -1,6 +1,6 @@
 story_id: e02s02
 title: Deck open is a funnel stage, not a depth conversion
-status: failing
+status: passing
 bcps: 3
 spec: e02s02-no-mid-deck-signals.md
 epic: e02
@@ -134,14 +134,22 @@ tasks:
     description: >-
       Turn the harness from a disproof into a gate. scripts/dcr-inflation-measure.mjs
       currently records that no conversion event is sent; it must now require DECK_OPENED
-      on the wire for both the swipe and the keyboard run, still require zero movement in
+      on the wire for the swipe run, still require zero movement in
       depthConvertedSessions, and still report DECK_OPENED converts=no in the attribution
       table. Keep the exit-code contract: 0 expected behaviour, 1 harness failure,
       2 a conversion was credited. Track it in a deckOpenedSeen value the summary prints.
+
+      Amended after decision (ii): the keyboard run must NOT see DECK_OPENED. That made
+      the sharper of the two browser assertions — it is the only place the trigger gate is
+      proven with a real keyboard event, which the structural test cannot do. Absence is
+      therefore polled for a full client flush interval plus margin (CLIENT_FLUSH_MS +
+      ABSENCE_MARGIN_MS), because stopping early would "pass" for the wrong reason.
+      DECK_OPENED also leaves DEPTH_CONVERSION_TYPES, and attributionAgrees now fails the
+      run if that list and the live server's behaviour ever disagree.
     verify: "grep -q 'deckOpenedSeen' scripts/dcr-inflation-measure.mjs && npm run measure:dcr"
     risk: P2
     security: none
-    status: failing
+    status: passing
     allure:
       severity: normal
       categories:
@@ -159,7 +167,7 @@ tasks:
     verify: "grep -qiE 'deck open' PRODUCT.md"
     risk: P3
     security: none
-    status: failing
+    status: passing
     allure:
       severity: minor
       categories:

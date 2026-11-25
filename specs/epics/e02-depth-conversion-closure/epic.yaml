@@ -8,13 +8,13 @@ stories:
   - id: e02s01
     title: Dive deeper is the moment DCR measures
     bcps: 2
-    status: backlog
+    status: passing
     delta: MODIFIED
     tasks: e02s01-tasks.yaml
   - id: e02s02
     title: Deck open is a funnel stage, not a depth conversion
     bcps: 3
-    status: backlog
+    status: passing
     delta: MODIFIED
     tasks: e02s02-tasks.yaml
   - id: e02s03

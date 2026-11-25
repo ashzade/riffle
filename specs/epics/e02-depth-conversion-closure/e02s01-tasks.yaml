@@ -1,6 +1,6 @@
 story_id: e02s01
 title: Dive deeper is the moment DCR measures
-status: failing
+status: passing
 bcps: 2
 spec: e02s01-dive-deeper-fires-dcr.md
 epic: e02
