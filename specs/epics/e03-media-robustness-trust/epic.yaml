@@ -1,0 +1,25 @@
+id: e03
+title: Media Robustness and Trust
+initiative: i01-beta-polish
+wsjf: 1.0
+total_bcps: 13
+status: planning
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+about: >-
+  Unified media fallback chain (poster -> lead image -> gradient plate) with no
+  dark-void loading states; licensing and attribution visible where the displayed
+  asset is borrowed; report/irrelevant affordance clarity.
+evidence:
+  - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md
+code_anchors:
+  - server/mediaResolver.ts
+  - src/components/media/RiffleMediaViewer.tsx
+existing_contracts:
+  - >-
+    CONVENTIONS.md §Defensive code: "media failures MUST fall back: poster -> lead
+    image -> gradient plate. Never render a blank void." This epic closes a written
+    contract that is currently violated, it does not create a new one.
+exit_criteria:
+  - "Headless capture suite shows every card type renders with real or fallback media, never a blank plate."
+next_skill: slice-tasks

@@ -1,0 +1,20 @@
+id: e02
+title: Depth Conversion Closure
+initiative: i01-beta-polish
+wsjf: 1.5
+total_bcps: 8
+status: planning
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+about: >-
+  Prove the end-of-deck moment converts: dive-deeper and source-open events reach
+  DCR telemetry, end-of-deck messaging is honest about remaining chapters, no
+  mid-deck deep-dive signals.
+evidence:
+  - PRODUCT.md
+  - specs/tech-architecture/tech-stack.md
+code_anchors:
+  - server.ts:1341  # GET /api/telemetry/dcr exists; dive_deeper signal does not
+exit_criteria:
+  - "GET /api/telemetry/dcr reflects dive_deeper events fired from the summary footer."
+next_skill: slice-tasks

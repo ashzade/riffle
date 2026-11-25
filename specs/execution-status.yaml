@@ -1,1 +1,29 @@
-development_status: {}
+development_status:
+  e01: backlog
+  e02: backlog
+  e03: backlog
+  e04: backlog
+
+epics:
+  e01:
+    status: backlog
+    title: Feed Design Completion
+    wsjf: 1.0
+    total_bcps: 8
+  e02:
+    status: backlog
+    title: Depth Conversion Closure
+    wsjf: 1.5
+    total_bcps: 8
+  e03:
+    status: backlog
+    title: Media Robustness and Trust
+    wsjf: 1.0
+    total_bcps: 13
+  e04:
+    status: backlog
+    title: Beta Operational Gates
+    wsjf: 1.8
+    total_bcps: 5
+
+stories:

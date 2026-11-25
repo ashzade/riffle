@@ -3,28 +3,28 @@ active_flow: null
 session:
   started: '2026-11-25T15:27:22Z'
   summary: >-
-    survey-context bootstrap for i01-beta-polish. Baseline re-verified on main at 7d1d29f
-    (typecheck clean, lint 0 errors / 51 warnings, tests 415 run / 411 pass / 0 fail / 4 skip).
-    Discovered and fixed a broken vendored toolchain: scripts/yaml-tools.py and the G-09
-    round-trip fixture were never vendored, so every sanctioned specs-YAML write path failed.
+    survey-context bootstrap for i01-beta-polish, then plan-release. Baseline re-verified
+    on main at 7d1d29f (typecheck clean, lint 0 errors / 51 warnings, tests 415 run /
+    411 pass / 0 fail / 4 skip). Found and fixed a broken vendored toolchain:
+    scripts/yaml-tools.py and the G-09 round-trip fixture were never vendored, so every
+    sanctioned specs-YAML write path failed. Landed as 92936e0, branch folded. Release
+    index for e01-e04 written; validate-specs-yaml.sh is green for the first time.
 git:
   kind: git
   branch: main
-  head: 7d1d29f
+  head: 8b39836
 active_epic_id: null
 active_story_id: null
 handoff:
-  next_skill: plan-release
+  next_skill: slice-tasks
   notes: >-
-    Discover phase. scope-work is done (SCOPE_LATEST.yaml names e01-e04) but specs/epics/ is
-    empty and release-plan.yaml is still the empty stub, so validate-specs-yaml.sh exits 1.
-    The prior note put slice-tasks before plan-release; that inverts the spine and fails
-    slice-tasks pre-flight gate 2 (epic IDs must exist in release-plan.yaml before stories are
-    cut). Correct order: plan-release, then slice-tasks, then plan-work. Open P1:
-    BUG-2026-11-25T15-27-22Z, fix staged uncommitted on main and needing a chore branch.
-    Story markers seen during this survey (e82s02 / e03s03) were confirmed by the user as
-    leftovers from an unrelated session and are not part of this repository; no story is
-    active, so active_epic_id and active_story_id stay null.
+    plan-release done: specs/release-plan.yaml holds release 1.1.0 / Beta Polish with the
+    four i01 epics ordered by WSJF (e04 1.8, e02 1.5, e03 1.0, e01 1.0) and their BV/TC/RR/
+    job-size inputs recorded so the ordering can be challenged. Epic capsules exist under
+    specs/epics/ with empty stories lists — slice-tasks owns cutting them. Before slicing,
+    the human should confirm the WSJF order and the BCP estimates; job sizes are the weakest
+    numbers in the file. Story markers seen during the survey (e82s02 / e03s03) were leftovers
+    from an unrelated session; no story is active.
 metrics:
   skill_timings:
     survey-context:
