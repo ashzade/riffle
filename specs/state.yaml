@@ -2,79 +2,52 @@ workflow_mode: solo-git
 active_flow: null
 session:
   started: '2026-11-25T15:27:22Z'
-  summary: 'survey-context bootstrap for i01-beta-polish, then plan-release, then
-    slice-tasks on all four epics. Baseline re-verified on main (typecheck clean,
-    lint 0 errors / 51 warnings, tests 415 run / 411 pass / 0 fail / 4 skip). Fixed
-    a broken vendored toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture
-    were never vendored, so every sanctioned specs-YAML write path failed (landed
-    92936e0). Vendored pi subagents and a schema-valid bp-lifecycle-graph.json (landed
-    fac8b13). Slicing every epic against source overturned four plan-release premises:
-    e04 was under-costed (5 -> 7 BCP), e02''s DCR signal was claimed missing but exists
-    and is mis-timed, e03''s fallback chain was claimed missing but is complete, and
-    e01''s exit criterion could not be evaluated at all. Twelve slices, 46 verify
-    commands, all confirmed to fail against the current tree.'
+  summary: 'Planning complete for all four epics (12 slices, 46 verify commands); develop-tdd
+    then built e02s01 and e02s02 on branch fix/dcr-depth-conversion-closure. Baseline on main:
+    typecheck clean, lint 0 errors / 51 warnings, tests 415 run / 411 pass / 0 fail / 4 skip.
+    Slicing overturned five plan-release premises, the most consequential being e02''s: the
+    dive-deeper signal was claimed missing, but it exists, is mis-timed, and the server credited
+    DECK_OPENED as depth. A real-browser measurement (scripts/dcr-inflation-measure.mjs) then
+    disproved the epic premise in the other direction: a swipe emitted nothing at all, because
+    the emitting block sat behind a latch its callers had already set, leaving report-a-broken-media
+    as the only live path into a DCR conversion. Twelve commits later both stories verify
+    green: deck open is a funnel stage only, the footer dive deeper is the moment DCR measures,
+    and the harness is a gate rather than a disproof. Vendored toolchain fixes landed earlier
+    (scripts/yaml-tools.py, G-09 fixture); scripts/bp-yaml-set.sh and several vendored validate-*.sh
+    still do not work here (missing yaml-tools.py entry, website/, bigpowers-mcp/), so specs
+    YAML is edited directly and only validate-specs-yaml.sh plus plan-consistency-check.sh
+    are meaningful.'
 git:
   kind: git
-  branch: main
-  head: 40a4951
-active_epic_id: null
-active_story_id: null
+  branch: fix/dcr-depth-conversion-closure
+  head: 2dab0bb
+active_epic_id: e02
+active_story_id: e02s03
 handoff:
-  next_skill: grill-me
-  notes: 'RESOLVED 2026-11-25: the user chose option B with semantics (i) - DECK_OPENED
-    becomes a pure funnel stage. e02s02 is re-scoped into 7 ordered tasks (title now
-    "Deck open is a funnel stage, not a depth conversion"), all red at plan time:
-    contract test first, then the three server mapping sites (telemetryQueue.ts:338
-    conversion set, :116 -> metricsStore.ts:169 goDeeper quality weight at 0.22, analyticsStore.ts:311
-    go_deeper_open alias), then the TopicRow latch via a dedicated reportedDeckOpenRef,
-    then the harness gate, then PRODUCT.md. Decoupling goes first because nothing
-    emits DECK_OPENED from a swipe today, so the consumer-rule change is a verifiable
-    no-op. Second measured defect found while scoping: handleMediaReportAdvance (TopicRow.tsx:547)
-    is the only caller that leaves hasSwipedRef unset, so reporting broken media is
-    today the sole live path into the block and it fires GO_DEEPER_OPEN, which converts.
-    Epic re-costed 4 -> 6 BCP, WSJF 3.0 -> 2.0, so e03 takes rank 1 in release-plan.yaml.
-    Personalization is not affected - mapToUserEvent has no DECK_OPENED case and returns
-    null. assess-impact scored 9/10, so grill-me gates implementation. MEASURED on
-    branch measure/dcr-inflation: the e02s02 premise is false. scripts/dcr-inflation-measure.mjs
-    (npm run measure:dcr) drives one real swipe and one real ArrowRight on a fresh
-    device against an isolated server. The deck advances a full slide (scrollLeft
-    0 to 390) and the client sends no GO_DEEPER_OPEN and no DECK_OPENED, so mid-deck
-    signals do not inflate DCR: 0.00 before, 0.00 after. Cause is in TopicRow.tsx:
-    the callers set hasSwipedRef.current at :405-406 and :513-514, then call reportDeepDiveProgress,
-    whose only emission of those two events sits behind if (!hasSwipedRef.current)
-    at :333. That block is dead code, so the V1 deck-open funnel under-counts instead
-    of over-counting, and tests/v1Alignment.test.ts:236 hides it by posting DECK_OPENED
-    straight into the server queue. Server-side attribution on fresh devices: GO_DEEPER_OPEN,
-    DECK_OPENED and TOPIC_COMPLETE convert; IMPRESSION and CITATION_CLICK do not.
-    e02s02 therefore needs a scope decision (A delete the dead block, no metric moves;
-    B restore DECK_OPENED and simultaneously drop it from the DCR conversion set)
-    before develop-tdd can take it. Also on this branch: npm run measure:dcr added,
-    and playwright-core is NOT usable as a harness dependency - it is present in node_modules
-    at 1.65.1 but declared by nothing and absent from package-lock.json, so it disappears
-    on npm ci. plan-work is complete for e02: three story specs written, all nine
-    task verifies plus three story verifies confirmed to fail against the current
-    tree, and plan-consistency-check passes with CRITICAL=0 HIGH=0 MED=0. Two user
-    decisions are recorded in the specs. 1B: DCR credits a dive deeper only when a
-    chapter actually arrives, not on tap, so a failed or empty fetch cannot inflate
-    the north-star number. 2B: SCOPE_LATEST.yaml moves, the server does not; source
-    opens stay tracked and are never credited to DCR, matching telemetryQueue.ts:334-337.
-    Fifth false planning premise found: e02s03 claimed the footer invents chaptersRemaining,
-    but the fetched.length + 1 fallback is unreachable because FeedContainer.tsx:855
-    gates the CTA on that very number; the reachable defect is the zero-chapter path
-    at App.tsx:984-990 asserting full coverage it never verified. Capsule wsjf for
-    e01/e02/e03 was stale against release-plan and is now synced. Remaining: plan-work
-    for e03, e01, e04. In e01, e01s01 still runs first because the epic gate is unrunnable
-    until scripts/feed-audit.sh is wired into package.json. Original note follows.
-    All four epics are sliced. Order is e02 3.0, e03 2.6, e01 1.33, e04 1.29. Inside
-    e01, e01s01 must run first regardless of score because the epic''s gate is unrunnable
-    until it lands: scripts/feed-audit.sh establishes the CDP path that lets impeccable
-    scan this app, which URL mode cannot do because networkidle never fires and no
-    browser is on PATH. Two e03 defects are confirmed in source, not inferred: the
-    licence badge at RiffleMediaViewer.tsx:291-297 ignores the usingLeadPoster branch
-    attributionText honours at :834-836, and unrecognised attribution falls through
-    to an asserted ''Public Domain'' claim at :295. Story markers seen during the
-    survey (e82s02 / e03s03 / e03s01) were leftovers from an unrelated session; no
-    story is active.'
+  next_skill: build-epic
+  notes: 'e02s01 (3 tasks) and e02s02 (7 tasks) are closed: every task verify passes, both
+    story verifies pass (npm test, typecheck, lint, measure:dcr), execution-status and epic.yaml
+    carry the rollup, and plan-consistency-check is CRITICAL=0 HIGH=0 MED=0. Settled decisions,
+    all recorded in the capsule: 1B - DCR credits a dive deeper only when chapters actually
+    arrive, not on tap. 2B - source clicks stay tracked, never credited. (ii) - only a swipe
+    lights the deck-open stage; the footer next-arrow (which keyboard ArrowRight routes through)
+    and the media-report advance do not. The deck-open latch moved off hasSwipedRef onto a
+    dedicated reported-deep-dive ref, because hasSwipedRef already gates three unrelated things
+    including a like/dislike block with order-dependent behaviour and no test. Evidence behind
+    (ii): reportDeepDiveProgress took no trigger argument, so the emission point cannot separate
+    a swipe from the 900ms button-triggered scroll window, and the forward-arrow button is
+    unmounted while deckOpen is false, so a tap cannot be the first deck-open cause. Next
+    in e02: e02s03, the honest chapter promise - the plan-time defect is the zero-chapter
+    path at App.tsx:984-990 asserting full coverage it never verified; the claimed chaptersRemaining
+    fabrication is unreachable because FeedContainer.tsx:855 gates the CTA on that number.
+    Then verify-work, audit-code, request-review, release-branch. Needs parent-side work,
+    do not re-dispatch: nine story spec .md files are missing for e01/e03/e04, which plan-consistency-check
+    requires per capsule. Two detached agent_team runs on the shared local Ollama model wrote
+    zero files - six to nine concurrent children starve each other at 2400s each, so writer
+    lanes need concurrency 1 or parent-side writing. Known non-blocking gaps: there is no
+    DOM test stack in this repo (story decision), so the footer dive-deeper tap is proven
+    at the client/server boundary and swipe/keyboard by the CDP harness; tests/v1Alignment.test.ts
+    asserted the old alias behaviour and was updated, not deleted.'
 metrics:
   skill_timings:
     survey-context:
@@ -86,8 +59,7 @@ metrics:
       total_seconds: 2358.0
       avg_seconds: 1179.0
     develop-tdd:
-      calls: 0
-      total_seconds: 0
-      avg_seconds: 0
-      _start: '2026-11-25T22:07:53Z'
+      calls: 1
+      total_seconds: 4140.0
+      avg_seconds: 4140.0
   story_start: null
