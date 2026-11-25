@@ -177,6 +177,70 @@ export interface ClientQueuedEvent {
   refShare?: boolean;
 }
 
+/**
+ * How the reader moved past the hook slide (e02s02). Only a swipe counts as
+ * opening the deck: the next-arrow button, the media-report advance and a
+ * programmatic restore move the carousel *for* the reader instead of being a
+ * depth choice *by* them. Decision (ii), 2026-11-25.
+ */
+export type DeckOpenTrigger = 'swipe' | 'button' | 'report' | 'restore';
+
+export function shouldRecordDeckOpen(trigger: DeckOpenTrigger): boolean {
+  return trigger === 'swipe';
+}
+
+/** Input for the footer "Dive deeper" tap — the moment DCR measures (e02s01). */
+export interface DepthConversionInput {
+  cardId: string;
+  topicId?: string;
+  pool?: string;
+  isResurfaced?: boolean;
+}
+
+/** Input for the deck-open funnel stage (e02s02). */
+export interface DeckOpenInput extends DepthConversionInput {
+  isFirstVisit?: boolean;
+  isFirstTopic?: boolean;
+}
+
+/** Drop undefined keys so a payload never carries `{ pool: undefined }`. */
+function definedFields(fields: Record<string, unknown>): Record<string, unknown> | undefined {
+  const kept = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+  return Object.keys(kept).length > 0 ? kept : undefined;
+}
+
+/**
+ * The exact payload the footer CTA puts on the wire for a depth conversion.
+ *
+ * A pure function so tests/diveDeeperDcr.test.ts can hand it to the real server
+ * intake. The client's event name and the server's switch statement are a
+ * contract, and until e02s02 nothing in the suite crossed it — which is how
+ * DECK_OPENED ended up inside the north-star numerator.
+ */
+export function buildDepthConversionEvent(input: DepthConversionInput): Omit<ClientQueuedEvent, 'deviceId'> {
+  return {
+    cardId: input.cardId,
+    topicId: input.topicId,
+    eventType: 'GO_DEEPER_OPEN',
+    metadata: definedFields({ pool: input.pool, isResurfaced: input.isResurfaced }),
+  };
+}
+
+/** The deck-open stage payload: measured, never credited as depth (e02s02). */
+export function buildDeckOpenEvent(input: DeckOpenInput): Omit<ClientQueuedEvent, 'deviceId'> {
+  return {
+    cardId: input.cardId,
+    topicId: input.topicId,
+    eventType: 'DECK_OPENED',
+    metadata: definedFields({
+      pool: input.pool,
+      isResurfaced: input.isResurfaced,
+      isFirstVisit: input.isFirstVisit,
+      isFirstTopic: input.isFirstTopic,
+    }),
+  };
+}
+
 // V1 share-landing loop metric (docs/v2/phase_3 task 4): set once when the
 // app opens from a `/?t=<cardId>` link; every event from this session is
 // tagged so the server can measure share → 3+ topic read-through.
@@ -279,18 +343,10 @@ class TelemetryClientQueue {
     this.enqueue({ cardId, topicId, eventType: 'HOOK_VIEWED_3S' });
   }
 
-  // V1 funnel: the deck opened (first advance past the hook slide).
-  recordDeckOpened(
-    cardId: string,
-    topicId?: string,
-    extra?: { pool?: string; isResurfaced?: boolean; isFirstVisit?: boolean; isFirstTopic?: boolean }
-  ) {
-    this.enqueue({
-      cardId,
-      topicId,
-      eventType: 'DECK_OPENED',
-      metadata: extra ? { ...extra } : undefined,
-    });
+  // V1 funnel: the deck opened — the first swipe past the hook slide. It is a
+  // funnel stage, not a depth conversion (e02s02).
+  recordDeckOpened(input: DeckOpenInput) {
+    this.enqueue(buildDeckOpenEvent(input));
   }
 
   // V1 funnel: related-topic trail click (a destination/depth signal).
@@ -502,20 +558,13 @@ class TelemetryClientQueue {
   }
 
   /**
-   * Go Deeper open (docs/riffle-improvements.md §3): the first horizontal
-   * swipe into the fact track — the deep dive begins.
+   * The depth conversion the north-star DCR measures (e02s01): the reader tapped
+   * "Dive deeper" on the takeaways card and a chapter actually arrived. This used
+   * to fire on the first carousel swipe, which is why deck open looked like depth.
+   * Server side, telemetryQueue counts it into depthConvertedSessions.
    */
-  recordGoDeeperOpen(
-    cardId: string,
-    topicId?: string,
-    extra?: { pool?: string; isResurfaced?: boolean }
-  ) {
-    this.enqueue({
-      cardId,
-      topicId,
-      eventType: 'GO_DEEPER_OPEN',
-      metadata: extra ? { ...extra } : undefined,
-    });
+  recordGoDeeperOpen(input: DepthConversionInput) {
+    this.enqueue(buildDepthConversionEvent(input));
   }
 
   /**

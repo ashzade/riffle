@@ -1037,6 +1037,18 @@ export default function App() {
           advanceNonceRef.current += 1;
           setKeepReadingAdvance({ topicId, cardId: firstNewCardId, nonce: advanceNonceRef.current });
         }
+
+        // e02s01: this tap is the moment the north-star DCR measures. It is credited
+        // here — after the chapters were fetched and appended — so none of the three
+        // paths above (in-flight double tap, failed fetch, zero-chapter response)
+        // can emit it. TopicRow used to emit this on the first carousel swipe, which
+        // counted a swipe past the hook as depth.
+        telemetryQueue.recordGoDeeperOpen({
+          cardId: firstNewCardId ?? targetTopic.cards[0]?.id ?? canonicalTopicId,
+          topicId: canonicalTopicId,
+          pool: targetTopic.feedPool,
+          isResurfaced: targetTopic.isResurfaced,
+        });
       } finally {
         setKeepReading((prev) => {
           const cur = prev[topicId];
