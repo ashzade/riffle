@@ -23,16 +23,16 @@ epics:
     title: Depth Conversion Closure
     capsule_dir: epics/e02-depth-conversion-closure
     file: epics/e02-depth-conversion-closure/epic.yaml
-    wsjf: 1.5
-    bcps: 8
-    inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 8 }
+    wsjf: 3.0
+    bcps: 4
+    inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 4 }
     note: >-
-      Ranked first after slice-tasks re-costed e04. Highest business value: DCR is
-      the declared north-star metric (PRODUCT.md §Product Purpose) and the beta
-      announcement is unmeasurable without it. Evidence for job size: grep for
-      dive_deeper across server/, server.ts and src/ returns nothing, so the signal
-      does not exist yet. GET /api/telemetry/dcr is implemented at server.ts:1341
-      and only needs the new event class fed into it.
+      Re-costed by slice-tasks from 8 to 4 BCP, which raises WSJF 1.5 -> 3.0 and keeps
+      it first. The original job size rested on a false premise: plan-release grepped for
+      dive_deeper, found nothing, and concluded the signal did not exist. Events here are
+      SCREAMING_SNAKE, so the grep missed a signal that is not merely present but wired
+      and counted — see the premise_correction block in the capsule. The work is moving
+      an existing event to the right moment, not building one.
   - id: e04
     title: Beta Operational Gates
     capsule_dir: epics/e04-beta-operational-gates

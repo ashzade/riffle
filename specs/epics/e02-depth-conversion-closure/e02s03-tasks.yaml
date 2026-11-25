@@ -1,0 +1,50 @@
+story_id: e02s03
+title: The footer promise matches the chapters that exist
+status: todo
+bcps: 1
+spec: e02s03-honest-chapter-promise.md  # authored by plan-work
+epic: e02
+delta: MODIFIED
+why: >-
+  The footer copy is generated from a number the client invents. src/App.tsx:1018 sets
+  chaptersRemaining to Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length),
+  so when the server never supplied chaptersRemaining the expression collapses to a constant 1
+  and SummaryCard.tsx:140 renders "The story continues — 1 more chapter from the same source."
+  The reader is promised a chapter that may not exist; the fetch then returns nothing and
+  handleKeepReading silently marks the deck covered (App.tsx:985-989). Scope asks for
+  end-of-deck messaging that is honest about remaining chapters.
+
+  This story also closes a stated-scope contradiction. SCOPE_LATEST.yaml says source-open
+  events should reach DCR telemetry, but telemetryQueue.ts:331 deliberately excludes external
+  source clicks from conversion, with a comment saying so. One of the two trackers for that
+  surface, recordCitationClick, has zero call sites. The story decides which document moves.
+depends_on: []
+acceptance:
+  - Given a topic with no server-supplied chaptersRemaining, Then the footer states no count.
+  - Given CITATION_CLICK, Then either it fires from the citation affordance or the scope drops it.
+tasks:
+  - id: 1
+    description: >-
+      Stop synthesising a count. Make chaptersRemaining on the client explicitly optional and
+      have SummaryCard render the qualitative promise ("The story continues from the same
+      source.") when the number is unknown, and the numeric form only when the server actually
+      reported it. Keep the Math.max floor for the post-fetch decrement path, where the count is
+      real.
+    verify: "! grep -q 'fetched.length + 1' src/App.tsx"
+    status: todo
+  - id: 2
+    description: >-
+      Settle the CITATION_CLICK question in writing. Either wire recordCitationClick to the
+      citation affordance SummaryCard already renders, or amend SCOPE_LATEST.yaml to state that
+      source opens are tracked but never credited to DCR. Do not leave the scope and the code
+      disagreeing.
+    verify: "grep -rn 'recordCitationClick' src/components/ | grep -q . || grep -qiE 'source opens|never credited' specs/product/SCOPE_LATEST.yaml"
+    status: todo
+  - id: 3
+    description: >-
+      Prove the empty-chapter path is honest rather than silent: a deck whose dive-deeper fetch
+      returns zero chapters must say the article is fully covered, and the test must assert the
+      copy, not the flag.
+    verify: "grep -rln 'chaptersRemaining' tests/ | grep -q ."
+    status: todo
+verify: "! grep -q 'fetched.length + 1' src/App.tsx && grep -rln 'chaptersRemaining' tests/ | grep -q ."

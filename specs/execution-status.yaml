@@ -1,6 +1,9 @@
 development_status:
   e01: backlog
   e02: backlog
+  e02s01: backlog
+  e02s02: backlog
+  e02s03: backlog
   e03: backlog
   e04: backlog
   e04s01: backlog
@@ -17,8 +20,8 @@ epics:
   e02:
     status: backlog
     title: Depth Conversion Closure
-    wsjf: 1.5
-    total_bcps: 8
+    wsjf: 3.0
+    total_bcps: 4
   e03:
     status: backlog
     title: Media Robustness and Trust
@@ -31,6 +34,30 @@ epics:
     total_bcps: 7
 
 stories:
+  e02s01:
+    status: backlog
+    title: Dive deeper is the moment DCR measures
+    bcps: 2
+    epic: e02
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e02s02:
+    status: backlog
+    title: 'Mid-deck swipes stop counting as depth conversion'
+    bcps: 1
+    epic: e02
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e02s03:
+    status: backlog
+    title: The footer promise matches the chapters that exist
+    bcps: 1
+    epic: e02
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
   e04s01:
     status: backlog
     title: 'Post-deploy smoke reaches the live service'
