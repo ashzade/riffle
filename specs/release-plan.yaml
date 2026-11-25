@@ -1,0 +1,4 @@
+# Populated by plan-release. validate-specs-yaml.sh stays red until
+# release.version and epics[] exist — that is intentional.
+release: null
+epics: []

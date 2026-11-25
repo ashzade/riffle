@@ -1,0 +1,19 @@
+workflow_mode: solo-git
+active_flow: null
+session:
+  started: "2026-11-25T13:45:00Z"
+  summary: >-
+    Conventions seeded with bigpowers seed-conventions after the Riffle
+    deck-pipeline and feed-UX workstream landed on main.
+git:
+  kind: git
+  branch: main
+  head: ffb4abc
+active_epic_id: null
+active_story_id: null
+handoff:
+  next_skill: scope-work
+  notes: >-
+    Baseline green (411 tests / 407 pass / 0 fail). First structured task
+    should be scope-work on the UX backlog (deep-dive signaling, media
+    reporting affordances) or the next pipeline milestone.
