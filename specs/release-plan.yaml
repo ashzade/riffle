@@ -1,4 +1,84 @@
-# Populated by plan-release. validate-specs-yaml.sh stays red until
-# release.version and epics[] exist — that is intentional.
-release: null
-epics: []
+# plan-release output — release index for i01-beta-polish.
+# Epics are listed in WSJF order (highest score first); IDs stay stable per
+# specs/product/SCOPE_LATEST.yaml. No story status lives here — that is
+# specs/execution-status.yaml, synced by scripts/sync-status-from-epics.sh.
+#
+# WSJF = (Business Value + Time Criticality + Risk Reduction) / Job Size (BCPs).
+# Scores were derived from the impeccable critique backlog
+# (.impeccable/critique/), docs/prd.md, and the DCR north-star in PRODUCT.md.
+# Inputs are recorded per epic below so ordering can be challenged.
+release:
+  version: "1.1.0"
+  codename: "Beta Polish"
+  status: planning
+  semantic_release: true
+  bump_hint: minor
+  # version is a non-authoritative mirror. semantic-release decides the real tag
+  # at merge; read it with `gh release view`. As of 2026-11-25 the repo has no
+  # tags and package.json reads 1.0.0, so 1.1.0 is the expected next minor.
+initiative: i01-beta-polish
+success_criteria_source: specs/product/SCOPE_LATEST.yaml
+epics:
+  - id: e04
+    title: Beta Operational Gates
+    capsule_dir: epics/e04-beta-operational-gates
+    file: epics/e04-beta-operational-gates/epic.yaml
+    wsjf: 1.8
+    bcps: 5
+    inputs: { business_value: 2, time_criticality: 3, risk_reduction: 4, job_size: 5 }
+    note: >-
+      Ranked first because CI already runs lint+typecheck+test
+      (.github/workflows/ci.yml), so the remaining work — deploy:check, a post-deploy
+      smoke, security review of the media proxy and auth routes, and the
+      accessibility-posture ADR — is small and gates every later epic. Everything
+      e01-e03 ships lands behind these checks. No specs/security/epics/*/THREAT_MODEL.md
+      exists yet, so no +2 security boost was applied; the security review in this
+      epic is what produces that model.
+  - id: e02
+    title: Depth Conversion Closure
+    capsule_dir: epics/e02-depth-conversion-closure
+    file: epics/e02-depth-conversion-closure/epic.yaml
+    wsjf: 1.5
+    bcps: 8
+    inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 8 }
+    note: >-
+      Highest business value: DCR is the declared north-star metric (PRODUCT.md
+      §Product Purpose) and the beta announcement is unmeasurable without it.
+      Evidence for job size: grep for dive_deeper across server/, server.ts and src/
+      returns nothing, so the signal does not exist yet. GET /api/telemetry/dcr is
+      implemented at server.ts:1341 and only needs the new event class fed into it.
+  - id: e03
+    title: Media Robustness and Trust
+    capsule_dir: epics/e03-media-robustness-trust
+    file: epics/e03-media-robustness-trust/epic.yaml
+    wsjf: 1.0
+    bcps: 13
+    inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 13 }
+    note: >-
+      Tied with e01 on score; placed first on risk reduction. CONVENTIONS.md §Defensive
+      code already mandates the poster -> lead image -> gradient plate chain and "Never
+      render a blank void", so this epic closes an existing written contract, not a new
+      one. Largest epic: spans server/mediaResolver.ts, the proxied viewer, and the
+      licensing/attribution surface, plus the headless capture suite that proves it.
+  - id: e01
+    title: Feed Design Completion
+    capsule_dir: epics/e01-feed-design-completion
+    file: epics/e01-feed-design-completion/epic.yaml
+    wsjf: 1.0
+    bcps: 8
+    inputs: { business_value: 3, time_criticality: 3, risk_reduction: 2, job_size: 8 }
+    note: >-
+      The impeccable critique backlog: App.tsx scored 24/40 ("Significant improvements
+      needed before public beta"), NarrativeHookCard 26/40 with 1 P1 (save / saved-drawer
+      bookmark collision on mobile) and 3 P2s. Consumer-side only — the deck pipeline stays
+      a frozen producer per SCOPE_LATEST.yaml constraints.
+bugs:
+  total: 1
+  open: 1
+  fixed: 0
+  deferred: 0
+  wontfix: 0
+  registry: specs/bugs/registry.yaml
+  note: >-
+    BUG-2026-11-25T15-27-22Z (missing vendored scripts/yaml-tools.py) is fixed and landed
+    as 92936e0; the registry row is kept until validate-fix closes it.

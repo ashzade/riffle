@@ -1,0 +1,27 @@
+id: e04
+title: Beta Operational Gates
+initiative: i01-beta-polish
+wsjf: 1.8
+total_bcps: 5
+status: planning
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+about: >-
+  CI wiring, deploy-check and smoke in a green pipeline, security review pass over
+  media proxy and auth routes, documented accessibility posture decision recorded as
+  an ADR.
+evidence:
+  - .github/workflows/ci.yml
+existing_state: >-
+  CI already runs npm ci, lint, typecheck and test on push/PR to main. What is
+  missing is deploy:check + a post-deploy smoke in the pipeline, a recorded
+  security review, and the accessibility ADR. specs/adr/ holds only .gitkeep.
+code_anchors:
+  - .github/workflows/ci.yml
+  - scripts/deploy-check.mjs
+  - scripts/deck-e2e-smoke.mjs
+exit_criteria:
+  - "Preflight (typecheck+lint+test) and deploy:check run green in CI on every land."
+  - "security-review findings above medium severity are closed or logged as BUG-*.md."
+  - "Accessibility posture committed to a stated level in specs/adr/."
+next_skill: slice-tasks

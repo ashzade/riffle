@@ -1,0 +1,19 @@
+id: e01
+title: Feed Design Completion
+initiative: i01-beta-polish
+wsjf: 1.0
+total_bcps: 8
+status: planning
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+about: >-
+  Finish the impeccable critique backlog on the feed surface: media affordance
+  placement, control-cluster consistency, optical alignment of type and spacing
+  on card headers/footers.
+evidence:
+  - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md
+  - .impeccable/critique/2026-11-25T13-07-12Z__src-components-cards-narrativehookcard-tsx.md
+  - .impeccable/critique/2026-11-24T20-24-07Z__src-components-cards-summarycard-tsx.md
+exit_criteria:
+  - "impeccable audit on feed routes reports zero open P1 findings."
+next_skill: slice-tasks
