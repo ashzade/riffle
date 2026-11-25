@@ -2,18 +2,70 @@ id: e01
 title: Feed Design Completion
 initiative: i01-beta-polish
 wsjf: 1.0
-total_bcps: 8
-status: planning
-stories: []
+total_bcps: 6
+status: sliced
+stories:
+  - id: e01s01
+    title: Make the P1 gate runnable and record its baseline
+    file: epics/e01-feed-design-completion/e01s01-tasks.yaml
+    status: todo
+    bcps: 2
+  - id: e01s02
+    title: Functional text meets the 11px legibility floor
+    file: epics/e01-feed-design-completion/e01s02-tasks.yaml
+    status: todo
+    bcps: 2
+  - id: e01s03
+    title: The intro card fan stops burying its own labels
+    file: epics/e01-feed-design-completion/e01s03-tasks.yaml
+    status: todo
+    bcps: 2
 scope_source: specs/product/SCOPE_LATEST.yaml
-about: >-
-  Finish the impeccable critique backlog on the feed surface: media affordance
-  placement, control-cluster consistency, optical alignment of type and spacing
-  on card headers/footers.
+premise_correction:
+  superseded_claim: >-
+    plan-release costed this epic at 8 BCP against "App.tsx scored 24/40 (Significant
+    improvements needed before public beta)" and named an exit criterion of "zero open
+    P1 findings" without establishing that anything could measure a P1.
+  finding: >-
+    The 24/40 number is from .impeccable/critique/2026-11-24T16-52-46Z, the oldest
+    capture in the directory, and two of its three P1s are already closed in current
+    source: the hook card is now gradient-backed (NarrativeHookCard.tsx:621 renders
+    getCategoryGradient as the article background, so the "first second is a dark
+    void" is gone) and SummaryCard was re-critiqued twice after that capture, rising
+    26 -> 29. Separately, the exit criterion was not evaluable: `npx impeccable detect
+    http://localhost:3000/` fails with "Navigation timeout of 30000 ms exceeded"
+    because URL mode waits for networkidle and this app never reaches it, and this
+    machine has no browser in PATH. Both are fixable — Playwright's cached Chromium
+    works when pointed at via IMPECCABLE_BROWSER and scanned through --cdp, which
+    never navigates. scripts/feed-audit.sh establishes that path and the detector
+    currently reports 7 primary findings and exits 2.
+  consequence: >-
+    Work moves from "redo a 24/40 surface" to "close seven named detector findings and
+    keep the gate honest", so 8 -> 6 BCP. The gate stays unfalsifiable until e01s01
+    lands, so e01s01 has to go first regardless of WSJF ordering inside the epic.
+known_findings:
+  - rule: undersized-ui-text
+    detail: '"No AI Summaries" and sibling chips render at 10.5px below the 11px floor'
+    anchor: src/components/cards/IntroCard.tsx:355
+  - rule: undersized-ui-text
+    detail: disputeLabel badge renders at 10px; SummaryCard renders the same label at 11px
+    anchor: src/components/cards/StatementTwistCard.tsx:99
+  - rule: tiny-text
+    detail: 11px body text on the live feed route
+    anchor: unlocalised — needs Phase 2 trace
+  - rule: text-occlusion
+    detail: decorative fan labels "AncientEngine" and "HistoryEnigma" are 57% covered
+    anchor: src/components/cards/IntroCard.tsx:239
+  - rule: cream-palette
+    detail: >-
+      page background rgb(247,245,238) is the deliberate brand surface, but DESIGN.md
+      does not exist so there is nothing to justify it to the detector
+    anchor: DESIGN.md (absent)
 evidence:
   - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md
   - .impeccable/critique/2026-11-25T13-07-12Z__src-components-cards-narrativehookcard-tsx.md
   - .impeccable/critique/2026-11-24T20-24-07Z__src-components-cards-summarycard-tsx.md
 exit_criteria:
-  - "impeccable audit on feed routes reports zero open P1 findings."
-next_skill: slice-tasks
+  - "bash scripts/feed-audit.sh exits 0 against the running feed."
+  - "Where cream-palette is a deliberate brand surface, it is waived in config, not silenced by --no-config."
+next_skill: plan-work

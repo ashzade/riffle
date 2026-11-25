@@ -33,6 +33,41 @@ epics:
       SCREAMING_SNAKE, so the grep missed a signal that is not merely present but wired
       and counted — see the premise_correction block in the capsule. The work is moving
       an existing event to the right moment, not building one.
+  - id: e03
+    title: Media Robustness and Trust
+    capsule_dir: epics/e03-media-robustness-trust
+    file: epics/e03-media-robustness-trust/epic.yaml
+    wsjf: 2.6
+    bcps: 5
+    inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 5 }
+    note: >-
+      Re-costed by slice-tasks from 13 to 5 BCP, raising WSJF 1.0 -> 2.6 and moving it to
+      rank 2. The capsule claimed the unified media fallback chain did not exist; it does,
+      end to end - posterSlot at RiffleMediaViewer.tsx:230, three-rung resolution at
+      :231-238, gradient plate at :947, :1119 and :1249 - and attribution is built too at
+      :834-836. What is genuinely absent is runtime proof: package.json declares no
+      puppeteer, playwright or jsdom, and the one media harness,
+      scripts/media-regression-run.ts, is an offline resolver whose own header says to run
+      it deliberately and not in CI. Two real defects survive the correction: the licence
+      badge at :291-297 ignores the usingLeadPoster branch that attributionText honours,
+      and unrecognised attribution falls through to an asserted 'Public Domain' claim.
+  - id: e01
+    title: Feed Design Completion
+    capsule_dir: epics/e01-feed-design-completion
+    file: epics/e01-feed-design-completion/epic.yaml
+    wsjf: 1.33
+    bcps: 6
+    inputs: { business_value: 3, time_criticality: 3, risk_reduction: 2, job_size: 6 }
+    note: >-
+      Re-costed 8 -> 6 BCP, and still last: its exit criterion was not evaluable as
+      written. The detector cannot scan this URL because URL mode waits for networkidle,
+      which this SPA never reaches, and no browser is on PATH, so 'zero open P1 findings'
+      could be asserted without ever being measured. The file-only fallback prints
+      'findings are an undercount, not a clean bill of health' and exits 0 regardless.
+      scripts/feed-audit.sh makes the gate real via Playwright's cached Chromium over CDP
+      and reports 7 primary findings today. The capsule's 'App.tsx 24/40' anchor is the
+      oldest critique on disk and two of its three P1s are already closed in current
+      source: the hook card is gradient-backed at NarrativeHookCard.tsx:621.
   - id: e04
     title: Beta Operational Gates
     capsule_dir: epics/e04-beta-operational-gates
@@ -43,36 +78,11 @@ epics:
     note: >-
       Job size revised 5 -> 7 by slice-tasks: the four slices are smoke 2, security
       review 2, named deploy gate 1, accessibility ADR 2. That recompute moves e04
-      from rank 1 to rank 2, behind e02 — e04 gates the pipeline but is not itself
-      the cheapest high-value work once costed honestly. deploy:check already runs
+      from rank 1 to rank 2 behind e02, and to rank 4 once e03 and e01 were re-costed.
+      e04 gates the pipeline but is not itself the cheapest high-value work once costed honestly. deploy:check already runs
       in CI through tests/deployImage.test.ts inside npm test, so e04s03 is about
       naming the gate, not building it. No specs/security/epics/*/THREAT_MODEL.md
       exists yet, so no +2 security boost was applied; e04s02 produces that model.
-  - id: e03
-    title: Media Robustness and Trust
-    capsule_dir: epics/e03-media-robustness-trust
-    file: epics/e03-media-robustness-trust/epic.yaml
-    wsjf: 1.0
-    bcps: 13
-    inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 13 }
-    note: >-
-      Tied with e01 on score; placed first on risk reduction. CONVENTIONS.md §Defensive
-      code already mandates the poster -> lead image -> gradient plate chain and "Never
-      render a blank void", so this epic closes an existing written contract, not a new
-      one. Largest epic: spans server/mediaResolver.ts, the proxied viewer, and the
-      licensing/attribution surface, plus the headless capture suite that proves it.
-  - id: e01
-    title: Feed Design Completion
-    capsule_dir: epics/e01-feed-design-completion
-    file: epics/e01-feed-design-completion/epic.yaml
-    wsjf: 1.0
-    bcps: 8
-    inputs: { business_value: 3, time_criticality: 3, risk_reduction: 2, job_size: 8 }
-    note: >-
-      The impeccable critique backlog: App.tsx scored 24/40 ("Significant improvements
-      needed before public beta"), NarrativeHookCard 26/40 with 1 P1 (save / saved-drawer
-      bookmark collision on mobile) and 3 P2s. Consumer-side only — the deck pipeline stays
-      a frozen producer per SCOPE_LATEST.yaml constraints.
 bugs:
   total: 1
   open: 1

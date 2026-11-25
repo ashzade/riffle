@@ -1,0 +1,50 @@
+story_id: e01s02
+title: Functional text meets the 11px legibility floor
+status: todo
+bcps: 2
+spec: e01s02-legibility-floor.md  # authored by plan-work
+epic: e01
+delta: MODIFIED
+why: >-
+  Three of the seven detector findings are the same defect at three call sites:
+  interactive or content-bearing text rendered below the tool's 11px floor. The rule is
+  explicit that being on the design ramp does not exempt a value, and that a
+  letterspaced micro-label is still functional text.
+
+  src/components/cards/StatementTwistCard.tsx:99 renders the disputeLabel badge at
+  text-[10px]. src/components/cards/SummaryCard.tsx:275 renders the identical
+  disputeLabel value at text-[11px] — the same datum, two sizes, on adjacent cards in
+  one deck, which is also the control-cluster inconsistency the epic is scoped to fix.
+  src/components/cards/IntroCard.tsx:355 and :358 render the principle chips at
+  text-[10.5px] sm:text-[11px], so the sub-floor size is exactly what a 390px mobile
+  reader gets; the desktop override never applies there.
+depends_on: [e01s01]
+acceptance:
+  - Given any interactive or content-bearing label, Then it renders at 11px or above at 390px width.
+  - Given the same disputeLabel on two card types, Then both render it at one shared size.
+  - Given the feed route, Then the detector reports no undersized-ui-text and no tiny-text.
+tasks:
+  - id: 1
+    description: >-
+      Raise the sub-floor sizes: StatementTwistCard.tsx:99 from text-[10px], and the
+      IntroCard principle chips at :355/:358 from text-[10.5px] with the sm: override
+      dropped or moved to a plain 11px. Do not solve this by widening tracking or
+      letterspacing, which the rule calls out as laundering the token.
+    verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/"
+    status: todo
+  - id: 2
+    description: >-
+      Unify the disputeLabel treatment across SummaryCard.tsx:275 and
+      StatementTwistCard.tsx:99 behind one shared class or component, so the divergence
+      cannot silently return. State which of the two is canonical in the commit.
+    verify: "! grep -rqE 'text-\\[10px\\]' src/components/cards/ && grep -rc 'disputeLabel' src/components/cards/SummaryCard.tsx | grep -qv '^0$'"
+    status: todo
+  - id: 3
+    description: >-
+      Trace the remaining tiny-text finding to an element. The detector reports 11px
+      body text on the live route but the file-only pass cannot localise it, so resolve
+      it through the CDP gate and either fix the offender or record why 11px body is
+      intended here.
+    verify: "bash scripts/feed-audit.sh 2>&1 | grep -vq 'tiny-text'"
+    status: todo
+verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/"

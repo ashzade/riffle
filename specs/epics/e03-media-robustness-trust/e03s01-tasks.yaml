@@ -1,0 +1,48 @@
+story_id: e03s01
+title: Runtime proof that no card renders a blank plate
+status: todo
+bcps: 3
+spec: e03s01-media-render-contract.md  # authored by plan-work
+epic: e03
+delta: MODIFIED
+why: >-
+  The fallback chain is implemented but nothing proves it at runtime, and the epic's
+  exit criterion is written as a proof, not a behaviour: "headless capture suite shows
+  every card type renders with real or fallback media, never a blank plate." No such
+  suite can exist today — package.json declares no puppeteer, no playwright and no
+  jsdom. The one harness that touches media, scripts/media-regression-run.ts, is an
+  offline resolver whose own header says "this makes live network calls ... Run it
+  deliberately, not in CI," so it asserts nothing about pixels.
+
+  This is the honest remainder of e03 once the capsule's false premise is removed. It
+  is a verification story, not a feature story: the code being tested already works.
+depends_on: []
+acceptance:
+  - Given a card whose every media URL 404s, Then the rendered slide shows the category gradient plate.
+  - Given each of the four card types, Then the harness covers it by name.
+  - Given CI with no network, Then the suite still runs.
+tasks:
+  - id: 1
+    description: >-
+      Add a headless browser dependency and a render-contract harness that mounts each
+      card type in jsdom-or-Chromium against stubbed media that always fails, then
+      samples the painted slide rather than reading state. Reuse the CDP discovery
+      already proven in scripts/feed-audit.sh instead of reinventing browser lookup.
+    verify: "grep -qE '\"(dev)?[Dd]ependencies\"[^}]*\"(puppeteer|playwright|jsdom)\"' package.json || grep -qE '\"(puppeteer|playwright|jsdom)\":' package.json"
+    status: todo
+  - id: 2
+    description: >-
+      Assert on rendered output, not on flags. For every card type in
+      src/components/cards/, fail the test when the slide's background resolves to a
+      flat colour while imageFailed is true — that is the blank plate the contract
+      forbids. Name each card type in a test id so a future card cannot be skipped by
+      omission.
+    verify: "grep -rln 'getCategoryGradient\\|gradient plate\\|blank plate' tests/ | grep -q ."
+    status: todo
+  - id: 3
+    description: >-
+      Wire the suite into npm test with media stubbed locally, and record in the test
+      header why the live resolver harness is deliberately excluded from CI.
+    verify: 'test -f tests/mediaRenderContract.test.ts && grep -qE "getCategoryGradient|gradient plate" tests/mediaRenderContract.test.ts'
+    status: todo
+verify: "grep -rln 'getCategoryGradient\\|blank plate' tests/ | grep -q ."

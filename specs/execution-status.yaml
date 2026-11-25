@@ -1,10 +1,15 @@
 development_status:
   e01: backlog
+  e01s01: backlog
+  e01s02: backlog
+  e01s03: backlog
   e02: backlog
   e02s01: backlog
   e02s02: backlog
   e02s03: backlog
   e03: backlog
+  e03s01: backlog
+  e03s02: backlog
   e04: backlog
   e04s01: backlog
   e04s02: backlog
@@ -15,8 +20,8 @@ epics:
   e01:
     status: backlog
     title: Feed Design Completion
-    wsjf: 1.0
-    total_bcps: 8
+    wsjf: 1.33
+    total_bcps: 6
   e02:
     status: backlog
     title: Depth Conversion Closure
@@ -25,8 +30,8 @@ epics:
   e03:
     status: backlog
     title: Media Robustness and Trust
-    wsjf: 1.0
-    total_bcps: 13
+    wsjf: 2.6
+    total_bcps: 5
   e04:
     status: backlog
     title: Beta Operational Gates
@@ -34,6 +39,30 @@ epics:
     total_bcps: 7
 
 stories:
+  e01s01:
+    status: backlog
+    title: Make the P1 gate runnable and record its baseline
+    bcps: 2
+    epic: e01
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e01s02:
+    status: backlog
+    title: Functional text meets the 11px legibility floor
+    bcps: 2
+    epic: e01
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e01s03:
+    status: backlog
+    title: The intro card fan stops burying its own labels
+    bcps: 2
+    epic: e01
+    tasks_total: 2
+    tasks_passing: 0
+    tasks_failing: 0
   e02s01:
     status: backlog
     title: Dive deeper is the moment DCR measures
@@ -55,6 +84,22 @@ stories:
     title: The footer promise matches the chapters that exist
     bcps: 1
     epic: e02
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e03s01:
+    status: backlog
+    title: Runtime proof that no card renders a blank plate
+    bcps: 3
+    epic: e03
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e03s02:
+    status: backlog
+    title: Attribution is reachable for the asset actually on screen
+    bcps: 2
+    epic: e03
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0

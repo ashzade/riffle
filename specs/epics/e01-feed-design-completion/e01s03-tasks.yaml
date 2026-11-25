@@ -1,0 +1,41 @@
+story_id: e01s03
+title: The intro card fan stops burying its own labels
+status: todo
+bcps: 2
+spec: e01s03-intro-fan-occlusion.md  # authored by plan-work
+epic: e01
+delta: MODIFIED
+why: >-
+  Two detector findings are text painted where the reader cannot see it. In the fanned
+  four-card illustration, IntroCard.tsx:239 places "Ancient / Engine" inside a card
+  rotated -16deg at left-[18px], and the next card sits at left-[46px] with an opaque
+  background, covering 57% of that label. :251 repeats it for "History / Enigma" under
+  the lime card at left-[74px]. The labels are real DOM text at 9.5px, so they are both
+  the smallest type on the page and mostly hidden.
+
+  The container is aria-hidden="true" at :233, which is the right call for decoration
+  and is why this is not an accessibility failure — but it does not make the rendering
+  correct. A reader sees clipped half-words, which reads as a layout bug rather than a
+  stylised deck. The container is a fixed 240px/264px, so at 390px viewport the fan has
+  no room to spread.
+depends_on: [e01s01]
+acceptance:
+  - Given a 390px viewport, Then no label in the fan is covered by a sibling card.
+  - Given the fan stays decorative, Then it keeps aria-hidden and its labels stop pretending to be content.
+tasks:
+  - id: 1
+    description: >-
+      Fix the occlusion. Either widen the fan and the per-card offsets so each rotated
+      card clears the label block of the card behind it, or reduce the labels to a
+      single line placed clear of the overlap. Verify at 390px and at the sm: breakpoint
+      — the fixed 240px container at :231 is what squeezes it.
+    verify: "bash scripts/feed-audit.sh 2>&1 | grep -vq 'text-occlusion'"
+    status: todo
+  - id: 2
+    description: >-
+      Raise the fan labels off 9.5px if they remain real text, or convert them to
+      non-text decoration. The detector treats a decorative letterspaced micro-label as
+      functional, so leaving them at 9.5px keeps two findings alive for no gain.
+    verify: "! grep -q 'text-\\[9.5px\\]' src/components/cards/IntroCard.tsx"
+    status: todo
+verify: "! grep -q 'text-\\[9.5px\\]' src/components/cards/IntroCard.tsx"
