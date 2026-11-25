@@ -1,8 +1,8 @@
 id: e02
 title: Depth Conversion Closure
 initiative: i01-beta-polish
-wsjf: 3.0
-total_bcps: 4
+wsjf: 2.0
+total_bcps: 6
 status: sliced
 stories:
   - id: e02s01
@@ -12,8 +12,8 @@ stories:
     delta: MODIFIED
     tasks: e02s01-tasks.yaml
   - id: e02s02
-    title: Mid-deck swipes stop counting as depth conversion
-    bcps: 1
+    title: Deck open is a funnel stage, not a depth conversion
+    bcps: 3
     status: backlog
     delta: MODIFIED
     tasks: e02s02-tasks.yaml
@@ -38,9 +38,15 @@ premise_correction: >-
   1. server/telemetryQueue.ts:337 counts GO_DEEPER_OPEN, DECK_OPENED,
      RELATED_TOPIC_CLICK, TOPIC_COMPLETE, TOPIC_SAVE and SHARE as a conversion.
      GET /api/telemetry/dcr (server.ts:1341) is live behind them.
-  2. src/components/TopicRow.tsx:330 reportDeepDiveProgress fires GO_DEEPER_OPEN on
-     the FIRST FORWARD SWIPE past the hook slide (index > 0). That is mid-deck, which
-     SCOPE_LATEST.yaml explicitly forbids: "no mid-deck deep-dive signals".
+  2. src/components/TopicRow.tsx:330 reportDeepDiveProgress was claimed to fire
+     GO_DEEPER_OPEN on the first forward swipe past the hook slide. Measured false at
+     53b365d: the swipe and keyboard callers set hasSwipedRef.current before calling it
+     (:405-406 then :410, :513-514 then :519), while the emission is guarded by
+     if (!hasSwipedRef.current) at :333, so it cannot run from a swipe. A real swipe and
+     a real ArrowRight send neither GO_DEEPER_OPEN nor DECK_OPENED and DCR stays 0.00.
+     Two consequences the plan missed: the deck-open funnel stage is never measured, and
+     the only caller that leaves the latch unset is handleMediaReportAdvance (:547-556),
+     so reporting broken media is what actually converts a session.
   3. The thing the scope actually asks to be measured — the "Dive deeper" CTA in the
      summary footer (SummaryCard.tsx:111, onClick={onKeepReading}) — reaches
      App.handleKeepReading (App.tsx:954), which fires NO telemetry at all.
@@ -48,8 +54,12 @@ premise_correction: >-
   So the epic is not "build a signal". It is "move the signal to the moment the
   criterion names, and stop crediting a swipe". Job size falls 8 -> 4 for that reason.
 code_anchors:
-  - server/telemetryQueue.ts:337  # conversion set; GO_DEEPER_OPEN listed, GO_DEEPER_COMPLETE absent
-  - src/components/TopicRow.tsx:330  # reportDeepDiveProgress — mid-deck fire site
+  - server/telemetryQueue.ts:337  # conversion set; GO_DEEPER_OPEN and DECK_OPENED both listed
+  - server/telemetryQueue.ts:116  # mapToGlobalEvent: DECK_OPENED -> deckOpened -> record.goDeeper
+  - server/metricsStore.ts:169    # deck open is credited as a depth (ranking) signal
+  - server/analyticsStore.ts:311  # DECK_OPENED aliased to canonical go_deeper_open
+  - src/components/TopicRow.tsx:330  # reportDeepDiveProgress — guarded emission site
+  - src/components/TopicRow.tsx:405  # caller sets the latch the emission is guarded by
   - src/components/cards/SummaryCard.tsx:111  # renderDiveDeeper, no telemetry on click
   - src/App.tsx:954  # handleKeepReading, no telemetry call
   - src/components/cards/SummaryCard.tsx:236  # recordWikiClick on the source link
@@ -59,8 +69,10 @@ evidence:
 exit_criteria:
   - "GET /api/telemetry/dcr reflects dive_deeper events fired from the summary footer."
   - "A forward swipe that stays inside the deck does not mark a session depth-converted."
+  - "A forward swipe queues exactly one DECK_OPENED, and that event carries no DCR, quality, or keep-reading weight."
+  - "Reporting broken media does not mark a session depth-converted."
   - "End-of-deck copy states chaptersRemaining truthfully when the fetch returns none."
-next_skill: plan-work
+next_skill: grill-me
 slicing_note: >-
   Three slices, no more: the behaviour is one click handler, one guard, and one copy
   path. Adding a component-level test harness is deliberately not a story here — no

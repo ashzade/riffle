@@ -1,43 +1,49 @@
 story_id: e02s02
-title: Mid-deck swipes stop counting as depth conversion
+title: Deck open is a funnel stage, not a depth conversion
 status: failing
-bcps: 1
+bcps: 3
 spec: e02s02-no-mid-deck-signals.md
 epic: e02
 delta: MODIFIED
 risk: P1
 why: >-
-  SCOPE_LATEST.yaml lists "no mid-deck deep-dive signals" as in-scope for this epic. The
-  plan-time claim that the code violates it is MEASURED FALSE: scripts/dcr-inflation-measure.mjs
-  drives one real swipe and one real ArrowRight on a fresh device against an isolated server,
-  the deck advances a full slide (scrollLeft 0 to 390), and the client sends neither
-  GO_DEEPER_OPEN nor DECK_OPENED — DCR stays 0.00. The reason is that every caller of
-  reportDeepDiveProgress (src/components/TopicRow.tsx:409 scroll handler, :519 footer/keyboard)
-  sets hasSwipedRef.current immediately before the call, while that function emits the two
-  events only under if (!hasSwipedRef.current) at :333. The block is unreachable from a swipe
-  or a key press, so the V1 deck-open funnel under-counts rather than the north-star number
-  over-counting. What is left for this story is a scope decision, recorded in the spec: A
-  delete the dead emission (no metric moves), or B restore DECK_OPENED and at the same time
-  drop DECK_OPENED from the DCR conversion set in server/telemetryQueue.ts:338, since a
-  mid-deck advance is not a destination action.
+  Measured with scripts/dcr-inflation-measure.mjs at 53b365d: a real swipe and a real
+  ArrowRight move the deck one full slide (scrollLeft 0 to 390) and put neither
+  GO_DEEPER_OPEN nor DECK_OPENED on the wire, so DCR stays 0.00. The plan-time claim that
+  swipes inflate the north star is false. Two real defects sit under it. (1) The deck-open
+  stage is never measured: reportDeepDiveProgress (src/components/TopicRow.tsx:330) emits
+  only under if (!hasSwipedRef.current) at :333, and every caller sets that latch first
+  (:405-406 before :410, :513-514 before :519), so funnel.deckOpened and deckOpenRate move
+  only from the footer deep dive. (2) handleMediaReportAdvance (:547-556) is the one caller
+  that does not set the latch, so it is the only live path into the block, and reporting
+  broken media fires GO_DEEPER_OPEN, which server/telemetryQueue.ts:337 counts as a depth
+  conversion. Decision (i), recorded in the spec: DECK_OPENED becomes a pure funnel stage —
+  out of the conversion set, out of the goDeeper quality weight that qualityScore.ts:68
+  prices at 0.22 and caps at 5 a day, and out of the go_deeper_open alias at
+  analyticsStore.ts:311 that currently puts a deck open into deeperKeepReading, poolStats,
+  and surfaceSkipStats.engaged. Because nothing emits it from a swipe today, the consumer
+  rules change first as a verifiable no-op, and the emission is restored afterwards.
+  specs/IMPACT_LATEST.md carries the full blast radius; risk score 9/10.
 depends_on:
   - e02s01
 acceptance:
-  - Given a reader who swipes to fact slide 1 and leaves, Then the session is not depth-converted. [measured true today]
-  - Given that same reader, Then DECK_OPENED still fires exactly once. [measured false — the emission is dead code; see spec Open decision]
-  - Given a reader who presses ArrowRight once, Then the deck advances and no conversion event is sent. [measured true today]
+  - Given a fresh device and one real swipe, Then exactly one DECK_OPENED reaches the server and depthConvertedSessions does not move. [fails — no emission]
+  - Given a fresh device and one ArrowRight, Then the same holds. [fails — no emission]
+  - Given a posted DECK_OPENED, Then getMetricRecord(cardId).goDeeper does not move. [fails — metricsStore.ts:170]
+  - Given a posted DECK_OPENED, Then funnel.deckOpened and eventCounts.deck_opened rise and deeperKeepReading does not. [fails — aliased canonical stage]
+  - Given a media-report advance, Then no GO_DEEPER_OPEN is queued. [fails — TopicRow.tsx:335]
+  - Given a reader who reaches the takeaways card, Then TOPIC_COMPLETE still converts. [passes today; must stay passing]
 tasks:
   - id: 1
     description: >-
-      Blocked on the spec's Open decision. Under option A, drop the unreachable
-      GO_DEEPER_OPEN and DECK_OPENED emissions from reportDeepDiveProgress — a no-op
-      cleanup, so say so in the commit rather than claiming a metric fix — and leave
-      recordGoDeeperOpen in the service because e02s01 moves it to the footer path.
-      Under option B, keep DECK_OPENED, move the hasSwipedRef latch so the emission is
-      actually reachable from a swipe, and remove DECK_OPENED from the DCR conversion
-      set in server/telemetryQueue.ts:338 in the same change. Either way, remove any
-      import left unused in TopicRow.tsx so lint stays clean.
-    verify: "! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx"
+      Write the failing server contract test tests/deckOpenFunnelOnly.test.ts. Post
+      DECK_OPENED for a fresh device and assert getDepthConversionRate()
+      (server/telemetryQueue.ts:522) does not count it, getMetricRecord(cardId).goDeeper
+      (server/metricsStore.ts:250) does not move, getAnalyticsDashboardMetrics(now).funnel
+      rises deckOpened by 1 but not deeperKeepReading, and eventCounts.deck_opened rises
+      by 1. Follow the fixture style of tests/phase3.test.ts:389 and the isolated
+      DATA_DIR/LOG_DIR convention in package.json. This test is red until task 4.
+    verify: "DATA_DIR=/tmp/riffle-test-deckopen LOG_DIR=/tmp/riffle-test-deckopen node --import tsx --test tests/deckOpenFunnelOnly.test.ts"
     risk: P1
     security: none
     status: failing
@@ -49,13 +55,11 @@ tasks:
         - "unit"
   - id: 2
     description: >-
-      Pin the boundary with a test that drives the real TopicRow, not the server queue:
-      mount it, advance the carousel to slide 1, and assert no conversion event is emitted.
-      The existing tests post DECK_OPENED straight into enqueueTelemetryEvent
-      (tests/v1Alignment.test.ts:236), which is why the suite stayed green over a client
-      that never sends the event. Reuse the session helpers in tests/phase3.test.ts for the
-      server side rather than inventing a fixture layer.
-    verify: "test -f tests/midDeckNotCounted.test.ts && DATA_DIR=/tmp/riffle-test-mid LOG_DIR=/tmp/riffle-test-mid node --import tsx --test tests/midDeckNotCounted.test.ts"
+      Remove event.eventType === 'DECK_OPENED' from the conversion chain at
+      server/telemetryQueue.ts:338. Keep the comment at :330-332 accurate: it already
+      says conversion requires a deliberate destination action, which a deck open is not.
+      A no-op for live traffic while the producer is dead.
+    verify: "! grep -q \"=== 'DECK_OPENED'\" server/telemetryQueue.ts"
     risk: P1
     security: none
     status: failing
@@ -64,20 +68,93 @@ tasks:
       categories:
         - "Telemetry"
         - "DCR"
-        - "regression"
   - id: 3
     description: >-
-      Measure what this removes. Before the change and after it, read GET /api/telemetry/dcr on
-      a session that swipes to slide 1, and append two lines to this story's Measurements
-      section in the exact form "DCR before 0.00" and "DCR after 0.00" with the real values.
-      Report the number, do not round it away.
-    verify: "grep -qE 'DCR (before|after) [0-9]+\\.[0-9]+' specs/epics/e02-depth-conversion-closure/e02s02-no-mid-deck-signals.md"
+      Drop the quality weight. mapToGlobalEvent returns 'deckOpened' for this event at
+      server/telemetryQueue.ts:116-117, and server/metricsStore.ts:169-170 turns that
+      into record.goDeeper, which qualityScore.ts:68 weights at 0.22 and :88 caps at 5
+      per day. Let DECK_OPENED fall through to null, and remove the now-unreachable
+      'deckOpened' member of MetricEvent (metricsStore.ts:22) plus its case. A deck open
+      must reorder nothing.
+    verify: "! grep -rq 'deckOpened' server/metricsStore.ts && ! grep -q \"case 'DECK_OPENED'\" server/telemetryQueue.ts"
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Ranking"
+        - "Quality Score"
+  - id: 4
+    description: >-
+      Give the event its own canonical analytics stage. server/analyticsStore.ts:311-313
+      aliases DECK_OPENED to 'go_deeper_open', which is why a deck open is also counted in
+      funnel.deeperKeepReading (:476), poolStats.goDeeperOpens (:515) and
+      surfaceSkipStats.engaged (:604). Return 'deck_opened', add deck_opened to
+      DEFAULT_EVENT_COUNTS (:109-139), and drive funnel.deckOpened (:471) from the new
+      value so tests/phase3.test.ts:410 keeps passing. Leave the first-visit branch at
+      :655 keyed on the raw event type. Then the full suite must be green.
+    verify: "grep -q \"return 'deck_opened'\" server/analyticsStore.ts && npm test"
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Analytics"
+        - "Funnel"
+  - id: 5
+    description: >-
+      Restore the emission. In src/components/TopicRow.tsx, add a dedicated
+      reportedDeckOpenRef so deck-open is latched independently of the swipe-metric latch
+      at :405-406 and :513-514, fire recordDeckOpened once when index > 0 from
+      reportDeepDiveProgress, and delete the recordGoDeeperOpen call at :335 together with
+      any import left unused. Keep the metadata the producer already sends — pool,
+      isResurfaced, isFirstVisit, isFirstTopic — because analyticsStore.ts:655 needs the
+      last two. All four advance paths (swipe :410, footer :519, keyboard nav, media
+      report :553) reach this.
+    verify: "grep -q 'reportedDeckOpenRef' src/components/TopicRow.tsx && ! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx && npm run typecheck && npm run lint"
+    risk: P1
+    security: none
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "Telemetry"
+        - "Feed"
+  - id: 6
+    description: >-
+      Turn the harness from a disproof into a gate. scripts/dcr-inflation-measure.mjs
+      currently records that no conversion event is sent; it must now require DECK_OPENED
+      on the wire for both the swipe and the keyboard run, still require zero movement in
+      depthConvertedSessions, and still report DECK_OPENED converts=no in the attribution
+      table. Keep the exit-code contract: 0 expected behaviour, 1 harness failure,
+      2 a conversion was credited. Track it in a deckOpenedSeen value the summary prints.
+    verify: "grep -q 'deckOpenedSeen' scripts/dcr-inflation-measure.mjs && npm run measure:dcr"
+    risk: P2
+    security: none
+    status: failing
+    allure:
+      severity: normal
+      categories:
+        - "Telemetry"
+        - "regression"
+  - id: 7
+    description: >-
+      Record the definition change where the north star is defined. PRODUCT.md:20 states
+      DCR and PRODUCT.md:18 still claims that a source click counts as depth, which
+      Decision 2B and telemetryQueue.ts:334-336 contradict. Correct both sentences and
+      state that deck open is a funnel stage that never converted, so deckOpenRate
+      (analyticsStore.ts:866) steps up when this lands; past rollups are persisted and
+      cumulative and cannot be recomputed. Append the post-change DCR before and after
+      lines to the story Measurements section from the task 6 run.
+    verify: "grep -qiE 'deck open' PRODUCT.md"
     risk: P3
     security: none
-    status: passing
+    status: failing
     allure:
       severity: minor
       categories:
+        - "Docs"
         - "DCR"
-        - "measurement"
-verify: "! grep -q 'recordGoDeeperOpen' src/components/TopicRow.tsx && test -f tests/midDeckNotCounted.test.ts"
+verify: "grep -q \"return 'deck_opened'\" server/analyticsStore.ts && grep -q 'reportedDeckOpenRef' src/components/TopicRow.tsx && npm test && npm run typecheck && npm run lint && npm run measure:dcr"

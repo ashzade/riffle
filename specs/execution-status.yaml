@@ -25,8 +25,8 @@ epics:
   e02:
     status: backlog
     title: Depth Conversion Closure
-    wsjf: 3.0
-    total_bcps: 4
+    wsjf: 2.0
+    total_bcps: 6
   e03:
     status: backlog
     title: Media Robustness and Trust
@@ -75,12 +75,12 @@ stories:
     security_max: none
   e02s02:
     status: backlog
-    title: 'Mid-deck swipes stop counting as depth conversion'
-    bcps: 1
+    title: 'Deck open is a funnel stage, not a depth conversion'
+    bcps: 3
     epic: e02
-    tasks_total: 3
+    tasks_total: 7
     tasks_passing: 0
-    tasks_failing: 3
+    tasks_failing: 7
     risk_max: P1
     security_max: none
   e02s03:

@@ -23,7 +23,12 @@ The `DECK_OPENED` telemetry event, at two ends of its lifecycle:
 - `src/services/telemetryService.ts:168` — event-type union member.
 - `src/services/telemetryService.ts:283-291` — `recordDeckOpened`, carries
   `pool`, `isResurfaced`, `isFirstVisit`, `isFirstTopic`.
-- `src/components/TopicRow.tsx:340` — the only producer. Dead.
+- `src/components/TopicRow.tsx:340` — the only producer. Reachable from exactly one of
+  its four callers: `handleMediaReportAdvance` (`:547-556`) is the only caller that does
+  not set `hasSwipedRef` first, so **reporting broken media is today the sole live path
+  into that block** — and the block also fires `recordGoDeeperOpen` (`:335`), which
+  `telemetryQueue.ts:337` counts as a conversion. This is the inflation the epic intended
+  to remove, arriving through a door the plan never looked at.
 
 **Server — depth conversion**
 
@@ -40,14 +45,13 @@ The `DECK_OPENED` telemetry event, at two ends of its lifecycle:
   score and is capped at **5 per day**. `:198` and `:255` divide it by impressions.
 - Consequence: a restored emission changes **feed ordering**, not only reporting.
 
-**Server — per-device personalization**
+**Server — per-device personalization: not affected**
 
-- `server/telemetryQueue.ts:133` — `mapToUserEvent` maps `DECK_OPENED` to `'goDeeper'`.
-- `server/userSignals.ts:182-183` — increments `rec.goDeeper`.
-- `server/userSignals.ts:450` and `:475` — `goDeeper` is weighted `× 2` in the affinity and
-  interest-score formulas.
-- Consequence: one swipe per deck would push that topic's interests back into the reader's
-  feed.
+- `server/telemetryQueue.ts:125-148` — `mapToUserEvent` has **no** `DECK_OPENED` case, so
+  the event falls through to `null` and never reaches `recordUserSignal`. Verified after
+  drafting this section: an earlier version of this report claimed `:133` credited deck
+  opens, which was a misread of the `GO_DEEPER_OPEN` case above it. Personalization needs
+  no change under decision (i).
 
 **Server — analytics rollups and the funnel API**
 
@@ -123,11 +127,13 @@ A score above 7 gates implementation behind `grill-me`.
 ## The finding that changes the plan
 
 Option B as decided — "restore the emission, drop it from the conversion set" — is not
-sufficient. Removing only `telemetryQueue.ts:338` leaves the swipe credited as depth in three
-other places: `metricsStore.ts:170` (0.22 of quality score, feeds feed ranking),
-`userSignals.ts:182` (weight 2, feeds personalization), and `analyticsStore.ts:476`
-(`deeperKeepReading`, the funnel's `deeper_action` stage). That moves the inflation this epic
-exists to remove out of one metric and into the loop that decides what the reader sees next.
+sufficient. Removing only `telemetryQueue.ts:338` leaves the swipe credited as depth in two
+other places: `metricsStore.ts:170`, which puts a deck open into `record.goDeeper` at 0.22
+of the quality score and reorders the feed, and `analyticsStore.ts:476`, which counts it in
+`funnel.deeperKeepReading`, the funnel's `deeper_action` stage. That moves the inflation this
+epic exists to remove out of one metric and into the loop that decides what the reader sees
+next. Personalization is not part of that problem, because the event never maps to a user
+signal at all.
 
 The safe ordering falls out of the same fact that made the premise false: **nothing emits
 `DECK_OPENED` today, so changing its consumer rules first is a verifiable no-op.** Fix all four
@@ -136,9 +142,8 @@ emission and measure what arrives.
 
 ## Recommended action
 
-1. `plan-work` — re-scope e02s02 into two ordered tasks on this branch: first the server-side
-   decoupling (a no-op while the producer is dead), then the latch-order restoration. Keep them
-   in one story, because the second is unsafe without the first.
+1. `plan-work` — done on this branch: e02s02 is re-scoped into seven ordered tasks,
+   server-side decoupling first, then the client latch, then the harness gate.
 2. Add the missing DCR test (task 2's spirit) as the gate for step 1: `DECK_OPENED` must not
    change `depthConvertedSessions`, `record.goDeeper`, or `userSignals.goDeeper`.
 3. Extend `scripts/dcr-inflation-measure.mjs` to assert the restored wire event and the
