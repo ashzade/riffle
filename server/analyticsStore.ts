@@ -131,6 +131,7 @@ const DEFAULT_EVENT_COUNTS: Record<string, number> = {
   gesture_used: 0,
   gesture_error: 0,
   hook_viewed_3s: 0,
+  deck_opened: 0,
   related_topic_click: 0,
   media_load_failed: 0,
   media_load_failed_image: 0,
@@ -309,8 +310,10 @@ function mapEventName(eventType: string): string | null {
     case 'RELATED_TOPIC_CLICK':
       return 'related_topic_click';
     case 'DECK_OPENED':
-      // Deck open is the same canonical stage as go-deeper open (V1 funnel).
-      return 'go_deeper_open';
+      // Deck open is its own funnel stage (e02s02). It used to alias 'go_deeper_open',
+      // which made one deck open also count as a keep-reading expansion, a pool
+      // go-deeper, and a surface-skip engagement.
+      return 'deck_opened';
     case 'TOPIC_COMPLETE':
       return 'topic_complete';
     case 'GO_DEEPER_OPEN':
@@ -468,11 +471,12 @@ export function recordAnalyticsEvent(input: {
   if (canonical === 'hook_viewed_3s' || input.hookViewed3s === true) {
     store.funnel.hookViewed3s += 1;
   }
-  if (canonical === 'go_deeper_open') store.funnel.deckOpened += 1;
+  if (canonical === 'deck_opened') store.funnel.deckOpened += 1;
   if (canonical === 'topic_complete') store.funnel.deckCompleted += 1;
   switch (canonical) {
     case 'go_deeper_open':
-      // DEEP_DIVE_EXPAND / GO_DEEPER_OPEN / DECK_OPENED = keep-reading expansion.
+      // DEEP_DIVE_EXPAND / GO_DEEPER_OPEN = keep-reading expansion. DECK_OPENED has its
+      // own stage and is deliberately not credited here (e02s02).
       store.funnel.deeperKeepReading += 1;
       break;
     case 'related_topic_click':

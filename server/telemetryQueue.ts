@@ -113,8 +113,10 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
       return 'negativeFeedback';
     case 'HOOK_VIEWED_3S':
       return 'hookViewed3s';
-    case 'DECK_OPENED':
-      return 'deckOpened';
+    // DECK_OPENED has no global quality weight (e02s02): it records that a reader
+    // advanced past the hook slide, which is a funnel stage, not a deliberate
+    // destination action. It previously mapped to 'deckOpened', which metricsStore
+    // turned into record.goDeeper — 0.22 of the quality score.
     // 'DWELL' is applied as activeDwell in applyEventToStores (carries dwellMs).
     default:
       return null;
@@ -331,11 +333,12 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
     // Depth Conversion Rate (V1, docs/v2/phase_3): a session "converts" when
     // it takes a DELIBERATE destination action — deep dive, deck completion,
     // save, share. External source clicks are explicitly EXCLUDED: they must
-    // never count toward DCR, engagement velocity, or quality.
+    // never count toward DCR, engagement velocity, or quality. Deck open is also
+    // excluded (e02s02): advancing past the hook slide is measured in the funnel,
+    // not credited as depth.
     if (
       event.eventType === 'DEEP_DIVE_EXPAND' ||
       event.eventType === 'GO_DEEPER_OPEN' ||
-      event.eventType === 'DECK_OPENED' ||
       event.eventType === 'RELATED_TOPIC_CLICK' ||
       event.eventType === 'TOPIC_COMPLETE' ||
       event.eventType === 'TOPIC_SAVE' ||
