@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { RiffleCard, RiffleFact, MediaOutcome } from './types.js';
+import { MediaCandidate, RiffleCard, RiffleFact, MediaOutcome } from './types.js';
 import { resolveMediaForCard, searchMediaCandidates, ResolvedMedia } from './mediaResolver.js';
 import { classifyUnsafeMedia } from './mediaScoring.js';
 import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
@@ -127,6 +127,10 @@ export interface GalleryImage {
   section?: string; // article section the image appears under (Phase 3.4 section matching)
   /** 'video' items embed as open-licensed video cards (docs/v2/phase_2 task 4). */
   kind?: 'image' | 'video';
+  /** extmetadata license + dimensions — carried so seeds survive the resolver's hard gates. */
+  license?: string;
+  width?: number;
+  height?: number;
 }
 
 // MediaWiki interface artifacts that must never be displayed as fact media.
@@ -279,6 +283,52 @@ export function galleryFromArticleMedia(
       filename: it.filename,
       section: it.section || undefined,
       kind: it.type === 'video' ? ('video' as const) : ('image' as const),
+      license: it.license,
+      width: it.width,
+      height: it.height,
+    }));
+}
+
+/**
+ * Maps in-article media into resolver candidates so the intro card competes
+ * over the SAME pool (same gates, same scorer, same semantic judge) that fact
+ * cards are assigned from — instead of title-keyword search over external
+ * libraries, which is what made intro picks more prone to same-name, different-thing
+ * assets. Anything the hard gates would reject (bad license, tiny, unsafe,
+ * reported) is filtered naturally downstream, not specially here.
+ *
+ * `features.quality` carries a modest editorial-curation prior (0.6): these
+ * files were chosen by article editors to illustrate the sections they sit
+ * in, which is a stronger signal than an adapter's default. Relevance is
+ * recomputed from scratch by the scorer either way.
+ */
+export function galleryToSeedCandidates(items: ArticleMediaItem[]): MediaCandidate[] {
+  return items
+    .filter(
+      (it) =>
+        (it.type === 'image' || it.type === 'video') &&
+        it.url &&
+        !isMediaReported(it.url) &&
+        !GALLERY_FILENAME_BLOCKLIST.test(it.filename || '')
+    )
+    .map((it) => ({
+      source: 'wikipedia',
+      tier: 4 as const,
+      kind: it.type === 'video' ? ('video' as const) : ('image' as const),
+      url: it.url,
+      thumbnailUrl: it.thumbUrl || it.url,
+      width: it.width,
+      height: it.height,
+      title: (it.filename || '').replace(/_/g, ' '),
+      description: it.caption || '',
+      categories: it.section ? [it.section] : undefined,
+      license: it.license,
+      attribution: it.artist
+        ? `${it.artist} · ${it.license} · via Wikipedia`
+        : `Wikipedia · ${it.license}`,
+      features: { relevance: 0, quality: 0.6, visual: 0 },
+      provenance: { query: 'article-gallery', rung: 0, rank: 0 },
+      keys: extractMediaKeys(it.thumbUrl || it.url),
     }));
 }
 
@@ -1057,13 +1107,16 @@ export async function fetchWikipediaCard(
         : undefined;
     // Phase 1.1: resolve real media for every topic; text-only is a pure
     // fallback (applyTextOnlyFallback), not a random ingest-time flip.
+    // Intro/fact media parity: the article's own embedded media compete in
+    // the resolver's single scored pool rather than the intro being picked
+    // by title search alone (or falling back to the unverified lead image).
     const resolvedMedia = await resolveMediaForCard(
       canonicalTitle,
       parentCategory,
       false,
       candidateSafeImage,
       rawSummaryText,
-      { mode: 'ingest', sensitiveSubject }
+      { mode: 'ingest', sensitiveSubject, seedCandidates: galleryToSeedCandidates(articleMedia) }
     );
 
     const card: RiffleCard = {
