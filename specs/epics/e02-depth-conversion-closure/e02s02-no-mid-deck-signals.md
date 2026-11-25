@@ -237,6 +237,31 @@ server on port 3000 — `totalActiveSessions=10`, `depthConvertedSessions=1`,
 decays as sessions TTL out (`sweepSessions`, `telemetryQueue.ts:307-315`) and is gone
 once the server restarts.
 
+Post-change run of the task 6 gate — `npm run measure:dcr` on the private isolated
+server, one fresh device per run, exit code `0` (contract holds):
+
+```
+DCR before 0.00
+DCR after 0.00
+```
+
+The pair is identical for both runs, which is the point: a deck open no longer moves
+the numerator. What changed is what the wire shows.
+
+- **swipe** — the deck advanced (`scrollLeft 0 -> 390`, viewport 390px) and the page
+  put `DECK_OPENED@device` on the wire. `totalActiveSessions 0 -> 2`,
+  `depthConvertedSessions 0 -> 0`. The funnel stage is now measured; DCR is untouched.
+- **keyboard** — the deck advanced via a real `keydown`/`keyup` ArrowRight and sent **no**
+  `DECK_OPENED`, the behavioural proof of decision (ii). Absence is polled for a full
+  client flush interval (15s) plus 3s margin, so this is a measured absence, not an
+  early exit.
+- **attribution** — `DECK_OPENED converts=no`, `GO_DEEPER_OPEN converts=YES`,
+  `TOPIC_COMPLETE converts=YES`, `IMPRESSION converts=no`, `CITATION_CLICK converts=no`.
+
+`deckOpenRate` is expected to step up from here because its numerator was previously
+unreachable; rollups are cumulative and cannot be recomputed, so the before/after
+numbers are not comparable (recorded in PRODUCT.md).
+
 Measured on branch `measure/dcr-inflation` at `53b365d`, before any fix, with
 `npm run measure:dcr` (isolated server on :4123, temp `DATA_DIR`, headless Chromium,
 fresh device per run):

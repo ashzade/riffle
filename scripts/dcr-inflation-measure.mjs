@@ -1,12 +1,18 @@
 #!/usr/bin/env node
 /**
- * e02s02 evidence: measure whether a single mid-deck swipe converts a session.
+ * e02s01 + e02s02 gate: does a deck open credit a depth conversion?
  *
  * WHY THIS EXISTS
- *   The epic claims mid-deck swipes inflate Depth Conversion Rate. That was
- *   asserted from source reading (TopicRow.tsx:330 fires GO_DEEPER_OPEN on the
- *   first advance past the hook, server/telemetryQueue.ts:337 credits it). This
- *   harness measures the claim against a running server instead of asserting it.
+ *   The epic claimed mid-deck swipes inflate Depth Conversion Rate. Measuring it
+ *   disproved the premise in one direction and revealed a worse one: a raw swipe
+ *   emitted nothing at all (the emitting block was dead code behind a latch the
+ *   callers had already set), while the server did credit DECK_OPENED as depth.
+ *   After e02s01/e02s02 this script is no longer a disproof — it is the gate that
+ *   holds the settled contract in a real browser:
+ *     - a swipe past the hook puts exactly one DECK_OPENED on the wire, and it
+ *       moves the funnel stage, not depthConvertedSessions;
+ *     - a key press (decision (ii)) does not light the stage at all;
+ *     - GO_DEEPER_OPEN, the footer dive-deeper event, still converts.
  *
  * WHY RAW CDP INSTEAD OF PLAYWRIGHT
  *   node_modules/playwright-core exists on this machine (1.65.1) but NOTHING
@@ -26,9 +32,10 @@
  *   and every delta is attributable.
  *
  * EXIT CODES
- *   0  no inflation: a single swipe did not credit a depth conversion
- *   2  inflation confirmed: a single swipe credited a depth conversion
- *   1  harness failure (server, browser, or gesture could not be driven)
+ *   0  contract holds: deck open measured, nothing converted
+ *   2  a depth conversion was credited for a deck open (the inflation bug)
+ *   1  harness failure — the browser could not be driven, the device never
+ *      reached the server, or the emission contract differs from decision (ii)
  *
  * USAGE
  *   node scripts/dcr-inflation-measure.mjs [--port 4123] [--cdp-port 9413] [--keep]
@@ -483,20 +490,38 @@ async function driveDeckAdvance(cdpPort, mode) {
       }
     }
 
-    // The client batches telemetry on a 15s timer (telemetryService.ts:205), so
-    // poll rather than sleeping once, and report how long the event took to land.
+    // Poll rather than sleeping once: the client batches telemetry on a 15s
+    // timer (telemetryService.ts:205). The gate waits for the DEVICE to be
+    // ingested, not for a conversion — after e02s02 a deck open must never move
+    // depthConvertedSessions, so waiting on a conversion would time out on
+    // correct behaviour.
+    //
+    // For the swipe run the wait ends as soon as DECK_OPENED is on the wire. For
+    // the keyboard run it always runs a full flush interval plus margin: proving
+    // an absence requires the batch that would have carried the event to have
+    // gone out, or the run would "pass" merely by polling too early.
     const t0 = Date.now();
     let after = before;
     let landedIn = null;
-    while (Date.now() - t0 < 30000) {
+    const expectDeckOpen = mode === 'swipe';
+    const budgetMs = expectDeckOpen ? 45000 : CLIENT_FLUSH_MS + ABSENCE_MARGIN_MS;
+    while (Date.now() - t0 < budgetMs) {
       after = await readDcrFull();
-      if (after.depthConvertedSessions > before.depthConvertedSessions) {
-        landedIn = Date.now() - t0;
-        break;
+      const ingested = after.totalActiveSessions > before.totalActiveSessions;
+      if (expectDeckOpen) {
+        if (ingested && wire.some((e) => e.eventType === 'DECK_OPENED')) {
+          landedIn = Date.now() - t0;
+          break;
+        }
+      } else if (ingested && landedIn === null) {
+        landedIn = Date.now() - t0; // device is counted; keep polling out the grace window
       }
       await sleep(500);
     }
 
+    // Sampled before the socket closes: the wire log is the primary evidence.
+    const deckOpenedSeen = wire.some((e) => e.eventType === 'DECK_OPENED');
+    const deviceIngested = after.totalActiveSessions > before.totalActiveSessions;
     await cdp.close();
     const counts = {};
     for (const e of wire) counts[`${e.eventType}@${e.deviceId === '(none)' ? 'no-device' : 'device'}`] = (counts[`${e.eventType}@${e.deviceId === '(none)' ? 'no-device' : 'device'}`] || 0) + 1;
@@ -504,6 +529,9 @@ async function driveDeckAdvance(cdpPort, mode) {
       before,
       after,
       landedIn,
+      deckOpenedSeen,
+      deviceIngested,
+      expectDeckOpen,
       scrollLeftBefore: box.scrollLeft,
       scrollLeftAfter: scrollAfter,
       viewportWidth: box.w,
@@ -517,16 +545,24 @@ async function driveDeckAdvance(cdpPort, mode) {
   }
 }
 
-const CONVERSION_EVENT_TYPES = [
+// Events the server credits as a deliberate depth conversion. This is an
+// explicit copy of server/telemetryQueue.ts's depthConvertedSessions chain with
+// DECK_OPENED removed (e02s02), and it is cross-checked at runtime against
+// attributeConversion(): if the two ever disagree, the run fails.
+const DEPTH_CONVERSION_TYPES = [
   'DEEP_DIVE_EXPAND',
   'GO_DEEPER_OPEN',
-  'DECK_OPENED',
   'RELATED_TOPIC_CLICK',
   'TOPIC_COMPLETE',
   'TOPIC_SAVE',
   'SHARE',
 ];
-const hasConversionEvent = (wire) => wire.some((e) => CONVERSION_EVENT_TYPES.includes(e.eventType));
+const hasDepthConversionEvent = (wire) => wire.some((e) => DEPTH_CONVERSION_TYPES.includes(e.eventType));
+
+// The client flush interval (telemetryService.ts:205) plus the margin used to
+// prove that an event was NOT sent.
+const CLIENT_FLUSH_MS = 15000;
+const ABSENCE_MARGIN_MS = 3000;
 
 // ------------------------------------------------------------------- main
 
@@ -567,14 +603,18 @@ try {
     log(`  before: ${JSON.stringify(r.before)}`);
     log(`  after:  ${JSON.stringify(r.after)}${r.landedIn ? ` (landed in ${r.landedIn}ms)` : ''}`);
     log(`  telemetry the page put on the wire: ${JSON.stringify(r.wireCounts)}`);
+    log(`  deckOpenedSeen=${r.deckOpenedSeen} deviceIngested=${r.deviceIngested} expectedDeckOpen=${r.expectDeckOpen}`);
     log('  --- copy these two lines into the story Measurements section ---');
     log(`  DCR before ${pctBefore}`);
     log(`  DCR after ${pctAfter}`);
     results.push({
       label: run.label,
       moved: r.scrollLeftAfter > r.viewportWidth * 0.5,
+      deviceIngested: r.deviceIngested,
+      deckOpenedSeen: r.deckOpenedSeen,
+      expectDeckOpen: r.expectDeckOpen,
       serverCounted: r.after.depthConvertedSessions > r.before.depthConvertedSessions,
-      wireConverted: hasConversionEvent(r.wire),
+      wireDepthEvent: hasDepthConversionEvent(r.wire),
     });
   }
 
@@ -583,32 +623,47 @@ try {
   for (const r of rows) {
     log(`  ${r.eventType.padEnd(17)} converts=${r.converts ? 'YES' : 'no'}`);
   }
-  const deckOpenedConverts = rows.find((r) => r.eventType === 'DECK_OPENED')?.converts === true;
+  const converts = (type) => rows.find((r) => r.eventType === type)?.converts === true;
+  const deckOpenedConverts = converts('DECK_OPENED');
+  const goDeeperConverts = converts('GO_DEEPER_OPEN');
+  // If the server's behaviour and DEPTH_CONVERSION_TYPES ever drift apart, the
+  // wire-side assertion above is checking the wrong list.
+  const attributionAgrees =
+    rows.filter((r) => DEPTH_CONVERSION_TYPES.includes(r.eventType)).every((r) => r.converts) &&
+    rows.filter((r) => !DEPTH_CONVERSION_TYPES.includes(r.eventType)).every((r) => !r.converts);
 
-  log('\nverdict');
-  const anyConversion = results.some((r) => r.serverCounted || r.wireConverted);
+  log('\nverdict — this run is a gate, not a measurement');
   for (const r of results) {
     log(
-      `  ${r.label.padEnd(9)} deck moved=${r.moved ? 'yes' : 'NO '} | server counted conversion=${r.serverCounted ? 'YES' : 'no'} | client sent one=${r.wireConverted ? 'YES' : 'no'}`
+      `  ${r.label.padEnd(9)} deck moved=${r.moved ? 'yes' : 'NO '} | device ingested=` +
+        `${r.deviceIngested ? 'yes' : 'NO '} | DECK_OPENED on wire=${r.deckOpenedSeen ? 'yes' : 'no '}` +
+        ` (expected ${r.expectDeckOpen ? 'yes' : 'no '}) | conversion credited=${r.serverCounted ? 'YES' : 'no'}`
     );
   }
-  if (anyConversion) {
-    log('  INFLATION CONFIRMED: a mid-deck advance credits a depth conversion.');
-  } else {
-    log('  NO mid-deck advance credits a depth conversion on this build, so the');
-    log('  "swipes inflate DCR" premise does not hold here. The reason is in');
-    log('  TopicRow.tsx: the caller sets hasSwipedRef.current = true (line 406 in');
-    log('  the scroll handler, line 514 in handleFooterNextFact) BEFORE calling');
-    log('  reportDeepDiveProgress, whose only emission of GO_DEEPER_OPEN/DECK_OPENED');
-    log('  sits behind `if (!hasSwipedRef.current)` (line 333). That block is dead');
-    log('  for swipes and key presses, so the V1 funnel stage is under-counted.');
+  const conversionCredited = results.some((r) => r.serverCounted || r.wireDepthEvent) || deckOpenedConverts;
+  const notMeasurable = results.some((r) => !r.moved || !r.deviceIngested);
+  const contractBroken =
+    results.some((r) => r.deckOpenedSeen !== r.expectDeckOpen) || !goDeeperConverts || !attributionAgrees;
+  if (conversionCredited) {
+    log('  FAIL(2): a deck open credited a depth conversion. e02s02 has regressed —');
+    log('           look at depthConvertedSessions in server/telemetryQueue.ts and');
+    log('           server/metricsStore.ts, and at recordDeckOpened().');
   }
-  if (deckOpenedConverts) {
-    log('  NOTE: the server still converts DECK_OPENED, so making that block live');
-    log('        again would credit a depth conversion for one swipe. The two');
-    log('        changes have to be decided together.');
+  if (notMeasurable) {
+    log('  FAIL(1): a run never advanced the deck or never reached the server, so');
+    log('           its result is not attributable. Treat this as a broken harness.');
   }
-  exitCode = anyConversion ? 2 : 0;
+  if (contractBroken) {
+    log('  FAIL(1): the emission contract differs from decision (ii): a swipe must');
+    log('           put DECK_OPENED on the wire, a key press must not, and only the');
+    log('           deliberate go-deeper event may convert.');
+  }
+  if (!conversionCredited && !notMeasurable && !contractBroken) {
+    log('  PASS: a swipe lights the deck-open funnel stage and converts nothing; a');
+    log('        key press does not light the stage (decision (ii)); GO_DEEPER_OPEN');
+    log('        still converts; no swipe-only event feeds depthConvertedSessions.');
+  }
+  exitCode = conversionCredited ? 2 : notMeasurable || contractBroken ? 1 : 0;
 } catch (err) {
   console.error(`[dcr-measure] HARNESS FAILURE: ${err?.stack || err}`);
   console.error(server.dumpTail());
