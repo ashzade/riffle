@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
-import { Compass, ExternalLink, RotateCcw, Shuffle, Sparkles, TrendingUp } from 'lucide-react';
+import { Compass, ExternalLink, RotateCcw, Shuffle, Sparkles, Sunrise, TrendingUp } from 'lucide-react';
 import { FeedCard, TopicDirectoryItem } from '../../types';
 import { RiffleMediaViewer } from '../media/RiffleMediaViewer';
 import { SaveButton } from '../SaveButton';
@@ -40,6 +40,20 @@ interface NarrativeHookCardProps {
   onToggleSave?: (topicId: string) => void;
   /** V1 "Dive deeper" (docs/v2/phase_4 task 4): topic has post-deck chapters. */
   hasMoreChapters?: boolean;
+}
+
+/**
+ * One voice for the hook card's category line regardless of dataset casing:
+ * enum-style ALL_CAPS values ("CULTURAL_LORE") are rewritten to sentence case
+ * ("Cultural lore"); values already written in prose casing are preserved.
+ */
+function normalizeCategoryLabel(raw: string): string {
+  const spaced = raw.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!spaced) return spaced;
+  const looksLikeEnum = spaced === spaced.toUpperCase() && /[A-Z]/.test(spaced);
+  if (!looksLikeEnum) return spaced;
+  const lower = spaced.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
 
 function describeReasonDetail(reason: string): string {
@@ -102,6 +116,11 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
 
   const effectiveCardId = canonicalCardId ?? topic?.cardId ?? card.id;
   const feedReason = topic?.feedReason ?? null;
+  // V1 rabbit-hole pin: the daily feature owns the chip slot — it REPLACES the
+  // feed-reason chip (both answer "what/why is this on my screen"; stacking two
+  // pills would compete for the same meta position).
+  const isTodaysFeature = Boolean(topic?.isTodaysTopic);
+  const chipLabel = isTodaysFeature ? "Today's topic" : feedReason;
 
   useEffect(() => {
     if (!getFeedConfig().flags.optionalDislikeReasonPrompt) return;
@@ -117,17 +136,17 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   }, [effectiveCardId]);
 
   useEffect(() => {
-    if (!isActive || !feedReason || !topic) return;
-    const key = `${topic.id}:${feedReason}`;
+    if (!isActive || !chipLabel || !topic) return;
+    const key = `${topic.id}:${chipLabel}`;
     if (shownReasonForRef.current === key) return;
     shownReasonForRef.current = key;
-    telemetryQueue.recordFeedReasonShown(effectiveCardId, topic.id, feedReason, 'hook');
-  }, [isActive, feedReason, topic, effectiveCardId]);
+    telemetryQueue.recordFeedReasonShown(effectiveCardId, topic.id, chipLabel, 'hook');
+  }, [isActive, chipLabel, topic, effectiveCardId]);
 
   const handleReasonClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!feedReason || !topic) return;
-    telemetryQueue.recordFeedReasonClicked(effectiveCardId, topic.id, feedReason, 'hook');
+    if (!chipLabel || !topic) return;
+    telemetryQueue.recordFeedReasonClicked(effectiveCardId, topic.id, chipLabel, 'hook');
     setReasonExpanded((prev) => !prev);
   };
 
@@ -139,7 +158,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const topicTitle = topic?.displayName || displayHeadline;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
-  const categoryText = (topic?.category || card.focusTag || 'PRIMARY OVERVIEW').replace(/_/g, ' ');
+  const categoryText = normalizeCategoryLabel(topic?.category || card.focusTag || 'PRIMARY OVERVIEW');
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -221,59 +240,72 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     onMediaFailed?.();
   }, [mediaCard, onMediaFailed]);
 
+  const chipDetail = isTodaysFeature
+    ? "Hand-picked as today's featured topic."
+    : feedReason
+      ? describeReasonDetail(feedReason)
+      : null;
+
   const reasonIcon = (() => {
-    if (!feedReason) return null;
+    if (!chipLabel) return null;
+    if (isTodaysFeature) return <Sunrise className="w-3.5 h-3.5 shrink-0" />;
     if (feedReason === 'Something different' || feedReason === 'Wildcard') return <Shuffle className="w-3.5 h-3.5 shrink-0" />;
     if (feedReason === 'New topic' || feedReason === 'New since your last visit') return <Sparkles className="w-3.5 h-3.5 shrink-0" />;
-    if (feedReason.startsWith('Related to ') || feedReason.startsWith('Because you explored ')) {
+    if (feedReason?.startsWith('Related to ') || feedReason?.startsWith('Because you explored ')) {
       return <Compass className="w-3.5 h-3.5 shrink-0" />;
     }
     if (feedReason === 'Popular with readers') return <TrendingUp className="w-3.5 h-3.5 shrink-0" />;
     return <RotateCcw className="w-3.5 h-3.5 shrink-0" />;
   })();
 
-  // Mobile reason chip (absolute top-left overlay)
-  const reasonChipOverlay = feedReason ? (
+  // Unified chip (mobile): absolute top-left overlay over the media. The daily
+  // feature chip is solid lime on ink — the app's existing alert/feature accent
+  // — so it reads as "the pin", not "a note about you".
+  const chipSurface = isTodaysFeature
+    ? 'bg-[#C6F04A] border-[#C6F04A] text-[#10231A] hover:bg-[#D6F77A] focus-visible:outline-[#10231A]'
+    : 'bg-[#10231A]/80 border-white/10 text-[#F7F5EE] hover:bg-[#10231A]/90 focus-visible:outline-white';
+  const reasonChipOverlay = chipLabel ? (
     <div className="absolute top-4 left-4 sm:top-5 sm:left-5 z-20 max-w-[calc(100%-2rem)] sm:max-w-[calc(100%-2.5rem)]">
       <button
         type="button"
         onClick={handleReasonClick}
-        className="inline-flex items-center gap-1.5 h-8 pl-3 pr-3.5 rounded-full bg-[#10231A]/80 backdrop-blur-md border border-white/10 text-[12px] font-sans font-medium text-[#F7F5EE] shadow-[0_4px_16px_rgba(16,35,26,0.25)] transition-colors hover:bg-[#10231A]/90 cursor-pointer active:scale-95"
         aria-expanded={reasonExpanded}
+        className={`inline-flex items-center gap-2 min-h-[44px] pl-3.5 pr-4 rounded-full backdrop-blur-md border text-[13px] font-sans font-medium shadow-[0_4px_16px_rgba(16,35,26,0.25)] transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${chipSurface}`}
       >
         {reasonIcon}
-        <span className="truncate">{feedReason}</span>
+        <span className="truncate">{chipLabel}</span>
       </button>
-      {reasonExpanded && (
+      {reasonExpanded && chipDetail && (
         <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/80 backdrop-blur-md border border-white/10 text-[11px] font-sans font-normal text-[#F7F5EE]/85 leading-snug max-w-[240px]">
-          {describeReasonDetail(feedReason)}
+          {chipDetail}
         </p>
       )}
     </div>
   ) : null;
 
-  const wideReasonButton = feedReason ? (
+  const wideReasonButton = chipLabel ? (
     <div className="relative flex flex-col items-start">
       <button
         type="button"
         onClick={handleReasonClick}
-        className="inline-flex items-center gap-2 min-h-[44px] pl-3.5 pr-4 rounded-full bg-[#10231A]/78 backdrop-blur-md text-[14px] font-sans font-medium text-white transition-colors hover:bg-[#10231A]/90 cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2"
         aria-expanded={reasonExpanded}
+        className={`inline-flex items-center gap-2 min-h-[44px] pl-3.5 pr-4 rounded-full backdrop-blur-md border text-[14px] font-sans font-medium transition-colors cursor-pointer active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 ${isTodaysFeature ? 'bg-[#C6F04A] border-[#C6F04A] text-[#10231A] hover:bg-[#D6F77A] focus-visible:outline-[#10231A] shadow-[0_4px_16px_rgba(16,35,26,0.25)]' : 'bg-[#10231A]/78 border-transparent text-white hover:bg-[#10231A]/90 focus-visible:outline-white'}`}
       >
         {reasonIcon}
-        <span className="truncate">{feedReason}</span>
+        <span className="truncate">{chipLabel}</span>
       </button>
-      {reasonExpanded && (
+      {reasonExpanded && chipDetail && (
         <p className="mt-2 px-3.5 py-2.5 rounded-2xl bg-[#10231A]/88 backdrop-blur-md border border-white/10 text-[12px] font-sans font-normal text-[#F7F5EE]/90 leading-snug max-w-[280px] z-30">
-          {describeReasonDetail(feedReason)}
+          {chipDetail}
         </p>
       )}
     </div>
   ) : null;
 
-  // V1 (docs/v2/phase_4 task 3): Slide 0 kicker — "Today's topic" for the
-  // pinned daily feature, "New" for topics published since last visit.
-  const kicker = topic?.isTodaysTopic ? "Today's topic" : topic?.isNewSinceLastVisit ? 'New' : null;
+  // V1 (docs/v2/phase_4 task 3): inline "New" kicker — the daily feature's pin
+  // now lives in the chip slot (see chipLabel), so only "New" remains inline,
+  // and only when no chip already carries the message.
+  const kicker = !isTodaysFeature && topic?.isNewSinceLastVisit ? 'New' : null;
   const dispute = topic?.disputeLabel;
   const contentNoteLine = topic?.contentNote ? (
     <p className="text-[11px] font-mono font-medium uppercase tracking-[0.12em] text-[#5B6B61] shrink-0">
@@ -396,7 +428,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
               topicLeadAttribution={topic?.leadAttribution}
               wideLayout={true}
             />
-            {feedReason && (
+            {chipLabel && (
               <div className="absolute top-5 left-5 z-20 max-w-[calc(100%-2.5rem)]">
                 {wideReasonButton}
               </div>
@@ -449,7 +481,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
     // WIDE MODE B: Text-Only Card
     return (
       <article className="w-full h-full flex flex-col items-center justify-center gap-5 px-8 pb-6 xl:px-12 xl:pb-10 min-h-0 select-none overflow-hidden">
-        {feedReason && (
+        {chipLabel && (
           <div className="w-full max-w-[1360px] flex justify-start shrink-0">
             {wideReasonButton}
           </div>

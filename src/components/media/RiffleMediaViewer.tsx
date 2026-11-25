@@ -976,13 +976,13 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             )}
 
             {/* Loading spinner while buffering / before the first frame */}
+            {/* Waiting for the first frame / buffering: the poster (or the
+                category gradient when there is no poster) STAYS visible — the
+                media frame never goes dark behind a spinner. Only a quiet
+                shimmer sweep signals progress until playback begins. */}
             {isActive && (isBuffering || !videoStarted) && (
-              <div className={`absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 pointer-events-none overflow-hidden ${posterOk ? 'bg-[#0C1A14]/70' : 'bg-[#0C1A14]'}`}>
-                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
-                <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin motion-reduce:animate-none" aria-label="Loading video" />
-                <span className="relative text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
-                  Loading video…
-                </span>
+              <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
+                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/18 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
               </div>
             )}
 
@@ -1150,14 +1150,12 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             />
           )}
 
-          {/* Loading state until the embed is ready */}
+          {/* Waiting for the embed: same image-first rule as the direct-video
+              path — poster or gradient stays, a shimmer sweep signals progress,
+              never a spinner over the art. */}
           {isActive && !embedReady && (
-            <div className={`absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 pointer-events-none overflow-hidden ${posterOk ? 'bg-[#0C1A14]/70' : 'bg-[#0C1A14]'}`}>
-              <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
-              <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin motion-reduce:animate-none" aria-label="Loading video" />
-              <span className="relative text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
-                Loading video…
-              </span>
+            <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
+              <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/18 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
             </div>
           )}
 
