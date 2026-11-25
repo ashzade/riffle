@@ -3,28 +3,33 @@ active_flow: null
 session:
   started: '2026-11-25T15:27:22Z'
   summary: >-
-    survey-context bootstrap for i01-beta-polish, then plan-release. Baseline re-verified
-    on main at 7d1d29f (typecheck clean, lint 0 errors / 51 warnings, tests 415 run /
-    411 pass / 0 fail / 4 skip). Found and fixed a broken vendored toolchain:
-    scripts/yaml-tools.py and the G-09 round-trip fixture were never vendored, so every
-    sanctioned specs-YAML write path failed. Landed as 92936e0, branch folded. Release
-    index for e01-e04 written; validate-specs-yaml.sh is green for the first time.
+    survey-context bootstrap for i01-beta-polish, then plan-release, then slice-tasks
+    on e04. Baseline re-verified on main (typecheck clean, lint 0 errors / 51 warnings,
+    tests 415 run / 411 pass / 0 fail / 4 skip). Found and fixed a broken vendored
+    toolchain: scripts/yaml-tools.py and the G-09 round-trip fixture were never
+    vendored, so every sanctioned specs-YAML write path failed. Landed as 92936e0.
+    Release index for e01-e04 written. e04 sliced into four vertical stories; slicing
+    re-cost it at 7 BCP against plan-release's 5, which drops e04 below e02 in WSJF.
+    Vendored pi subagents and a schema-valid bp-lifecycle-graph.json landed as fac8b13.
 git:
   kind: git
   branch: main
-  head: 8b39836
+  head: cbaff15
 active_epic_id: null
 active_story_id: null
 handoff:
-  next_skill: slice-tasks
+  next_skill: plan-work
   notes: >-
-    plan-release done: specs/release-plan.yaml holds release 1.1.0 / Beta Polish with the
-    four i01 epics ordered by WSJF (e04 1.8, e02 1.5, e03 1.0, e01 1.0) and their BV/TC/RR/
-    job-size inputs recorded so the ordering can be challenged. Epic capsules exist under
-    specs/epics/ with empty stories lists — slice-tasks owns cutting them. Before slicing,
-    the human should confirm the WSJF order and the BCP estimates; job sizes are the weakest
-    numbers in the file. Story markers seen during the survey (e82s02 / e03s03) were leftovers
-    from an unrelated session; no story is active.
+    e04 is sliced (specs/epics/e04-beta-operational-gates/e04s0{1,2,3,4}-tasks.yaml);
+    plan-work owns the story spec .md files for those four. e01, e02 and e03 still have
+    empty stories lists and need slice-tasks before plan-work can plan them. The release
+    order changed under honest costing: e02 (1.5) is now first, e04 (1.29) second. Two
+    corrections worth keeping: deploy:check already runs in CI via tests/deployImage.test.ts
+    inside npm test, so e04s03 only names the gate; and scripts/run-smoke.sh has always
+    existed but smoke-checks.yaml never did, so the smoke path was unrunnable rather than
+    unbuilt. specs/security_spec.md was moved into specs/ to satisfy CONVENTIONS.md.
+    Story markers seen during the survey (e82s02 / e03s03 / e03s01) were leftovers from an
+    unrelated session; no story is active.
 metrics:
   skill_timings:
     survey-context:

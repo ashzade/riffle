@@ -1,0 +1,39 @@
+story_id: e04s01
+title: Post-deploy smoke reaches the live service
+status: todo
+bcps: 2
+spec: e04s01-post-deploy-smoke.md  # authored by plan-work
+epic: e04
+delta: ADDED
+why: >-
+  scripts/run-smoke.sh is vendored and works, but the repo carries no smoke-checks.yaml, so
+  nothing proves a deployed container answers. CI currently stops at unit tests and never
+  touches a running service. This slice is the thin end-to-end path: checks file -> CI job ->
+  a real HTTP assertion against /healthz and /api/feed/health.
+depends_on: []
+acceptance:
+  - Given a deployed URL, When run-smoke.sh executes smoke-checks.yaml, Then /healthz returns 200.
+  - Given a URL that refuses connections, Then the runner exits non-zero (guards a vacuous pass).
+tasks:
+  - id: 1
+    description: >-
+      Author smoke-checks.yaml at the repo root with base_url and the two routes that already
+      exist in server.ts: GET /healthz (server.ts:1689) and GET /api/feed/health (server.ts:1493).
+      Format is what scripts/run-smoke.sh parses line-by-line: base_url, then checks[] with
+      name, path, expected_status, content_signal.
+    verify: "python3 -c \"import yaml; d=yaml.safe_load(open('smoke-checks.yaml')); assert d['base_url']; assert any(c['path']=='/healthz' for c in d['checks']); assert any(c['path']=='/api/feed/health' for c in d['checks'])\""
+    status: todo
+  - id: 2
+    description: >-
+      Add a smoke job to .github/workflows/ci.yml that runs the checks file against
+      ${{ vars.DEPLOY_URL }} and is skipped, not failed, when the variable is unset, so forks
+      and the private-demo remote do not turn red.
+    verify: "grep -q 'run-smoke.sh' .github/workflows/ci.yml"
+    status: todo
+  - id: 3
+    description: >-
+      Anti-vacuity proof. Run the new checks file against a closed port and confirm the runner
+      reports failure. Without this the job could pass while checking nothing.
+    verify: "test -f smoke-checks.yaml && ! bash scripts/run-smoke.sh http://127.0.0.1:9 smoke-checks.yaml >/dev/null 2>&1"
+    status: todo
+verify: "test -f smoke-checks.yaml && grep -q 'run-smoke.sh' .github/workflows/ci.yml"

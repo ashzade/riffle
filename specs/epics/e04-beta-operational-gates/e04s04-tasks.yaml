@@ -1,0 +1,39 @@
+story_id: e04s04
+title: Accessibility posture is a written decision
+status: todo
+bcps: 2
+spec: e04s04-accessibility-adr.md  # authored by plan-work
+epic: e04
+delta: ADDED
+why: >-
+  PRODUCT.md records the posture as undecided: "Undecided: no accessibility standard, motion
+  policy, or keyboard model has been chosen." specs/adr/ contains only .gitkeep, so nothing has
+  ever decided it. The beta exit criterion in SCOPE_LATEST.yaml requires "accessibility posture
+  decided", and the impeccable brief already flagged swipe-only card advancement as a P2 with no
+  keyboard equivalent. Deciding the standard is what unblocks implementing one.
+depends_on: []
+acceptance:
+  - Given the ADR, Then a named conformance level is chosen with consequences recorded.
+  - Given PRODUCT.md, Then the Undecided line no longer contradicts the ADR.
+tasks:
+  - id: 1
+    description: >-
+      Write specs/adr/ADR-0001-accessibility-posture.md: chosen conformance level (WCAG 2.2 AA is
+      the working assumption for a consumer beta), scope of the swipe-only pattern, and the
+      keyboard model for deck advancement. Follow the ADR shape already used elsewhere in this
+      project: context, decision, consequences.
+    verify: "test -f specs/adr/ADR-0001-accessibility-posture.md"
+    status: todo
+  - id: 2
+    description: >-
+      Resolve the contradiction in PRODUCT.md. The Undecided line must point at the ADR rather
+      than claim nothing is decided, otherwise the brief and the decision record disagree.
+    verify: "! grep -q 'Undecided: no accessibility standard' PRODUCT.md"
+    status: todo
+  - id: 3
+    description: >-
+      Record what the decision does NOT yet satisfy, so the next epic inherits an honest gap list
+      instead of a green-looking ADR.
+    verify: "grep -qiE 'consequences' specs/adr/ADR-0001-accessibility-posture.md"
+    status: todo
+verify: "test -f specs/adr/ADR-0001-accessibility-posture.md && ! grep -q 'Undecided: no accessibility standard' PRODUCT.md"

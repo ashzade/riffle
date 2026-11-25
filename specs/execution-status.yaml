@@ -3,6 +3,10 @@ development_status:
   e02: backlog
   e03: backlog
   e04: backlog
+  e04s01: backlog
+  e04s02: backlog
+  e04s03: backlog
+  e04s04: backlog
 
 epics:
   e01:
@@ -23,7 +27,39 @@ epics:
   e04:
     status: backlog
     title: Beta Operational Gates
-    wsjf: 1.8
-    total_bcps: 5
+    wsjf: 1.29
+    total_bcps: 7
 
 stories:
+  e04s01:
+    status: backlog
+    title: 'Post-deploy smoke reaches the live service'
+    bcps: 2
+    epic: e04
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e04s02:
+    status: backlog
+    title: Security review of the media proxy and auth routes
+    bcps: 2
+    epic: e04
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+  e04s03:
+    status: backlog
+    title: Deploy image audit is a named CI gate
+    bcps: 1
+    epic: e04
+    tasks_total: 2
+    tasks_passing: 0
+    tasks_failing: 0
+  e04s04:
+    status: backlog
+    title: Accessibility posture is a written decision
+    bcps: 2
+    epic: e04
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0

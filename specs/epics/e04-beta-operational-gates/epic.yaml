@@ -1,27 +1,54 @@
 id: e04
 title: Beta Operational Gates
 initiative: i01-beta-polish
-wsjf: 1.8
-total_bcps: 5
-status: planning
-stories: []
+wsjf: 1.29
+total_bcps: 7
+status: sliced
+stories:
+  - id: e04s01
+    title: Post-deploy smoke reaches the live service
+    bcps: 2
+    status: backlog
+    delta: ADDED
+    tasks: e04s01-tasks.yaml
+  - id: e04s02
+    title: Security review of the media proxy and auth routes
+    bcps: 2
+    status: backlog
+    delta: ADDED
+    tasks: e04s02-tasks.yaml
+  - id: e04s03
+    title: Deploy image audit is a named CI gate
+    bcps: 1
+    status: backlog
+    delta: MODIFIED
+    tasks: e04s03-tasks.yaml
+  - id: e04s04
+    title: Accessibility posture is a written decision
+    bcps: 2
+    status: backlog
+    delta: ADDED
+    tasks: e04s04-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
-about: >-
-  CI wiring, deploy-check and smoke in a green pipeline, security review pass over
-  media proxy and auth routes, documented accessibility posture decision recorded as
-  an ADR.
+about: CI wiring, deploy-check and smoke in a green pipeline, security review pass over media proxy and
+  auth routes, documented accessibility posture decision recorded as an ADR.
 evidence:
-  - .github/workflows/ci.yml
-existing_state: >-
-  CI already runs npm ci, lint, typecheck and test on push/PR to main. What is
-  missing is deploy:check + a post-deploy smoke in the pipeline, a recorded
-  security review, and the accessibility ADR. specs/adr/ holds only .gitkeep.
+- .github/workflows/ci.yml
+existing_state: CI already runs npm ci, lint, typecheck and test on push/PR to main. What is missing is
+  deploy:check + a post-deploy smoke in the pipeline, a recorded security review, and the accessibility
+  ADR. specs/adr/ holds only .gitkeep.
 code_anchors:
-  - .github/workflows/ci.yml
-  - scripts/deploy-check.mjs
-  - scripts/deck-e2e-smoke.mjs
+- .github/workflows/ci.yml
+- scripts/deploy-check.mjs
+- scripts/deck-e2e-smoke.mjs
+slicing_note: >-
+  Slicing cost more than plan-release estimated: 7 BCP against 5, because the
+  smoke checks file does not exist at all (the runner is vendored but has nothing
+  to read) and the accessibility ADR turns out to be a decision plus a PRODUCT.md
+  contradiction to resolve. wsjf recomputed to 1.29 from the same 9-point
+  numerator; ranking is unchanged because e02 sits at 1.5 either way.
 exit_criteria:
-  - "Preflight (typecheck+lint+test) and deploy:check run green in CI on every land."
-  - "security-review findings above medium severity are closed or logged as BUG-*.md."
-  - "Accessibility posture committed to a stated level in specs/adr/."
-next_skill: slice-tasks
+- Preflight (typecheck+lint+test) and deploy:check run green in CI on every land.
+- security-review findings above medium severity are closed or logged as BUG-*.md.
+- Accessibility posture committed to a stated level in specs/adr/.
+next_skill: plan-work
