@@ -19,21 +19,6 @@ release:
 initiative: i01-beta-polish
 success_criteria_source: specs/product/SCOPE_LATEST.yaml
 epics:
-  - id: e04
-    title: Beta Operational Gates
-    capsule_dir: epics/e04-beta-operational-gates
-    file: epics/e04-beta-operational-gates/epic.yaml
-    wsjf: 1.8
-    bcps: 5
-    inputs: { business_value: 2, time_criticality: 3, risk_reduction: 4, job_size: 5 }
-    note: >-
-      Ranked first because CI already runs lint+typecheck+test
-      (.github/workflows/ci.yml), so the remaining work — deploy:check, a post-deploy
-      smoke, security review of the media proxy and auth routes, and the
-      accessibility-posture ADR — is small and gates every later epic. Everything
-      e01-e03 ships lands behind these checks. No specs/security/epics/*/THREAT_MODEL.md
-      exists yet, so no +2 security boost was applied; the security review in this
-      epic is what produces that model.
   - id: e02
     title: Depth Conversion Closure
     capsule_dir: epics/e02-depth-conversion-closure
@@ -42,11 +27,27 @@ epics:
     bcps: 8
     inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 8 }
     note: >-
-      Highest business value: DCR is the declared north-star metric (PRODUCT.md
-      §Product Purpose) and the beta announcement is unmeasurable without it.
-      Evidence for job size: grep for dive_deeper across server/, server.ts and src/
-      returns nothing, so the signal does not exist yet. GET /api/telemetry/dcr is
-      implemented at server.ts:1341 and only needs the new event class fed into it.
+      Ranked first after slice-tasks re-costed e04. Highest business value: DCR is
+      the declared north-star metric (PRODUCT.md §Product Purpose) and the beta
+      announcement is unmeasurable without it. Evidence for job size: grep for
+      dive_deeper across server/, server.ts and src/ returns nothing, so the signal
+      does not exist yet. GET /api/telemetry/dcr is implemented at server.ts:1341
+      and only needs the new event class fed into it.
+  - id: e04
+    title: Beta Operational Gates
+    capsule_dir: epics/e04-beta-operational-gates
+    file: epics/e04-beta-operational-gates/epic.yaml
+    wsjf: 1.29
+    bcps: 7
+    inputs: { business_value: 2, time_criticality: 3, risk_reduction: 4, job_size: 7 }
+    note: >-
+      Job size revised 5 -> 7 by slice-tasks: the four slices are smoke 2, security
+      review 2, named deploy gate 1, accessibility ADR 2. That recompute moves e04
+      from rank 1 to rank 2, behind e02 — e04 gates the pipeline but is not itself
+      the cheapest high-value work once costed honestly. deploy:check already runs
+      in CI through tests/deployImage.test.ts inside npm test, so e04s03 is about
+      naming the gate, not building it. No specs/security/epics/*/THREAT_MODEL.md
+      exists yet, so no +2 security boost was applied; e04s02 produces that model.
   - id: e03
     title: Media Robustness and Trust
     capsule_dir: epics/e03-media-robustness-trust
