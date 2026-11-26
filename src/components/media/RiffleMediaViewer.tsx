@@ -409,7 +409,16 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       setImageLoaded(true);
       return;
     }
-    const t = setTimeout(() => setImageLoaded(true), 10000);
+    // The grace window ends by asking what actually painted, never by assuming it did. An
+    // <img> whose request is still hanging has `complete === false` and no bitmap, so
+    // marking it loaded here hid the artwork behind `opacity-0`, skipped the plate, and left
+    // the reader on a dark container forever — the exact void the watchdog above exists to
+    // prevent. See tests/mediaRenderContract.test.ts, "media that hangs forever".
+    const t = setTimeout(() => {
+      const poster = imgRef.current;
+      if (poster?.complete && poster.naturalWidth > 0) setImageLoaded(true);
+      else handlePosterError();
+    }, 10000);
     return () => clearTimeout(t);
   }, [effectivePosterSrc]);
 
