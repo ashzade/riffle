@@ -3,7 +3,7 @@ title: Media Robustness and Trust
 initiative: i01-beta-polish
 wsjf: 2.6
 total_bcps: 5
-status: sliced
+status: planned
 stories:
   - id: e03s01
     title: Runtime proof that no card renders a blank plate

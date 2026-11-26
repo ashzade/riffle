@@ -42,15 +42,19 @@ release:
     dominated by spec-file heuristics for three epics with no code yet. Among the
     three implemented stories the ratio is 46% heuristic (high 7 / medium 1 / low 5),
     dark_stories 0, blind spots 6 MEDIUM / 0 HIGH, completeness-critic BLOCKER=0.
-  ci_verified: pending — land pushes to main, which triggers .github/workflows/ci.yml;
-    verify with scripts/wait-for-ci.sh after the land and set this to true
-  landed_sha: pending
-  capsule_archived: false — e02 stories are 'passing', not 'done'; release-branch 7a
-    archives the capsule only when the rollup says done
+  ci_verified: true — 48d1a0b on main passed .github/workflows/ci.yml (check + pipeline
+    jobs) in 150s via scripts/wait-for-ci.sh; the branch fold commit 7e1f62f is pushed
+  landed_sha: 48d1a0b
+  capsule_archived: true — specs/epics/archive/e02-depth-conversion-closure, with
+    release-plan.yaml capsule_dir/file following it and the SoT rollup set to done
+  e02_status_rollup_drift: four epics carried capsule status 'sliced', a word this repo
+    invented that no gate normalises, so G-12 was red on every one of them before this
+    land. Unstarted capsules now read 'planned' (which the gate maps to backlog) and the
+    released one reads 'released' -> done.
 active_epic_id: e02
 active_story_id: e02s03
 handoff:
-  next_skill: release-branch
+  next_skill: survey-context
   notes: 'e02s01 (3 tasks) and e02s02 (7 tasks) are closed: every task verify passes,
     both story verifies pass (npm test, typecheck, lint, measure:dcr), execution-status
     and epic.yaml carry the rollup, and plan-consistency-check is CRITICAL=0 HIGH=0
@@ -109,7 +113,8 @@ epic_cycle:
   story: e02s03
   step: 8
   current_step: 8
-  completed_steps: 0,1,2,3,4,5,6,7
+  completed_steps: 0,1,2,3,4,5,6,7,8
+  status: complete
   step_evidence:
     '0': specs/security/epics/e02/THREAT_MODEL.md
     '1': 'survey-context: capsule + branch state read this session'
@@ -127,5 +132,10 @@ epic_cycle:
     '7': request-review (agent_team r4, package:reviewer) found HIGH-1/MEDIUM-3/MEDIUM-4,
       all confirmed and fixed; commit-message drafted and landed as 0cbe680 + 2171f11
       plus the review-response commit
+    '8': >-
+      release-branch: preflight green, assert-epic-gate.sh release PASS, security read
+      in specs/security/REVIEW.md, gate-trace PASS for the epic, build ok; squashed onto
+      main as 48d1a0b and pushed, CI green in 150s, branch folded (7e1f62f) and deleted,
+      capsule archived
   story_bcps: 1
   audit_result: pass

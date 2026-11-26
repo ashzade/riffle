@@ -3,7 +3,7 @@ title: Depth Conversion Closure
 initiative: i01-beta-polish
 wsjf: 2.0
 total_bcps: 6
-status: sliced
+status: released
 stories:
   - id: e02s01
     title: Dive deeper is the moment DCR measures

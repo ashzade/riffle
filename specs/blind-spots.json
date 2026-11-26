@@ -1,13 +1,34 @@
 {
-  "generated_at": "2026-11-26T12:39:32.506437+00:00",
+  "generated_at": "2026-11-26T12:59:05.551766+00:00",
   "version": "1.0",
   "summary": {
-    "total_findings": 6,
+    "total_findings": 9,
     "high": 0,
     "medium": 6,
-    "low": 0
+    "low": 3
   },
   "findings": [
+    {
+      "check": "stale-tag",
+      "story_id": "e02s03",
+      "severity": "LOW",
+      "description": "Story e02s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s01",
+      "severity": "LOW",
+      "description": "Story e02s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s02",
+      "severity": "LOW",
+      "description": "Story e02s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s02` tags from files or confirm the story should remain done"
+    },
     {
       "check": "double-tag",
       "file": "specs/epics/e01-feed-design-completion/e01s03-tasks.yaml",
@@ -31,16 +52,16 @@
     },
     {
       "check": "double-tag",
-      "file": "specs/epics/e02-depth-conversion-closure/e02s02-tasks.yaml",
+      "file": "specs/epics/archive/e02-depth-conversion-closure/e02s02-tasks.yaml",
       "severity": "MEDIUM",
-      "description": "File 'specs/epics/e02-depth-conversion-closure/e02s02-tasks.yaml' is tagged with multiple stories: e02s01, e02s02",
+      "description": "File 'specs/epics/archive/e02-depth-conversion-closure/e02s02-tasks.yaml' is tagged with multiple stories: e02s01, e02s02",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {
       "check": "double-tag",
-      "file": "specs/epics/e02-depth-conversion-closure/e02s03-tasks.yaml",
+      "file": "specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml",
       "severity": "MEDIUM",
-      "description": "File 'specs/epics/e02-depth-conversion-closure/e02s03-tasks.yaml' is tagged with multiple stories: e02s02, e02s03",
+      "description": "File 'specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml' is tagged with multiple stories: e02s02, e02s03",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {

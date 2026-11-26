@@ -3,7 +3,7 @@ title: Beta Operational Gates
 initiative: i01-beta-polish
 wsjf: 1.29
 total_bcps: 7
-status: sliced
+status: planned
 stories:
   - id: e04s01
     title: Post-deploy smoke reaches the live service

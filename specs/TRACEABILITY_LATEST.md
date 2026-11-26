@@ -1,11 +1,11 @@
 # Traceability Matrix
 
-**Generated:** 2026-11-26 12:39:10 UTC
+**Generated:** 2026-11-26 12:58:57 UTC
 **Total stories:** 12
 **Tagged stories:** 3
 **Dark stories:** 0
 **Orphan tags:** 86
-**Stale tags:** 0
+**Stale tags:** 3
 
 ## Oracle Stats
 
@@ -20,9 +20,9 @@
 | e01s01 | Make the P1 gate runnable and record its baseline | e01 | 0 | 1.33 | backlog | 4 |
 | e01s02 | Functional text meets the 11px legibility floor | e01 | 0 | 1.33 | backlog | 2 |
 | e01s03 | The intro card fan stops burying its own labels | e01 | 0 | 1.33 | backlog | 3 |
-| e02s01 | Dive deeper is the moment DCR measures | e02 | 0 | 2.0 | passing | 5 |
-| e02s02 | Deck open is a funnel stage, not a depth conversion | e02 | 0 | 2.0 | passing | 4 |
-| e02s03 | The footer promise matches the chapters that exist | e02 | 0 | 2.0 | passing | 4 |
+| e02s01 | Dive deeper is the moment DCR measures | e02 | 0 | 2.0 | done | 5 |
+| e02s02 | Deck open is a funnel stage, not a depth conversion | e02 | 0 | 2.0 | done | 4 |
+| e02s03 | The footer promise matches the chapters that exist | e02 | 0 | 2.0 | done | 4 |
 | e03s01 | Runtime proof that no card renders a blank plate | e03 | 0 | 2.6 | backlog | 2 |
 | e03s02 | The licence badge describes the asset actually on screen | e03 | 0 | 2.6 | backlog | 1 |
 | e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | backlog | 2 |
@@ -119,35 +119,43 @@
 - `e99s01`
 - `e99s99`
 
+## Stale Tags (story done, tag still in code)
+
+- `e02s01`
+- `e02s02`
+- `e02s03`
+
 ## Gate verdict — `gate-trace`, release of e02 (2026-11-26)
 
-**Verdict: PASS for the epic being landed. CONCERNS project-wide, recorded and
-overridden explicitly in `specs/state.yaml`.**
+**Verdict: PASS for the epic being landed. CONCERNS project-wide, overridden
+explicitly in `specs/state.yaml` under `release.override_rationale`.**
 
-Inputs: this file + `specs/traceability-matrix.json` (regenerated for the verdict),
-`scripts/check-blind-spots.sh` (6 findings, 0 HIGH), `scripts/lib/completeness-critic.sh`
-(BLOCKER=0, WARNING=2).
+Inputs: this file, `specs/traceability-matrix.json`, `scripts/check-blind-spots.sh`
+(9 findings: 6 MEDIUM, 3 LOW, **0 HIGH**), `scripts/lib/completeness-critic.sh`
+(BLOCKER 0, WARNING 2).
 
 | Rule | Reading | Result |
 |---|---|---|
-| R1 — story with no code link | `dark_stories: 0`. Read against *implemented* stories: a `backlog` story has no code by definition, so applying it literally would FAIL every unstarted epic and tell you nothing. | not triggered |
-| R2 — done without verify evidence | e02s01/s02/s03 each have a named test file carrying an explicit `story:` tag, plus `specs/verifications/AUDIT-e02-e02s03.md` and `REVIEW-e02-e02s03.md`. | not triggered |
-| R3 — P0 story at 0% coverage | Top WSJF is e03 (2.6), unimplemented. Not a merge blocker for e02. | not triggered |
-| Oracle downgrade | Whole-repo ratio is 90% heuristic, which would downgrade twice — but that number is dominated by spec-file heuristics for the three epics with no code yet. Among *implemented* stories: high 7 / medium 1 / low 5 → 46% heuristic, below the 50% threshold, so no downgrade. | not triggered |
-| Completeness critic | `BLOCKER=0`. Warnings: no `active_story` in state.yaml (so the zero-tag check was skipped, not passed), and no `specs/verifications/*-verify.yaml` bundles — this project records evidence in story docs and audit reports instead. | warnings only |
+| R1 — story with no code link | `dark_stories: 0`, applied to implemented stories; a `backlog` story has no code by definition, so applying it literally would FAIL every unstarted epic and say nothing. | not triggered |
+| R2 — done without verify evidence | e02s01/s02/s03 are `done`, each with an explicit `story:` tag in both an implementation file and its test, plus `specs/verifications/AUDIT-e02-e02s03.md` and `REVIEW-e02-e02s03.md`. | not triggered |
+| R3 — top-WSJF story at 0% coverage | e03 (2.6) leads and is unimplemented; not a merge blocker for e02. | not triggered |
+| Oracle downgrade | Repo-wide the ratio is 80% heuristic (7 high / 11 medium / 17 low), which would downgrade twice. That figure is dominated by spec-file heuristics for the three epics with no code. Among implemented stories: 46% heuristic (high 7 / medium 1 / low 5), under the 50% threshold. | scoped, not triggered |
+| Completeness critic | `BLOCKER=0`. Warnings: no `active_story` in state.yaml — so the zero-tag check was skipped, **not passed** — and no `specs/verifications/*-verify.yaml` bundles, because this project records evidence in story docs, audit reports and review files instead. | warnings only |
+| Blind spots — 3 LOW `stale-tag` | These appeared *because* of the explicit tags added for this gate: the checker wants a `done` story's tags removed. Kept deliberately — G-12 check 5 reads the same tags to catch shipped-but-unrecorded work, so removing them would trade a real guard for a clean report. | accepted, LOW |
+| Blind spots — 6 MEDIUM `double-tag` | Tasks files that cite a neighbouring story (`e02s02-tasks.yaml` referring to `e02s03`) and `telemetryService.ts`, which legitimately serves both e02s01 and e02s02. | accepted, MEDIUM |
 
-**Project-wide CONCERNS, stated plainly:** 12 stories, 3 implemented, 0 dark. The
-matrix cannot say more until e01/e03/e04 have code. Two things this release also
-exposes:
+**Project-wide CONCERNS, stated plainly:** 12 stories, 3 implemented and landed, 0
+dark. The matrix cannot say more until e01/e03/e04 have code. Two gaps this release
+also exposes:
 
 - **No coverage instrumentation exists.** `release-branch` step 2 asks for ≥ 80%
-  overall and ≥ 95% on business logic; `package.json` has no coverage runner, so
-  that gate is *unmeasurable*, not passed. Recording it as unmeasured is the honest
-  answer, and wiring a runner is a real gap worth its own story.
-- **86 orphan tags** (`e00s00`, `e38s01`, `e45s15`, …) come from vendored bigpowers
-  scripts under `scripts/` that carry their own upstream story ids. They are noise
-  in this metric, not missing stories here.
+  overall and ≥ 95% on business logic. `package.json` has no coverage runner, so the
+  gate is *unmeasurable* — not passed. Wiring one deserves its own story.
+- **86 orphan tags** (`e00s00`, `e38s01`, `e45s15`, …) are `# story:` comments in
+  vendored bigpowers scripts under `scripts/`, carrying upstream ids that are not this
+  project's stories. They inflate the orphan count and are noise here.
 
-Explicit tags added while producing this verdict, so the links above are real rather
-than filename guesses: `src/utils/chapterPromise.ts`, `src/services/telemetryService.ts`
-(×2), `src/App.tsx` at the emit site, and the header of each e02 test file.
+The e02 capsule moved to `specs/epics/archive/e02-depth-conversion-closure` after the
+land; `release-plan.yaml` follows it, and this file is regenerated by
+`scripts/trace-stories.sh --json`, so this section must be re-appended after any
+regeneration.

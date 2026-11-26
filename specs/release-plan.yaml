@@ -40,8 +40,8 @@ epics:
       and unrecognised attribution falls through to an asserted 'Public Domain' claim.
   - id: e02
     title: Depth Conversion Closure
-    capsule_dir: epics/e02-depth-conversion-closure
-    file: epics/e02-depth-conversion-closure/epic.yaml
+    capsule_dir: epics/archive/e02-depth-conversion-closure
+    file: epics/archive/e02-depth-conversion-closure/epic.yaml
     wsjf: 2.0
     bcps: 6
     inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 6 }

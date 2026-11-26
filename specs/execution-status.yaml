@@ -4,10 +4,10 @@ development_status:
   e01s01: backlog
   e01s02: backlog
   e01s03: backlog
-  e02: backlog
-  e02s01: passing
-  e02s02: passing
-  e02s03: passing
+  e02: done
+  e02s01: done
+  e02s02: done
+  e02s03: done
   e03: backlog
   e03s01: backlog
   e03s02: backlog
@@ -28,7 +28,7 @@ epics:
     wsjf: 1.33
     total_bcps: 6
   e02:
-    status: backlog
+    status: done
     title: Depth Conversion Closure
     wsjf: 2.0
     total_bcps: 6
@@ -75,7 +75,7 @@ stories:
     risk_max: P2
     security_max: none
   e02s01:
-    status: passing
+    status: done
     title: Dive deeper is the moment DCR measures
     bcps: 2
     epic: e02
@@ -85,7 +85,7 @@ stories:
     risk_max: P1
     security_max: none
   e02s02:
-    status: passing
+    status: done
     title: 'Deck open is a funnel stage, not a depth conversion'
     bcps: 3
     epic: e02
@@ -95,7 +95,7 @@ stories:
     risk_max: P1
     security_max: none
   e02s03:
-    status: passing
+    status: done
     title: The footer promise matches the chapters that exist
     bcps: 1
     epic: e02
