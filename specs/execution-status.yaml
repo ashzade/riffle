@@ -8,8 +8,8 @@ development_status:
   e02s01: done
   e02s02: done
   e02s03: done
-  e03: backlog
-  e03s01: backlog
+  e03: in_progress
+  e03s01: in_progress
   e03s02: backlog
   e04: backlog
   e04s01: backlog
@@ -105,15 +105,20 @@ stories:
     risk_max: P2
     security_max: none
   e03s01:
-    status: backlog
+    status: in_progress
     title: Runtime proof that no card renders a blank plate
     bcps: 3
     epic: e03
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P1
     security_max: none
+    evidence:
+      - "specs/verifications/AUDIT-e03-e03s01.md"
+      - "tests/mediaRenderContract.test.ts — 7 tests: one named per shipped card, filesystem enumeration, browser-level failure capture, terminal Media unavailable rung"
+      - "mutation proof: flattening getCategoryGradient turns 4 of 7 red naming the void; adding an unmounted card component turns 2 red as an omission"
+      - "npm test 455 run / 451 pass / 0 fail / 4 skip (main baseline 448 / 444 / 0 / 4)"
   e03s02:
     status: backlog
     title: The licence badge describes the asset actually on screen
