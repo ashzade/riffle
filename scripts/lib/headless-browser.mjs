@@ -1,0 +1,196 @@
+/**
+ * Shared headless-browser plumbing for the browser-driven harnesses in this repo.
+ *
+ * WHY THIS EXISTS
+ *   Two harnesses already drive Chromium over the DevTools protocol:
+ *   `scripts/feed-audit.sh` (its `find_chrome`) and
+ *   `scripts/dcr-inflation-measure.mjs` (its `findChrome`). Story e03s01 needs a third
+ *   consumer — the render contract in `tests/mediaRenderContract.test.ts` — and its
+ *   constraints forbid writing a second JavaScript copy of the same lookup. This module is
+ *   that lookup, moved out of the DCR harness verbatim and imported by both callers.
+ *
+ * WHY RAW CDP INSTEAD OF A DECLARED DEPENDENCY
+ *   `node_modules/playwright-core` may exist on a developer machine but NOTHING declares
+ *   it — not package.json, not package-lock.json. A harness importing it would pass today
+ *   and break on the next `npm ci`. The DevTools JSON + WebSocket protocol is a stable
+ *   public interface and Node >= 22 (see package.json engines) provides `fetch` and
+ *   `WebSocket` globally, so a browser harness needs no dependency at all. That reasoning
+ *   is recorded in `scripts/dcr-inflation-measure.mjs`; the tests share it here.
+ */
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+/**
+ * Locate a Chromium-based browser binary, or null when the machine has none.
+ *
+ * Resolution order:
+ *   1. `IMPECCABLE_BROWSER` — an explicit override any harness must honour.
+ *   2. Playwright's cached Chromium, which `npx impeccable` already installs here. The
+ *      bundle path is NOT fixed (`chromium-<build>/chrome-mac-<arch>/<Name>.app/…`), so
+ *      walk two levels instead of hardcoding a version or an architecture.
+ *   3. A `google-chrome` / `chromium` / `chromium-browser` on PATH — the CI shape.
+ */
+export function findChrome() {
+  if (process.env.IMPECCABLE_BROWSER && fs.existsSync(process.env.IMPECCABLE_BROWSER)) {
+    return process.env.IMPECCABLE_BROWSER;
+  }
+  const cache = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
+  if (fs.existsSync(cache)) {
+    for (const bundle of fs.readdirSync(cache).sort().reverse()) {
+      if (!/^chromium-\d+$/.test(bundle)) continue;
+      const bundleDir = path.join(cache, bundle);
+      for (const platform of fs.readdirSync(bundleDir)) {
+        const apps = path.join(bundleDir, platform);
+        if (!fs.existsSync(apps) || !fs.statSync(apps).isDirectory()) continue;
+        for (const app of fs.readdirSync(apps)) {
+          if (!app.endsWith('.app') || /helper/i.test(app)) continue;
+          const exe = path.join(apps, app, 'Contents', 'MacOS', app.replace(/\.app$/, ''));
+          if (fs.existsSync(exe)) return exe;
+        }
+      }
+    }
+  }
+  for (const name of ['google-chrome', 'chromium', 'chromium-browser']) {
+    const hit = (process.env.PATH || '')
+      .split(path.delimiter)
+      .map((d) => path.join(d, name))
+      .find((p) => fs.existsSync(p));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/**
+ * Launch headless Chromium and return the child plus its profile directory.
+ *
+ * Every flag uses the `--name=value` form: Chrome parses a space-separated value
+ * (`--remote-debugging-port 9413`) as positional URL arguments, which headless
+ * rejects outright with "Multiple targets are not supported in headless mode".
+ */
+export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}) {
+  const chrome = findChrome();
+  if (!chrome) {
+    throw new Error(
+      'no Chromium browser found (set IMPECCABLE_BROWSER to a browser binary, or install Chrome)',
+    );
+  }
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-cdp-profile-'));
+  const child = spawn(
+    chrome,
+    [
+      '--headless=new',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-gpu',
+      '--no-sandbox',
+      `--remote-debugging-port=${cdpPort}`,
+      `--user-data-dir=${profile}`,
+      `--window-size=${width},${height}`,
+      'about:blank',
+    ],
+    { stdio: 'ignore', detached: true },
+  );
+  return { child, profile, executable: chrome };
+}
+
+/** Kill a detached Chromium process group and drop its temp profile. */
+export function killChrome({ child, profile }) {
+  try {
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    /* already gone */
+  }
+  try {
+    fs.rmSync(profile, { recursive: true, force: true });
+  } catch {
+    /* already gone */
+  }
+}
+
+/** Wait for the DevTools endpoint and return the page target's websocket URL. */
+export async function openPageTarget(cdpPort, timeoutMs = 30000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
+      if (res.ok) {
+        const list = await res.json();
+        const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+      }
+    } catch {
+      /* endpoint not up yet */
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`no CDP page target on port ${cdpPort}`);
+}
+
+/**
+ * Minimal DevTools protocol client: request/response by id plus event
+ * subscription. Node >= 22 provides WebSocket globally, so this needs no
+ * dependency.
+ */
+export function makeCdp(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  const pending = new Map();
+  const listeners = new Set();
+  let seq = 0;
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error
+        ? reject(new Error(`${msg.error.message} (${msg.error.code})`))
+        : resolve(msg.result);
+      return;
+    }
+    if (msg.method) for (const l of listeners) l(msg.method, msg.params);
+  };
+  const ready = new Promise((resolve, reject) => {
+    ws.onopen = resolve;
+    ws.onerror = () => reject(new Error('CDP websocket failed'));
+  });
+  const send = (method, params = {}) =>
+    new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params }));
+      setTimeout(() => {
+        if (pending.has(id)) {
+          pending.delete(id);
+          reject(new Error(`CDP ${method} timed out`));
+        }
+      }, 30000);
+    });
+  const on = (method, cb) => {
+    const handler = (m, params) => {
+      if (m === method) cb(params);
+    };
+    listeners.add(handler);
+    return () => listeners.delete(handler);
+  };
+  return { ready, send, on, close: () => ws.close() };
+}
+
+/** Evaluate an expression in the page and return its value. */
+export async function evaluate(cdp, expression) {
+  const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) {
+    throw new Error(`evaluate: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+  }
+  return r.result.value;
+}
+
+/** Poll an in-page predicate until it is truthy or the budget runs out. */
+export async function waitForPage(cdp, expression, timeoutMs, what) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await evaluate(cdp, expression)) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`timed out after ${timeoutMs}ms waiting for ${what}`);
+}
