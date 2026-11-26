@@ -91,3 +91,25 @@ on this component, and before e03s01 the suite answered every intercepted reques
   failed media; without it the fix regressed that case.
 - Screenshot of the stalled fixture at 24s: the slide shows its gradient plate.
 - `npm run typecheck`, `npm run lint`, `npm test` green.
+
+## Outstanding: cover the case the fix nearly broke
+
+No automated test exercises **clip healthy, poster hanging** — the exact case where the
+first version of the fix marked a working video as failed media, because the poster
+`<img>` is mounted only by the image branch and a null ref was read as "did not paint."
+That regression was found by trace, not by a test.
+
+Recipe for the next session:
+1. `tests/fixtures/mediaRenderContract.entry.tsx` — add a frame with
+   `media: { video: MEDIA_VIDEOS.playable, poster: MEDIA_IMAGES.never }` and a matching
+   expectation in `EXPECTED_SLIDES`.
+2. Measure three things for it: the slide's plate count, `imageLoaded`, and whether a
+   replace job landed for the card. Assert the clip is **not** reported failed and that
+   the slide ends with paint.
+3. Confirm the `paint` metric cannot satisfy this silently: `slotCover` counts a playing
+   video as a plate, so paint alone stays green even if the poster path misbehaves. The
+   failure-report assertion is the one that bites.
+4. Mutation-prove it: delete the `if (!img) return` guard in the poster deadline, watch
+   the rung go red, restore.
+
+Status: not started, because the implementing session ran out of context before writing it.
