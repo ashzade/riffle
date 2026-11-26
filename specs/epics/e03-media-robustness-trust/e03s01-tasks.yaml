@@ -58,7 +58,10 @@ tasks:
     # Reading imageFailed proves the state machine and nothing about pixels; the predicate is
     # on computed background-image, and "plate" means >=2 distinct OPAQUE colour stops so a
     # decorative sheen or scrim cannot satisfy it.
-    verify: "grep -rln 'getCategoryGradient\\|gradient plate\\|blank plate' tests/ | grep -q . && grep -q 'opaqueStops' tests/mediaRenderContract.test.ts"
+    # Amended after round-2 review: commit 2a7c65c moved the in-page sampling logic (and the
+    # opaqueStops predicate) from the test file into tests/fixtures/renderContractPage.ts, so
+    # the grep follows the code rather than pinning a file layout.
+    verify: "grep -rln 'getCategoryGradient\\|gradient plate\\|blank plate' tests/ | grep -q . && grep -q 'opaqueStops' tests/fixtures/renderContractPage.ts"
     status: done
     risk: P1
     security: none

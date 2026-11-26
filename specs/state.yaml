@@ -21,7 +21,7 @@ session:
 git:
   kind: git
   branch: test/e03s01-media-render-contract
-  head: fa4e34c
+  head: 59d9acd
 release:
   epic: e02
   branch: fix/dcr-depth-conversion-closure
@@ -78,7 +78,20 @@ handoff:
   next_skill: release-branch
   notes: >-
     e03s01 is built, verified and self-reviewed on branch
-    test/e03s01-media-render-contract; ready for request-review. It adds the runtime proof
+    test/e03s01-media-render-contract; ready for request-review.
+    A develop-tdd resume pass on 2026-11-26 found the story already complete
+    through audit-code and round-2 review disposition (HEAD 409fac4). It left
+    product behaviour untouched and corrected two pieces of stale bookkeeping:
+    task 2's verify line still grepped mediaRenderContract.test.ts for
+    opaqueStops after commit 2a7c65c moved the sampling into
+    tests/fixtures/renderContractPage.ts, and the poster-grace timer effect
+    added by b5a4d2d raised an exhaustive-deps warning (51) that is now
+    suppressed the same way the sibling watchdog at :656 does, restoring the
+    0-error / 50-warning baseline. Preflight re-measured green: typecheck
+    clean; npm test 456 run / 452 pass / 0 fail / 4 skip with all four named
+    render-contract tests passing in real Chromium.
+
+    Original story notes: it adds the runtime proof
     the epic asked for and no product behaviour: every card type found on disk is mounted
     against media that fails inside a real Chromium, and the contract asserts computed paint
     (a gradient of two or more distinct opaque stops over the box the media vacated), not
@@ -104,10 +117,9 @@ metrics:
       total_seconds: 2358.0
       avg_seconds: 1179.0
     develop-tdd:
-      calls: 1
-      total_seconds: 4140.0
-      avg_seconds: 4140.0
-      _start: '2026-11-26T01:06:23Z'
+      calls: 2
+      total_seconds: 4752.0
+      avg_seconds: 2376.0
     release-branch:
       calls: 0
       total_seconds: 0
