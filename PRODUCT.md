@@ -15,9 +15,11 @@ Mobile-first by product shape (vertical snap-scroll feed, horizontal swipe decks
 
 ## Product Purpose
 
-Riffle redirects the infinite-scroll dopamine loop toward low-friction micro-learning. Instead of a social feed, users scroll a vertical TikTok-style feed of **topics** — real historical anomalies, scientific phenomena, biographical intrigue, cultural lore — each rendered as a horizontal deck: one narrative hook card plus 5–10 fact cards, each with archival image or video. Success means a scroll session converts into depth exploration (deep-dive expansion, source click, or save).
+Riffle redirects the infinite-scroll dopamine loop toward low-friction micro-learning. Instead of a social feed, users scroll a vertical TikTok-style feed of **topics** — real historical anomalies, scientific phenomena, biographical intrigue, cultural lore — each rendered as a horizontal deck: one narrative hook card plus 5–10 fact cards, each with archival image or video. Success means a scroll session converts into depth exploration: expanding the deep dive, diving deeper into the chapter deck, clicking a related topic, finishing the topic, saving it, or sharing it. Clicking through to an external source does **not** count — leaving for someone else's article is depth we cannot vouch for.
 
-North-star metric: **Depth Conversion Rate (DCR)** — share of active scroll sessions converting to active depth exploration. Computed server-side; exposed at `GET /api/telemetry/dcr` with a metrics dashboard at `GET /api/telemetry/metrics`.
+North-star metric: **Depth Conversion Rate (DCR)** — share of active scroll sessions converting to active depth exploration. The converting events are exactly `DEEP_DIVE_EXPAND`, `GO_DEEPER_OPEN`, `RELATED_TOPIC_CLICK`, `TOPIC_COMPLETE`, `TOPIC_SAVE` and `SHARE` (`server/telemetryQueue.ts:339-347`); `CITATION_CLICK` is excluded by decision, and so is `DECK_OPENED` — reading past the hook card is measured as a funnel stage, never credited as depth. Computed server-side; exposed at `GET /api/telemetry/dcr` with a metrics dashboard at `GET /api/telemetry/metrics`.
+
+`DECK_OPENED` was, until e02s02, emitted only from a block no live client path could reach, so `deckOpenRate` (`server/analyticsStore.ts:870`) steps up when that lands. Analytics rollups are persisted and cumulative (`server/analyticsStore.ts:200-232`) and there is no metric-definition version to re-read them against, so pre-change and post-change `deckOpenRate` are not comparable. DCR itself does not move, because deck open never fed it.
 
 ## Positioning
 

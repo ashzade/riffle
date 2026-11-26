@@ -53,6 +53,23 @@ metric integrity: the scope sentence says "fired", and this fires on success.
   payload must stay distinct per tap so a genuine second dive is not suppressed.
 - Alternative flow considered and rejected: firing on click (see Decision 1B above).
 
+## Landing protocol — A-atomic, agreed 2026-11-25
+
+This story and e02s02 mutate one emission in opposite directions and must land in the
+same branch. `src/components/TopicRow.tsx:335` is today the only caller of
+`recordGoDeeperOpen`, and it is reachable only from the media-report advance. Task 1 of
+this story adds the `App.tsx` caller; task 5 of e02s02 removes the `TopicRow.tsx` caller.
+
+- Sequential landing is rejected in both directions. e02s01 first leaves two producers, so
+  one deliberate dive deeper queues `GO_DEEPER_OPEN` twice and converts the same device
+  twice — the double-count class this epic exists to close. e02s02 first leaves zero
+  producers, so the event DCR is named after emits nothing until e02s01 ships.
+- The enforceable gate is that exactly one `.tsx` file calls `recordGoDeeperOpen`, and it
+  is `src/App.tsx`. This holds for no state on `main` and for neither half-landed state,
+  so it is checked in both stories' `verify` lines and cannot be satisfied by accident.
+- A count-only invariant is not enough: one call site is true today, with the call in the
+  wrong file. The gate names the file.
+
 ## Requirements
 
 #### MODIFIED: Dive deeper is credited as a depth conversion
@@ -83,6 +100,12 @@ Scenario: A failed fetch does not convert
   And the chapters fetch fails
   Then no GO_DEEPER_OPEN event is queued
   And depthConvertedSessions is unchanged
+
+Scenario: Only the footer produces GO_DEEPER_OPEN  [FAILS — TopicRow.tsx:335 is the only caller today]
+  Given this story and e02s02 have both landed on the same branch
+  When src/ is searched for callers of recordGoDeeperOpen
+  Then src/App.tsx is the only .tsx caller
+  And src/components/TopicRow.tsx contains no such call
 
 Scenario: A tapped control cannot double-count while loading
   Given a dive deeper fetch is already in flight

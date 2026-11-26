@@ -1,12 +1,13 @@
 development_status:
+  date: '2026-11-26'
   e01: backlog
   e01s01: backlog
   e01s02: backlog
   e01s03: backlog
   e02: backlog
-  e02s01: backlog
-  e02s02: backlog
-  e02s03: backlog
+  e02s01: passing
+  e02s02: passing
+  e02s03: passing
   e03: backlog
   e03s01: backlog
   e03s02: backlog
@@ -15,6 +16,10 @@ development_status:
   e04s02: backlog
   e04s03: backlog
   e04s04: backlog
+  epic: e02
+  evidence: specs/TRACEABILITY_LATEST.md
+  project_wide: concerns
+  verdict: pass_for_epic
 
 epics:
   e01:
@@ -25,8 +30,8 @@ epics:
   e02:
     status: backlog
     title: Depth Conversion Closure
-    wsjf: 3.0
-    total_bcps: 4
+    wsjf: 2.0
+    total_bcps: 6
   e03:
     status: backlog
     title: Media Robustness and Trust
@@ -47,6 +52,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e01s02:
     status: backlog
     title: Functional text meets the 11px legibility floor
@@ -55,6 +62,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e01s03:
     status: backlog
     title: The intro card fan stops burying its own labels
@@ -63,34 +72,36 @@ stories:
     tasks_total: 2
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e02s01:
-    status: backlog
+    status: passing
     title: Dive deeper is the moment DCR measures
     bcps: 2
     epic: e02
     tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 3
+    tasks_passing: 3
+    tasks_failing: 0
     risk_max: P1
     security_max: none
   e02s02:
-    status: backlog
-    title: 'Mid-deck swipes stop counting as depth conversion'
-    bcps: 1
+    status: passing
+    title: 'Deck open is a funnel stage, not a depth conversion'
+    bcps: 3
     epic: e02
-    tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 3
+    tasks_total: 7
+    tasks_passing: 7
+    tasks_failing: 0
     risk_max: P1
     security_max: none
   e02s03:
-    status: backlog
+    status: passing
     title: The footer promise matches the chapters that exist
     bcps: 1
     epic: e02
     tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 3
+    tasks_passing: 3
+    tasks_failing: 0
     risk_max: P2
     security_max: none
   e03s01:
@@ -101,14 +112,18 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P1
+    security_max: none
   e03s02:
     status: backlog
-    title: Attribution is reachable for the asset actually on screen
+    title: The licence badge describes the asset actually on screen
     bcps: 2
     epic: e03
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e04s01:
     status: backlog
     title: 'Post-deploy smoke reaches the live service'
@@ -117,6 +132,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P1
+    security_max: none
   e04s02:
     status: backlog
     title: Security review of the media proxy and auth routes
@@ -125,6 +142,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P1
+    security_max: high
   e04s03:
     status: backlog
     title: Deploy image audit is a named CI gate
@@ -133,6 +152,8 @@ stories:
     tasks_total: 2
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e04s04:
     status: backlog
     title: Accessibility posture is a written decision
@@ -141,3 +162,5 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none

@@ -2,15 +2,21 @@ story_id: e04s02
 title: Security review of the media proxy and auth routes
 status: todo
 bcps: 2
-spec: e04s02-security-review-proxy-auth.md  # authored by plan-work
+spec: e04s02-security-review-proxy-auth.md
 epic: e04
 delta: ADDED
+risk: P1
 why: >-
   The two attack surfaces SCOPE_LATEST.yaml names are unreviewed. /api/proxy-image (server.ts:614)
   and /api/proxy-video (server.ts:880) fetch caller-supplied URLs server-side, which is the classic
-  SSRF shape; /api/auth/device-handshake (server.ts:1259) mints the 365-day anonymous JWT.
+  SSRF shape; /api/auth/device-handshake (server.ts:1259) mints the anonymous device JWT, whose
+  lifetime is 30 days (server/auth.ts:32), not the 365 the first draft of this file claimed.
   specs/tech-architecture/SECURITY_PLAN_LATEST.md is the literal string "Pending.", and the only
-  security doc in the repo, security_spec.md, covers Firestore rules and nothing else.
+  security doc, specs/security_spec.md, covers Firestore rules for reported_media and nothing
+  else — it is not dead paperwork: server/reportedMediaStore.ts and src/firebase.ts are live.
+  The guard PRODUCT.md advertises does exist (server/ssrfGuard.ts: host allowlist plus a
+  private-IP block at :70-78, wired at server.ts:628 and :891), so the review starts from real
+  coverage rather than from nothing.
 depends_on: []
 acceptance:
   - Given the proxy routes, Then a threat model records what a caller can and cannot reach.
@@ -24,12 +30,16 @@ tasks:
       code that proves it, or say it does not exist).
     verify: "test -f specs/security/epics/e04/THREAT_MODEL.md"
     status: todo
+    risk: P1
+    security: high
   - id: 2
     description: >-
       Run the security-review skill over the diff surface it names and write the findings into
       specs/tech-architecture/SECURITY_PLAN_LATEST.md, replacing the "Pending." placeholder.
     verify: "! grep -qx 'Pending.' specs/tech-architecture/SECURITY_PLAN_LATEST.md"
     status: todo
+    risk: P1
+    security: high
   - id: 3
     description: >-
       For every finding above medium severity, apply the fix-or-log ladder: quick-fix, fix-bug, or
@@ -37,4 +47,6 @@ tasks:
       dropped, so the registry must parse afterward.
     verify: "grep -q 'e04s02' specs/bugs/registry.yaml && bash scripts/validate-specs-yaml.sh"
     status: todo
+    risk: P1
+    security: high
 verify: "test -f specs/security/epics/e04/THREAT_MODEL.md && ! grep -qx 'Pending.' specs/tech-architecture/SECURITY_PLAN_LATEST.md"

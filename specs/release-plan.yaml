@@ -19,20 +19,6 @@ release:
 initiative: i01-beta-polish
 success_criteria_source: specs/product/SCOPE_LATEST.yaml
 epics:
-  - id: e02
-    title: Depth Conversion Closure
-    capsule_dir: epics/e02-depth-conversion-closure
-    file: epics/e02-depth-conversion-closure/epic.yaml
-    wsjf: 3.0
-    bcps: 4
-    inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 4 }
-    note: >-
-      Re-costed by slice-tasks from 8 to 4 BCP, which raises WSJF 1.5 -> 3.0 and keeps
-      it first. The original job size rested on a false premise: plan-release grepped for
-      dive_deeper, found nothing, and concluded the signal did not exist. Events here are
-      SCREAMING_SNAKE, so the grep missed a signal that is not merely present but wired
-      and counted — see the premise_correction block in the capsule. The work is moving
-      an existing event to the right moment, not building one.
   - id: e03
     title: Media Robustness and Trust
     capsule_dir: epics/e03-media-robustness-trust
@@ -42,7 +28,8 @@ epics:
     inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 5 }
     note: >-
       Re-costed by slice-tasks from 13 to 5 BCP, raising WSJF 1.0 -> 2.6 and moving it to
-      rank 2. The capsule claimed the unified media fallback chain did not exist; it does,
+      rank 1, because e02 re-costed to 2.0 after measurement. The capsule claimed the
+      unified media fallback chain did not exist; it does,
       end to end - posterSlot at RiffleMediaViewer.tsx:230, three-rung resolution at
       :231-238, gradient plate at :947, :1119 and :1249 - and attribution is built too at
       :834-836. What is genuinely absent is runtime proof: package.json declares no
@@ -51,6 +38,24 @@ epics:
       it deliberately and not in CI. Two real defects survive the correction: the licence
       badge at :291-297 ignores the usingLeadPoster branch that attributionText honours,
       and unrecognised attribution falls through to an asserted 'Public Domain' claim.
+  - id: e02
+    title: Depth Conversion Closure
+    capsule_dir: epics/e02-depth-conversion-closure
+    file: epics/e02-depth-conversion-closure/epic.yaml
+    wsjf: 2.0
+    bcps: 6
+    inputs: { business_value: 5, time_criticality: 4, risk_reduction: 3, job_size: 6 }
+    note: >-
+      Re-costed by slice-tasks from 8 to 4 BCP, which raised WSJF 1.5 -> 3.0 and kept it
+      first. That cost rested on a false premise: plan-release grepped for dive_deeper,
+      found nothing, and concluded the signal did not exist. Events here are
+      SCREAMING_SNAKE, so the grep missed a signal that is not merely present but wired
+      and counted — see the premise_correction block in the capsule. Re-costed again on
+      2026-11-25 after measuring: e02s02 was written to remove a mid-deck conversion the
+      harness shows does not happen, and the honest replacement is bigger than the plan
+      claimed — three server mapping sites, one client latch, one contract test, so that
+      story goes 1 -> 3 BCP and the epic 4 -> 6. WSJF 3.0 -> 2.0, which hands rank 1 to
+      e03. Evidence in specs/IMPACT_LATEST.md.
   - id: e01
     title: Feed Design Completion
     capsule_dir: epics/e01-feed-design-completion

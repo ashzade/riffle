@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 import { CardMetricRecord, DislikeReason } from './types.js';
 import {
   computeCardWeightedDownvotes,
@@ -19,7 +18,6 @@ export type MetricEvent =
   | 'positiveFeedback'
   | 'negativeFeedback'
   | 'hookViewed3s'
-  | 'deckOpened'
   | 'activeDwell';
 
 function emptyMetricRecord(): CardMetricRecord {
@@ -165,9 +163,6 @@ export function recordMetricEvent(
       break;
     case 'hookViewed3s':
       record.hookViewed3s += 1;
-      break;
-    case 'deckOpened':
-      record.goDeeper += 1; // deck open is a destination (depth) signal
       break;
     case 'activeDwell': {
       const ms = typeof opts?.dwellMs === 'number' && Number.isFinite(opts.dwellMs) ? opts.dwellMs : 0;

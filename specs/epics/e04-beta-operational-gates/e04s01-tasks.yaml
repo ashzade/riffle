@@ -2,9 +2,10 @@ story_id: e04s01
 title: Post-deploy smoke reaches the live service
 status: todo
 bcps: 2
-spec: e04s01-post-deploy-smoke.md  # authored by plan-work
+spec: e04s01-post-deploy-smoke.md
 epic: e04
 delta: ADDED
+risk: P2
 why: >-
   scripts/run-smoke.sh is vendored and works, but the repo carries no smoke-checks.yaml, so
   nothing proves a deployed container answers. CI currently stops at unit tests and never
@@ -23,6 +24,8 @@ tasks:
       name, path, expected_status, content_signal.
     verify: "python3 -c \"import yaml; d=yaml.safe_load(open('smoke-checks.yaml')); assert d['base_url']; assert any(c['path']=='/healthz' for c in d['checks']); assert any(c['path']=='/api/feed/health' for c in d['checks'])\""
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Add a smoke job to .github/workflows/ci.yml that runs the checks file against
@@ -30,10 +33,14 @@ tasks:
       and the private-demo remote do not turn red.
     verify: "grep -q 'run-smoke.sh' .github/workflows/ci.yml"
     status: todo
+    risk: P2
+    security: none
   - id: 3
     description: >-
       Anti-vacuity proof. Run the new checks file against a closed port and confirm the runner
       reports failure. Without this the job could pass while checking nothing.
     verify: "test -f smoke-checks.yaml && ! bash scripts/run-smoke.sh http://127.0.0.1:9 smoke-checks.yaml >/dev/null 2>&1"
     status: todo
+    risk: P1
+    security: none
 verify: "test -f smoke-checks.yaml && grep -q 'run-smoke.sh' .github/workflows/ci.yml"

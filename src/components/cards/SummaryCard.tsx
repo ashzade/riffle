@@ -6,6 +6,7 @@ import { getCategoryGradient } from '../../utils/categoryGradients';
 import { CardMoreMenu } from '../CardMoreMenu';
 import { telemetryQueue } from '../../services/telemetryService';
 import { getDeckTakeaways, getDeckReadSeconds } from '../../utils/topicDeck';
+import { chapterPromiseCopy, endOfDeckCopy } from '../../utils/chapterPromise';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideBackButton } from '../WideCardFooterControls';
 import { RiffleLogo } from '../RiffleLogo';
@@ -47,6 +48,11 @@ interface SummaryCardProps {
   onKeepReading?: () => void;
   /** The deck now covers the full article (no chapters remain). */
   fullArticleCovered?: boolean;
+  /**
+   * e02s03: a dive deeper asked for chapters and the source had none. The deck
+   * ran out of supply — which is not the same claim as covering every chapter.
+   */
+  chaptersUnavailable?: boolean;
 }
 
 /**
@@ -75,6 +81,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   keepReadingError,
   onKeepReading,
   fullArticleCovered,
+  chaptersUnavailable,
   saved = false,
   onToggleSave,
 }) => {
@@ -135,9 +142,15 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     </button>
   );
 
-  const chapterPromise = topic?.chaptersRemaining ? (
+  // e02s03: `topic.chaptersRemaining` is already the server's count of chapters left
+  // AFTER this deck, so the serve-time promise is that number and cannot exceed the
+  // supply. The clamp for chapters actually consumed lives in App's dive deeper; here
+  // subtracting the deck length would silence the promise entirely (proved on a
+  // headless run: 8-card deck, 30 chapters left, nothing promised).
+  const promiseText = chapterPromiseCopy(topic?.chaptersRemaining ?? 0, Boolean(hasMoreChapters));
+  const chapterPromise = promiseText ? (
     <p className="px-1.5 text-[11px] font-mono tracking-[0.02em] text-[#5B6B61] leading-[1.5]">
-      The story continues — {topic.chaptersRemaining} more {topic.chaptersRemaining === 1 ? 'chapter' : 'chapters'} from the same source.
+      {promiseText}
     </p>
   ) : null;
 
@@ -410,15 +423,13 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
     </button>
   );
 
-  // One end-of-topic message, identical at every breakpoint.
-  const endOfTopicLine = "That's the full story for this topic.";
+  // One end-of-topic message family: earned coverage, exhausted supply, or a
+  // deck that never had a chapter supply (endOfDeckCopy picks between them).
 
   const endNote =
     !hasDiveDeeper && takeaways.length > 0 ? (
       <p className="relative z-10 font-sans text-[14px] sm:text-[15px] leading-[1.6] text-[#5B6B61]">
-        {fullArticleCovered
-          ? "That's the full story — every chapter covered."
-          : endOfTopicLine}
+        {endOfDeckCopy({ fullArticleCovered, chaptersUnavailable })}
       </p>
     ) : null;
 
@@ -442,9 +453,9 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </li>
         ))}
       </ul>
-    ) : (
+    ) : hasDiveDeeper ? null : (
       <p className={`font-sans font-normal text-[#5B6B61] leading-[1.6] relative z-10 ${wide ? 'text-[17px]' : 'text-[15px]'}`}>
-        {endOfTopicLine}
+        {endOfDeckCopy({ fullArticleCovered, chaptersUnavailable })}
       </p>
     );
 

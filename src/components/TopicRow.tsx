@@ -4,7 +4,7 @@ import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
-import { telemetryQueue } from '../services/telemetryService';
+import { telemetryQueue, shouldRecordDeckOpen, DeckOpenTrigger } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
@@ -75,6 +75,8 @@ interface TopicRowProps {
   keepReadingAdvance?: { topicId: string; cardId: string; nonce: number };
   /** V1 (docs/v2/phase_4 task 4): the deck now covers the full article. */
   fullArticleCovered?: boolean;
+  /** e02s03: a dive deeper returned no chapter, so coverage was never observed. */
+  chaptersUnavailable?: boolean;
   /** Optional compositor transform/transition style when sliding in from loader */
   transitionStyle?: React.CSSProperties;
   /** Register horizontal next/prev keyboard navigation handlers for the active topic */
@@ -105,6 +107,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onKeepReading,
   keepReadingAdvance,
   fullArticleCovered,
+  chaptersUnavailable,
   transitionStyle,
   onRegisterHorizontalNav,
 }) => {
@@ -116,6 +119,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   const activeFactIndexRef = useRef(0);
   const activeCardIdRef = useRef<string | null>(null);
   const hasSwipedRef = useRef(false);
+  // Deck-open latch, kept separate from hasSwipedRef: the SWIPE metric is set by
+  // the button paths too, and deck open must fire only on a swipe (e02s02).
+  const reportedDeckOpenRef = useRef(false);
   // Go Deeper depth tracking (docs/riffle-improvements.md §3): the
   // horizontal fact track IS the deep dive — no new UI, telemetry only.
   const maxDeepDiveIndexRef = useRef(0);
@@ -323,24 +329,25 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     return () => clearTimeout(t);
   }, [isActiveTopic, activeFactIndex, slides, topic.id, canonicalCardId]);
 
-  // Go Deeper depth tracking (docs/riffle-improvements.md §3): the first
-  // swipe into the fact track opens the deep dive; reaching the takeaways card
-  // completes it. `index` is the slide index (0 = hook, so it equals the
-  // number of fact slides traversed).
-  const reportDeepDiveProgress = useCallback((index: number) => {
+  // Depth tracking. Reaching the takeaways card completes the dive; the footer
+  // "Dive deeper" tap is what converts (e02s01). `index` is the slide index
+  // (0 = hook, so it equals the number of fact slides traversed).
+  //
+  // e02s02: the first swipe past the hook used to call recordGoDeeperOpen here,
+  // which put the device in depthConvertedSessions — the north-star numerator — for
+  // an act that only proved the carousel moved. Deck open is now reported as the
+  // funnel stage it is, and only for a swipe.
+  const reportDeepDiveProgress = useCallback((index: number, trigger: DeckOpenTrigger) => {
     if (index <= 0) return;
     maxDeepDiveIndexRef.current = Math.max(maxDeepDiveIndexRef.current, index);
-    if (!hasSwipedRef.current) {
-      hasSwipedRef.current = true;
-      telemetryQueue.recordGoDeeperOpen(slides[0]?.id ?? '', topic.id, {
+    if (!reportedDeckOpenRef.current && shouldRecordDeckOpen(trigger)) {
+      reportedDeckOpenRef.current = true;
+      telemetryQueue.recordDeckOpened({
+        cardId: slides[0]?.id ?? '',
+        topicId: topic.id,
         pool: topic.feedPool,
         isResurfaced: topic.isResurfaced,
-      });
-      // V1 funnel (docs/v2/phase_3 task 4): first advance past the hook slide.
-      telemetryQueue.recordDeckOpened(slides[0]?.id ?? '', topic.id, {
-        pool: topic.feedPool,
-        isResurfaced: topic.isResurfaced,
-        ...(isFirstVisit !== undefined ? { isFirstVisit } : {}),
+        isFirstVisit,
         isFirstTopic: topicIndex === 0,
       });
     }
@@ -406,7 +413,12 @@ export const TopicRow: React.FC<TopicRowProps> = ({
             hasSwipedRef.current = true;
             sendMetricEvent(slides[0].id, 'swipe');
           }
-          reportDeepDiveProgress(newIndex);
+          // e02s02 trigger attribution: the scroll listener also fires for
+          // programmatic moves (footer next, keep-reading advance, deep-link
+          // restore). `wasButtonTriggered` is the existing 900ms window that
+          // separates them, so a deck open is credited only to a real swipe.
+          const isSwipeAdvance = newIndex > prevIndex && !wasButtonTriggered;
+          reportDeepDiveProgress(newIndex, isSwipeAdvance ? 'swipe' : 'restore');
         }
       }, 50);
     };
@@ -516,7 +528,9 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
     const nextIdx = idx + 1;
     scrollToCard(nextIdx);
-    reportDeepDiveProgress(nextIdx);
+    // Keyboard ArrowRight routes through this handler too (FeedContainer's
+    // horizontal nav map), so 'button' covers both non-swipe advance paths.
+    reportDeepDiveProgress(nextIdx, 'button');
   }, [slides, canonicalCardId, topic.id, scrollToCard, reportDeepDiveProgress]);
 
   useEffect(() => {
@@ -550,7 +564,8 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       if (nextIdx >= slides.length) return; // reported card is last — stay
       buttonTriggeredScrollAtRef.current = Date.now();
       scrollToCard(nextIdx);
-      reportDeepDiveProgress(nextIdx);
+      // A media report is not navigation intent — it must not open the deck stage.
+      reportDeepDiveProgress(nextIdx, 'report');
     },
     [slides.length, recordDwell, scrollToCard, reportDeepDiveProgress, topic.id]
   );
@@ -678,6 +693,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   keepReadingError={keepReadingError}
                   onKeepReading={onKeepReading}
                   fullArticleCovered={fullArticleCovered}
+                  chaptersUnavailable={chaptersUnavailable}
                   onPrevFact={handleFooterPrevFact}
                   isLoadingNextTopic={isLoadingNextTopic}
                   saved={Boolean(savedTopicIds?.has(canonicalCardId ?? topic.id))}
