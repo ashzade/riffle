@@ -1,6 +1,6 @@
 /**
- * The browser half of `mediaRenderContract.test.ts`: a single expression evaluated
- * inside the fixture page, plus the shape it returns. It lives next to the fixture
+ * story: e03s01 — the browser half of `mediaRenderContract.test.ts`: a single expression
+ * evaluated inside the fixture page, plus the shape it returns. It lives next to the fixture
  * because both speak the page's language — the driver only ships this string and reads
  * the records back.
  *

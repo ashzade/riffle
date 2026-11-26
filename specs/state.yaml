@@ -76,6 +76,14 @@ active_epic_id: e03
 active_story_id: e03s01
 handoff:
   next_skill: release-branch
+  gate_trace_override: >-
+    Verdict CONCERNS on 2026-11-26, accepted deliberately. The downgrade comes
+    from the project-wide heuristic ratio (74%), which is dominated by backlog
+    epics e01/e03s02/e04 that have no code to tag yet; the story actually
+    shipping, e03s01, passes every rule with 4 explicit code tags after this
+    gate fixed its missing links. Same shape as the e02 land's recorded
+    override_rationale. Approved by the user, who delegated the shipping
+    decision to the assistant ("do what you think is right").
   notes: >-
     e03s01 is built, verified and self-reviewed on branch
     test/e03s01-media-render-contract; ready for request-review.

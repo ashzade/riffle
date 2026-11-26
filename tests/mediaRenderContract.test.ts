@@ -1,5 +1,5 @@
 /**
- * e03s01 — runtime proof that no card renders a blank media plate.
+ * story: e03s01 — runtime proof that no card renders a blank media plate.
  *
  * Every component in `src/components/cards` is mounted against media that fails inside
  * the browser, and the paint is sampled through CDP: a card whose media died must show a

@@ -26,7 +26,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      # tests/mediaRenderContract.test.ts drives a real Chromium over CDP and FAILS
+      # story: e03s01 — tests/mediaRenderContract.test.ts drives a real Chromium over CDP and FAILS
       # rather than skipping when none is found, because a media-render suite that
       # silently skips is how a blank deck ships green. GitHub-hosted ubuntu runners
       # ship Chrome, so this normally costs one line of log; the install is the
