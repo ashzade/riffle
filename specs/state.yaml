@@ -75,7 +75,7 @@ release:
 active_epic_id: e03
 active_story_id: e03s01
 handoff:
-  next_skill: request-review
+  next_skill: release-branch
   notes: >-
     e03s01 is built, verified and self-reviewed on branch
     test/e03s01-media-render-contract; ready for request-review. It adds the runtime proof
