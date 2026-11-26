@@ -328,13 +328,10 @@ export default function App() {
   useEffect(() => {
     keepReadingRef.current = keepReading;
   }, [keepReading]);
-  // Topics whose decks are extended by server chapters (excludes the legacy
-  // Wikipedia "load more facts" path).
-  const [chaptersSeenTopics, setChaptersSeenTopics] = useState<Set<string>>(new Set());
-  const chaptersSeenTopicsRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    chaptersSeenTopicsRef.current = chaptersSeenTopics;
-  }, [chaptersSeenTopics]);
+  // Whether a deck is chapter-extended is read from the deck itself
+  // (isChapterExtensionCard) in FeedContainer. A session Set used to carry this
+  // and nothing cleared it, so a refreshed deck could claim coverage of chapter
+  // slides it no longer showed (e02s03 review, MEDIUM-3).
   // Advance request: after a chapter batch appends, scroll the horizontal
   // carousel of the target topic to the first new slide.
   const [keepReadingAdvance, setKeepReadingAdvance] = useState<{
@@ -985,10 +982,10 @@ export default function App() {
         const fetched = data.chapters ?? [];
         if (fetched.length === 0) {
           // Nothing was served. The deck is retired (there is no further chapter
-          // to offer), but it is NOT marked as chapters-seen: that set is what
-          // makes the summary card claim every chapter was covered, and on this
-          // path the client observed zero chapters. `{ chapters, hasMore }` is
-          // all the route returns (server.ts:1225), so coverage is unknowable here.
+          // to offer), but the reader is not credited with depth and the deck may
+          // not claim coverage: on this path the client observed zero chapters.
+          // `{ chapters, hasMore }` is all the route returns (server.ts:1227), so
+          // coverage is unknowable here.
           setKeepReading((prev) => ({
             ...prev,
             [topicId]: { lastIndex, hasMore: false, loading: false, error: undefined, unavailable: true },
@@ -997,6 +994,7 @@ export default function App() {
           return;
         }
 
+        const newLastIndex = Math.max(lastIndex, ...fetched.map((c) => c.chapterIndex));
         const newCards = chaptersToFeedCards(
           fetched,
           topicId,
@@ -1005,6 +1003,27 @@ export default function App() {
         );
         const firstNewCardId = newCards[0]?.id;
         const hasMore = Boolean(data.hasMore);
+
+        // Every passage in the batch was blank, so the reader was served nothing they
+        // can read. Same honesty case as an empty response: no depth credit (e02s01)
+        // and no coverage claim (e02s03). The cursor still advances, or the next dive
+        // would refetch these rows forever.
+        if (newCards.length === 0) {
+          setKeepReading((prev) => ({
+            ...prev,
+            [topicId]: {
+              lastIndex: newLastIndex,
+              hasMore,
+              loading: false,
+              error: undefined,
+              unavailable: !hasMore,
+            },
+          }));
+          if (!hasMore) {
+            setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
+          }
+          return;
+        }
 
         setTopics((prev) =>
           prev.map((t) => {
@@ -1024,12 +1043,10 @@ export default function App() {
           })
         );
 
-        const newLastIndex = Math.max(lastIndex, ...fetched.map((c) => c.chapterIndex));
         setKeepReading((prev) => ({
           ...prev,
           [topicId]: { lastIndex: newLastIndex, hasMore, loading: false, error: undefined, unavailable: false },
         }));
-        setChaptersSeenTopics((prev) => new Set(prev).add(topicId));
 
         // Article fully covered → the deck is complete (stops the legacy
         // resurfacing reservation + marks completion semantics).
@@ -1043,9 +1060,9 @@ export default function App() {
         }
 
         // e02s01: this tap is the moment the north-star DCR measures. It is credited
-        // here — after the chapters were fetched and appended — so none of the three
-        // paths above (in-flight double tap, failed fetch, zero-chapter response)
-        // can emit it. TopicRow used to emit this on the first carousel swipe, which
+        // here — after the chapters were fetched and appended — so none of the four
+        // paths above (in-flight double tap, failed fetch, zero-chapter response, batch
+        // with no readable passage) can emit it. TopicRow used to emit this on the first carousel swipe, which
         // counted a swipe past the hook as depth.
         telemetryQueue.recordGoDeeperOpen({
           cardId: firstNewCardId ?? targetTopic.cards[0]?.id ?? canonicalTopicId,
@@ -1366,7 +1383,6 @@ export default function App() {
             keepReadingForTopic={(topicId) => void handleKeepReading(topicId)}
             keepReadingAdvanceTopic={keepReadingAdvance ?? undefined}
             jumpToTopicRequest={jumpRequest ?? undefined}
-            chaptersSeenTopicIds={chaptersSeenTopics}
             onOnboardingComplete={handleOnboardingComplete}
             onHelpOpened={handleHelpOpened}
             onVerticalNavigation={handleVerticalNavigation}

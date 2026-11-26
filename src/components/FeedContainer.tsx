@@ -8,6 +8,7 @@ import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
 import { chapterFooterState, type TopicChapterState } from '../utils/chapterPromise';
+import { isChapterExtensionCard } from '../utils/topicDeck';
 
 // Row layout inside the vertical snap container when showIntroRow is true:
 //   children[0]                 → IntroCard (onboarding)
@@ -108,8 +109,7 @@ interface FeedContainerProps {
   keepReadingForTopic?: (topicId: string) => void;
   /** Advance request for the horizontal carousel (first new slide). */
   keepReadingAdvanceTopic?: { topicId: string; cardId: string; nonce: number };
-  /** Topics whose decks are chapter-extended (full-coverage note target). */
-  chaptersSeenTopicIds?: Set<string>;
+
   /** Number of topics read today, shown on the terminal loading screen */
   readTodayCount?: number;
   /** True when the visitor has not previously dismissed onboarding on this device */
@@ -143,7 +143,6 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   keepReadingTopicState,
   keepReadingForTopic,
   keepReadingAdvanceTopic,
-  chaptersSeenTopicIds,
   readTodayCount = 0,
   isFirstVisit,
 }) => {
@@ -818,7 +817,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           const footer = chapterFooterState({
             keepReading: keepReadingTopicState?.[topic.id],
             topicChaptersRemaining: topic.chaptersRemaining,
-            chaptersConsumed: Boolean(chaptersSeenTopicIds?.has(topic.id)),
+            // Deck truth, not session state: a chapter slide is in the deck only if it
+            // was appended. Consumption is what earns the coverage claim (e02s03).
+            chaptersConsumed: Boolean(topic.cards?.some(isChapterExtensionCard)),
           });
 
           return (

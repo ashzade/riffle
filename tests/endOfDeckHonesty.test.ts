@@ -26,7 +26,7 @@ import {
  *      completed, which made `fullArticleCovered` true and rendered "That's the
  *      full story — every chapter covered." to a reader who had just been
  *      promised another chapter. The chapters route answers only
- *      `{ chapters, hasMore }` (server.ts:1225), so the client never learned
+ *      `{ chapters, hasMore }` (server.ts:1227), so the client never learned
  *      anything about coverage on that path.
  *   2. The recomputed countdown was
  *      `Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length)`,
@@ -273,6 +273,56 @@ test('a deck with no takeaways does not claim a full story it never delivered', 
   assert.ok(!bare.includes("That's the full story for this topic."), 'generic full-story copy must not render');
 });
 
+/** Deck with no content cards, so `getDeckTakeaways` returns nothing. */
+function renderNoTakeaways(props: Record<string, unknown>): string {
+  const { card, topic } = fixture();
+  return decode(
+    renderToStaticMarkup(
+      createElement(SummaryCard, {
+        card,
+        topic: { ...topic, cards: [] },
+        ...props,
+      } as never),
+    ),
+  );
+}
+
+test('a live dive deeper leaves no closing sentence on a deck without takeaways', () => {
+  // The takeaway list falls back to the end-of-deck line. Gated on `endNote`
+  // only, that fallback used to print "That's the full story…" directly under a
+  // button offering more chapters.
+  assert.deepEqual(noteLines(renderNoTakeaways({ hasMoreChapters: true, onKeepReading: () => undefined })), []);
+  // With no CTA the closing line is the only thing the card can say, so it says it.
+  assert.deepEqual(noteLines(renderNoTakeaways({})), [END_NOTE_GENERIC]);
+});
+
+test('consumption comes from the deck, so a refreshed deck cannot inherit a claim', () => {
+  // Review MEDIUM-3: `chaptersSeenTopics` was a session Set nothing ever cleared,
+  // and FeedContainer read it as proof the reader saw chapter slides. The deck is
+  // the only truth: if no `::chapter-` slide is in it, it may not claim coverage.
+  assert.match(
+    FEED_SRC,
+    /chaptersConsumed: Boolean\(topic\.cards\?\.some\(isChapterExtensionCard\)\)/,
+    'FeedContainer must derive consumption from the deck',
+  );
+  assert.doesNotMatch(FEED_SRC, /chaptersSeenTopicIds/, 'the session Set is back as the source of truth');
+  assert.doesNotMatch(APP_SRC, /chaptersSeenTopics/, 'App must not keep chapter-seen state nothing clears');
+});
+
+test('a batch that produced no readable card credits neither depth nor coverage', () => {
+  // Review HIGH-1: chapters can arrive as rows whose passages are all blank
+  // (chapterCards.ts skips them), which used to mark the deck seen and emit
+  // GO_DEEPER_OPEN for a reader who was served nothing.
+  const handler = APP_SRC.indexOf('handleKeepReading');
+  const blankBatch = APP_SRC.indexOf('if (newCards.length === 0)', handler);
+  const emit = APP_SRC.indexOf('recordGoDeeperOpen(', handler);
+  assert.ok(blankBatch > handler, 'the zero-content batch branch is gone from App.tsx');
+  assert.ok(blankBatch < emit, 'a dive that appended no readable slide must return before the DCR credit');
+  const branch = APP_SRC.slice(blankBatch, APP_SRC.indexOf('return;', blankBatch));
+  assert.match(branch, /unavailable: !hasMore/, 'exhaustion must be marked only when the server says there is no more');
+  assert.doesNotMatch(branch, /setChaptersSeenTopics|recordGoDeeperOpen/, 'the branch may not mark seen or credit depth');
+});
+
 // ---------------------------------------------------------------------------
 // Task 3 — scope and code agree on citation clicks (Decision 2B).
 // ---------------------------------------------------------------------------
@@ -295,24 +345,16 @@ test('App.tsx keeps no synthesised chapter count and no seen-marking on the empt
   assert.ok(!APP_SRC.includes('fetched.length + 1'), 'dead fallback returned to App.tsx');
   assert.ok(!/Math\.max\(1,\s*\(?t\.chaptersRemaining/.test(APP_SRC), 'Math.max(1, …) floor returned to App.tsx');
 
-  const emptyBranch = APP_SRC.slice(
-    APP_SRC.indexOf('if (fetched.length === 0)'),
-    APP_SRC.indexOf('if (fetched.length === 0)') + 900,
-  );
-  assert.ok(emptyBranch.length > 0, 'the zero-chapter branch is gone from App.tsx');
+  const emptyAt = APP_SRC.indexOf('if (fetched.length === 0)');
+  assert.ok(emptyAt > 0, 'the zero-chapter branch is gone from App.tsx');
+  const emptyBranch = APP_SRC.slice(emptyAt, emptyAt + 900);
   assert.ok(
-    !emptyBranch.includes('setChaptersSeenTopics'),
-    'the zero-chapter path marks chapters seen again, which re-earns the coverage claim it cannot verify',
+    emptyBranch.includes('unavailable: true'),
+    'the zero-chapter path must mark the supply exhausted, not the deck covered',
   );
   assert.ok(
     emptyBranch.includes('setCompletedFactTopicIds'),
     'the zero-chapter path must still retire the deck from resurfacing',
-  );
-  // e02s01 invariant: the DCR moment stays after the chapters landed, so this
-  // story's copy fix cannot move it back onto the tap.
-  assert.ok(
-    APP_SRC.indexOf('recordGoDeeperOpen') > APP_SRC.indexOf('if (fetched.length === 0)'),
-    'GO_DEEPER_OPEN must still be recorded after a successful fetch, not on the tap',
   );
 });
 

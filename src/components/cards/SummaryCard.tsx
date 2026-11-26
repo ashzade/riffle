@@ -453,7 +453,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           </li>
         ))}
       </ul>
-    ) : (
+    ) : hasDiveDeeper ? null : (
       <p className={`font-sans font-normal text-[#5B6B61] leading-[1.6] relative z-10 ${wide ? 'text-[17px]' : 'text-[15px]'}`}>
         {endOfDeckCopy({ fullArticleCovered, chaptersUnavailable })}
       </p>
