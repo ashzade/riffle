@@ -195,3 +195,44 @@ bookkeeping. The tautology A smelled was the *cause* one, which is the finding a
 Suite is now **8 tests, 456/452/0/4 overall**, typecheck 0, lint 50 warnings (unchanged from
 main — the 51st was the summary line's own word), `RiffleMediaViewer.tsx` untouched on this
 branch.
+
+
+---
+
+# Round 2 — two external reviewers against the product code (both findings fixed)
+
+Dispatched as a two-step parallel graph (`package:reviewer`, thinking high). They read the
+real files and returned 15 findings, 10 marked must-fix. Both reviewers independently found
+the same two things, which is the signal that they were real:
+
+- **Coverage was measured against the wrong box.** `slidePlates` divided each gradient's
+  intersection with the slide by the *slide* area, so on a full-bleed slide an 84%-gradient
+  over a header band counted as a plate while the artwork area stayed bare. Fixed: the
+  denominator is now the media slot's intersection with the slide.
+- **Alpha was parsed for one spelling only.** `alphaOf` matched the space-separated
+  `rgb(0 0 0 / 0.5)` form while Chromium serialises `rgba(0, 0, 0, 0.5)`. The consequence was
+  inverted in both directions: translucent sheen layers counted as plates, and translucent
+  plates were rejected. Fixed, and the predicate is now browser-free and unit-tested, so a
+  regression here fails in milliseconds instead of looking like a flaky browser suite.
+
+The finding I would have missed: **the hang rung could not fail.** It asserted a slide-level
+plate, and the video branch paints one unconditionally while its poster hangs. Rewritten to
+assert per media slot — and it then found a live product defect, recorded in
+`specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md`: a poster whose request never completes
+and never errors was marked loaded at 10s, which hid the plate and disarmed the 8s watchdog
+that is documented to handle exactly this. Fixed in `RiffleMediaViewer.tsx`; the contract is
+that component's only automated guard.
+
+Also fixed: stale-document risk on re-navigation (now a `?run=` token the wait requires),
+interception inherited between runs (disabled and re-armed in `finally`), suite-level timeouts
+that named no card (per-test ceilings), a `? 0 : 1` that silently reclassified the video slide
+as media-less, a trivially-true mount predicate, a stall shortcut that could fire inside the
+grace window, and a CDP watchdog timer that stacked one live 30s timer per sample.
+
+**Verdict on round 2:** every must-fix is addressed and verified against measured DOM, not
+against reasoning. The contract is now the thing the epic asked for: it fails when a plate is
+removed, and it failed once already on real product code.
+
+**What remains:** a third review pass on the product change's blast radius (state transitions
+reachable from the assume-loaded timer, retry bound, ref identity), because a 4-line change to
+a component with no unit tests deserves a second opinion before it lands.
