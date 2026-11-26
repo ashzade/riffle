@@ -425,6 +425,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       else handlePosterError();
     }, 10000);
     return () => clearTimeout(t);
+    // handlePosterError is recreated every render; re-arming the grace window on each
+    // render would let a continuously-re-rendering card never fire the fallback. The
+    // window is deliberately armed only when the poster URL changes. Same convention
+    // as the sibling watchdog below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectivePosterSrc]);
 
   useEffect(() => {
