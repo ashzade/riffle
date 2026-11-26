@@ -9,7 +9,7 @@ stories:
     title: Runtime proof that no card renders a blank plate
     file: epics/e03-media-robustness-trust/e03s01-tasks.yaml
     delta: MODIFIED
-    status: todo
+    status: in_progress
     bcps: 3
   - id: e03s02
     title: The licence badge describes the asset actually on screen
@@ -34,8 +34,8 @@ premise_correction:
   consequence: >-
     Three of the epic's four scope bullets are already implemented. What is genuinely absent
     is a runtime proof: package.json carries no puppeteer, playwright or jsdom, and
-    scripts/media-regression-run.ts is an offline resolver harness that states in its own
-    header that it makes live network calls and must not run in CI. Cost drops 13 -> 5, which
+    scripts/media-regression-run.ts is a live resolver harness that prints a media distribution
+    report, states in its own header that it must not run in CI, and contains no assert. Cost drops 13 -> 5, which
     raises WSJF 1.0 -> 2.4 and moves this epic to rank 2.
 evidence:
   - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md

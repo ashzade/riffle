@@ -8,18 +8,42 @@ development_status:
   e02s01: done
   e02s02: done
   e02s03: done
-  e03: backlog
-  e03s01: backlog
+  e03: in_progress
+  e03s01: done
   e03s02: backlog
   e04: backlog
   e04s01: backlog
   e04s02: backlog
   e04s03: backlog
   e04s04: backlog
-  epic: e02
+  epic: e03
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
-  verdict: pass_for_epic
+  verdict: pass_for_story
+
+gate_trace:
+  story: e03s01
+  generated_at: '2026-11-26T22:45:00Z'
+  verdict: CONCERNS
+  heuristic_ratio: 0.74
+  downgrade_applied: true
+  rationale: >-
+    Rules R1-R6 pass for the shipping story: e03s01 is P1 (R3 N/A), has verify
+    evidence (R2), and after this gate's fix-up it carries 4 explicit story tags
+    — tests/mediaRenderContract.test.ts:2, tests/fixtures/renderContractPage.ts:2,
+    .github/workflows/ci.yml:29, specs/state.yaml — so it is no longer a story with
+    prose mentions but no code links. No drift report exists and e03 has no
+    epicscoped TEST_PLAN, so the drift check and R6 are inapplicable. The verdict
+    takes the one-level oracle downgrade because 74% of all matrix links are
+    heuristic (11 file_heuristic + 17 task_reference vs 10 explicit_tag), a ratio
+    dominated by backlog epics with no code yet; the override rationale lives in
+    specs/state.yaml as it did for the e02 land. completeness-critic: BLOCKER=0,
+    WARNING=2 (state key naming for the zero-tag check; no *-verify.yaml bundles,
+    both pre-existing).
+
+dev_status_note: >-
+  development_status.epic tracks the epic whose stories were most recently gated
+  (e02 at the e02 land, e03 now); verdict names the scope that passed.
 
 epics:
   e01:
@@ -105,15 +129,20 @@ stories:
     risk_max: P2
     security_max: none
   e03s01:
-    status: backlog
+    status: done
     title: Runtime proof that no card renders a blank plate
     bcps: 3
     epic: e03
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P1
     security_max: none
+    evidence:
+      - "specs/verifications/AUDIT-e03-e03s01.md"
+      - "tests/mediaRenderContract.test.ts — 7 tests: one named per shipped card, filesystem enumeration, browser-level failure capture, terminal Media unavailable rung"
+      - "mutation proof: flattening getCategoryGradient turns 4 of 7 red naming the void; adding an unmounted card component turns 2 red as an omission"
+      - "npm test 456 run / 452 pass / 0 fail / 4 skip (main baseline 448 / 444 / 0 / 4; re-measured on the release gate after round-2 review)"
   e03s02:
     status: backlog
     title: The licence badge describes the asset actually on screen

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T12:59:05.551766+00:00",
+  "generated_at": "2026-11-26T22:37:58.959911+00:00",
   "version": "1.0",
   "summary": {
     "total_findings": 9,
@@ -8,13 +8,6 @@
     "low": 3
   },
   "findings": [
-    {
-      "check": "stale-tag",
-      "story_id": "e02s03",
-      "severity": "LOW",
-      "description": "Story e02s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e02s03` tags from files or confirm the story should remain done"
-    },
     {
       "check": "stale-tag",
       "story_id": "e02s01",
@@ -28,6 +21,13 @@
       "severity": "LOW",
       "description": "Story e02s02 is marked done but still has story tags in code",
       "remediation": "Remove `// story: e02s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s03",
+      "severity": "LOW",
+      "description": "Story e02s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s03` tags from files or confirm the story should remain done"
     },
     {
       "check": "double-tag",

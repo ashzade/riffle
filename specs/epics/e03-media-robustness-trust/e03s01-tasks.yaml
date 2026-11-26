@@ -1,6 +1,6 @@
 story_id: e03s01
 title: Runtime proof that no card renders a blank plate
-status: todo
+status: done
 bcps: 3
 spec: e03s01-media-render-contract.md
 epic: e03
@@ -11,45 +11,73 @@ why: >-
   exit criterion is written as a proof, not a behaviour: "headless capture suite shows
   every card type renders with real or fallback media, never a blank plate." No such
   suite can exist today — package.json declares no puppeteer, no playwright and no
-  jsdom. The one harness that touches media, scripts/media-regression-run.ts, is an
-  offline resolver whose own header says "this makes live network calls ... Run it
-  deliberately, not in CI," so it asserts nothing about pixels.
+  jsdom. The one harness that touches media, scripts/media-regression-run.ts, is a live
+  resolver whose own header says "this makes live network calls ... Run it deliberately,
+  not in CI," and it contains no assert at all, so it says nothing about pixels.
 
-  This is the honest remainder of e03 once the capsule's false premise is removed. It
-  is a verification story, not a feature story: the code being tested already works.
+  This is the honest remainder of e03 once the capsule's false premise is removed. It is
+  a verification story, not a feature story: the code being tested already works.
+
+  Two further plan-time premises turned out to be wrong and are recorded here because the
+  implementation depends on them. (1) scripts/feed-audit.sh does not drive Playwright's
+  Chromium from a script — it is a shell script whose find_chrome() probes for a binary;
+  the reusable lookup lived inside scripts/dcr-inflation-measure.mjs, and there was no
+  scripts/lib/ to import from. (2) Only two of the four card types have a media path:
+  IntroCard and SummaryCard render no img, video or RiffleMediaViewer element, so
+  "mount each card type against media that fails" is achievable for NarrativeHookCard
+  and StatementTwistCard only. The contract for the other two is that the slide itself
+  paints.
 depends_on: []
 acceptance:
   - Given a card whose every media URL 404s, Then the rendered slide shows the category gradient plate.
-  - Given each of the four card types, Then the harness covers it by name.
+  - Given each card type in src/components/cards, Then the harness covers it by name.
   - Given CI with no network, Then the suite still runs.
+  # Amended during implementation: no network is necessary but not sufficient — the
+  # contract also needs a browser binary, so ci.yml discovers one and installs Chromium
+  # only when the runner image lacks it.
 tasks:
   - id: 1
     description: >-
-      Add a headless browser dependency and a render-contract harness that mounts each
-      card type in jsdom-or-Chromium against stubbed media that always fails, then
-      samples the painted slide rather than reading state. Reuse the CDP discovery
-      already proven in scripts/feed-audit.sh instead of reinventing browser lookup.
-    verify: "grep -qE '\"(dev)?[Dd]ependencies\"[^}]*\"(puppeteer|playwright|jsdom)\"' package.json || grep -qE '\"(puppeteer|playwright|jsdom)\":' package.json"
-    status: todo
+      Add a render-contract harness that mounts each card type against stubbed media that
+      always fails, then samples the painted slide rather than reading state. Reuse the CDP
+      browser discovery already proven in this repo instead of reinventing browser lookup.
+    # Plan-time verify required a browser/DOM package in package.json. The harness is built
+    # on raw CDP over Node 22's global WebSocket, which needs no package, so the line below
+    # asserts what the harness actually depends on: one shared lookup, no new dependency,
+    # and the existing DCR harness still working after its lookup moved into the lib.
+    verify: "grep -q IMPECCABLE_BROWSER tests/mediaRenderContract.test.ts && grep -q 'lib/headless-browser.mjs' scripts/dcr-inflation-measure.mjs && grep -cE '\"(puppeteer|playwright|jsdom)\":' package.json | grep -q '^0$' && npm run typecheck"
+    status: done
     risk: P1
     security: none
   - id: 2
     description: >-
-      Assert on rendered output, not on flags. For every card type in
-      src/components/cards/, fail the test when the slide's background resolves to a
-      flat colour while imageFailed is true — that is the blank plate the contract
-      forbids. Name each card type in a test id so a future card cannot be skipped by
-      omission.
-    verify: "grep -rln 'getCategoryGradient\\|gradient plate\\|blank plate' tests/ | grep -q ."
-    status: todo
+      Assert on rendered output, not on flags. For every card type in src/components/cards/,
+      fail when no multi-stop opaque gradient paints over the slide or over the box a failed
+      media element vacated — that is the blank plate the contract forbids. Name each card
+      type in a test id so a future card cannot be skipped by omission.
+    # Reading imageFailed proves the state machine and nothing about pixels; the predicate is
+    # on computed background-image, and "plate" means >=2 distinct OPAQUE colour stops so a
+    # decorative sheen or scrim cannot satisfy it.
+    # Amended after round-2 review: commit 2a7c65c moved the in-page sampling logic (and the
+    # opaqueStops predicate) from the test file into tests/fixtures/renderContractPage.ts, so
+    # the grep follows the code rather than pinning a file layout.
+    verify: "grep -rln 'getCategoryGradient\\|gradient plate\\|blank plate' tests/ | grep -q . && grep -q 'opaqueStops' tests/fixtures/renderContractPage.ts"
+    status: done
     risk: P1
     security: none
   - id: 3
     description: >-
-      Wire the suite into npm test with media stubbed locally, and record in the test
-      header why the live resolver harness is deliberately excluded from CI.
-    verify: 'test -f tests/mediaRenderContract.test.ts && grep -qE "getCategoryGradient|gradient plate" tests/mediaRenderContract.test.ts'
-    status: todo
+      Wire the suite into npm test with media stubbed locally, record in the test header why
+      the live resolver harness is deliberately excluded from CI, and make the contract fail
+      rather than skip when CI has no browser.
+    verify: "test -f tests/mediaRenderContract.test.ts && grep -qE 'getCategoryGradient|gradient plate' tests/mediaRenderContract.test.ts && grep -q 'GITHUB_ACTIONS' tests/mediaRenderContract.test.ts && grep -q 'headless browser for the render contract' .github/workflows/ci.yml"
+    status: done
     risk: P2
     security: none
-verify: "grep -rln 'getCategoryGradient\\|blank plate' tests/ | grep -q ."
+verify: "grep -rln 'getCategoryGradient\\|blank plate' tests/ | grep -q . && npm test 2>&1 | grep -E '^ℹ (tests|pass|fail)'"
+measurements:
+  suite_before: "448 tests / 444 pass / 0 fail / 4 skip (git worktree at HEAD, harness absent)"
+  suite_after: "455 tests / 451 pass / 0 fail / 4 skip"
+  mutation_flatten_plate: "4 failures naming the void: 'nothing paints a multi-stop opaque gradient over at least half of the 390x844 slide (background rgb(16, 35, 26), best coverage 0)'"
+  mutation_unmounted_card: "2 failures: 'card components with no render-contract coverage: ZzUnmountedCard'"
+  paint_evidence: "NarrativeHookCard attempted=2 failed=2 loaded=0 plates=1 cover=100% stops=3; StatementTwistCard attempted=4 failed=4 plates=1 cover=100%"

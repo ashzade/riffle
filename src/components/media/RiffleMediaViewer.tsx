@@ -409,8 +409,27 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       setImageLoaded(true);
       return;
     }
-    const t = setTimeout(() => setImageLoaded(true), 10000);
+    // The grace window ends by asking what actually painted, never by assuming it did. An
+    // <img> whose request is still hanging has `complete === false` and no bitmap, so
+    // marking it loaded here hid the artwork behind `opacity-0`, skipped the plate, and left
+    // the reader on a dark container forever — the exact void the watchdog above exists to
+    // prevent. See tests/mediaRenderContract.test.ts, "media that hangs forever".
+    const t = setTimeout(() => {
+      const poster = imgRef.current;
+      // No mounted <img> means the poster is not what the reader is looking at — a clip is
+      // playing. Say nothing about it: judging an element that is not on screen would mark a
+      // healthy video's poster failed and hand a working slide to onMediaFailed. Once the
+      // clip does fail and image mode mounts the poster, the watchdog above takes over.
+      if (!poster) return;
+      if (poster.complete && poster.naturalWidth > 0) setImageLoaded(true);
+      else handlePosterError();
+    }, 10000);
     return () => clearTimeout(t);
+    // handlePosterError is recreated every render; re-arming the grace window on each
+    // render would let a continuously-re-rendering card never fire the fallback. The
+    // window is deliberately armed only when the poster URL changes. Same convention
+    // as the sibling watchdog below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectivePosterSrc]);
 
   useEffect(() => {

@@ -20,8 +20,8 @@ session:
     plus plan-consistency-check.sh are meaningful.'
 git:
   kind: git
-  branch: fix/dcr-depth-conversion-closure
-  head: 7e0823c
+  branch: test/e03s01-media-render-contract
+  head: 59d9acd
 release:
   epic: e02
   branch: fix/dcr-depth-conversion-closure
@@ -72,42 +72,48 @@ release:
     invented that no gate normalises, so G-12 was red on every one of them before this
     land. Unstarted capsules now read 'planned' (which the gate maps to backlog) and the
     released one reads 'released' -> done.
-active_epic_id: e02
-active_story_id: e02s03
+active_epic_id: e03
+active_story_id: e03s01
 handoff:
-  next_skill: survey-context
-  notes: 'e02s01 (3 tasks) and e02s02 (7 tasks) are closed: every task verify passes,
-    both story verifies pass (npm test, typecheck, lint, measure:dcr), execution-status
-    and epic.yaml carry the rollup, and plan-consistency-check is CRITICAL=0 HIGH=0
-    MED=0. Settled decisions, all recorded in the capsule: 1B - DCR credits a dive
-    deeper only when chapters actually arrive, not on tap. 2B - source clicks stay
-    tracked, never credited. (ii) - only a swipe lights the deck-open stage; the footer
-    next-arrow (which keyboard ArrowRight routes through) and the media-report advance
-    do not. The deck-open latch moved off hasSwipedRef onto a dedicated reported-deep-dive
-    ref, because hasSwipedRef already gates three unrelated things including a like/dislike
-    block with order-dependent behaviour and no test. Evidence behind (ii): reportDeepDiveProgress
-    took no trigger argument, so the emission point cannot separate a swipe from the
-    900ms button-triggered scroll window, and the forward-arrow button is unmounted
-    while deckOpen is false, so a tap cannot be the first deck-open cause. Next in
-    e02s03 is built, verified and audited; request-review is dispatched. Its two defects
-    were both reachable and both were disproved in a real browser, not by unit tests
-    alone: the empty-chapter dive marked the deck seen (so the card claimed every
-    chapter covered) and the serve-time clamp the story prescribed silenced the promise
-    on every deck, because chaptersRemaining already counts only what is left after
-    the deck - the deviation is recorded in the story with the evidence. request-review
-    then found a third hole: marking chapters seen (and crediting DCR) whenever a
-    response contained rows, even when those rows held no readable passage, plus coverage
-    derived from a session Set nothing cleared. Both fixed by deriving consumption
-    from the deck; the two copy over-claims it also raised are open decisions written
-    into the story Risks. The nine missing story specs for e01/e03/e04 are authored
-    (commits 777e49e, 8524513, 7e0823c); all four capsules now report CRITICAL=0 HIGH=0
-    MED=0. Two detached agent_team runs on the shared local Ollama model wrote zero
-    files - six to nine concurrent children starve each other at 2400s each, so writer
-    lanes need concurrency 1 or parent-side writing. Known non-blocking gaps: there
-    is no DOM test stack in this repo (story decision), so the footer dive-deeper
-    tap is proven at the client/server boundary and swipe/keyboard by the CDP harness;
-    tests/v1Alignment.test.ts asserted the old alias behaviour and was updated, not
-    deleted.'
+  next_skill: release-branch
+  gate_trace_override: >-
+    Verdict CONCERNS on 2026-11-26, accepted deliberately. The downgrade comes
+    from the project-wide heuristic ratio (74%), which is dominated by backlog
+    epics e01/e03s02/e04 that have no code to tag yet; the story actually
+    shipping, e03s01, passes every rule with 4 explicit code tags after this
+    gate fixed its missing links. Same shape as the e02 land's recorded
+    override_rationale. Approved by the user, who delegated the shipping
+    decision to the assistant ("do what you think is right").
+  notes: >-
+    e03s01 is built, verified and self-reviewed on branch
+    test/e03s01-media-render-contract; ready for request-review.
+    A develop-tdd resume pass on 2026-11-26 found the story already complete
+    through audit-code and round-2 review disposition (HEAD 409fac4). It left
+    product behaviour untouched and corrected two pieces of stale bookkeeping:
+    task 2's verify line still grepped mediaRenderContract.test.ts for
+    opaqueStops after commit 2a7c65c moved the sampling into
+    tests/fixtures/renderContractPage.ts, and the poster-grace timer effect
+    added by b5a4d2d raised an exhaustive-deps warning (51) that is now
+    suppressed the same way the sibling watchdog at :656 does, restoring the
+    0-error / 50-warning baseline. Preflight re-measured green: typecheck
+    clean; npm test 456 run / 452 pass / 0 fail / 4 skip with all four named
+    render-contract tests passing in real Chromium.
+
+    Original story notes: it adds the runtime proof
+    the epic asked for and no product behaviour: every card type found on disk is mounted
+    against media that fails inside a real Chromium, and the contract asserts computed paint
+    (a gradient of two or more distinct opaque stops over the box the media vacated), not
+    component flags. The suite is proven able to fail by mutation: flattening
+    getCategoryGradient turns 4 of 7 red naming the void, in ~1.5s per test; adding a card
+    component with no mount turns 2 red as an omission. No dependency was added — Node's global
+    WebSocket drives the DevTools protocol — so task 1's verify line, which demanded a browser
+    package in package.json, was corrected rather than satisfied. Two further plan premises fell:
+    feed-audit.sh is a shell probe (the reusable lookup lived inline in the DCR script, now in
+    scripts/lib/headless-browser.mjs), and only NarrativeHookCard and StatementTwistCard render
+    media at all, while SummaryCard depends on the plate without any media of its own. Locally a
+    missing browser skips with a reason; under GITHUB_ACTIONS it fails, and discovery now covers
+    the Linux Playwright layout the CI install step produces. Gate-trace, TRACEABILITY_LATEST and
+    the capsule rollup still belong to the release step.
 metrics:
   skill_timings:
     survey-context:
@@ -119,10 +125,9 @@ metrics:
       total_seconds: 2358.0
       avg_seconds: 1179.0
     develop-tdd:
-      calls: 1
-      total_seconds: 4140.0
-      avg_seconds: 4140.0
-      _start: '2026-11-26T01:06:23Z'
+      calls: 2
+      total_seconds: 4752.0
+      avg_seconds: 2376.0
     release-branch:
       calls: 0
       total_seconds: 0
@@ -130,33 +135,18 @@ metrics:
       _start: '2026-11-26T12:30:56Z'
   story_start: null
 epic_cycle:
-  epic: e02
-  story: e02s03
-  step: 8
-  current_step: 8
-  completed_steps: 0,1,2,3,4,5,6,7,8
-  status: complete
+  epic: e03
+  story: e03s01
+  step: 6
+  current_step: 6
+  completed_steps: 0,1,2,3,4,5,6
+  status: in_progress
   step_evidence:
-    '0': specs/security/epics/e02/THREAT_MODEL.md
-    '1': 'survey-context: capsule + branch state read this session'
-    '2': plan-work already authored e02s03-tasks.yaml (3 runnable tasks); assess-impact
-      report refreshed
-    '3': 'kickoff-branch satisfied: fix/dcr-depth-conversion-closure, baseline 426/422
-      pass/0 fail'
-    '4': 'develop-tdd: tests/endOfDeckHonesty.test.ts 19/19 (red first on App.tsx:1018
-      and the zero-chapter branch), src/utils/chapterPromise.ts added'
-    '5': 'verify-work: suite 445 run / 441 pass / 0 fail / 4 skip (baseline 426/422);
-      typecheck clean; lint 0 errors; measure:dcr PASS; exhausted and earned endings
-      both reproduced in headless Chromium over the real feed via CDP Fetch interception'
-    '6': audit-code PASS -> specs/verifications/AUDIT-e02-e02s03.md; assert-epic-gate.sh
-      advance -> PASS; F.I.R.S.T --quick pass on the new file
-    '7': request-review (agent_team r4, package:reviewer) found HIGH-1/MEDIUM-3/MEDIUM-4,
-      all confirmed and fixed; commit-message drafted and landed as 0cbe680 + 2171f11
-      plus the review-response commit
-    '8': >-
-      release-branch: preflight green, assert-epic-gate.sh release PASS, security read
-      in specs/security/REVIEW.md, gate-trace PASS for the epic, build ok; squashed onto
-      main as 48d1a0b and pushed, CI green in 150s, branch folded (7e1f62f) and deleted,
-      capsule archived
-  story_bcps: 1
+    '1': 'survey-context: e03 capsule read; premise_correction already recorded, epic re-ranked 2'
+    '2': 'plan-work authored 3 tasks; task 1 verify corrected (no browser dependency needed)'
+    '3': 'kickoff-branch: test/e03s01-media-render-contract off main at 4f89811; baseline 448 run / 444 pass / 0 fail / 4 skip'
+    '4': 'develop-tdd: tests/mediaRenderContract.test.ts + tests/fixtures/* red first on the void, then 7/7; scripts/lib/headless-browser.mjs extracted so both harnesses share discovery'
+    '5': 'verify-work: npm test 455/451/0 fail/4 skip; typecheck clean; lint 0 errors (50 warnings, none in touched files); measure:dcr PASS; story verify exit 0; mutation proofs above; headless screenshot pass of all four cards in the failed state'
+    '6': 'audit-code PASS -> specs/verifications/AUDIT-e03-e03s01.md (two claims in that report were themselves corrected against measurement before it was kept)'
+  story_bcps: 3
   audit_result: pass

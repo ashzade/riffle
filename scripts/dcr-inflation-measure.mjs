@@ -47,6 +47,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { findChrome } from './lib/headless-browser.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -182,40 +183,6 @@ async function attributeConversion() {
 }
 
 // --------------------------------------------------- experiment 2: real swipe
-
-function findChrome() {
-  if (process.env.IMPECCABLE_BROWSER && fs.existsSync(process.env.IMPECCABLE_BROWSER)) {
-    return process.env.IMPECCABLE_BROWSER;
-  }
-  // Playwright's cached Chromium is what `npx impeccable` already uses here, but
-  // the app bundle path is not fixed: it is
-  // chromium-<build>/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/...
-  // so walk two levels rather than hardcoding the version or the arch.
-  const cache = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
-  if (fs.existsSync(cache)) {
-    for (const bundle of fs.readdirSync(cache).sort().reverse()) {
-      if (!/^chromium-\d+$/.test(bundle)) continue;
-      const bundleDir = path.join(cache, bundle);
-      for (const platform of fs.readdirSync(bundleDir)) {
-        const apps = path.join(bundleDir, platform);
-        if (!fs.existsSync(apps) || !fs.statSync(apps).isDirectory()) continue;
-        for (const app of fs.readdirSync(apps)) {
-          if (!app.endsWith('.app') || /helper/i.test(app)) continue;
-          const exe = path.join(apps, app, 'Contents', 'MacOS', app.replace(/\.app$/, ''));
-          if (fs.existsSync(exe)) return exe;
-        }
-      }
-    }
-  }
-  for (const name of ['google-chrome', 'chromium', 'chromium-browser']) {
-    const hit = (process.env.PATH || '')
-      .split(path.delimiter)
-      .map((d) => path.join(d, name))
-      .find((p) => fs.existsSync(p));
-    if (hit) return hit;
-  }
-  return null;
-}
 
 async function openPageTarget(cdpPort) {
   await waitFor(async () => {

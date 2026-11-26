@@ -1,0 +1,7 @@
+# Story locks — one agent per story. Acquire before running tests for a story;
+# release when the story's tasks are all verified. See CONVENTIONS.md.
+locks:
+  - story_id: e03s01
+    locked_by: pi-main-session
+    locked_at: 2026-11-26T14:30:00Z
+    note: e03 Phase 1 — runtime render contract for the media fallback chain.

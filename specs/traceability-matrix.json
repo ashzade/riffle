@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T12:58:57.554367+00:00",
+  "generated_at": "2026-11-26T22:47:15.001333+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -180,12 +180,6 @@
       "status": "done",
       "links": [
         {
-          "file": "specs/state.yaml",
-          "line": 113,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
           "file": "src/utils/chapterPromise.ts",
           "line": 2,
           "confidence": "high",
@@ -204,7 +198,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 4
+      "link_count": 3
     },
     {
       "id": "e03s01",
@@ -213,8 +207,44 @@
       "epic_title": "Media Robustness and Trust",
       "bcp": 0,
       "wsjf": 2.6,
-      "status": "backlog",
+      "status": "done",
       "links": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 29,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/execution-status.yaml",
+          "line": 25,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/execution-status.yaml",
+          "line": 31,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/state.yaml",
+          "line": 139,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/fixtures/renderContractPage.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/mediaRenderContract.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "specs/epics/e03-media-robustness-trust/e03s02-tasks.yaml",
           "line": 0,
@@ -228,7 +258,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 2
+      "link_count": 8
     },
     {
       "id": "e03s02",
@@ -359,7 +389,7 @@
   ],
   "summary": {
     "total_stories": 12,
-    "tagged_stories": 3,
+    "tagged_stories": 4,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -454,11 +484,12 @@
     "stale_tags": [
       "e02s01",
       "e02s02",
-      "e02s03"
+      "e02s03",
+      "e03s01"
     ],
-    "stale_count": 3,
+    "stale_count": 4,
     "oracle_stats": {
-      "high": 7,
+      "high": 12,
       "medium": 11,
       "low": 17
     }
