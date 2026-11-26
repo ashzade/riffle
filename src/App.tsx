@@ -1064,6 +1064,7 @@ export default function App() {
         // paths above (in-flight double tap, failed fetch, zero-chapter response, batch
         // with no readable passage) can emit it. TopicRow used to emit this on the first carousel swipe, which
         // counted a swipe past the hook as depth.
+        // story: e02s01 — the depth conversion is credited here, after chapters landed.
         telemetryQueue.recordGoDeeperOpen({
           cardId: firstNewCardId ?? targetTopic.cards[0]?.id ?? canonicalTopicId,
           topicId: canonicalTopicId,

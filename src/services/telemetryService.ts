@@ -189,7 +189,7 @@ export function shouldRecordDeckOpen(trigger: DeckOpenTrigger): boolean {
   return trigger === 'swipe';
 }
 
-/** Input for the footer "Dive deeper" tap — the moment DCR measures (e02s01). */
+/** story: e02s01 — input for the footer tap that is the moment DCR measures. */
 export interface DepthConversionInput {
   cardId: string;
   topicId?: string;
@@ -226,7 +226,7 @@ export function buildDepthConversionEvent(input: DepthConversionInput): Omit<Cli
   };
 }
 
-/** The deck-open stage payload: measured, never credited as depth (e02s02). */
+/** story: e02s02 — the deck-open stage payload: measured, never credited as depth. */
 export function buildDeckOpenEvent(input: DeckOpenInput): Omit<ClientQueuedEvent, 'deviceId'> {
   return {
     cardId: input.cardId,

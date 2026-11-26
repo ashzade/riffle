@@ -1,5 +1,5 @@
 /**
- * The end-of-deck chapter promise (story e02s03).
+ * story: e02s03 — the end-of-deck chapter promise.
  *
  * Two things live here and nowhere else: the arithmetic that turns a
  * server-reported chapter count into the number the footer shows, and the three

@@ -1,3 +1,4 @@
+// story: e02s02 — see specs/epics/e02-depth-conversion-closure/e02s02-*.md
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

@@ -1,0 +1,462 @@
+{
+  "generated_at": "2026-11-26T12:39:10.260188+00:00",
+  "matrix_version": "1.0",
+  "stories": [
+    {
+      "id": "e01s01",
+      "title": "Make the P1 gate runnable and record its baseline",
+      "epic_id": "e01",
+      "epic_title": "Feed Design Completion",
+      "bcp": 0,
+      "wsjf": 1.33,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s01-runnable-p1-gate.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 4
+    },
+    {
+      "id": "e01s02",
+      "title": "Functional text meets the 11px legibility floor",
+      "epic_id": "e01",
+      "epic_title": "Feed Design Completion",
+      "bcp": 0,
+      "wsjf": 1.33,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s02-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 2
+    },
+    {
+      "id": "e01s03",
+      "title": "The intro card fan stops burying its own labels",
+      "epic_id": "e01",
+      "epic_title": "Feed Design Completion",
+      "bcp": 0,
+      "wsjf": 1.33,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s03-intro-fan-occlusion.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "src/components/cards/IntroCard.tsx",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e01-feed-design-completion/e01s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 3
+    },
+    {
+      "id": "e02s01",
+      "title": "Dive deeper is the moment DCR measures",
+      "epic_id": "e02",
+      "epic_title": "Depth Conversion Closure",
+      "bcp": 0,
+      "wsjf": 2.0,
+      "status": "passing",
+      "links": [
+        {
+          "file": "src/services/telemetryService.ts",
+          "line": 192,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/diveDeeperDcr.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/e02-depth-conversion-closure/e02s01-dive-deeper-fires-dcr.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e02-depth-conversion-closure/e02s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e02-depth-conversion-closure/e02s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
+    },
+    {
+      "id": "e02s02",
+      "title": "Deck open is a funnel stage, not a depth conversion",
+      "epic_id": "e02",
+      "epic_title": "Depth Conversion Closure",
+      "bcp": 0,
+      "wsjf": 2.0,
+      "status": "passing",
+      "links": [
+        {
+          "file": "src/services/telemetryService.ts",
+          "line": 229,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/deckOpenFunnelOnly.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/e02-depth-conversion-closure/e02s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e02-depth-conversion-closure/e02s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 4
+    },
+    {
+      "id": "e02s03",
+      "title": "The footer promise matches the chapters that exist",
+      "epic_id": "e02",
+      "epic_title": "Depth Conversion Closure",
+      "bcp": 0,
+      "wsjf": 2.0,
+      "status": "passing",
+      "links": [
+        {
+          "file": "specs/state.yaml",
+          "line": 84,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "src/utils/chapterPromise.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/endOfDeckHonesty.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/e02-depth-conversion-closure/e02s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 4
+    },
+    {
+      "id": "e03s01",
+      "title": "Runtime proof that no card renders a blank plate",
+      "epic_id": "e03",
+      "epic_title": "Media Robustness and Trust",
+      "bcp": 0,
+      "wsjf": 2.6,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e03-media-robustness-trust/e03s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e03-media-robustness-trust/e03s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 2
+    },
+    {
+      "id": "e03s02",
+      "title": "The licence badge describes the asset actually on screen",
+      "epic_id": "e03",
+      "epic_title": "Media Robustness and Trust",
+      "bcp": 0,
+      "wsjf": 2.6,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e03-media-robustness-trust/e03s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 1
+    },
+    {
+      "id": "e04s01",
+      "title": "Post-deploy smoke reaches the live service",
+      "epic_id": "e04",
+      "epic_title": "Beta Operational Gates",
+      "bcp": 0,
+      "wsjf": 1.29,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s01-post-deploy-smoke.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 2
+    },
+    {
+      "id": "e04s02",
+      "title": "Security review of the media proxy and auth routes",
+      "epic_id": "e04",
+      "epic_title": "Beta Operational Gates",
+      "bcp": 0,
+      "wsjf": 1.29,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "public/assets/aistudio/Tablet_landscape___media_card_1x_d68da803.png",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s02-security-review-proxy-auth.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/mediaSeedCandidates.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 4
+    },
+    {
+      "id": "e04s03",
+      "title": "Deploy image audit is a named CI gate",
+      "epic_id": "e04",
+      "epic_title": "Beta Operational Gates",
+      "bcp": 0,
+      "wsjf": 1.29,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s03-deploy-check-ci-gate.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/deployImage.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 3
+    },
+    {
+      "id": "e04s04",
+      "title": "Accessibility posture is a written decision",
+      "epic_id": "e04",
+      "epic_title": "Beta Operational Gates",
+      "bcp": 0,
+      "wsjf": 1.29,
+      "status": "backlog",
+      "links": [
+        {
+          "file": "specs/epics/e04-beta-operational-gates/e04s04-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 1
+    }
+  ],
+  "summary": {
+    "total_stories": 12,
+    "tagged_stories": 3,
+    "dark_stories": [],
+    "dark_count": 0,
+    "orphan_tags": [
+      "e00s00",
+      "e00s01",
+      "e13s02",
+      "e13s03",
+      "e21s03",
+      "e22s01",
+      "e28s01",
+      "e28s04",
+      "e31s04",
+      "e32s06",
+      "e33s02",
+      "e37s05",
+      "e37s06",
+      "e37s08",
+      "e38s01",
+      "e38s04",
+      "e38s06",
+      "e38s08",
+      "e38s09",
+      "e39s01",
+      "e39s02",
+      "e39s03",
+      "e39s04",
+      "e39s05",
+      "e39s06",
+      "e40s04",
+      "e40s06",
+      "e41s01",
+      "e42s04",
+      "e44s02",
+      "e44s03",
+      "e45s01",
+      "e45s02",
+      "e45s04",
+      "e45s05",
+      "e45s10",
+      "e45s12",
+      "e45s14",
+      "e45s16",
+      "e45s18",
+      "e45s20",
+      "e45s25",
+      "e45s31",
+      "e48s01",
+      "e48s15",
+      "e51s04",
+      "e53s01",
+      "e53s02",
+      "e54s01",
+      "e54s02",
+      "e58s01",
+      "e58s05",
+      "e58s07",
+      "e58s08",
+      "e58s09",
+      "e58s10",
+      "e60s01",
+      "e61s02",
+      "e62s02",
+      "e64s02",
+      "e65s02",
+      "e66s02",
+      "e67s02",
+      "e68s02",
+      "e69s02",
+      "e70s02",
+      "e71s02",
+      "e72s02",
+      "e73s02",
+      "e74s02",
+      "e76s02",
+      "e79s02",
+      "e80s01",
+      "e80s02",
+      "e80s04",
+      "e80s05",
+      "e82s01",
+      "e82s03",
+      "e83s01",
+      "e83s03",
+      "e83s04",
+      "e83s05",
+      "e86s01",
+      "e86s02",
+      "e99s01",
+      "e99s99"
+    ],
+    "orphan_count": 86,
+    "stale_tags": [],
+    "stale_count": 0,
+    "oracle_stats": {
+      "high": 7,
+      "medium": 11,
+      "low": 17
+    }
+  }
+}
