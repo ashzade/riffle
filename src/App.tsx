@@ -74,6 +74,7 @@ import { getFeedConfig, configureFeedConfig, FeedFeatureFlags } from './config/f
 import { normalizeTopicKey } from './utils/textCleaner';
 import { separateByCategory } from './utils/categoryCadence';
 import { isDeckComplete, getDeckTakeaways, getDeckReadSeconds } from './utils/topicDeck';
+import { remainingChaptersAfterBatch, type TopicChapterState } from './utils/chapterPromise';
 import { initGlobalMediaSuppression, ReplacementMedia } from './services/mediaSuppression';
 import { useLayoutMode } from './hooks/useLayoutMode';
 
@@ -320,9 +321,9 @@ export default function App() {
   //   lastIndex   — last chapterIndex served (pagination cursor)
   //   hasMore     — server reports chapters remain past the current deck
   //   loading     — a chapter fetch is in flight (inline button state)
-  const [keepReading, setKeepReading] = useState<
-    Record<string, { lastIndex: number; hasMore: boolean; loading: boolean; error?: string }>
-  >({});
+  //   unavailable — a chapter fetch came back empty: the supply ran out, which
+  //                 is NOT the same as the deck having covered every chapter
+  const [keepReading, setKeepReading] = useState<Record<string, TopicChapterState>>({});
   const keepReadingRef = useRef(keepReading);
   useEffect(() => {
     keepReadingRef.current = keepReading;
@@ -983,12 +984,15 @@ export default function App() {
         }
         const fetched = data.chapters ?? [];
         if (fetched.length === 0) {
-          // No chapters available (article not ingested or exhausted) → treat as covered.
+          // Nothing was served. The deck is retired (there is no further chapter
+          // to offer), but it is NOT marked as chapters-seen: that set is what
+          // makes the summary card claim every chapter was covered, and on this
+          // path the client observed zero chapters. `{ chapters, hasMore }` is
+          // all the route returns (server.ts:1225), so coverage is unknowable here.
           setKeepReading((prev) => ({
             ...prev,
-            [topicId]: { lastIndex, hasMore: false, loading: false, error: undefined },
+            [topicId]: { lastIndex, hasMore: false, loading: false, error: undefined, unavailable: true },
           }));
-          setChaptersSeenTopics((prev) => new Set(prev).add(topicId));
           setCompletedFactTopicIds((prev) => new Set(prev).add(topicId));
           return;
         }
@@ -1015,7 +1019,7 @@ export default function App() {
               declaredCardCount: cards.length + 1,
               takeaways: getDeckTakeaways({ cards, featuredQuote: t.featuredQuote }),
               estimatedReadSeconds: getDeckReadSeconds({ cards, featuredQuote: t.featuredQuote }),
-              chaptersRemaining: hasMore ? Math.max(1, (t.chaptersRemaining ?? fetched.length + 1) - fetched.length) : 0,
+              chaptersRemaining: remainingChaptersAfterBatch(t.chaptersRemaining, fetched.length, hasMore),
             };
           })
         );
@@ -1023,7 +1027,7 @@ export default function App() {
         const newLastIndex = Math.max(lastIndex, ...fetched.map((c) => c.chapterIndex));
         setKeepReading((prev) => ({
           ...prev,
-          [topicId]: { lastIndex: newLastIndex, hasMore, loading: false, error: undefined },
+          [topicId]: { lastIndex: newLastIndex, hasMore, loading: false, error: undefined, unavailable: false },
         }));
         setChaptersSeenTopics((prev) => new Set(prev).add(topicId));
 

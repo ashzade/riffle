@@ -75,6 +75,8 @@ interface TopicRowProps {
   keepReadingAdvance?: { topicId: string; cardId: string; nonce: number };
   /** V1 (docs/v2/phase_4 task 4): the deck now covers the full article. */
   fullArticleCovered?: boolean;
+  /** e02s03: a dive deeper returned no chapter, so coverage was never observed. */
+  chaptersUnavailable?: boolean;
   /** Optional compositor transform/transition style when sliding in from loader */
   transitionStyle?: React.CSSProperties;
   /** Register horizontal next/prev keyboard navigation handlers for the active topic */
@@ -105,6 +107,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
   onKeepReading,
   keepReadingAdvance,
   fullArticleCovered,
+  chaptersUnavailable,
   transitionStyle,
   onRegisterHorizontalNav,
 }) => {
@@ -690,6 +693,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
                   keepReadingError={keepReadingError}
                   onKeepReading={onKeepReading}
                   fullArticleCovered={fullArticleCovered}
+                  chaptersUnavailable={chaptersUnavailable}
                   onPrevFact={handleFooterPrevFact}
                   isLoadingNextTopic={isLoadingNextTopic}
                   saved={Boolean(savedTopicIds?.has(canonicalCardId ?? topic.id))}

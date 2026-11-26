@@ -7,6 +7,7 @@ import { LoadingSlide } from './LoadingSlide';
 import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
+import { chapterFooterState, type TopicChapterState } from '../utils/chapterPromise';
 
 // Row layout inside the vertical snap container when showIntroRow is true:
 //   children[0]                 → IntroCard (onboarding)
@@ -102,7 +103,7 @@ interface FeedContainerProps {
    * V1 "Dive deeper" (docs/v2/phase_4 task 4): per-topic chapter state
    * (App-owned) — hasMore drives the CTA, loading the inline spinner.
    */
-  keepReadingTopicState?: Record<string, { lastIndex: number; hasMore: boolean; loading: boolean; error?: string }>;
+  keepReadingTopicState?: Record<string, TopicChapterState>;
   /** Fetch the next chapter batch for a topic. */
   keepReadingForTopic?: (topicId: string) => void;
   /** Advance request for the horizontal carousel (first new slide). */
@@ -812,6 +813,14 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               }
             : undefined;
 
+          // e02s03: one derivation for what this deck may claim about chapters, so
+          // "the supply ran out" cannot be read as "every chapter covered".
+          const footer = chapterFooterState({
+            keepReading: keepReadingTopicState?.[topic.id],
+            topicChaptersRemaining: topic.chaptersRemaining,
+            chaptersConsumed: Boolean(chaptersSeenTopicIds?.has(topic.id)),
+          });
+
           return (
             <TopicRow
               key={topic.id}
@@ -849,11 +858,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
               savedTopicIds={savedTopicIds ?? savedCardIds}
               onToggleSave={onToggleSave ?? onSaveToggle}
               // V1 "Dive deeper" (docs/v2/phase_4 task 4)
-              hasMoreChapters={(() => {
-                const st = keepReadingTopicState?.[topic.id];
-                if (st) return st.hasMore;
-                return (topic.chaptersRemaining ?? 0) > 0;
-              })()}
+              hasMoreChapters={footer.hasMoreChapters}
               keepReadingLoading={keepReadingTopicState?.[topic.id]?.loading ?? false}
               keepReadingError={keepReadingTopicState?.[topic.id]?.error}
               onKeepReading={keepReadingForTopic ? () => keepReadingForTopic(topic.id) : undefined}
@@ -866,10 +871,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
                     ? keepReadingAdvanceTopic
                     : undefined
               }
-              fullArticleCovered={
-                chaptersSeenTopicIds?.has(topic.id) &&
-                !keepReadingTopicState?.[topic.id]?.hasMore
-              }
+              fullArticleCovered={footer.fullArticleCovered}
+              chaptersUnavailable={footer.chaptersUnavailable}
               transitionStyle={transitionStyle}
               onRegisterHorizontalNav={registerHorizontalNav}
             />
