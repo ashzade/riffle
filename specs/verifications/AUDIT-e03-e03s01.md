@@ -155,3 +155,43 @@ VERDICT: PASS
 | headless screenshot pass | `/tmp/e03s01-<Card>.png` — dead media gone from DOM (`imgs: 0, videos: 0`), amber→cream plate fills the slide in all four |
 
 → ready for `request-review`.
+---
+
+## Round 2 — findings recovered from the blind review
+
+Both reviewers exhausted their 1800s budget without emitting a report. Their reasoning
+transcripts were read directly (`~/.pi/agent/sessions/…`), and four claims were re-verified
+against the source before being acted on. Three held; one was wrong.
+
+**Held, and it was the story's real gap (A).** Every media failure in the suite is a hard
+network error injected by CDP. `RiffleMediaViewer.tsx:631-644` also owns a *watchdog* — an 8s
+poster timer and a 10s video timer — whose whole purpose is the case where media hangs instead
+of failing ("Without this the reader sits on an endless spinner over a dark void", its own
+comment). Nothing in the suite could reach those timers: instant failure resolves the wait
+before the timer matters. Deleting the watchdog left 7/7 green. That is precisely the "suite
+green while a real blank plate ships" answer I asked for. Added: an interception mode that
+leaves requests pending forever, and a test asserting the plate arrives anyway. Measured:
+**16.2s** for NarrativeHookCard — the first timeout retries the unproxied URL, which hangs too,
+so the fallback is two grace windows deep. Mutation proof: stubbing `handlePosterError` to a
+no-op reds this one test and leaves the other seven green.
+
+**Held (A, second finding).** `Fetch.requestPaused` matched `*/api/proxy-*` and
+`*media.invalid*`, but nothing asserted a request was ever intercepted. If
+`getProxiedImageUrl` changes its prefix, Vite answers the media URL with a 404, the DOM fires a
+real `error`, the plate paints, and the suite still passes — while testing a server error
+instead of the network failure it claims to test. Added: intercepted URLs are recorded and every
+asserted failure must appear among them.
+
+**Held (A and B independently).** The comment above `sample()` claimed "A fresh window per call"
+while the function polled the same live page without reloading. B's note that the predicates sat
+inside the `describe` callback at column 0 was also correct — a leftover of the extraction.
+
+**Did not hold (A).** The charge that the harness "records the failure itself and then asserts a
+failure was recorded" is wrong: `mediaOutcomes` is filled from `window.addEventListener('error',
+…, true)` on the actual `<img>`/`<video>` elements (`mediaRenderContract.entry.tsx:182`) and the
+plate is found by walking up from the element that errored. The count is not interception
+bookkeeping. The tautology A smelled was the *cause* one, which is the finding above.
+
+Suite is now **8 tests, 456/452/0/4 overall**, typecheck 0, lint 50 warnings (unchanged from
+main — the 51st was the summary line's own word), `RiffleMediaViewer.tsx` untouched on this
+branch.

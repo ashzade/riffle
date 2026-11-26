@@ -43,6 +43,12 @@ const FIXTURE_URL_PATH = '/tests/fixtures/media-render-contract.html';
 const BUDGET_MS = 25_000;
 // Consecutive identical, unfinished samples before the harness accepts that the plate
 // is not coming and lets the assertions report the blank slide.
+/**
+ * How long a hung card may take to give up. RiffleMediaViewer's poster watchdog is 8s, and
+ * the first timeout retries the *unproxied* URL before failing — which can hang for another
+ * 8s — so one grace window is not the real bound. Video slides add their own 10s first.
+ */
+const WATCHDOG_MS = 19_000;
 const STALL_POLLS = 6;
 
 const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
@@ -114,6 +120,14 @@ describe('media render contract (e03s01)', { timeout: 180_000 }, () => {
   }
 
   let vite: ViteDevServer;
+  /**
+   * What the browser was told to do with dead media. `fail` ends the request at the network
+   * layer; `stall` leaves it pending forever, which is the only way to reach the component's
+   * own give-up timers (see the hang test).
+   */
+  let interceptMode: 'fail' | 'stall' = 'fail';
+  /** URLs this run actually intercepted, so a changed proxy prefix cannot pass silently. */
+  const intercepted: string[] = [];
   let chrome: { child: unknown; profile: string; executable: string };
   let cdp!: ReturnType<typeof makeCdp>;
   let baseUrl: string;
@@ -149,7 +163,11 @@ describe('media render contract (e03s01)', { timeout: 180_000 }, () => {
         { urlPattern: '*media.invalid*', requestStage: 'Request' },
       ],
     });
-    cdp.on('Fetch.requestPaused', async (params: { requestId: string }) => {
+    cdp.on('Fetch.requestPaused', async (params: { requestId: string; request?: { url?: string } }) => {
+      if (params.request?.url) intercepted.push(params.request.url);
+      // Stalling answers nothing: the request stays pending, no `error` event ever fires, and
+      // only the component's watchdog can end the wait. That is what production looks like.
+      if (interceptMode === 'stall') return;
       try {
         await cdp.send('Fetch.failRequest', {
           requestId: params.requestId,
@@ -169,8 +187,9 @@ describe('media render contract (e03s01)', { timeout: 180_000 }, () => {
     await vite?.close();
   });
 
-/** React committed and the deck box gave every slide a real viewport-sized box. */
-function cardsAreMounted(samples: Sample[]): boolean {
+
+  /** React committed and the deck box gave every slide a real viewport-sized box. */
+  function cardsAreMounted(samples: Sample[]): boolean {
   return samples.length > 0 && samples.every((s) => s.cardBox.h > 0);
 }
 
@@ -201,30 +220,44 @@ function platesArePainted(samples: Sample[]): boolean {
   );
 }
 
-/**
- * Sample the paint, retrying until the slide is in the state under test.
+  /**
+   * Re-sample the live page until it is in the state under test, or the budget runs out.
    *
-   * "In the state under test" means every media element the browser attempted has
-   * failed and the plate has actually painted over the box it vacated. Cards animate
-   * their entrance, so a sample taken the instant the failure lands can catch the
-   * plate mid-layout; retrying until it paints is what makes this deterministic rather
-   * than a race. A plate that never paints is the failure this story is about, so the
-   * loop exits on the budget and the assertions report the last sample.
+   * "In the state under test" is `ready` — by default, every media element the browser
+   * attempted has failed and a plate has painted over the box it vacated. Cards animate
+   * their entrance, so a sample taken the instant the failure lands can catch the plate
+   * mid-layout; retrying until it paints is what makes this deterministic rather than a
+   * race. A plate that never paints is the failure this story is about, so the loop exits
+   * on the budget and the assertions report the last sample rather than a generic timeout.
+   *
+   * This polls the same mounted page; it does not reload. Each test that wants a different
+   * media outcome navigates deliberately (see the hang test) rather than relying on here.
+   *
+   * `patienceMs` suppresses the early bail-out. The shortcut exists because a plate that is
+   * never coming shows up as an unchanging sample after a few polls, and burning 25s per card
+   * to discover that is waste. It is wrong for the hang path, where the page is *supposed* to
+   * look frozen until the component's own timer fires seconds later.
    */
-  async function sample(): Promise<Sample[]> {
-    // A fresh window per call: if one assertion runs out its budget, the next must
-    // still get a real sample rather than an empty list that misreports every card.
-    const until = Date.now() + BUDGET_MS;
+  async function sample(
+    ready: (samples: Sample[]) => boolean = defaultReady,
+    patienceMs = 0,
+  ): Promise<Sample[]> {
+    const until = Date.now() + (patienceMs > BUDGET_MS ? patienceMs * 2 : BUDGET_MS);
+    const noShortcutBefore = Date.now() + patienceMs;
     let last: Sample[] = [];
     let prevSig = '';
     let stalls = 0;
     while (Date.now() < until) {
       last = (await evaluate(cdp, SAMPLE_EXPRESSION)) as Sample[];
-      if (mediaAttemptsHaveFailed(last) && platesArePainted(last)) return last;
+      if (ready(last)) return last;
       // Stable-but-broken means the plate is never coming: stop waiting and let the
       // assertions name the blank card, instead of burning 25s once per card.
+      // Stability only counts as "the plate is never coming" once patience has run out;
+      // counting it during the grace window would bail the moment the window closed, on a
+      // sample that was frozen precisely because a timer had not fired yet.
       const sig = JSON.stringify(last);
-      stalls = sig === prevSig ? stalls + 1 : 0;
+      const patient = Date.now() < noShortcutBefore;
+      stalls = sig === prevSig && !patient ? stalls + 1 : 0;
       prevSig = sig;
       if (cardsAreMounted(last) && stalls >= STALL_POLLS) return last;
       await new Promise((r) => setTimeout(r, 250));
@@ -234,8 +267,21 @@ function platesArePainted(samples: Sample[]): boolean {
     return last;
   }
 
+  function defaultReady(samples: Sample[]): boolean {
+    return mediaAttemptsHaveFailed(samples) && platesArePainted(samples);
+  }
+
   test('media fails for the mounted slides, at the browser level', async () => {
     const samples = await sample();
+    // Without this the suite would still pass if the proxy prefix changed and Vite began
+    // answering these URLs with a 404: the DOM would report an error either way, and the
+    // claim "failed at the browser level" would be testing something else.
+    assert.ok(
+      intercepted.length > 0,
+      'the browser intercepted no media request — the stub matched nothing, so every failure ' +
+        'below came from somewhere other than Fetch interception (check urlPattern against ' +
+        'getProxiedImageUrl)',
+    );
     if (process.env.E03_DEBUG) console.log(JSON.stringify(samples, null, 1));
     const withMedia = samples.filter((s) => s.attemptedMedia > 0);
     assert.ok(
@@ -257,6 +303,16 @@ function platesArePainted(samples: Sample[]): boolean {
         `${s.name}: ${s.loadedMedia.length} media element(s) painted successfully — the fixture is ` +
           'not offline, so the fallback chain was never exercised',
       );
+      // The DOM reported these as broken; prove *we* broke them. If getProxiedImageUrl ever
+      // changes prefix, Vite would 404 the URL, the card would fall back, and every assertion
+      // above would still hold — green while testing a server error instead of a network one.
+      for (const m of s.failedMedia) {
+        assert.ok(
+          intercepted.some((u) => u.startsWith(m.src)),
+          `${s.name}: ${m.src} failed without being intercepted — some other layer is failing ` +
+            'this media, so the browser-level stub is no longer what the suite is testing',
+        );
+      }
     }
   });
 
@@ -314,5 +370,51 @@ function platesArePainted(samples: Sample[]): boolean {
       twist.slidePlates.length > 0,
       `StatementTwistCard is blank in the failed state (background ${twist.backgroundColor})`,
     );
+  });
+
+  /**
+   * Media that hangs instead of failing — the common production case, and the one every
+   * other test in this file avoids.
+   *
+   * RiffleMediaViewer hands a poster 8s and a video 10s before deciding for itself
+   * (`setTimeout(handlePosterError, 8_000)` and friends). Failing requests at the network
+   * layer never reaches those timers: the browser reports the error first, so the plate
+   * arrives for a reason the component did not choose. A change that deleted the poster
+   * watchdog would therefore keep this suite green while a slow CDN left the reader with a
+   * spinner over a dark slide indefinitely. Here the same URLs are neither answered nor
+   * failed, so the only route to a painted plate is the component giving up on the artwork.
+   */
+  test('media that hangs forever is abandoned and still paints a plate', async () => {
+    interceptMode = 'stall';
+    intercepted.length = 0;
+    try {
+      await cdp.send('Page.navigate', { url: baseUrl });
+      await waitForPage(cdp, 'window.__e03s01Ready === true', 45_000, 'the fixture to remount');
+      // `platesArePainted` rather than the default predicate: under a stall no `error` event
+      // ever fires, so waiting for failed media would wait for something that cannot happen.
+      const hung = await sample(platesArePainted, WATCHDOG_MS);
+      const stalled = [...new Set(intercepted)];
+      assert.ok(
+        stalled.length >= 2,
+        `stalled only ${stalled.length} request(s) — media was never attempted through the ` +
+          `intercepted path (${stalled.join(', ') || 'none'}), so this test proved nothing`,
+      );
+      for (const s of hung) {
+        assert.equal(
+          s.failedMedia.length,
+          0,
+          `${s.name}: ${s.failedMedia.length} media error(s) during a stall — the stub answered ` +
+            'the request, so this is not the hang path',
+        );
+        assert.ok(
+          s.slidePlates.length > 0,
+          `${s.name}: media hung with no response and the slide never reached a painted plate ` +
+            `(background ${s.backgroundColor}, best coverage ${s.bestPlateCoverage}) — the ` +
+            'component gave up on nothing, so the reader stares at a loading sheen forever',
+        );
+      }
+    } finally {
+      interceptMode = 'fail';
+    }
   });
 });
