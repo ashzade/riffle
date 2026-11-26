@@ -2,9 +2,10 @@ story_id: e01s01
 title: Make the P1 gate runnable and record its baseline
 status: todo
 bcps: 2
-spec: e01s01-runnable-p1-gate.md  # authored by plan-work
+spec: e01s01-runnable-p1-gate.md
 epic: e01
 delta: MODIFIED
+risk: P2
 why: >-
   The epic's exit criterion — "impeccable audit on feed routes reports zero open P1
   findings" — cannot be evaluated as written, so it currently certifies nothing. Two
@@ -34,6 +35,8 @@ tasks:
       documented in the header: 0 clean, 2 findings, 1 harness failure.
     verify: "grep -q 'feed-audit' package.json && test -f scripts/feed-audit.sh"
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Record the measured baseline in the epic capsule as the work list, with the rule,
@@ -41,6 +44,8 @@ tasks:
       checked against a fixed number rather than someone's memory.
     verify: "test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"
     status: todo
+    risk: P3
+    security: none
   - id: 3
     description: >-
       Resolve the cream-palette finding honestly. DESIGN.md does not exist, so the
@@ -49,4 +54,6 @@ tasks:
       with --no-config, which disables project config and ignores wholesale.
     verify: "test -f DESIGN.md || grep -qiE 'cream|ignoreRules' .impeccable/config.json"
     status: todo
+    risk: P2
+    security: none
 verify: "grep -q 'feed-audit' package.json && test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"

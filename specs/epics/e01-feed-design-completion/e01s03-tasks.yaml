@@ -2,9 +2,10 @@ story_id: e01s03
 title: The intro card fan stops burying its own labels
 status: todo
 bcps: 2
-spec: e01s03-intro-fan-occlusion.md  # authored by plan-work
+spec: e01s03-intro-fan-occlusion.md
 epic: e01
 delta: MODIFIED
+risk: P2
 why: >-
   Two detector findings are text painted where the reader cannot see it. In the fanned
   four-card illustration, IntroCard.tsx:239 places "Ancient / Engine" inside a card
@@ -31,6 +32,8 @@ tasks:
       — the fixed 240px container at :231 is what squeezes it.
     verify: "bash scripts/feed-audit.sh 2>&1 | grep -vq 'text-occlusion'"
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Raise the fan labels off 9.5px if they remain real text, or convert them to
@@ -38,4 +41,6 @@ tasks:
       functional, so leaving them at 9.5px keeps two findings alive for no gain.
     verify: "! grep -q 'text-\\[9.5px\\]' src/components/cards/IntroCard.tsx"
     status: todo
+    risk: P3
+    security: none
 verify: "! grep -q 'text-\\[9.5px\\]' src/components/cards/IntroCard.tsx"

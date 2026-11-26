@@ -8,16 +8,19 @@ stories:
   - id: e01s01
     title: Make the P1 gate runnable and record its baseline
     file: epics/e01-feed-design-completion/e01s01-tasks.yaml
+    delta: MODIFIED
     status: todo
     bcps: 2
   - id: e01s02
     title: Functional text meets the 11px legibility floor
     file: epics/e01-feed-design-completion/e01s02-tasks.yaml
+    delta: MODIFIED
     status: todo
     bcps: 2
   - id: e01s03
     title: The intro card fan stops burying its own labels
     file: epics/e01-feed-design-completion/e01s03-tasks.yaml
+    delta: MODIFIED
     status: todo
     bcps: 2
 scope_source: specs/product/SCOPE_LATEST.yaml
@@ -68,4 +71,4 @@ evidence:
 exit_criteria:
   - "bash scripts/feed-audit.sh exits 0 against the running feed."
   - "Where cream-palette is a deliberate brand surface, it is waived in config, not silenced by --no-config."
-next_skill: plan-work
+next_skill: build-epic

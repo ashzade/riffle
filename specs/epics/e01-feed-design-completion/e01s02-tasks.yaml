@@ -2,9 +2,10 @@ story_id: e01s02
 title: Functional text meets the 11px legibility floor
 status: todo
 bcps: 2
-spec: e01s02-legibility-floor.md  # authored by plan-work
+spec: e01s02-legibility-floor.md
 epic: e01
 delta: MODIFIED
+risk: P2
 why: >-
   Three of the seven detector findings are the same defect at three call sites:
   interactive or content-bearing text rendered below the tool's 11px floor. The rule is
@@ -32,6 +33,8 @@ tasks:
       letterspacing, which the rule calls out as laundering the token.
     verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/"
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Unify the disputeLabel treatment across SummaryCard.tsx:275 and
@@ -39,6 +42,8 @@ tasks:
       cannot silently return. State which of the two is canonical in the commit.
     verify: "! grep -rqE 'text-\\[10px\\]' src/components/cards/ && grep -rc 'disputeLabel' src/components/cards/SummaryCard.tsx | grep -qv '^0$'"
     status: todo
+    risk: P2
+    security: none
   - id: 3
     description: >-
       Trace the remaining tiny-text finding to an element. The detector reports 11px
@@ -47,4 +52,6 @@ tasks:
       intended here.
     verify: "bash scripts/feed-audit.sh 2>&1 | grep -vq 'tiny-text'"
     status: todo
+    risk: P3
+    security: none
 verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/"
