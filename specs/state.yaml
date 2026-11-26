@@ -35,13 +35,19 @@ release:
   security_gate: specs/security/REVIEW.md — full-diff read of main...HEAD, no HIGH at
     confidence >= 8; e04s02 remains the standing review of the media proxy and auth
   gate_trace: pass for e02; concerns project-wide
-  coverage_gate: unmeasurable — package.json has no coverage runner, so release-branch
-    step 2 (>=80% overall, >=95% business logic) cannot be evaluated. Recorded as a
-    gap rather than passed; wiring a runner needs its own story.
+  coverage_gate: >-
+    measurable and enforced. `npm run test:coverage` uses the node:test native runner (no
+    new dependency) and floors src/ + server/ at 80% lines; CI runs it in place of the bare
+    `npm test` step, so the gate is on every push. First reading on main was 85.19% lines,
+    72.05% functions, 73.62% branches. Only the line floor is gated, because functions and
+    branches sit below 80% today and gating them would make CI red for a reason nobody has
+    fixed yet. release-branch's >=95% business-logic bar is still not a machine check; the
+    run names the weak files instead, telemetryService 78%, mediaSuppression 78%, visitMeta
+    70%, share 42%.
   override_rationale: the project-wide CONCERNS comes from the oracle ratio being
     dominated by spec-file heuristics for three epics with no code yet. Among the
     three implemented stories the ratio is 46% heuristic (high 7 / medium 1 / low 5),
-    dark_stories 0, blind spots 6 MEDIUM / 0 HIGH, completeness-critic BLOCKER=0.
+    dark_stories 0, blind spots 6 MEDIUM + 3 LOW / 0 HIGH, completeness-critic BLOCKER=0.
   ci_verified: true — 48d1a0b on main passed .github/workflows/ci.yml (check + pipeline
     jobs) in 150s via scripts/wait-for-ci.sh; the branch fold commit 7e1f62f is pushed
   landed_sha: 48d1a0b
