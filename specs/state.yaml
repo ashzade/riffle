@@ -44,6 +44,21 @@ release:
     fixed yet. release-branch's >=95% business-logic bar is still not a machine check; the
     run names the weak files instead, telemetryService 78%, mediaSuppression 78%, visitMeta
     70%, share 42%.
+  copy_fix: >-
+    fix(feed) 9b4e548, landed after the e02 arch. Both endings that overstated
+    coverage were replaced. END_NOTE_COVERED is now "That's every chapter this
+    source gave us." because extraction is lossy by construction (maxChapters 40,
+    sections under two passages dropped, Lead skipped), so "every chapter covered"
+    was never true of the article. END_NOTE_GENERIC is "You've reached the end of
+    this deck." because it runs for decks whose extraction failed or whose source is
+    not Wikipedia, where any coverage claim is a guess. Both verified in headless
+    Chromium against the app stylesheet.
+    The honesty test's note matcher was keyed on the fragment "That's the full
+    story", which after any copy change matches nothing and would silently turn
+    every "this note must be absent" assertion into a vacuous pass. endNotePattern()
+    is now built from the three exported strings and the hardcoded-copy guard checks
+    each of them; the two "not the coverage claim" assertions compare against
+    END_NOTE_COVERED rather than a hand-typed fragment, for the same reason.
   override_rationale: the project-wide CONCERNS comes from the oracle ratio being
     dominated by spec-file heuristics for three epics with no code yet. Among the
     three implemented stories the ratio is 46% heuristic (high 7 / medium 1 / low 5),
