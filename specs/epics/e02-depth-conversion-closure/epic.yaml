@@ -20,7 +20,7 @@ stories:
   - id: e02s03
     title: The footer promise matches the chapters that exist
     bcps: 1
-    status: backlog
+    status: passing
     delta: MODIFIED
     tasks: e02s03-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml

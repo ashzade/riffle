@@ -34,9 +34,12 @@ else in the app.
 **kept** on the zero-chapter path: there is nothing further to serve, so the deck
 should still retire. Only the *claim about coverage* changes.
 
-**Existing test coverage of the changed behaviour:** none.
-`grep -rn "chaptersRemaining|fullArticleCovered" tests/` returns nothing — which is
-why the story's premise survived slicing. Task 2 adds `tests/endOfDeckHonesty.test.ts`,
+**Existing test coverage of the changed behaviour:** none on these identifiers.
+`git grep -c "chaptersRemaining\|fullArticleCovered" 7e0823c -- tests/` returned
+nothing, which is why the story's premise survived slicing. Chapter *supply* was
+covered — pagination and `hasMore` in `tests/phase4.test.ts:150-161`, and the HTTP
+chapters route in `tests/phase6.test.ts:160-175` — but nothing asserted what the
+client is allowed to *say* about it. Task 2 adds `tests/endOfDeckHonesty.test.ts`,
 which renders the real `SummaryCard` through `react-dom/server` (already a
 dependency, no new harness, no jsdom) and asserts the strings.
 

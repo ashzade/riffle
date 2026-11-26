@@ -128,3 +128,26 @@ VERDICT: PASS
    commented at the call site rather than re-adding a floor that can lie.
 3. "108-line function is fine because it was already long." — It is not fine; logged above
    with a named follow-up rather than silently accepted.
+
+## Post-audit: independent review (agent_team r4, package:reviewer)
+
+The audit above covered the pre-review tree. A fresh reviewer with clean context
+found three real defects the self-audit missed, all confirmed in the code before
+being acted on, and all now fixed:
+
+| Finding | Status |
+|---|---|
+| HIGH-1 seen-marking + `GO_DEEPER_OPEN` fired for a batch that appended no readable card | fixed in `App.tsx`; `if (newCards.length === 0)` returns before both |
+| MEDIUM-3 coverage derived from a session `Set` nothing cleared | fixed; consumption derived from the deck (`isChapterExtensionCard`), `chaptersSeenTopics` and its dead ref deleted |
+| MEDIUM-4 empty-takeaways fallback rendered the end note beside a live CTA | fixed in `SummaryCard.tsx`; guarded both ways by tests |
+| LOW-6 plan-time anchors in specs stated a gate that no longer exists; `server.ts:1225` off by two | documented as pre-fix anchors; citations corrected to `:1227` |
+| LOW-7 dead `chaptersSeenTopicsRef` | deleted (the audit's "no dead code" claim was wrong until this) |
+| HIGH-2 / MEDIUM-5 coverage and generic endings over-claim the *article*, not the supply | **open decision**, recorded in the story's Risks with candidate wording; no copy changed unilaterally |
+
+Self-criticism that survives: the checklist's "Boy Scout / no dead code" item was
+marked ✓ while a dead ref I had just orphaned sat at `App.tsx:334`. The item was
+checked against the diff, not against the file. The reviewer read the file.
+
+Re-verified after the fixes: 22/22 story tests, 448 run / 444 pass / 0 fail /
+4 skip, typecheck clean, lint 0 errors, `measure:dcr` PASS, both browser
+scenarios (`empty-first`, `earned`) PASS.

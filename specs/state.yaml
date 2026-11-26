@@ -25,7 +25,7 @@ git:
 active_epic_id: e02
 active_story_id: e02s03
 handoff:
-  next_skill: commit-message
+  next_skill: release-branch
   notes: 'e02s01 (3 tasks) and e02s02 (7 tasks) are closed: every task verify passes,
     both story verifies pass (npm test, typecheck, lint, measure:dcr), execution-status
     and epic.yaml carry the rollup, and plan-consistency-check is CRITICAL=0 HIGH=0
@@ -44,7 +44,11 @@ handoff:
     tests alone: the empty-chapter dive marked the deck seen (so the card claimed every
     chapter covered) and the serve-time clamp the story prescribed silenced the promise
     on every deck, because chaptersRemaining already counts only what is left after the deck - the
-    deviation is recorded in the story with the evidence.
+    deviation is recorded in the story with the evidence. request-review then found a
+    third hole: marking chapters seen (and crediting DCR) whenever a response contained
+    rows, even when those rows held no readable passage, plus coverage derived from a
+    session Set nothing cleared. Both fixed by deriving consumption from the deck; the
+    two copy over-claims it also raised are open decisions written into the story Risks.
     The nine missing story specs for e01/e03/e04 are authored (commits 777e49e, 8524513,
     7e0823c); all four capsules now report CRITICAL=0 HIGH=0 MED=0. Two detached agent_team
     runs on the shared local Ollama model wrote zero files - six to nine concurrent
@@ -72,9 +76,9 @@ metrics:
 epic_cycle:
   epic: e02
   story: e02s03
-  step: 7
-  current_step: 7
-  completed_steps: 0,1,2,3,4,5,6
+  step: 8
+  current_step: 8
+  completed_steps: 0,1,2,3,4,5,6,7
   step_evidence:
     '0': specs/security/epics/e02/THREAT_MODEL.md
     '1': 'survey-context: capsule + branch state read this session'
@@ -89,5 +93,8 @@ epic_cycle:
       reproduced in headless Chromium over the real feed via CDP Fetch interception'
     '6': 'audit-code PASS -> specs/verifications/AUDIT-e02-e02s03.md; assert-epic-gate.sh
       advance -> PASS; F.I.R.S.T --quick pass on the new file'
+    '7': 'request-review (agent_team r4, package:reviewer) found HIGH-1/MEDIUM-3/MEDIUM-4,
+      all confirmed and fixed; commit-message drafted and landed as 0cbe680 + 2171f11 plus
+      the review-response commit'
   story_bcps: 1
   audit_result: pass

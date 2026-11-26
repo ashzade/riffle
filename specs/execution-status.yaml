@@ -6,7 +6,7 @@ development_status:
   e02: backlog
   e02s01: passing
   e02s02: passing
-  e02s03: backlog
+  e02s03: passing
   e03: backlog
   e03s01: backlog
   e03s02: backlog
@@ -90,7 +90,7 @@ stories:
     risk_max: P1
     security_max: none
   e02s03:
-    status: backlog
+    status: passing
     title: The footer promise matches the chapters that exist
     bcps: 1
     epic: e02

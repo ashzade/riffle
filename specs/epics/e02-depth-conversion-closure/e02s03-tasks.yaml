@@ -16,7 +16,7 @@ why: >-
   silently marks the deck seen and completed, which makes FeedContainer.tsx:869 set
   fullArticleCovered, so SummaryCard.tsx:417-422 tells a reader who was just promised another
   chapter that every chapter was covered. The chapters route returns only { chapters, hasMore }
-  (server.ts:1225), so the client asserts coverage it cannot verify. (2) SCOPE_LATEST.yaml line 33
+  (server.ts:1227), so the client asserts coverage it cannot verify. (2) SCOPE_LATEST.yaml line 33
   says source-open events reach DCR while telemetryQueue.ts:334-337 deliberately excludes them and
   recordCitationClick has zero call sites. Decision 2B: the document moves, the server policy stays.
 depends_on: []

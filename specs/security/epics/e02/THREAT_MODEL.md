@@ -97,7 +97,7 @@ the run lasts. Acceptable for a dev script; do not run it on a shared host.
 
 ### T5 — e02s03: the honesty defect is a truthfulness risk, not an injection risk
 
-The chapters route answers only `{ chapters, hasMore }` (`server.ts:1225`), yet
+The chapters route answers only `{ chapters, hasMore }` (`server.ts:1227`), yet
 the zero-chapter branch (`src/App.tsx:985-994`) marks the topic seen and
 completed, which reaches `fullArticleCovered`
 (`src/components/FeedContainer.tsx:869-872`) and renders "every chapter covered"
