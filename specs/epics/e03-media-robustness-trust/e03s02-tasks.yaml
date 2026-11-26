@@ -2,9 +2,10 @@ story_id: e03s02
 title: The licence badge describes the asset actually on screen
 status: todo
 bcps: 2
-spec: e03s02-attribution-matches-asset.md  # authored by plan-work
+spec: e03s02-attribution-matches-asset.md
 epic: e03
 delta: MODIFIED
+risk: P2
 why: >-
   Attribution text and the licence badge are computed from different inputs, so on the
   lead-poster rung they can disagree about which file is being credited.
@@ -33,6 +34,8 @@ tasks:
       the badge go stale across a poster swap.
     verify: "sed -n '288,300p' src/components/media/RiffleMediaViewer.tsx | grep -q 'usingLeadPoster\\|topicLeadAttribution'"
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Stop asserting a licence the app has not seen. Replace the `return 'Public
@@ -41,6 +44,8 @@ tasks:
       licences from partial matches.
     verify: "! grep -q \"return 'Public Domain';\" src/components/media/RiffleMediaViewer.tsx"
     status: todo
+    risk: P2
+    security: none
   - id: 3
     description: >-
       Pin both behaviours in tests: badge equals sheet attribution on the lead-poster
@@ -48,4 +53,6 @@ tasks:
       than a permissive claim.
     verify: "grep -rq 'usingLeadPoster' tests/ && grep -rqiE 'not stated|unknown' tests/"
     status: todo
+    risk: P2
+    security: none
 verify: "! grep -q \"return 'Public Domain';\" src/components/media/RiffleMediaViewer.tsx && sed -n '288,300p' src/components/media/RiffleMediaViewer.tsx | grep -q 'usingLeadPoster\\|topicLeadAttribution'"
