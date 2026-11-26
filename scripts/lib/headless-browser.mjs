@@ -27,29 +27,63 @@ import path from 'node:path';
  *
  * Resolution order:
  *   1. `IMPECCABLE_BROWSER` — an explicit override any harness must honour.
- *   2. Playwright's cached Chromium, which `npx impeccable` already installs here. The
- *      bundle path is NOT fixed (`chromium-<build>/chrome-mac-<arch>/<Name>.app/…`), so
- *      walk two levels instead of hardcoding a version or an architecture.
+ *   2. Playwright's cached Chromium, which `npx impeccable` and `playwright install` put
+ *      in a per-platform cache. Neither the bundle directory (`chromium-<build>`) nor the
+ *      platform directory inside it is fixed, so walk two levels rather than hardcoding a
+ *      version, an architecture or an OS.
  *   3. A `google-chrome` / `chromium` / `chromium-browser` on PATH — the CI shape.
  */
+const EXE_NAMES = ['chrome', 'chromium', 'headless_shell'];
+
+/** Where Playwright unpacks browsers on this OS. */
+function playwrightCacheDirs() {
+  const home = os.homedir();
+  if (process.platform === 'darwin') return [path.join(home, 'Library', 'Caches', 'ms-playwright')];
+  if (process.platform === 'win32') {
+    const local = process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local');
+    return [path.join(local, 'ms-playwright')];
+  }
+  return [process.env.PLAYWRIGHT_BROWSERS_PATH, path.join(home, '.cache', 'ms-playwright')]
+    .filter((d) => typeof d === 'string' && d !== '');
+}
+
+/**
+ * Resolve the launchable binary inside one Playwright bundle. macOS ships a `.app`, Linux
+ * and Windows a bare executable, and `.app` directories contain helper binaries that must
+ * not be launched, so the shape is probed rather than assumed.
+ */
+function bundleExecutable(bundleDir) {
+  for (const platformDir of fs.readdirSync(bundleDir)) {
+    const platform = path.join(bundleDir, platformDir);
+    if (!fs.statSync(platform).isDirectory()) continue;
+    for (const entry of fs.readdirSync(platform)) {
+      if (entry.endsWith('.app') && !/helper/i.test(entry)) {
+        const exe = path.join(platform, entry, 'Contents', 'MacOS', entry.replace(/\.app$/, ''));
+        if (fs.existsSync(exe)) return exe;
+      }
+      if (EXE_NAMES.includes(entry.toLowerCase()) || EXE_NAMES.some((n) => entry.toLowerCase() === `${n}.exe`)) {
+        return path.join(platform, entry);
+      }
+    }
+    // `chrome-linux64/` nests one level deeper than the older `chrome-linux/` layout.
+    for (const nested of fs.readdirSync(platform)) {
+      const exe = path.join(platform, nested, 'chrome');
+      if (fs.existsSync(exe)) return exe;
+    }
+  }
+  return null;
+}
+
 export function findChrome() {
   if (process.env.IMPECCABLE_BROWSER && fs.existsSync(process.env.IMPECCABLE_BROWSER)) {
     return process.env.IMPECCABLE_BROWSER;
   }
-  const cache = path.join(os.homedir(), 'Library', 'Caches', 'ms-playwright');
-  if (fs.existsSync(cache)) {
+  for (const cache of playwrightCacheDirs()) {
+    if (!fs.existsSync(cache)) continue;
     for (const bundle of fs.readdirSync(cache).sort().reverse()) {
       if (!/^chromium-\d+$/.test(bundle)) continue;
-      const bundleDir = path.join(cache, bundle);
-      for (const platform of fs.readdirSync(bundleDir)) {
-        const apps = path.join(bundleDir, platform);
-        if (!fs.existsSync(apps) || !fs.statSync(apps).isDirectory()) continue;
-        for (const app of fs.readdirSync(apps)) {
-          if (!app.endsWith('.app') || /helper/i.test(app)) continue;
-          const exe = path.join(apps, app, 'Contents', 'MacOS', app.replace(/\.app$/, ''));
-          if (fs.existsSync(exe)) return exe;
-        }
-      }
+      const found = bundleExecutable(path.join(cache, bundle));
+      if (found) return found;
     }
   }
   for (const name of ['google-chrome', 'chromium', 'chromium-browser']) {
