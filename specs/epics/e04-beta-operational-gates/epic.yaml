@@ -51,4 +51,4 @@ exit_criteria:
 - Preflight (typecheck+lint+test) and deploy:check run green in CI on every land.
 - security-review findings above medium severity are closed or logged as BUG-*.md.
 - Accessibility posture committed to a stated level in specs/adr/.
-next_skill: plan-work
+next_skill: build-epic

@@ -47,6 +47,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e01s02:
     status: backlog
     title: Functional text meets the 11px legibility floor
@@ -55,6 +57,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e01s03:
     status: backlog
     title: The intro card fan stops burying its own labels
@@ -63,6 +67,8 @@ stories:
     tasks_total: 2
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e02s01:
     status: passing
     title: Dive deeper is the moment DCR measures
@@ -101,14 +107,18 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P1
+    security_max: none
   e03s02:
     status: backlog
-    title: Attribution is reachable for the asset actually on screen
+    title: The licence badge describes the asset actually on screen
     bcps: 2
     epic: e03
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e04s01:
     status: backlog
     title: 'Post-deploy smoke reaches the live service'
@@ -117,6 +127,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P1
+    security_max: none
   e04s02:
     status: backlog
     title: Security review of the media proxy and auth routes
@@ -125,6 +137,8 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P1
+    security_max: high
   e04s03:
     status: backlog
     title: Deploy image audit is a named CI gate
@@ -133,6 +147,8 @@ stories:
     tasks_total: 2
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e04s04:
     status: backlog
     title: Accessibility posture is a written decision
@@ -141,3 +157,5 @@ stories:
     tasks_total: 3
     tasks_passing: 0
     tasks_failing: 0
+    risk_max: P2
+    security_max: none

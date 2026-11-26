@@ -2,9 +2,10 @@ story_id: e04s03
 title: Deploy image audit is a named CI gate
 status: todo
 bcps: 1
-spec: e04s03-deploy-check-ci-gate.md  # authored by plan-work
+spec: e04s03-deploy-check-ci-gate.md
 epic: e04
 delta: MODIFIED
+risk: P2
 why: >-
   scripts/deploy-check.mjs walks the server module graph against the Dockerfile's runtime COPY
   list, and it earned its keep: it encodes two real production deploys that crash-looped because
@@ -12,7 +13,7 @@ why: >-
   The audit already runs inside npm test via tests/deployImage.test.ts, so CI is not blind to it.
   What is missing is a named gate: SCOPE_LATEST.yaml records the deploy gate as an operational
   requirement, and a failing image should read as "deploy:check" in the checks list, not as an
-  opaque test failure among 415.
+  opaque test failure among 426.
 depends_on: []
 acceptance:
   - Given a Dockerfile COPY line removed, Then CI reports a deploy-check failure by that name.
@@ -25,12 +26,16 @@ tasks:
       for report clarity, the test is for local preflight coverage.
     verify: "grep -q 'npm run deploy:check' .github/workflows/ci.yml"
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Establish the metrics baseline the epic's success criterion asks for. specs/metrics/ does
-      not exist yet and every one of the 285 commits on main is unattributed, so
+      not exist yet and 307 of the 317 commits on main are unattributed, so
       record-cycle-time.sh report currently shows one __TOTAL__ row. Land this story with a
       Story: e04s03 trailer so the first attributed row appears.
     verify: "bash scripts/record-cycle-time.sh report | grep -q 'e04s03'"
     status: todo
+    risk: P3
+    security: none
 verify: "grep -q 'npm run deploy:check' .github/workflows/ci.yml"

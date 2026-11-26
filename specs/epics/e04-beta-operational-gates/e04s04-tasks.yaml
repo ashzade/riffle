@@ -2,9 +2,10 @@ story_id: e04s04
 title: Accessibility posture is a written decision
 status: todo
 bcps: 2
-spec: e04s04-accessibility-adr.md  # authored by plan-work
+spec: e04s04-accessibility-adr.md
 epic: e04
 delta: ADDED
+risk: P2
 why: >-
   PRODUCT.md records the posture as undecided: "Undecided: no accessibility standard, motion
   policy, or keyboard model has been chosen." specs/adr/ contains only .gitkeep, so nothing has
@@ -24,16 +25,22 @@ tasks:
       project: context, decision, consequences.
     verify: "test -f specs/adr/ADR-0001-accessibility-posture.md"
     status: todo
+    risk: P2
+    security: none
   - id: 2
     description: >-
       Resolve the contradiction in PRODUCT.md. The Undecided line must point at the ADR rather
       than claim nothing is decided, otherwise the brief and the decision record disagree.
     verify: "! grep -q 'Undecided: no accessibility standard' PRODUCT.md"
     status: todo
+    risk: P3
+    security: none
   - id: 3
     description: >-
       Record what the decision does NOT yet satisfy, so the next epic inherits an honest gap list
       instead of a green-looking ADR.
     verify: "grep -qiE 'consequences' specs/adr/ADR-0001-accessibility-posture.md"
     status: todo
+    risk: P3
+    security: none
 verify: "test -f specs/adr/ADR-0001-accessibility-posture.md && ! grep -q 'Undecided: no accessibility standard' PRODUCT.md"
