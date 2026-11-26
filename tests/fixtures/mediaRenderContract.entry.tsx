@@ -33,7 +33,11 @@ import { StatementTwistCard } from '../../src/components/cards/StatementTwistCar
 import { SummaryCard } from '../../src/components/cards/SummaryCard';
 import { FeedCard, TopicDirectoryItem } from '../../src/types/index';
 
-/** Unresolvable in two independent ways: a reserved TLD, and a proxy path the driver 404s. */
+/**
+ * Unresolvable in two independent ways: a reserved TLD, and a proxy path the driver
+ * answers at the browser level. The driver never 404s it and never touches the network —
+ * `fail` mode aborts with `AddressUnreachable`, `stall` mode answers nothing.
+ */
 const DEAD_IMAGE = 'https://media.invalid/e03s01/plate.jpg';
 const DEAD_VIDEO = 'https://media.invalid/e03s01/plate.mp4';
 const DEAD_THUMB = 'https://media.invalid/e03s01/thumb.jpg';
@@ -186,6 +190,7 @@ declare global {
   interface Window {
     __e03s01Ready: boolean;
     __e03s01Outcomes: MediaOutcome[];
+    __e03s01Run: string;
   }
 }
 
@@ -205,6 +210,16 @@ root.render(
 );
 
 window.__e03s01Outcomes = mediaOutcomes;
+
+/**
+ * Which media this document was mounted to simulate. The driver navigates more than once
+ * against the same target — fail, then stall — and `Page.navigate` resolves as soon as
+ * navigation *starts*, so a readiness flag alone can sample the outgoing document. The
+ * driver waits for this token instead.
+ */
+window.__e03s01Run = new URLSearchParams(window.location.search).get('run') || 'fail';
+
+
 // The driver waits on this instead of a wall-clock sleep: every card has been
 // through its first commit, so a missing plate is a real omission, not a race.
 window.__e03s01Ready = true;

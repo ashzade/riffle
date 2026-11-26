@@ -22,9 +22,21 @@ export const SAMPLE_EXPRESSION = `
   // and scrims (one colour at varying alpha) are decoration, and accepting them as a
   // plate is exactly how a flattened card would still pass, so they are excluded.
   const alphaOf = (stop) => {
+    if (/^transparent$/i.test(stop.trim())) return 0;
+    // Two spellings reach here: the space-separated form puts alpha after a slash
+    // ("oklab(0 0 0 / 0.4)"), and the legacy comma form puts it last ("rgba(0, 0, 0, .4)").
+    // Reading only the slash called every translucent scrim opaque — the exact flattening
+    // this predicate exists to reject.
     const slash = stop.lastIndexOf('/');
-    if (slash === -1) return 1;
-    const a = parseFloat(stop.slice(slash + 1));
+    if (slash !== -1) {
+      const a = parseFloat(stop.slice(slash + 1));
+      return Number.isNaN(a) ? 1 : a;
+    }
+    // Legacy comma form: only rgba()/hsla() carry alpha, and that is the fourth component.
+    // Three commas means there is one; three components means the colour is opaque.
+    const commas = (stop.match(/,/g) || []).length;
+    if (commas < 3) return 1;
+    const a = parseFloat(stop.slice(stop.lastIndexOf(',') + 1));
     return Number.isNaN(a) ? 1 : a;
   };
   const opaqueStops = (image) =>
@@ -63,6 +75,18 @@ export const SAMPLE_EXPRESSION = `
     return opaqueStops(image) >= 2 ? image : null;
   };
   const outcomes = window.__e03s01Outcomes || [];
+  const mediaOf = (el) => el.tagName === 'IMG' || el.tagName === 'VIDEO';
+  // What the element resolved to. A <video> whose URL sits on a <source> child reports
+  // an empty src, and the empty string is a prefix of everything.
+  const mediaSrc = (el) => {
+    const own = 'src' in el ? String(el.src || '') : '';
+    if (own) return own;
+    const source = el.querySelector && el.querySelector('source');
+    if (source && source.src) return String(source.src);
+    return el.currentSrc ? String(el.currentSrc) : '';
+  };
+  // True once the element actually put pixels on screen, as far as the DOM can tell.
+  const painted = (el) => (el.tagName === 'IMG' ? el.naturalWidth > 0 : el.videoWidth > 0);
 
   return [...document.querySelectorAll('[data-render-contract-card]')].map((section) => {
     const name = section.getAttribute('data-render-contract-card');
@@ -83,10 +107,30 @@ export const SAMPLE_EXPRESSION = `
         tag: f.tag,
         src: f.src,
         slot: f.slotBox,
+        stops: image ? opaqueStops(image) : 0,
         plate: image ? image.slice(0, 220) : null,
-        stops: image ? (image.match(COLOR_STOPS) || []).length : 0,
+        // The same count plateAt() gated on. Reporting raw colour tokens instead would make
+        // the driver's "stops >= 2" assertion impossible to fail, i.e. decoration.
       };
     });
+
+    // Every media element on the slide, whether or not it ever reported anything. Under a
+    // stall no load and no error event fires, so outcomes alone cannot describe the slide:
+    // this is the rung that sees a poster that hung and was declared loaded anyway.
+    const liveMedia = descendants
+      .filter(mediaOf)
+      .map((el) => {
+        const slot = el.parentElement ? docBox(el.parentElement.getBoundingClientRect()) : cardBox;
+        const best = descendants
+          .filter((x) => plateAt(x))
+          .reduce((m, x) => Math.max(m, covers(docBox(x.getBoundingClientRect()), slot)), 0);
+        return {
+          tag: el.tagName,
+          src: mediaSrc(el).slice(0, 160),
+          painted: painted(el),
+          slotPlate: Number(best.toFixed(3)),
+        };
+      });
 
     // The slide as a whole: every resolved gradient painted on it, with how much of
     // the slide box each one covers.
@@ -97,7 +141,10 @@ export const SAMPLE_EXPRESSION = `
         selector: String(x.el.className || x.el.getAttribute('style') || x.el.tagName).slice(0, 90),
         image: x.image.slice(0, 200),
         stops: (x.image.match(COLOR_STOPS) || []).length,
-        coverage: Number(covers(cardBox, docBox(x.el.getBoundingClientRect())).toFixed(3)),
+        // Fraction of the *slide* the gradient covers. The inverse (fraction of the element
+        // inside the slide) is ~1.0 for every descendant, which made "a plate over at least
+        // half the slide" mean "a gradient exists somewhere".
+        coverage: Number(covers(docBox(x.el.getBoundingClientRect()), cardBox).toFixed(3)),
       }));
 
     const unresolved = descendants
@@ -109,11 +156,15 @@ export const SAMPLE_EXPRESSION = `
       cardBox: { w: Math.round(cardBox.right - cardBox.left), h: Math.round(cardBox.bottom - cardBox.top) },
       attemptedMedia: cardOutcomes.length,
       failedMedia: plateForFailed,
+      liveMedia,
       loadedMedia: cardOutcomes.filter((o) => o.ok).map((o) => ({ tag: o.tag, src: o.src })),
       unresolvedGradients: unresolved,
       slidePlates: slides.filter((s) => s.coverage >= 0.5),
       bestPlateCoverage: slides.reduce((m, x) => Math.max(m, x.coverage), 0),
       terminal: /media unavailable/i.test(section.textContent || ''),
+      // The waiting state. Under a stall this is what the reader is left with if the
+      // component never gives up, so the hang test must see it disappear.
+      pending: /loading image|loading video/i.test(section.textContent || ''),
       backgroundColor: getComputedStyle(card).backgroundColor,
     };
   });
@@ -133,6 +184,10 @@ export type Sample = {
   name: string;
   cardBox: { w: number; h: number };
   attemptedMedia: number;
+  /** the "Loading image/video" affordance is still on screen */
+  pending: boolean;
+  /** every media element on the slide, painted or not, with the plate under its slot */
+  liveMedia: { tag: string; src: string; painted: boolean; slotPlate: number }[];
   failedMedia: PlateSample[];
   loadedMedia: { tag: string; src: string }[];
   unresolvedGradients: { tag: string; cls: string; image: string }[];

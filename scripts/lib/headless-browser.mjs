@@ -175,8 +175,12 @@ export function makeCdp(wsUrl) {
   ws.onmessage = (event) => {
     const msg = JSON.parse(event.data);
     if (msg.id && pending.has(msg.id)) {
-      const { resolve, reject } = pending.get(msg.id);
+      const { resolve, reject, timer } = pending.get(msg.id);
       pending.delete(msg.id);
+      // The watchdog outlives the round trip unless it is disarmed here: a caller that
+      // polls — every sample in the render contract does — would otherwise stack a fresh
+      // 30s timer per request and hold the event loop open after its own test finished.
+      clearTimeout(timer);
       msg.error
         ? reject(new Error(`${msg.error.message} (${msg.error.code})`))
         : resolve(msg.result);
@@ -191,14 +195,13 @@ export function makeCdp(wsUrl) {
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
       const id = ++seq;
-      pending.set(id, { resolve, reject });
       ws.send(JSON.stringify({ id, method, params }));
-      setTimeout(() => {
-        if (pending.has(id)) {
-          pending.delete(id);
+      const timer = setTimeout(() => {
+        if (pending.delete(id)) {
           reject(new Error(`CDP ${method} timed out`));
         }
       }, 30000);
+      pending.set(id, { resolve, reject, timer });
     });
   const on = (method, cb) => {
     const handler = (m, params) => {
