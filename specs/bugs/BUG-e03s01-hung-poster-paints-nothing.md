@@ -60,6 +60,21 @@ const t = setTimeout(() => {
 failed, which restores the plate. The behaviour is bounded: two 10s windows at worst, and the
 retry is the same one a hard error already takes.
 
+## The guard the first fix needed
+
+Judging the element at the deadline is right, but only when that element is on screen. The
+poster `<img>` is mounted by the image branch, so on a card whose *clip* is playing there is no
+mounted image and `imgRef.current` is null. Treating null as "did not paint" marked a healthy
+video's poster failed, reported it, and called `onMediaFailed` on a slide that was working —
+a worse bug than the one being fixed. The timer now says nothing when there is no mounted
+poster; once a clip actually fails and image mode mounts the poster, the 8s watchdog (which is
+already keyed on `showImageMode`) takes the give-up path.
+
+Consequence, accepted: a card whose clip *and* poster both hang now runs the whole ladder —
+clip grace, clip retry, then the poster's own window — so it reaches its plate in ~40s rather
+than ~20s. That is the same ladder a hard error walks, and the hang test's budget was raised to
+match. The alternative was a faster give-up bought by mis-reporting working media.
+
 ## Why this was not caught before
 
 There is no unit test for `RiffleMediaViewer`. The render contract is the only automated guard
@@ -71,6 +86,8 @@ on this component, and before e03s01 the suite answered every intercepted reques
 - `tests/mediaRenderContract.test.ts` → the hang rung asserts, per media element: no `error`
   event, no `load` event, the loading affordance is gone, and either a plate covering the slot
   or the terminal notice. Green after the fix; red with the timer reverted to
-  `setImageLoaded(true)` (checked by mutation).
+  `setImageLoaded(true)` (checked by mutation), and green with the null-ref guard in place.
+- The null-ref guard is what keeps a playing clip with a hanging poster from being reported as
+  failed media; without it the fix regressed that case.
 - Screenshot of the stalled fixture at 24s: the slide shows its gradient plate.
 - `npm run typecheck`, `npm run lint`, `npm test` green.

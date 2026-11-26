@@ -416,7 +416,12 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     // prevent. See tests/mediaRenderContract.test.ts, "media that hangs forever".
     const t = setTimeout(() => {
       const poster = imgRef.current;
-      if (poster?.complete && poster.naturalWidth > 0) setImageLoaded(true);
+      // No mounted <img> means the poster is not what the reader is looking at — a clip is
+      // playing. Say nothing about it: judging an element that is not on screen would mark a
+      // healthy video's poster failed and hand a working slide to onMediaFailed. Once the
+      // clip does fail and image mode mounts the poster, the watchdog above takes over.
+      if (!poster) return;
+      if (poster.complete && poster.naturalWidth > 0) setImageLoaded(true);
       else handlePosterError();
     }, 10000);
     return () => clearTimeout(t);

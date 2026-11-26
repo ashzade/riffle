@@ -54,7 +54,7 @@ const STALL_POLLS = 6;
  * the first timeout retries the *unproxied* URL before failing — which can hang for another
  * 8s — so one grace window is not the real bound. Video slides add their own 10s first.
  */
-const WATCHDOG_MS = 19_000;
+const WATCHDOG_MS = 39_000;
 /**
  * A test's own ceiling: its sample budget plus the round trip to mount the page. Set per
  * test because node:test bounds a `describe` timeout across the whole suite *including*
@@ -435,7 +435,11 @@ function platesArePainted(samples: Sample[]): boolean {
    * spinner over a dark slide indefinitely. Here the same URLs are neither answered nor
    * failed, so the only route to a painted plate is the component giving up on the artwork.
    */
-  test('media that hangs forever is abandoned and still paints a plate', { timeout: testTimeout(BUDGET_MS) }, async () => {
+  test('media that hangs forever is abandoned and still paints a plate', {
+    // The whole ladder runs here: clip grace, clip retry on the unproxied URL, then the
+    // poster's own grace window after image mode mounts. Sized from the component's timers.
+    timeout: testTimeout(WATCHDOG_MS * 2),
+  }, async () => {
     interceptMode = 'stall';
     intercepted.length = 0;
     try {
