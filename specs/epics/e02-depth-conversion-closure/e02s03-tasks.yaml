@@ -1,6 +1,6 @@
 story_id: e02s03
 title: The footer promise matches the chapters that exist
-status: failing
+status: passing
 bcps: 1
 spec: e02s03-honest-chapter-promise.md
 epic: e02
@@ -36,7 +36,7 @@ tasks:
     verify: "! grep -q 'fetched.length + 1' src/App.tsx"
     risk: P2
     security: none
-    status: failing
+    status: passing
     allure:
       severity: normal
       categories:
@@ -53,7 +53,7 @@ tasks:
     verify: "test -f tests/endOfDeckHonesty.test.ts && DATA_DIR=/tmp/riffle-test-honest LOG_DIR=/tmp/riffle-test-honest node --import tsx --test tests/endOfDeckHonesty.test.ts"
     risk: P2
     security: none
-    status: failing
+    status: passing
     allure:
       severity: normal
       categories:
@@ -70,7 +70,7 @@ tasks:
     verify: "grep -qiE 'never credited' specs/product/SCOPE_LATEST.yaml && grep -q 'never count toward DCR' server/telemetryQueue.ts"
     risk: P3
     security: none
-    status: failing
+    status: passing
     allure:
       severity: minor
       categories:

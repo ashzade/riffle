@@ -95,8 +95,8 @@ stories:
     bcps: 1
     epic: e02
     tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 3
+    tasks_passing: 3
+    tasks_failing: 0
     risk_max: P2
     security_max: none
   e03s01:

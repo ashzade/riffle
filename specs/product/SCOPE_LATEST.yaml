@@ -30,9 +30,11 @@ in_scope:
       of type and spacing on card headers/footers.
   - epic: e02-depth-conversion-closure
     about: >-
-      Prove the end-of-deck moment converts: dive-deeper and source-open
-      events reach DCR telemetry, end-of-deck messaging is honest about
-      remaining chapters, no mid-deck deep-dive signals.
+      Prove the end-of-deck moment converts: dive-deeper events reach DCR
+      telemetry (credited only when chapters actually arrive), source-open
+      citation clicks are tracked for engagement and are never credited to
+      DCR, end-of-deck messaging is honest about remaining chapters, no
+      mid-deck deep-dive signals.
   - epic: e03-media-robustness-trust
     about: >-
       Unified media fallback chain (poster → lead image → gradient plate)

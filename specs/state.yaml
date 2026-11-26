@@ -1,53 +1,58 @@
 workflow_mode: solo-git
-active_flow: null
+active_flow: build_epic
 session:
   started: '2026-11-25T15:27:22Z'
-  summary: 'Planning complete for all four epics (12 slices, 46 verify commands); develop-tdd
-    then built e02s01 and e02s02 on branch fix/dcr-depth-conversion-closure. Baseline on main:
-    typecheck clean, lint 0 errors / 51 warnings, tests 415 run / 411 pass / 0 fail / 4 skip.
-    Slicing overturned five plan-release premises, the most consequential being e02''s: the
-    dive-deeper signal was claimed missing, but it exists, is mis-timed, and the server credited
-    DECK_OPENED as depth. A real-browser measurement (scripts/dcr-inflation-measure.mjs) then
-    disproved the epic premise in the other direction: a swipe emitted nothing at all, because
-    the emitting block sat behind a latch its callers had already set, leaving report-a-broken-media
-    as the only live path into a DCR conversion. Twelve commits later both stories verify
-    green: deck open is a funnel stage only, the footer dive deeper is the moment DCR measures,
-    and the harness is a gate rather than a disproof. Vendored toolchain fixes landed earlier
-    (scripts/yaml-tools.py, G-09 fixture); scripts/bp-yaml-set.sh and several vendored validate-*.sh
-    still do not work here (missing yaml-tools.py entry, website/, bigpowers-mcp/), so specs
-    YAML is edited directly and only validate-specs-yaml.sh plus plan-consistency-check.sh
-    are meaningful.'
+  summary: 'Planning complete for all four epics (12 slices, 46 verify commands);
+    develop-tdd then built e02s01 and e02s02 on branch fix/dcr-depth-conversion-closure.
+    Baseline on main: typecheck clean, lint 0 errors / 51 warnings, tests 415 run
+    / 411 pass / 0 fail / 4 skip. Slicing overturned five plan-release premises, the
+    most consequential being e02''s: the dive-deeper signal was claimed missing, but
+    it exists, is mis-timed, and the server credited DECK_OPENED as depth. A real-browser
+    measurement (scripts/dcr-inflation-measure.mjs) then disproved the epic premise
+    in the other direction: a swipe emitted nothing at all, because the emitting block
+    sat behind a latch its callers had already set, leaving report-a-broken-media
+    as the only live path into a DCR conversion. Twelve commits later both stories
+    verify green: deck open is a funnel stage only, the footer dive deeper is the
+    moment DCR measures, and the harness is a gate rather than a disproof. Vendored
+    toolchain fixes landed earlier (scripts/yaml-tools.py, G-09 fixture); scripts/bp-yaml-set.sh
+    and several vendored validate-*.sh still do not work here (missing yaml-tools.py
+    entry, website/, bigpowers-mcp/), so specs YAML is edited directly and only validate-specs-yaml.sh
+    plus plan-consistency-check.sh are meaningful.'
 git:
   kind: git
   branch: fix/dcr-depth-conversion-closure
-  head: 2dab0bb
+  head: 7e0823c
 active_epic_id: e02
 active_story_id: e02s03
 handoff:
-  next_skill: build-epic
-  notes: 'e02s01 (3 tasks) and e02s02 (7 tasks) are closed: every task verify passes, both
-    story verifies pass (npm test, typecheck, lint, measure:dcr), execution-status and epic.yaml
-    carry the rollup, and plan-consistency-check is CRITICAL=0 HIGH=0 MED=0. Settled decisions,
-    all recorded in the capsule: 1B - DCR credits a dive deeper only when chapters actually
-    arrive, not on tap. 2B - source clicks stay tracked, never credited. (ii) - only a swipe
-    lights the deck-open stage; the footer next-arrow (which keyboard ArrowRight routes through)
-    and the media-report advance do not. The deck-open latch moved off hasSwipedRef onto a
-    dedicated reported-deep-dive ref, because hasSwipedRef already gates three unrelated things
-    including a like/dislike block with order-dependent behaviour and no test. Evidence behind
-    (ii): reportDeepDiveProgress took no trigger argument, so the emission point cannot separate
-    a swipe from the 900ms button-triggered scroll window, and the forward-arrow button is
-    unmounted while deckOpen is false, so a tap cannot be the first deck-open cause. Next
-    in e02: e02s03, the honest chapter promise - the plan-time defect is the zero-chapter
-    path at App.tsx:984-990 asserting full coverage it never verified; the claimed chaptersRemaining
-    fabrication is unreachable because FeedContainer.tsx:855 gates the CTA on that number.
-    Then verify-work, audit-code, request-review, release-branch. Needs parent-side work,
-    do not re-dispatch: nine story spec .md files are missing for e01/e03/e04, which plan-consistency-check
-    requires per capsule. Two detached agent_team runs on the shared local Ollama model wrote
-    zero files - six to nine concurrent children starve each other at 2400s each, so writer
-    lanes need concurrency 1 or parent-side writing. Known non-blocking gaps: there is no
-    DOM test stack in this repo (story decision), so the footer dive-deeper tap is proven
-    at the client/server boundary and swipe/keyboard by the CDP harness; tests/v1Alignment.test.ts
-    asserted the old alias behaviour and was updated, not deleted.'
+  next_skill: commit-message
+  notes: 'e02s01 (3 tasks) and e02s02 (7 tasks) are closed: every task verify passes,
+    both story verifies pass (npm test, typecheck, lint, measure:dcr), execution-status
+    and epic.yaml carry the rollup, and plan-consistency-check is CRITICAL=0 HIGH=0
+    MED=0. Settled decisions, all recorded in the capsule: 1B - DCR credits a dive
+    deeper only when chapters actually arrive, not on tap. 2B - source clicks stay
+    tracked, never credited. (ii) - only a swipe lights the deck-open stage; the footer
+    next-arrow (which keyboard ArrowRight routes through) and the media-report advance
+    do not. The deck-open latch moved off hasSwipedRef onto a dedicated reported-deep-dive
+    ref, because hasSwipedRef already gates three unrelated things including a like/dislike
+    block with order-dependent behaviour and no test. Evidence behind (ii): reportDeepDiveProgress
+    took no trigger argument, so the emission point cannot separate a swipe from the
+    900ms button-triggered scroll window, and the forward-arrow button is unmounted
+    while deckOpen is false, so a tap cannot be the first deck-open cause. Next in
+    e02s03 is built, verified and audited; request-review is dispatched. Its two
+    defects were both reachable and both were disproved in a real browser, not by unit
+    tests alone: the empty-chapter dive marked the deck seen (so the card claimed every
+    chapter covered) and the serve-time clamp the story prescribed silenced the promise
+    on every deck, because chaptersRemaining already counts only what is left after the deck - the
+    deviation is recorded in the story with the evidence.
+    The nine missing story specs for e01/e03/e04 are authored (commits 777e49e, 8524513,
+    7e0823c); all four capsules now report CRITICAL=0 HIGH=0 MED=0. Two detached agent_team
+    runs on the shared local Ollama model wrote zero files - six to nine concurrent
+    children starve each other at 2400s each, so writer lanes need concurrency 1 or
+    parent-side writing. Known non-blocking gaps: there is no DOM test stack in this
+    repo (story decision), so the footer dive-deeper tap is proven at the client/server
+    boundary and swipe/keyboard by the CDP harness; tests/v1Alignment.test.ts asserted
+    the old alias behaviour and was updated, not deleted.'
 metrics:
   skill_timings:
     survey-context:
@@ -62,4 +67,27 @@ metrics:
       calls: 1
       total_seconds: 4140.0
       avg_seconds: 4140.0
+      _start: '2026-11-26T01:06:23Z'
   story_start: null
+epic_cycle:
+  epic: e02
+  story: e02s03
+  step: 7
+  current_step: 7
+  completed_steps: 0,1,2,3,4,5,6
+  step_evidence:
+    '0': specs/security/epics/e02/THREAT_MODEL.md
+    '1': 'survey-context: capsule + branch state read this session'
+    '2': plan-work already authored e02s03-tasks.yaml (3 runnable tasks); assess-impact
+      report refreshed
+    '3': 'kickoff-branch satisfied: fix/dcr-depth-conversion-closure, baseline 426/422
+      pass/0 fail'
+    '4': 'develop-tdd: tests/endOfDeckHonesty.test.ts 19/19 (red first on App.tsx:1018
+      and the zero-chapter branch), src/utils/chapterPromise.ts added'
+    '5': 'verify-work: suite 445 run / 441 pass / 0 fail / 4 skip (baseline 426/422);
+      typecheck clean; lint 0 errors; measure:dcr PASS; exhausted and earned endings both
+      reproduced in headless Chromium over the real feed via CDP Fetch interception'
+    '6': 'audit-code PASS -> specs/verifications/AUDIT-e02-e02s03.md; assert-epic-gate.sh
+      advance -> PASS; F.I.R.S.T --quick pass on the new file'
+  story_bcps: 1
+  audit_result: pass

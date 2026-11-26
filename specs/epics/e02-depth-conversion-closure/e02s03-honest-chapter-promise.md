@@ -140,6 +140,44 @@ Scenario: Scope and code agree on citation clicks
    matches the server.
 8. Automated gate: `npm test -- endOfDeckHonesty`
 
+### Results (2026-02-24)
+
+Steps 1-5 were run against the real app in headless Chromium, not by hand. A
+throwaway harness (`/tmp/e02s03-browser.mjs`, not committed) started the dev
+server over a copy of `data/`, then intercepted two responses with CDP `Fetch`:
+`POST /api/feed` had `metadata.chaptersRemaining` rewritten to 2 so the CTA
+gated on it, and `GET /api/topics/:id/chapters` was stubbed per scenario. No
+application code was modified to produce these states.
+
+| Scenario | Before the tap | After |
+|---|---|---|
+| supply empty on first dive | `The story continues — 2 more chapters from the same source.` + CTA | `No further chapter was available from this source.`; no covered line; CTA gone |
+| chapters land, then supply runs dry | numeric promise + CTA | first tap appended chapters; second tap → `That's the full story — every chapter covered.` |
+
+Steps 6-8: `npm test -- endOfDeckHonesty` 19/19; full suite 441 pass / 0 fail /
+4 skip (baseline was 422); `npm run typecheck` clean; `npm run lint` 0 errors,
+50 warnings (all pre-existing, none in the files this story touched); the epic
+gate `npm run measure:dcr` still PASSes.
+
+### Deviation from task 1, with evidence
+
+Task 1 asked for the footer number to be `Math.min`-clamped against the
+server-reported count. Implemented literally as `remaining - deckLength`, the
+promise disappeared from every real deck: the browser run above showed a deck of
+8 cards with 30 chapters left rendering no promise at all. The reason is that
+`topic.chaptersRemaining` is already *chapters left after this deck*
+(`getTopicChapterCount(topicId, afterIndex)`, server/servingIndex.ts:314), so
+subtracting the deck length counts the same chapters twice. The clamp therefore
+lives where chapters are consumed — `remainingChaptersAfterBatch` in
+`handleKeepReading` — and the serve-time promise is the server's own number. The
+anti-inflation property the task asked for still holds: no path can raise the
+count above what the server reported, and `fetched.length + 1` is gone.
+
+`endOfDeckCopy` also distinguishes two endings the task text merged. An empty
+response *after* the reader consumed chapters is the supply running dry, so the
+earned coverage line is correct there; an empty response that delivered nothing
+never borrows it.
+
 ## Out of scope
 
 - Adding a remaining-count field to the chapters API.
