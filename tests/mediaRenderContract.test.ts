@@ -169,8 +169,40 @@ describe('media render contract (e03s01)', { timeout: 180_000 }, () => {
     await vite?.close();
   });
 
-  /**
-   * Sample the paint, retrying until the slide is in the state under test.
+/** React committed and the deck box gave every slide a real viewport-sized box. */
+function cardsAreMounted(samples: Sample[]): boolean {
+  return samples.length > 0 && samples.every((s) => s.cardBox.h > 0);
+}
+
+/**
+ * Every card with media has had all of it reported as failed. Waiting for this — rather
+ * than for a card count — keeps the harness honest when a card type is added or a media
+ * rung stops being reached.
+ */
+function mediaAttemptsHaveFailed(samples: Sample[]): boolean {
+  const withMedia = samples.filter((s) => s.attemptedMedia > 0);
+  return cardsAreMounted(samples) && withMedia.every((s) => s.failedMedia.length === s.attemptedMedia);
+}
+
+/**
+ * The state under test: every gradient resolved to real colours, and every failed element
+ * is covered by a multi-stop plate. Until this holds, a blank reading is a race rather than
+ * a defect, so `sample()` keeps polling.
+ */
+function platesArePainted(samples: Sample[]): boolean {
+  return (
+    samples.length > 0 &&
+    samples.every(
+      (s) =>
+        s.unresolvedGradients.length === 0 &&
+        s.slidePlates.length > 0 &&
+        s.failedMedia.every((m) => m.plate !== null && m.stops >= 2),
+    )
+  );
+}
+
+/**
+ * Sample the paint, retrying until the slide is in the state under test.
    *
    * "In the state under test" means every media element the browser attempted has
    * failed and the plate has actually painted over the box it vacated. Cards animate
@@ -188,23 +220,13 @@ describe('media render contract (e03s01)', { timeout: 180_000 }, () => {
     let stalls = 0;
     while (Date.now() < until) {
       last = (await evaluate(cdp, SAMPLE_EXPRESSION)) as Sample[];
-      const mounted = last.length > 0 && last.every((s) => s.cardBox.h > 0);
-      const failed = last.filter((s) => s.attemptedMedia > 0);
-      const painted =
-        last.length > 0 &&
-        last.every(
-          (s) =>
-            s.unresolvedGradients.length === 0 &&
-            s.slidePlates.length > 0 &&
-            s.failedMedia.every((m) => m.plate !== null && m.stops >= 2),
-        );
-      if (mounted && failed.length >= 2 && painted) return last;
+      if (mediaAttemptsHaveFailed(last) && platesArePainted(last)) return last;
       // Stable-but-broken means the plate is never coming: stop waiting and let the
       // assertions name the blank card, instead of burning 25s once per card.
       const sig = JSON.stringify(last);
       stalls = sig === prevSig ? stalls + 1 : 0;
       prevSig = sig;
-      if (mounted && stalls >= STALL_POLLS) return last;
+      if (cardsAreMounted(last) && stalls >= STALL_POLLS) return last;
       await new Promise((r) => setTimeout(r, 250));
     }
     // The budget is gone. Return the last sample so the assertions below report
