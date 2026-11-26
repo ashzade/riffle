@@ -103,7 +103,16 @@ function decode(html: string): string {
 }
 
 const promiseLines = (html: string) => html.match(/The story continues[^<]*/g) ?? [];
-const noteLines = (html: string) => html.match(/That's the full story[^<]*|No further chapter[^<]*/g) ?? [];
+
+const asPattern = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/**
+ * Built from the exported copy rather than from a fragment of it. A matcher that
+ * hardcodes "That's the full story" silently matches nothing once the sentence
+ * changes, which turns every "this note is absent" assertion in the file into a
+ * vacuous pass.
+ */
+const NOTE_RE = new RegExp([END_NOTE_COVERED, END_NOTE_UNAVAILABLE, END_NOTE_GENERIC].map(asPattern).join('|'), 'g');
+const noteLines = (html: string) => html.match(NOTE_RE) ?? [];
 
 // ---------------------------------------------------------------------------
 // Task 1 — the client stops synthesising a remaining-chapter count.
@@ -222,7 +231,7 @@ test('the exhausted derivation renders the exhausted copy, not the coverage clai
   const html = render(footer);
   assert.deepEqual(promiseLines(html), []);
   assert.deepEqual(noteLines(html), [END_NOTE_UNAVAILABLE]);
-  assert.ok(!html.includes('every chapter covered'));
+  assert.ok(!html.includes(END_NOTE_COVERED), 'the coverage claim rendered on an exhausted supply');
 });
 
 test('a retry with an unknown count keeps the CTA and promises nothing specific', () => {
@@ -238,14 +247,17 @@ test('a retry with an unknown count keeps the CTA and promises nothing specific'
 test('an unfulfilled dive deeper never claims every chapter was covered', () => {
   const html = render({ chaptersUnavailable: true });
   assert.deepEqual(noteLines(html), [END_NOTE_UNAVAILABLE]);
-  assert.ok(!html.includes('every chapter covered'));
+  assert.ok(!html.includes(END_NOTE_COVERED), 'the coverage claim rendered on an exhausted supply');
   assert.equal(END_NOTE_UNAVAILABLE, 'No further chapter was available from this source.');
 });
 
 test('earned completion still reads as completion', () => {
   const html = render({ fullArticleCovered: true });
   assert.deepEqual(noteLines(html), [END_NOTE_COVERED]);
-  assert.equal(END_NOTE_COVERED, "That's the full story — every chapter covered.");
+  // Chapter extraction is lossy by construction — a 40-chapter cap, sections under
+  // two passages dropped, the Lead skipped — so the deck may claim the subset it
+  // holds and never the article. This is the whole sentence that decision settled.
+  assert.equal(END_NOTE_COVERED, 'That\'s every chapter this source gave us.');
 });
 
 test('an exhausted supply outranks an earned-coverage flag if both are somehow set', () => {
@@ -255,7 +267,9 @@ test('an exhausted supply outranks an earned-coverage flag if both are somehow s
   assert.equal(endOfDeckCopy({ fullArticleCovered: true }), END_NOTE_COVERED);
   assert.equal(endOfDeckCopy({ chaptersUnavailable: true }), END_NOTE_UNAVAILABLE);
   assert.equal(endOfDeckCopy({}), END_NOTE_GENERIC);
-  assert.equal(END_NOTE_GENERIC, "That's the full story for this topic.");
+  // The generic path says nothing about coverage, so it may not use the word
+  // "story": it also runs for decks whose chapter extraction never succeeded.
+  assert.equal(END_NOTE_GENERIC, 'You\'ve reached the end of this deck.');
 });
 
 test('a deck with no takeaways does not claim a full story it never delivered', () => {
@@ -271,7 +285,7 @@ test('a deck with no takeaways does not claim a full story it never delivered', 
     ),
   );
   assert.ok(bare.includes('No further chapter was available'), 'exhausted copy must render without takeaways');
-  assert.ok(!bare.includes("That's the full story for this topic."), 'generic full-story copy must not render');
+  assert.deepEqual(noteLines(bare), [END_NOTE_UNAVAILABLE], 'a second end note rendered beside the exhausted one');
 });
 
 /** Deck with no content cards, so `getDeckTakeaways` returns nothing. */
@@ -360,10 +374,12 @@ test('App.tsx keeps no synthesised chapter count and no seen-marking on the empt
 });
 
 test('SummaryCard renders its copy through the module instead of hardcoding coverage claims', () => {
-  assert.ok(
-    !SUMMARY_SRC.includes('every chapter covered'),
-    'the coverage claim is hardcoded in SummaryCard again — it must come from chapterPromise.ts',
-  );
+  for (const note of [END_NOTE_COVERED, END_NOTE_UNAVAILABLE, END_NOTE_GENERIC]) {
+    assert.ok(
+      !SUMMARY_SRC.includes(note),
+      `end-note copy is hardcoded in SummaryCard again — it must come from chapterPromise.ts: ${note}`,
+    );
+  }
   assert.match(SUMMARY_SRC, /endOfDeckCopy\(/);
   assert.match(SUMMARY_SRC, /chapterPromiseCopy\(/);
 });

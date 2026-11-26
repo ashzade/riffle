@@ -813,7 +813,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             : undefined;
 
           // e02s03: one derivation for what this deck may claim about chapters, so
-          // "the supply ran out" cannot be read as "every chapter covered".
+          // "the supply ran out" cannot be read as coverage of every chapter the article has.
           const footer = chapterFooterState({
             keepReading: keepReadingTopicState?.[topic.id],
             topicChaptersRemaining: topic.chaptersRemaining,

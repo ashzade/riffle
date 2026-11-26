@@ -37,14 +37,24 @@ export interface TopicChapterState {
 
 export const CHAPTER_PROMISE_QUALITATIVE = 'The story continues from the same source.';
 
-/** Every chapter was appended and the server reported no further chapter. */
-export const END_NOTE_COVERED = "That's the full story — every chapter covered.";
+/**
+ * Every chapter the archive holds for this topic was appended and the server
+ * reported no further chapter. Not "the whole article": extraction is lossy by
+ * construction (40-chapter cap, sections under two passages dropped, the Lead
+ * skipped), so the claim is scoped to what this source gave us.
+ */
+export const END_NOTE_COVERED = 'That\'s every chapter this source gave us.';
 
 /** A dive deeper asked for chapters and the source had none to give. */
 export const END_NOTE_UNAVAILABLE = 'No further chapter was available from this source.';
 
-/** Deck ended with no chapter supply involved (legacy decks, no dive deeper). */
-export const END_NOTE_GENERIC = "That's the full story for this topic.";
+/**
+ * Deck ended with no chapter supply involved (legacy decks, no dive deeper).
+ * Says where the reader is, not what the deck covered — this line also runs for
+ * decks whose chapter extraction failed, where any coverage wording would be a
+ * guess.
+ */
+export const END_NOTE_GENERIC = 'You\'ve reached the end of this deck.';
 
 /**
  * Chapters left after appending a batch, clamped at zero.
