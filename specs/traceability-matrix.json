@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T12:39:10.260188+00:00",
+  "generated_at": "2026-11-26T12:58:57.554367+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -99,7 +99,7 @@
       "epic_title": "Depth Conversion Closure",
       "bcp": 0,
       "wsjf": 2.0,
-      "status": "passing",
+      "status": "done",
       "links": [
         {
           "file": "src/services/telemetryService.ts",
@@ -114,19 +114,19 @@
           "method": "explicit_tag"
         },
         {
-          "file": "specs/epics/e02-depth-conversion-closure/e02s01-dive-deeper-fires-dcr.md",
+          "file": "specs/epics/archive/e02-depth-conversion-closure/e02s01-dive-deeper-fires-dcr.md",
           "line": 0,
           "confidence": "medium",
           "method": "file_heuristic"
         },
         {
-          "file": "specs/epics/e02-depth-conversion-closure/e02s01-tasks.yaml",
+          "file": "specs/epics/archive/e02-depth-conversion-closure/e02s01-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         },
         {
-          "file": "specs/epics/e02-depth-conversion-closure/e02s02-tasks.yaml",
+          "file": "specs/epics/archive/e02-depth-conversion-closure/e02s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -141,7 +141,7 @@
       "epic_title": "Depth Conversion Closure",
       "bcp": 0,
       "wsjf": 2.0,
-      "status": "passing",
+      "status": "done",
       "links": [
         {
           "file": "src/services/telemetryService.ts",
@@ -156,13 +156,13 @@
           "method": "explicit_tag"
         },
         {
-          "file": "specs/epics/e02-depth-conversion-closure/e02s03-tasks.yaml",
+          "file": "specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         },
         {
-          "file": "specs/epics/e02-depth-conversion-closure/e02s02-tasks.yaml",
+          "file": "specs/epics/archive/e02-depth-conversion-closure/e02s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -177,11 +177,11 @@
       "epic_title": "Depth Conversion Closure",
       "bcp": 0,
       "wsjf": 2.0,
-      "status": "passing",
+      "status": "done",
       "links": [
         {
           "file": "specs/state.yaml",
-          "line": 84,
+          "line": 113,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -198,7 +198,7 @@
           "method": "explicit_tag"
         },
         {
-          "file": "specs/epics/e02-depth-conversion-closure/e02s03-tasks.yaml",
+          "file": "specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -451,8 +451,12 @@
       "e99s99"
     ],
     "orphan_count": 86,
-    "stale_tags": [],
-    "stale_count": 0,
+    "stale_tags": [
+      "e02s01",
+      "e02s02",
+      "e02s03"
+    ],
+    "stale_count": 3,
     "oracle_stats": {
       "high": 7,
       "medium": 11,

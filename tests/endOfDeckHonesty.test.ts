@@ -1,4 +1,4 @@
-// story: e02s03 — see specs/epics/e02-depth-conversion-closure/e02s03-*.md
+// story: e02s03 — see specs/epics/archive/e02-depth-conversion-closure/e02s03-*.md
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
