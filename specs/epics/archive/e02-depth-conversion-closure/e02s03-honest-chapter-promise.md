@@ -234,6 +234,16 @@ Not changed here, because both are copy decisions rather than arithmetic:
   source is not Wikipedia. Candidate wording: *"You've reached the end of this
   deck."*
 
+### Resolved on 2026-11-26 — the candidate wording shipped, both lines
+
+Landed after this capsule was archived, as `fix(feed): the deck's last line claims
+only what it covered`. `END_NOTE_COVERED` is now *"That's every chapter this source
+gave us."* and `END_NOTE_GENERIC` is *"You've reached the end of this deck."*, so
+neither ending claims coverage of an article the deck only ever sampled. Both were
+verified in headless Chromium against the app's own stylesheet — the earned path
+(`/tmp/e02s03-earned.png`) and a deck served with no chapter supply at all
+(`/tmp/e02s03-generic.png`).
+
 ## Out of scope
 
 - Adding a remaining-count field to the chapters API.
