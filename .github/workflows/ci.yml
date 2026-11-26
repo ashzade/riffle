@@ -26,6 +26,24 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # tests/mediaRenderContract.test.ts drives a real Chromium over CDP and FAILS
+      # rather than skipping when none is found, because a media-render suite that
+      # silently skips is how a blank deck ships green. GitHub-hosted ubuntu runners
+      # ship Chrome, so this normally costs one line of log; the install is the
+      # fallback for an image that stops providing it.
+      - name: Ensure a headless browser for the render contract
+        run: |
+          node --input-type=module -e "
+            import { findChrome } from './scripts/lib/headless-browser.mjs';
+            const found = findChrome();
+            if (found) { console.log('render contract browser: ' + found); process.exit(0); }
+            console.error('no Chrome/Chromium on the runner; installing Playwright Chromium');
+            process.exit(2);
+          " || {
+            npx --yes playwright@1 install --with-deps chromium
+            npx --yes playwright@1 install chromium
+          }
+
       - name: Test with coverage gate
         # Same suite as `npm test`, plus the line-coverage floor release-branch step 2
         # asks for. Coverage is measured, not assumed: `npm run test:coverage` locally.
