@@ -26,8 +26,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test
-        run: npm test
+      - name: Test with coverage gate
+        # Same suite as `npm test`, plus the line-coverage floor release-branch step 2
+        # asks for. Coverage is measured, not assumed: `npm run test:coverage` locally.
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build

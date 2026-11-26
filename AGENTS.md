@@ -29,6 +29,8 @@ Read CONVENTIONS.md before any GitHub or git operation.
 
 - User reviews UI changes through headless screenshots before merge (see prior `fix(feed)` sessions).
 - User approved the solo-git flow: local `land-branch.sh`, no `gh pr` ceremony.
+- Always lead with a recommendation: when options exist, name the one to take and why,
+  before listing alternatives.
 
 ## Workspace Facts
 
@@ -49,6 +51,7 @@ Stack: TypeScript, React + Vite frontend, Express server (`server.ts`), Supabase
 |--------|---------|
 | Run | `npm run dev` |
 | Test | `npm test` |
+| Test + coverage gate (>=80% lines) | `npm run test:coverage` |
 | Build | `npm run build` |
 | Lint | `npm run lint` |
 | Typecheck | `npm run typecheck` |
