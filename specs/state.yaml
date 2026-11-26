@@ -81,29 +81,25 @@ release:
   landed_sha: ca17186
   capsule_archived: false — e03s02 is backlog; the e03 capsule stays active
 active_epic_id: e03
-active_story_id: e03s01
+active_story_id: e03s02
 handoff:
-  next_skill: build-epic
+  next_skill: develop-tdd
   gate_trace_override: >-
-    Verdict CONCERNS on 2026-11-26, accepted deliberately, applied at the land of
-    ca17186. The downgrade comes from the project-wide heuristic ratio (74%),
+    (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26, accepted
+    deliberately. The downgrade comes from the project-wide heuristic ratio (74%),
     which is dominated by backlog epics e01/e03s02/e04 that have no code to tag
     yet; the story shipping, e03s01, passes every rule with 4 explicit code tags
     after the gate fixed its missing links. Same shape as the e02 land's
     override. Approved by the user, who delegated the shipping decision.
   notes: >-
-    e03s01 is released: squash-landed as ca17186 on main with every gate green —
-    npm test 456/452/0 fail (4 skip), coverage 85.20% lines over the 80% floor,
-    security review with 0 HIGH findings, CI passing including the render contract
-    itself, which now fails rather than skips when a runner has no browser. The
-    deliverable is the proof the epic asked for: every card type mounted against
-    failing media in a real Chromium, asserted on computed paint, mutation-proven
-    able to fail in both directions. Next work is e03s02 ("The licence badge
-    describes the asset actually on screen"), whose three tasks are authored in
-    the active capsule; resume build-epic at kickoff-branch for it. Two standing
-    follow-ups surfaced here: ci.yml has no permissions block (pre-existing, noted
-    in the security review), and vendored trace-stories TAG_SUFFIXES omit .tsx, so
-    React components cannot carry explicit story tags.
+    e03s01 released (ca17186, record under release:). e03s02 kicked off on branch
+    fix/e03s02-attribution-matches-asset off main at fa4aef8; preflight baseline
+    456 run / 452 pass / 0 fail / 4 skip; story lock acquired in agent-locks.yaml.
+    Scope per the capsule: one shared resolved-attribution expression for badge and
+    sheet honouring usingLeadPoster, memo deps fixed, the 'Public Domain' fallthrough
+    replaced by an unknown state that says terms were not stated, and both behaviours
+    pinned in tests. The capsule's line references (:291-297, :834-836) predate
+    e03s01's viewer edits — re-anchor them before coding.
 metrics:
   skill_timings:
     survey-context:
@@ -125,19 +121,14 @@ metrics:
   story_start: null
 epic_cycle:
   epic: e03
-  story: e03s01
-  step: 8
-  current_step: 8
-  completed_steps: 0,1,2,3,4,5,6,7,8
-  status: story_released
+  story: e03s02
+  step: 3
+  current_step: 3
+  completed_steps: 1,2,3
+  status: in_progress
   step_evidence:
-    '1': 'survey-context: e03 capsule read; premise_correction already recorded, epic re-ranked 2'
-    '2': 'plan-work authored 3 tasks; task 1 verify corrected (no browser dependency needed)'
-    '3': 'kickoff-branch: test/e03s01-media-render-contract off main at 4f89811; baseline 448 run / 444 pass / 0 fail / 4 skip'
-    '4': 'develop-tdd: tests/mediaRenderContract.test.ts + tests/fixtures/* red first on the void, then 7/7; scripts/lib/headless-browser.mjs extracted so both harnesses share discovery'
-    '5': 'verify-work: npm test 455/451/0 fail/4 skip; typecheck clean; lint 0 errors (50 warnings, none in touched files); measure:dcr PASS; story verify exit 0; mutation proofs above; headless screenshot pass of all four cards in the failed state'
-    '6': 'audit-code PASS -> specs/verifications/AUDIT-e03-e03s01.md (two claims in that report were themselves corrected against measurement before it was kept)'
-    '7': 'request-review: two rounds on the branch (c15944b, 409fac4) — round 1 confirmed 4 of 5 defects, round 2 confirmed all 3; 15 commits of dispositions; the develop-tdd resume pass then caught and fixed the one bookkeeping defect the reviews left (stale opaqueStops verify grep)'
-    '8': 'release-branch: gate script + coverage (85.20% >= 80%) + security-review skill (0 HIGH >= 8) + gate-trace (CONCERNS overridden per handoff) all green; squash-landed as ca17186; CI green in ~210s with the contract enforced; measure:dcr + deploy:check re-verified on main post-land'
-  story_bcps: 3
+    '1': 'survey-context: capsule read at resume; e03s01 released; e03s02 is the handoff target'
+    '2': 'plan-work authored 3 tasks (bcps 2) before e03s01 shipped; verify lines re-checked at kickoff — the sed window :288-300 must be re-anchored after e03s01 shifted the file'
+    '3': 'kickoff-branch: fix/e03s02-attribution-matches-asset off main at fa4aef8; preflight green (typecheck clean, lint 0/50, 456 run / 452 pass / 0 fail / 4 skip); story lock acquired'
+  story_bcps: 2
   audit_result: pass
