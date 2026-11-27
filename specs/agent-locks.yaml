@@ -1,7 +1,8 @@
 # Story locks — one agent per story. Acquire before running tests for a story;
 # release when the story's tasks are all verified. See CONVENTIONS.md.
 locks:
-  - story_id: e03s02
-    locked_by: pi-main-session
-    locked_at: 2026-11-26T23:54:29Z
-    note: e03 Phase 2 — licence badge must describe the displayed asset; unknown stays unknown.
+- story_id: e03s03
+  locked_by: pi-main-session
+  locked_at: '2026-11-27T14:21:58Z'
+  note: "e03 Phase 3 \u2014 the report affordance must state the global consequence;\
+    \ one shared disclosure constant."

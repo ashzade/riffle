@@ -1,6 +1,6 @@
 story_id: e03s03
 title: The report affordance says what a tap actually does
-status: failing
+status: passing
 bcps: 2
 spec: e03s03-report-affordance-clarity.md
 epic: e03
@@ -64,7 +64,13 @@ tasks:
       and both post-tap confirmations derive from this one constant so the two
       entry points cannot drift again.
     verify: "test \"$(grep -c 'reportDisclosure' src/components/media/RiffleMediaViewer.tsx)\" -ge 3 && grep -q 'every reader' src/components/media/RiffleMediaViewer.tsx"
-    status: failing
+    status_note: >-
+      exit 0 at implementation: reportActionLabel, reportDisclosure and
+            reportConfirmation are exported once from
+            src/components/media/RiffleMediaViewer.tsx:66-80; both `title`s derive from
+            reportDisclosure/reportConfirmation and both accessible names from
+            reportActionLabel, so the two entry points cannot drift again.
+    status: passing
     risk: P2
     security: none
   - id: 2
@@ -76,7 +82,11 @@ tasks:
       with no confirmation and §2 forbids reason pickers, so clarity here is the
       disclosure text, not a dialog.
     verify: "! grep -q 'hidden from your feed' src/components/media/RiffleMediaViewer.tsx && ! grep -q 'the source will be replaced' src/components/media/RiffleMediaViewer.tsx && ! grep -q 'Report this media as broken' src/components/media/RiffleMediaViewer.tsx"
-    status: failing
+    status_note: >-
+      exit 0. The three removed promises are named in the module comment only in
+            paraphrase ("a device-local hide", "a replacement instead", "defective"), so
+            the gate still fails if any of them returns as user-facing copy.
+    status: passing
     risk: P2
     security: none
   - id: 3
@@ -87,7 +97,11 @@ tasks:
       user sees what the tap costs. There is no `aria-description` attribute; do
       not invent one.
     verify: "test \"$(grep -c 'aria-label={reportActionLabel}' src/components/media/RiffleMediaViewer.tsx)\" -eq 2"
-    status: failing
+    status_note: >-
+      exit 0 — 2 occurrences. Before this branch the sheet button carried a literal
+            aria-label and the "Media Unavailable" panel carried none, so one of the two
+            paths into a global blocklist write had no accessible name.
+    status: passing
     risk: P2
     security: low
   - id: 4
@@ -97,7 +111,14 @@ tasks:
       render the identical consequence string, that it names the global scope, and
       that no button copy claims a reason.
     verify: "grep -rq 'reportDisclosure' tests/ && grep -rqi 'every reader' tests/"
-    status: failing
+    status_note: >-
+      exit 0. tests/mediaReportContract.test.ts drives
+            tests/fixtures/reportContract.entry.tsx in real Chromium (7 tests). RED first:
+            6 of 7 failed, each naming a measured defect (missing accessible name, two
+            different promises, device-local wording, invented reason, no exported
+            constant); the 7th — one tap, no confirmation control — passed before and
+            after as the regression pin.
+    status: passing
     risk: P2
     security: none
   - id: 5
@@ -107,7 +128,11 @@ tasks:
       promises. The PRD's non-goal list (no confirmation, no reason picker) stays
       as written.
     verify: "grep -qi 'every reader' docs/media-reporting.md"
-    status: failing
+    status_note: >-
+      exit 0. docs/media-reporting.md §2 now says suppression reaches every reader,
+            §4.1 records the disclosure contract and the second entry point, §4.2 the
+            post-tap line, §5.1 the client hide plus the global store, §6/§7 the same.
+    status: passing
     risk: P3
     security: none
 verify: "test \"$(grep -c 'reportDisclosure' src/components/media/RiffleMediaViewer.tsx)\" -ge 3 && ! grep -q 'hidden from your feed' src/components/media/RiffleMediaViewer.tsx && grep -q 'every reader' src/components/media/RiffleMediaViewer.tsx"

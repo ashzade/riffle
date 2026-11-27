@@ -105,23 +105,24 @@ release:
 active_epic_id: e03
 active_story_id: e03s03
 handoff:
-  next_skill: kickoff-branch
+  next_skill: verify-work
   gate_trace_override: (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26,
     accepted deliberately. The downgrade comes from the project-wide heuristic ratio
     (74%), which is dominated by backlog epics e01/e03s02/e04 that have no code to
     tag yet; the story shipping, e03s01, passes every rule with 4 explicit code tags
     after the gate fixed its missing links. Same shape as the e02 land's override.
     Approved by the user, who delegated the shipping decision.
-  notes: 'Planning spine complete for e03s03: plan-work wrote specs/epics/
-    e03-media-robustness-trust/e03s03-report-affordance-clarity.md (business narrative,
-    solution, constraints, MODIFIED/ADDED requirement deltas, §17 acceptance with
-    FAILS/PASSES markers, implementation steps mirroring the ledger, verification
-    script, measurements, out of scope, risks) against the 5-task e03s03-tasks.yaml,
-    every task at status: failing per plan-work 4b. Next: kickoff-branch, then
-    develop-tdd. Proposed disclosure copy, stated as a recommendation: one shared
-    module constant, "Report this media — it is hidden for every reader while we look
-    for a replacement", rendered by both affordances, with no reason claimed and no
-    confirmation step (docs/media-reporting.md §2 and §4.2 stay as written).
+  notes: 'Planning spine complete for e03s03: plan-work wrote specs/epics/ e03-media-robustness-trust/e03s03-report-affordance-clarity.md
+    (business narrative, solution, constraints, MODIFIED/ADDED requirement deltas,
+    §17 acceptance with FAILS/PASSES markers, implementation steps mirroring the ledger,
+    verification script, measurements, out of scope, risks) against the 5-task e03s03-tasks.yaml,
+    every task at status: failing per plan-work 4b. kickoff-branch and develop-tdd are
+    now done on fix/e03s03-report-affordance-clarity — the report contract is 7/7 green
+    and all five ledger tasks are status: passing — so the next skill is verify-work.
+    Proposed disclosure copy, stated as a recommendation: one shared module constant,
+    "Report this media — it is hidden for every reader while we look for a replacement",
+    rendered by both affordances, with no reason claimed and no confirmation step
+    (docs/media-reporting.md §2 and §4.2 stay as written).
 
     The slice is the epic''s third scope bullet, "report/irrelevant affordance clarity",
     and measurement says it is a copy-truth defect rather than a missing feature:
@@ -138,16 +139,16 @@ handoff:
     executes only status "done" (run-story-verify.sh:48) while plan-work 4b mandates
     the failing/passing ledger, so obeying the ledger silently drops a shipped story
     from the gate: the measured run is 3 PASS / 27 SKIP and all three e03s02 verify
-    commands are skipped. extract-story-verify.py also reads the story key as
-    story/id while capsules spell it story_id, so story-level verify directives never
-    reach tier 2, per-story targeting fails, task records collide as bare ids, and two
-    CRITICAL shape rules in plan-consistency-check.sh are dead code. That is why the
-    capsule reports one MED: e03s01 stays at status: done to keep its four records
-    gated. Gate coverage wins over a green checker.
+    commands are skipped. extract-story-verify.py also reads the story key as story/id
+    while capsules spell it story_id, so story-level verify directives never reach
+    tier 2, per-story targeting fails, task records collide as bare ids, and two CRITICAL
+    shape rules in plan-consistency-check.sh are dead code. That is why the capsule
+    reports one MED: e03s01 stays at status: done to keep its four records gated.
+    Gate coverage wins over a green checker.
 
-    (2) No client code emits media_report,
-    so server/mediaIndex.ts can never reach its reports-based eviction (:197) or honour
-    the reports === 0 promotion guard (:192). See specs/bugs/ BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md.
+    (2) No client code emits media_report, so server/mediaIndex.ts can never reach
+    its reports-based eviction (:197) or honour the reports === 0 promotion guard
+    (:192). See specs/bugs/ BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md.
 
     Planning SoT drift found and fixed here: golden-g12 failed with 4 inconsistencies
     (capsule said e03s01 in_progress / e03s02 todo while the SoT said done / in_progress;
@@ -174,31 +175,55 @@ metrics:
       calls: 1
       total_seconds: 166.0
       avg_seconds: 166.0
+      _start: '2026-11-27T14:21:58Z'
     develop-tdd:
-      calls: 2
-      total_seconds: 4752.0
-      avg_seconds: 2376.0
-      _start: '2026-11-26T23:57:15Z'
+      calls: 3
+      total_seconds: 7425.0
+      avg_seconds: 2475.0
+    verify-work:
+      calls: 0
+      total_seconds: 0
+      avg_seconds: 0
+      _start: '2026-11-27T15:06:31Z'
   story_start: '2026-11-27T13:18:08Z'
 epic_cycle:
   epic: e03
   story: e03s03
-  step: 2
-  current_step: 2
-  completed_steps: 1,2
+  step: 4
+  current_step: 4
+  completed_steps: 1,2,3,4
   status: in_progress
   step_evidence:
     '1': 'survey-context + slice-tasks: state.yaml read at resume; both prior e03
       stories confirmed released (ca17186, ff7884d); e03s03 re-derived from epic.yaml,
       the release-plan note and live measurement of the two report affordances; 460-test
       green baseline re-measured on this branch'
-    '2': >-
-      plan-work: e03s03-report-affordance-clarity.md written next to the ledger; every
-      task ships a runnable verify: and all five were executed here (each exits 1
-      against unimplemented code, the story verify exits 1, the slice-tasks gate exits
-      0). Pre-implementation gate plan-consistency-check.sh: CRITICAL=0 HIGH=0 MED=1,
-      the single MED acknowledged and logged as BUG-2026-11-27T14-08-58Z rather than
-      silenced by dropping gate coverage
-    '3': 'kickoff-branch: pending'
+    '2': 'plan-work: e03s03-report-affordance-clarity.md written next to the ledger;
+      every task ships a runnable verify: and all five were executed here (each exits
+      1 against unimplemented code, the story verify exits 1, the slice-tasks gate
+      exits 0). Pre-implementation gate plan-consistency-check.sh: CRITICAL=0 HIGH=0
+      MED=1, the single MED acknowledged and logged as BUG-2026-11-27T14-08-58Z rather
+      than silenced by dropping gate coverage'
+    '3': 'kickoff-branch: fix/e03s03-report-affordance-clarity cut from main (3fa5e6b)
+      with the specs artifacts (5f28b11, 29a2bfb); agent lock taken in
+      specs/agent-locks.yaml; clean baseline re-measured on the branch — 460 run /
+      456 pass / 0 fail / 4 skip'
+    '4': 'develop-tdd (RED first, then GREEN): tests/mediaReportContract.test.ts +
+      tests/fixtures/reportContract.entry.tsx drive both report affordances in real
+      Chromium. RED: 6 of 7 tests failed, each naming a measured defect — the panel
+      control had no accessible name, the sheet promised "hidden from your feed",
+      the panel promised a different consequence, one label asserted a reason
+      ("as broken"), the post-tap line named no scope, and no exported constant
+      existed. GREEN after moving the copy into reportActionLabel /
+      reportDisclosure / reportConfirmation in RiffleMediaViewer.tsx: 7/7, whole
+      suite 467 run / 463 pass / 0 fail / 4 skip, typecheck clean, lint 0 errors
+      (50 pre-existing warnings). Screenshots reviewed via Playwright: one tap flips
+      the panel to "Reported" and closes the overlay, matching
+      docs/media-reporting.md §4.2. Measurement correction found during task 5:
+      docs/media-reporting.md §2/§5.1/§6/§7 described the hide as device-local while
+      src/services/mediaSuppression.ts and server.ts:832-877 make it global — the
+      user confirmed global-permanent is the intent, so the PRD was corrected rather
+      than the code. impeccable: file-level detect clean; the URL scan could not run
+      here (nav timeout against the dev server with the available Chromium).'
   story_bcps: 2
   audit_result: pass

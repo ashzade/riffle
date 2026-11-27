@@ -48,8 +48,8 @@ button (`:1318`) reads `title={mediaReported ? 'Reported — the source will be 
 'Report this media as broken'}`. Same action, same server effect, different words — and one
 of them asserts a reason. The reader chose no reason: `docs/media-reporting.md` §2 lists
 "Collecting report categories/reasons (`Irrelevant` vs. `Inappropriate`)" as an explicit
-**non-goal**, and §4.2 requires the tap to execute with "no confirmation dialog or reason
-picker". The affordance therefore carries a single judgement ("this asset should not be
+**non-goal**, and §2 and §7 require the tap to execute with "no confirmation dialog or
+reason picker". The affordance therefore carries a single judgement ("this asset should not be
 here") and one of its two labels rebrands that judgement as a dead file.
 
 **One of the two controls has no accessible name.** The sheet button carries
@@ -78,12 +78,12 @@ reason.
 5. Pin the disclosure in the existing report/suppression test surface.
 
 The visible label stays `Report` / `Reported`, and the tap stays one tap: `docs/media-reporting.md`
-§4.2 forbids a confirmation step. Clarity here is disclosure, not friction.
+§2, §4.2 and §7 forbid a confirmation step. Clarity here is disclosure, not friction.
 
 ## 6. Constraints and alternative flows
 
 - **No reason picker, no confirmation dialog.** Both are documented non-goals
-  (`docs/media-reporting.md` §2, §4.2). This story cannot "fix" the conflation of broken and
+  (`docs/media-reporting.md` §2, §4.2, §7). This story cannot "fix" the conflation of broken and
   irrelevant by adding a modal; it fixes it by refusing to claim a reason.
 - **The panel keeps its own diagnosis.** The "Media Unavailable" heading and
   "Reading the text instead." line (`:1294`, `:1297`) already tell the reader the asset failed.
@@ -168,8 +168,15 @@ Scenario: One tap stays one tap  [PASSES today — pins the documented contract]
 4. **Task 4 — pin the disclosure in tests**: same string on both affordances, global scope
    named, no reason claimed, derived from the constant rather than re-typed. Verify:
    `grep -rq 'reportDisclosure' tests/ && grep -rqi 'every reader' tests/`
-5. **Task 5 — record the copy in the PRD** at `docs/media-reporting.md` §4.1, which today
-   specifies placement and colour but never what the label promises. Verify:
+5. **Task 5 — record the copy in the PRD, and correct its scope claim.**
+   `docs/media-reporting.md` §4.1 specified placement and colour but never what the label
+   promises, and §2/§5.1/§6/§7 scoped the suppression to "the user's browser/device" while
+   the code makes it global and permanent: `src/services/mediaSuppression.ts:327`
+   (`reportMediaToServer`, whose header already says "NEVER reappears … for the reporting
+   user or anyone else") posts `/api/report` at `server.ts:832`, which calls
+   `stripReportedMediaFromPool()` at `:871`. That stale sentence is where the device-local
+   copy came from. The user confirmed global-permanent suppression is intended, so the PRD
+   was corrected rather than the code, and the disclosure strings are named in §4.1. Verify:
    `grep -qi 'every reader' docs/media-reporting.md`
 
 ## Verification Script
@@ -218,7 +225,7 @@ global effect, which is exactly what makes the copy verifiable against reality.
 - **Reason capture.** `Irrelevant` vs `Broken` vs `Inappropriate` is a documented non-goal
   (`docs/media-reporting.md` §2). If the product later wants it, that is a new epic, not a
   copy tweak here.
-- **Confirmation and undo.** §4.2 requires one tap. Not touched.
+- **Confirmation and undo.** §2, §4.2 and §7 require one tap. Not touched.
 - **The dead `media_report` signal.** No client emits it, so `server/mediaIndex.ts:197`'s
   reports-based eviction and the `reports === 0` promotion guard at `:192` are unreachable.
   Logged as `specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md` rather

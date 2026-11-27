@@ -11,7 +11,7 @@ development_status:
   e03: in_progress
   e03s01: done
   e03s02: done
-  e03s03: backlog
+  e03s03: in_progress
   e04: backlog
   e04s01: backlog
   e04s02: backlog
@@ -158,13 +158,19 @@ stories:
       - "specs/state.yaml release.e03s02 (head ff7884d, CI green run 45917107533)"
       - "tests/mediaAttributionContract.test.ts"
   e03s03:
-    status: backlog
+    status: in_progress
     title: The report affordance says what a tap actually does
     bcps: 2
     epic: e03
     tasks_total: 5
-    tasks_passing: 0
+    tasks_passing: 5
     tasks_failing: 0
+    evidence:
+      - "specs/epics/e03-media-robustness-trust/e03s03-tasks.yaml — 5 tasks status: passing with status_note evidence"
+      - "tests/mediaReportContract.test.ts — 7 tests in real Chromium; RED first: 6 failed, each naming one measured defect"
+      - "src/components/media/RiffleMediaViewer.tsx:66-80 — one exported reportDisclosure/reportConfirmation pair drives both affordances"
+      - "npm test 467 run / 463 pass / 0 fail / 4 skip (main baseline 460 / 456 / 0 / 4); typecheck clean; lint 0 errors / 50 pre-existing warnings"
+      - "docs/media-reporting.md §2/§4.1/§4.2/§5.1/§6/§7 corrected: suppression reaches every reader, the disclosure is pinned, one tap unchanged"
     risk_max: P2
     security_max: a11y
   e04s01:
