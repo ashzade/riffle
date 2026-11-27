@@ -133,7 +133,8 @@ holes were found by mutating it, both now closed: the first draft matched only h
 `rgb(247, 245, 238)` into an unlisted component stayed green; and matching both literals still let a
 file adopt the surface by reference — `background: var(--paper)` — without naming the colour. The
 regex now covers hex, rgb, `var(--paper)` and `var(--color-paper)`, and each spelling was injected to
-confirm the suite turns red (12 mutations listed below, 11 of them before this paragraph was written).
+confirm the suite turns red. All twelve mutations are listed under *A control that does not bite is
+not a control*.
 
 **The design decision itself is still open**, and it is no longer pointed at a story that does not
 exist (see the next section). `#F7F5EE` is the incumbent surface; the fix is either a scheduled
