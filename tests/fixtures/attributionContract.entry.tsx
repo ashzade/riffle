@@ -1,0 +1,221 @@
+/**
+ * story: e03s02 — attribution-contract fixture.
+ *
+ * Mounts `RiffleMediaViewer` once per attribution situation the story says it must not get
+ * wrong, and exposes open/read helpers that `tests/mediaAttributionContract.test.ts` drives
+ * over the DevTools protocol. Assertions are taken from the rendered sheet — the badge pill,
+ * the plain-language line, and the raw attribution string — because the defect was exactly
+ * that the badge and the sheet answered from different inputs: on the lead-poster rung
+ * (`usingLeadPoster`) the sheet credited `topicLeadAttribution` while the badge classified
+ * the card's own, different, file.
+ *
+ * Dead media is served from `media.invalid` (RFC 2606) and failed at the DevTools layer by
+ * the driver, so the fixture is deterministic and offline. Whether the plate paints is
+ * e03s01's contract, not this one; the attribution sheet renders regardless.
+ */
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+
+import { RiffleMediaViewer } from '../../src/components/media/RiffleMediaViewer';
+import { FeedCard } from '../../src/types/index';
+
+const DEAD = (name: string) => `https://media.invalid/e03s02/${name}`;
+
+const baseCard = (over: Partial<FeedCard>): FeedCard => ({
+  id: 'e03s02-card',
+  topicId: 'topic_e03s02',
+  topicSlug: 'e03s02',
+  topicDisplayName: 'Antikythera Mechanism',
+  cardType: 'narrative',
+  title: 'The Antikythera Mechanism',
+  focusTag: 'engineering',
+  extractText:
+    'A bronze geared device recovered from a shipwreck modelled the heavens two thousand years early.',
+  sourceUrl: 'https://en.wikipedia.org/wiki/Antikythera_mechanism',
+  citationsCount: 12,
+  historicalRevisions: 4,
+  globalDailyReaders: 900,
+  wikipediaClicks: 40,
+  citationClicks: 3,
+  dwellTimeSeconds: 25,
+  attentionVelocity: 6,
+  articleWordCount: 4200,
+  internalLinksDegree: 21,
+  mediaUrl: DEAD('plate.jpg'),
+  mediaType: 'image',
+  ...over,
+});
+
+/** Attribution strings this suite pins behaviour to. One source of truth per side. */
+const LEAD_POSTER_ATTRIBUTION = 'CC BY-SA 4.0: Antikythera mechanism, image by E. Person';
+const CARD_OWN_ATTRIBUTION = "CC0 1.0 Universal: the card's own file, not the one on screen";
+const UNKNOWN_ATTRIBUTION = 'Register of Historical Plates — terms unlisted';
+const SWAP_TO_ATTRIBUTION = 'CC0 1.0 Universal: the replacement lead image credit';
+
+type Run = {
+  id: string;
+  card: FeedCard;
+  leadImage?: string;
+  leadAttribution?: string;
+};
+
+const runs: Run[] = [
+  {
+    // The card has no frame of its own, so the topic lead image is what the reader
+    // sees — the rung where badge and sheet used to read different files.
+    id: 'lead-poster',
+    card: baseCard({
+      id: 'e03s02-lead-poster',
+      mediaUrl: undefined,
+      mediaType: 'text_dominant',
+      leadAttribution: CARD_OWN_ATTRIBUTION,
+    }),
+    leadImage: DEAD('lead.jpg'),
+    leadAttribution: LEAD_POSTER_ATTRIBUTION,
+  },
+  {
+    // Matches none of the three licence patterns; must not be reported as the most
+    // permissive licence that exists.
+    id: 'unknown',
+    card: baseCard({ id: 'e03s02-unknown', mediaAttribution: UNKNOWN_ATTRIBUTION }),
+  },
+  {
+    id: 'cc0',
+    card: baseCard({
+      id: 'e03s02-cc0',
+      mediaAttribution: 'CC0 1.0 Universal (CC0 1.0) Public Domain Dedication',
+    }),
+  },
+  {
+    id: 'cc-by-sa',
+    card: baseCard({
+      id: 'e03s02-cc-by-sa',
+      mediaAttribution: 'Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)',
+    }),
+  },
+  {
+    id: 'cc-by',
+    card: baseCard({
+      id: 'e03s02-cc-by',
+      mediaAttribution: 'Creative Commons Attribution 4.0 (CC BY 4.0)',
+    }),
+  },
+  {
+    // Lead-poster rung whose topic credit is swapped after mount; the badge must
+    // follow the new string rather than hold the licence computed at first render.
+    id: 'swap',
+    card: baseCard({
+      id: 'e03s02-swap',
+      mediaUrl: undefined,
+      mediaType: 'text_dominant',
+    }),
+    leadImage: DEAD('lead-swap.jpg'),
+    leadAttribution: LEAD_POSTER_ATTRIBUTION,
+  },
+];
+
+declare global {
+  interface Window {
+    __e03s02Ready: boolean;
+    __e03s02Open: () => Promise<number>;
+    __e03s02Read: () => Record<string, { badge: string; plain: string; raw: string }>;
+    __e03s02Swap: (attribution: string) => Promise<boolean>;
+  }
+}
+
+const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+let root: ReturnType<typeof createRoot> | null = null;
+
+function render() {
+  root = root ?? createRoot(document.getElementById('root') as HTMLElement);
+  root.render(
+    <div style={{ background: '#0C1A14' }}>
+      {runs.map((run) => (
+        <section
+          key={run.id}
+          data-attribution-run={run.id}
+          style={{ position: 'relative', width: 390, height: 520 }}
+        >
+          <RiffleMediaViewer
+            card={run.card}
+            isActive
+            topicLeadImage={run.leadImage}
+            topicLeadAttribution={run.leadAttribution}
+          />
+        </section>
+      ))}
+    </div>,
+  );
+}
+
+render();
+
+/** Open every run's Licensing Details sheet and expand the raw attribution line. */
+window.__e03s02Open = async () => {
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-attribution-run]')];
+  for (const section of sections) {
+    const info = section.querySelector<HTMLButtonElement>('button[aria-label="Licensing details"]');
+    if (!info) continue;
+    info.click();
+    await tick(60);
+    const panel = findPanel(section);
+    const details = panel
+      ? [...panel.querySelectorAll('button')].find((b) => /^\s*(show\s+)?details\s*$/i.test(b.textContent ?? ''))
+      : undefined;
+    if (details) {
+      details.click();
+      await tick(60);
+    }
+  }
+  return sections.length;
+};
+
+function findPanel(section: HTMLElement): HTMLElement | undefined {
+  // The sheet trigger and the sheet itself are siblings; the panel is the wrapper's
+  // first div child once open. Matching by text anywhere in the section would land on
+  // the outermost viewer div, which contains the words but is not the sheet.
+  const info = section.querySelector<HTMLButtonElement>('button[aria-label="Licensing details"]');
+  return info?.parentElement?.querySelector(':scope > div') ?? undefined;
+}
+
+/**
+ * The three strings a reader can act on, read out of the sheet itself: the badge pill
+ * (second span of the header row), the plain-language line (first paragraph), and the
+ * raw attribution (second paragraph, present once Details is expanded).
+ */
+window.__e03s02Read = () => {
+  const out: Record<string, { badge: string; plain: string; raw: string }> = {};
+  for (const section of [...document.querySelectorAll<HTMLElement>('[data-attribution-run]')]) {
+    const id = section.getAttribute('data-attribution-run') as string;
+    const panel = findPanel(section);
+    if (!panel) {
+      out[id] = { badge: '', plain: '', raw: '' };
+      continue;
+    }
+    const header = panel.querySelector(':scope > div');
+    const badge = header ? [...header.querySelectorAll('span')][1]?.textContent ?? '' : '';
+    const paras = [...panel.querySelectorAll(':scope > p')];
+    out[id] = {
+      badge: badge.trim(),
+      plain: (paras[0]?.textContent ?? '').trim(),
+      raw: (paras[1]?.textContent ?? '').trim(),
+    };
+  }
+  return out;
+};
+
+/**
+ * Swap the topic lead credit the displayed asset is attributed to, with no card or
+ * poster change — the sheet must follow, and so must the badge.
+ */
+window.__e03s02Swap = async (attribution: string) => {
+  const run = runs.find((r) => r.id === 'swap');
+  if (!run) return false;
+  run.leadAttribution = attribution;
+  render();
+  await tick(120);
+  return true;
+};
+
+window.__e03s02Ready = true;
