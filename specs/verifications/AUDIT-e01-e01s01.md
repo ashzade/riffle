@@ -114,6 +114,7 @@ own cleanup result`), so the contract is a test rather than a comment in the hea
 npm run typecheck    → clean
 npm run lint         → clean (0 errors, 49 warnings; same set as main)
 npm test             → 477 tests, 473 pass, 0 fail, 4 skipped
+npm run feed:audit   → exit 2, 5 anti-patterns on a deck that served 10px chips twice
 ```
 
 ## Premise corrections (the plan was wrong in six places)
@@ -136,3 +137,34 @@ npm test             → 477 tests, 473 pass, 0 fail, 4 skipped
 - e01s02: the two `undersized-ui-text` rows (10.5px and 10px) and the intermittent `tiny-text`.
 - e01s03: the two `text-occlusion` rows (9.5px fan labels at 57% coverage).
 - e01s04: `cream-palette` — it must *delete* the ignore, not lean on it.
+
+## Pre-review audit (`audit-code`)
+
+Run against `993410d..HEAD` (main → branch) after the commits, not before them.
+
+| Section | Verdict | Evidence |
+|---|---|---|
+| Supply chain | pass | no dependency added; `impeccable` was already the project's UI skill. Secret patterns (`sk-`, `ghp_`, `AKIA`, private-key headers) in the diff: 0 hits |
+| Provenance | pass | baseline and verification cite real `file:line` (each one re-grepped against the source) |
+| CONVENTIONS.md | pass | planning output stayed in `specs/`; no `gh issue create`, no REST calls; lint 0 errors, typecheck clean |
+| Scope | **fail, then fixed** | the story commit rewrote `package.json` from its single minified line into 109 pretty-printed ones — 108 lines of unrelated churn inside a gate fix. Repaired in f27e63a and verified semantically identical to main apart from the added `feed:audit` key |
+| Boy Scout | pass | `.gitignore` narrowed from a blanket `.impeccable/` to `.impeccable/critique/` + `stages/`, so the file holding the rule can be tracked while runtime state stays ignored |
+| Types & safety | pass | no `any`, no `@ts-ignore`, no `eslint-disable`, no `as unknown as` anywhere in the diff |
+| Test coverage | pass | 10 tests in `tests/feedAuditGate.test.ts`; suite 477/473/0 with 4 pre-existing skips |
+| File size | pass | `scripts/feed-audit.sh` 133 lines, test 230, fixture 27, baseline 95 |
+
+Fowler smells named: **Duplicated Code** — the four load-bearing tests each re-derive "is this a real
+finding?" inline instead of sharing a helper. Left alone deliberately: a helper would hide which
+condition each test pins, and the four assert different failure modes.
+
+Rationalizations caught while writing this:
+
+- I first quoted the no-browser failure as `env PATH=/usr/bin:/bin npm run feed:audit`. That command
+  cannot run — `npm` is not on that PATH, so the wrapper dies before the gate's browser check. The doc
+  now carries the repro that actually produced the message, with its real output.
+- I first wrote the Chromium build as `chromium-1234`. It is `chromium-1255` (Playwright 1.61.2). The
+  number was plausible and wrong, which is the failure mode this story exists to stop.
+- The cream ratchet's first draft matched only the hex spelling. Injecting `rgb(247, 245, 238)` into an
+  unlisted component stayed green; the negative test caught that, so the control is recorded with its
+  proof rather than its intent.
+- "476/472" was written before the ratchet existed. The numbers above were re-measured after it.
