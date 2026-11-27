@@ -79,11 +79,30 @@ release:
     scripts/wait-for-ci.sh; the run included the new browser-discovery step, so the
     render contract is now enforced on main and fails rather than skips without a browser
   landed_sha: ca17186
-  capsule_archived: false — e03s02 is backlog; the e03 capsule stays active
+  e03s02: >-
+    shipped 2026-11-27 as a two-commit TDD pair on fix/e03s02-attribution-matches-asset:
+    RED 4e24f3e (attribution contract alone — 3 of 4 scenarios failing on the real
+    defects: badge computed from the card's own file on the usingLeadPoster rung, the
+    unseen-licence fallthrough asserting Public Domain, and the memo never recomputing
+    across a credit swap; the recognised-licence guard stayed green) then GREEN e08142c.
+    Ledger + session-state ff7884d; main fa4aef8..ff7884d pushed and CI green
+    (run 45917107533, check + deck pipeline, 3m27s — verified via gh, the unauthenticated
+    API path still points at the pre-rename owner). One resolved-attribution ladder now
+    feeds badge and sheet with the usingLeadPoster branch in a single place, memo deps
+    include topicLeadAttribution, and unrecognised attribution renders 'Unknown' with
+    "were not stated" instead of the permissive claim. Tests 456->460; coverage gate
+    green at 85.19% lines; both capsule verify lines exit 0 — task 2's required giving
+    the recognised Public-Domain branch a named constant, since the gate greps the exact
+    fallthrough literal.
+  capsule_archived: >-
+    false — the e03 capsule stays active for its next story. Note that e03s03's
+    planning artifacts (story capsule md, plan, tasks yaml) were untracked in the
+    working tree and are gone; slice-tasks must re-derive the story from epic.yaml
+    plus the release-plan note when e03s03 is picked up.
 active_epic_id: e03
 active_story_id: e03s02
 handoff:
-  next_skill: develop-tdd
+  next_skill: slice-tasks
   gate_trace_override: >-
     (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26, accepted
     deliberately. The downgrade comes from the project-wide heuristic ratio (74%),
@@ -92,14 +111,10 @@ handoff:
     after the gate fixed its missing links. Same shape as the e02 land's
     override. Approved by the user, who delegated the shipping decision.
   notes: >-
-    e03s01 released (ca17186, record under release:). e03s02 kicked off on branch
-    fix/e03s02-attribution-matches-asset off main at fa4aef8; preflight baseline
-    456 run / 452 pass / 0 fail / 4 skip; story lock acquired in agent-locks.yaml.
-    Scope per the capsule: one shared resolved-attribution expression for badge and
-    sheet honouring usingLeadPoster, memo deps fixed, the 'Public Domain' fallthrough
-    replaced by an unknown state that says terms were not stated, and both behaviours
-    pinned in tests. The capsule's line references (:291-297, :834-836) predate
-    e03s01's viewer edits — re-anchor them before coding.
+    e03s01 released (ca17186) and e03s02 released (ff7884d head, records under
+    release:.e03s02). Next: slice-tasks must (re)write the e03s03 story capsule — its
+    earlier artifacts were never committed and no longer exist on disk — before
+    e03s03 can be kicked off and developed.
 metrics:
   skill_timings:
     survey-context:
