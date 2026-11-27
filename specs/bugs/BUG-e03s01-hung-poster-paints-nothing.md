@@ -113,3 +113,23 @@ Recipe for the next session:
    the rung go red, restore.
 
 Status: not started, because the implementing session ran out of context before writing it.
+
+## Where the pieces are (located, not yet used)
+
+- Cards are declared in `tests/fixtures/mediaRenderContract.entry.tsx`: `baseCard()` plus
+  `hookCard` (dead image), `twistCard` (`mediaType: 'video'`, `videoUrl: DEAD_VIDEO`,
+  `videoThumbnailUrl: DEAD_THUMB`), `summaryCard`, `IntroCard`. Add the new case as a
+  fourth card there, alongside `twistCard`.
+- `window.__e03s01Run` is read from `?run=` and defaults to `fail`; the hang run drives the
+  existing `media that hangs forever...` test in `tests/mediaRenderContract.test.ts`.
+- Which URLs stall is decided by the **driver's CDP Fetch interception in the test file**,
+  not by the fixture — see the `requests the browser paused and never answered` field. The
+  new fixture needs a distinct poster URL so the driver can stall the poster and let the
+  clip answer.
+- `recordMedia()` already captures per-element outcomes (`card`, `tag`, `src`, `ok`,
+  `mediaBox`, `slotBox`) via a capture-phase window listener installed before first
+  render. That is the hook to assert "the working clip was not reported failed" — do not
+  add a new one.
+
+Status: still not started. The implementing session spent its remaining context locating
+the above and stopped rather than write assertions it could not measure.
