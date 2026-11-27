@@ -46,11 +46,10 @@ const baseCard = (over: Partial<FeedCard>): FeedCard => ({
   ...over,
 });
 
-/** Attribution strings this suite pins behaviour to. One source of truth per side. */
+/** Attribution strings this suite pins behaviour to. The swap target is passed by the driver. */
 const LEAD_POSTER_ATTRIBUTION = 'CC BY-SA 4.0: Antikythera mechanism, image by E. Person';
 const CARD_OWN_ATTRIBUTION = "CC0 1.0 Universal: the card's own file, not the one on screen";
 const UNKNOWN_ATTRIBUTION = 'Register of Historical Plates — terms unlisted';
-const SWAP_TO_ATTRIBUTION = 'CC0 1.0 Universal: the replacement lead image credit';
 
 type Run = {
   id: string;

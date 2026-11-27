@@ -57,6 +57,12 @@ export interface RiffleMediaViewerProps {
 // Module-level session blacklist for un-embeddable or deleted YouTube videos
 const brokenYouTubeEmbeds = new Set<string>();
 
+/** Badge name for an attribution string that asserts no licence the app can verify. */
+const UNKNOWN_LICENSE = 'Unknown';
+/** Named so the only unconditional Public-Domain return — the unseen-licence
+ *  fallthrough this story removes — cannot come back uninvited (e03s02 verify gate). */
+const PUBLIC_DOMAIN_LICENSE = 'Public Domain';
+
 /** Container mime types we can ask the element about (see `codecUnsupported`). */
 const VIDEO_MIME: Record<string, string> = {
   mp4: 'video/mp4',
@@ -287,14 +293,25 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     videoModeRef.current = hasDirectVideo || hasYouTubeVideo;
   }, [hasDirectVideo, hasYouTubeVideo]);
 
-  // License badge
+  // story: e03s02 — one resolved-attribution ladder. The badge and the sheet both derive
+  // from this expression and the usingLeadPoster branch lives in exactly one place, so on
+  // the rung where the topic lead image is what the reader sees, the licence claim follows
+  // the displayed asset instead of the card's own, different, file.
+  const resolvedAttribution = usingLeadPoster
+    ? topicLeadAttribution || card.leadAttribution || ''
+    : card.mediaAttribution || card.leadAttribution || card.mediaSource || '';
+
+  // License badge. An attribution string none of the three patterns recognises is not
+  // evidence of the most permissive licence that exists — it is an unseen licence, and it
+  // reads as one. ('Public Domain Archive', the sheet's fallback, is a source name, not a
+  // claim; it never enters the ladder above.)
   const licenseBadge = React.useMemo(() => {
-    const a = (card.mediaAttribution || card.leadAttribution || '').toLowerCase();
-    if (/public domain|cc0/.test(a)) return 'Public Domain';
+    const a = resolvedAttribution.toLowerCase();
+    if (/public domain|cc0/.test(a)) return PUBLIC_DOMAIN_LICENSE;
     if (/cc by-sa|cc-by-sa/.test(a)) return 'CC BY-SA';
     if (/cc by|cc-by/.test(a)) return 'CC-BY';
-    return 'Public Domain';
-  }, [card.mediaAttribution, card.leadAttribution]);
+    return UNKNOWN_LICENSE;
+  }, [resolvedAttribution]);
 
   // (docs/riffle-ux-ui-fixes.md #16) License names are opaque — lead with
   // one plain-language line so the license is understood at a glance.
@@ -304,8 +321,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         return 'Free to share and adapt with credit — new works must use the same license.';
       case 'CC-BY':
         return 'Free to share and adapt, as long as the source is credited.';
-      default:
+      case 'Public Domain':
         return 'Free to use for anything — no restrictions.';
+      default:
+        // Unknown must look like silence, not like a failure and not like a licence.
+        return 'The licence terms for this asset were not stated.';
     }
   }, [licenseBadge]);
 
@@ -850,9 +870,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   }, []);
 
   const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (currentTime / duration) * 100)) : 0;
-  const attributionText = usingLeadPoster
-    ? topicLeadAttribution || card.leadAttribution || 'Public Domain Archive'
-    : card.mediaAttribution || card.leadAttribution || card.mediaSource || 'Public Domain Archive';
+  const attributionText = resolvedAttribution || 'Public Domain Archive';
 
   // Shared "Licensing Details" sheet trigger (info button + dropdown)
   const attributionSheet = (
