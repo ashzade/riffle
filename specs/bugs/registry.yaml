@@ -48,8 +48,11 @@ bugs:
     ''e03s02''"), task records collide as bare ids 1..5 across capsules, and the checker''s two CRITICAL
     shape rules (prose verify, fail-open verify) are dead code. Contained by keeping shipped tasks at
     status: done (e03s01 does), which is why plan-consistency-check.sh reports a MED for e03s03''s capsule;
-    the MED is acknowledged rather than fixed by dropping coverage. Tooling fix belongs in e04.'
-  status: open
+    the MED is acknowledged rather than fixed by dropping coverage. Tooling fix belongs in e04. Second
+    face of the same vacuous-green problem, recorded the same evening: archiving the finished e03 capsule
+    moved its ledger out of the scanned glob, so the gate now reports 0 PASS / 0 FAIL / 19 SKIP and still
+    exits 0 — no shipped story is verified by it, and the verdict does not say so.'
+  status: open-vendored-helper
   file: specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md
 - bug_id: 2026-11-27T15-26-00Z
   date: '2026-11-27'

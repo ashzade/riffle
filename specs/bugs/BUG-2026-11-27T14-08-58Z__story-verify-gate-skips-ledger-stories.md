@@ -143,3 +143,29 @@ The story's verify commands were therefore run by hand and their exit codes reco
 `specs/verifications/e03s03-verify.yaml` (`phases.verify_command_validation`) — the gate did
 not execute them. Same shape as the e03s02 report; no new information, so this is a note on
 the existing bug rather than a new entry.
+
+## Addendum, same evening — the gate can also report success having verified nothing
+
+Archiving the finished e03 capsule moved its ledgers out of the `specs/epics/*/*.yaml` glob the
+gate scans, so the run that used to report `3 PASS / 27 SKIP` now reports:
+
+```
+Results: 0 PASS, 0 FAIL, 19 SKIP
+```
+
+and still exits 0. The 19 remaining records are the `todo` tasks of e01 and e04. Nothing shipped is
+verified by this gate any more, while its exit code is unchanged — the same failure mode as the
+vocabulary bug above, reached a different way: coverage shrinks silently and the verdict stays
+green.
+
+Two properties worth having in the vendored script, whoever owns it next:
+
+- exit non-zero, or at least print a loud line, when `PASS == 0` and `FAIL == 0`, so an empty sweep
+  cannot be read as a pass;
+- decide deliberately whether `specs/epics/archive/**` belongs in the scan. Keeping released
+  stories gated is what caught e03s02's fixture sleeping instead of waiting — the assertion that
+  went red under the land gate was exactly a shipped-behaviour contract, and a released story still
+  describes code on `main`.
+
+Not changed here: this is upstream helper behaviour, and re-adding the archive glob to the vendored
+copy would be overwritten by the next install.
