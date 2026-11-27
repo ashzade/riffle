@@ -1,6 +1,6 @@
 story_id: e03s02
 title: The licence badge describes the asset actually on screen
-status: todo
+status: passing
 bcps: 2
 spec: e03s02-attribution-matches-asset.md
 epic: e03
@@ -22,6 +22,9 @@ why: >-
   unknown licence is being reported as the most permissive licence that exists, on a
   product whose stated differentiator is source trust.
 depends_on: [e03s01]
+measurements:
+  tests_before: 456   # npm test on main at fa4aef8; the capsule's 426 was a plan-time reading on older main
+  tests_after: 460    # the four attribution-contract scenarios
 acceptance:
   - Given the lead-poster rung, Then the badge is computed from the same attribution string the sheet shows.
   - Given unrecognised attribution text, Then no licence name is asserted.
@@ -33,7 +36,11 @@ tasks:
       topicLeadAttribution to the memo's dependency array — omitting it is what lets
       the badge go stale across a poster swap.
     verify: "sed -n '288,300p' src/components/media/RiffleMediaViewer.tsx | grep -q 'usingLeadPoster\\|topicLeadAttribution'"
-    status: todo
+    status_note: >-
+      exit 0 at implementation; resolvedAttribution sits at :297-300 after the
+      module-level constants, inside the capsule's window unchanged. Pinned by the
+      attribution contract's lead-poster and swap scenarios.
+    status: passing
     risk: P2
     security: none
   - id: 2
@@ -43,7 +50,10 @@ tasks:
       terms were not stated, and keep the three recognised patterns. Do not guess CC
       licences from partial matches.
     verify: "! grep -q \"return 'Public Domain';\" src/components/media/RiffleMediaViewer.tsx"
-    status: todo
+    status_note: >-
+      the gate greps the exact fallthrough literal, so the recognised Public-Domain
+      branch now returns a named constant; the literal itself appears nowhere.
+    status: passing
     risk: P2
     security: none
   - id: 3
@@ -52,7 +62,11 @@ tasks:
       rung, and an unrecognised attribution string renders the unknown state rather
       than a permissive claim.
     verify: "grep -rq 'usingLeadPoster' tests/ && grep -rqiE 'not stated|unknown' tests/"
-    status: todo
+    status_note: >-
+      tests/mediaAttributionContract.test.ts + tests/fixtures/attributionContract.entry.tsx
+      + tests/fixtures/attribution-contract.html; RED first (3 of 4 scenarios failed on
+      the real defects; the recognised-licence guard stayed green), then 4/4 after e08142c.
+    status: passing
     risk: P2
     security: none
 verify: "! grep -q \"return 'Public Domain';\" src/components/media/RiffleMediaViewer.tsx && sed -n '288,300p' src/components/media/RiffleMediaViewer.tsx | grep -q 'usingLeadPoster\\|topicLeadAttribution'"
