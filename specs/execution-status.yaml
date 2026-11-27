@@ -1,7 +1,7 @@
 development_status:
-  date: '2026-11-26'
-  e01: backlog
-  e01s01: backlog
+  date: '2026-11-27'
+  e01: in_progress
+  e01s01: done
   e01s02: backlog
   e01s03: backlog
   e02: done
@@ -21,31 +21,23 @@ development_status:
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
   verdict: pass_for_story
-
 gate_trace:
   story: e03s01
   generated_at: '2026-11-26T22:45:00Z'
   verdict: CONCERNS
   heuristic_ratio: 0.74
   downgrade_applied: true
-  rationale: >-
-    Rules R1-R6 pass for the shipping story: e03s01 is P1 (R3 N/A), has verify
-    evidence (R2), and after this gate's fix-up it carries 4 explicit story tags
-    — tests/mediaRenderContract.test.ts:2, tests/fixtures/renderContractPage.ts:2,
-    .github/workflows/ci.yml:29, specs/state.yaml — so it is no longer a story with
-    prose mentions but no code links. No drift report exists and e03 has no
-    epicscoped TEST_PLAN, so the drift check and R6 are inapplicable. The verdict
-    takes the one-level oracle downgrade because 74% of all matrix links are
-    heuristic (11 file_heuristic + 17 task_reference vs 10 explicit_tag), a ratio
-    dominated by backlog epics with no code yet; the override rationale lives in
-    specs/state.yaml as it did for the e02 land. completeness-critic: BLOCKER=0,
-    WARNING=2 (state key naming for the zero-tag check; no *-verify.yaml bundles,
-    both pre-existing).
-
-dev_status_note: >-
-  development_status.epic tracks the epic whose stories were most recently gated
-  (e02 at the e02 land, e03 now); verdict names the scope that passed.
-
+  rationale: 'Rules R1-R6 pass for the shipping story: e03s01 is P1 (R3 N/A), has verify evidence (R2),
+    and after this gate''s fix-up it carries 4 explicit story tags — tests/mediaRenderContract.test.ts:2,
+    tests/fixtures/renderContractPage.ts:2, .github/workflows/ci.yml:29, specs/state.yaml — so it is no
+    longer a story with prose mentions but no code links. No drift report exists and e03 has no epicscoped
+    TEST_PLAN, so the drift check and R6 are inapplicable. The verdict takes the one-level oracle downgrade
+    because 74% of all matrix links are heuristic (11 file_heuristic + 17 task_reference vs 10 explicit_tag),
+    a ratio dominated by backlog epics with no code yet; the override rationale lives in specs/state.yaml
+    as it did for the e02 land. completeness-critic: BLOCKER=0, WARNING=2 (state key naming for the zero-tag
+    check; no *-verify.yaml bundles, both pre-existing).'
+dev_status_note: development_status.epic tracks the epic whose stories were most recently gated (e02 at
+  the e02 land, e03 now); verdict names the scope that passed.
 epics:
   e01:
     status: backlog
@@ -67,15 +59,14 @@ epics:
     title: Beta Operational Gates
     wsjf: 1.29
     total_bcps: 7
-
 stories:
   e01s01:
-    status: backlog
+    status: done
     title: Make the P1 gate runnable and record its baseline
     bcps: 2
     epic: e01
-    tasks_total: 3
-    tasks_passing: 0
+    tasks_total: 4
+    tasks_passing: 4
     tasks_failing: 0
     risk_max: P2
     security_max: none
@@ -111,7 +102,7 @@ stories:
     security_max: none
   e02s02:
     status: done
-    title: 'Deck open is a funnel stage, not a depth conversion'
+    title: Deck open is a funnel stage, not a depth conversion
     bcps: 3
     epic: e02
     tasks_total: 7
@@ -140,10 +131,13 @@ stories:
     risk_max: P1
     security_max: none
     evidence:
-      - "specs/verifications/AUDIT-e03-e03s01.md"
-      - "tests/mediaRenderContract.test.ts — 7 tests: one named per shipped card, filesystem enumeration, browser-level failure capture, terminal Media unavailable rung"
-      - "mutation proof: flattening getCategoryGradient turns 4 of 7 red naming the void; adding an unmounted card component turns 2 red as an omission"
-      - "npm test 456 run / 452 pass / 0 fail / 4 skip (main baseline 448 / 444 / 0 / 4; re-measured on the release gate after round-2 review)"
+    - specs/verifications/AUDIT-e03-e03s01.md
+    - 'tests/mediaRenderContract.test.ts — 7 tests: one named per shipped card, filesystem enumeration,
+      browser-level failure capture, terminal Media unavailable rung'
+    - 'mutation proof: flattening getCategoryGradient turns 4 of 7 red naming the void; adding an unmounted
+      card component turns 2 red as an omission'
+    - npm test 456 run / 452 pass / 0 fail / 4 skip (main baseline 448 / 444 / 0 / 4; re-measured on the
+      release gate after round-2 review)
   e03s02:
     status: done
     title: The licence badge describes the asset actually on screen
@@ -155,8 +149,8 @@ stories:
     risk_max: P2
     security_max: none
     evidence:
-      - "specs/state.yaml release.e03s02 (head ff7884d, CI green run 45917107533)"
-      - "tests/mediaAttributionContract.test.ts"
+    - specs/state.yaml release.e03s02 (head ff7884d, CI green run 45917107533)
+    - tests/mediaAttributionContract.test.ts
   e03s03:
     status: done
     title: The report affordance says what a tap actually does
@@ -166,20 +160,29 @@ stories:
     tasks_passing: 5
     tasks_failing: 0
     evidence:
-      - "specs/epics/e03-media-robustness-trust/e03s03-tasks.yaml — 5 tasks status: passing with status_note evidence"
-      - "tests/mediaReportContract.test.ts — 7 tests in real Chromium; RED first: 6 failed, each naming one measured defect"
-      - "src/components/media/RiffleMediaViewer.tsx:66-80 — one exported reportDisclosure/reportConfirmation pair drives both affordances"
-      - "npm test 467 run / 463 pass / 0 fail / 4 skip (main baseline 460 / 456 / 0 / 4); typecheck clean; lint 0 errors / 49 warnings (main carries 50; a dead import in the touched file was removed)"
-      - "docs/media-reporting.md §1/§2/§4.1/§4.2/§5.1/§6/§7 corrected: suppression reaches every reader, the disclosure is pinned, one tap unchanged"
-      - "specs/verifications/e03s03-verify.yaml — cold boot, 5 API endpoints, preview build, the 7-scenario browser contract, mutation proof, coverage 83.68% lines, terminal verdict 2026-11-27T17:05:14Z"
-      - "specs/verifications/AUDIT-e03-e03s03.md — audit-code round 1 (two contract defects, fixed in-branch) plus request-review round 2 (external reviewer: approve with two changes; independent validator: green)"
-      - "specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md — found by the review, logged with root cause and fix shape"
-      - "specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md — same"
+    - 'specs/epics/e03-media-robustness-trust/e03s03-tasks.yaml — 5 tasks status: passing with status_note
+      evidence'
+    - 'tests/mediaReportContract.test.ts — 7 tests in real Chromium; RED first: 6 failed, each naming
+      one measured defect'
+    - src/components/media/RiffleMediaViewer.tsx:66-80 — one exported reportDisclosure/reportConfirmation
+      pair drives both affordances
+    - npm test 467 run / 463 pass / 0 fail / 4 skip (main baseline 460 / 456 / 0 / 4); typecheck clean;
+      lint 0 errors / 49 warnings (main carries 50; a dead import in the touched file was removed)
+    - 'docs/media-reporting.md §1/§2/§4.1/§4.2/§5.1/§6/§7 corrected: suppression reaches every reader,
+      the disclosure is pinned, one tap unchanged'
+    - specs/verifications/e03s03-verify.yaml — cold boot, 5 API endpoints, preview build, the 7-scenario
+      browser contract, mutation proof, coverage 83.68% lines, terminal verdict 2026-11-27T17:05:14Z
+    - 'specs/verifications/AUDIT-e03-e03s03.md — audit-code round 1 (two contract defects, fixed in-branch)
+      plus request-review round 2 (external reviewer: approve with two changes; independent validator:
+      green)'
+    - specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md
+      — found by the review, logged with root cause and fix shape
+    - specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md — same
     risk_max: P2
     security_max: a11y
   e04s01:
     status: backlog
-    title: 'Post-deploy smoke reaches the live service'
+    title: Post-deploy smoke reaches the live service
     bcps: 2
     epic: e04
     tasks_total: 3

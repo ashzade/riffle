@@ -1,6 +1,6 @@
 story_id: e01s01
 title: Make the P1 gate runnable and record its baseline
-status: todo
+status: done
 bcps: 2
 spec: e01s01-runnable-p1-gate.md
 epic: e01
@@ -20,13 +20,40 @@ why: >-
   a clean bill of health" and exits 0 regardless, so it is a gate that passes by
   construction. scripts/feed-audit.sh establishes the working path instead —
   Playwright's cached Chromium, exported through IMPECCABLE_BROWSER and attached via
-  --cdp, which never navigates and so sidesteps the wait. It reports 7 primary findings
-  and exits 2 today.
+  --cdp, which never navigates and so sidesteps the wait. It reports 4-6 primary findings
+  and exits 2 today (measured; the earlier "7" is corrected below).
 depends_on: []
 acceptance:
   - Given a clean checkout with no browser in PATH, Then the gate still finds a Chromium or fails loudly.
   - Given the current feed, Then the gate reports the seven findings rather than exiting 0.
   - Given a missing dev server, Then the gate exits 1, never 0.
+premise_corrections:
+  - >-
+    The why: and acceptance both say "seven findings". Measured against the current feed
+    the gate counts 4-6, because it scans whatever decks the feed serves and the count of
+    violation sites moves while the set of violated rules does not. The baseline records
+    rules and file:line rather than a number.
+  - >-
+    Task 3 says DESIGN.md is missing "so the detector has nothing to justify
+    rgb(247,245,238) against". Authoring DESIGN.md changed nothing: detect --cdp reported
+    cream-palette identically with and without design-system context, so the finding is
+    not caused by the missing document. The resolution is an explicit, justified ignore.
+  - >-
+    specs/product/DESIGN_LANGUAGE_V1.md, named by the epic and by this story's §Implementation
+    Signature as the design-system spec to update, does not exist and no commit ever
+    contained it. DESIGN.md is written from src/index.css, src/App.tsx and the components.
+  - >-
+    Task 2's verify pointed at .impeccable/critique/FEED_AUDIT_BASELINE.md, but that
+    directory ships a .gitignore of "*" — acceptance asks for a COMMITTED baseline, so the
+    pointer could never be satisfied. The baseline lives in specs/verifications/ instead.
+  - >-
+    The story names the script feed:audit; e01s02 calls npm run feed:audit. package.json
+    uses feed:audit accordingly. The earlier audit:feed name was mine and is gone.
+  - >-
+    .impeccable/ was ignored wholesale, which would have hidden the one file carrying a
+    counted-finding suppression. .gitignore now ignores .impeccable/* and un-ignores
+    .impeccable/config.json only, so runtime state stays local and the suppression is
+    reviewable.
 tasks:
   - id: 1
     description: >-
@@ -34,7 +61,7 @@ tasks:
       discoverable rather than a tribal invocation. Keep the exit-code contract
       documented in the header: 0 clean, 2 findings, 1 harness failure.
     verify: "grep -q 'feed-audit' package.json && test -f scripts/feed-audit.sh"
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -42,8 +69,8 @@ tasks:
       Record the measured baseline in the epic capsule as the work list, with the rule,
       the offending string and the file:line for each finding, so later slices are
       checked against a fixed number rather than someone's memory.
-    verify: "test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"
-    status: todo
+    verify: "test -f specs/verifications/FEED_AUDIT_BASELINE.md && node --import tsx --test tests/feedAuditGate.test.ts --test-name-pattern 'file:line|committed baseline'"
+    status: done
     risk: P3
     security: none
   - id: 3
@@ -52,8 +79,16 @@ tasks:
       detector has nothing to justify rgb(247,245,238) against. Either author DESIGN.md
       with the deliberate palette, or add an explicit ignore rule. Do not pass the gate
       with --no-config, which disables project config and ignores wholesale.
-    verify: "test -f DESIGN.md || grep -qiE 'cream|ignoreRules' .impeccable/config.json"
-    status: todo
+    verify: "test -f DESIGN.md && grep -q cream-palette .impeccable/config.json && node --import tsx --test tests/feedAuditGate.test.ts --test-name-pattern cream-palette"
+    status: done
     risk: P2
     security: none
-verify: "grep -q 'feed-audit' package.json && test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"
+  - id: 4
+    description: >-
+      Make the gate's own exit-code contract testable without a browser or a running
+      server, so a broken harness cannot read as a clean scan.
+    verify: "node --import tsx --test tests/feedAuditGate.test.ts"
+    status: done
+    risk: P2
+    security: none
+verify: "grep -q 'feed-audit' package.json && test -f specs/verifications/FEED_AUDIT_BASELINE.md && node --import tsx --test tests/feedAuditGate.test.ts"

@@ -47,7 +47,7 @@ should not be "fixed".
    viewport, and scans the already-loaded page over CDP.
 4. Exit code: `0` clean, `2` findings present, `1` harness failure. The contract lives
    in the script header and in this story.
-5. The findings are written down once, in `.impeccable/critique/FEED_AUDIT_BASELINE.md`,
+5. The findings are written down once, in `specs/verifications/FEED_AUDIT_BASELINE.md`,
    each with rule, offending string and `file:line`, so later slices are checked against
    a number instead of a memory.
 6. `cream-palette` — page background `rgb(247,245,238)` — is resolved by *authoring
@@ -81,7 +81,7 @@ exits non-zero while findings remain, so the criterion is a measurement rather t
 aspiration.
 
 #### ADDED: A recorded baseline with one row per finding
-`.impeccable/critique/FEED_AUDIT_BASELINE.md` states the rule, the offending string and
+`specs/verifications/FEED_AUDIT_BASELINE.md` states the rule, the offending string and
 the `file:line` for every finding the gate reports, and is the fixed reference the later
 slices of this epic are checked against.
 
@@ -124,8 +124,8 @@ Scenario: Cream is justified rather than ignored wholesale
    findings, `1` harness failure). Verify:
    `grep -q 'feed-audit' package.json && test -f scripts/feed-audit.sh`.
 2. **Task 2 — freeze the baseline.** Run the gate, capture output, and write
-   `.impeccable/critique/FEED_AUDIT_BASELINE.md` with rule + string + `file:line` per
-   finding. Verify: `test -f .impeccable/critique/FEED_AUDIT_BASELINE.md`.
+   `specs/verifications/FEED_AUDIT_BASELINE.md` with rule + string + `file:line` per
+   finding. Verify: `test -f specs/verifications/FEED_AUDIT_BASELINE.md`.
 3. **Task 3 — resolve cream honestly.** Author `DESIGN.md` with the deliberate palette,
    or add an explicit ignore rule to `.impeccable/config.json`. Verify:
    `test -f DESIGN.md || grep -qiE 'cream|ignoreRules' .impeccable/config.json`.
@@ -134,13 +134,13 @@ Scenario: Cream is justified rather than ignored wholesale
 
 ```bash
 npm run feed:audit; echo "exit=$?"          # 2 while findings remain; 1 if the harness broke
-test -f .impeccable/critique/FEED_AUDIT_BASELINE.md
+test -f specs/verifications/FEED_AUDIT_BASELINE.md
 test -f DESIGN.md || grep -qiE 'cream|ignoreRules' .impeccable/config.json
 ! grep -q -- '--no-config' scripts/feed-audit.sh
 ```
 
 Story-level gate:
-`grep -q 'feed-audit' package.json && test -f .impeccable/critique/FEED_AUDIT_BASELINE.md`
+`grep -q 'feed-audit' package.json && test -f specs/verifications/FEED_AUDIT_BASELINE.md`
 
 ## Measurements
 
@@ -151,8 +151,8 @@ findings before <n>
 findings after <n>
 ```
 
-Plan-time reference point: `bash scripts/feed-audit.sh` at plan time reports **7 primary
-findings, exit 2**, against a dev server on :3000 at a 390×844 viewport.
+Plan-time reference point: `bash scripts/feed-audit.sh` at plan time reported **7 primary
+findings, exit 2** — the first measured run on this branch counted **5 counted + 2 advisory**, and the rules behind them are what the baseline now records, against a dev server on :3000 at a 390×844 viewport.
 
 ## Out of scope
 

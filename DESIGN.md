@@ -1,0 +1,206 @@
+---
+name: Riffle
+description: Flip through the odd and wonderful.
+colors:
+  forest-ink: "#10231A"
+  riffle-green: "#1F7A4D"
+  green-deep: "#18623D"
+  green-deepest: "#134C2F"
+  paper: "#F7F5EE"
+  mint: "#CFE8D5"
+  lime: "#C6F04A"
+  marigold: "#F2B138"
+  moss: "#5B6B61"
+  dispute-ochre: "#8A6420"
+typography:
+  display:
+    fontFamily: "Outfit, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontWeight: 600
+  body:
+    fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    fontWeight: 400
+  label:
+    fontFamily: "'JetBrains Mono', monospace"
+    fontWeight: 500
+    letterSpacing: "0.06em"
+rounded:
+  full: "9999px"
+  card: "24px"
+  surface: "20px"
+  tile: "18px"
+spacing:
+  xs: "6px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "20px"
+components:
+  button-primary:
+    backgroundColor: "{colors.green-deep}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.full}"
+    padding: "16px 36px"
+  button-primary-hover:
+    backgroundColor: "{colors.green-deepest}"
+  chip-mint:
+    backgroundColor: "{colors.mint}"
+    textColor: "{colors.forest-ink}"
+    rounded: "{rounded.full}"
+    padding: "6px 14px"
+  card-feed:
+    backgroundColor: "#FFFFFF"
+    textColor: "{colors.forest-ink}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+---
+
+# Design System: Riffle
+
+This file records the visual system **as it is implemented**, so agents and people changing the
+feed extend something real instead of guessing. Every value below was read out of the code; the
+line references are the normative source. Where the design is about to change, that is stated
+rather than smoothed over.
+
+## Overview
+
+**The card is the page.** Riffle is a full-bleed vertical card feed — one deck per swipe — inside a
+max-width reading column. Chrome is minimal and dark-on-light; the content's own imagery and the
+category tints carry the colour, and the interface stays out of the way.
+
+**Key characteristics:**
+
+- A near-black green holds every word: `forest-ink` (`src/index.css:19`, 147 uses across the
+  components).
+- Green means "do this". `riffle-green` and its deeper pair `green-deep` / `green-deepest` are
+  reserved for primary actions and the hover state of the app chrome (`src/App.tsx:1404`).
+- Category identity is carried by tint, not by decoration: `mint`, `lime`, `marigold` fan out behind
+  the intro card's stacked tiles (`src/components/cards/IntroCard.tsx:41-75`).
+- Labels are mono, uppercase, and letterspaced — the one place the system looks like a system
+  (`--font-mono`, `src/index.css:17`).
+- Pills are the recurring shape: buttons and chips are fully rounded; cards are gently rounded.
+
+## Colors
+
+Nine tokens declared once, in `@theme` and mirrored to `:root` (`src/index.css:15-40`).
+
+### Primary
+- **Riffle green** (`#1F7A4D`): the action colour — hover states, focus rings, icon buttons.
+- **Green deep** (`#18623D`) and **Green deepest** (`#134C2F`): the primary CTA and its hover. The
+  pair is darker than the accent on purpose, so a button reads as pressable rather than as a
+  highlight (`src/components/cards/IntroCard.tsx:190`).
+
+### Secondary
+- **Lime** (`#C6F04A`) and **Marigold** (`#F2B138`): category tints in the intro fan. Saturated, and
+  only ever used as a surface behind a label.
+- **Mint** (`#CFE8D5`): the softest tint, used for the intro card's principle chips and the Science
+  tile.
+
+### Neutral
+- **Forest ink** (`#10231A`): all text, all borders (`/10`, `/12`, `/6` alpha), and all shadow tint —
+  every `box-shadow` in the app is forest-ink at 6–25% alpha, never black.
+- **Moss** (`#5B6B61`): secondary text, meta rows, source lines.
+- **Dispute ochre** (`#8A6420`): the `Legend` / `Disputed` / `Myth` kicker, the only warm colour the
+  interface uses for meaning rather than for category.
+
+### The page ground, and the honest note on it
+- **Paper** (`#F7F5EE`) is the body background (`src/index.css:35`, `src/App.tsx:1353`). PRODUCT.md
+  records that the incumbent visual system "is **not** a locked commitment"
+  (`PRODUCT.md` §Brand Commitments), and the mechanical detector flags this exact value as the
+  reflexive warm off-white (`cream-palette`).
+
+  This is documented as **contested, not defended**. The approved resolution is e01s04, which
+  replaces the page world with the dark forest-ink canvas so that white cards float on near-black
+  (`specs/epics/e01-feed-design-completion/e01s04-dark-page-world.md`). Until that story lands,
+  `#F7F5EE` stays in place because replacing the page ground is a design change, not a side effect
+  of fixing a gate.
+
+## Typography
+
+**Display font:** Outfit (fallback: system sans) — `--font-display`, `src/index.css:16`.
+**Body font:** DM Sans (fallback: system sans) — `--font-body`, `src/index.css:30`.
+**Label font:** JetBrains Mono — `--font-mono`, `src/index.css:17`. All three load from Google Fonts
+(`index.html:108`).
+
+**Character:** a humanist grotesque for reading, a monospace for the metadata that tells you where a
+fact came from. The contrast between the two is the whole typographic identity.
+
+### Hierarchy
+- **Display** (Outfit 600, 28–120px depending on card type): hook and twist headlines only.
+- **Title** (Outfit 500–600, 20–28px): card titles.
+- **Body** (DM Sans 400–500, 15–17px, line-height ~1.6): narrative prose.
+- **Label** (JetBrains Mono 500, 11–15px, `letter-spacing: 0.06em` and up, uppercase): kickers,
+  principle chips, source rows, buttons.
+- **The legibility floor is 11px.** Nothing functional renders below it. The system currently breaks
+  its own rule in four places — the 9.5px fan labels (`src/components/cards/IntroCard.tsx:239`), the
+  10px dispute chip (`src/components/cards/NarrativeHookCard.tsx:354`), and the 10.5px principle
+  chips (`src/components/cards/IntroCard.tsx:355`). Those are defects tracked by e01s02 and e01s03,
+  recorded in `specs/verifications/FEED_AUDIT_BASELINE.md`, not an alternative floor.
+
+## Layout
+
+No grid: the feed is a vertical snap scroller (`snap-y snap-mandatory`) with one card per viewport,
+centred in a column that is full-bleed below 768px and capped at `max-w-2xl` (and `max-w-[640px]`
+for the drawer) above it (`src/App.tsx:1349-1353`). Spacing follows Tailwind's default scale;
+observed rhythm is 6/8/12/16/20, with the 4px step unused (`gap-1.5` through `gap-5`).
+
+## Elevation & Depth
+
+Layered, but softly: surfaces lift with a wide, low-opacity forest-ink shadow rather than with
+borders alone.
+
+### Shadow Vocabulary
+- **Resting card** (`0 8px 24px rgba(16,35,26,0.06)`): feed cards on the page.
+- **Lifted card** (`0 12px 32px rgba(16,35,26,0.08)` / `0 12px 40px rgba(16,35,26,0.10)`): modals,
+  the saved drawer.
+- **Fan tile** (`0 6px 20px rgba(16,35,26,0.15)`): the intro card's stacked tiles, whose overlap is
+  the point of the composition.
+- **Chrome** (`0 6px 20px rgba(16,35,26,0.25)`): the floating round buttons over media.
+
+## Shapes
+
+Fully-rounded pills for anything tappable; 18–28px radii for surfaces; hairline borders at
+`forest-ink` with 6–12% alpha rather than grey.
+
+## Components
+
+### Buttons
+- **Shape:** pill (`{rounded.full}`), minimum 44px tall on mobile (`h-11 min-h-[44px]`,
+  `src/App.tsx:1404`).
+- **Primary:** `{colors.green-deep}` ground, `{colors.paper}` text, JetBrains Mono, uppercase,
+  tracked. Hover darkens to `{colors.green-deepest}`; `active:scale-[0.98]`.
+- **Focus:** `outline-2 outline-offset-2` in `{colors.riffle-green}` — always present, never
+  suppressed.
+- **Icon button:** 44px circle on paper at 95% alpha with a forest-ink hairline; hover moves the
+  border to riffle-green.
+
+### Chips
+- **Style:** pill, `{colors.mint}` ground, forest-ink mono text at 11px.
+- **State:** the dispute kicker is a hairline-ochre pill instead of a fill, because it reports on the
+  claim rather than offering an action.
+
+### Cards
+- **Corner style:** 20px mobile, 24px from `sm:` up.
+- **Background:** white at 75% alpha over the page ground, with a 12% forest-ink hairline.
+- **Shadow strategy:** see Elevation & Depth.
+- **Internal padding:** 20px mobile, 24px from `sm:`.
+
+### Navigation
+- The topic rail row and the saved drawer. Mobile: bottom sheet. Desktop: right slide-over
+  (`src/index.css:9-12`).
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep 11px as the floor for anything functional, including uppercase mono. The floor is a
+  rendering rule, not a token name — e01s02 proves it with computed styles.
+- **Do** tint shadows with forest-ink. A black shadow on this paper looks grey and dead.
+- **Do** put hover on a real colour change, not on opacity alone — opacity-only hover is invisible on
+  touch, which is most of the audience.
+
+### Don't:
+- **Don't** introduce a new warm colour for meaning. Dispute ochre is the one, and it is a report,
+  not a brand accent.
+- **Don't** add a fourth category tint without a story that needs it. Three tints plus white are the
+  fan.
+- **Don't** reach for `#F7F5EE` as a neutral default in new surfaces; it is contested and e01s04
+  removes it from the page world.

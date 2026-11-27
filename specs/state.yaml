@@ -128,7 +128,7 @@ release:
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded shipped
     ledger.'
 active_epic_id: e01
-active_story_id: e01s01
+active_story_id: e01s02
 handoff:
   next_skill: kickoff-branch
   gate_trace_override: (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26,
@@ -137,52 +137,26 @@ handoff:
     tag yet; the story shipping, e03s01, passes every rule with 4 explicit code tags
     after the gate fixed its missing links. Same shape as the e02 land's override.
     Approved by the user, who delegated the shipping decision.
-  notes: 'Planning spine complete for e03s03: plan-work wrote specs/epics/ e03-media-robustness-trust/e03s03-report-affordance-clarity.md
-    (business narrative, solution, constraints, MODIFIED/ADDED requirement deltas,
-    §17 acceptance with FAILS/PASSES markers, implementation steps mirroring the ledger,
-    verification script, measurements, out of scope, risks) against the 5-task e03s03-tasks.yaml,
-    every task at status: failing per plan-work 4b. kickoff-branch and develop-tdd
-    are now done on fix/e03s03-report-affordance-clarity — the report contract is
-    7/7 green and all five ledger tasks are status: passing — so the next skill is
-    verify-work. Proposed disclosure copy, stated as a recommendation: one shared
-    module constant, "Report this media — it is hidden for every reader while we look
-    for a replacement", rendered by both affordances, with no reason claimed and no
-    confirmation step (docs/media-reporting.md §2 and §4.2 stay as written).
+  notes: 'e01s01 (make the P1 gate runnable, record its baseline) is done and verified on
+    feat/e01s01-runnable-p1-gate: npm run feed:audit, 9 contract tests in
+    tests/feedAuditGate.test.ts, the committed baseline in
+    specs/verifications/FEED_AUDIT_BASELINE.md, and DESIGN.md written from src/index.css,
+    src/App.tsx and the card components. Preflight is green (typecheck clean, lint 0 errors,
+    476 tests / 472 pass / 0 fail / 4 skipped).
 
-    The slice is the epic''s third scope bullet, "report/irrelevant affordance clarity",
-    and measurement says it is a copy-truth defect rather than a missing feature:
-    the sheet''s REPORT (RiffleMediaViewer.tsx:947) promises "it will be hidden from
-    your feed" while POST /api/report writes a permanent global blocklist that stripReportedMediaFromPool
-    applies for every reader (tests/mediaReporting.test.ts:146 proves it); the unavailable-panel
-    REPORT (:1318) promises "the source will be replaced" and calls the asset "broken",
-    a reason the reader never gave — reason capture is an explicit non-goal in docs/media-reporting.md
-    §2. Only one of the two buttons carries an aria-label. e03s03 makes one shared
-    disclosure constant the source of both affordances; it does NOT add a confirmation
-    dialog or a reason picker.
+    Six premise corrections are recorded in e01s01-tasks.yaml and in the verification doc;
+    the two that matter for the next stories are (a) the gate counts 4-6 findings, not the
+    7 the plan carried, because the served deck changes the number of sites while the
+    violated rule set does not, and (b) authoring DESIGN.md did NOT clear cream-palette —
+    an A/B run with and without --no-design-system reported it identically — so that finding
+    is carried by an explicit, justified ignore in .impeccable/config.json that e01s04 must
+    delete rather than lean on.
 
-    Two tooling findings are logged instead of folded in. (1) The tier-2 story gate
-    executes only status "done" (run-story-verify.sh:48) while plan-work 4b mandates
-    the failing/passing ledger, so obeying the ledger silently drops a shipped story
-    from the gate: the measured run is 3 PASS / 27 SKIP and all three e03s02 verify
-    commands are skipped. extract-story-verify.py also reads the story key as story/id
-    while capsules spell it story_id, so story-level verify directives never reach
-    tier 2, per-story targeting fails, task records collide as bare ids, and two CRITICAL
-    shape rules in plan-consistency-check.sh are dead code. That is why the capsule
-    reports one MED: e03s01 stays at status: done to keep its four records gated.
-    Gate coverage wins over a green checker.
-
-    (2) No client code emits media_report, so server/mediaIndex.ts can never reach
-    its reports-based eviction (:197) or honour the reports === 0 promotion guard
-    (:192). See specs/bugs/ BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md.
-
-    Planning SoT drift found and fixed here: golden-g12 failed with 4 inconsistencies
-    (capsule said e03s01 in_progress / e03s02 todo while the SoT said done / in_progress;
-    epics.e03 said backlog while development_status said in_progress). The capsule
-    statuses and execution-status.yaml are now aligned — both shipped stories done,
-    e03s03 backlog — and e03 is re-costed 5 -> 7 BCP, WSJF 2.6 -> 1.86, still rank
-    1 among open epics. Baseline re-measured on this branch: 460 run / 456 pass /
-    0 fail / 4 skip in 56.8s.'
-metrics:
+    Next: kickoff-branch for e01s02 (functional text meets the 11px legibility floor). Its
+    ledger already exists at e01s02-tasks.yaml. The work list it inherits from the baseline is
+    the 10.5px principle chips at src/components/cards/IntroCard.tsx:355 and :358, the 10px
+    dispute chip at src/components/cards/NarrativeHookCard.tsx:354, and the intermittent
+    tiny-text 11px body report.'
   skill_timings:
     survey-context:
       calls: 1
