@@ -158,7 +158,7 @@ stories:
       - "specs/state.yaml release.e03s02 (head ff7884d, CI green run 45917107533)"
       - "tests/mediaAttributionContract.test.ts"
   e03s03:
-    status: in_progress
+    status: done
     title: The report affordance says what a tap actually does
     bcps: 2
     epic: e03
@@ -169,8 +169,12 @@ stories:
       - "specs/epics/e03-media-robustness-trust/e03s03-tasks.yaml — 5 tasks status: passing with status_note evidence"
       - "tests/mediaReportContract.test.ts — 7 tests in real Chromium; RED first: 6 failed, each naming one measured defect"
       - "src/components/media/RiffleMediaViewer.tsx:66-80 — one exported reportDisclosure/reportConfirmation pair drives both affordances"
-      - "npm test 467 run / 463 pass / 0 fail / 4 skip (main baseline 460 / 456 / 0 / 4); typecheck clean; lint 0 errors / 50 pre-existing warnings"
-      - "docs/media-reporting.md §2/§4.1/§4.2/§5.1/§6/§7 corrected: suppression reaches every reader, the disclosure is pinned, one tap unchanged"
+      - "npm test 467 run / 463 pass / 0 fail / 4 skip (main baseline 460 / 456 / 0 / 4); typecheck clean; lint 0 errors / 49 warnings (main carries 50; a dead import in the touched file was removed)"
+      - "docs/media-reporting.md §1/§2/§4.1/§4.2/§5.1/§6/§7 corrected: suppression reaches every reader, the disclosure is pinned, one tap unchanged"
+      - "specs/verifications/e03s03-verify.yaml — cold boot, 5 API endpoints, preview build, the 7-scenario browser contract, mutation proof, coverage 83.68% lines, terminal verdict 2026-11-27T17:05:14Z"
+      - "specs/verifications/AUDIT-e03-e03s03.md — audit-code round 1 (two contract defects, fixed in-branch) plus request-review round 2 (external reviewer: approve with two changes; independent validator: green)"
+      - "specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md — found by the review, logged with root cause and fix shape"
+      - "specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md — same"
     risk_max: P2
     security_max: a11y
   e04s01:
