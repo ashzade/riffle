@@ -175,3 +175,56 @@ test('the gate never disables project config', () => {
   // decision anyone can read and the gate starts ignoring everything.
   assert.doesNotMatch(fs.readFileSync(GATE, 'utf-8'), /--no-config/, 'feed-audit.sh must not pass --no-config');
 });
+
+test('the cream-palette ignore does not widen: the file set carrying the value is frozen', () => {
+  // detector.ignoreRules turns cream-palette off for the whole project, which means the detector
+  // will happily accept the value in a file nobody reviewed. This ratchet is the compensating
+  // control: the suppression is scoped in practice to the 20 files that already use the surface,
+  // and any new one has to be added here by the story that intends it. e01s04 shrinks this list
+  // toward empty; a commit that grows it is spreading a value the design system calls contested.
+  // Both spellings count: the detector reports the computed background as rgb(247, 245, 238), and the
+  // source spells it as hex. Matching one and not the other is how a ratchet stops biting.
+  const CREAM = /f7f5ee|247,\s*245,\s*238/i;
+  const files: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+        walk(full);
+      } else if (/\.(tsx?|css|html)$/.test(entry.name) && CREAM.test(fs.readFileSync(full, 'utf-8'))) {
+        files.push(path.relative(REPO, full));
+      }
+    }
+  };
+  walk(path.join(REPO, 'src'));
+  if (fs.existsSync(path.join(REPO, 'index.html')) && CREAM.test(fs.readFileSync(path.join(REPO, 'index.html'), 'utf-8'))) {
+    files.push('index.html');
+  }
+  assert.deepEqual(
+    files.sort(),
+    [
+      'index.html',
+      'src/App.tsx',
+      'src/components/CardMoreMenu.tsx',
+      'src/components/CardOverflowMenu.tsx',
+      'src/components/FeedContainer.tsx',
+      'src/components/LoadingSlide.tsx',
+      'src/components/RetiredLandingCard.tsx',
+      'src/components/RiffleLogo.tsx',
+      'src/components/SaveButton.tsx',
+      'src/components/SavedDrawer.tsx',
+      'src/components/TopicCardFooter.tsx',
+      'src/components/TopicHeader.tsx',
+      'src/components/TopicRow.tsx',
+      'src/components/cards/IntroCard.tsx',
+      'src/components/cards/NarrativeHookCard.tsx',
+      'src/components/cards/SummaryCard.tsx',
+      'src/components/media/RiffleMediaViewer.tsx',
+      'src/index.css',
+      'src/utils/categoryGradients.ts',
+      'src/utils/share.ts',
+    ].sort(),
+    'the set of files using the contested cream surface changed; e01s04 is the story meant to shrink it',
+  );
+});

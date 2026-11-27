@@ -138,7 +138,7 @@ handoff:
     after the gate fixed its missing links. Same shape as the e02 land's override.
     Approved by the user, who delegated the shipping decision.
   notes: 'e01s01 (make the P1 gate runnable, record its baseline) is done and verified on
-    feat/e01s01-runnable-p1-gate: npm run feed:audit, 9 contract tests in
+    feat/e01s01-runnable-p1-gate: npm run feed:audit, 10 contract tests in
     tests/feedAuditGate.test.ts, the committed baseline in
     specs/verifications/FEED_AUDIT_BASELINE.md, and DESIGN.md written from src/index.css,
     src/App.tsx and the card components. Preflight is green (typecheck clean, lint 0 errors,

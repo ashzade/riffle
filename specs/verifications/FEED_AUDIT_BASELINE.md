@@ -41,9 +41,19 @@ premise that the finding existed *because* DESIGN.md was missing is false. The v
 to `.impeccable/config.json` → `detector.ignoreRules: ["cream-palette"]`, written through
 `impeccable hooks ignore-rule cream-palette`.
 
-This is the weaker resolution and it is recorded as such. The suppression is only correct while e01s04
-is pending: **e01s04 must delete that entry** and show `cream-palette` absent because the page is
-forest ink, not because the rule is switched off.
+This is the weaker of the two resolutions and it is recorded as such. A rule-level ignore is
+project-wide — the tool offers no narrower form for this rule (`hooks ignore-value cream-palette
+"#F7F5EE"` is refused: *"cream-palette has no extractable ignore value"*), so with the rule off the
+detector will accept this background in a file nobody reviewed. The compensating control is a ratchet
+in `tests/feedAuditGate.test.ts`: the 20 files that carry the value today are frozen in an explicit
+list, and a new one fails the suite. Both spellings are matched, because the detector reports
+`rgb(247, 245, 238)` and the source writes hex — a ratchet that matches one and not the other does
+not bite, which is how the first version of that test was caught by injecting cream into an unlisted
+file and watching it pass.
+
+The suppression is only correct while e01s04 is pending: **e01s04 must delete that entry from
+`.impeccable/config.json`**, shrink the ratchet list toward empty, and show `cream-palette` absent
+because the page is forest ink, not because the rule is off.
 
 **Everything else stays reported.** After the ignore, the same commit still reports 2 ×
 `undersized-ui-text` and 2 × `text-occlusion`, plus `tiny-text` when the served deck triggers it.
