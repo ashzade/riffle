@@ -3,7 +3,7 @@ title: Media Robustness and Trust
 initiative: i01-beta-polish
 wsjf: 1.86
 total_bcps: 7
-status: in_progress
+status: released
 stories:
   - id: e03s01
     title: Runtime proof that no card renders a blank plate
@@ -21,7 +21,7 @@ stories:
     title: The report affordance says what a tap actually does
     file: epics/e03-media-robustness-trust/e03s03-tasks.yaml
     delta: MODIFIED
-    status: todo
+    status: done
     bcps: 2
 scope_source: specs/product/SCOPE_LATEST.yaml
 premise_correction:

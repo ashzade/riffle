@@ -21,8 +21,8 @@ success_criteria_source: specs/product/SCOPE_LATEST.yaml
 epics:
   - id: e03
     title: Media Robustness and Trust
-    capsule_dir: epics/e03-media-robustness-trust
-    file: epics/e03-media-robustness-trust/epic.yaml
+    capsule_dir: epics/archive/e03-media-robustness-trust
+    file: epics/archive/e03-media-robustness-trust/epic.yaml
     wsjf: 1.86
     bcps: 7
     inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 7 }
@@ -50,6 +50,16 @@ epics:
       non-goal (docs/media-reporting.md §2), so the slice is disclosure, not a picker.
       Job size 5 -> 7 moves WSJF 2.6 -> 1.86; e03 stays first among open epics
       (e01 1.33, e04 1.29; e02 is archived and done).
+    release_note: >-
+      Released 2026-11-27. All three stories shipped and verified against real renderers: e03s01
+      the browser render contract (ca17186), e03s02 attribution matching the displayed asset
+      (ff7884d), e03s03 the report affordance telling the truth about a global hide (0b172b2).
+      The epic closes with two product defects found during its own review and deliberately not
+      absorbed into the copy story: the reported confirmation asserts a server write the client
+      never checks (BUG-2026-11-27T17-02-00Z) and the disclosure rides a title attribute no touch
+      browser surfaces (BUG-2026-11-27T17-03-00Z), plus the harness lesson in
+      BUG-2026-11-27T17-40-00Z - a fixture that sleeps instead of waiting can only fail as an
+      empty string.
   - id: e02
     title: Depth Conversion Closure
     capsule_dir: epics/archive/e02-depth-conversion-closure
