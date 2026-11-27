@@ -25,3 +25,40 @@ bugs:
       an upstream report.
     status: open-workaround-in-place
     file: specs/bugs/BUG-2026-11-25T16-40-00Z__countable-story-format-doc-missing.md
+  - bug_id: 2026-11-27T13-18-08Z
+    date: "2026-11-27"
+    severity: medium
+    priority: P2
+    scope: src/components/media/ + server/mediaIndex.ts
+    summary: >-
+      The client never emits the media_report signal, so asset.reports stays 0
+      forever: the reports>=2 eviction (server/mediaIndex.ts:197) and the
+      reports === 0 promotion guard (:192) are unreachable. media_fail and
+      media_retry are declared in MediaSignal['type'] but also have no call site.
+      Contained by the global blocklist (POST /api/report + pool stripping +
+      resolver filtering), so this degrades the ranking loop, not the reader's
+      suppression. Logged by slice-tasks while scoping e03s03; kept out of that
+      story because the epic bullet is affordance clarity, not signal wiring.
+    status: open
+    file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
+  - bug_id: 2026-11-27T14-08-58Z
+    date: "2026-11-27"
+    severity: medium
+    priority: P2
+    scope: scripts/run-story-verify.sh + scripts/lib/extract-story-verify.py
+    summary: >-
+      The tier-2 story gate only executes records whose status is literally "done"
+      (run-story-verify.sh:48), while plan-work step 4b (e45s06) tells the agent to
+      end every shipped task at status: passing. The two vocabularies are mutually
+      exclusive, so obeying the ledger rule drops a shipped story out of the gate:
+      run-story-verify.sh reports 3 PASS / 27 SKIP and skips all three e03s02 verify
+      commands. Compounding it, extract-story-verify.py reads the story key as
+      "story"/"id" while every capsule spells it story_id, so story-level verify:
+      directives are never emitted, per-story targeting errors out ("no story
+      matching 'e03s02'"), task records collide as bare ids 1..5 across capsules, and
+      the checker's two CRITICAL shape rules (prose verify, fail-open verify) are dead
+      code. Contained by keeping shipped tasks at status: done (e03s01 does), which is
+      why plan-consistency-check.sh reports a MED for e03s03's capsule; the MED is
+      acknowledged rather than fixed by dropping coverage. Tooling fix belongs in e04.
+    status: open
+    file: specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md
