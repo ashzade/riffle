@@ -107,7 +107,11 @@ describe(
       await cdp.send('Page.navigate', { url: `${viteUrl.replace(/\/$/, '')}${FIXTURE_URL_PATH}` });
       await waitForPage(cdp, 'window.__e03s02Ready === true', 45_000, 'the attribution fixture to mount');
       const opened = await evaluate(cdp, 'window.__e03s02Open()');
-      assert.equal(opened, 6, 'every mounted run should expose its Licensing Details sheet');
+      assert.equal(
+        opened,
+        6,
+        'every mounted run should have its sheet open, Details expanded, and raw attribution painted',
+      );
     });
 
     after(async () => {

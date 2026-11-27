@@ -1,19 +1,25 @@
 id: e03
 title: Media Robustness and Trust
 initiative: i01-beta-polish
-wsjf: 2.6
-total_bcps: 5
-status: planned
+wsjf: 1.86
+total_bcps: 7
+status: in_progress
 stories:
   - id: e03s01
     title: Runtime proof that no card renders a blank plate
     file: epics/e03-media-robustness-trust/e03s01-tasks.yaml
     delta: MODIFIED
-    status: in_progress
+    status: done
     bcps: 3
   - id: e03s02
     title: The licence badge describes the asset actually on screen
     file: epics/e03-media-robustness-trust/e03s02-tasks.yaml
+    delta: MODIFIED
+    status: done
+    bcps: 2
+  - id: e03s03
+    title: The report affordance says what a tap actually does
+    file: epics/e03-media-robustness-trust/e03s03-tasks.yaml
     delta: MODIFIED
     status: todo
     bcps: 2
@@ -51,4 +57,15 @@ existing_contracts:
 exit_criteria:
   - "Headless capture suite shows every card type renders with real or fallback media, never a blank plate."
   - "The attribution shown describes the asset currently displayed, including on the lead-poster rung."
-next_skill: build-epic
+  - "Both report affordances state the real consequence of a tap: the asset is hidden for every reader, and neither wording claims a reason the reader did not give."
+non_goal_note: >-
+  Reason categories for a report ("irrelevant" vs "broken" vs "inappropriate") stay
+  out of scope: docs/media-reporting.md §2 lists them as an explicit non-goal and §4.2
+  requires one tap with no confirmation. The remaining scope bullet is therefore
+  satisfied by honest disclosure on a single affordance, not by a picker.
+signal_gap: >-
+  Discovered while slicing, logged rather than folded in: the client never emits the
+  media_report signal, so server/mediaIndex.ts can never reach its reports-based
+  eviction (a.reports >= 2, :197) or honour the reports === 0 promotion guard (:192).
+  See specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md.
+next_skill: kickoff-branch

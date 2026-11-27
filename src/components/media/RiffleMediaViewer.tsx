@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Flag, Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';
@@ -62,6 +62,24 @@ const UNKNOWN_LICENSE = 'Unknown';
 /** Named so the only unconditional Public-Domain return — the unseen-licence
  *  fallthrough this story removes — cannot come back uninvited (e03s02 verify gate). */
 const PUBLIC_DOMAIN_LICENSE = 'Public Domain';
+
+/*
+ * story: e03s03 — one disclosure for both report affordances.
+ *
+ * A tap posts /api/report, which writes the permanent global reported-media blocklist and
+ * strips the asset from the live pool for every reader (server.ts:832 →
+ * stripReportedMediaFromPool; tests/mediaReporting.test.ts:146 proves the reach). The copy the
+ * reader acts on used to say otherwise: the sheet promised a device-local hide, the
+ * "Media Unavailable" panel promised a replacement instead, and one of the two called the
+ * asset defective — a reason the reader never gave, which docs/media-reporting.md §2
+ * lists as an explicit non-goal. Both buttons now read these strings; there is still exactly one
+ * tap (§4.2), so the visible label stays one word.
+ */
+export const reportActionLabel = 'Report this media';
+export const reportDisclosure =
+  `${reportActionLabel} — it is hidden for every reader while we look for a replacement`;
+export const reportConfirmation =
+  'Reported — hidden for every reader while we look for a replacement';
 
 /** Container mime types we can ask the element about (see `codecUnsupported`). */
 const VIDEO_MIME: Record<string, string> = {
@@ -944,8 +962,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                   ? 'text-[#CFE8D5]/40 cursor-default'
                   : 'text-[#CFE8D5]/70 hover:text-[#F28C6B] cursor-pointer'
               }`}
-              title={mediaReported ? 'Reported — hidden from your feed' : 'Report this media — it will be hidden from your feed'}
-              aria-label="Report this media"
+              title={mediaReported ? reportConfirmation : reportDisclosure}
+              aria-label={reportActionLabel}
             >
               {mediaReported ? <Check className="w-3 h-3" /> : <Flag className="w-3 h-3" />}
               {mediaReported ? 'Reported' : 'Report'}
@@ -1315,7 +1333,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                           ? 'bg-[#CFE8D5]/70 border-[#1F7A4D]/30 text-[#1F7A4D] cursor-default'
                           : 'bg-[#F7F5EE] border-[#10231A]/15 text-[#10231A] hover:border-[#18623D] hover:text-[#18623D] cursor-pointer'
                       }`}
-                      title={mediaReported ? 'Reported — the source will be replaced' : 'Report this media as broken'}
+                      title={mediaReported ? reportConfirmation : reportDisclosure}
+                      aria-label={reportActionLabel}
                     >
                       {mediaReported ? <Check className="w-3.5 h-3.5" /> : <Flag className="w-3.5 h-3.5" />}
                       {mediaReported ? 'Reported' : 'Report'}

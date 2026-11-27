@@ -23,9 +23,9 @@ epics:
     title: Media Robustness and Trust
     capsule_dir: epics/e03-media-robustness-trust
     file: epics/e03-media-robustness-trust/epic.yaml
-    wsjf: 2.6
-    bcps: 5
-    inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 5 }
+    wsjf: 1.86
+    bcps: 7
+    inputs: { business_value: 4, time_criticality: 4, risk_reduction: 5, job_size: 7 }
     note: >-
       Re-costed by slice-tasks from 13 to 5 BCP, raising WSJF 1.0 -> 2.6 and moving it to
       rank 1, because e02 re-costed to 2.0 after measurement. The capsule claimed the
@@ -38,6 +38,18 @@ epics:
       it deliberately and not in CI. Two real defects survive the correction: the licence
       badge at :291-297 ignores the usingLeadPoster branch that attributionText honours,
       and unrecognised attribution falls through to an asserted 'Public Domain' claim.
+    slice_note: >-
+      slice-tasks 2026-11-27 added the third story, e03s03 (2 BCP), closing the epic's
+      remaining scope bullet — report/irrelevant affordance clarity. Measured on main at
+      3fa5e6b: the sheet's REPORT promises "it will be hidden from your feed" while
+      POST /api/report writes a permanent global blocklist that
+      stripReportedMediaFromPool applies for every reader (already proven by
+      tests/mediaReporting.test.ts:146), the unavailable-panel REPORT promises a
+      different consequence and claims a reason the reader never gave, and only one of
+      the two buttons has an accessible name. Reason categories stay a documented
+      non-goal (docs/media-reporting.md §2), so the slice is disclosure, not a picker.
+      Job size 5 -> 7 moves WSJF 2.6 -> 1.86; e03 stays first among open epics
+      (e01 1.33, e04 1.29; e02 is archived and done).
   - id: e02
     title: Depth Conversion Closure
     capsule_dir: epics/archive/e02-depth-conversion-closure
