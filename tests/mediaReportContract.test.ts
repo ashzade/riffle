@@ -45,17 +45,6 @@ type Reading = Record<'sheet' | 'panel', Affordance>;
 
 const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
 
-/** The exported disclosure strings, read through the module so the test cannot drift. */
-function exported(name: string): string {
-  const value = (mediaViewer as unknown as Record<string, unknown>)[name];
-  assert.equal(
-    typeof value,
-    'string',
-    `${name} must be exported from RiffleMediaViewer — one constant is the source of both affordances`,
-  );
-  return value as string;
-}
-
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
@@ -132,6 +121,20 @@ describe('report affordance contract (e03s03)', { timeout: 45_000 + 4 * 30_000 }
     return (await evaluate(cdp, 'window.__e03s03Read()')) as Reading;
   }
 
+  // Runs first: every later test either reads the pre-tap copy or states the state it needs.
+  test('both affordances render the copy from one exported constant, not two hand-typed strings', async () => {
+    const { reportDisclosure, reportConfirmation } = mediaViewer;
+    assert.match(reportDisclosure, /every reader/i);
+    assert.doesNotMatch(reportDisclosure, /broken|irrelevant|your feed/i);
+    assert.match(reportConfirmation, /every reader/i);
+    const seen = await read();
+    // The exported constant is the single source of the rendered description; comparing the
+    // DOM to it (rather than to a re-typed literal) is what keeps this test honest through a
+    // rename of either the constant or the copy.
+    assert.equal(seen.sheet.title, reportDisclosure, 'sheet: rendered copy must equal the exported constant');
+    assert.equal(seen.panel.title, reportDisclosure, 'panel: rendered copy must equal the exported constant');
+  });
+
   test('both report affordances are present and named', async () => {
     const seen = await read();
     assert.ok(seen.sheet.present, 'the Licensing Details sheet must expose a Report control');
@@ -199,7 +202,15 @@ describe('report affordance contract (e03s03)', { timeout: 45_000 + 4 * 30_000 }
 
   test('the confirmation restates the same consequence rather than a new one', async () => {
     const seen = await read();
+    // This rung only exists because the previous test tapped. Stating that here rather than
+    // relying on declaration order: if the tap stops happening, this fails on its own line
+    // instead of quietly re-reading the pre-tap copy and passing.
     for (const affordance of ['sheet', 'panel'] as const) {
+      assert.match(
+        seen[affordance].label,
+        /^Reported$/,
+        `${affordance}: expected the reported state produced by the previous test`,
+      );
       assert.match(
         seen[affordance].title,
         /every reader|everyone|all readers/i,
@@ -210,17 +221,11 @@ describe('report affordance contract (e03s03)', { timeout: 45_000 + 4 * 30_000 }
         /your feed|will be replaced/i,
         `${affordance}: the post-tap line must not swap in a different promise`,
       );
+      assert.equal(
+        seen[affordance].title,
+        mediaViewer.reportConfirmation,
+        `${affordance}: the post-tap description is the other exported constant, not a literal`,
+      );
     }
-  });
-
-  test('the copy comes from one exported constant, not two hand-typed strings', async () => {
-    const disclosure = exported('reportDisclosure');
-    const confirmation = exported('reportConfirmation');
-    assert.match(disclosure, /every reader/i);
-    assert.doesNotMatch(disclosure, /broken|irrelevant|your feed/i);
-    assert.match(confirmation, /every reader/i);
-    const seen = await read();
-    assert.equal(seen.sheet.title, confirmation, 'rendered copy must equal the exported constant');
-    assert.equal(seen.panel.title, confirmation, 'rendered copy must equal the exported constant');
   });
 });

@@ -83,8 +83,12 @@ phases:
   terminal_verdict:
     command: "npm test"
     exit_code: 0
-    captured_at: "2026-11-27T15:20:57Z"
-    started_at: "2026-11-27T15:20:02Z"
+    captured_at: "2026-11-27T16:20:20Z"
+    started_at: "2026-11-27T16:19:19Z"
+    note: >-
+      Re-captured after the audit-code fix to tests/mediaReportContract.test.ts (the first
+      capture, 15:20:57Z, predates that edit). Both captures are 467 / 463 / 0 / 4 and exit 0;
+      the one above is the one that describes the shipped code.
     log: /tmp/e03s03-terminal-verdict.log
     totals: "tests 467 / pass 463 / fail 0 / skipped 4"
     note: "Single contiguous run — do not merge output from other attempts."
@@ -112,6 +116,16 @@ phases:
   okf_wiki_lint:
     skipped: true
     reason: "specs/skills-wiki and specs/conventions-wiki do not exist in this project"
+  audit_code:
+    passed: true
+    report: specs/verifications/AUDIT-e03-e03s03.md
+    note: >-
+      Round 1 self-review found and fixed two defects in the new test file: an
+      `as unknown as Record<string, unknown>` cast that hid a missing export from typecheck, and
+      an assertion that read post-tap copy while relying on declaration order to have tapped. Both
+      fixed in the branch before this bundle's terminal verdict was re-captured. Two ✗ items are
+      recorded as named deviations rather than waved off: RiffleMediaViewer.tsx is 1,394 lines
+      (guideline 300), and the contract is pinned by regexes over strings.
   manual:
     method: >-
       Headless browser pass, as the story's own verification script requires ("UI changes
