@@ -247,6 +247,16 @@ epic_cycle:
       sentence as a test literal, which the capsule forbids. Logged with root cause and fix
       shape: the confirmation promises a global hide the client never confirmed
       (BUG-2026-11-27T17-02-00Z) and the disclosure is title-only so touch readers never see
-      it (BUG-2026-11-27T17-03-00Z).'
+      it (BUG-2026-11-27T17-03-00Z).
+      Round 3: the land gate went red on its own pre-land npm test - 462 pass / 1 fail, the
+      failure in e03s02 attribution contract, which this branch never touches. Root cause: two
+      fixed 60 ms sleeps in __e03s02Open(); a missed React commit made findPanel() return
+      undefined, an `if (details)` guard swallowed the lost Details click, and the hook still
+      counted mounted sections rather than readable sheets, so a broken harness read as an empty
+      attribution string under CPU contention from 83 leaked headless Chromes. Reproduced by
+      deleting the render the sleep stands in for: shipped harness fails with the land-gate
+      signature, polling harness names the unreadable sheet. Fixed here in
+      tests/fixtures/attributionContract.entry.tsx and logged as
+      BUG-2026-11-27T17-40-00Z.'
   story_bcps: 2
   audit_result: pass

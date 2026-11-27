@@ -1,9 +1,9 @@
 story_id: e03s03
 title: The report affordance says what a tap actually does
-verified_at: "2026-11-27T15:26:00Z"
+verified_at: '2026-11-27T17:51:15Z'
 verifier: verify-work
 branch: fix/e03s03-report-affordance-clarity
-commits: [139fdc9, fcf5521, 2b7afe0, 2018576]
+commits: ['139fdc9', 'fcf5521', '2b7afe0', '2018576', '0658d8c', '5b4d02a']
 risk: P2
 security_max: a11y
 verdict: PASS
@@ -62,12 +62,15 @@ phases:
     passed: true
     command: "npm test"
     exit_code: 0
-    coverage: "83.67% lines (npm run test:coverage; deploy gate is >=80%)"
+    coverage: "83.68% lines, 71.99% functions, 73.82% branches (npm run test:coverage; the deploy gate is >=80% lines)"
     note: "467 run / 463 pass / 0 fail / 4 skip. main baseline was 460 / 456 / 0 / 4; +7 tests are the new report contract. src/components/media/RiffleMediaViewer.tsx stays at 40.10% lines — it is exercised through the browser contracts, unchanged by this story."
   related_bugs:
     - specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
     - specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md
     - specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md
+    - specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md
+    - specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md
+    - specs/bugs/BUG-2026-11-27T17-40-00Z__attribution-fixture-waits-on-fixed-sleeps.md
   story_verify_gate:
     passed: false
     blocked_the_verdict: false
@@ -80,16 +83,43 @@ phases:
       reproduced on this branch. Not treated as a story failure: the same verify commands were
       executed by hand (see verify_command_validation above, exit 0 each) and the bundle below
       is the evidence. The gate's exit 0 is what it claims to mean and is not credited here.
+  land_gate_incident:
+    status: pass_after_fix
+    first_attempt: "land-branch.sh aborted before merging: its pre-land npm test returned 462 pass / 1 fail"
+    failing_suite: tests/mediaAttributionContract.test.ts
+    symptom: "assertion at :128 read actual '' against expected 'CC BY-SA 4.0: Antikythera mechanism, image by E. Person'"
+    root_cause: >-
+      __e03s02Open() drove the sheet with two fixed 60 ms sleeps. When a React commit missed,
+      findPanel() returned undefined, the `if (details)` guard swallowed the lost Details click, and
+      readSheets() returned an empty raw line while `opened === 6` still passed, because it counted
+      mounted sections rather than readable sheets. The trigger was contention: 83 leaked
+      headless-Chromium processes (11 profiles, oldest ~24 h) from earlier runs killed by a
+      wall-clock timeout before their after() hook could call killChrome(), with up to nine test
+      files running in parallel on ten cores.
+    reproduced: >-
+      By deleting the render the sleep stands in for — patch the fixture so the Details click never
+      runs — and comparing harnesses. The fixed-sleep version fails with the land-gate signature
+      `actual: ''` at 2 pass / 2 fail. The polling version fails in the hook with 'every mounted run
+      should have its sheet open, Details expanded, and raw attribution painted' after spending its
+      full wait budget (31.7 s). Same fault, honest report.
+    fix: >-
+      tests/fixtures/attributionContract.entry.tsx polls for the state it is about to read
+      (settle/settleFor, the pattern reportContract.entry.tsx already used) and returns the count of
+      runs that reached a readable state. Side effect: the swap scenario went from 122 ms to 28 ms
+      because it waits for the credit instead of sleeping 120 ms.
+    bug: specs/bugs/BUG-2026-11-27T17-40-00Z__attribution-fixture-waits-on-fixed-sleeps.md
+    machine_state_after: "pgrep -f riffle-cdp-profile -> 0; the suite cleans up its own browsers when it is not killed"
   terminal_verdict:
     command: "npm test"
     exit_code: 0
-    captured_at: "2026-11-27T17:05:14Z"
-    started_at: "2026-11-27T17:04:12Z"
+    captured_at: "2026-11-27T17:51:15Z"
+    started_at: "2026-11-27T17:50:19Z"
     note: >-
-      Re-captured twice: after the audit-code fix to the contract (16:20:20Z) and again after
-      respond-review widened the reason ban, corrected docs §1 and dropped the dead import
-      (17:05:14Z, the run above). All three captures are 467 run / 463 pass / 0 fail / 4 skip
-      and exit 0; the one above is the one that describes the shipped code.
+      Captured four times, each at 467 / 463 / 0 / 4 and exit 0, the last after the fixture fix.
+      What is deliberately *not* smoothed over: the single red run under the land script —
+      462 pass / 1 fail — is recorded in land_gate_incident above, because a gate that goes red once
+      on a loaded machine is a real signal about a real fixed-sleep race, and the fix now rides in
+      this branch.
     log: /tmp/e03s03-terminal-verdict.log
     totals: "tests 467 / pass 463 / fail 0 / skipped 4"
     note: "Single contiguous run — do not merge output from other attempts."

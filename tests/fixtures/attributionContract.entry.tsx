@@ -124,6 +124,45 @@ declare global {
 
 const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/**
+ * Poll `check` until it passes. The sheet and its expanded raw line are rendered by React in
+ * response to a click, so waiting a fixed number of milliseconds is a guess about when the
+ * commit landed; under load the guess loses and the reader of the fixture gets an empty string
+ * where the attribution should be. Every wait below is a poll on the thing it needs.
+ */
+async function settle(check: () => boolean, timeoutMs = 8000): Promise<boolean> {
+  const started = Date.now();
+  for (;;) {
+    if (check()) return true;
+    if (Date.now() - started > timeoutMs) return false;
+    await tick(25);
+  }
+}
+
+/** As `settle`, for something that has to be *found* rather than merely be true. */
+async function settleFor<T>(get: () => T | undefined, timeoutMs = 8000): Promise<T | undefined> {
+  const started = Date.now();
+  for (;;) {
+    const found = get();
+    if (found) return found;
+    if (Date.now() - started > timeoutMs) return undefined;
+    await tick(25);
+  }
+}
+
+/** The Details toggle inside an open sheet, if that run has a raw line to reveal. */
+function detailsButton(panel: HTMLElement): HTMLButtonElement | undefined {
+  return [...panel.querySelectorAll('button')].find((b) => /^\s*(show\s+)?details\s*$/i.test(b.textContent ?? '')) as
+    | HTMLButtonElement
+    | undefined;
+}
+
+/** A sheet is fully open for reading once its raw attribution paragraph is on screen. */
+function sheetIsReadable(section: HTMLElement): boolean {
+  const panel = findPanel(section);
+  return !!panel && panel.querySelectorAll(':scope > p').length >= 2;
+}
+
 let root: ReturnType<typeof createRoot> | null = null;
 
 function render() {
@@ -153,21 +192,21 @@ render();
 /** Open every run's Licensing Details sheet and expand the raw attribution line. */
 window.__e03s02Open = async () => {
   const sections = [...document.querySelectorAll<HTMLElement>('[data-attribution-run]')];
+  let readable = 0;
   for (const section of sections) {
     const info = section.querySelector<HTMLButtonElement>('button[aria-label="Licensing details"]');
     if (!info) continue;
     info.click();
-    await tick(60);
-    const panel = findPanel(section);
-    const details = panel
-      ? [...panel.querySelectorAll('button')].find((b) => /^\s*(show\s+)?details\s*$/i.test(b.textContent ?? ''))
-      : undefined;
-    if (details) {
-      details.click();
-      await tick(60);
-    }
+    // Opening the sheet, expanding Details, and painting the raw line are three separate renders.
+    // Wait for each, and return the count of runs that actually got there, so a sheet that never
+    // opened reads as a count mismatch instead of a silent empty string.
+    const panel = await settleFor(() => findPanel(section));
+    if (!panel) continue;
+    const details = await settleFor(() => detailsButton(panel), 2000);
+    if (details) details.click();
+    if (await settle(() => sheetIsReadable(section))) readable += 1;
   }
-  return sections.length;
+  return readable;
 };
 
 function findPanel(section: HTMLElement): HTMLElement | undefined {
@@ -213,8 +252,8 @@ window.__e03s02Swap = async (attribution: string) => {
   if (!run) return false;
   run.leadAttribution = attribution;
   render();
-  await tick(120);
-  return true;
+  // Wait for the swapped credit to be on screen rather than guessing how long the re-render takes.
+  return settle(() => JSON.stringify(window.__e03s02Read()).includes(attribution));
 };
 
 window.__e03s02Ready = true;

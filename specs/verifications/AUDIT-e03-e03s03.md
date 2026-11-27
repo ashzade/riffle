@@ -218,3 +218,63 @@ with reproducible root causes and fix shapes rather than waved off as out of sco
 review request that contradicted the capsule was declined with the reason written down. Gates after
 these fixes: typecheck 0, lint 0 errors / 49 warnings, `npm test` exit 0 at 467 / 463 / 0 / 4
 (2026-11-27T17:05:14Z), contract suite 7/7.
+
+
+---
+
+# Round 3 - the land gate went red on a suite this branch never touched
+
+`land-branch.sh` runs `npm test` before it merges. The first attempt stopped there:
+
+```
+467 tests / 462 pass / 1 fail
+the badge credits the asset actually displayed on the lead-poster rung
+  + actual   ''
+  - expected 'CC BY-SA 4.0: Antikythera mechanism, image by E. Person'
+```
+
+`tests/mediaAttributionContract.test.ts` is e03s02's contract, already on `main`. Three `npm test`
+runs immediately before the land were green, and the branch does not import that fixture. The
+instinct to reach for is "environmental, re-run it". That instinct is what this section exists to
+record, because the failure was real, reproducible, and ours to fix.
+
+**Root cause.** `__e03s02Open()` drove the sheet with two fixed 60 ms sleeps. If a React commit
+missed the first sleep, `findPanel()` returned `undefined`, the `if (details)` guard swallowed the
+lost Details click without a word, `__e03s02Read()` found no second paragraph and returned
+`raw: ''`, and the `before()` hook's `assert.equal(opened, 6)` still passed - because `opened`
+counted *mounted sections*, not readable sheets. A broken harness therefore reported success, and
+the failure surfaced as an assertion about production attribution.
+
+**Trigger.** `pgrep -f riffle-cdp-profile` found 83 headless-Chromium processes and 11 profile
+directories - the oldest about 24 hours old, all leftovers of runs a wall-clock `timeout` killed
+before its `after()` hook could call `killChrome()` - plus four stray vite servers, against nine
+concurrent test files on ten cores.
+
+**Proof, not plausible-sounding.** Delete the render the sleep stands in for (patch the fixture so
+the Details click cannot happen) and run both harnesses:
+
+| Harness | Outcome |
+|---|---|
+| Fixed `tick(60)` (as shipped on `main`) | `2 pass / 2 fail`, message `actual: '' vs expected: 'CC BY-SA 4.0: ...'` - the land-gate signature, byte for byte |
+| Polling (this branch) | all four scenarios fail through the hook: "every mounted run should have its sheet open, Details expanded, and raw attribution painted", after spending the full wait budget (31.7 s) |
+
+Same injected fault; the old harness blamed the product, the new one names the fixture.
+
+**Fix.** `attributionContract.entry.tsx` now waits for the state it is about to read - `settle()` /
+`settleFor()`, the pattern `reportContract.entry.tsx` already used - and `__e03s02Open()` returns the
+count of runs that actually reached a readable state. `__e03s02Swap()` polls for the swapped credit
+instead of sleeping 120 ms, which cut that scenario from 122 ms to 28 ms.
+
+**Verification after the fix.** Repeated `npm test` green; both browser suites green concurrently
+(11/11); `npm run test:coverage` exit 0 at 83.68% lines; terminal verdict 2026-11-27T17:50:19Z to
+17:51:15Z, exit 0, 467 / 463 / 0 / 4; lint 0 errors / 49 warnings; and `pgrep -f riffle-cdp-profile`
+returns 0 after a full run, so the suite cleans up after itself when it is not killed.
+
+**Left as a known gap, written down.** Interrupted browser suites still leak Chromium - a SIGKILL'd
+harness cannot reach `after()`. `killChrome()` already signals the whole process group, so a killed
+run leaks exactly one browser tree; a `pretest` sweep of stale `riffle-cdp-profile-*` directories
+would make the machine self-cleaning, and that belongs to whoever next owns the browser harness.
+
+**Verdict after Round 3: READY to land** - with one honest caveat worth saying out loud: the land
+gate was the only thing that caught this, which is precisely the argument for running it instead of
+trusting three clean local runs.

@@ -91,3 +91,18 @@ bugs:
     review.'
   status: open
   file: specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md
+- bug_id: 2026-11-27T17-40-00Z
+  date: '2026-11-27'
+  severity: high
+  priority: P2
+  scope: test
+  summary: 'The land gate went red once on tests/mediaAttributionContract.test.ts — a suite the e03s03
+    branch never touches — with `actual: '''' vs expected: ''CC BY-SA 4.0: …''`. __e03s02Open() drove
+    the sheet with fixed 60 ms sleeps: if a React commit missed, findPanel returned undefined, the `if
+    (details)` guard swallowed the lost Details click, and readSheets returned an empty raw line while
+    opened === 6 still passed because it counted mounted sections. Reproduced by deleting the render the
+    sleep stands in for: old harness reports a blank attribution, polling harness names the unreadable
+    sheet. Fixed in this branch with settle()/settleFor() polls and an honest return value; contention
+    from 83 leaked headless Chromes was the trigger.'
+  status: fixed-in-branch
+  file: specs/bugs/BUG-2026-11-27T17-40-00Z__attribution-fixture-waits-on-fixed-sleeps.md
