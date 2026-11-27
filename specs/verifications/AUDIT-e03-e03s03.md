@@ -278,3 +278,11 @@ would make the machine self-cleaning, and that belongs to whoever next owns the 
 **Verdict after Round 3: READY to land** - with one honest caveat worth saying out loud: the land
 gate was the only thing that caught this, which is precisely the argument for running it instead of
 trusting three clean local runs.
+
+## Post-release note — what the story gate covers now
+
+Archiving the capsule took e03's ledgers out of the `specs/epics/*/*.yaml` glob, so
+`scripts/run-story-verify.sh` went from `3 PASS / 27 SKIP` to `0 PASS / 0 FAIL / 19 SKIP` and still
+exits 0. Recorded in the addendum to BUG-2026-11-27T14-08-58Z. The practical consequence for this
+project: the shipped-behaviour net for e03 is the browser contract suites that run in `npm test` and
+in CI, not that gate — and an empty sweep from it must never be quoted as evidence.
