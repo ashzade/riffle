@@ -105,7 +105,7 @@ release:
 active_epic_id: e03
 active_story_id: e03s03
 handoff:
-  next_skill: verify-work
+  next_skill: audit-code
   gate_trace_override: (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26,
     accepted deliberately. The downgrade comes from the project-wide heuristic ratio
     (74%), which is dominated by backlog epics e01/e03s02/e04 that have no code to
@@ -116,13 +116,13 @@ handoff:
     (business narrative, solution, constraints, MODIFIED/ADDED requirement deltas,
     §17 acceptance with FAILS/PASSES markers, implementation steps mirroring the ledger,
     verification script, measurements, out of scope, risks) against the 5-task e03s03-tasks.yaml,
-    every task at status: failing per plan-work 4b. kickoff-branch and develop-tdd are
-    now done on fix/e03s03-report-affordance-clarity — the report contract is 7/7 green
-    and all five ledger tasks are status: passing — so the next skill is verify-work.
-    Proposed disclosure copy, stated as a recommendation: one shared module constant,
-    "Report this media — it is hidden for every reader while we look for a replacement",
-    rendered by both affordances, with no reason claimed and no confirmation step
-    (docs/media-reporting.md §2 and §4.2 stay as written).
+    every task at status: failing per plan-work 4b. kickoff-branch and develop-tdd
+    are now done on fix/e03s03-report-affordance-clarity — the report contract is
+    7/7 green and all five ledger tasks are status: passing — so the next skill is
+    verify-work. Proposed disclosure copy, stated as a recommendation: one shared
+    module constant, "Report this media — it is hidden for every reader while we look
+    for a replacement", rendered by both affordances, with no reason claimed and no
+    confirmation step (docs/media-reporting.md §2 and §4.2 stay as written).
 
     The slice is the epic''s third scope bullet, "report/irrelevant affordance clarity",
     and measurement says it is a copy-truth defect rather than a missing feature:
@@ -181,17 +181,16 @@ metrics:
       total_seconds: 7425.0
       avg_seconds: 2475.0
     verify-work:
-      calls: 0
-      total_seconds: 0
-      avg_seconds: 0
-      _start: '2026-11-27T15:06:31Z'
+      calls: 1
+      total_seconds: 1614.0
+      avg_seconds: 1614.0
   story_start: '2026-11-27T13:18:08Z'
 epic_cycle:
   epic: e03
   story: e03s03
-  step: 4
-  current_step: 4
-  completed_steps: 1,2,3,4
+  step: 5
+  current_step: 5
+  completed_steps: 1,2,3,4,5
   status: in_progress
   step_evidence:
     '1': 'survey-context + slice-tasks: state.yaml read at resume; both prior e03
@@ -205,25 +204,36 @@ epic_cycle:
       MED=1, the single MED acknowledged and logged as BUG-2026-11-27T14-08-58Z rather
       than silenced by dropping gate coverage'
     '3': 'kickoff-branch: fix/e03s03-report-affordance-clarity cut from main (3fa5e6b)
-      with the specs artifacts (5f28b11, 29a2bfb); agent lock taken in
-      specs/agent-locks.yaml; clean baseline re-measured on the branch — 460 run /
-      456 pass / 0 fail / 4 skip'
+      with the specs artifacts (5f28b11, 29a2bfb); agent lock taken in specs/agent-locks.yaml;
+      clean baseline re-measured on the branch — 460 run / 456 pass / 0 fail / 4 skip'
     '4': 'develop-tdd (RED first, then GREEN): tests/mediaReportContract.test.ts +
       tests/fixtures/reportContract.entry.tsx drive both report affordances in real
       Chromium. RED: 6 of 7 tests failed, each naming a measured defect — the panel
       control had no accessible name, the sheet promised "hidden from your feed",
-      the panel promised a different consequence, one label asserted a reason
-      ("as broken"), the post-tap line named no scope, and no exported constant
-      existed. GREEN after moving the copy into reportActionLabel /
-      reportDisclosure / reportConfirmation in RiffleMediaViewer.tsx: 7/7, whole
-      suite 467 run / 463 pass / 0 fail / 4 skip, typecheck clean, lint 0 errors
-      (50 pre-existing warnings). Screenshots reviewed via Playwright: one tap flips
-      the panel to "Reported" and closes the overlay, matching
-      docs/media-reporting.md §4.2. Measurement correction found during task 5:
-      docs/media-reporting.md §2/§5.1/§6/§7 described the hide as device-local while
-      src/services/mediaSuppression.ts and server.ts:832-877 make it global — the
-      user confirmed global-permanent is the intent, so the PRD was corrected rather
-      than the code. impeccable: file-level detect clean; the URL scan could not run
-      here (nav timeout against the dev server with the available Chromium).'
+      the panel promised a different consequence, one label asserted a reason ("as
+      broken"), the post-tap line named no scope, and no exported constant existed.
+      GREEN after moving the copy into reportActionLabel / reportDisclosure / reportConfirmation
+      in RiffleMediaViewer.tsx: 7/7, whole suite 467 run / 463 pass / 0 fail / 4 skip,
+      typecheck clean, lint 0 errors (50 pre-existing warnings). Screenshots reviewed
+      via Playwright: one tap flips the panel to "Reported" and closes the overlay,
+      matching docs/media-reporting.md §4.2. Measurement correction found during task
+      5: docs/media-reporting.md §2/§5.1/§6/§7 described the hide as device-local
+      while src/services/mediaSuppression.ts and server.ts:832-877 make it global
+      — the user confirmed global-permanent is the intent, so the PRD was corrected
+      rather than the code. impeccable: file-level detect clean; the URL scan could
+      not run here (nav timeout against the dev server with the available Chromium).'
+    '5': 'verify-work (verdict PASS; evidence specs/verifications/e03s03-verify.yaml):
+      cold-start smoke on a fresh process at :3123 — /healthz 200, /readyz ready with db up,
+      / 200, /api/feed/health healthy on a 79-card pool, /api/reported-media returning the
+      live server-side blocklist; build 0, typecheck 0, lint 0 errors / 50 pre-existing
+      warnings; terminal verdict from one contiguous `npm test` run — exit 0, 467 run /
+      463 pass / 0 fail / 4 skip; coverage 83.67% lines against the 80% deploy gate; blind
+      spots 0 HIGH (10 findings, all pre-existing); completeness-critic BLOCKER=0 WARNING=2,
+      both closed or logged. Six headless UAT steps pass against the real component,
+      including one-tap and the identical DOM-read disclosure on both controls. Two gate
+      defects surfaced and were recorded rather than worked around: run-story-verify.sh
+      skips every `status: passing` task (BUG-2026-11-27T14-08-58Z, reproduced here as
+      3 PASS / 27 SKIP) and completeness-critic.sh reads `active_story:` where this repo
+      writes `active_story_id:`, so its zero-tag check never runs (BUG-2026-11-27T15-26-00Z).'
   story_bcps: 2
   audit_result: pass

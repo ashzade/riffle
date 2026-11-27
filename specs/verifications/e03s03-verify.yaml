@@ -1,0 +1,197 @@
+story_id: e03s03
+title: The report affordance says what a tap actually does
+verified_at: "2026-11-27T15:26:00Z"
+verifier: verify-work
+branch: fix/e03s03-report-affordance-clarity
+commits: [139fdc9, fcf5521]
+risk: P2
+security_max: a11y
+verdict: PASS
+
+# verify-work scales to P2 (smoke + typecheck + lint). This story ships user-facing
+# copy on a trust surface plus an accessibility fix, so the P1 phases were run anyway:
+# tests, step-by-step UAT, blind spots and the completeness critic are all cheap here
+# and all three of the story's defects were only observable in a real browser.
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: fix/e03s03-report-affordance-clarity
+  preflight:
+    passed: true
+    command: "npm run typecheck && npm run lint && npm test"
+    note: "AGENTS.md preflight; run again below as separate captured gates. No PR is open (solo-git flow), so `gh pr checks` is not applicable."
+  verify_command_validation:
+    passed: true
+    note: "All 5 task verifies and the story verify exit 0; no pattern mismatch found (1a). Checked at 15:14 and again after the implementation commit."
+    tasks:
+      - { id: 1, exit: 0 }
+      - { id: 2, exit: 0 }
+      - { id: 3, exit: 0 }
+      - { id: 4, exit: 0 }
+      - { id: 5, exit: 0 }
+      - { story: e03s03, exit: 0 }
+  smoke:
+    passed: true
+    command: "PORT=3123 LOG_DIR=/tmp/e03s03-smoke-logs npm run dev"
+    steps:
+      - "booted from a cold process in ~13s of wall clock; [Boot] lines clean"
+      - { url: "/healthz", status: 200, body: '{"status":"ok","uptime":13.6}' }
+      - { url: "/readyz", status: 200, body: '{"status":"ready","db":"up"}' }
+      - { url: "/", status: 200 }
+      - { url: "/api/feed/health", status: 200, note: "pool healthy, 79 cards" }
+      - { url: "/api/reported-media", status: 200, note: "server-side global blocklist returns real reported asset keys — the store the affordance writes to is not per-device" }
+    caveats:
+      - "node_modules/.cache and dist were not deleted first: three dev-server processes owned by the user were already running and the harness denies the pkill needed to stop them safely. The cache removal is therefore untested; the boot itself was a fresh process on a fresh port."
+      - "The pre-existing :3000 instance did not answer /healthz or / (connection refused) — a wedged dev server, not a regression from this branch. Unrelated to the story; noted for the user."
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+    note: "vite build, 426ms"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+    note: "0 errors, 50 warnings — the same 50 pre-existing warnings main carries"
+  tests:
+    passed: true
+    command: "npm test"
+    exit_code: 0
+    coverage: "83.67% lines (npm run test:coverage; deploy gate is >=80%)"
+    note: "467 run / 463 pass / 0 fail / 4 skip. main baseline was 460 / 456 / 0 / 4; +7 tests are the new report contract. src/components/media/RiffleMediaViewer.tsx stays at 40.10% lines — it is exercised through the browser contracts, unchanged by this story."
+  related_bugs:
+    - specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
+    - specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md
+    - specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md
+  story_verify_gate:
+    passed: false
+    blocked_the_verdict: false
+    command: "bash scripts/run-story-verify.sh"
+    output: "Results: 3 PASS, 0 FAIL, 27 SKIP (exit 0)"
+    note: >-
+      All five e03s03 tasks appear in the SKIP set as "SKIP: n (status: passing)" — the gate
+      only honours `status: done`, while plan-work step 4b mandates `passing`. This is the
+      defect recorded in specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md,
+      reproduced on this branch. Not treated as a story failure: the same verify commands were
+      executed by hand (see verify_command_validation above, exit 0 each) and the bundle below
+      is the evidence. The gate's exit 0 is what it claims to mean and is not credited here.
+  terminal_verdict:
+    command: "npm test"
+    exit_code: 0
+    captured_at: "2026-11-27T15:20:57Z"
+    started_at: "2026-11-27T15:20:02Z"
+    log: /tmp/e03s03-terminal-verdict.log
+    totals: "tests 467 / pass 463 / fail 0 / skipped 4"
+    note: "Single contiguous run — do not merge output from other attempts."
+  security_review:
+    passed: true
+    skipped: true
+    reason: "verify-work skips the security scan at P2. The diff is two string constants, two title attributes and one aria-label in RiffleMediaViewer.tsx plus a markdown PRD and tests; no data flow, no new input, no trust boundary crossed."
+  blind_spots:
+    passed: true
+    command: "bash scripts/check-blind-spots.sh"
+    exit_code: 0
+    findings: "10 findings (0 HIGH, 6 MEDIUM, 4 LOW) — all pre-existing e01/e02/e03s02 artifacts; nothing raised against the new tests or the viewer change"
+  completeness_critic:
+    passed: true
+    command: "bash scripts/lib/completeness-critic.sh"
+    exit_code: 0
+    findings: "BLOCKER=0 WARNING=2 FILLED=0"
+    warnings:
+      - "No specs/verifications/*-verify.yaml evidence bundles — closed by this file"
+      - "state.yaml has no active_story set — the vendored critic reads `active_story:`, this repo writes `active_story_id:`, so the zero-tag check has never run here. Logged as a bug, not fixed mid-story (the script is a vendored bigpowers helper)."
+  adversarial_gate:
+    skipped: true
+    command: "bash scripts/verify-adversarial.sh"
+    reason: "P2 gate; the diff changes no interface signature or parser. Boundary surface (media identity keys, /api/report payload) is unchanged and already covered by tests/mediaReporting.test.ts and tests/mediaIdentity tests."
+  okf_wiki_lint:
+    skipped: true
+    reason: "specs/skills-wiki and specs/conventions-wiki do not exist in this project"
+  manual:
+    method: >-
+      Headless browser pass, as the story's own verification script requires ("UI changes
+      need a headless screenshot pass before review" — CONVENTIONS.md §Testing). Driven with
+      Playwright against tests/fixtures/report-contract.html, which mounts the real
+      RiffleMediaViewer with mediaUrl pointed at an unreachable host (aborted at the network
+      layer), then reads the rendered DOM.
+    steps:
+      - step: "Open the Licensing Details sheet on a card whose media failed"
+        expected: "Sheet footer shows a REPORT control; the Media Unavailable panel shows its Report control in the same frame"
+        actual: "Both present in one screenshot (/tmp/e03s03-sheet-open.png)"
+        passed: true
+      - step: "Read the description the reader acts on (title attribute) on both controls"
+        expected: "Word-identical, and it names the global scope"
+        actual: "'Report this media — it is hidden for every reader while we look for a replacement' on both"
+        passed: true
+      - step: "Read the accessible name on both controls"
+        expected: "Both announce 'Report this media'"
+        actual: "aria-label identical on both; before the branch the panel had none"
+        passed: true
+      - step: "Tap Report once"
+        expected: "No confirmation dialog, no reason picker; the overlay closes; the label becomes Reported"
+        actual: "One click → 'Reported' with a check icon, sheet closed (/tmp/e03s03-after-tap.png); the contract test asserts the control count does not change on tap"
+        passed: true
+      - step: "Read the post-tap description"
+        expected: "Still names the same consequence, not a new one"
+        actual: "'Reported — hidden for every reader while we look for a replacement'"
+        passed: true
+      - step: "Confirm no copy claims a reason"
+        expected: "No 'broken', 'irrelevant' or 'inappropriate' in any report affordance"
+        actual: "0 matches in the rendered DOM and in the source file"
+        passed: true
+    note: >-
+      A screenshot cannot capture a native tooltip, so the disclosure text itself is proven
+      from the DOM (both by the contract test and by the values quoted above), and the
+      screenshots prove layout: the label is still one word in both slots and nothing broke.
+  design_review:
+    passed: true
+    url_scan_blocked: true
+    command: "npx impeccable detect src/components/media/RiffleMediaViewer.tsx"
+    output: "1 file scanned with regex matching only (.tsx). ... findings are an undercount, not a clean bill of health."
+    note: >-
+      The tool itself says so: 0 findings on the modified UI file, with element-level rules
+      (tiny-text, low-contrast) explicitly not run. The URL scan the tool recommends could
+      not be completed here: with IMPECCABLE_BROWSER pointed at Playwright's bundled
+      chromium-1255 the scan reached both the dev server on :3123 and `vite preview` on
+      :4174 and each failed with "Navigation timeout of 30000 ms exceeded" — the SPA never
+      fires load because boot-time calls to external endpoints hang in this sandbox. The
+      same timeout reproduces independent of this branch, so it is an environment gap
+      (recorded during e03s02), not a regression. Contrast for the changed copy was
+      therefore checked by reading the class list: the description renders in
+      text-riffle-faint on surface-raised, the existing treatment for secondary text in both
+      slots.
+  acceptance_criteria:
+    - { scenario: "The sheet discloses what a tap costs", status: pass, pinned_by: "tests/mediaReportContract.test.ts — the disclosure names the global scope instead of a device-local hide" }
+    - { scenario: "Both affordances promise the same thing", status: pass, pinned_by: "tests/mediaReportContract.test.ts — the two affordances promise the identical consequence" }
+    - { scenario: "The label asserts no reason", status: pass, pinned_by: "tests/mediaReportContract.test.ts — no affordance claims a reason the reader did not give" }
+    - { scenario: "Both controls are announced", status: pass, pinned_by: "tests/mediaReportContract.test.ts — both report affordances are present and named" }
+    - { scenario: "One tap stays one tap", status: pass, pinned_by: "tests/mediaReportContract.test.ts — one tap reports, with no confirmation step in between (passed before the change too; it is the regression pin)" }
+gaps:
+  closed: true
+  found: 1
+  items:
+    - id: gap-1
+      summary: >-
+        docs/media-reporting.md §2/§5.1/§6/§7 claimed suppression was device-local, which
+        contradicts server.ts:832-877 and src/services/mediaSuppression.ts. Found while
+        implementing task 5, not by the gate.
+      resolution: >-
+        The user confirmed global-permanent suppression is the intent, so the PRD was
+        corrected to match the code (commit 139fdc9) and §4.1 now names the disclosure
+        constants. No code change was needed.
+    - id: gap-2
+      summary: >-
+        completeness-critic reads `active_story:` from state.yaml while this repo writes
+        `active_story_id:`, so its zero-tag BLOCKER check silently never runs.
+      resolution: >-
+        Not fixed in this story — the script is a vendored bigpowers helper and editing it
+        here would be out of scope. Logged as
+        specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md.
+      blocking: false
+handoff:
+  next_skill: audit-code

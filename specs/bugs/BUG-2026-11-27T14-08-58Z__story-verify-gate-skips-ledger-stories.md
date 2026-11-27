@@ -123,3 +123,23 @@ record, which turns this class of silent shrinkage into a CRITICAL.
 Sizing: ~15 lines across three vendored scripts plus a fixture in the `run-story-verify.sh`
 self-test. It is tooling, not product; it belongs in the e04 operational-gates epic rather
 than in a media story.
+
+## Reproduced again on the e03s03 verify pass (2026-11-27T15:28Z)
+
+```
+$ bash scripts/run-story-verify.sh
+SKIP: 1 (status: passing)      <- e03s03 task 1
+SKIP: 2 (status: passing)      <- e03s03 task 2
+SKIP: 3 (status: passing)      <- e03s03 task 3
+SKIP: 4 (status: passing)      <- e03s03 task 4
+SKIP: 5 (status: passing)      <- e03s03 task 5
+...
+Results: 3 PASS, 0 FAIL, 27 SKIP
+```
+
+All five of e03s03's completed tasks are in the SKIP set with `(status: passing)`, the exact
+vocabulary `plan-work` step 4b requires, and the script exits 0 as if it had checked them.
+The story's verify commands were therefore run by hand and their exit codes recorded in
+`specs/verifications/e03s03-verify.yaml` (`phases.verify_command_validation`) — the gate did
+not execute them. Same shape as the e03s02 report; no new information, so this is a note on
+the existing bug rather than a new entry.
