@@ -36,8 +36,10 @@ gate_trace:
     a ratio dominated by backlog epics with no code yet; the override rationale lives in specs/state.yaml
     as it did for the e02 land. completeness-critic: BLOCKER=0, WARNING=2 (state key naming for the zero-tag
     check; no *-verify.yaml bundles, both pre-existing).'
-dev_status_note: development_status.epic tracks the epic whose stories were most recently gated (e02 at
-  the e02 land, e03 now); verdict names the scope that passed.
+dev_status_note: 'e01s01 is done on feat/e01s01-runnable-p1-gate after an external review round: 5 tasks,
+  all verify lines executed and green; the gate is pinned to impeccable@4.11.1, resolves its browser through
+  scripts/lib/headless-browser.mjs, and all three exit codes (0/1/2) are asserted. e01s02 and e01s03 stay
+  in backlog; their ledgers were corrected against the baseline before either was started.'
 epics:
   e01:
     status: backlog
@@ -65,8 +67,8 @@ stories:
     title: Make the P1 gate runnable and record its baseline
     bcps: 2
     epic: e01
-    tasks_total: 4
-    tasks_passing: 4
+    tasks_total: 5
+    tasks_passing: 5
     tasks_failing: 0
     risk_max: P2
     security_max: none

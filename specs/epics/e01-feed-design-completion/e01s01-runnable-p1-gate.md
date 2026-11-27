@@ -87,8 +87,11 @@ slices of this epic are checked against.
 
 #### ADDED: The deliberate cream surface is declared, not silenced
 `DESIGN.md` (absent today) carries the brand palette so `rgb(247,245,238)` is justified
-to the detector, or `.impeccable/config.json` carries an explicit ignore rule. Either
-way the decision is written down and `--no-config` is not used.
+to the detector, or `.impeccable/config.json` carries an explicit ignore. Measured:
+documenting the palette does not clear the finding, so the ignore route was taken — and
+it must be the **narrowest form the tool offers** (a value entry scoped by `files`, with
+a `reason`), naming a record that exists. Either way the decision is written down and
+`--no-config` is not used.
 
 ## 17. Acceptance Criteria
 
@@ -99,10 +102,11 @@ Scenario: The gate finds a browser on a machine with none in PATH  [FAILS — no
   Then the script resolves a browser binary through IMPECCABLE_BROWSER or the Playwright cache
   And the run does not die with "No Chrome, Chromium, Edge, or Brave installation found."
 
-Scenario: The gate reports the seven findings it measured
+Scenario: The gate reports the recorded findings rather than a count
   Given the current feed at a 390px viewport
   When npm run feed:audit executes
-  Then the detector reports the seven primary findings recorded in FEED_AUDIT_BASELINE.md
+  Then the detector reports the rules and file:line recorded in FEED_AUDIT_BASELINE.md
+  And the count is not asserted, because the served deck changes it (measured 4-6)
   And the process exits 2
 
 Scenario: A missing dev server fails loudly

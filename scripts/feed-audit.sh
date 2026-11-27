@@ -122,7 +122,10 @@ TARGET_HOST="$(printf '%s' "$BASE_URL" | sed -E 's#^[a-z]+://##; s#[:/].*##')"
 echo "feed-audit: scanning ${BASE_URL} via CDP ${PORT} (target ${TARGET_HOST})"
 cd "$ROOT"
 set +e
-npx --yes impeccable detect --cdp "$PORT" --target "$TARGET_HOST"
+# Pinned, because the baseline is a measurement of one detector build. An unpinned `npx impeccable`
+# resolves whatever the registry serves today, so "the gate is green" would silently mean a
+# different rule set than the one FEED_AUDIT_BASELINE.md describes.
+npx --yes "impeccable@${FEED_AUDIT_IMPECCABLE_VERSION:-4.11.1}" detect --cdp "$PORT" --target "$TARGET_HOST"
 code=$?
 set -e
 case $code in

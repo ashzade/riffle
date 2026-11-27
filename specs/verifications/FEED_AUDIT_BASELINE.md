@@ -1,12 +1,14 @@
 # Feed audit baseline — impeccable P1 gate
 
-Measured, not remembered. This is the work list for e01s02 through e01s05: every row is a finding
-the gate reports today against the live feed, with the source line that produces it.
+Measured, not remembered. These are the findings the live gate produces today, with the source line
+behind each. Rows 1-4 and 6 are owned by e01s02 and e01s03 (see `specs/epics/e01-feed-design-completion/`);
+row 5 is owned by the bug record named in its Owner column. Rows 1-4 and 6 are findings the live gate reports today; row 5 is a finding the
+detector still produces and the project waives, scoped and reasoned, so it does not reach the count.
 
 | Field | Value |
 |-------|-------|
 | Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
-| Detector | impeccable 4.11.1 — `npx impeccable detect --cdp <port> --target localhost` |
+| Detector | impeccable **4.11.1, pinned** — `npx --yes impeccable@4.11.1 detect --cdp <port> --target <host>`. The pin lives in `scripts/feed-audit.sh` (`FEED_AUDIT_IMPECCABLE_VERSION` overrides it); a floating `npx impeccable` would let the gate's verdict mean whatever the registry served that day. |
 | Target | `http://localhost:3000/` at 390x844 (the mobile viewport the product ships on) |
 | Commit under test | `993410d` (main, after e03) |
 | Date | 2026-11-27 |
@@ -25,38 +27,61 @@ body at the label size. Treat the *rule set* as the baseline and the count as a 
 | 2 | `undersized-ui-text` | 10px dispute chip — "Disputed", "Legend", "Myth" | `src/components/cards/NarrativeHookCard.tsx:354` (the SummaryCard twin is 11px at `src/components/cards/SummaryCard.tsx:288` and is not reported) | e01s02 |
 | 3 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
 | 4 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
-| 5 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | e01s04 — **suppressed, not fixed**; see Resolutions |
+| 5 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
 | 6 | `tiny-text` | 11px body text; intermittent, not pinned to a line yet | reproduces on a deck whose body block renders at the label size | e01s02 |
 
 ## Resolutions
 
-A rule may only leave the counted list by being fixed (e01s02–e01s05) or by an explicit detector
-ignore carrying a written reason.
+A rule may only leave the counted list by being fixed (e01s02–e01s03) or by an explicit detector
+ignore carrying a written reason. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
+row may name another.
 
-**`cream-palette` — suppressed, with a reason.** `DESIGN.md` §The page ground records the cream
-canvas as *contested, not defended*: it is the incumbent surface and e01s04 replaces the page world.
-Documentation alone did not change the detector. An A/B run on one fixed page state — `detect --cdp`
-with and without `--no-design-system` — reported `cream-palette` in both, identically, so the story's
-premise that the finding existed *because* DESIGN.md was missing is false. The value therefore moved
-to `.impeccable/config.json` → `detector.ignoreRules: ["cream-palette"]`, written through
-`impeccable hooks ignore-rule cream-palette`.
+**`cream-palette` — waived, scoped to the audited origin, with the reason in the config itself.**
+`DESIGN.md` §The page ground records the cream canvas as *contested, not defended*: it is the
+incumbent surface, and no story is scheduled to replace it. The owner is
+`specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`.
 
-This is the weaker of the two resolutions and it is recorded as such. A rule-level ignore is
-project-wide — the tool offers no narrower form for this rule (`hooks ignore-value cream-palette
-"#F7F5EE"` is refused: *"cream-palette has no extractable ignore value"*), so with the rule off the
-detector will accept this background in a file nobody reviewed. The compensating control is a ratchet
-in `tests/feedAuditGate.test.ts`: the 20 files that carry the value today are frozen in an explicit
-list, and a new one fails the suite. Both spellings are matched, because the detector reports
-`rgb(247, 245, 238)` and the source writes hex — a ratchet that matches one and not the other does
-not bite, which is how the first version of that test was caught by injecting cream into an unlisted
-file and watching it pass.
+Documenting the palette cannot clear the finding. Measured on one fixed page state: with the waiver
+removed entirely, `detect --cdp` reports `cream-palette` **once with the design-system context on and
+once with it off** (`--no-design-system`), identically — so the premise that the finding existed
+*because* DESIGN.md was missing is false. What the detector reacts to is the computed `body`
+background, not the prose.
 
-The suppression is only correct while e01s04 is pending: **e01s04 must delete that entry from
-`.impeccable/config.json`**, shrink the ratchet list toward empty, and show `cream-palette` absent
-because the page is forest ink, not because the rule is off.
+The waiver is deliberately narrow, and its narrowness is measured rather than asserted:
 
-**Everything else stays reported.** After the ignore, the same commit still reports 2 ×
-`undersized-ui-text` and 2 × `text-occlusion`, plus `tiny-text` when the served deck triggers it.
+```json
+{ "rule": "cream-palette", "value": "*", "reason": "…names BUG-2026-11-27T22-20-00Z…",
+  "files": ["http://localhost:3000/*", "http://127.0.0.1:3000/*"] }
+```
+
+- Live feed at the dev origin → finding reported **0** times.
+- Same config, glob repointed at `http://elsewhere.invalid/*` → reported **1** time. The waiver bites
+  because of its scope, not because the rule is dead.
+- The dirty fixture served off the audit port (`127.0.0.1:58201`) → still reported. Anything outside
+  the audited dev origin keeps being criticised, including a deployed surface.
+
+Two claims an earlier version of this file made were wrong and are retracted: that the tool offers no
+narrower form than `ignoreRules` (it does — `ignore-value <id> "*" --file <glob>`, documented at
+`reference/hooks.md:42`), and that a rule-level ignore carries no reason field (`--reason` exists,
+`reference/hooks.md:64`). `reference/hooks.md:67` also states that `ignore-rule` "silence[s] too much
+to add on your own judgment; ask the user first" — the previous project-wide entry skipped that, so
+the suppression now sits in the self-serve tier the tool actually sanctions.
+
+A live-DOM finding has no source file to scope against (`--json` reports `file` as the page URL and
+`line` as 0), so file-scoping alone cannot cover a scan of the rendered feed. The compensating
+control for the source side is a ratchet in `tests/feedAuditGate.test.ts`: the 20 files that carry the
+value today are frozen in an explicit list and a new one fails the suite. Both spellings are matched,
+because the detector reports `rgb(247, 245, 238)` and the source writes hex — the first draft matched
+only hex and stayed green when `rgb(247, 245, 238)` was injected into an unlisted component, which is
+how the hole was found.
+
+**The waiver is only correct while that bug record is open.** Whoever closes
+`BUG-2026-11-27T22-20-00Z` deletes the `ignoreValues` entry, shrinks the ratchet list toward empty,
+and shows `cream-palette` absent because the page is no longer cream — not because the rule is off.
+
+**Everything else stays reported.** With the waiver in place the same commit reports the counted five:
+2 × `undersized-ui-text`, 2 × `text-occlusion`, 1 × `tiny-text`. Remove the waiver and `cream-palette`
+is back on top of them, reported once, at `body`.
 
 ## Advisory notes (never counted, never fail the gate)
 

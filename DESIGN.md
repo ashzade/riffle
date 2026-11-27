@@ -108,11 +108,14 @@ Nine tokens declared once, in `@theme` and mirrored to `:root` (`src/index.css:1
   (`PRODUCT.md` §Brand Commitments), and the mechanical detector flags this exact value as the
   reflexive warm off-white (`cream-palette`).
 
-  This is documented as **contested, not defended**. The approved resolution is e01s04, which
-  replaces the page world with the dark forest-ink canvas so that white cards float on near-black
-  (`specs/epics/e01-feed-design-completion/e01s04-dark-page-world.md`). Until that story lands,
-  `#F7F5EE` stays in place because replacing the page ground is a design change, not a side effect
-  of fixing a gate.
+  This is documented as **contested, not defended**. Nothing is scheduled to replace it: the
+  page-world change it implies needs a human design decision, so it is tracked as
+  `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`, which owns the
+  detector waiver until then. `#F7F5EE` stays in place because replacing the page ground is a design
+  change, not a side effect of fixing a gate. An earlier version of this section recorded the page-world
+  change as a decision that had been approved, and named a capsule file for the story that would make
+  it; that story was never scheduled and the file never existed, which the external reviewer caught — see
+  `specs/verifications/AUDIT-e01-e01s01.md`.
 
 ## Typography
 
@@ -202,5 +205,6 @@ Fully-rounded pills for anything tappable; 18–28px radii for surfaces; hairlin
   not a brand accent.
 - **Don't** add a fourth category tint without a story that needs it. Three tints plus white are the
   fan.
-- **Don't** reach for `#F7F5EE` as a neutral default in new surfaces; it is contested and e01s04
-  removes it from the page world.
+- **Don't** reach for `#F7F5EE` as a neutral default in new surfaces; it is contested and carried by
+  a scoped detector waiver owned by `BUG-2026-11-27T22-20-00Z`. A ratchet in
+  `tests/feedAuditGate.test.ts` fails if a new file adopts it.

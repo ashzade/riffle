@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Riffle — clean control</title>
+    <style>
+      /* Deliberately free of the anti-patterns the detector counts: forest-ink page ground,
+         body copy at 16px, labels at 12px, no side tab, no letterspaced micro-label under 11px,
+         and nothing occluding text. This page exists so the gate's exit code 0 is a measured
+         outcome rather than an assumption. */
+      body {
+        margin: 0;
+        background: #10231a;
+        color: #f7f5ee;
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      main { max-width: 34rem; margin: 0 auto; padding: 2rem 1.25rem; }
+      h1 { font-size: 28px; line-height: 1.2; margin: 0 0 1rem; }
+      p { margin: 0 0 1rem; }
+      .label { display: block; font-size: 12px; letter-spacing: 0.02em; }
+      a { color: #c6f04a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <span class="label">Deck 1 of 3</span>
+      <h1>A page with nothing to criticise</h1>
+      <p>
+        The gate has to be able to say <em>clean</em> and mean it. This control page is what it
+        scans when nothing is wrong, so an exit code of zero here proves the zero branch is real.
+      </p>
+      <p><a href="/next">Continue reading</a></p>
+    </main>
+  </body>
+</html>

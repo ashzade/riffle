@@ -109,3 +109,23 @@ bugs:
     from 83 leaked headless Chromes was the trigger.'
   status: fixed-in-branch
   file: specs/bugs/BUG-2026-11-27T17-40-00Z__attribution-fixture-waits-on-fixed-sleeps.md
+- bug_id: 2026-11-27T22-20-00Z
+  date: '2026-11-27'
+  severity: medium
+  priority: P2
+  scope: design-system + detector config
+  summary: 'The cream page ground is waived by the detector, and the waiver named a story that does
+    not exist. DESIGN.md called "e01s04" the *approved* resolution and FEED_AUDIT_BASELINE.md said
+    e01s04 must delete the config entry; specs/epics/e01-feed-design-completion/ registers e01s01-e01s03
+    only, release-plan.yaml has no such line, and git log --all finds no such capsule, so a project-wide
+    suppression had a fictional removal condition — the same phantom-citation class this epic exists to
+    stop, reproduced in the file written to fix it. Found by the r2 reviewer (BLOCKER 2); re-verified
+    here before acceptance, including the reviewer claim that the A/B flag was invented (it is real:
+    detect --help advertises --no-design-system, and the finding fires once with it and once without).
+    Ownership half fixed: the entry is now the tool''s narrowest form, a scoped ignoreValues waiver with
+    --reason naming this record (measured: 0 reports at the dev origin, 1 when the glob is repointed, 1
+    for the fixture on another port), and tests/feedAuditGate.test.ts asserts every specs/**.md path and
+    eNNsNN id cited by DESIGN.md or the baseline resolves to a real file. The design decision stays open
+    and needs a human call: schedule the dark-page-world story or declare the cream surface intended.'
+  status: open — waiver scoped and reasoned; the page-world decision is unowned
+  file: specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md
