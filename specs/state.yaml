@@ -110,15 +110,20 @@ metrics:
       calls: 2
       total_seconds: 2358.0
       avg_seconds: 1179.0
-    develop-tdd:
-      calls: 2
-      total_seconds: 4752.0
-      avg_seconds: 2376.0
     release-branch:
       calls: 1
       total_seconds: 1725.0
       avg_seconds: 1725.0
-  story_start: null
+    kickoff-branch:
+      calls: 1
+      total_seconds: 166.0
+      avg_seconds: 166.0
+    develop-tdd:
+      calls: 2
+      total_seconds: 4752.0
+      avg_seconds: 2376.0
+      _start: '2026-11-26T23:57:15Z'
+  story_start: '2026-11-26T23:54:29Z'
 epic_cycle:
   epic: e03
   story: e03s02
