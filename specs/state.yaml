@@ -79,11 +79,11 @@ release:
     endNotePattern() is now built from the three exported strings and the hardcoded-copy
     guard checks each of them; the two "not the coverage claim" assertions compare
     against END_NOTE_COVERED rather than a hand-typed fragment, for the same reason.
-  ci_verified: true — ca17186 on main passed .github/workflows/ci.yml in ~210s via
-    scripts/wait-for-ci.sh; the run included the new browser-discovery step, so the
-    render contract is now enforced on main and fails rather than skips without a
-    browser
-  landed_sha: ca17186
+  ci_verified: 'true — 0b172b2 on main, run 46045898829, conclusion success — check (lint 49
+    warnings / 0 errors, 467 run / 463 pass / 0 fail / 4 skip) and the Deck pipeline. Verified
+    with gh run watch, the authenticated path; scripts/wait-for-ci.sh polls the pre-rename owner
+    and reports a zero-run window as green, so its exit code is not evidence.'
+  landed_sha: 0b172b2
   e03s02: 'shipped 2026-11-27 as a two-commit TDD pair on fix/e03s02-attribution-matches-asset:
     RED 4e24f3e (attribution contract alone — 3 of 4 scenarios failing on the real
     defects: badge computed from the card''s own file on the usingLeadPoster rung,
@@ -98,14 +98,39 @@ release:
     gate green at 85.19% lines; both capsule verify lines exit 0 — task 2''s required
     giving the recognised Public-Domain branch a named constant, since the gate greps
     the exact fallthrough literal.'
-  capsule_archived: false — the e03 capsule stays active for its next story. e03s03's
-    lost planning artifacts were re-derived by slice-tasks on 2026-11-27 as specs/epics/e03-media-robustness-trust/e03s03-tasks.yaml
-    (5 tasks, 2 BCP) from epic.yaml + the release-plan note + fresh measurement of
-    the report paths; the story spec .md still has to be written by plan-work.
-active_epic_id: e03
-active_story_id: e03s03
+  e03s03: 'shipped 2026-11-27 on fix/e03s03-report-affordance-clarity as a RED/GREEN pair plus
+    follow-ups: 139fdc9 the report contract alone (4 failures, each naming a measured defect —
+    copy that lied about scope, a reason the reader never gave, and a control with no accessible
+    name), fcf5521 the shared disclosure constant that turned them green, 2b7afe0 the docs
+    correction, 2018576 test hardening, 0658d8c the review round, 5b4d02a the status/evidence
+    ledger, 5582e9d the fixture fix. Both report affordances now render one exported sentence —
+    report this media, hidden for every reader while a replacement is sought — while the visible
+    control stays the single word Report, one tap, no confirmation. Seven browser assertions pin
+    that copy to the rendered DOM and were proven by mutation to fail on softened scope, an
+    invented reason, and a renamed selector, so a reworded constant cannot add a reason back
+    without going red. docs/media-reporting.md was wrong in the same direction as the old copy
+    and is corrected in six places, including the overview that still claimed device-local
+    suppression. Three defects are logged rather than absorbed: Reported asserts a global write
+    the client never checks (BUG-2026-11-27T17-02-00Z), the disclosure rides a title attribute no
+    touch browser surfaces (BUG-2026-11-27T17-03-00Z), and the attribution fixture slept instead
+    of waiting (BUG-2026-11-27T17-40-00Z) — the last is what turned the land gate red on a suite
+    this branch never touched, reproduced by deleting the render the sleep stands in for, and
+    fixed here by polling. Verdict PASS in specs/verifications/e03s03-verify.yaml (22 phases,
+    terminal verdict 2026-11-27T17:51:15Z); review exchange in
+    specs/verifications/AUDIT-e03-e03s03.md. Coverage 83.68% lines against the 80% floor;
+    deploy:check green; epic release gate PASS.'
+  capsule_archived: 'true — all three e03 stories are done, so the capsule moved to
+    specs/epics/archive/e03-media-robustness-trust and specs/release-plan.yaml points at the
+    archived path. Epic status is released. One MED finding survives on purpose:
+    e03s01-tasks.yaml leaves its tasks at the done status while plan-work 4b mandates the
+    failing/passing ledger, and run-story-verify.sh gates only on done, so ledger stories are
+    skipped by a gate that reports success. That collision is logged as
+    BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded shipped
+    ledger.'
+active_epic_id: e01
+active_story_id: e01s01
 handoff:
-  next_skill: release-branch
+  next_skill: kickoff-branch
   gate_trace_override: (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26,
     accepted deliberately. The downgrade comes from the project-wide heuristic ratio
     (74%), which is dominated by backlog epics e01/e03s02/e04 that have no code to
@@ -188,10 +213,10 @@ metrics:
 epic_cycle:
   epic: e03
   story: e03s03
-  step: 5
-  current_step: 5
-  completed_steps: 1,2,3,4,5
-  status: in_progress
+  step: 6
+  current_step: 6
+  completed_steps: 1,2,3,4,5,6
+  status: complete
   step_evidence:
     '1': 'survey-context + slice-tasks: state.yaml read at resume; both prior e03
       stories confirmed released (ca17186, ff7884d); e03s03 re-derived from epic.yaml,
@@ -222,6 +247,22 @@ epic_cycle:
       — the user confirmed global-permanent is the intent, so the PRD was corrected
       rather than the code. impeccable: file-level detect clean; the URL scan could
       not run here (nav timeout against the dev server with the available Chromium).'
+    '6': >-
+      release-branch, executed as the vendored land-branch.sh because this repo has no
+      remote-tracking branch to open a PR against (solo-git, AGENTS.md). Two gate failures were
+      fixed rather than bypassed. The first abort left the terminal verdict at 17:05:14Z; the
+      second went 462 pass / 1 fail on the e03s02 attribution contract — a suite this branch
+      never touches — root-caused to two fixed 60 ms sleeps in __e03s02Open(), reproduced by
+      deleting the render the sleep stands in for, and fixed here by polling (5582e9d,
+      BUG-2026-11-27T17-40-00Z). Numbers that supersede step 5 after the review round: lint 49
+      warnings / 0 errors (was 50; a dead import in the touched file), coverage 83.68% lines
+      (reported 83.67 mid-session), terminal verdict 2026-11-27T17:50:19Z to 17:51:15Z at
+      467 run / 463 pass / 0 fail / 4 skip. Landed as 0b172b2; CI run 46045898829 conclusion
+      success on both jobs; capsule moved to specs/epics/archive/e03-media-robustness-trust and
+      release-plan pointers updated. Timings are measured where bp-timing bracketed them
+      (verify-work 6215 s recorded in specs/execution-status.yaml); this release session ran
+      16:20Z to 18:10Z without a bracket at every skill boundary, so no per-skill seconds are
+      claimed for it.
     '5': 'verify-work (verdict PASS; evidence specs/verifications/e03s03-verify.yaml):
       cold-start smoke on a fresh process at :3123 — /healthz 200, /readyz ready with db up,
       / 200, /api/feed/health healthy on a 79-card pool, /api/reported-media returning the
@@ -257,6 +298,17 @@ epic_cycle:
       deleting the render the sleep stands in for: shipped harness fails with the land-gate
       signature, polling harness names the unreadable sheet. Fixed here in
       tests/fixtures/attributionContract.entry.tsx and logged as
-      BUG-2026-11-27T17-40-00Z.'
+      BUG-2026-11-27T17-40-00Z.
+
+      e03 is closed. Three stories shipped: e03s01 ca17186, e03s02 ff7884d, e03s03 0b172b2.
+      Capsule archived, release plan annotated, epic.yaml status released. Next by WSJF among
+      open epics is e01 Feed Design Completion (1.33), then e04 Beta Operational Gates (1.29).
+      e01 is fully planned — epic.yaml status planned, three stories, each with a spec .md and a
+      tasks.yaml at the todo status — so the next skill is kickoff-branch for e01s01, Make the P1
+      gate runnable and record its baseline, 2 BCP. Two follow-ups from e03 deserve scheduling
+      beside it: the report signal is still fire-and-forget so the Reported state can be a lie
+      (BUG-2026-11-27T17-02-00Z), and on touch devices the disclosure is invisible
+      (BUG-2026-11-27T17-03-00Z). Together they are one small story — consequence first, and
+      visible on the device that has no hover.'
   story_bcps: 2
   audit_result: pass
