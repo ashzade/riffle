@@ -103,7 +103,7 @@ test('the gate is wired up, pinned, and never disables project config', () => {
 test('the gate fails loudly when no browser exists on this machine, whatever the machine is', async () => {
   // Acceptance 1. Hermetic by construction: the browser resolver is handed a PATH with no browser
   // and a home with no Playwright cache, so this asserts the same thing on macOS and on Linux CI.
-  // It once did not: it relied on /usr/bin holding no Chrome, which is false on the CI image.
+  // It once did not: it cleared PATH only, which leaves the Playwright cache under HOME findable.
   const { env, cleanup } = browserlessEnv();
   const srv = await serve((_req, res) => res.end('<html><head><title>Riffle — placeholder</title></head></html>'));
   try {
@@ -296,7 +296,10 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
   // contested. Both spellings count, because the detector reports rgb(247, 245, 238) and the source
   // writes hex — matching one and not the other is how a ratchet stops biting, and the first draft of
   // this test was caught exactly that way.
-  const CREAM = /f7f5ee|247,\s*245,\s*238/i;
+  // Three spellings, because the ratchet's job is to catch a file *adopting* the surface: the hex the
+  // source writes, the rgb the detector reports, and the token reference that inherits it. Matching
+  // only the literals would let `background: var(--paper)` slip in as "just reuse the token".
+  const CREAM = /f7f5ee|247,\s*245,\s*238|var\(--paper\)|var\(--color-paper\)/i;
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

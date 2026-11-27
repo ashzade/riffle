@@ -68,10 +68,14 @@ premise_corrections:
     shipped config uses the scoped entry; tests/feedAuditGate.test.ts rejects the wide shape.
   - >-
     The no-browser test was machine-specific: it cleared PATH to /usr/bin:/bin, which cannot
-    run npm at all (so the gate never started) and which is exactly where CI keeps Chrome
-    (.github/workflows/ci.yml:59-65). It now builds a PATH of bash/node/curl/dirname plus an
-    empty HOME, USERPROFILE and PLAYWRIGHT_BROWSERS_PATH, the inputs the shared resolver
-    reads. Browser-dependent tests declare that need and fail under CI rather than skipping.
+    run npm at all (so the gate never started), and it left the Playwright cache reachable
+    because that cache lives under HOME, not PATH. It now builds a PATH of the tools the gate
+    needs plus an empty HOME, USERPROFILE and PLAYWRIGHT_BROWSERS_PATH — the inputs
+    scripts/lib/headless-browser.mjs actually reads. Browser-dependent tests declare that need
+    and fail under CI rather than skipping; CI supplies a browser through the same resolver
+    (.github/workflows/ci.yml:36-46). Note the correction of a correction: the r2 reviewer's
+    citation "ci.yml:59-65, Chrome in /usr/bin" was itself false and was copied into three
+    files before anyone opened the workflow.
   - >-
     Exit 0 was never asserted: with only "harness failure" and "findings" covered, a gate
     that cannot pass looks identical to one that did. tests/fixtures/feedAuditGate.clean-

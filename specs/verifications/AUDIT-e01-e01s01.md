@@ -128,9 +128,12 @@ Three things my first draft got wrong, all caught in review:
 
 A live-DOM finding has no source file to scope against — `detect --json` reports `file` as the page
 URL and `line` as 0 — so the waiver must name origins, and the **source side** is held by a ratchet:
-the 20 files carrying the value today are frozen in `tests/feedAuditGate.test.ts` and a new one fails
-the suite. The first draft of that ratchet matched only hex; injecting `rgb(247, 245, 238)` into an
-unlisted component stayed green, which is how the hole was found before it could be trusted.
+the 20 files carrying the value today are frozen in `tests/feedAuditGate.test.ts` and a new one fails the suite. Two
+holes were found by mutating it, both now closed: the first draft matched only hex, so injecting
+`rgb(247, 245, 238)` into an unlisted component stayed green; and matching both literals still let a
+file adopt the surface by reference — `background: var(--paper)` — without naming the colour. The
+regex now covers hex, rgb, `var(--paper)` and `var(--color-paper)`, and each spelling was injected to
+confirm the suite turns red (12 mutations listed below, 11 of them before this paragraph was written).
 
 **The design decision itself is still open**, and it is no longer pointed at a story that does not
 exist (see the next section). `#F7F5EE` is the incumbent surface; the fix is either a scheduled
@@ -166,9 +169,9 @@ baseline point at it. The phrase "approved resolution" is gone from DESIGN.md.
 
 The first version asserted "no browser found" by running the gate with `PATH=/usr/bin:/bin`. Two
 faults: `npm` is not on that PATH so the wrapper died before the gate ran (the doc quoted a failure
-trace that could not have been produced by the command shown — the real repro also empties `HOME`,
-which is what hides `~/Library/Caches/ms-playwright`), and **CI keeps Chrome in `/usr/bin`** per
-`.github/workflows/ci.yml:59-65`, so the branch could never be reached there.
+trace that could not have been produced by the command shown), and the browser is not found via PATH
+alone — `findChrome()` also walks the Playwright cache under the home directory, so clearing PATH
+leaves that source untouched.
 
 Now `browserlessEnv()` builds a PATH holding only `bash`, `node`, `curl`, `dirname` and the shell
 tools the gate shells out to, plus empty `HOME`, `USERPROFILE` and `PLAYWRIGHT_BROWSERS_PATH` — the
@@ -204,6 +207,7 @@ run, and the file restored:
 | baseline row names `side-tab` (a rule that never fires here) | 1 fail — rule vocabulary is the table |
 | `DESIGN.md` cites `specs/epics/e09-phantom/plan.md` | 1 fail — no phantom spec paths |
 | cream back in a 21st file | 1 fail — ratchet |
+| `background: var(--paper)` in a new unlisted component | 1 fail — the ratchet matches the token, not only the literals |
 | revert waiver to project-wide `ignoreRules` | 1 fail — waiver must be scoped and reasoned |
 | floating `npx impeccable` instead of the pin | 1 fail — detector version pinned |
 | clean fixture given a cream background | 1 fail — exit 0 is reachable and asserted |
@@ -215,7 +219,7 @@ being accepted, and the two that failed were rejected:
 
 | Finding | Verdict | Evidence |
 |---|---|---|
-| BLOCKER 1 — no-browser test is machine-specific (`/usr/bin` holds Chrome on CI) | **accepted** | `ci.yml:59-65`; rewritten hermetic; macOS and Linux resolvers both checked |
+| BLOCKER 1 — no-browser test is machine-specific | **accepted, evidence replaced** | real cause is the Playwright cache under HOME, not PATH; the reviewer's `ci.yml:59-65` citation was a phantom — see *And then I repeated the mistake inside the correction* |
 | BLOCKER 2 — the removal condition names a story that does not exist | **accepted** | no e01s04 capsule, epic registers 3 stories, empty `git log --all`; this document was wrong first, and is corrected above |
 | BLOCKER 3 — project-wide suppression when a scoped form and a `--reason` existed | **accepted** | measured narrowness table above |
 | MINOR — baseline cites `DESIGN_LANGUAGE_V1.md`, which never existed | **accepted** | kept in the retraction section, where naming it is the point |
@@ -223,6 +227,31 @@ being accepted, and the two that failed were rejected:
 | MINOR — unpinned `npx impeccable` | **accepted** | pinned 4.11.1; baseline must name the pin |
 | MINOR — the cream ratchet is a no-op against the shipped waiver | **rejected** | the ratchet scans source, where `ignoreValues` globs do bite; the waiver's scope is the live-DOM finding, which has no source file. Complementary, not redundant. |
 | MINOR — `--no-design-system` is an invented flag | **rejected as stated** | `detect --help` advertises it; the A/B it was used for reproduced, so the conclusion held while the citation needed replacing |
+
+### And then I repeated the mistake inside the correction
+
+The r2 reviewer justified BLOCKER 1 with "CI keeps Chrome in `/usr/bin` per
+`.github/workflows/ci.yml:59-65`", and I copied that citation into this file, into
+`e01s01-tasks.yaml` and into the test comment **without opening `ci.yml`** — whose browser step is
+lines 36-46, and which never mentions `/usr/bin`. Reading the file:
+
+```
+- name: Ensure a headless browser for the render contract
+  run: | … import { findChrome } from './scripts/lib/headless-browser.mjs';
+       … npx --yes playwright@1 install --with-deps chromium
+```
+
+So CI guarantees a browser *through the same resolver this script now uses*, which is why the hermetic
+test must empty `HOME` and `PLAYWRIGHT_BROWSERS_PATH` rather than PATH. The claim that browser-using
+tests will actually run in CI survives; the citation supporting it did not. Accepting a reviewer's
+evidence is not verifying it — which is precisely the defect this story is about, reproduced one
+review round after being named.
+
+**What CI does not do:** `ci.yml` has no `feed:audit` step (checked: `grep -n feed .github/workflows/ci.yml`
+→ nothing). CI runs `npm run test:coverage`, which executes the gate's *contract* — exit codes,
+baseline integrity, waiver scope — against fixtures, never a live scan of the feed. The live scan
+still needs a developer, or a future story, to run it against a served deck pool; this story does not
+claim otherwise.
 
 ## The wiring gap
 
