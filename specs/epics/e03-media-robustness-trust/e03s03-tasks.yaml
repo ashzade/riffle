@@ -1,0 +1,113 @@
+story_id: e03s03
+title: The report affordance says what a tap actually does
+status: failing
+bcps: 2
+spec: e03s03-report-affordance-clarity.md
+epic: e03
+delta: MODIFIED
+risk: P2
+why: >-
+  e03's third scope bullet is "report/irrelevant affordance clarity"
+  (specs/product/SCOPE_LATEST.yaml, epic e03 `about`). Reporting is built end to
+  end — two affordances, local suppression, /api/report, Firestore, pool stripping —
+  so the bullet is not about missing behaviour. It is about the words on the button
+  misdescribing the consequence, which measurement confirms is a real defect.
+
+  What a tap actually does (server.ts:832 `POST /api/report`): every canonical key
+  goes into the permanent global reported-media store
+  (server/reportedMediaStore.ts, disk + Firestore), `stripReportedMediaFromPool()`
+  removes the asset from the live pool immediately, the resolver refuses to re-issue
+  a reported asset (`isMediaDeadOrReported` at server/mediaResolver.ts:118-127), and
+  every client hydrates the same global list at boot plus a live Firestore listener
+  (src/App.tsx:186 → `initGlobalMediaSuppression` → `mergeGlobalSuppressedMedia`).
+  The existing suite already asserts that reach:
+  tests/mediaReporting.test.ts:146, "stripReportedMediaFromPool and generateFeed
+  never serve reported media to any user".
+
+  What the affordance says instead, measured on main at 3fa5e6b:
+  RiffleMediaViewer.tsx:947 — the Licensing Details sheet — reads
+  "Report this media — it will be hidden from your feed" / "Reported — hidden from
+  your feed". That is a personal, device-local promise. The action is global and
+  permanent: one reader's tap removes the asset from every reader's deck.
+
+  RiffleMediaViewer.tsx:1318 — the "Media Unavailable" panel — reads
+  "Report this media as broken" / "Reported — the source will be replaced". Two
+  different promises for one action, and the first one also asserts a reason the
+  reader never gave. docs/media-reporting.md §2 makes reason capture an explicit
+  non-goal, so the sheet's REPORT is the only way to say "this picture has nothing
+  to do with this article" — the failure docs/media-audit.md:72 calls out as
+  "generic / irrelevant" media — and the label rebrands that judgement as a broken
+  file.
+
+  Accessibility asymmetry, same measurement: the sheet button carries
+  aria-label="Report this media" (:948); the unavailable-panel button carries none,
+  so a screen-reader user gets no accessible name on one of the two paths into a
+  permanent global blocklist.
+measurements:
+  reported_media_signal_emissions: 0   # grep -rn "type: 'media_report'" src/ → no call sites; see BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
+  divergent_report_copy_strings: 2     # :947 and :1318 promise different consequences
+  report_buttons_with_aria_label: 1    # of 2
+  tests_before: 460                    # measured on this branch: npm test → 460 run / 456 pass / 0 fail / 4 skip (56.8s)
+depends_on: [e03s02]
+acceptance:
+  - Given a reader opens the Licensing Details sheet, Then the REPORT button states that the asset is hidden for every reader, not only on this device.
+  - Given the same action reached from the Media Unavailable panel, Then it is described in the same words as the sheet, and neither wording claims a reason the reader did not give.
+  - Given either affordance after the tap, Then the confirmation restates the same consequence rather than a different one.
+  - Given either affordance, Then the control has an accessible name.
+tasks:
+  - id: 1
+    description: >-
+      Put the consequence in one module-level constant in
+      src/components/media/RiffleMediaViewer.tsx and use it for both affordances.
+      The sentence must name the true scope — hidden for every reader, and a
+      replacement is sourced — and must not name a reason. Both `title` attributes
+      and both post-tap confirmations derive from this one constant so the two
+      entry points cannot drift again.
+    verify: "test \"$(grep -c 'reportDisclosure' src/components/media/RiffleMediaViewer.tsx)\" -ge 3 && grep -q 'every reader' src/components/media/RiffleMediaViewer.tsx"
+    status: failing
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Remove the three inaccurate promises: the device-local "it will be hidden
+      from your feed", the divergent post-tap "the source will be replaced", and
+      the reason-asserting "Report this media as broken". Keep the short visible
+      label "Report"/"Reported" — docs/media-reporting.md §4.2 requires one tap
+      with no confirmation and §2 forbids reason pickers, so clarity here is the
+      disclosure text, not a dialog.
+    verify: "! grep -q 'hidden from your feed' src/components/media/RiffleMediaViewer.tsx && ! grep -q 'the source will be replaced' src/components/media/RiffleMediaViewer.tsx && ! grep -q 'Report this media as broken' src/components/media/RiffleMediaViewer.tsx"
+    status: failing
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Give both report buttons an accessible name bound to a shared action label
+      constant (`aria-label={reportActionLabel}`) and keep the disclosure in
+      `title`, so a screen-reader user hears what the control is and a sighted
+      user sees what the tap costs. There is no `aria-description` attribute; do
+      not invent one.
+    verify: "test \"$(grep -c 'aria-label={reportActionLabel}' src/components/media/RiffleMediaViewer.tsx)\" -eq 2"
+    status: failing
+    risk: P2
+    security: low
+  - id: 4
+    description: >-
+      Pin the disclosure in the existing report/suppression test surface rather
+      than a hand-typed duplicate: assert the sheet and the unavailable panel
+      render the identical consequence string, that it names the global scope, and
+      that no button copy claims a reason.
+    verify: "grep -rq 'reportDisclosure' tests/ && grep -rqi 'every reader' tests/"
+    status: failing
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Record the disclosure copy in docs/media-reporting.md §4.1, which today
+      specifies the button's placement and colour but never states what its label
+      promises. The PRD's non-goal list (no confirmation, no reason picker) stays
+      as written.
+    verify: "grep -qi 'every reader' docs/media-reporting.md"
+    status: failing
+    risk: P3
+    security: none
+verify: "test \"$(grep -c 'reportDisclosure' src/components/media/RiffleMediaViewer.tsx)\" -ge 3 && ! grep -q 'hidden from your feed' src/components/media/RiffleMediaViewer.tsx && grep -q 'every reader' src/components/media/RiffleMediaViewer.tsx"
