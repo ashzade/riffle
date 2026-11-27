@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, ChevronDown, Flag, Film, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
 import { getCategoryGradient } from '../../utils/categoryGradients';

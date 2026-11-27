@@ -105,7 +105,7 @@ release:
 active_epic_id: e03
 active_story_id: e03s03
 handoff:
-  next_skill: request-review
+  next_skill: release-branch
   gate_trace_override: (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26,
     accepted deliberately. The downgrade comes from the project-wide heuristic ratio
     (74%), which is dominated by backlog epics e01/e03s02/e04 that have no code to
@@ -239,6 +239,14 @@ epic_cycle:
       new contract file and fixed them in-branch: an `as unknown as Record<string, unknown>` cast
       that let a missing export pass typecheck, and an assertion of post-tap copy that depended on
       declaration order rather than stating its precondition. Terminal verdict re-captured after
-      that fix — 16:20:20Z, exit 0, same 467/463/0/4 — and coverage re-measured at 83.67% lines.'
+      that fix — 16:20:20Z, exit 0, same 467/463/0/4 — and coverage re-measured at 83.67% lines.
+      request-review (agent_team run r1: package:reviewer + package:validator) returned
+      approve-with-two-changes plus an independent Green gate run. Fixed in-branch: the
+      reason ban was a closed three-word list (F2, mutation-proven against the reworded sentence the reviewer proposed itself), PRD section 1 still claimed a per-user hide (F3), bundle bookkeeping
+      (F5), and a dead `Film` import (lint 50 -> 49 warnings). Declined: pinning the canonical
+      sentence as a test literal, which the capsule forbids. Logged with root cause and fix
+      shape: the confirmation promises a global hide the client never confirmed
+      (BUG-2026-11-27T17-02-00Z) and the disclosure is title-only so touch readers never see
+      it (BUG-2026-11-27T17-03-00Z).'
   story_bcps: 2
   audit_result: pass

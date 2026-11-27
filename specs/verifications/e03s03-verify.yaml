@@ -3,7 +3,7 @@ title: The report affordance says what a tap actually does
 verified_at: "2026-11-27T15:26:00Z"
 verifier: verify-work
 branch: fix/e03s03-report-affordance-clarity
-commits: [139fdc9, fcf5521]
+commits: [139fdc9, fcf5521, 2b7afe0, 2018576]
 risk: P2
 security_max: a11y
 verdict: PASS
@@ -57,7 +57,7 @@ phases:
     passed: true
     command: "npm run lint"
     exit_code: 0
-    note: "0 errors, 50 warnings — the same 50 pre-existing warnings main carries"
+    note: "0 errors, 49 warnings. main carries 50; the one removed here is a dead `Film` import in the file this story touched (Boy Scout), which is the only lint delta on the branch."
   tests:
     passed: true
     command: "npm test"
@@ -83,19 +83,39 @@ phases:
   terminal_verdict:
     command: "npm test"
     exit_code: 0
-    captured_at: "2026-11-27T16:20:20Z"
-    started_at: "2026-11-27T16:19:19Z"
+    captured_at: "2026-11-27T17:05:14Z"
+    started_at: "2026-11-27T17:04:12Z"
     note: >-
-      Re-captured after the audit-code fix to tests/mediaReportContract.test.ts (the first
-      capture, 15:20:57Z, predates that edit). Both captures are 467 / 463 / 0 / 4 and exit 0;
-      the one above is the one that describes the shipped code.
+      Re-captured twice: after the audit-code fix to the contract (16:20:20Z) and again after
+      respond-review widened the reason ban, corrected docs §1 and dropped the dead import
+      (17:05:14Z, the run above). All three captures are 467 run / 463 pass / 0 fail / 4 skip
+      and exit 0; the one above is the one that describes the shipped code.
     log: /tmp/e03s03-terminal-verdict.log
     totals: "tests 467 / pass 463 / fail 0 / skipped 4"
     note: "Single contiguous run — do not merge output from other attempts."
   security_review:
     passed: true
     skipped: true
-    reason: "verify-work skips the security scan at P2. The diff is two string constants, two title attributes and one aria-label in RiffleMediaViewer.tsx plus a markdown PRD and tests; no data flow, no new input, no trust boundary crossed."
+    reason: "verify-work skips the security scan at P2. The diff is three exported string constants, two title attributes and two aria-labels in RiffleMediaViewer.tsx plus a markdown PRD and tests; no data flow, no new input, no trust boundary crossed."
+  respond_review:
+    passed: true
+    reviewers: "agent_team run r1 — package:reviewer (findings F1-F5) and package:validator (independent gate re-run)"
+    validator_verdict: "Green — typecheck 0, lint 0 errors, npm test 467/463/0/4, story verify 0, the three stale promises absent from src/ and docs/"
+    accepted_and_fixed:
+      - "F2 — the reason ban was a closed three-word list, so a reworded constant such as \"it is flagged as spam for every reader\" passed all 7 assertions. The test now bans the documented reason vocabulary and pins the description's shape (`<action name> — it is …`), which the capsule allows because it duplicates no sentence. Proven able to fail: mutating the constant to the reviewer's own example turned the test red with the offending string in the message."
+      - "F3 — docs/media-reporting.md §1 still said \"across all topics for that user\", the same device-local under-claim task 5 removed from §2/§5.1/§6/§7. Corrected."
+      - "F5 — this bundle listed 2 of 3 commits and described \"two string constants\" where the file exports three."
+      - "Boy Scout, from the validator's own report: dead `Film` import removed from the file this story touched (lint 50 -> 49 warnings)."
+    rejected_with_reason:
+      - "F2's second half asked the test to pin the canonical sentence as a literal. The capsule forbids it explicitly — \"Assertions must not be a second copy of the string\" (spec §Constraints) — because a re-typed duplicate drifts alongside the constant and still passes. The shape assertion gets the same guard without the duplicate."
+    logged_not_fixed:
+      - "F1 — BUG-2026-11-27T17-02-00Z: the confirmation promises a global hide the client never confirmed (no res.ok check in reportMediaToServer, mediaReported set before the await, /api/report behind writeLimiter). Needs a network-layer change plus new user-facing words; logged with a fix shape rather than folded into a copy story."
+      - "F4 — BUG-2026-11-27T17-03-00Z: the disclosure is title-only so touch readers never see it, and \"while we look for a replacement\" implies the hide ends. Needs a layout pass (impeccable) and a wording decision."
+    reviewer_claims_checked_against_code:
+      - "mediaSuppression.ts:349-366 swallows fetch failures with .then(() => undefined).catch(() => undefined) — read and confirmed."
+      - "RiffleMediaViewer.tsx:734 and the sheet path set mediaReported synchronously before awaiting — confirmed."
+      - "server.ts:832 puts /api/report behind writeLimiter (429 under load) — confirmed."
+      - "docs §1 \"for that user\" — confirmed, fixed above."
   blind_spots:
     passed: true
     command: "bash scripts/check-blind-spots.sh"
@@ -208,4 +228,4 @@ gaps:
         specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md.
       blocking: false
 handoff:
-  next_skill: audit-code
+  next_skill: release-branch

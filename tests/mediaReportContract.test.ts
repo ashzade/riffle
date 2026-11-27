@@ -179,10 +179,21 @@ describe('report affordance contract (e03s03)', { timeout: 45_000 + 4 * 30_000 }
     const seen = await read();
     for (const affordance of ['sheet', 'panel'] as const) {
       const copy = `${seen[affordance].label} ${seen[affordance].title}`;
+      // The documented non-goal is *any* invented reason, not only the three words that used to
+      // be on the button (docs/media-reporting.md §2). A closed three-word list let a reworded
+      // constant — "it is flagged as spam for every reader" — pass this whole suite, so the ban
+      // covers the reason vocabulary a future copy edit is likely to reach for.
       assert.doesNotMatch(
         copy,
-        /\bbroken\b|irrelevant|inappropriate/i,
+        /\b(broken|irrelevant|inappropriate|spam|offensive|explicit|graphic|unsafe|harmful|wrong|incorrect|misleading|outdated|duplicate|unfit|unsuitable|low[- ]quality|copyright(?:ed|ed?))\b/i,
         `${affordance}: reason capture is a documented non-goal (docs/media-reporting.md §2), so the label may not invent one`,
+      );
+      // Shape, not a re-typed sentence (the capsule forbids a second copy of the string): the
+      // description must open with the accessible name and then state the consequence in the
+      // reader's terms. A reason word smuggled in ahead of the consequence fails here too.
+      assert.ok(
+        seen[affordance].title.startsWith(`${mediaViewer.reportActionLabel} — it is `),
+        `${affordance}: the description is the action name followed by one consequence clause`,
       );
     }
   });

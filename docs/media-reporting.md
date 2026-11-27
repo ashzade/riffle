@@ -8,7 +8,7 @@
 ## 1. Overview & Problem Statement
 Riffle (SmartScroll) surfaces curated and open-data media across various topics. Occasionally, surfaced media assets are irrelevant, broken, or inappropriate. Users currently have no way to dismiss or report bad assets.
 
-This feature adds a single-tap **"Report"** button directly inside the existing **Media Info Overlay** (`Licensing Details` card). Tapping **Report** immediately hides the media, permanently suppresses that specific media asset across **all topics** for that user, and appends an entry to a server-side `.log` file for admin review.
+This feature adds a single-tap **"Report"** button directly inside the existing **Media Info Overlay** (`Licensing Details` card). Tapping **Report** immediately hides the media for this reader, permanently suppresses that specific media asset across **all topics for every reader** (it is stripped from the shared pool, not merely hidden on one device — see §2 and §5.1), and appends an entry to a server-side `.log` file for admin review.
 
 ---
 

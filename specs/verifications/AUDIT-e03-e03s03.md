@@ -182,3 +182,39 @@ Everything else is tests (400 lines) and specs.
 
 **Verdict: READY.** Every ✗ above is either a pre-existing debt named in place or a defect this
 audit fixed in the branch. Next: `request-review` for a fresh-context reviewer, then `respond-review`.
+
+---
+
+# Round 2 - an external reviewer and an independent gate run
+
+Dispatched as agent_team run `r1`: `package:reviewer` (read-only, fresh context, no shared state)
+and `package:validator` (shell, independent re-run of the gates). Both outputs are untrusted
+evidence; every claim below was re-read in the code before it was acted on.
+
+**Reviewer verdict:** approve with two changes. **Validator verdict:** *Green* - typecheck 0, lint
+0 errors / 50 warnings, `npm test` 467 / 463 / 0 / 4, story verify 0, tasks 1-5 verify 0, and zero
+occurrences of the three stale promises in `src/` or `docs/`.
+
+| Finding | Severity | Verified in code? | Disposition |
+|---|---|---|---|
+| **F1** the confirmation promises a global hide the client never confirmed | medium | yes: `mediaSuppression.ts:349-366` has no `res.ok` check and swallows `.catch`; `RiffleMediaViewer.tsx:734` and the sheet path call `setMediaReported(true)` before awaiting; `server.ts:832` rate-limits `/api/report` | **Logged** - `BUG-2026-11-27T17-02-00Z`, with a fix shape. It needs a network-layer change *and* new user-facing wording, which is a product decision, not a copy tweak inside this story |
+| **F2** the reason ban was a closed three-word list | medium | yes: a reworded constant such as "it is flagged as spam for every reader" passed all 7 assertions | **Fixed** - the ban covers the documented reason vocabulary and the description shape is pinned as `<action name> - it is ...`. Mutation-proven: applying the reviewer's own example made the test red, message quoting the offending string |
+| **F2b** also pin the canonical sentence as a literal in the test | - | no: the capsule explicitly forbids it - "Assertions must not be a second copy of the string" (spec section on Constraints) | **Declined** - a re-typed duplicate drifts with the constant and still passes; the shape assertion is the same guard without the duplication |
+| **F3** PRD section 1 still said "for that user" | low | yes: `docs/media-reporting.md:11` | **Fixed** - section 1 now matches sections 2/5.1 and states the shared-pool strip |
+| **F4** the disclosure is `title`-only, invisible to touch readers; "while we look" implies the hide ends | low to medium on a mobile-first product | yes: both slots set only `title` (`:965`, `:1336`) | **Logged** - `BUG-2026-11-27T17-03-00Z`; making it visible is a layout change needing an `impeccable` pass, and the wording is the product owner's call |
+| **F5** bundle bookkeeping: stale commit list, "two string constants" where three are exported | low | yes | **Fixed** in `specs/verifications/e03s03-verify.yaml` |
+| Boy Scout: unused `Film` import in the touched file (the validator flagged it as the only branch-file lint warning) | low | yes, and it is present on `main` too - single occurrence, the import line | **Fixed** - removed; lint warnings 50 -> 49, typecheck still 0 |
+
+The reviewer's answers to Q1/Q3/Q5/Q6 also cleared three things this audit had worried about: no
+other user-visible copy in `src/` under-claims the scope (the surviving "this device" strings belong
+to bookmarks and genuinely local features); the duplicated `aria-label` does not violate
+label-in-name (the accessible name contains the visible label verbatim, and with `aria-label`
+present the `title` maps to the accessible description - and the spec correctly avoided inventing
+`aria-description`, which is not an attribute); and the failure injection lives entirely inside this
+suite's own CDP session, so it cannot mask a fetch failure anywhere else.
+
+**Verdict after Round 2: READY to land.** Two medium defects surfaced by the review are recorded
+with reproducible root causes and fix shapes rather than waved off as out of scope, and the one
+review request that contradicted the capsule was declined with the reason written down. Gates after
+these fixes: typecheck 0, lint 0 errors / 49 warnings, `npm test` exit 0 at 467 / 463 / 0 / 4
+(2026-11-27T17:05:14Z), contract suite 7/7.

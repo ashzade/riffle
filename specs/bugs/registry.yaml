@@ -63,3 +63,31 @@ bugs:
     owner is the e04 operational-gates epic.
   status: open
   file: specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md
+- bug_id: 2026-11-27T17-02-00Z
+  date: '2026-11-27'
+  severity: medium
+  priority: P2
+  scope: product
+  summary: The post-tap confirmation says "hidden for every reader" even when the global write never happened.
+    reportMediaToServer() is Promise<void> and swallows failures (src/services/mediaSuppression.ts:349-366
+    checks no res.ok), RiffleMediaViewer sets mediaReported synchronously at :734/:789 before awaiting
+    it, and POST /api/report sits behind writeLimiter (server.ts:832) which answers 429 under load. docs/media-reporting.md
+    §6 has always documented the local-only failure path; the copy stopped accounting for it. Fix needs
+    a result value from the client call plus user-facing words the product owner picks. Found by the e03s03
+    external review.
+  status: open
+  file: specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md
+- bug_id: 2026-11-27T17-03-00Z
+  date: '2026-11-27'
+  severity: medium
+  priority: P2
+  scope: product
+  summary: 'The report disclosure is carried only by the title attribute (RiffleMediaViewer.tsx:965 sheet,
+    :1336 panel), which mobile browsers never surface — so on the touch-first feed the honest sentence
+    e03s03 shipped is visible only to hover and screen-reader users, while everyone else sees the single
+    word REPORT. Also flagged: "while we look for a replacement" implies the hide ends, though the reported
+    asset is blocked permanently and only the card is healed. Fix is a visible secondary line in both
+    slots (impeccable pass required) plus one deliberate wording decision. Found by the e03s03 external
+    review.'
+  status: open
+  file: specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md
