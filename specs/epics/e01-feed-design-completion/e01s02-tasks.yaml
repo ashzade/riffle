@@ -20,6 +20,30 @@ why: >-
   text-[10.5px] sm:text-[11px], so the sub-floor size is exactly what a 390px mobile
   reader gets; the desktop override never applies there.
 depends_on: [e01s01]
+measured_input: specs/verifications/FEED_AUDIT_BASELINE.md
+premise_corrections:
+  - >-
+    "Three of the seven detector findings" — measured against e01s01's baseline the gate counts
+    4-6, and only two of them are undersized-ui-text (the 10.5px principle chips and one 10px
+    dispute chip). The count moves with the served deck; the rule set does not.
+  - >-
+    The dispute chip is not two call sites, it is three, and they are not two sizes of one thing.
+    src/components/cards/NarrativeHookCard.tsx:354 and src/components/cards/StatementTwistCard.tsx:99
+    are byte-identical 10px pill chips (border-[#8A6420]/35, px-2 py-[3px], tracking-[0.1em]);
+    src/components/cards/SummaryCard.tsx:288 is an 11px *bare text run* — no pill, no padding,
+    tracking-[0.14em]. Unifying them is a decision about which of the two treatments is canonical,
+    not a class-string copy.
+  - >-
+    The why: cites src/components/cards/SummaryCard.tsx:275 for the disputeLabel. That line renders
+    {sourceLine}; the disputeLabel span is at :288.
+  - >-
+    Task 3's verify ("bash scripts/feed-audit.sh 2>&1 | grep -vq 'tiny-text'") can never fail: the
+    pipe discards the gate's exit code, and grep -vq succeeds on any line that is not tiny-text —
+    including "4 anti-patterns found". Rewritten to assert the gate's verdict instead of the shape
+    of its transcript.
+  - >-
+    e01s01 landed the gate as `npm run feed:audit`; the bare script path still works but the epic
+    names the package script.
 acceptance:
   - Given any interactive or content-bearing label, Then it renders at 11px or above at 390px width.
   - Given the same disputeLabel on two card types, Then both render it at one shared size.
@@ -31,7 +55,7 @@ tasks:
       IntroCard principle chips at :355/:358 from text-[10.5px] with the sm: override
       dropped or moved to a plain 11px. Do not solve this by widening tracking or
       letterspacing, which the rule calls out as laundering the token.
-    verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/"
+    verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && node --import tsx --test tests/feedAuditGate.test.ts"
     status: todo
     risk: P2
     security: none
@@ -50,8 +74,8 @@ tasks:
       body text on the live route but the file-only pass cannot localise it, so resolve
       it through the CDP gate and either fix the offender or record why 11px body is
       intended here.
-    verify: "bash scripts/feed-audit.sh 2>&1 | grep -vq 'tiny-text'"
+    verify: "npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -ne 1; ! grep -q tiny-text /tmp/e01s02-gate.log"
     status: todo
     risk: P3
     security: none
-verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/"
+verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && node --import tsx --test tests/feedAuditGate.test.ts"
