@@ -1,3 +1,4 @@
+// story: e01s01
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,6 +23,18 @@ const CREATION_OWNER =
   'specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md';
 const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
 const browserAvailable = findChrome() !== null;
+
+// Identity and mount are decided after Chrome is up, so "no browser on this machine" is a real
+// condition rather than a gate bug. A skip under CI is not: CI installs a browser, so a skip there
+// means the control quietly stopped being measured. One helper, because four copies of that rule is
+// four chances to weaken one of them without noticing.
+type SkipCapable = { skip(message?: string): void };
+const requireBrowser = (t: SkipCapable, why: string): boolean => {
+  if (browserAvailable) return true;
+  assert.ok(!isCi(), `${why} — CI installs a browser, so skipping there would hide the control`);
+  t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
+  return false;
+};
 
 async function runGate(env: Record<string, string> = {}): Promise<{ status: number; out: string }> {
   try {
@@ -161,11 +174,7 @@ test('a server that answers but is not the feed is refused, not scanned', async 
   // `/Riffle|feed/i`, which is unfailable — every diagnostic line the gate writes is prefixed
   // `feed-audit:` — so on a machine with no Chromium the run exited 1 at the browser check, both
   // assertions passed anyway, and the identity control was vacuous.
-  if (!browserAvailable) {
-    assert.ok(!isCi(), 'the identity check runs after Chrome starts; CI installs a browser, so skipping here would hide it');
-    t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
-    return;
-  }
+  if (!requireBrowser(t, 'the identity check runs after Chrome starts')) return;
   const srv = await serve((_req, res) => res.end('<html><head><title>Something Else</title></head><body><main>ok</main></body></html>'));
   try {
     const { status, out } = await runGate({ FEED_AUDIT_URL: srv.url, FEED_AUDIT_CDP_PORT: '9497' });
@@ -183,11 +192,7 @@ test('a page that is the app but never mounted the feed surface is refused, not 
   // document. A title-only identity check scans that as the feed, the detector finds nothing to
   // criticise in an empty DOM, and the gate prints "clean". This fixture copies the real shell title
   // verbatim and mounts nothing, so the only thing separating it from a working feed is <main>.
-  if (!browserAvailable) {
-    assert.ok(!isCi(), 'the mount check needs a browser; CI installs one, so a skip here is a hole');
-    t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
-    return;
-  }
+  if (!requireBrowser(t, 'the mount check needs a browser')) return;
   const shell = fs.readFileSync(path.join(REPO, 'index.html'), 'utf-8');
   const srv = await serve((_req, res) => res.end(shell));
   try {
@@ -215,11 +220,7 @@ test('the gate exits 2 and reports findings for a page it criticises', async (t)
   // Acceptance 4, half one. The fixture carries known anti-patterns, so a correct run must exit 2.
   // It once exited 1 instead: the EXIT trap ran rm -rf against a Chrome profile that was still being
   // written, `set -e` turned that into a harness failure, and the real verdict was lost.
-  if (!browserAvailable) {
-    assert.ok(!isCi(), 'the feed audit gate needs a Chromium build; CI installs one, so a skip here is a hole');
-    t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
-    return;
-  }
+  if (!requireBrowser(t, 'the feed audit gate needs a Chromium build')) return;
   const srv = await fixtureServer('feedAuditGate.fixture.html');
   try {
     const { status, out } = await runGate({ FEED_AUDIT_URL: srv.url, FEED_AUDIT_CDP_PORT: '9496' });
@@ -235,11 +236,7 @@ test('the gate exits 0 for a page it cannot criticise', async (t) => {
   // a gate that can only ever return "harness failure" looks exactly like a gate that passed. The
   // clean control fixture is scanned the same way as the dirty one, so the pair pins the contract
   // 0 = clean, 2 = findings, 1 = the harness itself broke.
-  if (!browserAvailable) {
-    assert.ok(!isCi(), 'the feed audit gate needs a Chromium build; CI installs one, so a skip here is a hole');
-    t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
-    return;
-  }
+  if (!requireBrowser(t, 'the feed audit gate needs a Chromium build')) return;
   const srv = await fixtureServer('feedAuditGate.clean-fixture.html');
   try {
     const { status, out } = await runGate({ FEED_AUDIT_URL: srv.url, FEED_AUDIT_CDP_PORT: '9495' });
@@ -521,6 +518,11 @@ test('browser discovery is delegated to the resolver the render suite and CI alr
   assert.match(GATE_SCRIPT, /scripts\/lib\/headless-browser\.mjs/, 'the gate must import the shared resolver');
   assert.match(GATE_SCRIPT, /findChrome/, 'the gate must call findChrome(), not re-implement it');
   assert.doesNotMatch(GATE_SCRIPT, /find "\$\{?HOME\}?\/Library\/Caches\/ms-playwright"/, 'no second, divergent browser search');
+  // The resolver path must not be spliced into the evaluated JS. It came from BASH_SOURCE, so a
+  // checkout path containing a quote was syntax — or code — inside `node -e`.
+  assert.match(GATE_SCRIPT, /FEED_AUDIT_RESOLVER="\$\{ROOT\}\/scripts\/lib\/headless-browser\.mjs"/, 'the resolver path travels via the environment');
+  assert.match(GATE_SCRIPT, /pathToFileURL\(process\.env\.FEED_AUDIT_RESOLVER\)/, 'the path is converted to a URL, not interpolated into source');
+  assert.doesNotMatch(GATE_SCRIPT, /from '\$\{ROOT\}/, "the checkout path must not be interpolated into import statements");
 });
 
 test('the gate attaches to one page and hands the CLI no positional targets', () => {

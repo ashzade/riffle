@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e01s01
 # e01 gate: run the impeccable detector against the live feed and fail on findings.
 #
 # Why this script exists instead of a bare `npx impeccable detect <url>`:
@@ -44,9 +45,13 @@ fi
 # is an executable file, and the suite pins that a missing browser exits 1.
 CHROME=""
 if [[ -f "${ROOT}/scripts/lib/headless-browser.mjs" ]]; then
-  CHROME="$(node --input-type=module -e "
-    import { findChrome } from '${ROOT}/scripts/lib/headless-browser.mjs';
-    const found = findChrome();
+  # The path travels in the environment, not inside the evaluated source. Interpolating it (import
+  # '${ROOT}/...') put an unchecked string into JS code, where a checkout path containing a quote
+  # would have been syntax — or code — rather than a filename. pathToFileURL keeps it a path.
+  CHROME="$(FEED_AUDIT_RESOLVER="${ROOT}/scripts/lib/headless-browser.mjs" node --input-type=module -e "
+    import { pathToFileURL } from 'node:url';
+    const mod = await import(pathToFileURL(process.env.FEED_AUDIT_RESOLVER).href);
+    const found = mod.findChrome();
     if (found) process.stdout.write(found);
   " 2>/dev/null || true)"
 fi

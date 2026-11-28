@@ -395,6 +395,75 @@ reporter's own `tests`/`fail` tallies, refuses to emit a verdict when the patter
 restores every file it is allowed to touch.
 
 
+## audit-code self-review (pre-release, `main`…`HEAD`)
+
+Full checklist, target = the branch diff. Run before landing, after the third review round.
+Measurements for every PASS line are in *Preflight Summary* at the end of this file.
+
+**Supply Chain & Security** — PASS
+- No dependency added; the detector is pinned to `impeccable@4.11.1` and a cached CLI is used only
+  when its own `package.json` reports that version (control 7).
+- No key material in the diff; no `gh issue create`; no `api.github.com`.
+- Diff scanned in `specs/security/REVIEW.md`: one finding fixed (the checkout path was spliced into
+  `node -e` source — a path containing a quote was parsed as JS, proven by a SyntaxError), two
+  accepted with rationale (`--no-sandbox`, matching `scripts/lib/headless-browser.mjs:121`; the
+  loopback DevTools port). No HIGH at confidence ≥ 8.
+
+**Provenance & Metadata** — N/A, not a convention here. `grep -l "^context:" specs/epics/*/*-tasks.yaml`
+returns nothing; this repo's task capsules carry `story_id`/`title`/`status`/`bcps`. Every correction
+in this story instead names the file and line that proves it.
+
+**Law of Demeter** — PASS. The script reaches one module (`scripts/lib/headless-browser.mjs`) for
+browser discovery and one CLI for detection; no chains.
+
+**CONVENTIONS compliance** — PASS with one disclosed exception.
+- One item says planning output lives in `specs/`; `DESIGN.md` is at the project root. That is
+  deliberate and externally forced: the detector loads the design system from `./DESIGN.md`, and
+  `AGENTS.md` §Context Routing names `PRODUCT.md`/`DESIGN.md` at root. The alternative — a copy under
+  `specs/` — would be a second source of truth for the same palette.
+- `specs/` files: baseline, audit, bug record, epic capsule, state ✓.
+
+**Scope** — PASS. No `src/` or `server/` file is touched by the branch. Defects found while repairing
+review findings (the `bg-paper` ratchet hole, the injected path) were fixed here rather than deferred,
+per Always Green.
+
+**Boy Scout** — PASS. Dead code removed from the test file in this round: an inert
+`void REPORTED_RULES`, an unused `retraction` slice, a `waived` collection that was structurally
+always empty, and four copies of the browser-skip guard collapsed into `requireBrowser`.
+
+**Types and Safety** — PASS. `npm run typecheck` clean; no `any`, no `@ts-ignore`, no
+`eslint-disable`, no `as unknown as` added.
+
+**Test Coverage** — PASS. 17 tests in `tests/feedAuditGate.test.ts`; 484 tests / 480 pass / 0 fail /
+4 pre-existing skips; `npm run test:coverage` exits 0 at 83.51% lines against the project's 80%
+floor. Every fix in this round arrived with the assertion that would have failed before it, and 31
+controls were re-measured against the tree.
+
+**SOLID / Heuristics** — PASS with one named smell: Duplicated Code, launch path. The script owns
+Chrome's process lifetime (`mktemp -d`, `kill`, reap, `rm -rf`) while `scripts/lib/headless-browser.mjs`
+exports `launchHeadlessChrome`/`killChrome` doing a similar job for the render suite. Not unified
+here, for a specific reason: the gate's verdict depends on the shell's EXIT trap capturing the
+detector status *before* teardown (control 1), and the helper spawns Chrome `detached: true` and kills
+the process group — adopting it would move process ownership into node and invalidate the teardown
+behaviour this story is about. Recorded in *What was not done*.
+
+**Code Style** — PASS. `scripts/feed-audit.sh` is 231 lines. `tests/feedAuditGate.test.ts` is 543
+lines, above the 300-line ideal, in line with repo precedent (`snippetQuality.test.ts` 902,
+`deckPipeline.test.ts` 727). Individual `test()` bodies exceed the 4–20 line heuristic; splitting a
+contract test into helpers would move the *reason* away from the assertion, which is the one thing
+these tests exist to carry. Disclosed rather than quietly skipped.
+
+**Refactoring smells named:** Duplicated Code (launch path, above; browser-skip guards, removed).
+Primitive Obsession: exit codes are integers in a shell contract, which is the domain. No Mysterious
+Names added, no Message Chains, no Feature Envy, no Middle Man.
+
+**Rationalisations caught while writing this:** I first wrote "coverage is 83.51%, business logic is
+unaffected" and did not re-run the gate after the `requireBrowser` refactor — the same silence trap in
+miniature; it was re-run and the pass above includes it. I also nearly recorded the `type:`/`context:`
+item as ✓ instead of N/A, which would have claimed a convention the repo does not have.
+
+**Verdict: PASS.**
+
 ## The wiring gap
 
 The acceptance text expects `npm run feed:audit` to exist, and it did not:
@@ -423,3 +492,27 @@ against a running dev server, with a pinned detector and a baseline that names i
 - **The page-world change is not attempted here.** It needs a human decision and is tracked in
   `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`.
 - **`tiny-text` is reported but not pinned to a line**, for the reason given above.
+- **The gate does not reuse `launchHeadlessChrome`/`killChrome`.** The shell keeps ownership of the
+  Chrome process because the detector's verdict has to survive teardown (control 1); the shared
+  helper spawns detached and kills the process group, so swapping it in would change the behaviour the
+  story is about. Named as Duplicated Code in the audit-code section above.
+
+## Preflight Summary
+
+Lost once already when a script rewrote this file from one heading to the next and silently dropped
+everything after the cut. Re-added, with the numbers from the release round.
+
+- `npm run typecheck` — clean.
+- `npm run lint` — 0 errors, 49 warnings, all pre-existing `no-explicit-any` in files this story does
+  not touch.
+- `npm test` — 484 run / 480 pass / 0 fail / 4 skip (the 4 are pre-existing e04 media tests).
+- `npm run test:coverage` — exit 0, 83.51% lines against the project's 80% floor.
+- Gate tests — 17 run / 17 pass.
+- Live gate — `npm run feed:audit` against `http://localhost:3000/feed` exits 2 with 3 counted
+  findings and 2 advisory notes; cream waived on `/feed` only.
+- Mutation battery — 32 controls, all biting. The 32nd pins the injected-path fix; restoring the
+  interpolation fails the delegation test.
+- Traceability — `trace-stories.sh --strict` exits 0; e01s01 carries 3 explicit tags after the
+  gate-trace refute pass found its links were all prose; completeness-critic BLOCKER=0 WARNING=0.
+- Verdicts — audit-code PASS (`specs/AUDIT_LATEST.md`), security-review no HIGH at confidence ≥ 8
+  (`specs/security/REVIEW.md`), gate-trace CONCERNS accepted via the override in `specs/state.yaml`.

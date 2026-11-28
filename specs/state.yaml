@@ -47,17 +47,22 @@ release:
     CI posture for the repo''s own localhost fixture), and the CI npx-playwright fallback in a workflow
     with no permissions block (pre-existing; close separately). e04s02 remains the standing review of
     the media proxy and auth; the e02-era record is in git history.'
-  gate_trace: CONCERNS accepted via handoff.gate_trace_override — the downgrade is the project-wide 74%
-    heuristic ratio dominated by backlog epics; the shipping story carries 4 explicit code tags after
-    this release closed the missing-code-links gap the adversarial refute pass found. completeness-critic
-    BLOCKER=0 WARNING=2 (pre-existing).
+  gate_trace: CONCERNS accepted via handoff.gate_trace_override. Rules R1-R6 pass for the shipping
+    story; the one-level oracle downgrade comes from the project-wide heuristic link ratio (0.655;
+    19 high / 15 medium / 21 low), dominated by backlog epics with no code to tag. The adversarial
+    refute pass found a real gap first - every link for e01s01 pointed at a spec or a status file, so
+    nothing tagged the deliverables. Fixed by tagging scripts/feed-audit.sh and
+    tests/feedAuditGate.test.ts, the same move the e03s01 land made; e01s01 now carries 3 explicit
+    tags. completeness-critic BLOCKER=0 WARNING=1, and that warning was the critic reading a key this
+    repo never had (`active_story`), which silently turned its zero-tag check into a skip. Now added
+    so the check can fail something.
   coverage_gate: measurable and enforced. `npm run test:coverage` uses the node:test native runner (no
     new dependency) and floors src/ + server/ at 80% lines; CI runs it in place of the bare `npm test`
-    step, so the gate is on every push. First reading on main was 85.19% lines, 72.05% functions, 73.62%
-    branches. Only the line floor is gated, because functions and branches sit below 80% today and gating
-    them would make CI red for a reason nobody has fixed yet. release-branch's >=95% business-logic bar
-    is still not a machine check; the run names the weak files instead, telemetryService 78%, mediaSuppression
-    78%, visitMeta 70%, share 42%.
+    step, so the gate is on every push. At this land it exits 0 at 83.51% lines. Only the line floor
+    is gated, because functions and branches sit below 80% today and gating them would make CI red for
+    a reason nobody has fixed yet. release-branch's >=95% business-logic bar is still not a machine
+    check; the run names the weak files instead, telemetryService 78%, mediaSuppression 78%, visitMeta
+    70%, share 42%.
   copy_fix: fix(feed) 9b4e548, landed after the e02 arch. Both endings that overstated coverage were replaced.
     END_NOTE_COVERED is now "That's every chapter this source gave us." because extraction is lossy by
     construction (maxChapters 40, sections under two passages dropped, Lead skipped), so "every chapter
@@ -111,13 +116,23 @@ release:
     the vendored helper, not to a re-worded shipped ledger.'
 active_epic_id: e01
 active_story_id: e01s02
+# Read by scripts/lib/completeness-critic.sh:40 under this exact key. Without it the critic's
+# zero-tag check reported a skip rather than a pass, which is the same failure shape this story
+# spent three rounds removing elsewhere.
+active_story: e01s01
 handoff:
   next_skill: release-branch
-  gate_trace_override: (applied at the e03s01 land, ca17186) Verdict CONCERNS on 2026-11-26, accepted
-    deliberately. The downgrade comes from the project-wide heuristic ratio (74%), which is dominated
-    by backlog epics e01/e03s02/e04 that have no code to tag yet; the story shipping, e03s01, passes every
-    rule with 4 explicit code tags after the gate fixed its missing links. Same shape as the e02 land's
-    override. Approved by the user, who delegated the shipping decision.
+  gate_trace_override: (applied at this land) Verdict CONCERNS on 2026-11-28, accepted deliberately.
+    The downgrade is the project-wide heuristic link ratio (0.655) across backlog epics that have no
+    code to tag yet; the shipping story passes every rule, is not P0-uncovered (`trace-stories.sh
+    --strict` exits 0), and carries 3 explicit tags including the gate script and its contract tests
+    after the adversarial refute pass found that all five of its links were spec or status files.
+    completeness-critic reports BLOCKER=0. Same shape as the e02 and e03 overrides. Approved by the
+    user, who delegated the shipping decision; if that delegation is withdrawn, this land is the one
+    to revisit.
+  active_story_note: the top-level `active_story` key exists for scripts/lib/completeness-critic.sh;
+    it names the story under release, not the next one. When e01s02 starts it must gain an explicit
+    tag in its own deliverables before that line moves, or the critic blocks rather than skips.
   notes: 'e01s01 (make the P1 gate runnable, record its baseline) is done and verified on feat/e01s01-runnable-p1-gate:
     npm run feed:audit, contract tests in tests/feedAuditGate.test.ts, the committed baseline in specs/verifications/FEED_AUDIT_BASELINE.md,
     and DESIGN.md written from src/index.css, src/App.tsx and the card components. Preflight is green
@@ -176,6 +191,17 @@ handoff:
     and a pattern matching nothing as the same thing. tests/feedAuditGate.test.ts is 17 tests. Preflight:
     typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail / 4 skipped. The live gate
     against the dev server exits 2 with 3 counted findings and 2 advisory notes, cream waived on /feed only.
+    A sixth correction came from the release round (audit-code, security-review, gate-trace), and both
+    findings were again about evidence rather than code. The security review found that
+    `scripts/feed-audit.sh` spliced the checkout path into `node -e` source, so a clone directory whose name
+    contains a quote was parsed as JavaScript instead of as a filename; that is now an environment variable
+    plus `pathToFileURL`, and the review records the SyntaxError it used to produce as the proof. The
+    traceability gate had e01s01 passing on five links, all of them specs or status files — none of them the
+    script, the tests, or the baseline it was being released for — so both deliverables now carry explicit
+    story tags, and `active_story` was added at the top level because the completeness critic reads exactly
+    that key and, without it, its zero-tag check reported a skip as though it were a pass.
+    Preflight for this round: typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail /
+    4 skipped, `npm run test:coverage` exit 0 at 83.51% lines, completeness-critic BLOCKER=0 WARNING=0.
     Next: kickoff-branch for e01s02 (functional text meets the 11px legibility floor). Its ledger already
     exists at e01s02-tasks.yaml. The work list it inherits from the baseline is the 10.5px principle chips
     at src/components/cards/IntroCard.tsx:355 and :358, the 10px dispute chip at src/components/cards/NarrativeHookCard.tsx:354,
