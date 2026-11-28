@@ -39,7 +39,7 @@ release:
     mutation controls, all biting (npm run feed:audit:battery exits 0): 26 against the gate, 4 against
     tests/legibilityFloor.test.ts, and 5 against the tally guard that keeps `npm test` honest. CI run
     46183229158 is green on this shape (495/491/0/4, guard line printed); the run before it failed twice
-    over — once on the guard's tap-reporter false alarm, once on the real cancellation it was masking'
+    over — once on the guard''s tap-reporter false alarm, once on the real cancellation it was masking'
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean
   audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
@@ -119,11 +119,11 @@ release:
     by a gate that reports success. That collision is logged as BUG-2026-11-27T14-08-58Z and belongs to
     the vendored helper, not to a re-worded shipped ledger.'
 active_epic_id: e01
-active_story_id: e01s02
+active_story_id: e01s03
 # Read by scripts/lib/completeness-critic.sh:40 under this exact key. Without it the critic's
 # zero-tag check reported a skip rather than a pass, which is the same failure shape this story
 # spent three rounds removing elsewhere.
-active_story: e01s02
+active_story: e01s03
 handoff:
   next_skill: kickoff-branch
   landed_note: >-

@@ -40,7 +40,7 @@ gate_trace:
 dev_status_note: 'e01s01 is done on feat/e01s01-runnable-p1-gate after an external review round: 5 tasks,
   all verify lines executed and green; the gate is pinned to impeccable@4.11.1, resolves its browser through
   scripts/lib/headless-browser.mjs, and all three exit codes (0/1/2) are asserted. e01s02 shipped its
-  legibility fix; e01s03 stays in backlog with the two text-occlusion findings and the fan's 9.5px
+  legibility fix; e01s03 stays in backlog with the two text-occlusion findings and the fan''s 9.5px
   labels, both recorded with live citations in the baseline.'
 epics:
   e01:

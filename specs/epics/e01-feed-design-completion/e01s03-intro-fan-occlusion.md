@@ -104,37 +104,62 @@ Scenario: The fix holds at the desktop breakpoint as well
 
 ## Implementation Steps
 
-1. **Task 1 — fix the occlusion.** Widen the container and per-card offsets so each rotated
-   card clears the label block behind it, or reduce each label to a single line placed
-   clear of the overlap. Verify at 390px and at `sm:`; the fixed 240px container at `:231`
-   is what squeezes it. Verify:
-   `bash scripts/feed-audit.sh 2>&1 | grep -vq 'text-occlusion'`.
-2. **Task 2 — settle the label type.** Raise the labels off 9.5px if they stay real text,
-   or convert them to non-text decoration. Verify:
-   `! grep -q 'text-\[9.5px\]' src/components/cards/IntroCard.tsx`.
+1. **Task 1 — fix the occlusion.** The plan said widen the container and offsets until each rotated
+   card clears the label behind it. **That was measured and rejected**: the visible sliver of a back
+   card is `offset − card width` ≈ 28px at 390px (18/46/74/102 against 112px cards), and an 11px
+   uppercase mono word needs ~70px, so no spread that keeps the fan's silhouette can hold a legible
+   word. The container is also fixed at 240px, inside 48px of `px-6` on a 390px viewport, so widening
+   is bounded by the viewport before it is bounded by taste. Accepted criterion 2 — *"legible **or**
+   not text"* — is the branch the geometry forces: the three back labels became `FanRibs`, a decorative
+   three-rule block, and the front card's label (fully visible, and the only copy a reader needs) went
+   to 11px. Verified live at 390×844 and 1200×900.
+2. **Task 2 — settle the label type.** Done by the same change: no `text-[9.5px]` and no
+   `text-[clamp(9px, …)]` remain in the file. The wide fan's four clamp labels were the half of this
+   defect the 390px gate structurally cannot see; they are gone too, which closes
+   `BUG-2026-11-28T17-05-00Z`.
 
 ## Verification Script
 
+Ran against the served route at both viewports; each line's real outcome is in Measurements.
+
 ```bash
-bash scripts/feed-audit.sh 2>&1 | grep -c 'text-occlusion'   # expect 0
-! grep -q 'text-\[9.5px\]' src/components/cards/IntroCard.tsx
-grep -q 'aria-hidden="true"' src/components/cards/IntroCard.tsx
-npm run typecheck && npm run lint
+FEED_AUDIT_WIDTH=390  FEED_AUDIT_HEIGHT=844 bash scripts/feed-audit.sh   # exit 0, 0 anti-patterns
+FEED_AUDIT_WIDTH=1200 FEED_AUDIT_HEIGHT=900 bash scripts/feed-audit.sh   # exit 0, 0 anti-patterns
+! grep -q 'text-\[9.5px\]'      src/components/cards/IntroCard.tsx
+! grep -q 'text-\[clamp(9px'     src/components/cards/IntroCard.tsx
+grep -q  'aria-hidden="true"'    src/components/cards/IntroCard.tsx
+npx tsx --test tests/legibilityFloor.test.ts tests/feedAuditGate.test.ts tests/specYamlParses.test.ts
+npm run feed:audit:battery
+npm run typecheck && npm run lint && npm test
 ```
 
-Story-level gate: `! grep -q 'text-\[9.5px\]' src/components/cards/IntroCard.tsx`
+Story-level gate: the live detector reports zero `text-occlusion` at 390×844, and
+`tests/legibilityFloor.test.ts` fails if any text reappears inside a fan below the floor.
 
 ## Measurements
 
-Filled during implementation, from runs of the code:
+From runs of the code, on the tree at this commit:
 
 ```
-findings before 7
-findings after <n>
+findings before  2   (text-occlusion x2 at 390x844 — measured on this branch before the change)
+findings after   0   (390x844: "0 anti-patterns", exit 0; 1200x900: exit 0)
 ```
 
-Task 1 is expected to close both `text-occlusion` findings; task 2 closes any residual
-`undersized-ui-text` on this route.
+The `7` this capsule was written against was the count at `3aad814`, before e01s01 waived
+`cream-palette` and e01s02 fixed `undersized-ui-text`; by the time e01s03 started, the route carried
+two occlusion findings plus the intermittent `tiny-text`, which is e01s02's surviving row and stays.
+
+Sub-floor labels removed: 8 (4 mobile at 9.5px, 4 wide at `clamp(9px, 0.9vw, 12px)`).
+Both fans still `aria-hidden="true"`. Rib blocks: 6. Screenshots of the fan before and after at
+390×844, and after at 1280×900, were reviewed against the silhouette; the fan's card shapes, angles,
+palette and order are unchanged.
+
+A side finding, filed by the battery's own expiry rule: control 29 and controls 21/26 cited lines
+this story deleted, and the suite said so in three failures. Retargeting them is what made the change
+verifiable rather than merely green. `specs/execution-status.yaml` turned out to have been unparseable
+YAML since the e01s02 land — an unescaped apostrophe in `fan's` — which kept the traceability matrix
+stale while CI stayed green, because nothing in the test path parses spec YAML. `tests/specYamlParses.test.ts`
+now does, and control 36 mutates the exact apostrophe to prove it bites.
 
 ## Out of scope
 
