@@ -1,6 +1,6 @@
 story_id: e01s01
 title: Make the P1 gate runnable and record its baseline
-status: todo
+status: done
 bcps: 2
 spec: e01s01-runnable-p1-gate.md
 epic: e01
@@ -20,13 +20,71 @@ why: >-
   a clean bill of health" and exits 0 regardless, so it is a gate that passes by
   construction. scripts/feed-audit.sh establishes the working path instead —
   Playwright's cached Chromium, exported through IMPECCABLE_BROWSER and attached via
-  --cdp, which never navigates and so sidesteps the wait. It reports 7 primary findings
-  and exits 2 today.
+  --cdp, which never navigates and so sidesteps the wait. It reports 4-6 primary findings
+  and exits 2 today (measured; the earlier "7" is corrected below).
 depends_on: []
 acceptance:
   - Given a clean checkout with no browser in PATH, Then the gate still finds a Chromium or fails loudly.
-  - Given the current feed, Then the gate reports the seven findings rather than exiting 0.
+  - Given the current feed, Then the gate reports the recorded rules and exits 2, not 0.
+  - Given a clean page, Then the gate exits 0, so that 0 is provably reachable.
+  - Given a cream-palette waiver, Then it is scoped by files, carries a reason, and names
+    an owner record that exists on disk.
   - Given a missing dev server, Then the gate exits 1, never 0.
+premise_corrections:
+  - >-
+    The why: and acceptance both say "seven findings". Measured against the current feed
+    the gate counts 4-6, because it scans whatever decks the feed serves and the count of
+    violation sites moves while the set of violated rules does not. The baseline records
+    rules and file:line rather than a number.
+  - >-
+    Task 3 says DESIGN.md is missing "so the detector has nothing to justify
+    rgb(247,245,238) against". Authoring DESIGN.md changed nothing: detect --cdp reported
+    cream-palette identically with and without design-system context, so the finding is
+    not caused by the missing document. The resolution is an explicit, justified ignore.
+  - >-
+    specs/product/DESIGN_LANGUAGE_V1.md, named by the epic and by this story's §Implementation
+    Signature as the design-system spec to update, does not exist and no commit ever
+    contained it. DESIGN.md is written from src/index.css, src/App.tsx and the components.
+  - >-
+    Task 2's verify pointed at .impeccable/critique/FEED_AUDIT_BASELINE.md, but that
+    directory ships a .gitignore of "*" — acceptance asks for a COMMITTED baseline, so the
+    pointer could never be satisfied. The baseline lives in specs/verifications/ instead.
+  - >-
+    The story names the script feed:audit; e01s02 calls npm run feed:audit. package.json
+    uses feed:audit accordingly. The earlier audit:feed name was mine and is gone.
+  - >-
+    The cream waiver's removal condition named "e01s04" in DESIGN.md, FEED_AUDIT_BASELINE.md
+    and specs/state.yaml. No such story exists: the epic capsule registers e01s01-e01s03,
+    release-plan.yaml has no such line, and git log --all finds no such capsule. Written in
+    this session and repeated across three files, which is not corroboration. The owner is
+    now specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md,
+    and a test asserts that every specs/**.md path and every eNNsNN id cited by DESIGN.md or
+    the baseline resolves to a real file.
+  - >-
+    The first implementation suppressed cream-palette with detector.ignoreRules, which is
+    project-wide, and claimed the tool offered no narrower form and no reason field. Both
+    claims were wrong: reference/hooks.md:42 documents a file-scoped ignore-value and :64
+    documents --reason, and :67 says a rule-level ignore needs the user's explicit ask. The
+    shipped config uses the scoped entry; tests/feedAuditGate.test.ts rejects the wide shape.
+  - >-
+    The no-browser test was machine-specific: it cleared PATH to /usr/bin:/bin, which cannot
+    run npm at all (so the gate never started), and it left the Playwright cache reachable
+    because that cache lives under HOME, not PATH. It now builds a PATH of the tools the gate
+    needs plus an empty HOME, USERPROFILE and PLAYWRIGHT_BROWSERS_PATH — the inputs
+    scripts/lib/headless-browser.mjs actually reads. Browser-dependent tests declare that need
+    and fail under CI rather than skipping; CI supplies a browser through the same resolver
+    (.github/workflows/ci.yml:36-46). Note the correction of a correction: the r2 reviewer's
+    citation "ci.yml:59-65, Chrome in /usr/bin" was itself false and was copied into three
+    files before anyone opened the workflow.
+  - >-
+    Exit 0 was never asserted: with only "harness failure" and "findings" covered, a gate
+    that cannot pass looks identical to one that did. tests/fixtures/feedAuditGate.clean-
+    fixture.html is scanned through the same path as the dirty fixture and must exit 0.
+  - >-
+    .impeccable/ was ignored wholesale, which would have hidden the one file carrying a
+    counted-finding suppression. .gitignore now ignores .impeccable/* and un-ignores
+    .impeccable/config.json only, so runtime state stays local and the suppression is
+    reviewable.
 tasks:
   - id: 1
     description: >-
@@ -34,26 +92,48 @@ tasks:
       discoverable rather than a tribal invocation. Keep the exit-code contract
       documented in the header: 0 clean, 2 findings, 1 harness failure.
     verify: "grep -q 'feed-audit' package.json && test -f scripts/feed-audit.sh"
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
     description: >-
       Record the measured baseline in the epic capsule as the work list, with the rule,
-      the offending string and the file:line for each finding, so later slices are
-      checked against a fixed number rather than someone's memory.
-    verify: "test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"
-    status: todo
+      the offending string and the file:line for each finding, so later slices are checked
+      against a fixed rule set and real lines rather than someone's memory or a count.
+    verify: "test -f specs/verifications/FEED_AUDIT_BASELINE.md && node --import tsx --test tests/feedAuditGate.test.ts"
+    status: done
     risk: P3
     security: none
   - id: 3
     description: >-
-      Resolve the cream-palette finding honestly. DESIGN.md does not exist, so the
-      detector has nothing to justify rgb(247,245,238) against. Either author DESIGN.md
-      with the deliberate palette, or add an explicit ignore rule. Do not pass the gate
-      with --no-config, which disables project config and ignores wholesale.
-    verify: "test -f DESIGN.md || grep -qiE 'cream|ignoreRules' .impeccable/config.json"
-    status: todo
+      Resolve the cream-palette finding honestly. Either author DESIGN.md with the
+      deliberate palette, or carry an explicit ignore in tracked config. Measured outcome:
+      documenting the palette changes nothing (the finding fires with design-system context
+      on and off), so the route is an ignore that is scoped by files, carries a reason, and
+      names an owner record that exists. Do not pass the gate with --no-config, and do not
+      silence the rule project-wide.
+    verify: "test -f DESIGN.md && grep -q cream-palette .impeccable/config.json && grep -q ignoreValues .impeccable/config.json && node --import tsx --test tests/feedAuditGate.test.ts"
+    status: done
     risk: P2
     security: none
-verify: "grep -q 'feed-audit' package.json && test -f .impeccable/critique/FEED_AUDIT_BASELINE.md"
+  - id: 4
+    description: >-
+      Make the gate's own exit-code contract testable without a browser or a running
+      server, so a broken harness cannot read as a clean scan, and cover all three codes:
+      1 for the harness, 2 for findings, 0 for a genuinely clean page.
+    verify: "node --import tsx --test tests/feedAuditGate.test.ts"
+    status: done
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Work the external review (agent_team run r2): make the no-browser branch hermetic,
+      replace the project-wide cream suppression with the scoped reasoned form, retire
+      the phantom e01s04 removal condition in favour of a bug record, pin the detector,
+      delegate browser discovery to scripts/lib/headless-browser.mjs, and assert the
+      baseline's rule vocabulary rather than prose that can name a dead rule.
+    verify: "grep -q 'impeccable@' scripts/feed-audit.sh && ! grep -q e01s04 DESIGN.md specs/verifications/FEED_AUDIT_BASELINE.md && test -f specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md && node --import tsx --test tests/feedAuditGate.test.ts"
+    status: done
+    risk: P2
+    security: none
+verify: "grep -q 'feed-audit' package.json && test -f specs/verifications/FEED_AUDIT_BASELINE.md && node --import tsx --test tests/feedAuditGate.test.ts"

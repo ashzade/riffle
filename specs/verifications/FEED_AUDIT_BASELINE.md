@@ -1,0 +1,231 @@
+# Feed audit baseline — impeccable P1 gate
+
+Measured, not remembered. These are the findings the live gate produces today, with the source line
+behind each. Rows 1-4 and 6 are owned by e01s02 and e01s03 (see `specs/epics/e01-feed-design-completion/`);
+row 5 is owned by the bug record named in its Owner column. Rows 1-4 and 6 are findings the live gate reports today; row 5 is a finding the
+detector still produces and the project waives, scoped and reasoned, so it does not reach the count.
+
+| Field | Value |
+|-------|-------|
+| Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
+| Detector | impeccable **4.11.1, pinned**. The gate runs a cached CLI only when that cache's own `package.json` reports 4.11.1, and otherwise resolves `npx --yes impeccable@4.11.1`; the pin is declared once as `FEED_AUDIT_IMPECCABLE_VERSION`. A floating `npx impeccable` would let the verdict mean whatever the registry served that day, and an unchecked cache could run a build nobody measured. |
+| Target | `http://localhost:3000/feed` at 390x844 (the mobile viewport the product ships on). `detect --cdp` attaches to exactly one page and accepts no `--viewport` flag, so the size comes from the `--window-size` of the Chrome the gate launches. Passing a viewport flag made it exit 1 with "takes no file or URL targets"; opening two tabs made it exit 1 with "2 pages on 127.0.0.1:9333 match localhost". Both were harness failures that looked like verdicts, so the gate audits one surface. |
+| Tally | 6 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes |
+| Commit under test | `993410d` (main tip after e03). The branch adds no audited source: `git diff --name-only 993410d..HEAD -- src/ index.html` is empty, so the numbers below still describe the feed the gate scans |
+| Date | 2026-11-27 |
+| Gate exit code | 2 — findings present |
+
+## Counted findings
+
+**4–6 anti-patterns, depending on the deck.** Three consecutive runs of the same commit counted 5, 6
+and 4. Two rules move with the served feed: `undersized-ui-text`, because the number of on-screen
+dispute chips changes, and `tiny-text`, which reports 11px body copy only when a deck renders its
+body at the label size. Treat the *rule set* as the baseline and the count as a symptom of it.
+
+| # | Rule | Offending string | Source | e01 story |
+|---|------|------------------|--------|-----------|
+| 1 | `undersized-ui-text` | 10.5px chip "No AI Summaries" (and its sibling "Creative Commons Media") | `src/components/cards/IntroCard.tsx:355` and `src/components/cards/IntroCard.tsx:358` | e01s02 |
+| 2 | `undersized-ui-text` | 10px dispute chip — "Disputed", "Legend", "Myth" | `src/components/cards/NarrativeHookCard.tsx:354` and the identical chip at `src/components/cards/StatementTwistCard.tsx:99`; the SummaryCard twin is 11px at `src/components/cards/SummaryCard.tsx:288` and is not reported | e01s02 |
+| 3 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
+| 4 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
+| 5 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+| 6 | `tiny-text` | 11px body text; intermittent, not pinned to a line yet | reproduces on a deck whose body block renders at the label size | e01s02 |
+
+## Resolutions
+
+A rule may only leave the counted list by being fixed (e01s02–e01s03) or by an explicit detector
+ignore carrying a written reason. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
+row may name another.
+
+**`cream-palette` — waived, scoped to the audited route, with the reason in the config itself.**
+`DESIGN.md` §The page ground records the cream canvas as *contested, not defended*: it is the
+incumbent surface, and no story is scheduled to replace it. The owner is
+`specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`.
+
+Documenting the palette cannot clear the finding. Measured on one fixed page state: with the waiver
+removed entirely, `detect --cdp` reports `cream-palette` **once with the design-system context on and
+once with it off** (`--no-design-system`), identically — so the premise that the finding existed
+*because* DESIGN.md was missing is false. What the detector reacts to is the computed `body`
+background, not the prose.
+
+```json
+{ "rule": "cream-palette", "value": "*", "reason": "…names BUG-2026-11-27T22-20-00Z…",
+  "files": ["http://localhost:3000/feed*", "http://127.0.0.1:3000/feed*"] }
+```
+
+`value: "*"` is the only form the tool accepts for this rule — `add-value cream-palette "#F7F5EE"` is
+refused with "cream-palette has no extractable ignore value" — so the waiver silences **every**
+cream-palette finding on the matched route, not only the `rgb(247, 245, 238)` page ground. A future
+second cream surface on `/feed` would be swallowed by it. That residual is stated here rather than
+hidden; the glob is what keeps it small.
+
+Narrowness is measured, not claimed:
+
+| Config | Surface scanned | `cream-palette` reported |
+|--------|-----------------|--------------------------|
+| committed (route-scoped) | live `/feed` | 0 |
+| committed (route-scoped) | live `/` (app root) | **1** |
+| glob repointed to `http://elsewhere.invalid/*` | live `/feed` | 1 |
+| committed | dirty fixture off the audit port (`127.0.0.1:58201`) | 1 |
+
+The second row is the one that matters: the waiver used to name the two dev origins, which silenced
+cream anywhere on `:3000`, including surfaces the gate never audits. It now names the audited route,
+so the app root is criticising cream again while `/feed` stays waived.
+
+Two claims an earlier version of this file made were wrong and are retracted: that the tool offers no
+narrower form than `ignoreRules` (it does — `ignore-value <id> "*" --file <glob>`, documented at
+`reference/hooks.md:42`), and that a rule-level ignore carries no reason field (`--reason` exists,
+`reference/hooks.md:64`). `reference/hooks.md:67` also states that `ignore-rule` "silence[s] too much
+to add on your own judgment; ask the user first" — the previous project-wide entry skipped that, so
+the suppression now sits in the self-serve tier the tool actually sanctions.
+
+A live-DOM finding has no source file to scope against (`--json` reports `file` as the page URL and
+`line` as 0), so file-scoping alone cannot cover a scan of the rendered feed. The compensating
+control for the source side is a ratchet in `tests/feedAuditGate.test.ts`: the 20 files that carry the
+value today are frozen in an explicit list and a new one fails the suite. Its scope is the walk, and
+the walk is `src/**` plus `index.html`, over `.ts`/`.tsx`/`.css`/`.html` only — so `public/favicon.svg`,
+which also carries `#F7F5EE`, is deliberately outside it. That file is an icon asset, not a page
+surface; naming the boundary is honest, pretending it is repo-wide would not be. Four spellings are
+matched: the hex, `rgb(247, 245, 238)`, `var(--paper)`/`var(--color-paper)`, and a Tailwind utility
+(`bg-paper`). The first draft matched only the hex and stayed green when the rgb spelling was injected
+into an unlisted component; the second draft missed the utility class, and a file containing nothing
+but `className="bg-paper min-h-screen"` passed it. Both holes were found by attacking the ratchet, not
+by reading it.
+
+**The waiver is only correct while that bug record is open.** Whoever closes
+`BUG-2026-11-27T22-20-00Z` deletes the `ignoreValues` entry, shrinks the ratchet list toward empty,
+and shows `cream-palette` absent because the page is no longer cream — not because the rule is off.
+
+**Everything else stays reported.** With the waiver in place the same commit reports the counted five:
+2 × `undersized-ui-text`, 2 × `text-occlusion`, 1 × `tiny-text`. Remove the waiver and `cream-palette`
+is back on top of them, reported once, at `body`.
+
+## Advisory notes (never counted, never fail the gate)
+
+| Rule | Detail |
+|------|--------|
+| `straggler` | widows in feed prose — `"you."`, `"top."` alone on a last line. Deck-dependent: the detector reads the visible copy, so this set changes with the served feed. |
+
+## Correction to the ledger premise
+
+The plan recorded "7 primary findings and 3 warnings" (see `specs/release-plan.yaml` and
+`specs/epics/e01-feed-design-completion/e01s01-runnable-p1-gate.md` §Verification). Against the
+current feed the gate counts 5–6 anti-patterns and 2–3 advisories. The difference is the deck, not
+the detector: the feed is served from a rotating pool, so the number of violation *sites* moves
+while the set of violated *rules* does not. A bare count is not a baseline; the rules and lines
+above are.
+
+While mapping the findings to source, two more premise corrections surfaced:
+
+- The story points at `specs/product/DESIGN_LANGUAGE_V1.md` as the design-system spec to update.
+  That file does not exist, and no commit in this repository's history ever contained it. The
+  design language that does exist lives in `src/index.css` (`@theme`) and `src/App.tsx`.
+- The story's `why:` claims the detector has "nothing to justify rgb(247,245,238) against" because
+  DESIGN.md is missing, and its acceptance expects a DESIGN.md to settle the finding. Half true:
+  `impeccable doctor --json` did report `"designPath": null`, but authoring DESIGN.md changed
+  nothing — see Resolutions. Writing it was still the right first move, because the honest answer
+  had to come from the code rather than from the rule text.
+
+## The gate's own contract, measured here too
+
+- No Chromium discovered → exit 1, message names the browser (`tests/feedAuditGate.test.ts`).
+- No server answering at the target → exit 1, refused **at the preflight**, before any browser is
+  launched. It previously printed "clean — no findings" and exited 0, because an error page contains
+  no anti-patterns to criticise.
+- Tab whose URL is not the target, or whose title is not the app → exit 1, refuses to scan. Both are
+  read from the *same* `/json` entry; two greps over the whole blob pass whenever the app happens to
+  have another tab open.
+- Tab that is the app but never rendered `<main>` → exit 1. `index.html` hardcodes the title and
+  nothing in `src/` assigns `document.title`, so a shell whose bundle crashed answered the old
+  title-only check, the detector found nothing to criticise in an empty DOM, and the gate printed
+  "clean" over a dead app.
+- Detector exit code outside {0, 2, 75, 78} → reported as a harness failure and normalised to 1, so
+  callers only ever see 0 clean / 2 findings / 1 harness.
+- Detector verdict is preserved through teardown. It previously exited 1 on a findings run: the
+  EXIT trap ran `rm -rf` against a Chrome profile that was still being written, `set -e` promoted
+  that to a harness failure, and the real verdict (2) was replaced.
+
+## Controls re-measured after the review round
+
+Thirty-one mutations, each applied to the tree, each reverted from a snapshot copy (never `git
+checkout`, which ate a round of fixes once). All of them fail the suite:
+
+| # | Mutation | Failing test |
+|---|----------|--------------|
+| 1 | detector invoked with `--viewport 390x844` | the CDP-invocation test, plus both fixture scans (exit 1) |
+| 2 | `--window-size` removed from the launched browser | the mobile-viewport test |
+| 3 | shared resolver import broken | the delegation test, plus both fixture scans |
+| 4 | waiver `files` widened to `["*"]` | the waiver-scope test |
+| 5 | waiver `value` set to `#F7F5EE` instead of `*` | the waiver-scope test |
+| 6 | waiver replaced by `ignoreRules: ["cream-palette"]` | the waiver-scope test |
+| 7 | cached detector CLI used without checking its version | the wiring/pin test |
+| 8 | preflight `if` made false (stage deleted) | the no-server test |
+| 9 | preflight prints its warning but does not `exit 1` | the no-server test, via the *stage* assertion |
+| 10 | app-identity check removed from the tab probe | the wrong-server test |
+| 11 | floating `npx impeccable` instead of the pin | the wiring/pin test |
+| 12 | clean fixture's page ground painted cream | the exit-0 test |
+| 13 | counted `cream-palette` row's rule id renamed | the baseline-vocabulary test |
+| 14 | dead rule id `side-tab` restored as a Resolutions/Advisory rule cell | the dead-id assertion |
+| 15 | phantom spec path added to `DESIGN.md` | the phantom-path test |
+| 16 | cream hex added to a 21st source file | the ratchet test |
+| 17 | cream reached by `var(--paper)` indirection in a new file | the ratchet test |
+| 18 | `src/index.css:20` moved past end of file | the citation-range test, plus the content test |
+| 19 | `src/index.css:20` moved to a blank line (in range, wrong place) | the content test |
+| 20 | a component citation moved to line 2 | the content test |
+| 21 | a new file painting the surface with `className="bg-paper"` | the ratchet test |
+| 22 | a value-bearing citation moved one line away (239 → 240) | the content test |
+| 23 | the tally row's advisory count changed | the baseline-vocabulary test |
+| 24 | waiver `files` widened back to `http://localhost:3000/*` | the waiver-scope test |
+| 25 | waiver reason stops naming the owner bug record | the waiver-scope test |
+| 26 | exit-code normalisation removed from the default arm | the exit-normalisation test |
+| 27 | preflight ignores `FEED_AUDIT_TIMEOUT` (hardcoded wait) | the wiring/pin test |
+| 28 | `FEED_AUDIT_TIMEOUT` declaration deleted | the wiring/pin test |
+| 29 | tab located by title instead of by URL | the wrong-server test |
+| 30 | mount probe hardcodes `mounted` | the unmounted-shell test |
+| 31 | mount signal dropped (title-only acceptance) | the unmounted-shell test |
+
+Nine rows in the previous version of this table were wrong, and the way they were wrong is the
+reason this file now states how each control was measured:
+
+- **Row 9 as written (`|| true` on the preflight) never bit.** The gate still exited 1 — 30 seconds
+  later, at the CDP stage — and the assertion only asked for a non-zero exit plus `/server|not
+  reachable/i`, which the *next* stage's own message satisfies. A control that bites because a
+  different control fired is not a control. The test now asserts the later stages' diagnostic strings
+  are absent, which is what makes "refused at the preflight" a claim rather than a guess.
+- **Rows 8 and 10 claimed to be browser-free.** They are not: identity and mount are decided after
+  Chrome is up. Worse, the wrong-server test asserted `/Riffle|feed/i` against output in which every
+  diagnostic line is prefixed `feed-audit:`, so it could not fail. On a machine with no Chromium the
+  run exited 1 at the browser check, both assertions passed anyway, and the control was vacuous. The
+  two identity tests now require a browser and `t.skip` otherwise, guarded by `assert.ok(!isCi())`
+  so a skip can never hide the control in CI (where CI installs a browser).
+- **Rows 18–20 were lenient by ±3 lines.** `IntroCard.tsx:239` was cited as the 9.5px label; the
+  value is on 235, and the window covered the gap. 22 is the new control that measures exactly that:
+  a value-bearing citation is now required to hold the value *on the cited line*, so drifting one
+  line fails. (Citations that point at geometry — rows 3 and 4 name the covering fan card, whose own
+  line carries `top-[11px]`, not the 9.5px label it occludes — are still checked by window, which is
+  why the rule is "a cited line holds a row-named value, or the row cites a covering element".)
+- **Row 14's other half could not fail.** It checked `rowsIn(section('## Resolutions'))`, and
+  `rowsIn` only matches numbered `| N | \`rule\` |` rows; the Resolutions section is prose plus a JSON
+  block, so the collection is structurally empty and a dead id restored into the *unnumbered* tables
+  was invisible. Now the cell shape of every table in the file is scanned.
+- **Row 7's assertion was a token-presence test** — `/cached_version.*IMPECCABLE_VERSION/` stayed
+  true when the comparison was replaced by `[[ -n "$cached_version" ]]`, which would have run any
+  cached CLI. It now matches the actual comparison.
+- **Row 12's stated reason was a guess.** The clean fixture's `#f7f5ee` is a *text* colour on a dark
+  page ground, so it never tripped `cream-palette`; the test passed for a different reason than the
+  table claimed. Painting the fixture's `background` cream is what makes it bite.
+- **The "nine browser executables" count in the waiver rationale was mine and was wrong** — Chrome is
+  not in `/Applications` on this machine at all. Replaced with what was measured: `npx impeccable`
+  resolves a CLI that finds exactly one browser here, and the render suite passes
+  `--executable-path`, so it never exercises the discovery the gate depends on.
+- **`StatementTwistCard.tsx` was missing from row 2 of the findings table** while carrying a
+  byte-identical 10px chip at `:99`, and neither `DESIGN.md` nor `e01s01` named it.
+- **The measurement harness itself was vacuous.** It counted leading `✔` lines, so "the one matching
+  test failed" and "the pattern matched no test at all" produced the same number — which reported
+  nine biting controls as no-ops until I checked by hand. It now reads the reporter's own
+  `tests`/`fail` tallies and refuses to report a verdict when the pattern selects nothing.
+
+Two more assertion repairs, found by attacking the claims rather than the code: the exit-0 test
+required only `/clean/i` while the *missing-server* refusal prints "the gate refuses to scan nothing",
+which contains it — it now pins "no findings", the only phrase in the clean path; and the preflight
+was documented as honouring `FEED_AUDIT_TIMEOUT` while the script hardcoded the wait (controls 27–28).

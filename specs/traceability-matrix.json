@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-26T22:47:15.001333+00:00",
+  "generated_at": "2026-11-28T04:37:04.295903+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -9,8 +9,26 @@
       "epic_title": "Feed Design Completion",
       "bcp": 0,
       "wsjf": 1.33,
-      "status": "backlog",
+      "status": "done",
       "links": [
+        {
+          "file": "scripts/feed-audit.sh",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/state.yaml",
+          "line": 247,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/feedAuditGate.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "specs/epics/e01-feed-design-completion/e01s01-runnable-p1-gate.md",
           "line": 0,
@@ -36,7 +54,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 4
+      "link_count": 7
     },
     {
       "id": "e01s02",
@@ -54,13 +72,19 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/epics/e01-feed-design-completion/e01s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
           "file": "specs/epics/e01-feed-design-completion/e01s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 2
+      "link_count": 3
     },
     {
       "id": "e01s03",
@@ -84,13 +108,19 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/epics/e01-feed-design-completion/e01s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
           "file": "specs/epics/e01-feed-design-completion/e01s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 3
+      "link_count": 4
     },
     {
       "id": "e02s01",
@@ -206,7 +236,7 @@
       "epic_id": "e03",
       "epic_title": "Media Robustness and Trust",
       "bcp": 0,
-      "wsjf": 2.6,
+      "wsjf": 1.86,
       "status": "done",
       "links": [
         {
@@ -223,13 +253,13 @@
         },
         {
           "file": "specs/execution-status.yaml",
-          "line": 31,
+          "line": 30,
           "confidence": "high",
           "method": "explicit_tag"
         },
         {
           "file": "specs/state.yaml",
-          "line": 139,
+          "line": 34,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -246,13 +276,13 @@
           "method": "explicit_tag"
         },
         {
-          "file": "specs/epics/e03-media-robustness-trust/e03s02-tasks.yaml",
+          "file": "specs/epics/archive/e03-media-robustness-trust/e03s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         },
         {
-          "file": "specs/epics/e03-media-robustness-trust/e03s01-tasks.yaml",
+          "file": "specs/epics/archive/e03-media-robustness-trust/e03s01-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -266,17 +296,71 @@
       "epic_id": "e03",
       "epic_title": "Media Robustness and Trust",
       "bcp": 0,
-      "wsjf": 2.6,
-      "status": "backlog",
+      "wsjf": 1.86,
+      "status": "done",
       "links": [
         {
-          "file": "specs/epics/e03-media-robustness-trust/e03s02-tasks.yaml",
+          "file": "tests/mediaAttributionContract.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/archive/e03-media-robustness-trust/e03s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e03-media-robustness-trust/e03s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 1
+      "link_count": 3
+    },
+    {
+      "id": "e03s03",
+      "title": "The report affordance says what a tap actually does",
+      "epic_id": "e03",
+      "epic_title": "Media Robustness and Trust",
+      "bcp": 0,
+      "wsjf": 1.86,
+      "status": "done",
+      "links": [
+        {
+          "file": "specs/verifications/AUDIT-e03-e03s03.md",
+          "line": 154,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/verifications/e03s03-verify.yaml",
+          "line": 33,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/mediaReportContract.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/archive/e03-media-robustness-trust/e03s03-report-affordance-clarity.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/archive/e03-media-robustness-trust/e03s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
     },
     {
       "id": "e04s01",
@@ -360,13 +444,31 @@
           "method": "file_heuristic"
         },
         {
+          "file": "tests/feedAuditGate.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.clean-fixture.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.fixture.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/e04-beta-operational-gates/e04s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 3
+      "link_count": 6
     },
     {
       "id": "e04s04",
@@ -388,8 +490,8 @@
     }
   ],
   "summary": {
-    "total_stories": 12,
-    "tagged_stories": 4,
+    "total_stories": 13,
+    "tagged_stories": 7,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -482,16 +584,19 @@
     ],
     "orphan_count": 86,
     "stale_tags": [
+      "e01s01",
       "e02s01",
       "e02s02",
       "e02s03",
-      "e03s01"
+      "e03s01",
+      "e03s02",
+      "e03s03"
     ],
-    "stale_count": 4,
+    "stale_count": 7,
     "oracle_stats": {
-      "high": 12,
-      "medium": 11,
-      "low": 17
+      "high": 19,
+      "medium": 15,
+      "low": 21
     }
   }
 }

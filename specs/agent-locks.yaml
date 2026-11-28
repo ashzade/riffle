@@ -1,8 +1,11 @@
-# Story locks — one agent per story. Acquire before running tests for a story;
-# release when the story's tasks are all verified. See CONVENTIONS.md.
 locks:
 - story_id: e03s03
   locked_by: pi-main-session
   locked_at: '2026-11-27T14:21:58Z'
-  note: "e03 Phase 3 \u2014 the report affordance must state the global consequence;\
-    \ one shared disclosure constant."
+  note: e03 Phase 3 — the report affordance must state the global consequence; one
+    shared disclosure constant.
+- story_id: e01s02
+  locked_by: pi-main-session
+  locked_at: '2026-11-27T21:05:00Z'
+  note: e01s02 — functional text meets the 11px legibility floor; inherits its work list from
+    specs/verifications/FEED_AUDIT_BASELINE.md.
