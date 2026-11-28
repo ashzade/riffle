@@ -366,7 +366,14 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
   // Three spellings, because the ratchet's job is to catch a file *adopting* the surface: the hex the
   // source writes, the rgb the detector reports, and the token reference that inherits it. Matching
   // only the literals would let `background: var(--paper)` slip in as "just reuse the token".
-  const CREAM = /f7f5ee|247,\s*245,\s*238|var\(--paper\)|var\(--color-paper\)/i;
+  // Four ways a file can end up painting the contested surface, and the first draft of this pattern
+  // knew only the first two. The colour reaches a page as a literal hex, as an rgb() the detector
+  // reports, through a var() reference, or as a Tailwind utility: `className="bg-paper"` compiles to
+  // `background-color:var(--color-paper)` and `--color-paper` is `#F7F5EE`. That last form was proven
+  // by building the app with a probe class and grepping dist/assets/*.css, not assumed — and a file
+  // using it passed the ratchet, which is what made this a hole rather than a hypothetical.
+  // `[a-z-]+-paper` needs the hyphen so "newspaper" and "wallpaper" stay out of it.
+  const CREAM = /f7f5ee|247,\s*245,\s*238|var\(--paper\)|var\(--color-paper\)|\b[a-z-]+-paper\b/i;
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

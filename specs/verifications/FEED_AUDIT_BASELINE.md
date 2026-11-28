@@ -122,7 +122,7 @@ While mapping the findings to source, two more premise corrections surfaced:
 
 ## Controls re-measured after the script was restored
 
-Twenty mutations, each applied to the tree, each followed by a full suite run, each reverted from a
+Twenty-one mutations, each applied to the tree, each followed by a full suite run, each reverted from a
 snapshot copy (never `git checkout`, which ate a round of fixes once). All of them fail the suite:
 
 | # | Mutation | Failing test |
@@ -147,6 +147,7 @@ snapshot copy (never `git checkout`, which ate a round of fixes once). All of th
 | 18 | `src/index.css:20` moved past end of file | the citation-range test, plus the content test |
 | 19 | `src/index.css:20` moved to a blank line (in range, wrong place) | the content test |
 | 20 | a component citation moved to line 2 | the content test |
+| 21 | a new file painting the surface with `className="bg-paper"` | the ratchet test |
 
 Controls 13 and 18–20 failed to bite the first time they were run, and the reasons are the point of
 this table: 13 passed because the assertions scanned the whole document, so a rule named in the

@@ -312,6 +312,16 @@ and the script *had* one — in the `npx` fallback only. The preferred path ran 
 npx cache, which could be any build. Now a cached CLI is used only when its own `package.json`
 reports the pinned version (control 7).
 
+**A fifth: the ratchet froze the wrong thing.** Its comment says "the file set carrying the value is
+frozen", and it matched the hex, the rgb spelling and `var(--paper)`. It did not match the way this
+project normally paints a surface — a utility class. A file containing only
+`className="bg-paper min-h-screen"` passed the suite while adding cream to the app, because the
+pattern never looked at class names. `bg-paper` is that file's cream: `--color-paper: #F7F5EE` at
+`src/index.css:20`, and Tailwind v4 compiles the class to `background-color:var(--color-paper)`, which
+I confirmed by building the app with a probe element and grepping `dist/assets/*.css` rather than by
+trusting the docs. The pattern now takes `[a-z-]+-paper` too (the hyphen keeps "newspaper" and
+"wallpaper" out), the frozen list is unchanged at 20 files, and control 21 proves the new form bites.
+
 **And a citation check that checked less than it claimed.** Every regex in the suite matched
 `\.tsx?:\d+`, so `src/index.css:20` and `:35` — the two cream token citations the story is about —
 were never validated by anything. Controls 18 and 19 read green until the pattern was widened to
