@@ -60,3 +60,16 @@ two guard branches; all four bite.
 
 The runner originally used `> >(tee "$OUT")`. That races — the guard can read the file before tee
 flushes, which turns a green suite into a spurious "no tally line" failure. Capture, then replay.
+
+## What the guard found on its own first CI run
+
+The guard went green locally and red in CI with `no \`ℹ tests N\` tally line`. CI captures the **tap**
+reporter, whose tally prefix is `#`, not `ℹ`. A gate that only understands the human-facing reporter is a
+gate that fails a green suite in the environment that matters most; control 35 pins both prefixes.
+
+That same CI run exposed the defect the cancellation had been hiding: `mediaAttributionContract.test.ts`
+failed its `before` hook with `5 !== 6` after 12.5 s — five of six runs reached a readable licensing sheet
+on CI hardware, because the fixture's per-run clocks (8 s to open, 2 s for Details) were laptop numbers.
+The fixture now takes `?slow=1` (30 s / 10 s) when `GITHUB_ACTIONS` is set and reports which run failed and
+at which stage instead of a bare count. One green run after the change is not proof the clock was the
+cause; the diagnostics are what will name it if it recurs.
