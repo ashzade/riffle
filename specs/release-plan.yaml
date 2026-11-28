@@ -91,10 +91,15 @@ epics:
       which this SPA never reaches, and no browser is on PATH, so 'zero open P1 findings'
       could be asserted without ever being measured. The file-only fallback prints
       'findings are an undercount, not a clean bill of health' and exits 0 regardless.
-      scripts/feed-audit.sh makes the gate real via Playwright's cached Chromium over CDP
-      and reports 7 primary findings today. The capsule's 'App.tsx 24/40' anchor is the
-      oldest critique on disk and two of its three P1s are already closed in current
-      source: the hook card is gradient-backed at NarrativeHookCard.tsx:621.
+      scripts/feed-audit.sh makes the gate real: it resolves a browser through
+      scripts/lib/headless-browser.mjs (Playwright's cached Chromium is where it lives on this
+      machine), launches it over CDP, proves the tab is the app and that the app mounted, and
+      exits 0 clean / 2 findings / 1 cannot-measure. Measured against the served route on
+      2026-11-28: 4 P1/P2 rules with 7 violating lines, of which 3 findings are counted and 2
+      are advisory - not the 7 the plan carried, because the served deck changes the number of
+      sites while the violated rule set does not. See specs/verifications/FEED_AUDIT_BASELINE.md.
+      The capsule's 'App.tsx 24/40' anchor is the oldest critique on disk and two of its three
+      P1s are already closed in current source.
   - id: e04
     title: Beta Operational Gates
     capsule_dir: epics/e04-beta-operational-gates

@@ -129,3 +129,19 @@ bugs:
     and needs a human call: schedule the dark-page-world story or declare the cream surface intended.'
   status: open — waiver scoped and reasoned; the page-world decision is unowned
   file: specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md
+
+- bug_id: 2026-11-28T13-52-23Z
+  date: '2026-11-28'
+  severity: medium
+  priority: P2
+  scope: 'repo tooling — scripts/land-branch.sh vs the git guard'
+  summary: 'The documented solo-git land cannot complete from an agent session. land-branch.sh
+    checks out main, runs `git merge --squash`, then commits directly on main; the guard denies that
+    commit even with GIT_BIGPOWERS_LAND=1 exported, because the refusal does not come from git at all
+    — .git/hooks holds only git''s own *.sample files and core.hooksPath is unset, so nothing reads the
+    exception variable. The half-run leaves 31 staged files on main and an unswitchable working tree; unwinding
+    it needed plain `git reset` plus `git stash push -u`, and the stash was only dropped after every
+    differing blob was compared against the branch. AGENTS.md prescribes this exact command and
+    separately forbids bypassing guards, so a story that passes every gate stays unlanded.'
+  status: open — e01s01 is gated and ready; the land step needs a human
+  file: specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md

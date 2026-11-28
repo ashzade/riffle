@@ -9,7 +9,7 @@ stories:
     title: Make the P1 gate runnable and record its baseline
     file: epics/e01-feed-design-completion/e01s01-tasks.yaml
     delta: MODIFIED
-    status: todo
+    status: done
     bcps: 2
   - id: e01s02
     title: Functional text meets the 11px legibility floor

@@ -122,6 +122,12 @@ active_story_id: e01s02
 active_story: e01s01
 handoff:
   next_skill: release-branch
+  blocked_on: >-
+    The land step needs a human. release-branch's gates are all green on
+    feat/e01s01-runnable-p1-gate (b46b7e3), but scripts/land-branch.sh commits directly on main, which
+    this environment's command guard denies even with GIT_BIGPOWERS_LAND=1 - and AGENTS.md forbids
+    bypassing that guard. Tracked as BUG-2026-11-28T13-52-23Z with the exact command to run. Until it
+    is landed, main still says the gate cannot run.
   gate_trace_override: (applied at this land) Verdict CONCERNS on 2026-11-28, accepted deliberately.
     The downgrade is the project-wide heuristic link ratio (0.655) across backlog epics that have no
     code to tag yet; the shipping story passes every rule, is not P0-uncovered (`trace-stories.sh
@@ -202,7 +208,14 @@ handoff:
     that key and, without it, its zero-tag check reported a skip as though it were a pass.
     Preflight for this round: typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail /
     4 skipped, `npm run test:coverage` exit 0 at 83.51% lines, completeness-critic BLOCKER=0 WARNING=0.
-    Next: kickoff-branch for e01s02 (functional text meets the 11px legibility floor). Its ledger already
+    The land itself then failed, and that is the seventh correction: scripts/land-branch.sh commits
+    directly on main, which the command guard denies here even with GIT_BIGPOWERS_LAND=1 - the refusal
+    is not git, since .git/hooks holds only git''s own *.sample files and core.hooksPath is unset. The
+    half-run left 31 staged files on main and an unswitchable tree, unwound with plain `git reset` plus
+    `git stash push -u` after comparing every differing blob against the branch. Nothing was bypassed;
+    the branch sits ready at b46b7e3 and the command is written down.
+    Next: a human lands feat/e01s01-runnable-p1-gate (see handoff.blocked_on), then kickoff-branch for
+    e01s02 (functional text meets the 11px legibility floor). Its ledger already
     exists at e01s02-tasks.yaml. The work list it inherits from the baseline is the 10.5px principle chips
     at src/components/cards/IntroCard.tsx:355 and :358, the 10px dispute chip at src/components/cards/NarrativeHookCard.tsx:354,
     and the intermittent tiny-text 11px body report.'
