@@ -27,19 +27,17 @@ git:
   head: 5c561f3
 release:
   epic: e01
-  story: e01s02
-  branch: fix/e01s02-legibility-floor
+  story: e01s03
+  branch: fix/e01s03-intro-fan-occlusion
   date: '2026-11-28'
-  landed: 'f19ca12 on main (e01s02, squashed from 6 commits), pushed and verified by `git ls-remote
+  landed: '1c2410b on main (e01s03, squashed from 2 commits), pushed and verified by `git ls-remote
     origin refs/heads/main`. e01s01 landed as e6acafa.'
   workflow_mode: solo-git
-  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 495 run / 491 pass / 0 fail / 4 skip;
-    test:coverage exit 0; live gate exits 2 with 3 counted findings (text-occlusion x2, tiny-text x1) and
-    2 advisory notes against the served /feed route; undersized-ui-text reported zero times; 35 tracked
-    mutation controls, all biting (npm run feed:audit:battery exits 0): 26 against the gate, 4 against
-    tests/legibilityFloor.test.ts, and 5 against the tally guard that keeps `npm test` honest. CI run
-    46183229158 is green on this shape (495/491/0/4, guard line printed); the run before it failed twice
-    over — once on the guard''s tap-reporter false alarm, once on the real cancellation it was masking'
+  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 497 run / 493 pass / 0 fail
+    / 4 skip / 0 cancelled; live gate exits 0 at 390x844 with 0 anti-patterns (was 2 text-occlusion) and
+    exits 0 at 1200x900; 36 tracked mutation controls, all biting (npm run feed:audit:battery exits 0):
+    26 against the gate, 5 against the floor sweep and the fan guard, 4 against baseline citations, 5
+    against the tally guard, 1 against spec-YAML parseability; completeness-critic BLOCKER=0 WARNING=0'
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean
   audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
@@ -125,58 +123,35 @@ active_story_id: e01s03
 # spent three rounds removing elsewhere.
 active_story: e01s03
 handoff:
-  next_skill: kickoff-branch
+  next_skill: scope-work
   landed_note: >-
-    e01s02 shipped as f19ca12 on main (recorded at bec3c66, CI green on both) and e01s01 shipped as
-    e6acafa. Two corrections worth carrying. (1) The scripted land works; my earlier claim that
-    land-branch.sh could not run was a misdiagnosis of a path I had improvised — the residual that is
-    still real is BUG-2026-11-28T13-52-23Z, that the script squashes before it can fail on a commit.
-    (2) A guard hook reverts the index when it blocks a commit, so a long commit subject does not just
-    fail the commit, it silently un-stages the work. Three times this session a "nothing to commit"
-    turned out to mean "your edit was thrown away". Check the file, not the exit code.
-  gate_trace_override: (applied at this land) Verdict CONCERNS on 2026-11-28, accepted deliberately.
-    The downgrade is the project-wide heuristic link ratio (0.655) across backlog epics that have no
-    code to tag yet; the shipping story passes every rule, is not P0-uncovered (`trace-stories.sh
-    --strict` exits 0), and carries 3 explicit tags including the gate script and its contract tests
-    after the adversarial refute pass found that all five of its links were spec or status files.
-    completeness-critic reports BLOCKER=0. Same shape as the e02 and e03 overrides. Approved by the
-    user, who delegated the shipping decision; if that delegation is withdrawn, this land is the one
-    to revisit.
-  active_story_note: the top-level `active_story` key exists for scripts/lib/completeness-critic.sh;
-    it names the story under release, not the next one. When e01s02 starts it must gain an explicit
-    tag in its own deliverables before that line moves, or the critic blocks rather than skips.
-
-  notes: >-
-    e01s02 (functional text meets the 11px legibility floor) shipped as f19ca12 after two review rounds.
-    Four call sites moved: the IntroCard principle chips went 10.5px -> 11px -> 12px, and the 10px dispute
-    pill on NarrativeHookCard and StatementTwistCard plus the bare 11px run on SummaryCard are now one
-    module, src/components/DisputeLabel.tsx, with pill and bare variants chosen explicitly at every call
-    site — the deliberate difference (border, padding, nowrap) survives, the accidental one (two sizes,
-    two trackings for one datum) cannot return. tests/legibilityFloor.test.ts is four tests over
-    src/components recursively. Preflight at the land: typecheck clean, lint 0 errors / 49 warnings, 494
-    tests / 490 pass / 0 fail / 4 skipped, test:coverage exit 0, live gate exits 2 with 3 counted findings
-    and undersized-ui-text reported zero times, mutation battery 35 controls all biting.
-    What the story turned up that was not in its premise. (1) The tiny-text finding was never
-    deck-dependent: it was the principle chips, which the detector reads as body copy with a 12px floor.
-    (2) It does not go away at 11px — the remaining offender is the category link at
-    src/components/cards/StatementTwistCard.tsx:104, on the floor, where the two thresholds simply
-    disagree; recorded as BUG-2026-11-28T17-40-00Z and kept in the counted table with that reason.
-    (3) The 390px gate cannot see the wide layout at all, where IntroCard sizes its fan labels with
-    clamp(9px, ...): four sub-floor lines no run of this command can report, filed as
-    BUG-2026-11-28T17-05-00Z and encoded in the sweep as an exemption with a required count, so the blind
-    spot is a number rather than an absence. (4) DisputeLabel first landed in src/components/cards/, and
-    tests/mediaRenderContract.test.ts enumerated that directory and demanded the chip mount as a card
-    type; the contract was right and the file moved up one level.
-    And the land verification found the runner itself was a weak control: a full `npm test` reported
-    `fail 0` and exited 0 while also reporting `cancelled 4` — four e03s02 browser-contract tests whose
-    parent suite's timeout had been eaten by the vite + Chrome `before` hook. node --test counts a
-    cancelled test as neither a pass nor a fail. scripts/run-tests.sh now replays the reporter's tally
-    through scripts/lib/tally-guard.mjs, which fails on any cancelled test, on a missing or zero test
-    count, and on a sum of parts that does not equal the total. Both npm test and npm run test:coverage
-    go through it, pinned by tests/tallyGuard.test.ts and controls 31-35. Filed as
-    BUG-2026-11-28T19-05-00Z.
-    Carried forward: e01s03 owns the fan's two occlusion findings and its four 9.5px labels, cited in the
-    baseline at src/components/cards/IntroCard.tsx:239 and :251 until that lands.
+    Epic e01 is closed: e01s01 (runnable P1 gate) e6acafa, e01s02 (legibility floor) f19ca12, e01s03
+    (intro fan occlusion) 1c2410b, CI green on each. e01s03 shipped what its plan could not: the capsule
+    said widen the fan until each card clears the label behind it, and measurement killed that — a back
+    card shows a ~28px sliver of its 112px face at every spread that keeps the silhouette, and a word at
+    the 11px floor needs ~70px. So accepted criterion 2 ("legible or not text") is the branch the geometry
+    forces: the three back labels are now FanRibs, three short rules, and the front card's one real label
+    is 11px. Live gate at 390x844: 0 anti-patterns, exit 0 (was 2 text-occlusion). At 1200x900: exit 0,
+    which closes BUG-2026-11-28T17-05-00Z — the four clamp(9px) labels the mobile gate structurally cannot
+    see. Eight sub-floor lines removed, both fans still aria-hidden, silhouette reviewed against headless
+    screenshots at both widths.
+    What the story turned up outside its premise. (1) The legibility sweep's two fan exemptions expired on
+    their own — the test asserts each exemption matches its pattern's live count — which is the proof that
+    listing them was a control and not a comment. (2) Controls 21, 26 and 29 cited lines this change
+    deleted, so the suite failed three ways before anything was green; retargeting them (29 now puts a
+    9.5px label back into a fan and watches the guard bite) is what makes the change verifiable rather than
+    merely green. (3) The fan guard itself was vacuous on first write: its div-depth scan stepped 4 chars
+    at a time and skipped closers, so it extracted nothing and passed. Proving a guard bites on the exact
+    mutation is not optional. (4) specs/execution-status.yaml had been unparseable YAML since the e01s02
+    land — one unescaped apostrophe inside a single-quoted scalar, "the fan's 9.5px labels" — and because
+    nothing in the test path or CI parses spec YAML, traceability-matrix.json went on serving pre-break
+    links while the completeness-critic printed BLOCKER=0. tests/specYamlParses.test.ts now parses every
+    specs/**/*.yaml, fails rather than skips when the interpreter is absent, and is pinned by control 36.
+    Carried forward: e04 (Beta Operational Gates) is the next epic in specs/release-plan.yaml and has no
+    stories sliced yet, so it enters at scope-work/slice-tasks, not kickoff-branch. Two loose ends worth
+    naming: the tiny-text row stays counted at the floor (BUG-2026-11-28T17-40-00Z, thresholds disagree),
+    and the e03s02 attribution contract is now slow-but-green on CI hardware after the ?slow=1 clock widening;
+    one green run after a timing change is consistent, not proven.
   skill_timings:
     survey-context:
       calls: 1

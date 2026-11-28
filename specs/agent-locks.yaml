@@ -4,14 +4,3 @@ locks:
   note: "e03 Phase 3 \u2014 the report affordance must state the global consequence;\
     \ one shared disclosure constant."
   story_id: e03s03
-- locked_at: '2026-11-27T21:05:00Z'
-  locked_by: pi-main-session
-  note: "e01s02 \u2014 functional text meets the 11px legibility floor; inherits its\
-    \ work list from specs/verifications/FEED_AUDIT_BASELINE.md."
-  story_id: e01s02
-- files_touched:
-  - src/components/cards/IntroCard.tsx
-  - specs/verifications/FEED_AUDIT_BASELINE.md
-  locked_at: '2026-11-28T20:42:03Z'
-  locked_by: 'agent: pi'
-  story_id: e01s03
