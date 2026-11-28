@@ -119,7 +119,7 @@ handoff:
     rule with 4 explicit code tags after the gate fixed its missing links. Same shape as the e02 land's
     override. Approved by the user, who delegated the shipping decision.
   notes: 'e01s01 (make the P1 gate runnable, record its baseline) is done and verified on feat/e01s01-runnable-p1-gate:
-    npm run feed:audit, 11 contract tests in tests/feedAuditGate.test.ts, the committed baseline in specs/verifications/FEED_AUDIT_BASELINE.md,
+    npm run feed:audit, contract tests in tests/feedAuditGate.test.ts, the committed baseline in specs/verifications/FEED_AUDIT_BASELINE.md,
     and DESIGN.md written from src/index.css, src/App.tsx and the card components. Preflight is green
     (typecheck clean, lint 0 errors, 476 tests / 472 pass / 0 fail / 4 skipped).
 
@@ -154,6 +154,28 @@ handoff:
     cached detector CLI only when that cache reports the pinned build. 20 controls re-measured, all
     biting; tests/feedAuditGate.test.ts is 15 tests. Preflight at b4ae341: typecheck clean, lint 0 errors
     / 49 warnings, 482 tests / 478 pass / 0 fail / 4 skipped.
+    A fifth correction came from a second external review (agent_team runs r5 and r6) and it was about the
+    controls, not the code. The reviewers attacked the evidence rather than the findings: eighteen baseline
+    citations resolved, nine did not. Two component citations were 1 and 4 lines off the value they named and
+    the plus-minus 3 window hid it; the browser-executable count in the waiver rationale (nine) was invented
+    and wrong, Chrome is not even in /Applications here; the identity and mount tests were claimed browser-free
+    but run only after Chrome starts, and their assertion matched /Riffle|feed/i against output where every
+    diagnostic line begins feed-audit:, so they could not fail on a machine with no browser; the no-server test
+    could not tell the preflight from the next stage because both exit 1 and both say "server"; the waiver
+    silenced cream across the whole dev origin while the gate audits one route; and the cream waiver named no
+    owner file at all in DESIGN.md. DESIGN.md also called cream "contested, not defended" in one section and
+    "the intended page surface" in another, and the script documented FEED_AUDIT_TIMEOUT while hardcoding the
+    wait. Fixed: correlated tab identity (URL and title read from one /json entry), a real mount signal (the
+    page must render <main>, since index.html hardcodes the title and nothing assigns document.title, so a
+    crashed bundle used to scan clean), exit codes normalised to 0/2/1, the waiver scoped to the audited route
+    with measured proof that the app root now criticises cream, the owner record named in both documents, and
+    the ±3 window replaced by an exact-line rule for value-bearing citations. One new ratchet hole was found
+    while re-measuring: cream arriving as className="bg-paper" resolved to the cream value and passed the ratchet
+    while the page ground was cream (control 21). Mutation battery now 31 controls, all biting; the harness
+    itself had to be fixed first, because it counted leading check-mark glyphs and so reported a failing test
+    and a pattern matching nothing as the same thing. tests/feedAuditGate.test.ts is 17 tests. Preflight:
+    typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail / 4 skipped. The live gate
+    against the dev server exits 2 with 3 counted findings and 2 advisory notes, cream waived on /feed only.
     Next: kickoff-branch for e01s02 (functional text meets the 11px legibility floor). Its ledger already
     exists at e01s02-tasks.yaml. The work list it inherits from the baseline is the 10.5px principle chips
     at src/components/cards/IntroCard.tsx:355 and :358, the 10px dispute chip at src/components/cards/NarrativeHookCard.tsx:354,

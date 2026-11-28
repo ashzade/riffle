@@ -6,10 +6,10 @@
       {
         "createdAt": "2026-11-27T22:10:00.000Z",
         "files": [
-          "http://localhost:3000/*",
-          "http://127.0.0.1:3000/*"
+          "http://127.0.0.1:3000/feed*",
+          "http://localhost:3000/feed*"
         ],
-        "reason": "Contested page ground, not a decision to keep. The detector reports this value on the audited feed whether or not DESIGN.md documents it (measured both ways), and replacing the page world is a design change e01 does not own, so the rule is waived only for the dev origins the gate scans and stays active everywhere else. Owned by specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md; closing it deletes this entry. See specs/verifications/FEED_AUDIT_BASELINE.md.",
+        "reason": "Contested page ground, not a decision to keep. The detector reports this value on the audited feed whether or not DESIGN.md documents it (measured both ways), and replacing the page world is a design change e01 does not own, so the waiver is scoped to the one route the gate audits and stays active everywhere else: with these globs a live scan of http://localhost:3000/ reports cream-palette while /feed does not (measured). \"value\": \"*\" is the only form the tool accepts for this rule, so it waives every cream-palette finding on that route, not only rgb(247, 245, 238). Owned by specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md; closing it deletes this entry. See specs/verifications/FEED_AUDIT_BASELINE.md.",
         "rule": "cream-palette",
         "value": "*"
       }

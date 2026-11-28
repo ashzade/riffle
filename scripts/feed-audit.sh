@@ -23,19 +23,25 @@ BASE_URL="${FEED_AUDIT_URL:-http://localhost:3000/feed}"
 PORT="${FEED_AUDIT_CDP_PORT:-9333}"
 VIEWPORT_W="${FEED_AUDIT_WIDTH:-390}"
 VIEWPORT_H="${FEED_AUDIT_HEIGHT:-844}"
+# A cold `tsx server.ts` + Vite boot can answer slower than a dead port takes to refuse, so the
+# preflight wait is operator-tunable. Default 10s; the doc for this gate promises the same knob.
+FEED_AUDIT_TIMEOUT="${FEED_AUDIT_TIMEOUT:-10}"
 
 # Preflight: the detector only criticises what it can see. With nothing answering, the
 # browser renders its own error page, the scan finds no anti-patterns in it, and the gate reports
 # a clean feed. A green gate over a dead server is worse than no gate, so check before spawning.
-if ! curl -sf --max-time 3 -o /dev/null "$BASE_URL"; then
+if ! curl -sf --max-time "$FEED_AUDIT_TIMEOUT" -o /dev/null "$BASE_URL"; then
   echo "feed-audit: no server answering at ${BASE_URL}." >&2
   echo "feed-audit: start it with \`npm run dev\`, or point FEED_AUDIT_URL at the running app." >&2
   exit 1
 fi
 
 # One browser discovery for the repo: scripts/lib/headless-browser.mjs is what the render-contract
-# suite and CI already use. The previous local `find | head -1` matched nine executables under the
-# Playwright cache (Crashpad handlers, GPU/WebRTC helpers) and could pick one that is not a browser.
+# suite and CI already use. The previous local `find | head -1` searched by filename alone, so it
+# could land on a Crashpad handler or a GPU helper — an executable that is not a browser. What the
+# cache holds is machine-dependent (this machine's browser set changed mid-session when the
+# puppeteer caches were cleared), so no count is claimed here; the resolver picks the first path that
+# is an executable file, and the suite pins that a missing browser exits 1.
 CHROME=""
 if [[ -f "${ROOT}/scripts/lib/headless-browser.mjs" ]]; then
   CHROME="$(node --input-type=module -e "
@@ -116,28 +122,81 @@ curl -sf -X PUT --max-time 15 "http://127.0.0.1:${PORT}/json/new?${BASE_URL}" >/
   exit 1
 }
 
-# Give the SPA time to fetch and paint. The title is the signal that React mounted; the extra
-# settle covers lazy card paint, which is what the size rules measure.
+# Identity and mount, checked against the same tab object.
+#
+# Two separate greps over the whole /json blob — "some tab is titled Riffle" and "the URL appears
+# somewhere in the blob" — pass when the app has any other tab open, and the second one cannot tell
+# which tab carried the first. So parse the tab list and look at one tab.
+#
+# The title alone proves nothing about rendering: index.html hardcodes
+# `<title>Riffle — Flip through the odd and wonderful.</title>` and nothing in src/ assigns
+# document.title, so a shell whose bundle crashed or whose deck fetch failed still reports the right
+# title. That shell has no feed surface, and React renders the feed inside <main> (src/App.tsx:1353)
+# while index.html ships none, so the presence of <main> is the mount signal. The detector sees an
+# empty page, finds nothing to criticise, and the gate would otherwise print "clean" over a dead
+# app — the exact failure shape the preflight above exists to close, reached from another direction.
+feed_page_state() {
+  FEED_AUDIT_PORT="$PORT" FEED_AUDIT_TARGET="$BASE_URL" node --input-type=module -e '
+    const port = process.env.FEED_AUDIT_PORT;
+    const want = (process.env.FEED_AUDIT_TARGET || "").replace(/\/+$/, "");
+    const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+    const page = tabs.find((t) => t.type === "page" && (t.url || "").replace(/\/+$/, "") === want);
+    if (!page) {
+      console.log("no-tab");
+      process.exit(0);
+    }
+    if (!/Riffle/.test(page.title || "")) {
+      console.log(`wrong-app\t${page.title || "(untitled)"}`);
+      process.exit(0);
+    }
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
+    const evaluate = (expression) =>
+      new Promise((resolve, reject) => {
+        ws.addEventListener("open", () =>
+          ws.send(JSON.stringify({ id: 1, method: "Runtime.evaluate", params: { expression, returnByValue: true } })),
+        );
+        ws.addEventListener("message", (event) => {
+          const msg = JSON.parse(String(event.data));
+          if (msg.id === 1) resolve(msg.result?.result?.value);
+        });
+        ws.addEventListener("error", () => reject(new Error("cdp websocket failed")));
+      });
+    const mounted = await evaluate("Boolean(document.querySelector(\"main\"))");
+    ws.close();
+    console.log(mounted ? "mounted" : "unmounted");
+  ' 2>/dev/null || echo "probe-failed"
+}
+
+STATE="probe-failed"
 for _ in $(seq 1 40); do
-  if curl -sf --max-time 2 "http://127.0.0.1:${PORT}/json" | grep -q 'Riffle'; then
-    break
-  fi
+  STATE="$(feed_page_state)"
+  [[ "${STATE%%$'\t'*}" == "mounted" ]] && break
   sleep 0.5
 done
+# Settle for lazy card paint, which is what the size rules measure.
 sleep 2
 
-# A Chrome error page or an unrelated app on the port scans "clean" too. Require the app's own
-# title, and require every URL we opened to be there.
-TAB_JSON="$(curl -sf --max-time 2 "http://127.0.0.1:${PORT}/json" || true)"
-if ! printf '%s' "$TAB_JSON" | grep -Eq '"title":[[:space:]]*"[^"]*Riffle'; then
-  echo "feed-audit: ${BASE_URL} did not render the Riffle app; refusing to scan it." >&2
-  printf '%s' "$TAB_JSON" | grep -o '"title":[[:space:]]*"[^"]*"' | head -1 | sed 's/^/feed-audit: page reported /' >&2 || true
-  exit 1
-fi
-if ! printf '%s' "$TAB_JSON" | grep -qF "$BASE_URL"; then
-  echo "feed-audit: ${BASE_URL} is not an open tab; refusing to scan something else." >&2
-  exit 1
-fi
+case "${STATE%%$'\t'*}" in
+  mounted)
+    ;;
+  wrong-app)
+    echo "feed-audit: ${BASE_URL} is not the Riffle app; refusing to scan it." >&2
+    echo "feed-audit: page reported ${STATE#*$'\t'}" >&2
+    exit 1
+    ;;
+  no-tab)
+    echo "feed-audit: ${BASE_URL} is not an open tab; refusing to scan something else." >&2
+    exit 1
+    ;;
+  unmounted)
+    echo "feed-audit: ${BASE_URL} answered but never rendered the feed surface (no <main>); refusing to scan an unmounted shell." >&2
+    exit 1
+    ;;
+  *)
+    echo "feed-audit: could not inspect the page at ${BASE_URL} over CDP; refusing to guess." >&2
+    exit 1
+    ;;
+esac
 
 # --target is a URL fragment: it selects which open tabs get scanned. Deriving it from the audited
 # URLs keeps the gate honest when it points somewhere other than localhost.
@@ -165,6 +224,8 @@ set -e
 case $code in
   0) echo "feed-audit: clean — no findings." ;;
   2) echo "feed-audit: findings present (see above)." ;;
-  *) echo "feed-audit: harness failure (exit ${code})." ;;
+  # Anything else is the harness, not the feed: an unexpected detector code, or npx failing to
+  # resolve the pin. Normalise to 1 so 0/1/2 stay the whole contract the docs describe.
+  *) echo "feed-audit: harness failure (detector exited ${code}); reporting as exit 1." >&2; code=1 ;;
 esac
 exit $code

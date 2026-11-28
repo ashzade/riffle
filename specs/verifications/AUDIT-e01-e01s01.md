@@ -328,6 +328,73 @@ were never validated by anything. Controls 18 and 19 read green until the patter
 `(?:tsx?|css):\d+`; a new test then reads the cited line and requires the value the row names to be
 present there.
 
+## The third review round (agent_team runs `r5` correctness, `r6` adversary): the controls were the defect
+
+The first two rounds reviewed the gate. This round reviewed the *evidence* that the gate works, which
+is a harsher read, and it found that eighteen baseline citations resolved while nine did not. Every
+finding below was verified against the file before it was accepted; the two that were rejected are at
+the end.
+
+**Accepted and fixed:**
+
+- **Two component citations did not land on the value they name.** `IntroCard.tsx:239` was cited for a
+  9.5px label whose text is on 235; `NarrativeHookCard.tsx:358` was off by one. The ±3-line window in
+  the content assertion covered the gap, so the check read green against its own drift. Value-bearing
+  citations now have to hold the value *on the cited line*; the window survives only for citations that
+  deliberately point at a covering element (rows 3 and 4 name the fan card that occludes the label, and
+  its own line carries `top-[11px]`, not the label).
+- **The identity and mount tests could not fail.** They asserted `/Riffle|feed/i` on output in which
+  every diagnostic line starts `feed-audit:`, and they claimed to be browser-free while the check runs
+  after Chrome is launched. On a machine without Chromium the gate exits 1 at the browser stage, both
+  assertions pass on the prefix, and the control measures nothing. They now require a browser, skip
+  otherwise, and the skip is itself gated: `assert.ok(!isCi())` turns a CI skip into a failure, because
+  CI installs a browser.
+- **The no-server test could not tell the preflight from the next stage.** Deleting only the preflight's
+  `exit 1` left the gate refusing at the CDP stage ~30s later with the same exit code and a message that
+  still contains "server" — control 9 reported as biting when it had not. The test now asserts that the
+  later stages' diagnostic strings are absent.
+- **The waiver covered the whole dev origin.** `http://localhost:3000/*` silenced cream on every surface
+  of the app while the gate audits one route. It is now `http://localhost:3000/feed*`, and the table in
+  `FEED_AUDIT_BASELINE.md` proves the narrowing: the app root reports cream again, `/feed` does not.
+- **`cream-palette` was waived with no owner named in DESIGN.md** — the removal condition pointed at
+  e01s04, which does not exist. DESIGN.md also called the same canvas "contested, not defended" in one
+  section and "the intended page surface" in another. Both now name
+  `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`, and the waiver
+  assertion requires the file to exist.
+- **An unmounted shell scanned clean.** `index.html` hardcodes `<title>Riffle — …</title>` and nothing in
+  `src/` assigns `document.title`, so a page whose bundle crashed answered the title check with an empty
+  document; the detector finds no anti-pattern in an empty DOM. Identity is now read from one `/json`
+  entry (URL *and* title from the same tab, not two greps over the blob) and the page must have rendered
+  `<main>`, which `index.html` does not ship and `src/App.tsx` does.
+- **Unexpected detector exit codes leaked through.** The contract the docs print is 0/2/1; a detector
+  that dies with 3, or an `npx` that fails to resolve the pin with 128, exited with its own code. The
+  default arm now normalises and says so.
+- **`FEED_AUDIT_TIMEOUT` was a documented knob the script ignored** — the preflight hardcoded its wait.
+  Both the declaration and the use are now asserted (controls 27 and 28), because either half alone can
+  regress back to a fixed timeout.
+- **Row 2 of the findings table omitted a second owner of the 10px chip.**
+  `src/components/cards/StatementTwistCard.tsx:99` carries a byte-identical chip; verified before adding.
+
+**Found by my own re-measurement, not by the reviewers:** cream reaching the page as
+`className="bg-paper"` resolved to the cream value while the ratchet stayed green, because the ratchet
+matched hexes and named tokens but not the utility that compiles to them. Control 21 now covers it, and
+the utility is proven rather than assumed: `bg-paper` compiles to `background-color:var(--color-paper)`.
+
+**Rejected after checking:** the reviewer's account of control 12 said the clean fixture exits 0 because
+the waiver covers its cream; it does not — the fixture's `#f7f5ee` is a *text* colour on a dark ground,
+so `cream-palette` never fires there. The control bites when the fixture's `background` is painted cream,
+which is what the table now says. Also rejected: the claim that the ratchet "walks non-source assets" —
+it walks `src/` only, and the 20-file freeze is source files.
+
+**The harness that measures the controls was itself the worst defect in the round.** It counted leading
+check-mark glyphs to decide whether a mutation bit, so a run where the single matching test *failed* and
+a run where the pattern matched *no test at all* both reported zero passes. Nine controls that bite were
+reported as no-ops, and the first version of the same harness restored only the files it knew about,
+leaving an injected phantom path in `DESIGN.md` that made a later control look broken. It now reads the
+reporter's own `tests`/`fail` tallies, refuses to emit a verdict when the pattern selects nothing, and
+restores every file it is allowed to touch.
+
+
 ## The wiring gap
 
 The acceptance text expects `npm run feed:audit` to exist, and it did not:
@@ -352,7 +419,7 @@ against a running dev server, with a pinned detector and a baseline that names i
 - **The browser-spawning tests are still skipped when no browser is present.** They now *declare*
   that, in the same shape as `tests/mediaRenderContract.test.ts`, and under CI the skip is replaced
   by a failure: CI installs Chrome, so a skip there means the scan quietly stopped being measured.
-  Locally the skip is honest because this machine has a browser, and the run reports 15 passed.
+  Locally the skip is honest because this machine has a browser, and the run reports 17 passed.
 - **The page-world change is not attempted here.** It needs a human decision and is tracked in
   `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`.
 - **`tiny-text` is reported but not pinned to a line**, for the reason given above.

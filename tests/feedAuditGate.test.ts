@@ -97,8 +97,15 @@ test('the gate is wired up, pinned, and never disables project config', () => {
   const pin = script.match(/FEED_AUDIT_IMPECCABLE_VERSION:-([\d.]+)/);
   assert.ok(pin, 'feed-audit.sh must declare a pinned impeccable version');
   assert.match(script, /impeccable@\$\{IMPECCABLE_VERSION\}/, 'the npx fallback must resolve the pinned spec');
-  assert.match(script, /cached_version.*IMPECCABLE_VERSION|\$\{cached_version\}.*\$\{?IMPECCABLE_VERSION/, 'a cached CLI older than the pin must not be used');
-  const pinned = pin?.[2] ?? pin?.[1];
+  // The preflight wait is operator-tunable: a cold boot can outlast a fixed 3s, and the script
+  // documented FEED_AUDIT_TIMEOUT while hardcoding the wait. Both halves are pinned — the default and
+  // the use — because either one alone could regress to a fixed timeout.
+  assert.match(script, /FEED_AUDIT_TIMEOUT:-\d+/, 'the preflight timeout must default in one place');
+  assert.match(script, /curl -sf --max-time "\$FEED_AUDIT_TIMEOUT"/, 'the preflight must honour the timeout knob it declares');
+  // Not "do these two tokens appear on one line" — that stayed true when the comparison itself was
+  // replaced by a non-empty check on the cached version, which would have used any cached CLI.
+  assert.match(script, /\[\[ "\$cached_version" == "\$IMPECCABLE_VERSION" \]\]/, 'a cached CLI is used only when its own manifest reports the pinned version');
+  const pinned = pin?.[1];
   assert.match(
     fs.readFileSync(BASELINE, 'utf-8'),
     new RegExp(`impeccable \\*\\*?${pinned}`),
@@ -126,26 +133,82 @@ test('the gate fails loudly when no browser exists on this machine, whatever the
 test('a missing dev server exits 1 — the gate never reports a clean scan over an empty page', async () => {
   // Acceptance 3: the silent-pass bug. Port 1 is privileged and nothing listens there, so the page
   // never loads, the detector finds nothing to criticise in an error page, and a naive script calls
-  // that "clean". Needs no browser: the preflight runs first, which is what makes it testable.
+  // that "clean". Browser-free only while the preflight stands: delete it and this run falls through
+  // to the browser check, launches Chrome, and fails at page identity ~20s later. That is why the
+  // assertion names the preflight sentence rather than matching anything that says "server" — an
+  // assertion that bites for a reason unrelated to the thing under test is not a control.
   const { status, out } = await runGate({ FEED_AUDIT_URL: 'http://127.0.0.1:1/', FEED_AUDIT_CDP_PORT: '9498' });
   assert.equal(status, 1, `expected exit 1 when no server is up, got ${status}:\n${out}`);
   assert.doesNotMatch(out, /clean/i, 'an unreachable server must never be reported as a clean scan');
-  assert.match(out, /server|not reachable|unreachable/i, 'the failure must say the server was missing');
+  assert.match(out, /no server answering/, 'the failure must come from the preflight, not from a later stage');
+  // Exit 1 alone is not evidence. Deleting only the preflight's `exit 1` left the gate refusing at the
+  // CDP stage ~30s later, same exit code, and the test above stayed green — the control looked like it
+  // bit when the script had merely fallen through to the next check. Naming the later stages' own
+  // diagnostics is what makes "this failed at the preflight" a real claim.
+  assert.doesNotMatch(
+    out,
+    /could not inspect the page|is not an open tab|never rendered the feed surface|not the Riffle app/,
+    'a dead server must be refused before any browser is launched, not at the CDP stage',
+  );
 });
 
-test('a server that answers but is not the feed is refused, not scanned', async () => {
+test('a server that answers but is not the feed is refused, not scanned', async (t) => {
   // The gate targets one specific app. Scanning an unrelated page and calling the result a feed
-  // audit is the same lie as scanning nothing. Browser-free: the identity check is on the CDP tab
-  // list, and the refusal happens before any scan.
-  const srv = await serve((_req, res) => res.end('<html><head><title>Something Else</title></head><body>ok</body></html>'));
+  // audit is the same lie as scanning nothing.
+  //
+  // This one needs a browser: identity is decided after Chrome is up, by looking at the tab. The
+  // first version of the test claimed otherwise and asserted `notEqual(status, 0)` plus
+  // `/Riffle|feed/i`, which is unfailable — every diagnostic line the gate writes is prefixed
+  // `feed-audit:` — so on a machine with no Chromium the run exited 1 at the browser check, both
+  // assertions passed anyway, and the identity control was vacuous.
+  if (!browserAvailable) {
+    assert.ok(!isCi(), 'the identity check runs after Chrome starts; CI installs a browser, so skipping here would hide it');
+    t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
+    return;
+  }
+  const srv = await serve((_req, res) => res.end('<html><head><title>Something Else</title></head><body><main>ok</main></body></html>'));
   try {
     const { status, out } = await runGate({ FEED_AUDIT_URL: srv.url, FEED_AUDIT_CDP_PORT: '9497' });
-    assert.notEqual(status, 0, `expected a non-zero exit against a non-feed page, got 0:\n${out}`);
+    assert.equal(status, 1, `expected exit 1 (harness refusal) against a non-feed page, got ${status}:\n${out}`);
     assert.doesNotMatch(out, /clean/i, 'a page that is not the feed must never be reported clean');
-    assert.match(out, /Riffle|feed/i, 'the failure must say the page was not the feed');
+    assert.match(out, /is not the Riffle app/, 'the failure must say the page was not the app');
   } finally {
     srv.close();
   }
+});
+
+test('a page that is the app but never mounted the feed surface is refused, not scanned clean', async (t) => {
+  // The static shell is the hole this closes. index.html hardcodes the app title and nothing in src/
+  // assigns document.title, so a page whose bundle crashed answers with the right title and an empty
+  // document. A title-only identity check scans that as the feed, the detector finds nothing to
+  // criticise in an empty DOM, and the gate prints "clean". This fixture copies the real shell title
+  // verbatim and mounts nothing, so the only thing separating it from a working feed is <main>.
+  if (!browserAvailable) {
+    assert.ok(!isCi(), 'the mount check needs a browser; CI installs one, so a skip here is a hole');
+    t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
+    return;
+  }
+  const shell = fs.readFileSync(path.join(REPO, 'index.html'), 'utf-8');
+  const srv = await serve((_req, res) => res.end(shell));
+  try {
+    const { status, out } = await runGate({ FEED_AUDIT_URL: srv.url, FEED_AUDIT_CDP_PORT: '9494' });
+    assert.equal(status, 1, `an unmounted shell must exit 1, got ${status}:\n${out}`);
+    assert.match(out, /never rendered the feed surface/, 'the failure must name the missing mount, not the app');
+    assert.doesNotMatch(out, /clean/i, 'an empty page must never be reported as a clean scan');
+  } finally {
+    srv.close();
+  }
+});
+
+test('an unexpected detector exit code is normalised to the documented harness failure', () => {
+  // The contract the docs print is 0 clean / 2 findings / 1 harness. A detector that dies with 3, or
+  // an npx that fails to resolve the pin with 128, would otherwise exit with its own code, and every
+  // caller that reads the exit code for "is the feed clean" gets a fourth meaning nobody documented.
+  assert.match(
+    GATE_SCRIPT,
+    /\*\)[^\n]*harness failure[^\n]*code=1[^\n]*;;/,
+    'the default arm of the exit-code case must rewrite the code to 1',
+  );
 });
 
 test('the gate exits 2 and reports findings for a page it criticises', async (t) => {
@@ -192,7 +255,7 @@ test('the measured baseline names the rules the gate actually reports, and cites
   // quietly stops meaning anything, and a baseline that names rules the gate cannot report is a
   // list of things nobody will ever fix. These are the rule ids the detector emits for this feed.
   const REPORTED_RULES = ['undersized-ui-text', 'text-occlusion', 'cream-palette', 'tiny-text', 'straggler'];
-  void REPORTED_RULES; // kept as the vocabulary the live gate emits; the checks below are per-section
+  assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   const body = fs.readFileSync(BASELINE, 'utf-8');
   // Section-aware. The first version of this check scanned the whole document, so a rule named in
@@ -208,23 +271,51 @@ test('the measured baseline names the rules the gate actually reports, and cites
   };
   const rowsIn = (text: string) => [...text.matchAll(/^\| \d+ \| `([a-z][a-z0-9-]+)` \|.*$/gm)].map((m) => m[1]);
   const counted = rowsIn(section('## Counted findings'));
-  const waived = rowsIn(section('## Resolutions'));
   const advisory = section('## Advisory');
+  // The vocabulary is only a claim if something compares it with the tables. The first version kept
+  // REPORTED_RULES in a `void` and never read it, so `straggler` could leave the advisory section or a
+  // sixth rule could appear in the counted table with the suite green.
+  const ruleCells = [...body.matchAll(/^\|\s*`([a-z][a-z0-9-]+)`\s*\|/gm)].map((m) => m[1]);
+  for (const rule of new Set([...counted, ...rowsIn(advisory)])) {
+    assert.ok(REPORTED_RULES.includes(rule), `baseline lists "${rule}" but the gate was never measured reporting it`);
+  }
+  for (const rule of REPORTED_RULES) {
+    assert.ok(
+      counted.includes(rule) || ruleCells.includes(rule) || advisory.includes('`' + rule + '`') || section('## Resolutions').includes('`' + rule + '`'),
+      `${rule} is in the measured vocabulary but appears in neither table`,
+    );
+  }
   for (const rule of ['undersized-ui-text', 'tiny-text', 'text-occlusion']) {
     assert.ok(counted.includes(rule), `the counted table must list ${rule} — the gate reports it`);
   }
   assert.match(section('## Resolutions'), /cream-palette/, 'the resolutions section must own the cream waiver');
   assert.ok(counted.includes('cream-palette'), 'cream-palette is detected and waived; the counted table is where the count lives');
   assert.match(advisory, /straggler/, 'the advisory section must list straggler');
-  // Dead ids must not survive in a table: they read as backlog nobody will ever fix. The
-  // pre-correction baseline listed `side-tab` and `small-cap-inversion` from a run it never made.
+  // Dead ids must not appear as a rule cell in *any* table: they read as backlog nobody will ever
+  // fix. The first version checked `rowsIn(section('## Resolutions'))`, a collection that is
+  // structurally always empty — that section is prose plus a JSON block, and `rowsIn` only matches
+  // numbered `| N | \`rule\` |` rows — so half the assertion could not fail and a dead id restored
+  // into the Resolutions or Advisory table (shape: `| \`rule\` | detail |`) was invisible. This scans
+  // the raw text for the cell shape instead.
+  const everyRuleRow = rowsIn(body);
   for (const dead of ['side-tab', 'small-cap-inversion']) {
-    assert.ok(!counted.includes(dead) && !waived.includes(dead), `baseline table names "${dead}", a rule this gate does not report`);
+    assert.ok(
+      !everyRuleRow.includes(dead) && !ruleCells.includes(dead),
+      `a baseline table names "${dead}" as a rule row, and this gate never reports it`,
+    );
   }
   const tally = body.match(/^\| Tally \| (\d+) rows counted .*; (\d+) advisory/m);
   assert.ok(tally, 'baseline must state a "| Tally | N rows counted …; M advisory |" row');
   assert.equal(Number(tally?.[1]), counted.length, `the Tally row counts ${tally?.[1]} but the counted table has ${counted.length} rows`);
-  assert.equal(Number(tally?.[2]), 2, 'the Tally row must match the two straggler lines the gate prints');
+  // Internal consistency, not a measurement: the tally's advisory number must equal the examples the
+  // advisory row quotes. It used to assert a hardcoded 2 with the message "the two straggler lines
+  // the gate prints" while nothing ran the gate, and the same section quoted three widows.
+  const quotedWidows = ((advisory.match(/"[^"]+"/g) ?? []).filter((q) => q !== '"--no-advisory"')).length;
+  assert.equal(
+    Number(tally?.[2]),
+    quotedWidows,
+    `the Tally row says ${tally?.[2]} advisory notes but the Advisory section quotes ${quotedWidows} examples`,
+  );
   const citations = body.match(/src\/[A-Za-z0-9_./-]+\.(?:tsx?|css):\d+/g) ?? [];
   assert.ok(citations.length >= 3, `baseline has ${citations.length} file:line citations, expected at least 3`);
 });
@@ -250,14 +341,26 @@ test('a cited line holds the string the row names, not merely a line in a real f
     }
     const cites = [...m[2].matchAll(/src\/([A-Za-z0-9_./-]+\.(?:tsx?|css)):(\d+)/g)];
     if (!values.length || !cites.length) continue;
-    for (const cite of cites) {
-      const rel = cite[1].endsWith('.tsx') || cite[1].endsWith('.ts') ? `src/${cite[1]}` : `src/${cite[1]}`;
-      const lines = fs.readFileSync(path.join(REPO, rel), 'utf-8').split('\n');
-      const at = Number(cite[2]) - 1;
-      const window = lines.slice(Math.max(0, at - 3), at + 4).join('\n');
+    const targets = cites.map((cite) => {
+      const rel = `src/${cite[1]}`;
+      return { rel, at: Number(cite[2]) - 1, lines: fs.readFileSync(path.join(REPO, rel), 'utf-8').split('\n') };
+    });
+    // Each value the row names must sit on a cited line *itself*. The window below is for citations
+    // that point at geometry instead of type — rows 3 and 4 cite the covering fan card, whose own line
+    // carries `top-[11px]`, not the 9.5px label it occludes — but a window alone let a value-bearing
+    // citation drift four lines away and still pass, which is how control 19 read green when it should
+    // have bitten.
+    for (const v of values) {
+      assert.ok(
+        targets.some((c) => (c.lines[c.at] ?? '').toLowerCase().includes(v.toLowerCase())),
+        `baseline cites ${targets.map((c) => `${c.rel}:${c.at + 1}`).join(', ')} for ${v}, but no cited line holds ${v} itself`,
+      );
+    }
+    for (const c of targets) {
+      const window = c.lines.slice(Math.max(0, c.at - 3), c.at + 4).join('\n');
       assert.ok(
         values.some((v) => window.toLowerCase().includes(v.toLowerCase())),
-        `baseline cites ${rel}:${cite[2]} for ${values.join('/')}, but no row-named value appears there`,
+        `baseline cites ${c.rel}:${c.at + 1} for ${values.join('/')}, but no row-named value appears there`,
       );
       checked += 1;
     }
@@ -291,10 +394,8 @@ test('no spec path cited by DESIGN.md or the baseline is a phantom', () => {
   for (const [name, text] of docs) {
     // The "Correction to the ledger premise" section exists to record citations that were wrong, so
     // it is allowed to name a file that does not exist. Anywhere else, a citation must resolve.
-    const retraction = text.slice(text.indexOf('## Correction to the ledger premise'));
     const before = text.slice(0, text.indexOf('## Correction to the ledger premise') === -1 ? text.length : text.indexOf('## Correction to the ledger premise'));
     const refs = [...new Set(before.match(/specs\/[A-Za-z0-9_./-]+\.md/g) ?? [])];
-    void retraction;
     for (const ref of refs) {
       assert.ok(fs.existsSync(path.join(REPO, ref)), `${name} cites ${ref}, which does not exist in this repo`);
     }
@@ -341,8 +442,8 @@ test('the cream waiver is scoped and reasoned, not a project-wide rule kill', ()
   assert.equal(waiver?.value, '*', 'cream-palette offers only the wildcard value form');
   assert.deepEqual(
     [...(waiver?.files ?? [])].sort(),
-    ['http://127.0.0.1:3000/*', 'http://localhost:3000/*'],
-    'the waiver is scoped to the two dev origins and nothing else',
+    ['http://127.0.0.1:3000/feed*', 'http://localhost:3000/feed*'],
+    'the waiver is scoped to the audited route on the two dev origins, not the whole origin',
   );
   assert.ok((waiver?.reason ?? '').includes('2026-11-27T22-20-00Z'), 'the waiver reason must name its owner record');
   assert.ok(fs.existsSync(path.join(REPO, CREATION_OWNER)), `the owner record must exist: ${CREATION_OWNER}`);
