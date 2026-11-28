@@ -203,8 +203,8 @@
     "id": 26,
     "desc": "the baseline drops a rule the gate reports today",
     "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
-    "old": "| 2 | `undersized-ui-text`",
-    "new": "| 2 | `undervisited-ui-text`",
+    "old": "| 2 | `text-occlusion`",
+    "new": "| 9 | `no-such-rule`",
     "pattern": "names the rules the gate actually reports"
   }
 ]

@@ -11,6 +11,7 @@ import { telemetryQueue } from '../../services/telemetryService';
 import { ReplacementMedia } from '../../services/mediaSuppression';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
+import { DisputeLabel } from '../DisputeLabel';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -95,11 +96,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
       <div className="flex min-w-0 items-baseline gap-2">
-        {topic?.disputeLabel && (
-          <span className="shrink-0 rounded-full border border-[#8A6420]/35 px-2 py-[3px] text-[10px] font-mono font-medium uppercase tracking-[0.1em] leading-none text-[#8A6420]">
-            {topic.disputeLabel}
-          </span>
-        )}
+        {topic?.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="pill" />}
         {topic && sourceUrl ? (
           <a
             href={sourceUrl}

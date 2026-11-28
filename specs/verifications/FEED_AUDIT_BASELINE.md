@@ -10,31 +10,52 @@ detector still produces and the project waives, scoped and reasoned, so it does 
 | Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
 | Detector | impeccable **4.11.1, pinned**. The gate runs a cached CLI only when that cache's own `package.json` reports 4.11.1, and otherwise resolves `npx --yes impeccable@4.11.1`; the pin is declared once as `FEED_AUDIT_IMPECCABLE_VERSION`. A floating `npx impeccable` would let the verdict mean whatever the registry served that day, and an unchecked cache could run a build nobody measured. |
 | Target | `http://localhost:3000/feed` at 390x844 (the mobile viewport the product ships on). `detect --cdp` attaches to exactly one page and accepts no `--viewport` flag, so the size comes from the `--window-size` of the Chrome the gate launches. Passing a viewport flag made it exit 1 with "takes no file or URL targets"; opening two tabs made it exit 1 with "2 pages on 127.0.0.1:9333 match localhost". Both were harness failures that looked like verdicts, so the gate audits one surface. |
-| Tally | 6 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes |
-| Commit under test | `993410d` (main tip after e03). The branch adds no audited source: `git diff --name-only 993410d..HEAD -- src/ index.html` is empty, so the numbers below still describe the feed the gate scans |
-| Date | 2026-11-27 |
+| Tally | 3 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes. Two rules left the table in e01s02 — see Resolutions. |
+| Commit under test | `3aad814` for the two rules removed in e01s02; `993410d` for what remains. The rows below were re-measured after the legibility fix, not carried over. |
+| Date | 2026-11-27, re-measured 2026-11-28 |
 | Gate exit code | 2 — findings present |
 
 ## Counted findings
 
-**4–6 anti-patterns, depending on the deck.** Three consecutive runs of the same commit counted 5, 6
-and 4. Two rules move with the served feed: `undersized-ui-text`, because the number of on-screen
-dispute chips changes, and `tiny-text`, which reports 11px body copy only when a deck renders its
-body at the label size. Treat the *rule set* as the baseline and the count as a symptom of it.
+**2 anti-patterns, stable.** Three consecutive runs of the fixed tree each counted 2, both
+`text-occlusion`. The deck-dependence described in the previous revision — "4–6 anti-patterns,
+depending on the deck", runs of 5, 6 and 4 — was entirely attributable to the two rules e01s02
+removed. With them gone the count no longer moves with the served feed, which is itself the
+strongest evidence that those rows were real findings and not measurement noise.
 
 | # | Rule | Offending string | Source | e01 story |
 |---|------|------------------|--------|-----------|
-| 1 | `undersized-ui-text` | 10.5px chip "No AI Summaries" (and its sibling "Creative Commons Media") | `src/components/cards/IntroCard.tsx:355` and `src/components/cards/IntroCard.tsx:358` | e01s02 |
-| 2 | `undersized-ui-text` | 10px dispute chip — "Disputed", "Legend", "Myth" | `src/components/cards/NarrativeHookCard.tsx:354` and the identical chip at `src/components/cards/StatementTwistCard.tsx:99`; the SummaryCard twin is 11px at `src/components/cards/SummaryCard.tsx:288` and is not reported | e01s02 |
-| 3 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
-| 4 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
-| 5 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
-| 6 | `tiny-text` | 11px body text; intermittent, not pinned to a line yet | reproduces on a deck whose body block renders at the label size | e01s02 |
+| 1 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
+| 2 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
+| 3 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
 
 ## Resolutions
 
 A rule may only leave the counted list by being fixed (e01s02–e01s03) or by an explicit detector
-ignore carrying a written reason. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
+ignore carrying a written reason.
+
+**`undersized-ui-text` — fixed in e01s02, removed from the table.** Four call sites rendered
+functional text below the 11px floor: the 10.5px principle chips at `src/components/cards/IntroCard.tsx:355`
+and `:358`, and the 10px dispute chip at `src/components/cards/NarrativeHookCard.tsx:354` and
+`src/components/cards/StatementTwistCard.tsx:99`. The dispute label also disagreed with itself: the
+same `topic.disputeLabel` rendered as a bordered 10px pill on two cards and as a bare 11px run at
+`tracking-[0.14em]` on SummaryCard, which the previous revision recorded as "is not reported" — a
+difference in treatment on adjacent cards inside one deck, not a finding to file.
+
+The size went to 11px, the chips became one module (`src/components/DisputeLabel.tsx`, with
+`pill` and `bare` variants so the deliberate difference survives and the accidental one cannot
+return), and SummaryCard's 0.14em became the canonical tracking because that rendering was already
+on the floor. `npm run feed:audit` now reports the rule zero times.
+
+**`tiny-text` — fixed in e01s02, removed from the table.** This one is worth reading twice, because
+the obvious diagnosis was wrong. The baseline recorded it as "11px body text; intermittent; reproduces
+on a deck whose body block renders at the label size", and it did look deck-dependent: 1 of 3 runs.
+After the legibility fix it *still* fired, once, while no element on the page measured below 12px.
+Probing every rendered text node under 12px returned nothing, so the finding named the two principle
+chips at their new 11px size — text the detector classifies as body copy, not as a label. The ramp
+step above 11px is 12px, so the chips moved there and the rule stopped firing across three runs. The
+lesson recorded in the story is that a finding whose explanation is "it depends on the deck" needs a
+measurement before anyone acts on the story the intermittency suggests. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
 row may name another.
 
 **`cream-palette` — waived, scoped to the audited route, with the reason in the config itself.**

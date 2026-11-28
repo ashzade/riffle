@@ -2,7 +2,7 @@ development_status:
   date: '2026-11-27'
   e01: in_progress
   e01s01: done
-  e01s02: backlog
+  e01s02: done
   e01s03: backlog
   e02: done
   e02s01: done
@@ -74,12 +74,12 @@ stories:
     risk_max: P2
     security_max: none
   e01s02:
-    status: backlog
+    status: done
     title: Functional text meets the 11px legibility floor
     bcps: 2
     epic: e01
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none

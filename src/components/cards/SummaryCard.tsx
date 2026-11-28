@@ -10,6 +10,7 @@ import { chapterPromiseCopy, endOfDeckCopy } from '../../utils/chapterPromise';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideBackButton } from '../WideCardFooterControls';
 import { RiffleLogo } from '../RiffleLogo';
+import { DisputeLabel } from '../DisputeLabel';
 
 interface SummaryCardProps {
   card: FeedCard;
@@ -284,11 +285,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
             · {readSeconds}s
           </span>
         ) : null}
-        {topic.disputeLabel && (
-          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#8A6420]">
-            {topic.disputeLabel}
-          </span>
-        )}
+        {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
       </div>
 
       <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-1.5'}`}>

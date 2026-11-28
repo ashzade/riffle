@@ -352,10 +352,10 @@ export const IntroCard: React.FC<IntroCardProps> = ({
         {/* Bottom: Principle Chips + Full-Width Primary CTA */}
         <div className="flex flex-col items-center gap-3.5 pt-2">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
               No AI Summaries
             </span>
-            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
               Creative Commons Media
             </span>
           </div>

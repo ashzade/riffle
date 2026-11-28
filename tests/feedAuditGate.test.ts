@@ -251,7 +251,12 @@ test('the measured baseline names the rules the gate actually reports, and cites
   // Acceptance 2. A baseline of counts alone is unactionable, an empty baseline is how a gate
   // quietly stops meaning anything, and a baseline that names rules the gate cannot report is a
   // list of things nobody will ever fix. These are the rule ids the detector emits for this feed.
+  // The detector's vocabulary for this app. undersized-ui-text and tiny-text are here because the
+  // detector can still emit them — e01s02 removed the code that made it do so, not the rules — and the
+  // assertions below require the two fixed ones to be absent from the counted table and present in
+  // Resolutions. A rule that leaves the table silently is how debt comes back.
   const REPORTED_RULES = ['undersized-ui-text', 'text-occlusion', 'cream-palette', 'tiny-text', 'straggler'];
+  const FIXED_IN_E01S02 = ['undersized-ui-text', 'tiny-text'];
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   const body = fs.readFileSync(BASELINE, 'utf-8');
@@ -282,8 +287,24 @@ test('the measured baseline names the rules the gate actually reports, and cites
       `${rule} is in the measured vocabulary but appears in neither table`,
     );
   }
-  for (const rule of ['undersized-ui-text', 'tiny-text', 'text-occlusion']) {
-    assert.ok(counted.includes(rule), `the counted table must list ${rule} — the gate reports it`);
+  assert.ok(counted.includes('text-occlusion'), 'the counted table must list text-occlusion — e01s03 owns it');
+  for (const rule of FIXED_IN_E01S02) {
+    assert.ok(!counted.includes(rule), `${rule} was fixed in e01s02; it must not reappear as a counted row`);
+    assert.ok(
+      section('## Resolutions').includes('`' + rule + '`'),
+      `${rule} is absent from the counted table, so the Resolutions section must say what removed it and how that was measured`,
+    );
+  }
+  // The previous revision explained a moving count by deck dependence. That explanation is now false —
+  // the movement was the two rules e01s02 fixed — and a stale diagnosis left in the doc would send the
+  // next reader hunting for a cause that no longer exists.
+  const countedProse = section('## Counted findings');
+  // Quoting the retired explanation is fine; *relying* on it is not. So the old phrase may only
+  // appear in a line that marks it as the previous revision's claim.
+  for (const line of countedProse.split('\n')) {
+    if (/depending on the deck/i.test(line)) {
+      assert.match(line, /previous revision|was entirely attributable/i, `the doc still explains the count by deck dependence: ${line.trim()}`);
+    }
   }
   assert.match(section('## Resolutions'), /cream-palette/, 'the resolutions section must own the cream waiver');
   assert.ok(counted.includes('cream-palette'), 'cream-palette is detected and waived; the counted table is where the count lives');
