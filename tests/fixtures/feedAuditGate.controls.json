@@ -278,5 +278,14 @@
     "new": "  if (false) {",
     "pattern": "no tally at all fails",
     "test_file": "tests/tallyGuard.test.ts"
+  },
+  {
+    "id": 35,
+    "desc": "the tally guard only understands the spec reporter, not CI's tap output",
+    "file": "scripts/lib/tally-guard.mjs",
+    "old": "const TALLY = /^(?:ℹ|#) (tests|suites|pass|fail|cancelled|skipped|todo) (\\d+)$/gm;",
+    "new": "const TALLY = /^ℹ (tests|suites|pass|fail|cancelled|skipped|todo) (\\d+)$/gm;",
+    "pattern": "different prefix; the guard reads both",
+    "test_file": "tests/tallyGuard.test.ts"
   }
 ]

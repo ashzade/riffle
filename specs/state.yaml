@@ -33,11 +33,11 @@ release:
   landed: 'f19ca12 on main (e01s02, squashed from 6 commits), pushed and verified by `git ls-remote
     origin refs/heads/main`. e01s01 landed as e6acafa.'
   workflow_mode: solo-git
-  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 490 run / 486 pass / 0 fail / 4 skip;
+  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 495 run / 491 pass / 0 fail / 4 skip;
     test:coverage exit 0; live gate exits 2 with 3 counted findings (text-occlusion x2, tiny-text x1) and
-    2 advisory notes against the served /feed route; undersized-ui-text reported zero times; 34 tracked
+    2 advisory notes against the served /feed route; undersized-ui-text reported zero times; 35 tracked
     mutation controls, all biting (npm run feed:audit:battery exits 0): 26 against the gate, 4 against
-    tests/legibilityFloor.test.ts, and 4 against the tally guard that keeps `npm test` honest'
+    tests/legibilityFloor.test.ts, and 5 against the tally guard that keeps `npm test` honest'
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean
   audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
@@ -153,7 +153,7 @@ handoff:
     two trackings for one datum) cannot return. tests/legibilityFloor.test.ts is four tests over
     src/components recursively. Preflight at the land: typecheck clean, lint 0 errors / 49 warnings, 494
     tests / 490 pass / 0 fail / 4 skipped, test:coverage exit 0, live gate exits 2 with 3 counted findings
-    and undersized-ui-text reported zero times, mutation battery 34 controls all biting.
+    and undersized-ui-text reported zero times, mutation battery 35 controls all biting.
     What the story turned up that was not in its premise. (1) The tiny-text finding was never
     deck-dependent: it was the principle chips, which the detector reads as body copy with a 12px floor.
     (2) It does not go away at 11px — the remaining offender is the category link at
@@ -171,7 +171,7 @@ handoff:
     cancelled test as neither a pass nor a fail. scripts/run-tests.sh now replays the reporter's tally
     through scripts/lib/tally-guard.mjs, which fails on any cancelled test, on a missing or zero test
     count, and on a sum of parts that does not equal the total. Both npm test and npm run test:coverage
-    go through it, pinned by tests/tallyGuard.test.ts and controls 31-34. Filed as
+    go through it, pinned by tests/tallyGuard.test.ts and controls 31-35. Filed as
     BUG-2026-11-28T19-05-00Z.
     Carried forward: e01s03 owns the fan's two occlusion findings and its four 9.5px labels, cited in the
     baseline at src/components/cards/IntroCard.tsx:239 and :251 until that lands.

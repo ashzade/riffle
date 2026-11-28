@@ -8,7 +8,10 @@
 // reading of the log.
 import { readFileSync } from 'node:fs';
 
-const TALLY = /^ℹ (tests|suites|pass|fail|cancelled|skipped|todo) (\d+)$/gm;
+// Two reporters, two prefixes: `spec` (what a human sees, `ℹ tests 490`) and `tap` (what CI
+// captures, `# tests 490`). A guard that only understands one of them fails the other environment
+// with "no tally line", which is exactly the false alarm it fired in CI on its first run.
+const TALLY = /^(?:ℹ|#) (tests|suites|pass|fail|cancelled|skipped|todo) (\d+)$/gm;
 
 /**
  * @param {string} text raw reporter output
