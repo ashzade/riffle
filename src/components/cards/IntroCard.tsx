@@ -3,6 +3,27 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCw } from 'lucide-reac
 import { NEXT_TOPIC_SWIPE } from '../../utils/gestureConfig';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 
+/**
+ * story: e01s03 — the fan's label ribs.
+ *
+ * The fanned cards used to carry real text at 9.5px ("Ancient / Engine", "History / Enigma",
+ * "Odd Ec"). Each back card shows only a ~28px sliver of its own face — the offsets step 28px
+ * against 112px cards — so that text was 57% covered by the next opaque card, and at its own size
+ * it was below the legibility floor everywhere. The fan is decoration (`aria-hidden` on the
+ * container), so the honest fix is decoration: three rules that keep the typographic rhythm of the
+ * corner mark without pretending to be copy a reader is meant to read.
+ */
+const FanRibs: React.FC<{ tone: 'dark' | 'light' }> = ({ tone }) => (
+  <span
+    className={`block w-[34%] space-y-[3px] ${tone === 'light' ? 'opacity-50' : 'opacity-70'}`}
+    data-fan-ribs="true"
+  >
+    <span className={`block h-[2px] rounded-full ${tone === 'light' ? 'bg-white/70' : 'bg-[#10231A]/60'}`} />
+    <span className={`block h-[2px] w-[70%] rounded-full ${tone === 'light' ? 'bg-white/60' : 'bg-[#10231A]/45'}`} />
+    <span className={`block h-[2px] w-[40%] rounded-full ${tone === 'light' ? 'bg-white/50' : 'bg-[#10231A]/30'}`} />
+  </span>
+);
+
 interface IntroCardProps {
   /** Jump down to the first topic in the feed */
   onStartExploring: () => void;
@@ -41,11 +62,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           className="absolute left-[7.14%] top-[28.85%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#8CCB9F] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
           style={{ transform: 'rotate(-18deg)' }}
         >
-          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#10231A]">
-            Ancient
-            <br />
-            engineering
-          </span>
+          <FanRibs tone="dark" />
         </div>
 
         {/* Card 2: Mint */}
@@ -53,11 +70,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           className="absolute left-[23.21%] top-[19.23%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#CFE8D5] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
           style={{ transform: 'rotate(-5deg)' }}
         >
-          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#10231A]">
-            Historical
-            <br />
-            enigmas
-          </span>
+          <FanRibs tone="dark" />
         </div>
 
         {/* Card 3: Lime */}
@@ -65,9 +78,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           className="absolute left-[40.18%] top-[17.31%] w-[35.71%] h-[52.31%] rounded-[24px] bg-[#C6F04A] shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left overflow-hidden"
           style={{ transform: 'rotate(8deg)' }}
         >
-          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#10231A]">
-            Odd economics
-          </span>
+          <FanRibs tone="dark" />
         </div>
 
         {/* Card 4: White */}
@@ -75,7 +86,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
           className="absolute left-[56.25%] top-[23.08%] w-[35.71%] h-[52.31%] rounded-[24px] bg-white shadow-[0_6px_20px_rgba(16,35,26,0.15)] p-[3.4%] text-left flex flex-col overflow-hidden"
           style={{ transform: 'rotate(21deg)' }}
         >
-          <span className="block font-mono font-medium text-[clamp(9px,0.9vw,12px)] leading-[1.35] tracking-[0.12em] uppercase text-[#5B6B61] mb-2">
+          <span className="block font-mono font-medium text-[11px] leading-[1.35] tracking-[0.12em] uppercase text-[#5B6B61] mb-2">
             Your next find
           </span>
           <span className="block font-display font-semibold text-[clamp(15px,1.8vw,26px)] leading-[1.08] tracking-[-0.02em] text-[#10231A]">
@@ -236,11 +247,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               className="absolute left-[18px] top-[18px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#95CDA8] shadow-[0_8px_20px_rgba(16,35,26,0.08)] p-3.5 text-left origin-bottom"
               style={{ transform: 'rotate(-16deg)' }}
             >
-              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.12em] uppercase text-[#10231A]/85">
-                Ancient
-                <br />
-                Engine
-              </span>
+              <FanRibs tone="dark" />
             </div>
 
             {/* Card 2: Mint */}
@@ -248,11 +255,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               className="absolute left-[46px] top-[11px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#CFE8D5] shadow-[0_8px_20px_rgba(16,35,26,0.09)] p-3.5 text-left origin-bottom"
               style={{ transform: 'rotate(-6.5deg)' }}
             >
-              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.12em] uppercase text-[#10231A]/85">
-                History
-                <br />
-                Enigma
-              </span>
+              <FanRibs tone="dark" />
             </div>
 
             {/* Card 3: Lime */}
@@ -260,9 +263,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               className="absolute left-[74px] top-[8px] w-[112px] sm:w-[122px] h-[142px] sm:h-[154px] rounded-[18px] bg-[#C6F04A] shadow-[0_10px_22px_rgba(16,35,26,0.1)] p-3.5 text-left origin-bottom"
               style={{ transform: 'rotate(4deg)' }}
             >
-              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.12em] uppercase text-[#10231A]">
-                Odd Ec
-              </span>
+              <FanRibs tone="dark" />
             </div>
 
             {/* Card 4: Front-most Paper / White card */}
@@ -270,7 +271,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               className="absolute left-[104px] top-[14px] w-[116px] sm:w-[126px] h-[146px] sm:h-[158px] rounded-[18px] bg-[#FDFCF9] border border-[#10231A]/6 shadow-[0_12px_28px_rgba(16,35,26,0.12)] p-3.5 sm:p-4 text-left origin-bottom flex flex-col"
               style={{ transform: 'rotate(14deg)' }}
             >
-              <span className="block font-mono font-medium text-[9.5px] leading-[1.3] tracking-[0.14em] uppercase text-[#5B6B61] mb-2">
+              <span className="block font-mono font-medium text-[11px] leading-[1.3] tracking-[0.14em] uppercase text-[#5B6B61] mb-2">
                 Your Next
                 <br />
                 Find

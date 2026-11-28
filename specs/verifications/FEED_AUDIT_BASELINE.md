@@ -1,7 +1,7 @@
 # Feed audit baseline — impeccable P1 gate
 
 Measured, not remembered. These are the findings the live gate produces today, with the source line
-behind each. Every row is owned: `text-occlusion` by e01s03, `tiny-text` by this document's Resolutions
+behind each. Every row is owned: `tiny-text` by this document's Resolutions
 (kept deliberately), `cream-palette` by the bug record named in its Owner column and waived with a
 reason. Rows 1-3 are what the gate counts on the served route; row 4 is what it would count without
 the waiver.
@@ -11,31 +11,44 @@ the waiver.
 | Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
 | Detector | impeccable **4.11.1, pinned**. The gate runs a cached CLI only when that cache's own `package.json` reports 4.11.1, and otherwise resolves `npx --yes impeccable@4.11.1`; the pin is declared once as `FEED_AUDIT_IMPECCABLE_VERSION`. A floating `npx impeccable` would let the verdict mean whatever the registry served that day, and an unchecked cache could run a build nobody measured. |
 | Target | `http://localhost:3000/feed` at 390x844 (the mobile viewport the product ships on). `detect --cdp` attaches to exactly one page and accepts no `--viewport` flag, so the size comes from the `--window-size` of the Chrome the gate launches. Passing a viewport flag made it exit 1 with "takes no file or URL targets"; opening two tabs made it exit 1 with "2 pages on 127.0.0.1:9333 match localhost". Both were harness failures that looked like verdicts, so the gate audits one surface. |
-| Tally | 4 rows counted below: 3 the gate reports on the served route (`text-occlusion` ×2, `tiny-text` ×1, the last in 2 of 4 runs) and 1 (`cream-palette`) that is waived rather than fixed; 2 advisory notes. `undersized-ui-text` left the table in e01s02 — see Resolutions. |
+| Tally | 2 rows counted below: 1 the gate reports on the served route (`tiny-text` ×1) and 1 (`cream-palette`) that is waived rather than fixed; 2 advisory notes. `undersized-ui-text` left the table in e01s02 — see Resolutions. |
 | Commit under test | `1e2f04d` for what the gate counts today. `3aad814` is named in Resolutions as the tree the removed rules lived in. |
 | Date | 2026-11-27, re-measured 2026-11-28 |
-| Gate exit code | 2 — findings present |
+| Gate exit code | 2 — one finding (`tiny-text`) remains |
 
 ## Counted findings
 
-**The gate counts 2 or 3 anti-patterns per run; the table below has 4 rows.** The difference is that
-`cream-palette` is waived, so it never appears in a run, and the two `text-occlusion` rows share one
-rule. **The count still moves: 2 or 3 findings, never the 6 of the previous revision.** Four consecutive runs of the fixed tree
-counted the same two `text-occlusion` findings every time, and `tiny-text` in 2 of 4. That is the whole of the movement, and it has a named cause now rather than a deck: the
-`tiny-text` row below is present when the served feed happens to mount a `StatementTwistCard` in its
-narrow layout, and absent when it does not. The previous revision attributed the moving count to
+**The gate counts 0 or 1 anti-patterns per run; the table below has 2 rows.** The difference is that
+`cream-palette` is waived, so it never appears in a run. **The movement has a named cause rather than a
+deck:** the `tiny-text` row below is present when the served feed happens to mount a
+`StatementTwistCard` in its narrow layout, and absent when it does not — measured 1 finding, then 0, on
+consecutive runs against the same tree. Before e01s03 the run always carried two `text-occlusion`
+findings on top of that (2 or 3 per run, never the 6 of the first revision). The previous revision attributed the moving count to
 "the deck the served feed returns" while the two rules it blamed — 10px pills and 10.5px chips —
 were in fact deterministic and are now gone; `undersized-ui-text` has not fired in any run since the
 fix, measured four times.
 
 | # | Rule | Offending string | Source | e01 story |
 |---|------|------------------|--------|-----------|
-| 1 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
-| 2 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
-| 3 | `tiny-text` | 11px uppercase mono category link, `text-[11px]` | `src/components/cards/StatementTwistCard.tsx:109` | **kept at the floor** — see Resolutions |
-| 4 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+| 1 | `tiny-text` | 11px uppercase mono category link, `text-[11px]` | `src/components/cards/StatementTwistCard.tsx:109` | **kept at the floor** — see Resolutions |
+| 2 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
 
 ## Resolutions
+
+**`text-occlusion` — fixed in e01s03, removed from the table.** The fan on the intro card carried four
+real labels per layout (`Ancient / Engine`, `History / Enigma`, `Odd Economics`, and the front card's
+`Your Next Find`) at 9.5px mobile / `clamp(9px, …)` wide. Each back card shows only a ~28px sliver of
+its 112px face — the offsets step 28px — so the detector measured 57% of the first two labels under the
+next opaque card. No spread fixes that: the geometry cannot hold a word at the floor. The fan container
+was already `aria-hidden="true"`, so it is decoration, and the fix made it decoration in fact: the three
+back labels are now `FanRibs` (three short rules echoing the removed mark's rhythm) and the front
+card's label — the only text a reader needs — is 11px, which clears the floor at both viewports.
+
+Measured: 390×844 → `0 anti-patterns`, exit 0 (was 2 × `text-occlusion`). 1200×900 → exit 0, and the
+four `clamp(9px, …)` labels that the 390px gate could never see are gone with them, which closes
+`BUG-2026-11-28T17-05-00Z`. Both fans stay `aria-hidden`; `tests/legibilityFloor.test.ts` now asserts
+that any text left inside a fan is ≥11px, and control 29 of the battery puts a 9.5px label back into a
+fan to prove that guard bites.
 
 A rule may only leave the counted list by being fixed (e01s02–e01s03) or by an explicit detector
 ignore carrying a written reason.
@@ -137,9 +150,10 @@ by reading it.
 `BUG-2026-11-27T22-20-00Z` deletes the `ignoreValues` entry, shrinks the ratchet list toward empty,
 and shows `cream-palette` absent because the page is no longer cream — not because the rule is off.
 
-**Everything else stays reported.** With the waiver in place the same commit reports the counted five:
-2 × `undersized-ui-text`, 2 × `text-occlusion`, 1 × `tiny-text`. Remove the waiver and `cream-palette`
-is back on top of them, reported once, at `body`.
+**Everything else stays reported.** The tree at `3aad814` — before e01s02 and e01s03 — reported the
+counted five with the waiver in place: 2 × `undersized-ui-text`, 2 × `text-occlusion`, 1 × `tiny-text`.
+Two of those five are since fixed, and are recorded under Resolutions rather than here. Remove the
+waiver from that tree and `cream-palette` is back on top of them, reported once, at `body`.
 
 ## Advisory notes (never counted, never fail the gate)
 

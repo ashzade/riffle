@@ -291,7 +291,13 @@ test('the measured baseline names the rules the gate actually reports, and cites
       `${rule} is in the measured vocabulary but appears in neither table`,
     );
   }
-  assert.ok(counted.includes('text-occlusion'), 'the counted table must list text-occlusion — e01s03 owns it');
+  // e01s03 shipped: the fan's labels are decoration now, so the rule must be gone from the counted
+  // table and must not come back without a Resolutions entry explaining what measured its removal.
+  assert.ok(!counted.includes('text-occlusion'), 'text-occlusion was fixed in e01s03; it must not reappear as a counted row');
+  assert.ok(
+    section('## Resolutions').includes('`text-occlusion`'),
+    'text-occlusion is absent from the counted table, so the Resolutions section must say what removed it and how that was measured',
+  );
   for (const rule of FIXED_IN_E01S02) {
     assert.ok(!counted.includes(rule), `${rule} was fixed in e01s02; it must not reappear as a counted row`);
     assert.ok(
@@ -411,7 +417,9 @@ test('the baseline\'s counted rows cite a line that actually carries the cited s
   // must cite a line containing `text-[9.5px]`, or the citation is decoration.
   const body = fs.readFileSync(BASELINE, 'utf-8');
   const rows = [...body.matchAll(/^\| \d+ \| `([a-z-]+)` \|([^|]*)\|([^|]*)\|/gm)];
-  assert.ok(rows.length >= 3, `expected at least 3 counted rows, found ${rows.length}`);
+  // Three rows while e01s03 owned two of them; two now that the fan's labels are decoration. The
+  // point of the floor is that the table cannot be emptied to make the suite pass.
+  assert.ok(rows.length >= 2, `expected at least 2 counted rows, found ${rows.length}`);
   let checked = 0;
   for (const [, rule, offending, source] of rows) {
     const cited = [...source.matchAll(/src\/[A-Za-z0-9_./-]+\.(?:tsx?|css):(\d+)/g)];
@@ -433,7 +441,10 @@ test('the baseline\'s counted rows cite a line that actually carries the cited s
       checked++;
     }
   }
-  assert.ok(checked >= 3, `expected the rows to carry at least 3 size citations, checked ${checked}`);
+  // Was 3 while e01s03's two occlusion rows cited 9.5px each. Those rows are gone because the labels
+  // they cited are gone, and this floor tracks them — it exists so the surviving rows cannot drop their
+  // citations, not so a fixed defect can keep the table full.
+  assert.ok(checked >= 2, `expected the rows to carry at least 2 size citations, checked ${checked}`);
 
   // Owners must resolve, and "owned by a story" has to mean the story can actually fix it: the
   // tiny-text row spent a round credited to the fan story, which owns the fan and not this link.

@@ -3,7 +3,8 @@
 **Severity:** P2 — legibility defect on a shipping layout, invisible to the P1 gate as scoped.
 **Found while:** writing the e01s02 floor sweep, after the external review of that branch pointed at
 `text-[clamp(9px,0.9vw,12px)]` as a construct the sweep did not match.
-**Status:** open. Exempted explicitly in `tests/legibilityFloor.test.ts`, not ignored.
+**Status:** closed by e01s03. The four `clamp(9px,0.9vw,12px)` labels are gone — three became `FanRibs` decoration and the front card's label is a fixed 11px — measured at 1200×900 with `FEED_AUDIT_WIDTH=1200 npm run feed:audit`, exit 0.
+**Status (was):** open. Exempted explicitly in `tests/legibilityFloor.test.ts`, not ignored.
 
 ## Symptom
 

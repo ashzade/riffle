@@ -33,14 +33,13 @@ const read = (rel: string): string => fs.readFileSync(path.join(REPO, rel), 'utf
 // The point of listing them is that the list is asserted: an entry whose line no longer matches is a
 // failure, so the exemptions cannot outlive the defect, and a new sub-floor size anywhere in the
 // component tree is a failure too.
-const KNOWN_BELOW_FLOOR: { file: string; match: RegExp; count: number; owner: string }[] = [
-  // The mobile fan: four labels at 9.5px, counted so a fifth one cannot join quietly. Owned by the
-  // story whose whole subject is this fan burying its labels.
-  { file: 'src/components/cards/IntroCard.tsx', match: /text-\[9\.5px\]/, count: 4, owner: 'e01s03' },
-  // The wide-layout fan: clamp()'s minimum is 9px, so it breaches the floor on desktop, where the
-  // 390px gate cannot see it. Filed as a bug rather than exempted silently.
-  { file: 'src/components/cards/IntroCard.tsx', match: /text-\[clamp\(9px/, count: 4, owner: 'BUG-2026-11-28T17-05-00Z wide-layout fan labels' },
-];
+// e01s03 emptied this list. The fan's eight labels (four at 9.5px on mobile, four at
+// clamp(9px, …) on the wide layout) are the only sub-floor text the sweep ever had to tolerate, and
+// they are now decoration rather than type. Both exemptions expired on their own: the assertion below
+// fails when a listed pattern stops matching its count, so the list could not quietly outlive the
+// defect it described. Keeping an empty-but-asserted shape is deliberate — the sweep still fails on
+// any *new* sub-floor size, and this comment is where the next exemption must be justified.
+const KNOWN_BELOW_FLOOR: { file: string; match: RegExp; count: number; owner: string }[] = [];
 
 const exemptHits = (hits: { file: string; text: string }[]) =>
   KNOWN_BELOW_FLOOR.flatMap((k) => hits.filter((h) => h.file === k.file && k.match.test(h.text)));
@@ -157,3 +156,40 @@ test('the principle chips hold 12px at every breakpoint the class string names',
     );
   }
 });
+
+test('the fan carries decoration, not text a reader is meant to read', () => {
+  // e01s03's requirement is "legible or not text". The fan's geometry cannot be made legible — each
+  // back card shows a ~28px sliver of a 112px face, so any word at the floor is covered by the next
+  // card — so the labels became ribs. This asserts the outcome structurally: both fans (the wide one
+  // and the mobile one) still hide behind aria-hidden, each back card carries a rib block, and the
+  // only text left inside a fan is the front card's own label, which sits at or above the floor.
+  const src = read('src/components/cards/IntroCard.tsx');
+  const ribs = (src.match(/<FanRibs /g) ?? []).length;
+  assert.equal(ribs, 6, `expected three rib blocks in each of the two fans, found ${ribs}`);
+  const hidden = (src.match(/aria-hidden="true"/g) ?? []).length;
+  assert.ok(hidden >= 2, `both fan containers must stay aria-hidden; found ${hidden}`);
+  for (const fan of fanBodies(src)) {
+    for (const size of [...fan.matchAll(SUB_FLOOR)].map((m) => Number(m[1]))) {
+      assert.ok(size >= 11, `the fan renders real text at ${size}px; it must be >= the 11px floor or not text`);
+    }
+  }
+});
+
+/** The JSX of each fanned-deck container, from its aria-hidden div to its close. */
+function fanBodies(src: string): string[] {
+  const tags = [...src.matchAll(/<div\b|<\/div>/g)]; // opening and closing divs, in order
+  const out: string[] = [];
+  for (const m of src.matchAll(/aria-hidden="true"/g)) {
+    const start = src.lastIndexOf('<div', m.index);
+    let depth = 0;
+    for (const t of tags) {
+      if (t.index < start) continue;
+      depth += t[0] === '<div' ? 1 : -1;
+      if (depth === 0) {
+        out.push(src.slice(start, t.index + t[0].length));
+        break;
+      }
+    }
+  }
+  return out;
+}
