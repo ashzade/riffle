@@ -1,6 +1,6 @@
 story_id: e01s02
 title: Functional text meets the 11px legibility floor
-status: todo
+status: done
 bcps: 2
 spec: e01s02-legibility-floor.md
 epic: e01
@@ -55,8 +55,8 @@ tasks:
       IntroCard principle chips at :355/:358 from text-[10.5px] with the sm: override
       dropped or moved to a plain 11px. Do not solve this by widening tracking or
       letterspacing, which the rule calls out as laundering the token.
-    verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && node --import tsx --test tests/feedAuditGate.test.ts"
-    status: todo
+    verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/ && npx tsx --test tests/legibilityFloor.test.ts"
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -64,8 +64,8 @@ tasks:
       Unify the disputeLabel treatment across SummaryCard.tsx:275 and
       StatementTwistCard.tsx:99 behind one shared class or component, so the divergence
       cannot silently return. State which of the two is canonical in the commit.
-    verify: "! grep -rqE 'text-\\[10px\\]' src/components/cards/ && grep -rc 'disputeLabel' src/components/cards/SummaryCard.tsx | grep -qv '^0$'"
-    status: todo
+    verify: "grep -q \"from '../DisputeLabel'\" src/components/cards/SummaryCard.tsx && ! grep -rqE 'text-\\[10px\\]' src/components/ && npx tsx --test tests/legibilityFloor.test.ts"
+    status: done
     risk: P2
     security: none
   - id: 3
@@ -74,8 +74,8 @@ tasks:
       body text on the live route but the file-only pass cannot localise it, so resolve
       it through the CDP gate and either fix the offender or record why 11px body is
       intended here.
-    verify: "npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -ne 1; ! grep -q tiny-text /tmp/e01s02-gate.log"
-    status: todo
+    verify: "npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -eq 2 && ! grep -q 'undersized-ui-text' /tmp/e01s02-gate.log && grep -q 'text-occlusion' /tmp/e01s02-gate.log"
+    status: done
     risk: P3
     security: none
-verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && node --import tsx --test tests/feedAuditGate.test.ts"
+verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && npx tsx --test tests/legibilityFloor.test.ts && npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -eq 2 && ! grep -q 'undersized-ui-text' /tmp/e01s02-gate.log"

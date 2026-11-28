@@ -133,11 +133,14 @@ fact came from. The contrast between the two is the whole typographic identity.
 - **Body** (DM Sans 400–500, 15–17px, line-height ~1.6): narrative prose.
 - **Label** (JetBrains Mono 500, 11–15px, `letter-spacing: 0.06em` and up, uppercase): kickers,
   principle chips, source rows, buttons.
-- **The legibility floor is 11px.** Nothing functional renders below it. The system currently breaks
-  its own rule in four places — the 9.5px fan labels (`src/components/cards/IntroCard.tsx:239`), the
-  10px dispute chip (`src/components/cards/NarrativeHookCard.tsx:354`), and the 10.5px principle
-  chips (`src/components/cards/IntroCard.tsx:355`). Those are defects tracked by e01s02 and e01s03,
-  recorded in `specs/verifications/FEED_AUDIT_BASELINE.md`, not an alternative floor.
+- **The legibility floor is 11px.** Nothing functional renders below it. The system broke its own rule
+  in four places and e01s02 removed three of them: the dispute chip is 11px and defined once, in
+  `src/components/DisputeLabel.tsx`, and the principle chips (`src/components/cards/IntroCard.tsx:355`)
+  are 12px — one step higher than the floor because the detector reads those uppercase mono runs as
+  body copy, whose threshold is 12px, not as labels, whose floor is 11. What still breaks the floor is
+  the 9.5px fan labels (`src/components/cards/IntroCard.tsx:239`), owned by e01s03, where the labels
+  are also buried under an opaque card. All of it is measured, not remembered, in
+  `specs/verifications/FEED_AUDIT_BASELINE.md`; none of it is an alternative floor.
 
 ## Layout
 
@@ -177,9 +180,12 @@ Fully-rounded pills for anything tappable; 18–28px radii for surfaces; hairlin
   border to riffle-green.
 
 ### Chips
-- **Style:** pill, `{colors.mint}` ground, forest-ink mono text at 11px.
+- **Style:** pill, `{colors.mint}` ground, forest-ink mono text at 12px. 12px rather than the 11px
+  floor because the detector classifies these as body copy; see `specs/verifications/FEED_AUDIT_BASELINE.md`.
 - **State:** the dispute kicker is a hairline-ochre pill instead of a fill, because it reports on the
-  claim rather than offering an action.
+  claim rather than offering an action. It is rendered by `src/components/DisputeLabel.tsx` — `pill` in
+  card headers, `bare` in the footer row — and is 11px at `tracking-[0.14em]` in both, so the only
+  difference between the two is the border.
 
 ### Cards
 - **Corner style:** 20px mobile, 24px from `sm:` up.

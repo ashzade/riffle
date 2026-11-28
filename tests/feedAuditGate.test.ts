@@ -256,7 +256,11 @@ test('the measured baseline names the rules the gate actually reports, and cites
   // assertions below require the two fixed ones to be absent from the counted table and present in
   // Resolutions. A rule that leaves the table silently is how debt comes back.
   const REPORTED_RULES = ['undersized-ui-text', 'text-occlusion', 'cream-palette', 'tiny-text', 'straggler'];
-  const FIXED_IN_E01S02 = ['undersized-ui-text', 'tiny-text'];
+  // undersized-ui-text left the table because its cause left the source. tiny-text did not: the
+  // 11px category link meets this story's floor and trips the detector's 12px body threshold, so it
+  // stays a counted finding with a written reason. A list of "fixed" rules that grows to cover a rule
+  // still firing is how a baseline starts describing a feed that does not exist.
+  const FIXED_IN_E01S02 = ['undersized-ui-text'];
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   const body = fs.readFileSync(BASELINE, 'utf-8');
@@ -584,11 +588,22 @@ test('the mutation battery is in the tree and its controls are live', () => {
     old: string;
     new: string;
     pattern: string;
+    test_file?: string;
   }>;
   assert.ok(controls.length >= 20, `the battery needs a real control set, found ${controls.length}`);
 
-  const testSource = fs.readFileSync(path.join(REPO, 'tests', 'feedAuditGate.test.ts'), 'utf-8');
-  const testNames = [...testSource.matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]);
+  // Test names are collected per file, because controls now aim at more than one suite. Reading only
+  // the gate's file would let a control whose pattern names a legibility test pass this check and
+  // then match nothing at run time — or vice versa.
+  const namesByFile = new Map<string, string[]>();
+  const testNamesIn = (rel: string) => {
+    if (!namesByFile.has(rel)) {
+      const abs = path.join(REPO, rel);
+      if (!fs.existsSync(abs)) throw new Error(`control suite missing: ${rel}`);
+      namesByFile.set(rel, [...fs.readFileSync(abs, 'utf-8').matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]));
+    }
+    return namesByFile.get(rel) as string[];
+  };
   const ids = new Set<number>();
   for (const c of controls) {
     assert.ok(!ids.has(c.id), `duplicate control id ${c.id}`);
@@ -603,10 +618,12 @@ test('the mutation battery is in the tree and its controls are live', () => {
     );
     assert.notEqual(c.old, c.new, `control ${c.id} mutates nothing`);
     // A pattern that matches no test name means the control measures nothing at all.
+    const suite = c.test_file ?? 'tests/feedAuditGate.test.ts';
+    assert.ok(fs.existsSync(path.join(REPO, suite)), `control ${c.id} runs a suite that does not exist: ${suite}`);
     const matcher = new RegExp(c.pattern);
     assert.ok(
-      testNames.some((name) => matcher.test(name)),
-      `control ${c.id} (${c.desc}) names no test in this file: ${c.pattern}`,
+      testNamesIn(suite).some((name) => matcher.test(name)),
+      `control ${c.id} (${c.desc}) names no test in ${suite}: ${c.pattern}`,
     );
   }
 });

@@ -1,62 +1,82 @@
 # Feed audit baseline — impeccable P1 gate
 
 Measured, not remembered. These are the findings the live gate produces today, with the source line
-behind each. Rows 1-4 and 6 are owned by e01s02 and e01s03 (see `specs/epics/e01-feed-design-completion/`);
-row 5 is owned by the bug record named in its Owner column. Rows 1-4 and 6 are findings the live gate reports today; row 5 is a finding the
-detector still produces and the project waives, scoped and reasoned, so it does not reach the count.
+behind each. Every row is owned: `text-occlusion` by e01s03, `tiny-text` by this document's Resolutions
+(kept deliberately), `cream-palette` by the bug record named in its Owner column and waived with a
+reason. Rows 1-3 are what the gate counts on the served route; row 4 is what it would count without
+the waiver.
 
 | Field | Value |
 |-------|-------|
 | Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
 | Detector | impeccable **4.11.1, pinned**. The gate runs a cached CLI only when that cache's own `package.json` reports 4.11.1, and otherwise resolves `npx --yes impeccable@4.11.1`; the pin is declared once as `FEED_AUDIT_IMPECCABLE_VERSION`. A floating `npx impeccable` would let the verdict mean whatever the registry served that day, and an unchecked cache could run a build nobody measured. |
 | Target | `http://localhost:3000/feed` at 390x844 (the mobile viewport the product ships on). `detect --cdp` attaches to exactly one page and accepts no `--viewport` flag, so the size comes from the `--window-size` of the Chrome the gate launches. Passing a viewport flag made it exit 1 with "takes no file or URL targets"; opening two tabs made it exit 1 with "2 pages on 127.0.0.1:9333 match localhost". Both were harness failures that looked like verdicts, so the gate audits one surface. |
-| Tally | 3 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes. Two rules left the table in e01s02 — see Resolutions. |
-| Commit under test | `3aad814` for the two rules removed in e01s02; `993410d` for what remains. The rows below were re-measured after the legibility fix, not carried over. |
+| Tally | 4 rows counted below: 3 the gate reports on the served route (`text-occlusion` ×2, `tiny-text` ×1, the last in 2 of 4 runs) and 1 (`cream-palette`) that is waived rather than fixed; 2 advisory notes. `undersized-ui-text` left the table in e01s02 — see Resolutions. |
+| Commit under test | `1e2f04d` for what the gate counts today. `3aad814` is named in Resolutions as the tree the removed rules lived in. |
 | Date | 2026-11-27, re-measured 2026-11-28 |
 | Gate exit code | 2 — findings present |
 
 ## Counted findings
 
-**2 anti-patterns, stable.** Three consecutive runs of the fixed tree each counted 2, both
-`text-occlusion`. The deck-dependence described in the previous revision — "4–6 anti-patterns,
-depending on the deck", runs of 5, 6 and 4 — was entirely attributable to the two rules e01s02
-removed. With them gone the count no longer moves with the served feed, which is itself the
-strongest evidence that those rows were real findings and not measurement noise.
+**The gate counts 2 or 3 anti-patterns per run; the table below has 4 rows.** The difference is that
+`cream-palette` is waived, so it never appears in a run, and the two `text-occlusion` rows share one
+rule. **The count still moves: 2 or 3 findings, never the 6 of the previous revision.** Four consecutive runs of the fixed tree
+counted the same two `text-occlusion` findings every time, and `tiny-text` in 2 of 4. That is the whole of the movement, and it has a named cause now rather than a deck: the
+`tiny-text` row below is present when the served feed happens to mount a `StatementTwistCard` in its
+narrow layout, and absent when it does not. The previous revision attributed the moving count to
+"the deck the served feed returns" while the two rules it blamed — 10px pills and 10.5px chips —
+were in fact deterministic and are now gone; `undersized-ui-text` has not fired in any run since the
+fix, measured four times.
 
 | # | Rule | Offending string | Source | e01 story |
 |---|------|------------------|--------|-----------|
 | 1 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
 | 2 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
-| 3 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+| 3 | `tiny-text` | 11px uppercase mono category link, `text-[11px]` | `src/components/cards/StatementTwistCard.tsx:109` | **kept at the floor** — see Resolutions |
+| 4 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
 
 ## Resolutions
 
 A rule may only leave the counted list by being fixed (e01s02–e01s03) or by an explicit detector
 ignore carrying a written reason.
 
-**`undersized-ui-text` — fixed in e01s02, removed from the table.** Four call sites rendered
-functional text below the 11px floor: the 10.5px principle chips at `src/components/cards/IntroCard.tsx:355`
-and `:358`, and the 10px dispute chip at `src/components/cards/NarrativeHookCard.tsx:354` and
-`src/components/cards/StatementTwistCard.tsx:99`. The dispute label also disagreed with itself: the
-same `topic.disputeLabel` rendered as a bordered 10px pill on two cards and as a bare 11px run at
-`tracking-[0.14em]` on SummaryCard, which the previous revision recorded as "is not reported" — a
-difference in treatment on adjacent cards inside one deck, not a finding to file.
+**`undersized-ui-text` — fixed in e01s02, removed from the table.** Four call sites rendered functional
+text below the 11px floor. The line numbers below describe the tree at `3aad814`, the commit before the
+fix; they are prose about history, not citations to check, and the counted table above is the only place
+that carries live citations.
+
+- the 10.5px principle chips, `src/components/cards/IntroCard.tsx:355` and `:358` at `3aad814`
+- the 10px dispute pill, `src/components/cards/NarrativeHookCard.tsx:354` and
+  `src/components/cards/StatementTwistCard.tsx:99` at `3aad814`
+
+The label also disagreed with itself: the same `topic.disputeLabel` was a bordered 10px pill on two
+cards and a bare 11px run at `tracking-[0.14em]` on SummaryCard, which the previous revision recorded as
+"is not reported" — a difference in treatment on adjacent cards inside one deck, not an absence.
 
 The size went to 11px, the chips became one module (`src/components/DisputeLabel.tsx`, with
 `pill` and `bare` variants so the deliberate difference survives and the accidental one cannot
 return), and SummaryCard's 0.14em became the canonical tracking because that rendering was already
 on the floor. `npm run feed:audit` now reports the rule zero times.
 
-**`tiny-text` — fixed in e01s02, removed from the table.** This one is worth reading twice, because
-the obvious diagnosis was wrong. The baseline recorded it as "11px body text; intermittent; reproduces
+**`tiny-text` — half fixed, and the half that remains is a threshold disagreement, not a defect.**
+This one is worth reading twice, because the obvious diagnosis was wrong. The baseline recorded it as "11px body text; intermittent; reproduces
 on a deck whose body block renders at the label size", and it did look deck-dependent: 1 of 3 runs.
 After the legibility fix it *still* fired, once, while no element on the page measured below 12px.
 Probing every rendered text node under 12px returned nothing, so the finding named the two principle
-chips at their new 11px size — text the detector classifies as body copy, not as a label. The ramp
-step above 11px is 12px, so the chips moved there and the rule stopped firing across three runs. The
-lesson recorded in the story is that a finding whose explanation is "it depends on the deck" needs a
-measurement before anyone acts on the story the intermittency suggests. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
-row may name another.
+chips at their new 11px size — text the detector classifies as body copy, not as a label. The ramp step
+above 11px is 12px, so the chips moved there. What the retraction did *not* establish was that
+`tiny-text` would then be silent: it still fires, in 2 of 4 runs. The probe behind the earlier claim
+walked every element in the live DOM whose computed `font-size` was **≤ 11.5px** — not "< 12px", and not
+the class strings — and returned exactly four: the three visible fan labels at 9.5px and one 11px node.
+That 11px node is what the rule is still reporting. The real remaining
+offender is counted as row 3 — the 11px category link — and the wide-layout fan labels at
+`clamp(9px,…)` are a third source the mobile gate structurally cannot see, filed as
+`specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md`.
+
+The lesson stands, with the missing half: a finding whose explanation is "it depends on the deck" needs
+a measurement before anyone acts on the story the intermittency suggests, and the measurement has to
+cover the surface being claimed. Three runs at one viewport produced a retraction that was itself
+partly wrong.
 
 **`cream-palette` — waived, scoped to the audited route, with the reason in the config itself.**
 `DESIGN.md` §The page ground records the cream canvas as *contested, not defended*: it is the
@@ -168,8 +188,12 @@ While mapping the findings to source, two more premise corrections surfaced:
 
 ## Controls re-measured after the review round
 
-Thirty-one mutations, each applied to the tree, each reverted from a snapshot copy (never `git
-checkout`, which ate a round of fixes once). All of them fail the suite:
+Thirty controls, run by the battery (`python3 scripts/feed-audit-mutation-battery.py`) rather than by
+hand: each mutation is applied to the tree, reverted from a snapshot copy (never `git checkout`, which
+ate a round of fixes once), and scored from the test reporter's own tally lines. 26 target this gate,
+4 target `tests/legibilityFloor.test.ts`; the field that says which is on each control, and the static
+test over the fixture file fails if a control's `old` string has drifted from its file or its pattern
+names no test in its suite. All 30 bite:
 
 | # | Mutation | Failing test |
 |---|----------|--------------|

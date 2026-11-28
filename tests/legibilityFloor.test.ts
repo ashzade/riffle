@@ -3,70 +3,122 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // e01s02: functional text meets the detector's 11px legibility floor.
 //
-// Three call sites rendered content-bearing labels below the floor, at two different sizes, and one
-// of them (the dispute label) rendered the *same datum* at 11px on a neighbouring card. The defect
-// is therefore two things: a sub-floor size, and a shared piece of UI with no shared definition. A
-// test that only checks "no 10px in src/components/cards" would have gone green the moment someone
-// renamed the size and left the divergence in place, so both halves are asserted here.
+// Three call sites rendered content-bearing labels below the floor, at two different sizes, and one of
+// them (the dispute label) rendered the *same datum* at 11px on a neighbouring card. The defect is
+// therefore two things: a sub-floor size, and a shared piece of UI with no shared definition. A test
+// that only checked "no 10px in src/components/cards" would have gone green the moment someone renamed
+// the size and left the divergence in place, so both halves are asserted here.
 //
-// 9.5px labels in IntroCard's fan are deliberately out of scope: they are e01s03's occlusion
-// finding, and folding them in here would take a legibility fix and a layout fix into one commit.
-const REPO = path.resolve('.');
-const CARDS = path.join(REPO, 'src', 'components', 'cards');
+// The sweep covers every component under src/components, not just cards/: the shared dispute chip
+// lives at src/components/DisputeLabel.tsx, and a sweep scoped to cards/ stopped being able to see the
+// one file that owns the label — which is the same class of hole this story exists to close.
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(HERE, '..');
+const COMPONENTS = path.join(REPO, 'src', 'components');
 
+const walk = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const rel = path.join(dir, e.name);
+    return e.isDirectory() ? walk(rel) : e.name.endsWith('.tsx') ? [rel] : [];
+  });
+
+const componentFiles = walk(COMPONENTS).map((f) => path.relative(REPO, f).split(path.sep).join('/'));
 const read = (rel: string): string => fs.readFileSync(path.join(REPO, rel), 'utf-8');
 
-const cardFiles = fs
-  .readdirSync(CARDS)
-  .filter((f) => f.endsWith('.tsx'))
-  .map((f) => `src/components/cards/${f}`);
+// Sizes below the floor that this sweep deliberately does not fail, each owned by a named story.
+// The point of listing them is that the list is asserted: an entry whose line no longer matches is a
+// failure, so the exemptions cannot outlive the defect, and a new sub-floor size anywhere in the
+// component tree is a failure too.
+const KNOWN_BELOW_FLOOR: { file: string; match: RegExp; count: number; owner: string }[] = [
+  // The mobile fan: four labels at 9.5px, counted so a fifth one cannot join quietly. Owned by the
+  // story whose whole subject is this fan burying its labels.
+  { file: 'src/components/cards/IntroCard.tsx', match: /text-\[9\.5px\]/, count: 4, owner: 'e01s03' },
+  // The wide-layout fan: clamp()'s minimum is 9px, so it breaches the floor on desktop, where the
+  // 390px gate cannot see it. Filed as a bug rather than exempted silently.
+  { file: 'src/components/cards/IntroCard.tsx', match: /text-\[clamp\(9px/, count: 4, owner: 'BUG-2026-11-28T17-05-00Z wide-layout fan labels' },
+];
 
-test('no card renders a functional label below the 11px floor', () => {
-  // text-[10px] (the dispute pill on two cards) and text-[10.5px] with an sm: override that only
-  // reaches 11px on desktop — so the primary device, 390px, got the sub-floor size.
-  const SUB_FLOOR = /text-\[(?:[0-9]|10(?:\.\d)?)px\]/;
-  const offenders: string[] = [];
-  for (const file of cardFiles) {
+const exemptHits = (hits: { file: string; text: string }[]) =>
+  KNOWN_BELOW_FLOOR.flatMap((k) => hits.filter((h) => h.file === k.file && k.match.test(h.text)));
+
+const SUB_FLOOR = /text-\[(\d+(?:\.\d+)?)px\]/g;
+// A clamp()'s first argument is its floor: clamp(9px, 0.9vw, 12px) renders 9px on a narrow desktop,
+// which no mobile-viewport gate can observe. It is matched here so the blind spot is at least named.
+const SUB_FLOOR_CLAMP = /text-\[clamp\((\d+(?:\.\d+)?)px/g;
+
+const belowFloor = () => {
+  const hits: { file: string; line: number; text: string; size: number }[] = [];
+  for (const file of componentFiles) {
     read(file)
       .split('\n')
       .forEach((line, i) => {
-        if (SUB_FLOOR.test(line)) offenders.push(`${file}:${i + 1}  ${line.trim().slice(0, 90)}`);
+        for (const m of line.matchAll(SUB_FLOOR)) {
+          const size = Number(m[1]);
+          if (size < 11) hits.push({ file, line: i + 1, text: line.trim(), size });
+        }
+        for (const m of line.matchAll(SUB_FLOOR_CLAMP)) {
+          const size = Number(m[1]);
+          if (size < 11) hits.push({ file, line: i + 1, text: line.trim(), size });
+        }
       });
   }
-  assert.deepEqual(offenders, [], `functional text below 11px:\n${offenders.join('\n')}`);
+  return hits;
+};
+
+test('no functional text renders below the 11px floor except where a story owns it', () => {
+  const hits = belowFloor();
+  // Every hit must be covered by an exemption, and each exemption must cover exactly the number of
+  // lines it claims. A count that no longer matches means either the defect was fixed — delete the
+  // entry — or it spread — fix the code.
+  const unmatched = hits.filter((h) => !exemptHits([h]).length);
+  assert.deepEqual(
+    unmatched,
+    [],
+    `functional text below 11px with no owning story:\n${unmatched.map((h) => `${h.file}:${h.line} (${h.size}px)  ${h.text.slice(0, 90)}`).join('\n')}`,
+  );
+  for (const k of KNOWN_BELOW_FLOOR) {
+    const covered = hits.filter((h) => h.file === k.file && k.match.test(h.text));
+    assert.equal(
+      covered.length,
+      k.count,
+      `the sweep exempts ${k.count} line(s) matching ${k.match} in ${k.file} (${k.owner}); found ${covered.length}. Update the entry only when the owner story ships.`,
+    );
+  }
 });
 
 test('the dispute label has one definition, not three copies of a class string', () => {
   // The same topic.disputeLabel rendered as a bordered 10px pill on NarrativeHookCard and
   // StatementTwistCard and as a bare 11px text run on SummaryCard. Two sizes and two treatments for
   // one datum on adjacent cards inside one deck is the inconsistency this story exists to remove, and
-  // copying a class string to a fourth card would reproduce it. So: one module defines it, and every
-  // card that shows the label goes through that module.
+  // copying a class string to a fourth card would reproduce it.
   const SHARED = 'src/components/DisputeLabel.tsx';
   assert.ok(fs.existsSync(path.join(REPO, SHARED)), `${SHARED} must exist — the label needs one home`);
   const shared = read(SHARED);
 
-  // The cards that *consume* the label. The shared module mentions the datum in its own prose, so
-  // exclude it here rather than demanding it import itself.
-  const users = cardFiles.filter(
-    (f) => f !== SHARED && /disputeLabel/i.test(read(f)),
-  );
+  const users = componentFiles.filter((f) => f !== SHARED && /disputeLabel/i.test(read(f)));
   assert.ok(users.length >= 3, `expected the dispute label on 3 cards, found ${users.join(', ')}`);
   for (const file of users) {
-    const src = read(file);
-    assert.match(src, /from '\.\.\/DisputeLabel/, `${file} must render the shared label, not its own copy`);
-    assert.doesNotMatch(
-      src,
-      /className="[^"]*tracking-\[0\.1[04]em\][^"]*"[^>]*>\s*\{topic\.disputeLabel/,
-      `${file} still hardcodes a tracking treatment next to the raw label`,
-    );
+    assert.match(read(file), /from '[^']*DisputeLabel/, `${file} must render the shared label, not its own copy`);
   }
 
-  // One size, at or above the floor, and it lives in the shared module.
-  const sizes = [...shared.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => Number(m[1]));
+  // The treatment, not just the import: the ochre label colour combined with uppercase mono is what
+  // a re-copied chip would look like. Asserting on the raw class string instead (the first version of
+  // this test did) missed the shape NarrativeHookCard actually used, because that card rendered the
+  // label through a local `const dispute = topic?.disputeLabel`.
+  for (const file of componentFiles) {
+    if (file === SHARED) continue;
+    const src = read(file);
+    const duplicated = src
+      .split('\n')
+      .some((l) => /text-\[#8A6420\]/.test(l) && /uppercase/.test(l) && /font-mono/.test(l));
+    assert.ok(!duplicated, `${file} rebuilds the dispute label's treatment inline; it belongs to ${SHARED}`);
+  }
+
+  const sizes = [...shared.matchAll(SUB_FLOOR)].map((m) => Number(m[1]));
   assert.ok(sizes.length > 0, 'the shared label must state its size');
   assert.ok(sizes.every((s) => s >= 11), `the shared label must sit on the 11px floor, got ${sizes.join('/')}`);
 });
@@ -74,29 +126,34 @@ test('the dispute label has one definition, not three copies of a class string',
 test('tracking is unified onto the canonical value, not tuned to disguise a size', () => {
   // The rule forbids widening letterspacing to make sub-floor text *look* compliant. Here the size
   // moved (10px -> 11px) and the pills were adopted onto SummaryCard's canonical 0.14em, so tracking
-  // is now the same everywhere rather than a per-site knob. The property worth pinning is therefore
-  // "one tracking value for every rendering", plus "the size is on the floor" (asserted above): a
-  // design with one tracking and a 10px size would still fail, and one with 11px and drifting
-  // tracking would fail too.
+  // is one value for every rendering. Pinned with the size so a design that keeps one tracking at 10px
+  // still fails, and one that keeps 11px and lets tracking drift fails too.
   const shared = read('src/components/DisputeLabel.tsx');
   const trackings = [...shared.matchAll(/tracking-\[([\d.]+)em\]/g)].map((m) => Number(m[1]));
   assert.deepEqual([...new Set(trackings)], [0.14], `expected one canonical tracking, got ${trackings.join('/')}`);
-  const sizes = [...shared.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => Number(m[1]));
+  const sizes = [...shared.matchAll(SUB_FLOOR)].map((m) => Number(m[1]));
   assert.deepEqual([...new Set(sizes)], [11], `expected one canonical size on the floor, got ${sizes.join('/')}`);
 });
 
-test('the principle chips sit on 12px, the threshold the detector uses for body copy', () => {
-  // This is the one that looked like a deck artefact. `tiny-text` fired on "11px body text" with no
-  // selector, intermittently — 1 run in 3 — and the baseline explained it as deck-dependent. It was
-  // not: the IntroCard principle chips are the only 11px uppercase runs on the route, and the detector
-  // classifies them as body copy, whose floor is 12px, not as labels, whose floor is 11. Raising them
-  // to the next ramp step cleared the rule across three consecutive runs. Pinned so a future "it's only
-  // a chip" change does not put the finding back.
+test('the principle chips hold 12px at every breakpoint the class string names', () => {
+  // Which elements the detector calls body copy is the gate's judgement, not this file's: the tree
+  // holds many 11px uppercase runs and only some of them trip tiny-text. What is pinned here is the
+  // measured outcome for the two chips that did trip it, in the shape that actually regresses —
+  // a responsive down-shift (`text-[12px] sm:text-[11px]`) satisfies a check that reads the first
+  // match and fails the detector at the viewport the class targets.
   const src = read('src/components/cards/IntroCard.tsx');
-  const chips = src.split('\n').filter((l) => /rounded-full bg-\[#CFE8D5\]/.test(l));
-  assert.equal(chips.length, 2, 'expected the two principle chips, "No AI Summaries" and "Creative Commons Media"');
-  for (const chip of chips) {
-    const size = Number((chip.match(/text-\[(\d+(?:\.\d+)?)px\]/) ?? [])[1]);
-    assert.ok(size >= 12, `chip renders at ${size}px; the detector reads these as body copy and reports tiny-text below 12px`);
+  for (const label of ['No AI Summaries', 'Creative Commons Media']) {
+    const at = src.indexOf(label);
+    assert.ok(at >= 0, `the principle chip "${label}" is gone; update this test rather than deleting it silently`);
+    const tagStart = src.lastIndexOf('<span', at);
+    assert.ok(tagStart >= 0, `no opening span found for chip "${label}"`);
+    const tag = src.slice(tagStart, src.indexOf('>', at) + 1);
+    const sizes = [...tag.matchAll(SUB_FLOOR)].map((m) => Number(m[1]));
+    assert.ok(sizes.length >= 1, `chip "${label}" names no literal px size: ${tag.slice(0, 120)}`);
+    const smallest = Math.min(...sizes);
+    assert.ok(
+      smallest >= 12,
+      `chip "${label}" renders as small as ${smallest}px somewhere in "${tag.replace(/\s+/g, ' ').slice(0, 140)}"; the detector reads these as body copy and reports tiny-text below 12px`,
+    );
   }
 });
