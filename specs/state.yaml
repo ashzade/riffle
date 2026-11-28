@@ -141,6 +141,19 @@ handoff:
     skipped.
 
 
+    A fourth correction came from repairing what r2 found, not just documenting it. The tree had lost
+    the script repairs: a `git checkout` during mutation testing reverted uncommitted work, and the suite
+    stayed green because two assertions I believed covered it were no-op str.replace calls aimed at it()
+    blocks in a file that contains only test() blocks. Four harness failures turned out to have been
+    reported as measurements — an inert `file` key where the schema says `files`, DevTools ports below
+    1024 that Chrome cannot bind, `--viewport`/two-tab invocations that make `detect --cdp` exit 1, and
+    BSD sed rejecting the version check''s s### expression. Two controls (delete a counted baseline row;
+    move an index.css citation) did not bite when first run, because the baseline assertions scanned the
+    whole document and every citation regex required a .ts/.tsx extension. The gate now audits one
+    surface, http://localhost:3000/feed, at 390x844 through the launched window size, and it uses a
+    cached detector CLI only when that cache reports the pinned build. 20 controls re-measured, all
+    biting; tests/feedAuditGate.test.ts is 15 tests. Preflight at b4ae341: typecheck clean, lint 0 errors
+    / 49 warnings, 482 tests / 478 pass / 0 fail / 4 skipped.
     Next: kickoff-branch for e01s02 (functional text meets the 11px legibility floor). Its ledger already
     exists at e01s02-tasks.yaml. The work list it inherits from the baseline is the 10.5px principle chips
     at src/components/cards/IntroCard.tsx:355 and :358, the 10px dispute chip at src/components/cards/NarrativeHookCard.tsx:354,
