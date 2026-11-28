@@ -320,7 +320,8 @@ pattern never looked at class names. `bg-paper` is that file's cream: `--color-p
 `src/index.css:20`, and Tailwind v4 compiles the class to `background-color:var(--color-paper)`, which
 I confirmed by building the app with a probe element and grepping `dist/assets/*.css` rather than by
 trusting the docs. The pattern now takes `[a-z-]+-paper` too (the hyphen keeps "newspaper" and
-"wallpaper" out), the frozen list is unchanged at 20 files, and control 21 proves the new form bites.
+"wallpaper" out), the frozen list is unchanged at 20 files, and control 25 of the tracked battery proves
+  the ratchet bites by adding `var(--paper)` to a component that is not on the list.
 
 **And a citation check that checked less than it claimed.** Every regex in the suite matched
 `\.tsx?:\d+`, so `src/index.css:20` and `:35` — the two cream token citations the story is about —
@@ -510,9 +511,18 @@ everything after the cut. Re-added, with the numbers from the release round.
 - Gate tests — 17 run / 17 pass.
 - Live gate — `npm run feed:audit` against `http://localhost:3000/feed` exits 2 with 3 counted
   findings and 2 advisory notes; cream waived on `/feed` only.
-- Mutation battery — 32 controls, all biting. The 32nd pins the injected-path fix; restoring the
-  interpolation fails the delegation test.
+- Mutation battery — **26 tracked controls, all biting** (`npm run feed:audit:battery`, exit 0).
+  The 6th pins the injected-path fix: restoring the interpolation fails the delegation test.
+  This line replaced "32 controls, all biting", which was true of a run of an untracked harness in
+  `/tmp` whose controls file was subsequently deleted — see
+  `specs/bugs/BUG-2026-11-28T14-40-00Z__release-record-cited-an-untracked-mutation-battery.md`. Two of the
+  rebuilt controls did not bite on the first run and were fixed rather than dropped: control 11 asserted a
+  URL-substring mutation that the fixture cannot distinguish (the stub's tab URL always equals the target),
+  so it now mutates the tab-title refusal itself; control 25 mutated `.impeccable/config.json` and expected
+  the cream ratchet to notice, but that ratchet scans `src/`, so it now adds cream to a component file.
 - Traceability — `trace-stories.sh --strict` exits 0; e01s01 carries 3 explicit tags after the
   gate-trace refute pass found its links were all prose; completeness-critic BLOCKER=0 WARNING=0.
+- Landed — `e6acafa` on `main` via `scripts/land-branch.sh` (pre-land `npm test` re-run inside the
+  script), pushed; `git ls-remote origin refs/heads/main` matches local `main`.
 - Verdicts — audit-code PASS (`specs/AUDIT_LATEST.md`), security-review no HIGH at confidence ≥ 8
   (`specs/security/REVIEW.md`), gate-trace CONCERNS accepted via the override in `specs/state.yaml`.

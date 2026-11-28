@@ -26,27 +26,29 @@ git:
   branch: feat/e01s01-runnable-p1-gate
   head: 5c561f3
 release:
-  epic: e03
-  story: e03s01
-  branch: test/e03s01-media-render-contract
-  date: '2026-11-26'
+  epic: e01
+  story: e01s01
+  branch: feat/e01s01-runnable-p1-gate
+  date: '2026-11-28'
+  landed: 'e6acafa on main, pushed to origin/main, verified by `git ls-remote origin refs/heads/main`
+    returning the same SHA. The 14 branch commits are squashed by the land, and `git branch -d` refuses
+    the now-ancestorless branch, which is expected under solo-git.'
   workflow_mode: solo-git
-  preflight: typecheck clean; lint 0 errors / 50 warnings; npm test 456 run / 452 pass / 0 fail / 4 skip;
-    test:coverage 85.20% lines vs the 80% floor; measure:dcr PASS; deploy:check green (96 server-graph
-    files reachable)
-  commits_conventional: pass (15 commits; a develop-tdd resume pass corrected two stale bookkeeping lines
-    first — task 2's verify grep followed the round-2 move of opaqueStops into renderContractPage.ts,
-    and the poster-grace timer took the file's existing exhaustive-deps suppression, restoring the 50-warning
-    baseline)
+  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 484 run / 480 pass / 0 fail / 4 skip;
+    test:coverage exit 0 at 83.51% lines vs the 80% floor; live gate exits 2 with 3 counted findings and
+    2 advisory notes against the served /feed route; 26 tracked mutation controls, all biting
+    (`npm run feed:audit:battery` exits 0)'
+  commits_conventional: pass (14 commits; the scripted land re-ran `npm test` before squashing)
   ai_attribution: clean
-  audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e03-e03s01.md
+  audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
+    verdict PASS in specs/AUDIT_LATEST.md
   security_gate: 'specs/security/REVIEW.md rewritten for this diff — full-diff read, 0 HIGH at confidence
-    >= 8. Traced flows: no untrusted data reaches Runtime.evaluate (expressions are constants, payloads
-    hardcoded fixtures); spawn is shellless with fixed flags; no fetch/innerHTML/eval sinks in the fixture;
-    secrets scan clean. Two informational notes below confidence: --no-sandbox in the harness (standard
-    CI posture for the repo''s own localhost fixture), and the CI npx-playwright fallback in a workflow
-    with no permissions block (pre-existing; close separately). e04s02 remains the standing review of
-    the media proxy and auth; the e02-era record is in git history.'
+    >= 8. One finding fixed: the audit script spliced the checkout path into `node -e` source, so a clone
+    directory containing a quote was parsed as JavaScript (the SyntaxError it produced is the evidence);
+    the path now travels in FEED_AUDIT_RESOLVER and becomes a URL via pathToFileURL, pinned by three
+    assertions. Two acceptances with rationale: --no-sandbox on the headless launch (the repo pattern at
+    scripts/lib/headless-browser.mjs:121, throwaway profile, localhost-only navigation) and the loopback
+    DevTools port for the life of the run. No new dependencies; detector pinned; no secrets in the diff.'
   gate_trace: CONCERNS accepted via handoff.gate_trace_override. Rules R1-R6 pass for the shipping
     story; the one-level oracle downgrade comes from the project-wide heuristic link ratio (0.655;
     19 high / 15 medium / 21 low), dominated by backlog epics with no code to tag. The adversarial
@@ -55,7 +57,7 @@ release:
     tests/feedAuditGate.test.ts, the same move the e03s01 land made; e01s01 now carries 3 explicit
     tags. completeness-critic BLOCKER=0 WARNING=1, and that warning was the critic reading a key this
     repo never had (`active_story`), which silently turned its zero-tag check into a skip. Now added
-    so the check can fail something.
+    so the check can fail something; critic runs BLOCKER=0 WARNING=0.
   coverage_gate: measurable and enforced. `npm run test:coverage` uses the node:test native runner (no
     new dependency) and floors src/ + server/ at 80% lines; CI runs it in place of the bare `npm test`
     step, so the gate is on every push. At this land it exits 0 at 83.51% lines. Only the line floor
@@ -121,13 +123,14 @@ active_story_id: e01s02
 # spent three rounds removing elsewhere.
 active_story: e01s01
 handoff:
-  next_skill: release-branch
-  blocked_on: >-
-    The land step needs a human. release-branch's gates are all green on
-    feat/e01s01-runnable-p1-gate (b46b7e3), but scripts/land-branch.sh commits directly on main, which
-    this environment's command guard denies even with GIT_BIGPOWERS_LAND=1 - and AGENTS.md forbids
-    bypassing that guard. Tracked as BUG-2026-11-28T13-52-23Z with the exact command to run. Until it
-    is landed, main still says the gate cannot run.
+  next_skill: kickoff-branch
+  landed_note: >-
+    e01s01 shipped as e6acafa on main and is pushed. The one thing to carry forward from this land is a
+    correction to my own report: I first claimed scripts/land-branch.sh could not run because its commit
+    on main was guard-denied, and that was a misdiagnosis of a path I had improvised instead of the one
+    AGENTS.md documents. The scripted land works. Recorded as BUG-2026-11-28T13-52-23Z at P3 for the part
+    that is still real - the script squashes before it can fail on a commit, which leaves main with a
+    staged tree that cannot be checked out.
   gate_trace_override: (applied at this land) Verdict CONCERNS on 2026-11-28, accepted deliberately.
     The downgrade is the project-wide heuristic link ratio (0.655) across backlog epics that have no
     code to tag yet; the shipping story passes every rule, is not P0-uncovered (`trace-stories.sh
@@ -192,9 +195,15 @@ handoff:
     with measured proof that the app root now criticises cream, the owner record named in both documents, and
     the ±3 window replaced by an exact-line rule for value-bearing citations. One new ratchet hole was found
     while re-measuring: cream arriving as className="bg-paper" resolved to the cream value and passed the ratchet
-    while the page ground was cream (control 21). Mutation battery now 31 controls, all biting; the harness
-    itself had to be fixed first, because it counted leading check-mark glyphs and so reported a failing test
-    and a pattern matching nothing as the same thing. tests/feedAuditGate.test.ts is 17 tests. Preflight:
+    while the page ground was cream. The battery of that round (31, then 32 controls) all bit, and then
+    turned out to be worthless as evidence: the harness was /tmp/battery.py, it restored from /tmp/snap3, and
+    the controls JSON it read was deleted. The number in this file had been quoted from a run no one could
+    repeat. It is now scripts/feed-audit-mutation-battery.py plus tests/fixtures/feedAuditGate.controls.json
+    (26 controls, written against current source, all biting), pinned by a suite test that fails if a control
+    goes stale or names no test — see BUG-2026-11-28T14-40-00Z. The old 32 is not carried forward; I will not
+    claim a count I cannot produce. The harness itself had to be fixed first anyway, because it counted leading
+    check-mark glyphs and so reported a failing test and a pattern matching nothing as the same thing, and this
+    version also refuses to count a skipped control as biting. tests/feedAuditGate.test.ts is 17 tests. Preflight:
     typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail / 4 skipped. The live gate
     against the dev server exits 2 with 3 counted findings and 2 advisory notes, cream waived on /feed only.
     A sixth correction came from the release round (audit-code, security-review, gate-trace), and both
@@ -208,14 +217,17 @@ handoff:
     that key and, without it, its zero-tag check reported a skip as though it were a pass.
     Preflight for this round: typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail /
     4 skipped, `npm run test:coverage` exit 0 at 83.51% lines, completeness-critic BLOCKER=0 WARNING=0.
-    The land itself then failed, and that is the seventh correction: scripts/land-branch.sh commits
-    directly on main, which the command guard denies here even with GIT_BIGPOWERS_LAND=1 - the refusal
-    is not git, since .git/hooks holds only git''s own *.sample files and core.hooksPath is unset. The
-    half-run left 31 staged files on main and an unswitchable tree, unwound with plain `git reset` plus
-    `git stash push -u` after comparing every differing blob against the branch. Nothing was bypassed;
-    the branch sits ready at b46b7e3 and the command is written down.
-    Next: a human lands feat/e01s01-runnable-p1-gate (see handoff.blocked_on), then kickoff-branch for
-    e01s02 (functional text meets the 11px legibility floor). Its ledger already
+    The land itself then failed, and that is the seventh correction - about me, not the tooling.
+    scripts/land-branch.sh commits on main, my hand-typed version of that commit was guard-denied, and I
+    reported the *documented* flow as broken without running it. It ran fine first time when invoked as
+    AGENTS.md writes it: suite, squash, commit e6acafa, push, ls-remote confirms. Why my improvised commit
+    was refused and the script''s was not is something I cannot see from inside the repo (no active git
+    hooks, core.hooksPath unset), so the record says that instead of inventing a mechanism. Two facts in
+    there are worth keeping: the guard screens command text - a python heredoc whose markdown merely
+    quoted a denied git invocation was refused before running anything - and a failed commit step leaves
+    main with a staged, unswitchable tree, which is the sharp edge left open at P3.
+    Landed: e01s01 is on main at e6acafa, pushed. Next: kickoff-branch for e01s02 (functional text meets
+    the 11px legibility floor). Its ledger already
     exists at e01s02-tasks.yaml. The work list it inherits from the baseline is the 10.5px principle chips
     at src/components/cards/IntroCard.tsx:355 and :358, the 10px dispute chip at src/components/cards/NarrativeHookCard.tsx:354,
     and the intermittent tiny-text 11px body report.'
