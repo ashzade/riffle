@@ -117,6 +117,7 @@ declare global {
   interface Window {
     __e03s02Ready: boolean;
     __e03s02Open: () => Promise<number>;
+    __e03s02OpenFailures?: OpenFailure[];
     __e03s02Read: () => Record<string, { badge: string; plain: string; raw: string }>;
     __e03s02Swap: (attribution: string) => Promise<boolean>;
   }
@@ -125,12 +126,24 @@ declare global {
 const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
+ * How long one run is allowed to take to paint. A CI runner is far slower than a laptop at the same
+ * work, and the assertion below is about *state*, not about speed — so the clock, not the check, is
+ * what scales. `?slow=1` is appended by the test harness when GITHUB_ACTIONS is set.
+ */
+const SLOW = new URLSearchParams(window.location.search).has('slow');
+const SETTLE_MS = SLOW ? 30_000 : 8_000;
+const DETAILS_MS = SLOW ? 10_000 : 2_000;
+
+/** What a run looked like when it failed to open, so the log names the offender instead of a count. */
+type OpenFailure = { run: string; panel: boolean; details: boolean; paragraphs: number; ms: number };
+
+/**
  * Poll `check` until it passes. The sheet and its expanded raw line are rendered by React in
  * response to a click, so waiting a fixed number of milliseconds is a guess about when the
  * commit landed; under load the guess loses and the reader of the fixture gets an empty string
  * where the attribution should be. Every wait below is a poll on the thing it needs.
  */
-async function settle(check: () => boolean, timeoutMs = 8000): Promise<boolean> {
+async function settle(check: () => boolean, timeoutMs = SETTLE_MS): Promise<boolean> {
   const started = Date.now();
   for (;;) {
     if (check()) return true;
@@ -140,7 +153,7 @@ async function settle(check: () => boolean, timeoutMs = 8000): Promise<boolean> 
 }
 
 /** As `settle`, for something that has to be *found* rather than merely be true. */
-async function settleFor<T>(get: () => T | undefined, timeoutMs = 8000): Promise<T | undefined> {
+async function settleFor<T>(get: () => T | undefined, timeoutMs = SETTLE_MS): Promise<T | undefined> {
   const started = Date.now();
   for (;;) {
     const found = get();
@@ -192,19 +205,38 @@ render();
 /** Open every run's Licensing Details sheet and expand the raw attribution line. */
 window.__e03s02Open = async () => {
   const sections = [...document.querySelectorAll<HTMLElement>('[data-attribution-run]')];
+  const failures: OpenFailure[] = [];
+  window.__e03s02OpenFailures = failures;
   let readable = 0;
   for (const section of sections) {
+    const started = Date.now();
     const info = section.querySelector<HTMLButtonElement>('button[aria-label="Licensing details"]');
-    if (!info) continue;
+    if (!info) {
+      failures.push({ run: section.dataset.attributionRun ?? '?', panel: false, details: false, paragraphs: 0, ms: 0 });
+      continue;
+    }
     info.click();
     // Opening the sheet, expanding Details, and painting the raw line are three separate renders.
     // Wait for each, and return the count of runs that actually got there, so a sheet that never
     // opened reads as a count mismatch instead of a silent empty string.
     const panel = await settleFor(() => findPanel(section));
-    if (!panel) continue;
-    const details = await settleFor(() => detailsButton(panel), 2000);
+    if (!panel) {
+      failures.push({ run: section.dataset.attributionRun ?? '?', panel: false, details: false, paragraphs: 0, ms: Date.now() - started });
+      continue;
+    }
+    const details = await settleFor(() => detailsButton(panel), DETAILS_MS);
     if (details) details.click();
-    if (await settle(() => sheetIsReadable(section))) readable += 1;
+    if (await settle(() => sheetIsReadable(section))) {
+      readable += 1;
+    } else {
+      failures.push({
+        run: section.dataset.attributionRun ?? '?',
+        panel: true,
+        details: !!details,
+        paragraphs: panel.querySelectorAll(':scope > p').length,
+        ms: Date.now() - started,
+      });
+    }
   }
   return readable;
 };

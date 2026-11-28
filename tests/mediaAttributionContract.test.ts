@@ -104,13 +104,17 @@ describe(
         }
       });
 
-      await cdp.send('Page.navigate', { url: `${viteUrl.replace(/\/$/, '')}${FIXTURE_URL_PATH}` });
+      // `?slow=1` widens the fixture's per-run clocks on CI hardware; the assertions are identical.
+      const fixtureUrl = `${viteUrl.replace(/\/$/, '')}${FIXTURE_URL_PATH}${isCi() ? '?slow=1' : ''}`;
+      await cdp.send('Page.navigate', { url: fixtureUrl });
       await waitForPage(cdp, 'window.__e03s02Ready === true', 45_000, 'the attribution fixture to mount');
       const opened = await evaluate(cdp, 'window.__e03s02Open()');
+      const why = await evaluate(cdp, 'JSON.stringify(window.__e03s02OpenFailures ?? [])');
       assert.equal(
         opened,
         6,
-        'every mounted run should have its sheet open, Details expanded, and raw attribution painted',
+        `every mounted run should have its sheet open, Details expanded, and raw attribution painted; ` +
+          `runs that did not get there: ${why}`,
       );
     });
 

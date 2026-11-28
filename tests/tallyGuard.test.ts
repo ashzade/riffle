@@ -48,6 +48,15 @@ test('no tally at all fails: a swallowed reporter is not a passing suite', () =>
   assert.equal(guardVerdict(parseTally('ℹ tests 0\nℹ pass 0\n')).ok, false);
 });
 
+test('CI reports the same tally with a different prefix; the guard reads both', () => {
+  // `npm test` prints `ℹ tests 490`; the tap reporter CI captures prints `# tests 490`. A guard that
+  // only understands the human reporter fails CI with "no tally line" on a green suite — which is what
+  // it did on its first CI run, exactly the false alarm that makes people disable a new gate.
+  const tap = CANCELLED_RUN.replace(/ℹ /g, '# ');
+  assert.equal(guardVerdict(parseTally(tap)).ok, false);
+  assert.equal(guardVerdict(parseTally(CLEAN_RUN.replace(/ℹ /g, '# '))).ok, true);
+});
+
 test('the runner wires the guard, and npm test goes through the runner', () => {
   // The guard is worth nothing if the command people actually run bypasses it. This is the same
   // assertion shape as the feed:audit wiring test, for the suite itself.
