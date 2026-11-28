@@ -30,15 +30,15 @@ release:
   story: e01s02
   branch: fix/e01s02-legibility-floor
   date: '2026-11-28'
-  landed: 'e6acafa on main, pushed to origin/main, verified by `git ls-remote origin refs/heads/main`
-    returning the same SHA. The 14 branch commits are squashed by the land, and `git branch -d` refuses
-    the now-ancestorless branch, which is expected under solo-git.'
+  landed: 'f19ca12 on main (e01s02, squashed from 6 commits), pushed and verified by `git ls-remote
+    origin refs/heads/main`. e01s01 landed as e6acafa.'
   workflow_mode: solo-git
-  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 484 run / 480 pass / 0 fail / 4 skip;
-    test:coverage exit 0 at 83.51% lines vs the 80% floor; live gate exits 2 with 3 counted findings and
-    2 advisory notes against the served /feed route; 26 tracked mutation controls, all biting
-    (`npm run feed:audit:battery` exits 0)'
-  commits_conventional: pass (14 commits; the scripted land re-ran `npm test` before squashing)
+  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 490 run / 486 pass / 0 fail / 4 skip;
+    test:coverage exit 0; live gate exits 2 with 3 counted findings (text-occlusion x2, tiny-text x1) and
+    2 advisory notes against the served /feed route; undersized-ui-text reported zero times; 30 tracked
+    mutation controls, all biting (npm run feed:audit:battery exits 0), 26 against the gate and 4 against
+    tests/legibilityFloor.test.ts'
+  commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean
   audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
     verdict PASS in specs/AUDIT_LATEST.md
