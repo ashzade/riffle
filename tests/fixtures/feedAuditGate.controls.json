@@ -242,5 +242,41 @@
     "new": "text-[10px]",
     "pattern": "no functional text renders below",
     "test_file": "tests/legibilityFloor.test.ts"
+  },
+  {
+    "id": 31,
+    "desc": "npm test goes back to invoking the runner directly, skipping the tally guard",
+    "file": "package.json",
+    "old": "\"test\":\"bash scripts/run-tests.sh\"",
+    "new": "\"test\":\"node --import tsx --test tests/*.test.ts\"",
+    "pattern": "npm test goes through the runner",
+    "test_file": "tests/tallyGuard.test.ts"
+  },
+  {
+    "id": 32,
+    "desc": "the runner stops consulting the tally guard",
+    "file": "scripts/run-tests.sh",
+    "old": "node scripts/lib/tally-guard.mjs < \"$OUT\"",
+    "new": "true",
+    "pattern": "npm test goes through the runner",
+    "test_file": "tests/tallyGuard.test.ts"
+  },
+  {
+    "id": 33,
+    "desc": "the guard treats a cancelled test as harmless",
+    "file": "scripts/lib/tally-guard.mjs",
+    "old": "if ((t.cancelled ?? 0) > 0) {",
+    "new": "if (false) {",
+    "pattern": "cancelled test is not a pass",
+    "test_file": "tests/tallyGuard.test.ts"
+  },
+  {
+    "id": 34,
+    "desc": "the guard accepts a run that collected zero tests",
+    "file": "scripts/lib/tally-guard.mjs",
+    "old": "  if (t.tests === 0) {",
+    "new": "  if (false) {",
+    "pattern": "no tally at all fails",
+    "test_file": "tests/tallyGuard.test.ts"
   }
 ]

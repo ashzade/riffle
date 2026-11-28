@@ -70,3 +70,17 @@ are functional text that this story leaves sub-floor, which is defensible only b
 e01s03's whole subject. The critic's stronger objection — that a story which re-measured the gate proved
 nothing about the layout it never ran — is the reason the wide-layout bug exists rather than a sentence
 in a commit message.
+
+## Round 3 — the runner itself was a control that could not fail
+
+The land verification for this story ran `npm test` and it reported `ℹ fail 0` while also reporting
+`ℹ cancelled 4`: four browser-contract tests in `tests/mediaAttributionContract.test.ts` never ran,
+because their parent's 165 s ceiling had been eaten by the `before` hook (vite + headless Chrome under
+contention). `node --test` v26.13.1 does not count a cancelled test as a failure and exits 0, so every
+prior green run in this project's history — including the CI that gated e01s01 and both of this story's
+review rounds — carried the possibility that whole suites had not executed.
+
+`scripts/run-tests.sh` + `scripts/lib/tally-guard.mjs` now require the reporter's tally to account for
+itself: a missing or zero `tests` line, any `cancelled`, or a sum of parts that does not equal the
+total all exit non-zero. Controls 31–34 bite on the wiring and on the two guard branches. Filed as
+BUG-2026-11-28T19-05-00Z.
