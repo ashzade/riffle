@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T14:51:00.699262+00:00",
+  "generated_at": "2026-11-28T21:27:17.584120+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -31,19 +31,7 @@
         },
         {
           "file": "specs/state.yaml",
-          "line": 30,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
-          "file": "specs/state.yaml",
-          "line": 124,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
-          "file": "specs/state.yaml",
-          "line": 263,
+          "line": 209,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -54,7 +42,19 @@
           "method": "explicit_tag"
         },
         {
+          "file": "tests/tallyGuard.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
           "line": 0,
           "confidence": "medium",
           "method": "file_heuristic"
@@ -93,10 +93,40 @@
       "epic_title": "Feed Design Completion",
       "bcp": 0,
       "wsjf": 1.33,
-      "status": "backlog",
+      "status": "done",
       "links": [
         {
+          "file": "specs/state.yaml",
+          "line": 30,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/legibilityFloor.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/e01-feed-design-completion/e01s02-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/verifications/AUDIT-e01-e01s02-legibility-floor.md",
           "line": 0,
           "confidence": "medium",
           "method": "file_heuristic"
@@ -114,7 +144,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 3
+      "link_count": 8
     },
     {
       "id": "e01s03",
@@ -126,7 +156,19 @@
       "status": "backlog",
       "links": [
         {
+          "file": "specs/state.yaml",
+          "line": 126,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md",
           "line": 0,
           "confidence": "medium",
           "method": "file_heuristic"
@@ -156,7 +198,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 5
+      "link_count": 7
     },
     {
       "id": "e02s01",
@@ -264,13 +306,25 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 4
+      "link_count": 6
     },
     {
       "id": "e03s01",
@@ -336,6 +390,18 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e03-media-robustness-trust/e03s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
@@ -348,7 +414,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 4
+      "link_count": 6
     },
     {
       "id": "e03s03",
@@ -438,6 +504,12 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/e04-beta-operational-gates/e04s02-security-review-proxy-auth.md",
           "line": 0,
           "confidence": "medium",
@@ -456,7 +528,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 5
+      "link_count": 6
     },
     {
       "id": "e04s03",
@@ -533,7 +605,7 @@
   ],
   "summary": {
     "total_stories": 13,
-    "tagged_stories": 7,
+    "tagged_stories": 9,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -627,6 +699,7 @@
     "orphan_count": 86,
     "stale_tags": [
       "e01s01",
+      "e01s02",
       "e02s01",
       "e02s02",
       "e02s03",
@@ -634,10 +707,10 @@
       "e03s02",
       "e03s03"
     ],
-    "stale_count": 7,
+    "stale_count": 8,
     "oracle_stats": {
-      "high": 20,
-      "medium": 21,
+      "high": 22,
+      "medium": 31,
       "low": 21
     }
   }
