@@ -1,0 +1,456 @@
+diff --git a/specs/execution-status.yaml b/specs/execution-status.yaml
+index 2b91dc4..0853b6c 100644
+--- a/specs/execution-status.yaml
++++ b/specs/execution-status.yaml
+@@ -2,7 +2,7 @@ development_status:
+   date: '2026-11-27'
+   e01: in_progress
+   e01s01: done
+-  e01s02: backlog
++  e01s02: done
+   e01s03: backlog
+   e02: done
+   e02s01: done
+@@ -74,12 +74,12 @@ stories:
+     risk_max: P2
+     security_max: none
+   e01s02:
+-    status: backlog
++    status: done
+     title: Functional text meets the 11px legibility floor
+     bcps: 2
+     epic: e01
+     tasks_total: 3
+-    tasks_passing: 0
++    tasks_passing: 3
+     tasks_failing: 0
+     risk_max: P2
+     security_max: none
+diff --git a/specs/state.yaml b/specs/state.yaml
+index 970890d..cfe4874 100644
+--- a/specs/state.yaml
++++ b/specs/state.yaml
+@@ -27,8 +27,8 @@ git:
+   head: 5c561f3
+ release:
+   epic: e01
+-  story: e01s01
+-  branch: feat/e01s01-runnable-p1-gate
++  story: e01s02
++  branch: fix/e01s02-legibility-floor
+   date: '2026-11-28'
+   landed: 'e6acafa on main, pushed to origin/main, verified by `git ls-remote origin refs/heads/main`
+     returning the same SHA. The 14 branch commits are squashed by the land, and `git branch -d` refuses
+@@ -121,7 +121,7 @@ active_story_id: e01s02
+ # Read by scripts/lib/completeness-critic.sh:40 under this exact key. Without it the critic's
+ # zero-tag check reported a skip rather than a pass, which is the same failure shape this story
+ # spent three rounds removing elsewhere.
+-active_story: e01s01
++active_story: e01s02
+ handoff:
+   next_skill: kickoff-branch
+   landed_note: >-
+@@ -142,7 +142,26 @@ handoff:
+   active_story_note: the top-level `active_story` key exists for scripts/lib/completeness-critic.sh;
+     it names the story under release, not the next one. When e01s02 starts it must gain an explicit
+     tag in its own deliverables before that line moves, or the critic blocks rather than skips.
+-  notes: 'e01s01 (make the P1 gate runnable, record its baseline) is done and verified on feat/e01s01-runnable-p1-gate:
++  notes: 'e01s02 (functional text meets the 11px legibility floor) is done and verified on
++    fix/e01s02-legibility-floor. Four call sites moved: the two principle chips in IntroCard went
++    10.5px -> 11px -> 12px, and the 10px dispute chip on NarrativeHookCard and StatementTwistCard plus
++    the bare 11px run on SummaryCard are now one module, src/components/DisputeLabel.tsx, with pill and
++    bare variants so the deliberate difference (border and padding) survives and the accidental one (two
++    sizes, two trackings for one datum) cannot return. tests/legibilityFloor.test.ts is four tests.
++    Live gate on the dev server: three consecutive runs each report 2 counted findings (both
++    text-occlusion, owned by e01s03) and 2 advisory stragglers; undersized-ui-text and tiny-text fire
++    zero times, which is what moved those two rows out of the counted table in
++    specs/verifications/FEED_AUDIT_BASELINE.md. Preflight: typecheck clean, lint 0 errors / 49 warnings,
++    489 tests / 485 pass / 0 fail / 4 skipped, test:coverage exit 0, mutation battery 26 controls all
++    biting. Two things the story turned up that were not in its premise. (1) The tiny-text finding was
++    not deck-dependent as recorded: it was the principle chips at their own new 11px size, which the
++    detector classifies as body copy whose floor is 12px. An explanation that sounds like a cause is
++    still a hypothesis until something is measured. (2) DisputeLabel first landed in
++    src/components/cards/, and tests/mediaRenderContract.test.ts enumerated that directory and demanded
++    the chip be mounted as a card type; the contract was right and the file moved up one level.
++    Carried forward: e01s03 still owns the 9.5px fan labels and the two occlusion findings, and
++    src/components/cards/IntroCard.tsx:239 and :251 stay cited in the baseline until that lands.
++    Earlier, e01s01 (make the P1 gate runnable, record its baseline) was done and verified on feat/e01s01-runnable-p1-gate:
+     npm run feed:audit, contract tests in tests/feedAuditGate.test.ts, the committed baseline in specs/verifications/FEED_AUDIT_BASELINE.md,
+     and DESIGN.md written from src/index.css, src/App.tsx and the card components. Preflight is green
+     (typecheck clean, lint 0 errors, 476 tests / 472 pass / 0 fail / 4 skipped).
+diff --git a/specs/verifications/FEED_AUDIT_BASELINE.md b/specs/verifications/FEED_AUDIT_BASELINE.md
+index 05bf004..d9e7761 100644
+--- a/specs/verifications/FEED_AUDIT_BASELINE.md
++++ b/specs/verifications/FEED_AUDIT_BASELINE.md
+@@ -10,31 +10,52 @@ detector still produces and the project waives, scoped and reasoned, so it does
+ | Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
+ | Detector | impeccable **4.11.1, pinned**. The gate runs a cached CLI only when that cache's own `package.json` reports 4.11.1, and otherwise resolves `npx --yes impeccable@4.11.1`; the pin is declared once as `FEED_AUDIT_IMPECCABLE_VERSION`. A floating `npx impeccable` would let the verdict mean whatever the registry served that day, and an unchecked cache could run a build nobody measured. |
+ | Target | `http://localhost:3000/feed` at 390x844 (the mobile viewport the product ships on). `detect --cdp` attaches to exactly one page and accepts no `--viewport` flag, so the size comes from the `--window-size` of the Chrome the gate launches. Passing a viewport flag made it exit 1 with "takes no file or URL targets"; opening two tabs made it exit 1 with "2 pages on 127.0.0.1:9333 match localhost". Both were harness failures that looked like verdicts, so the gate audits one surface. |
+-| Tally | 6 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes |
+-| Commit under test | `993410d` (main tip after e03). The branch adds no audited source: `git diff --name-only 993410d..HEAD -- src/ index.html` is empty, so the numbers below still describe the feed the gate scans |
+-| Date | 2026-11-27 |
++| Tally | 3 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes. Two rules left the table in e01s02 — see Resolutions. |
++| Commit under test | `3aad814` for the two rules removed in e01s02; `993410d` for what remains. The rows below were re-measured after the legibility fix, not carried over. |
++| Date | 2026-11-27, re-measured 2026-11-28 |
+ | Gate exit code | 2 — findings present |
+ 
+ ## Counted findings
+ 
+-**4–6 anti-patterns, depending on the deck.** Three consecutive runs of the same commit counted 5, 6
+-and 4. Two rules move with the served feed: `undersized-ui-text`, because the number of on-screen
+-dispute chips changes, and `tiny-text`, which reports 11px body copy only when a deck renders its
+-body at the label size. Treat the *rule set* as the baseline and the count as a symptom of it.
++**2 anti-patterns, stable.** Three consecutive runs of the fixed tree each counted 2, both
++`text-occlusion`. The deck-dependence described in the previous revision — "4–6 anti-patterns,
++depending on the deck", runs of 5, 6 and 4 — was entirely attributable to the two rules e01s02
++removed. With them gone the count no longer moves with the served feed, which is itself the
++strongest evidence that those rows were real findings and not measurement noise.
+ 
+ | # | Rule | Offending string | Source | e01 story |
+ |---|------|------------------|--------|-----------|
+-| 1 | `undersized-ui-text` | 10.5px chip "No AI Summaries" (and its sibling "Creative Commons Media") | `src/components/cards/IntroCard.tsx:355` and `src/components/cards/IntroCard.tsx:358` | e01s02 |
+-| 2 | `undersized-ui-text` | 10px dispute chip — "Disputed", "Legend", "Myth" | `src/components/cards/NarrativeHookCard.tsx:354` and the identical chip at `src/components/cards/StatementTwistCard.tsx:99`; the SummaryCard twin is 11px at `src/components/cards/SummaryCard.tsx:288` and is not reported | e01s02 |
+-| 3 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
+-| 4 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
+-| 5 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+-| 6 | `tiny-text` | 11px body text; intermittent, not pinned to a line yet | reproduces on a deck whose body block renders at the label size | e01s02 |
++| 1 | `text-occlusion` | 9.5px label "AncientEngine" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:239`; covering card `src/components/cards/IntroCard.tsx:248` | e01s03 |
++| 2 | `text-occlusion` | 9.5px label "HistoryEnigma" sits 57% under an opaque fan card | label `src/components/cards/IntroCard.tsx:251`; covering card `src/components/cards/IntroCard.tsx:260` | e01s03 |
++| 3 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+ 
+ ## Resolutions
+ 
+ A rule may only leave the counted list by being fixed (e01s02–e01s03) or by an explicit detector
+-ignore carrying a written reason. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
++ignore carrying a written reason.
++
++**`undersized-ui-text` — fixed in e01s02, removed from the table.** Four call sites rendered
++functional text below the 11px floor: the 10.5px principle chips at `src/components/cards/IntroCard.tsx:355`
++and `:358`, and the 10px dispute chip at `src/components/cards/NarrativeHookCard.tsx:354` and
++`src/components/cards/StatementTwistCard.tsx:99`. The dispute label also disagreed with itself: the
++same `topic.disputeLabel` rendered as a bordered 10px pill on two cards and as a bare 11px run at
++`tracking-[0.14em]` on SummaryCard, which the previous revision recorded as "is not reported" — a
++difference in treatment on adjacent cards inside one deck, not a finding to file.
++
++The size went to 11px, the chips became one module (`src/components/DisputeLabel.tsx`, with
++`pill` and `bare` variants so the deliberate difference survives and the accidental one cannot
++return), and SummaryCard's 0.14em became the canonical tracking because that rendering was already
++on the floor. `npm run feed:audit` now reports the rule zero times.
++
++**`tiny-text` — fixed in e01s02, removed from the table.** This one is worth reading twice, because
++the obvious diagnosis was wrong. The baseline recorded it as "11px body text; intermittent; reproduces
++on a deck whose body block renders at the label size", and it did look deck-dependent: 1 of 3 runs.
++After the legibility fix it *still* fired, once, while no element on the page measured below 12px.
++Probing every rendered text node under 12px returned nothing, so the finding named the two principle
++chips at their new 11px size — text the detector classifies as body copy, not as a label. The ramp
++step above 11px is 12px, so the chips moved there and the rule stopped firing across three runs. The
++lesson recorded in the story is that a finding whose explanation is "it depends on the deck" needs a
++measurement before anyone acts on the story the intermittency suggests. e01 registers three stories only — e01s01, e01s02, e01s03 — so no
+ row may name another.
+ 
+ **`cream-palette` — waived, scoped to the audited route, with the reason in the config itself.**
+diff --git a/src/components/DisputeLabel.tsx b/src/components/DisputeLabel.tsx
+new file mode 100644
+index 0000000..b25d114
+--- /dev/null
++++ b/src/components/DisputeLabel.tsx
+@@ -0,0 +1,40 @@
++// story: e01s02
++import React from 'react';
++
++// Lives in src/components/, not src/components/cards/. It is a chip shared by three card types, not a
++// card type itself, and tests/mediaRenderContract.test.ts enumerates cards/ to require every *card* to
++// be mounted in the render fixture. Putting a chip there forced that contract to try to render one in
++// isolation, which is not its job.
++
++/**
++ * The contested-source chip: one shared definition for `topic.disputeLabel`.
++ *
++ * It used to exist twice, differently. NarrativeHookCard and StatementTwistCard rendered a bordered
++ * pill at 10px; SummaryCard rendered the same datum as a bare text run at 11px with wider tracking.
++ * Two sizes and two treatments for one value on adjacent cards inside one deck. The detector's
++ * legibility floor is 11px and the rule is explicit that sitting on the design ramp does not exempt
++ * a value, so 11px is the size for every rendering; the shared module is what keeps a fourth call
++ * site from inventing a third treatment.
++ *
++ * `pill` is the card-header treatment — a bordered chip that has to survive sitting next to a title.
++ * `bare` is the footer treatment, where the label shares a row with timing metadata and a border
++ * would out-shout it. That difference is the deliberate one; the size is not negotiable.
++ *
++ * Tracking is SummaryCard's 0.14em, not the pill's old 0.1em. SummaryCard is the canonical rendering
++ * because it was already on the floor; the pill keeps border and padding as its only difference, which
++ * is what the story asks for. The size moved, the tracking was unified — it was not widened to disguise
++ * a sub-floor size, which is the laundering the rule calls out.
++ */
++const BASE = 'font-mono font-medium uppercase text-[11px] text-[#8A6420] tracking-[0.14em] leading-none';
++
++const VARIANTS = {
++  pill: `shrink-0 rounded-full border border-[#8A6420]/35 px-2 py-[3px] ${BASE}`,
++  bare: 'whitespace-nowrap shrink-0 text-right ' + BASE,
++} as const;
++
++export type DisputeLabelVariant = keyof typeof VARIANTS;
++
++export const DisputeLabel: React.FC<{ label: string; variant?: DisputeLabelVariant }> = ({
++  label,
++  variant = 'pill',
++}) => <span className={VARIANTS[variant]}>{label}</span>;
+diff --git a/src/components/cards/IntroCard.tsx b/src/components/cards/IntroCard.tsx
+index af40dba..337d7fd 100644
+--- a/src/components/cards/IntroCard.tsx
++++ b/src/components/cards/IntroCard.tsx
+@@ -352,10 +352,10 @@ export const IntroCard: React.FC<IntroCardProps> = ({
+         {/* Bottom: Principle Chips + Full-Width Primary CTA */}
+         <div className="flex flex-col items-center gap-3.5 pt-2">
+           <div className="flex flex-wrap items-center justify-center gap-2">
+-            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
++            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+               No AI Summaries
+             </span>
+-            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[10.5px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
++            <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
+               Creative Commons Media
+             </span>
+           </div>
+diff --git a/src/components/cards/NarrativeHookCard.tsx b/src/components/cards/NarrativeHookCard.tsx
+index 58f4cf3..9fec012 100644
+--- a/src/components/cards/NarrativeHookCard.tsx
++++ b/src/components/cards/NarrativeHookCard.tsx
+@@ -17,6 +17,7 @@ import { getFeedConfig } from '../../config/feedConfig';
+ import { extractMediaKeys, isVideoFileUrl } from '../../utils/mediaIdentity';
+ import { useLayoutMode } from '../../hooks/useLayoutMode';
+ import { WideCardFooter } from '../WideCardFooterControls';
++import { DisputeLabel } from '../DisputeLabel';
+ 
+ interface NarrativeHookCardProps {
+   card: FeedCard;
+@@ -350,11 +351,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
+   const renderSourceCategoryRow = (wide: boolean) => (
+     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
+       <div className="flex min-w-0 items-baseline gap-2">
+-        {dispute && (
+-          <span className="shrink-0 rounded-full border border-[#8A6420]/35 px-2 py-[3px] text-[10px] font-mono font-medium uppercase tracking-[0.1em] leading-none text-[#8A6420]">
+-            {dispute}
+-          </span>
+-        )}
++        {dispute && <DisputeLabel label={dispute} variant="pill" />}
+         {topic && sourceUrl ? (
+           <a
+             href={sourceUrl}
+diff --git a/src/components/cards/StatementTwistCard.tsx b/src/components/cards/StatementTwistCard.tsx
+index 7a3f0c6..7dcc7cf 100644
+--- a/src/components/cards/StatementTwistCard.tsx
++++ b/src/components/cards/StatementTwistCard.tsx
+@@ -11,6 +11,7 @@ import { telemetryQueue } from '../../services/telemetryService';
+ import { ReplacementMedia } from '../../services/mediaSuppression';
+ import { useLayoutMode } from '../../hooks/useLayoutMode';
+ import { WideCardFooter } from '../WideCardFooterControls';
++import { DisputeLabel } from '../DisputeLabel';
+ 
+ interface StatementTwistCardProps {
+   card: FeedCard;
+@@ -95,11 +96,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
+   const renderSourceCategoryRow = (wide: boolean) => (
+     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
+       <div className="flex min-w-0 items-baseline gap-2">
+-        {topic?.disputeLabel && (
+-          <span className="shrink-0 rounded-full border border-[#8A6420]/35 px-2 py-[3px] text-[10px] font-mono font-medium uppercase tracking-[0.1em] leading-none text-[#8A6420]">
+-            {topic.disputeLabel}
+-          </span>
+-        )}
++        {topic?.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="pill" />}
+         {topic && sourceUrl ? (
+           <a
+             href={sourceUrl}
+diff --git a/src/components/cards/SummaryCard.tsx b/src/components/cards/SummaryCard.tsx
+index 2db831e..61d3136 100644
+--- a/src/components/cards/SummaryCard.tsx
++++ b/src/components/cards/SummaryCard.tsx
+@@ -10,6 +10,7 @@ import { chapterPromiseCopy, endOfDeckCopy } from '../../utils/chapterPromise';
+ import { useLayoutMode } from '../../hooks/useLayoutMode';
+ import { WideBackButton } from '../WideCardFooterControls';
+ import { RiffleLogo } from '../RiffleLogo';
++import { DisputeLabel } from '../DisputeLabel';
+ 
+ interface SummaryCardProps {
+   card: FeedCard;
+@@ -284,11 +285,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
+             · {readSeconds}s
+           </span>
+         ) : null}
+-        {topic.disputeLabel && (
+-          <span className="whitespace-nowrap shrink-0 text-[11px] font-mono font-medium uppercase tracking-[0.14em] text-[#8A6420]">
+-            {topic.disputeLabel}
+-          </span>
+-        )}
++        {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
+       </div>
+ 
+       <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-1.5'}`}>
+diff --git a/tests/feedAuditGate.test.ts b/tests/feedAuditGate.test.ts
+index 561009f..737cb01 100644
+--- a/tests/feedAuditGate.test.ts
++++ b/tests/feedAuditGate.test.ts
+@@ -251,7 +251,12 @@ test('the measured baseline names the rules the gate actually reports, and cites
+   // Acceptance 2. A baseline of counts alone is unactionable, an empty baseline is how a gate
+   // quietly stops meaning anything, and a baseline that names rules the gate cannot report is a
+   // list of things nobody will ever fix. These are the rule ids the detector emits for this feed.
++  // The detector's vocabulary for this app. undersized-ui-text and tiny-text are here because the
++  // detector can still emit them — e01s02 removed the code that made it do so, not the rules — and the
++  // assertions below require the two fixed ones to be absent from the counted table and present in
++  // Resolutions. A rule that leaves the table silently is how debt comes back.
+   const REPORTED_RULES = ['undersized-ui-text', 'text-occlusion', 'cream-palette', 'tiny-text', 'straggler'];
++  const FIXED_IN_E01S02 = ['undersized-ui-text', 'tiny-text'];
+   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
+   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
+   const body = fs.readFileSync(BASELINE, 'utf-8');
+@@ -282,8 +287,24 @@ test('the measured baseline names the rules the gate actually reports, and cites
+       `${rule} is in the measured vocabulary but appears in neither table`,
+     );
+   }
+-  for (const rule of ['undersized-ui-text', 'tiny-text', 'text-occlusion']) {
+-    assert.ok(counted.includes(rule), `the counted table must list ${rule} — the gate reports it`);
++  assert.ok(counted.includes('text-occlusion'), 'the counted table must list text-occlusion — e01s03 owns it');
++  for (const rule of FIXED_IN_E01S02) {
++    assert.ok(!counted.includes(rule), `${rule} was fixed in e01s02; it must not reappear as a counted row`);
++    assert.ok(
++      section('## Resolutions').includes('`' + rule + '`'),
++      `${rule} is absent from the counted table, so the Resolutions section must say what removed it and how that was measured`,
++    );
++  }
++  // The previous revision explained a moving count by deck dependence. That explanation is now false —
++  // the movement was the two rules e01s02 fixed — and a stale diagnosis left in the doc would send the
++  // next reader hunting for a cause that no longer exists.
++  const countedProse = section('## Counted findings');
++  // Quoting the retired explanation is fine; *relying* on it is not. So the old phrase may only
++  // appear in a line that marks it as the previous revision's claim.
++  for (const line of countedProse.split('\n')) {
++    if (/depending on the deck/i.test(line)) {
++      assert.match(line, /previous revision|was entirely attributable/i, `the doc still explains the count by deck dependence: ${line.trim()}`);
++    }
+   }
+   assert.match(section('## Resolutions'), /cream-palette/, 'the resolutions section must own the cream waiver');
+   assert.ok(counted.includes('cream-palette'), 'cream-palette is detected and waived; the counted table is where the count lives');
+diff --git a/tests/fixtures/feedAuditGate.controls.json b/tests/fixtures/feedAuditGate.controls.json
+index 363f9a4..4f5bc17 100644
+--- a/tests/fixtures/feedAuditGate.controls.json
++++ b/tests/fixtures/feedAuditGate.controls.json
+@@ -203,8 +203,8 @@
+     "id": 26,
+     "desc": "the baseline drops a rule the gate reports today",
+     "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
+-    "old": "| 2 | `undersized-ui-text`",
+-    "new": "| 2 | `undervisited-ui-text`",
++    "old": "| 2 | `text-occlusion`",
++    "new": "| 9 | `no-such-rule`",
+     "pattern": "names the rules the gate actually reports"
+   }
+ ]
+diff --git a/tests/legibilityFloor.test.ts b/tests/legibilityFloor.test.ts
+new file mode 100644
+index 0000000..d563819
+--- /dev/null
++++ b/tests/legibilityFloor.test.ts
+@@ -0,0 +1,102 @@
++// story: e01s02
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++
++// e01s02: functional text meets the detector's 11px legibility floor.
++//
++// Three call sites rendered content-bearing labels below the floor, at two different sizes, and one
++// of them (the dispute label) rendered the *same datum* at 11px on a neighbouring card. The defect
++// is therefore two things: a sub-floor size, and a shared piece of UI with no shared definition. A
++// test that only checks "no 10px in src/components/cards" would have gone green the moment someone
++// renamed the size and left the divergence in place, so both halves are asserted here.
++//
++// 9.5px labels in IntroCard's fan are deliberately out of scope: they are e01s03's occlusion
++// finding, and folding them in here would take a legibility fix and a layout fix into one commit.
++const REPO = path.resolve('.');
++const CARDS = path.join(REPO, 'src', 'components', 'cards');
++
++const read = (rel: string): string => fs.readFileSync(path.join(REPO, rel), 'utf-8');
++
++const cardFiles = fs
++  .readdirSync(CARDS)
++  .filter((f) => f.endsWith('.tsx'))
++  .map((f) => `src/components/cards/${f}`);
++
++test('no card renders a functional label below the 11px floor', () => {
++  // text-[10px] (the dispute pill on two cards) and text-[10.5px] with an sm: override that only
++  // reaches 11px on desktop — so the primary device, 390px, got the sub-floor size.
++  const SUB_FLOOR = /text-\[(?:[0-9]|10(?:\.\d)?)px\]/;
++  const offenders: string[] = [];
++  for (const file of cardFiles) {
++    read(file)
++      .split('\n')
++      .forEach((line, i) => {
++        if (SUB_FLOOR.test(line)) offenders.push(`${file}:${i + 1}  ${line.trim().slice(0, 90)}`);
++      });
++  }
++  assert.deepEqual(offenders, [], `functional text below 11px:\n${offenders.join('\n')}`);
++});
++
++test('the dispute label has one definition, not three copies of a class string', () => {
++  // The same topic.disputeLabel rendered as a bordered 10px pill on NarrativeHookCard and
++  // StatementTwistCard and as a bare 11px text run on SummaryCard. Two sizes and two treatments for
++  // one datum on adjacent cards inside one deck is the inconsistency this story exists to remove, and
++  // copying a class string to a fourth card would reproduce it. So: one module defines it, and every
++  // card that shows the label goes through that module.
++  const SHARED = 'src/components/DisputeLabel.tsx';
++  assert.ok(fs.existsSync(path.join(REPO, SHARED)), `${SHARED} must exist — the label needs one home`);
++  const shared = read(SHARED);
++
++  // The cards that *consume* the label. The shared module mentions the datum in its own prose, so
++  // exclude it here rather than demanding it import itself.
++  const users = cardFiles.filter(
++    (f) => f !== SHARED && /disputeLabel/i.test(read(f)),
++  );
++  assert.ok(users.length >= 3, `expected the dispute label on 3 cards, found ${users.join(', ')}`);
++  for (const file of users) {
++    const src = read(file);
++    assert.match(src, /from '\.\.\/DisputeLabel/, `${file} must render the shared label, not its own copy`);
++    assert.doesNotMatch(
++      src,
++      /className="[^"]*tracking-\[0\.1[04]em\][^"]*"[^>]*>\s*\{topic\.disputeLabel/,
++      `${file} still hardcodes a tracking treatment next to the raw label`,
++    );
++  }
++
++  // One size, at or above the floor, and it lives in the shared module.
++  const sizes = [...shared.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => Number(m[1]));
++  assert.ok(sizes.length > 0, 'the shared label must state its size');
++  assert.ok(sizes.every((s) => s >= 11), `the shared label must sit on the 11px floor, got ${sizes.join('/')}`);
++});
++
++test('tracking is unified onto the canonical value, not tuned to disguise a size', () => {
++  // The rule forbids widening letterspacing to make sub-floor text *look* compliant. Here the size
++  // moved (10px -> 11px) and the pills were adopted onto SummaryCard's canonical 0.14em, so tracking
++  // is now the same everywhere rather than a per-site knob. The property worth pinning is therefore
++  // "one tracking value for every rendering", plus "the size is on the floor" (asserted above): a
++  // design with one tracking and a 10px size would still fail, and one with 11px and drifting
++  // tracking would fail too.
++  const shared = read('src/components/DisputeLabel.tsx');
++  const trackings = [...shared.matchAll(/tracking-\[([\d.]+)em\]/g)].map((m) => Number(m[1]));
++  assert.deepEqual([...new Set(trackings)], [0.14], `expected one canonical tracking, got ${trackings.join('/')}`);
++  const sizes = [...shared.matchAll(/text-\[(\d+(?:\.\d+)?)px\]/g)].map((m) => Number(m[1]));
++  assert.deepEqual([...new Set(sizes)], [11], `expected one canonical size on the floor, got ${sizes.join('/')}`);
++});
++
++test('the principle chips sit on 12px, the threshold the detector uses for body copy', () => {
++  // This is the one that looked like a deck artefact. `tiny-text` fired on "11px body text" with no
++  // selector, intermittently — 1 run in 3 — and the baseline explained it as deck-dependent. It was
++  // not: the IntroCard principle chips are the only 11px uppercase runs on the route, and the detector
++  // classifies them as body copy, whose floor is 12px, not as labels, whose floor is 11. Raising them
++  // to the next ramp step cleared the rule across three consecutive runs. Pinned so a future "it's only
++  // a chip" change does not put the finding back.
++  const src = read('src/components/cards/IntroCard.tsx');
++  const chips = src.split('\n').filter((l) => /rounded-full bg-\[#CFE8D5\]/.test(l));
++  assert.equal(chips.length, 2, 'expected the two principle chips, "No AI Summaries" and "Creative Commons Media"');
++  for (const chip of chips) {
++    const size = Number((chip.match(/text-\[(\d+(?:\.\d+)?)px\]/) ?? [])[1]);
++    assert.ok(size >= 12, `chip renders at ${size}px; the detector reads these as body copy and reports tiny-text below 12px`);
++  }
++});

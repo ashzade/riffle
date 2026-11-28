@@ -27,8 +27,8 @@ git:
   head: 5c561f3
 release:
   epic: e01
-  story: e01s01
-  branch: feat/e01s01-runnable-p1-gate
+  story: e01s02
+  branch: fix/e01s02-legibility-floor
   date: '2026-11-28'
   landed: 'e6acafa on main, pushed to origin/main, verified by `git ls-remote origin refs/heads/main`
     returning the same SHA. The 14 branch commits are squashed by the land, and `git branch -d` refuses
@@ -121,7 +121,7 @@ active_story_id: e01s02
 # Read by scripts/lib/completeness-critic.sh:40 under this exact key. Without it the critic's
 # zero-tag check reported a skip rather than a pass, which is the same failure shape this story
 # spent three rounds removing elsewhere.
-active_story: e01s01
+active_story: e01s02
 handoff:
   next_skill: kickoff-branch
   landed_note: >-
@@ -142,7 +142,26 @@ handoff:
   active_story_note: the top-level `active_story` key exists for scripts/lib/completeness-critic.sh;
     it names the story under release, not the next one. When e01s02 starts it must gain an explicit
     tag in its own deliverables before that line moves, or the critic blocks rather than skips.
-  notes: 'e01s01 (make the P1 gate runnable, record its baseline) is done and verified on feat/e01s01-runnable-p1-gate:
+  notes: 'e01s02 (functional text meets the 11px legibility floor) is done and verified on
+    fix/e01s02-legibility-floor. Four call sites moved: the two principle chips in IntroCard went
+    10.5px -> 11px -> 12px, and the 10px dispute chip on NarrativeHookCard and StatementTwistCard plus
+    the bare 11px run on SummaryCard are now one module, src/components/DisputeLabel.tsx, with pill and
+    bare variants so the deliberate difference (border and padding) survives and the accidental one (two
+    sizes, two trackings for one datum) cannot return. tests/legibilityFloor.test.ts is four tests.
+    Live gate on the dev server: three consecutive runs each report 2 counted findings (both
+    text-occlusion, owned by e01s03) and 2 advisory stragglers; undersized-ui-text and tiny-text fire
+    zero times, which is what moved those two rows out of the counted table in
+    specs/verifications/FEED_AUDIT_BASELINE.md. Preflight: typecheck clean, lint 0 errors / 49 warnings,
+    489 tests / 485 pass / 0 fail / 4 skipped, test:coverage exit 0, mutation battery 26 controls all
+    biting. Two things the story turned up that were not in its premise. (1) The tiny-text finding was
+    not deck-dependent as recorded: it was the principle chips at their own new 11px size, which the
+    detector classifies as body copy whose floor is 12px. An explanation that sounds like a cause is
+    still a hypothesis until something is measured. (2) DisputeLabel first landed in
+    src/components/cards/, and tests/mediaRenderContract.test.ts enumerated that directory and demanded
+    the chip be mounted as a card type; the contract was right and the file moved up one level.
+    Carried forward: e01s03 still owns the 9.5px fan labels and the two occlusion findings, and
+    src/components/cards/IntroCard.tsx:239 and :251 stay cited in the baseline until that lands.
+    Earlier, e01s01 (make the P1 gate runnable, record its baseline) was done and verified on feat/e01s01-runnable-p1-gate:
     npm run feed:audit, contract tests in tests/feedAuditGate.test.ts, the committed baseline in specs/verifications/FEED_AUDIT_BASELINE.md,
     and DESIGN.md written from src/index.css, src/App.tsx and the card components. Preflight is green
     (typecheck clean, lint 0 errors, 476 tests / 472 pass / 0 fail / 4 skipped).

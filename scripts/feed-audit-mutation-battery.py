@@ -11,7 +11,10 @@ mutation, so an interrupted run cannot leave the tree dirty and no git command i
 
 Controls live in tests/fixtures/feedAuditGate.controls.json as
   {id, desc, file, old, new, pattern}
-where `pattern` is a --test-name-pattern regex over tests/feedAuditGate.test.ts.
+where `pattern` is a --test-name-pattern regex, run against `test_file` when the control names one
+and tests/feedAuditGate.test.ts otherwise. Controls that exercise tests/legibilityFloor.test.ts say
+so explicitly; without that field the battery would silently run the wrong file and report a control
+as biting on the strength of tests that never looked at the mutation.
 
 Verdicts:
   BITES              the mutated source made the named test fail        -> what we want
@@ -53,12 +56,12 @@ def write(rel, text):
         fh.write(text)
 
 
-def run_named(pattern):
+def run_named(pattern, test_file=TEST_FILE):
     """Return (tests_ran, tests_failed, tests_skipped). Tallies come from the reporter's own lines:
     counting leading glyphs conflates 'nothing ran' with 'a test failed', which is how the first
     harness mis-reported nine biting controls as no-matches."""
     proc = subprocess.run(
-        ["npx", "tsx", "--test", f"--test-name-pattern={pattern}", TEST_FILE],
+        ["npx", "tsx", "--test", f"--test-name-pattern={pattern}", test_file],
         cwd=REPO, capture_output=True, text=True, timeout=900,
     )
     tallies = {}
@@ -89,7 +92,7 @@ def main():
                 print(f"{c['id']:>3} NO-OP  ({c['desc']})")
                 continue
             write(c["file"], src.replace(c["old"], c["new"], 1))
-            ran, failed, skipped = run_named(c["pattern"])
+            ran, failed, skipped = run_named(c["pattern"], c.get("test_file", TEST_FILE))
             if not ran:
                 broken.append((c["id"], "PATTERN-MATCHED-NO-TESTS", c["desc"]))
                 print(f"{c['id']:>3} PATTERN-MATCHED-NO-TESTS  ({c['desc']})")

@@ -2,7 +2,7 @@ development_status:
   date: '2026-11-27'
   e01: in_progress
   e01s01: done
-  e01s02: backlog
+  e01s02: done
   e01s03: backlog
   e02: done
   e02s01: done
@@ -39,8 +39,9 @@ gate_trace:
     in state.yaml handoff.gate_trace_override.'
 dev_status_note: 'e01s01 is done on feat/e01s01-runnable-p1-gate after an external review round: 5 tasks,
   all verify lines executed and green; the gate is pinned to impeccable@4.11.1, resolves its browser through
-  scripts/lib/headless-browser.mjs, and all three exit codes (0/1/2) are asserted. e01s02 and e01s03 stay
-  in backlog; their ledgers were corrected against the baseline before either was started.'
+  scripts/lib/headless-browser.mjs, and all three exit codes (0/1/2) are asserted. e01s02 shipped its
+  legibility fix; e01s03 stays in backlog with the two text-occlusion findings and the fan's 9.5px
+  labels, both recorded with live citations in the baseline.'
 epics:
   e01:
     status: backlog
@@ -74,12 +75,12 @@ stories:
     risk_max: P2
     security_max: none
   e01s02:
-    status: backlog
+    status: done
     title: Functional text meets the 11px legibility floor
     bcps: 2
     epic: e01
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none

@@ -17,6 +17,7 @@ import { getFeedConfig } from '../../config/feedConfig';
 import { extractMediaKeys, isVideoFileUrl } from '../../utils/mediaIdentity';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
+import { DisputeLabel } from '../DisputeLabel';
 
 interface NarrativeHookCardProps {
   card: FeedCard;
@@ -350,11 +351,7 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-2.5 ${wide ? 'gap-3' : 'gap-2'}`}>
       <div className="flex min-w-0 items-baseline gap-2">
-        {dispute && (
-          <span className="shrink-0 rounded-full border border-[#8A6420]/35 px-2 py-[3px] text-[10px] font-mono font-medium uppercase tracking-[0.1em] leading-none text-[#8A6420]">
-            {dispute}
-          </span>
-        )}
+        {dispute && <DisputeLabel label={dispute} variant="pill" />}
         {topic && sourceUrl ? (
           <a
             href={sourceUrl}

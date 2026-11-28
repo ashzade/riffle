@@ -203,8 +203,44 @@
     "id": 26,
     "desc": "the baseline drops a rule the gate reports today",
     "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
-    "old": "| 2 | `undersized-ui-text`",
-    "new": "| 2 | `undervisited-ui-text`",
+    "old": "| 1 | `text-occlusion`",
+    "new": "| 9 | `no-such-rule`",
     "pattern": "names the rules the gate actually reports"
+  },
+  {
+    "id": 27,
+    "desc": "a card rebuilds the dispute label's treatment inline instead of using the shared module",
+    "file": "src/components/cards/SummaryCard.tsx",
+    "old": "{topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant=\"bare\" />}",
+    "new": "{topic.disputeLabel && <span className=\"font-mono font-medium uppercase text-[#8A6420] text-[11px]\">{topic.disputeLabel}</span>}",
+    "pattern": "one definition, not three copies",
+    "test_file": "tests/legibilityFloor.test.ts"
+  },
+  {
+    "id": 28,
+    "desc": "a principle chip gains a responsive down-shift below the body-copy threshold",
+    "file": "src/components/cards/IntroCard.tsx",
+    "old": "text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap",
+    "new": "text-[12px] sm:text-[11px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap",
+    "pattern": "every breakpoint",
+    "test_file": "tests/legibilityFloor.test.ts"
+  },
+  {
+    "id": 29,
+    "desc": "a below-floor exemption is kept after its lines are gone, or the defect spreads",
+    "file": "tests/legibilityFloor.test.ts",
+    "old": "match: /text-\\[9\\.5px\\]/, count: 4",
+    "new": "match: /text-\\[9\\.5px\\]/, count: 3",
+    "pattern": "except where a story owns it",
+    "test_file": "tests/legibilityFloor.test.ts"
+  },
+  {
+    "id": 30,
+    "desc": "the shared label drops below the floor",
+    "file": "src/components/DisputeLabel.tsx",
+    "old": "text-[11px]",
+    "new": "text-[10px]",
+    "pattern": "no functional text renders below",
+    "test_file": "tests/legibilityFloor.test.ts"
   }
 ]

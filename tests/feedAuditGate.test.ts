@@ -251,7 +251,16 @@ test('the measured baseline names the rules the gate actually reports, and cites
   // Acceptance 2. A baseline of counts alone is unactionable, an empty baseline is how a gate
   // quietly stops meaning anything, and a baseline that names rules the gate cannot report is a
   // list of things nobody will ever fix. These are the rule ids the detector emits for this feed.
+  // The detector's vocabulary for this app. undersized-ui-text and tiny-text are here because the
+  // detector can still emit them — e01s02 removed the code that made it do so, not the rules — and the
+  // assertions below require the two fixed ones to be absent from the counted table and present in
+  // Resolutions. A rule that leaves the table silently is how debt comes back.
   const REPORTED_RULES = ['undersized-ui-text', 'text-occlusion', 'cream-palette', 'tiny-text', 'straggler'];
+  // undersized-ui-text left the table because its cause left the source. tiny-text did not: the
+  // 11px category link meets this story's floor and trips the detector's 12px body threshold, so it
+  // stays a counted finding with a written reason. A list of "fixed" rules that grows to cover a rule
+  // still firing is how a baseline starts describing a feed that does not exist.
+  const FIXED_IN_E01S02 = ['undersized-ui-text'];
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   const body = fs.readFileSync(BASELINE, 'utf-8');
@@ -282,8 +291,24 @@ test('the measured baseline names the rules the gate actually reports, and cites
       `${rule} is in the measured vocabulary but appears in neither table`,
     );
   }
-  for (const rule of ['undersized-ui-text', 'tiny-text', 'text-occlusion']) {
-    assert.ok(counted.includes(rule), `the counted table must list ${rule} — the gate reports it`);
+  assert.ok(counted.includes('text-occlusion'), 'the counted table must list text-occlusion — e01s03 owns it');
+  for (const rule of FIXED_IN_E01S02) {
+    assert.ok(!counted.includes(rule), `${rule} was fixed in e01s02; it must not reappear as a counted row`);
+    assert.ok(
+      section('## Resolutions').includes('`' + rule + '`'),
+      `${rule} is absent from the counted table, so the Resolutions section must say what removed it and how that was measured`,
+    );
+  }
+  // The previous revision explained a moving count by deck dependence. That explanation is now false —
+  // the movement was the two rules e01s02 fixed — and a stale diagnosis left in the doc would send the
+  // next reader hunting for a cause that no longer exists.
+  const countedProse = section('## Counted findings');
+  // Quoting the retired explanation is fine; *relying* on it is not. So the old phrase may only
+  // appear in a line that marks it as the previous revision's claim.
+  for (const line of countedProse.split('\n')) {
+    if (/depending on the deck/i.test(line)) {
+      assert.match(line, /previous revision|was entirely attributable/i, `the doc still explains the count by deck dependence: ${line.trim()}`);
+    }
   }
   assert.match(section('## Resolutions'), /cream-palette/, 'the resolutions section must own the cream waiver');
   assert.ok(counted.includes('cream-palette'), 'cream-palette is detected and waived; the counted table is where the count lives');
@@ -377,6 +402,51 @@ test('every file:line the baseline cites resolves to a real file', () => {
     const lines = fs.readFileSync(path.join(REPO, rel), 'utf-8').split('\n');
     const line = Number(lineStr);
     assert.ok(line >= 1 && line <= lines.length, `baseline cites ${cite}, but that file has ${lines.length} lines`);
+  }
+});
+
+test('the baseline\'s counted rows cite a line that actually carries the cited size', () => {
+  // Existence and line-in-range are not citation checks: this file has carried a test like that for a
+  // round while the line it pointed at held something else entirely. A row that names `text-[9.5px]`
+  // must cite a line containing `text-[9.5px]`, or the citation is decoration.
+  const body = fs.readFileSync(BASELINE, 'utf-8');
+  const rows = [...body.matchAll(/^\| \d+ \| `([a-z-]+)` \|([^|]*)\|([^|]*)\|/gm)];
+  assert.ok(rows.length >= 3, `expected at least 3 counted rows, found ${rows.length}`);
+  let checked = 0;
+  for (const [, rule, offending, source] of rows) {
+    const cited = [...source.matchAll(/src\/[A-Za-z0-9_./-]+\.(?:tsx?|css):(\d+)/g)];
+    assert.ok(cited.length >= 1, `row for ${rule} cites no src/ line`);
+    const sizes = [...offending.matchAll(/(?:text-\[)?([0-9.]+px)/g)].map((m) => m[1]);
+    if (!sizes.length) continue;
+    // At least one citation in the row must land on a line carrying each size. A row may cite more than
+    // one line — the occlusion rows name the label *and* the covering card — and requiring all of them
+    // to hold the size would be wrong. Requiring none of them to would be the decoration this checks for.
+    const lines = cited.map(([cite]) => {
+      const [rel, lineStr] = cite.split(':');
+      return fs.readFileSync(path.join(REPO, rel), 'utf-8').split('\n')[Number(lineStr) - 1] ?? '';
+    });
+    for (const size of sizes) {
+      assert.ok(
+        lines.some((l) => l.includes(`text-[${size}]`)),
+        `row for ${rule} says text-[${size}] and cites ${cited.map((c) => c[0]).join(', ')}; none of those lines contains it`,
+      );
+      checked++;
+    }
+  }
+  assert.ok(checked >= 3, `expected the rows to carry at least 3 size citations, checked ${checked}`);
+
+  // Owners must resolve, and "owned by a story" has to mean the story can actually fix it: the
+  // tiny-text row spent a round credited to the fan story, which owns the fan and not this link.
+  const owners = [
+    ...[...body.matchAll(/specs\/epics\/e01-feed-design-completion\/([a-z0-9-]+)\.md/g)].map((m) => [
+      m[1],
+      path.join('specs', 'epics', 'e01-feed-design-completion', `${m[1]}.md`),
+    ]),
+    ...[...body.matchAll(/specs\/bugs\/([A-Za-z0-9._:-]+\.md)/g)].map((m) => [m[1], path.join('specs', 'bugs', m[1])]),
+  ];
+  assert.ok(owners.length >= 3, `expected counted findings to name owners, found ${owners.length}`);
+  for (const [name, rel] of owners) {
+    assert.ok(fs.existsSync(path.join(REPO, rel)), `${name} is cited as an owner and does not exist`);
   }
 });
 
@@ -563,11 +633,22 @@ test('the mutation battery is in the tree and its controls are live', () => {
     old: string;
     new: string;
     pattern: string;
+    test_file?: string;
   }>;
   assert.ok(controls.length >= 20, `the battery needs a real control set, found ${controls.length}`);
 
-  const testSource = fs.readFileSync(path.join(REPO, 'tests', 'feedAuditGate.test.ts'), 'utf-8');
-  const testNames = [...testSource.matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]);
+  // Test names are collected per file, because controls now aim at more than one suite. Reading only
+  // the gate's file would let a control whose pattern names a legibility test pass this check and
+  // then match nothing at run time — or vice versa.
+  const namesByFile = new Map<string, string[]>();
+  const testNamesIn = (rel: string) => {
+    if (!namesByFile.has(rel)) {
+      const abs = path.join(REPO, rel);
+      if (!fs.existsSync(abs)) throw new Error(`control suite missing: ${rel}`);
+      namesByFile.set(rel, [...fs.readFileSync(abs, 'utf-8').matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]));
+    }
+    return namesByFile.get(rel) as string[];
+  };
   const ids = new Set<number>();
   for (const c of controls) {
     assert.ok(!ids.has(c.id), `duplicate control id ${c.id}`);
@@ -582,10 +663,12 @@ test('the mutation battery is in the tree and its controls are live', () => {
     );
     assert.notEqual(c.old, c.new, `control ${c.id} mutates nothing`);
     // A pattern that matches no test name means the control measures nothing at all.
+    const suite = c.test_file ?? 'tests/feedAuditGate.test.ts';
+    assert.ok(fs.existsSync(path.join(REPO, suite)), `control ${c.id} runs a suite that does not exist: ${suite}`);
     const matcher = new RegExp(c.pattern);
     assert.ok(
-      testNames.some((name) => matcher.test(name)),
-      `control ${c.id} (${c.desc}) names no test in this file: ${c.pattern}`,
+      testNamesIn(suite).some((name) => matcher.test(name)),
+      `control ${c.id} (${c.desc}) names no test in ${suite}: ${c.pattern}`,
     );
   }
 });
