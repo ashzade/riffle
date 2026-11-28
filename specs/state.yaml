@@ -35,9 +35,9 @@ release:
   workflow_mode: solo-git
   preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 490 run / 486 pass / 0 fail / 4 skip;
     test:coverage exit 0; live gate exits 2 with 3 counted findings (text-occlusion x2, tiny-text x1) and
-    2 advisory notes against the served /feed route; undersized-ui-text reported zero times; 30 tracked
-    mutation controls, all biting (npm run feed:audit:battery exits 0), 26 against the gate and 4 against
-    tests/legibilityFloor.test.ts'
+    2 advisory notes against the served /feed route; undersized-ui-text reported zero times; 34 tracked
+    mutation controls, all biting (npm run feed:audit:battery exits 0): 26 against the gate, 4 against
+    tests/legibilityFloor.test.ts, and 4 against the tally guard that keeps `npm test` honest'
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean
   audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
@@ -152,8 +152,9 @@ handoff:
     text-occlusion, owned by e01s03) and 2 advisory stragglers; undersized-ui-text and tiny-text fire
     zero times, which is what moved those two rows out of the counted table in
     specs/verifications/FEED_AUDIT_BASELINE.md. Preflight: typecheck clean, lint 0 errors / 49 warnings,
-    489 tests / 485 pass / 0 fail / 4 skipped, test:coverage exit 0, mutation battery 26 controls all
-    biting. Two things the story turned up that were not in its premise. (1) The tiny-text finding was
+    494 tests / 490 pass / 0 fail / 4 skipped, test:coverage exit 0, mutation battery 34 controls all
+    biting.
+    Three things the story turned up that were not in its premise. (1) The tiny-text finding was
     not deck-dependent as recorded: it was the principle chips at their own new 11px size, which the
     detector classifies as body copy whose floor is 12px. An explanation that sounds like a cause is
     still a hypothesis until something is measured. (2) DisputeLabel first landed in
