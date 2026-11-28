@@ -542,3 +542,50 @@ test('the mobile viewport is set where it actually takes effect', () => {
   assert.match(GATE_SCRIPT, /VIEWPORT_H="\$\{FEED_AUDIT_HEIGHT:-844\}"/);
   assert.match(GATE_SCRIPT, /--window-size="\$\{VIEWPORT_W\},\$\{VIEWPORT_H\}"/);
 });
+
+// The mutation battery (scripts/feed-audit-mutation-battery.py) is not part of `npm test`: it edits
+// tracked files to prove the controls bite, and node --test runs files in parallel, so a battery run
+// alongside the suite would corrupt the very sources the suite is reading. It is a deliberate,
+// single-process command — `npm run feed:audit:battery`.
+//
+// What the suite *can* pin is that the battery has not quietly rotted. The first harness lived in
+// /tmp, restored from a /tmp snapshot, and its controls file was deleted; the release record went on
+// citing "32 controls, all biting" from a run nobody could repeat. These checks make that state
+// impossible to reach again without a red test.
+test('the mutation battery is in the tree and its controls are live', () => {
+  const battery = path.join(REPO, 'scripts', 'feed-audit-mutation-battery.py');
+  const controlsFile = path.join(REPO, 'tests', 'fixtures', 'feedAuditGate.controls.json');
+  assert.ok(fs.existsSync(battery), 'the battery harness must be tracked, not a scratch file');
+  const controls = JSON.parse(fs.readFileSync(controlsFile, 'utf-8')) as Array<{
+    id: number;
+    desc: string;
+    file: string;
+    old: string;
+    new: string;
+    pattern: string;
+  }>;
+  assert.ok(controls.length >= 20, `the battery needs a real control set, found ${controls.length}`);
+
+  const testSource = fs.readFileSync(path.join(REPO, 'tests', 'feedAuditGate.test.ts'), 'utf-8');
+  const testNames = [...testSource.matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]);
+  const ids = new Set<number>();
+  for (const c of controls) {
+    assert.ok(!ids.has(c.id), `duplicate control id ${c.id}`);
+    ids.add(c.id);
+    const target = path.join(REPO, c.file);
+    assert.ok(fs.existsSync(target), `control ${c.id} points at a missing file: ${c.file}`);
+    // A control whose `old` string is gone is a NO-OP: it reports a verdict about source it never
+    // changed. This is the stale-control case, and it must fail here rather than in a nightly run.
+    assert.ok(
+      fs.readFileSync(target, 'utf-8').includes(c.old),
+      `control ${c.id} (${c.desc}) no longer matches ${c.file}; it would mutate nothing`,
+    );
+    assert.notEqual(c.old, c.new, `control ${c.id} mutates nothing`);
+    // A pattern that matches no test name means the control measures nothing at all.
+    const matcher = new RegExp(c.pattern);
+    assert.ok(
+      testNames.some((name) => matcher.test(name)),
+      `control ${c.id} (${c.desc}) names no test in this file: ${c.pattern}`,
+    );
+  }
+});

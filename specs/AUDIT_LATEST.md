@@ -13,7 +13,7 @@ Full checklist: `specs/verifications/AUDIT-e01-e01s01.md` §audit-code self-revi
 
 Evidence at the verdict line: `npm run typecheck` clean; `npm run lint` 0 errors / 49 pre-existing
 warnings; `npm test` 484 tests, 480 pass, 0 fail, 4 pre-existing skips; `npm run test:coverage` exit 0
-at 83.51% lines; 31 mutation controls re-measured against the tree, all biting; security findings in
+at 83.51% lines; 26 tracked mutation controls (`npm run feed:audit:battery`), all biting; security findings in
 `specs/security/REVIEW.md` with one fixed and two accepted with rationale.
 
 Two disclosed exceptions, neither a skipped item: `DESIGN.md` sits at the project root because the

@@ -132,16 +132,39 @@ bugs:
 
 - bug_id: 2026-11-28T13-52-23Z
   date: '2026-11-28'
+  severity: low
+  priority: P3
+  scope: 'repo tooling — scripts/land-branch.sh vs the git guard'
+  summary: 'Filed as "the documented solo-git land cannot run from an agent session"; that claim was
+    wrong and the correction is the point of the record. The documented command — GIT_BIGPOWERS_LAND=1
+    bash scripts/land-branch.sh <branch> "<msg>" — ran the full suite, squashed, committed e01s01 as
+    e6acafa and pushed; `git ls-remote origin refs/heads/main` matches local main. What the guard
+    denies is my own hand-typed commit against main, and the refusal does not come from git at all
+    (no .git/hooks files beyond the *.sample git ships, core.hooksPath unset), so GIT_BIGPOWERS_LAND
+    is read by nothing in the git plumbing. Surviving defect, still open: the script squashes at line 154
+    and commits at 159, so a refusal from outside git — which the script cannot anticipate, since its own
+    message validation already ran at lines 39-54 — leaves main holding a fully staged tree that
+    `git checkout` refuses to switch away from. Unwound here with plain `git reset` plus
+    `git stash push -u`, the stash dropped only after every differing blob was compared against the
+    branch. Fix shape: a --stage-only mode, or print the unwind commands when the commit is refused.'
+  status: 'open — land path works (misdiagnosis corrected); the squash-before-validate sharp edge remains'
+  file: specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md
+- bug_id: 2026-11-28T14-40-00Z
+  date: '2026-11-28'
   severity: medium
   priority: P2
-  scope: 'repo tooling — scripts/land-branch.sh vs the git guard'
-  summary: 'The documented solo-git land cannot complete from an agent session. land-branch.sh
-    checks out main, runs `git merge --squash`, then commits directly on main; the guard denies that
-    commit even with GIT_BIGPOWERS_LAND=1 exported, because the refusal does not come from git at all
-    — .git/hooks holds only git''s own *.sample files and core.hooksPath is unset, so nothing reads the
-    exception variable. The half-run leaves 31 staged files on main and an unswitchable working tree; unwinding
-    it needed plain `git reset` plus `git stash push -u`, and the stash was only dropped after every
-    differing blob was compared against the branch. AGENTS.md prescribes this exact command and
-    separately forbids bypassing guards, so a story that passes every gate stays unlanded.'
-  status: open — e01s01 is gated and ready; the land step needs a human
-  file: specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md
+  scope: 'release evidence — the e01s01 mutation battery'
+  summary: 'The e01s01 release record says "32 mutation controls, all biting" in three places, and none of
+    it was reproducible: the harness was /tmp/battery.py, it restored sources from /tmp/snap3, and the
+    controls JSON it consumed was deleted, so the headline evidence for every "this control bites" claim in
+    the story was a quote about one evening on one machine. An evidence artifact nobody can re-run is not
+    evidence, and this story spent three rounds deleting controls that reported success while doing nothing
+    — the same failure one level up. Fixed in-tree: scripts/feed-audit-mutation-battery.py restores from
+    memory and reads the reporter''s own tallies (counting glyphs is how the first version mis-reported),
+    tests/fixtures/feedAuditGate.controls.json carries 26 controls written against current source, and
+    npm run feed:audit:battery exits 0 only when every control bites. Two rebuilt controls did not bite
+    first time and were corrected rather than dropped: one asserted a URL-substring mutation the fixture
+    cannot distinguish, one mutated config.json and expected a ratchet that only scans src/ to notice. The
+    suite pins that the battery has not rotted — a control whose `old` string is gone, whose old equals new,
+    or whose pattern names no test is a red test. The historical 32 is not carried forward.'
+  status: fixed — 26 tracked controls biting; the count in the docs is now a number a reader can reproduce

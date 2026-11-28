@@ -1,0 +1,210 @@
+[
+  {
+    "id": 1,
+    "desc": "preflight failure stops exiting 1",
+    "file": "scripts/feed-audit.sh",
+    "old": "or point FEED_AUDIT_URL at the running app.\" >&2\n  exit 1\nfi",
+    "new": "or point FEED_AUDIT_URL at the running app.\" >&2\n  exit 0\nfi",
+    "pattern": "a missing dev server exits 1"
+  },
+  {
+    "id": 2,
+    "desc": "preflight no longer names the dead server",
+    "file": "scripts/feed-audit.sh",
+    "old": "echo \"feed-audit: no server answering at ${BASE_URL}.\" >&2",
+    "new": "echo \"feed-audit: server check failed.\" >&2",
+    "pattern": "a missing dev server exits 1"
+  },
+  {
+    "id": 3,
+    "desc": "preflight hardcodes the wait instead of the FEED_AUDIT_TIMEOUT knob",
+    "file": "scripts/feed-audit.sh",
+    "old": "curl -sf --max-time \"$FEED_AUDIT_TIMEOUT\" -o /dev/null \"$BASE_URL\"",
+    "new": "curl -sf --max-time 3 -o /dev/null \"$BASE_URL\"",
+    "pattern": "wired up, pinned"
+  },
+  {
+    "id": 4,
+    "desc": "a cached CLI is used for any version, not only the pinned one",
+    "file": "scripts/feed-audit.sh",
+    "old": "if [[ \"$cached_version\" == \"$IMPECCABLE_VERSION\" ]]; then",
+    "new": "if [[ -n \"$cached_version\" ]]; then",
+    "pattern": "wired up, pinned"
+  },
+  {
+    "id": 5,
+    "desc": "the npx fallback floats back to whatever the registry serves",
+    "file": "scripts/feed-audit.sh",
+    "old": "npx --yes \"impeccable@${IMPECCABLE_VERSION}\" detect",
+    "new": "npx --yes impeccable detect",
+    "pattern": "wired up, pinned"
+  },
+  {
+    "id": 6,
+    "desc": "the checkout path goes back inside the evaluated JavaScript",
+    "file": "scripts/feed-audit.sh",
+    "old": "const mod = await import(pathToFileURL(process.env.FEED_AUDIT_RESOLVER).href);",
+    "new": "const mod = await import('${ROOT}/scripts/lib/headless-browser.mjs');",
+    "pattern": "browser discovery is delegated"
+  },
+  {
+    "id": 7,
+    "desc": "the gate grows a second, divergent browser search",
+    "file": "scripts/feed-audit.sh",
+    "old": "CHROME=\"\"\nif [[ -f \"${ROOT}/scripts/lib/headless-browser.mjs\" ]]; then",
+    "new": "CHROME=\"\"\nfind \"${HOME}/Library/Caches/ms-playwright\" -name headless_shell -print -quit\nif [[ -f \"${ROOT}/scripts/lib/headless-browser.mjs\" ]]; then",
+    "pattern": "browser discovery is delegated"
+  },
+  {
+    "id": 8,
+    "desc": "mount detection accepts any <body>, so an unmounted shell passes",
+    "file": "scripts/feed-audit.sh",
+    "old": "Boolean(document.querySelector(\\\"main\\\"))",
+    "new": "Boolean(document.querySelector(\\\"body\\\"))",
+    "pattern": "never mounted the feed surface"
+  },
+  {
+    "id": 9,
+    "desc": "the unmounted branch stops refusing and falls through to the generic probe failure",
+    "file": "scripts/feed-audit.sh",
+    "old": "  unmounted)\n    echo \"feed-audit: ${BASE_URL} answered but never rendered the feed surface",
+    "new": "  unmountedShell)\n    echo \"feed-audit: ${BASE_URL} answered but never rendered the feed surface",
+    "pattern": "never mounted the feed surface"
+  },
+  {
+    "id": 10,
+    "desc": "the wrong-app branch stops refusing",
+    "file": "scripts/feed-audit.sh",
+    "old": "  wrong-app)\n    echo \"feed-audit: ${BASE_URL} is not the Riffle app; refusing to scan it.\"",
+    "new": "  wrongApp)\n    echo \"feed-audit: ${BASE_URL} is not the Riffle app; refusing to scan it.\"",
+    "pattern": "not the feed is refused"
+  },
+  {
+    "id": 11,
+    "desc": "the tab title stops refusing a page that is not the app",
+    "file": "scripts/feed-audit.sh",
+    "old": "    if (!/Riffle/.test(page.title || \"\")) {",
+    "new": "    if (false) {",
+    "pattern": "not the feed is refused"
+  },
+  {
+    "id": 12,
+    "desc": "the desktop viewport becomes the default",
+    "file": "scripts/feed-audit.sh",
+    "old": "VIEWPORT_W=\"${FEED_AUDIT_WIDTH:-390}\"",
+    "new": "VIEWPORT_W=\"${FEED_AUDIT_WIDTH:-1440}\"",
+    "pattern": "the mobile viewport is set"
+  },
+  {
+    "id": 13,
+    "desc": "the launched Chrome stops carrying the viewport",
+    "file": "scripts/feed-audit.sh",
+    "old": "  --window-size=\"${VIEWPORT_W},${VIEWPORT_H}\" about:blank",
+    "new": "  about:blank",
+    "pattern": "the mobile viewport is set"
+  },
+  {
+    "id": 14,
+    "desc": "a --viewport flag goes back onto the --cdp scan, which the CLI reads as a target",
+    "file": "scripts/feed-audit.sh",
+    "old": "node \"$IMPECCABLE_SRC\" detect --cdp \"$PORT\" --target \"$TARGET_HOST\"",
+    "new": "node \"$IMPECCABLE_SRC\" detect --cdp \"$PORT\" --target \"$TARGET_HOST\" --viewport \"$VIEWPORT_W\"",
+    "pattern": "attaches to one page"
+  },
+  {
+    "id": 15,
+    "desc": "the audited surface moves off /feed",
+    "file": "scripts/feed-audit.sh",
+    "old": "BASE_URL=\"${FEED_AUDIT_URL:-http://localhost:3000/feed}\"",
+    "new": "BASE_URL=\"${FEED_AUDIT_URL:-http://localhost:3000/}\"",
+    "pattern": "attaches to one page"
+  },
+  {
+    "id": 16,
+    "desc": "an unexpected detector code stops being normalised to a harness failure",
+    "file": "scripts/feed-audit.sh",
+    "old": "reporting as exit 1.\" >&2; code=1",
+    "new": "reporting as exit 1.\" >&2; code=0",
+    "pattern": "unexpected detector exit code"
+  },
+  {
+    "id": 17,
+    "desc": "the scan turns project config off, which drops the waivers that carry their reasons",
+    "file": "scripts/feed-audit.sh",
+    "old": "node \"$IMPECCABLE_SRC\" detect --cdp \"$PORT\"",
+    "new": "node \"$IMPECCABLE_SRC\" detect --no-config --cdp \"$PORT\"",
+    "pattern": "wired up, pinned"
+  },
+  {
+    "id": 18,
+    "desc": "package.json stops pointing feed:audit at the script",
+    "file": "package.json",
+    "old": "\"feed:audit\":\"bash scripts/feed-audit.sh\"",
+    "new": "\"feed:audit\":\"npx impeccable detect http://localhost:3000/feed\"",
+    "pattern": "wired up, pinned"
+  },
+  {
+    "id": 19,
+    "desc": "the baseline names a detector build the gate does not run",
+    "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
+    "old": "Detector | impeccable **4.11.1, pinned**",
+    "new": "Detector | impeccable **3.9.0, pinned**",
+    "pattern": "wired up, pinned"
+  },
+  {
+    "id": 20,
+    "desc": "a baseline citation points at a file that does not exist",
+    "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
+    "old": "src/components/cards/IntroCard.tsx:355",
+    "new": "src/components/cards/IntroCardMissing.tsx:355",
+    "pattern": "resolves to a real file"
+  },
+  {
+    "id": 21,
+    "desc": "a baseline row moves to a line that no longer holds the string it names",
+    "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
+    "old": "label `src/components/cards/IntroCard.tsx:239`",
+    "new": "label `src/components/cards/IntroCard.tsx:1`",
+    "pattern": "holds the string the row names"
+  },
+  {
+    "id": 22,
+    "desc": "DESIGN.md cites a spec path that is not in the tree",
+    "file": "DESIGN.md",
+    "old": "specs/verifications/FEED_AUDIT_BASELINE.md",
+    "new": "specs/verifications/FEED_AUDIT_BASELINE_v2.md",
+    "pattern": "no spec path cited by DESIGN.md"
+  },
+  {
+    "id": 23,
+    "desc": "the cream waiver loses its reason",
+    "file": ".impeccable/config.json",
+    "old": "\"reason\": \"Contested page ground, not a decision to keep.",
+    "new": "\"reason\": \"\", \"unused\": \"Contested page ground, not a decision to keep.",
+    "pattern": "cream waiver is scoped and reasoned"
+  },
+  {
+    "id": 24,
+    "desc": "the cream waiver widens to every route",
+    "file": ".impeccable/config.json",
+    "old": "\"http://localhost:3000/feed*\"",
+    "new": "\"http://localhost:3000*\"",
+    "pattern": "cream waiver is scoped and reasoned"
+  },
+  {
+    "id": 25,
+    "desc": "a new source file adopts the contested cream surface",
+    "file": "src/components/cards/StatementTwistCard.tsx",
+    "old": "export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({",
+    "new": "// battery probe: background: var(--paper) — never commit this line\nexport const StatementTwistCard: React.FC<StatementTwistCardProps> = ({",
+    "pattern": "cream waiver does not widen"
+  },
+  {
+    "id": 26,
+    "desc": "the baseline drops a rule the gate reports today",
+    "file": "specs/verifications/FEED_AUDIT_BASELINE.md",
+    "old": "| 2 | `undersized-ui-text`",
+    "new": "| 2 | `undervisited-ui-text`",
+    "pattern": "names the rules the gate actually reports"
+  }
+]
