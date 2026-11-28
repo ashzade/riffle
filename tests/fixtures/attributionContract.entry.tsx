@@ -14,6 +14,7 @@
  * e03s01's contract, not this one; the attribution sheet renders regardless.
  */
 import React from 'react';
+import { CI_CLOCKS, FAST_CLOCKS } from './attributionTimings';
 import { createRoot } from 'react-dom/client';
 
 import { RiffleMediaViewer } from '../../src/components/media/RiffleMediaViewer';
@@ -131,8 +132,10 @@ const tick = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * what scales. `?slow=1` is appended by the test harness when GITHUB_ACTIONS is set.
  */
 const SLOW = new URLSearchParams(window.location.search).has('slow');
-const SETTLE_MS = SLOW ? 30_000 : 8_000;
-const DETAILS_MS = SLOW ? 10_000 : 2_000;
+// The same constants the harness uses to size its own ceiling; see tests/fixtures/attributionTimings.ts.
+const CLOCKS = SLOW ? CI_CLOCKS : FAST_CLOCKS;
+const SETTLE_MS = CLOCKS.runSettleMs;
+const DETAILS_MS = CLOCKS.detailsMs;
 
 /** What a run looked like when it failed to open, so the log names the offender instead of a count. */
 type OpenFailure = { run: string; panel: boolean; details: boolean; paragraphs: number; ms: number };
@@ -204,6 +207,7 @@ render();
 
 /** Open every run's Licensing Details sheet and expand the raw attribution line. */
 window.__e03s02Open = async () => {
+  const passDeadline = Date.now() + CLOCKS.openPassDeadlineMs;
   const sections = [...document.querySelectorAll<HTMLElement>('[data-attribution-run]')];
   const failures: OpenFailure[] = [];
   window.__e03s02OpenFailures = failures;
@@ -219,14 +223,15 @@ window.__e03s02Open = async () => {
     // Opening the sheet, expanding Details, and painting the raw line are three separate renders.
     // Wait for each, and return the count of runs that actually got there, so a sheet that never
     // opened reads as a count mismatch instead of a silent empty string.
-    const panel = await settleFor(() => findPanel(section));
+    const left = () => Math.max(1, passDeadline - Date.now());
+      const panel = await settleFor(() => findPanel(section), left());
     if (!panel) {
       failures.push({ run: section.dataset.attributionRun ?? '?', panel: false, details: false, paragraphs: 0, ms: Date.now() - started });
       continue;
     }
-    const details = await settleFor(() => detailsButton(panel), DETAILS_MS);
+    const details = await settleFor(() => detailsButton(panel), Math.min(DETAILS_MS, left()));
     if (details) details.click();
-    if (await settle(() => sheetIsReadable(section))) {
+    if (await settle(() => sheetIsReadable(section), left())) {
       readable += 1;
     } else {
       failures.push({
