@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T21:27:17.584120+00:00",
+  "generated_at": "2026-11-28T21:45:31.031927+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -31,7 +31,7 @@
         },
         {
           "file": "specs/state.yaml",
-          "line": 209,
+          "line": 184,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -96,12 +96,6 @@
       "status": "done",
       "links": [
         {
-          "file": "specs/state.yaml",
-          "line": 30,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
           "file": "tests/legibilityFloor.test.ts",
           "line": 1,
           "confidence": "high",
@@ -144,7 +138,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 8
+      "link_count": 7
     },
     {
       "id": "e01s03",
@@ -157,7 +151,19 @@
       "links": [
         {
           "file": "specs/state.yaml",
-          "line": 126,
+          "line": 30,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/state.yaml",
+          "line": 124,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/specYamlParses.test.ts",
+          "line": 1,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -198,7 +204,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 7
+      "link_count": 9
     },
     {
       "id": "e02s01",
@@ -709,7 +715,7 @@
     ],
     "stale_count": 8,
     "oracle_stats": {
-      "high": 22,
+      "high": 23,
       "medium": 31,
       "low": 21
     }

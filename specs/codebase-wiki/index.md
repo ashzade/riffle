@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-11-28T21:27:17.586592+00:00
+generated_at: 2026-11-28T21:45:31.034058+00:00
 total_concepts: 13
 ---
 
@@ -11,8 +11,8 @@ Auto-generated OKF bundle from trace-stories.sh.
 | Story | Title | Confidence | Links |
 |-------|-------|------------|-------|
 | [e01s01](./e01s01.md) | Make the P1 gate runnable and record its baseline | high | 12 |
-| [e01s02](./e01s02.md) | Functional text meets the 11px legibility floor | high | 8 |
-| [e01s03](./e01s03.md) | The intro card fan stops burying its own labels | high | 7 |
+| [e01s02](./e01s02.md) | Functional text meets the 11px legibility floor | high | 7 |
+| [e01s03](./e01s03.md) | The intro card fan stops burying its own labels | high | 9 |
 | [e02s01](./e02s01.md) | Dive deeper is the moment DCR measures | high | 5 |
 | [e02s02](./e02s02.md) | Deck open is a funnel stage, not a depth conversion | high | 4 |
 | [e02s03](./e02s03.md) | The footer promise matches the chapters that exist | high | 6 |

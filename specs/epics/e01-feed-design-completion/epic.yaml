@@ -3,7 +3,7 @@ title: Feed Design Completion
 initiative: i01-beta-polish
 wsjf: 1.33
 total_bcps: 6
-status: planned
+status: done
 stories:
   - id: e01s01
     title: Make the P1 gate runnable and record its baseline
