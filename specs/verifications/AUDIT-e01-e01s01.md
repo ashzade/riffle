@@ -254,6 +254,70 @@ baseline integrity, waiver scope — against fixtures, never a live scan of the 
 still needs a developer, or a future story, to run it against a served deck pool; this story does not
 claim otherwise.
 
+## The second repair round: four harness failures that looked like verdicts
+
+Everything below was measured today against the live dev server and the suite, after the reviewer
+found that the story described a gate the tree did not contain.
+
+**0. A `git checkout` ate the fix, and the suite did not notice.** During mutation testing I ran
+`git checkout -- scripts/feed-audit.sh` to restore the script. It restored the *committed* script,
+deleting the uncommitted repairs — browser delegation, the CDP fix, the viewport. The suite stayed
+green, because the assertions I believed covered those were silent no-ops: I had patched them with
+`str.replace(..., 'it("passes the mobile viewport…")')` and this file has no `it()` blocks, only
+top-level `test()` blocks. A replace that matches nothing changes nothing and says nothing. Restored
+from a copy, not from git, and the two tests were written for real (they are why controls 1 and 3
+below now fail the suite instead of passing it).
+
+**1. A mutation that edited a key the schema does not have.** I narrowed the waiver by setting
+`ignoreValues[0].file` — singular. The canonical key is `files`; the tool's schema does not mention
+`file`. The edit was inert, the scan reported no cream, and I read that as "file scoping does not
+bite on page scans" and began rewriting `DESIGN.md` and the baseline to match. The false conclusion
+was caught only because `npx impeccable ignores list` printed the entry back and the key it printed
+was not the one I had written. Measured properly, the scope bites:
+
+| Config | Live `/feed` scan | Exit |
+|--------|-------------------|------|
+| committed (`files` = the two dev origins, `value: "*"`) | 0 `cream-palette` | 2 |
+| `files` → `["http://elsewhere.invalid/*"]` | 1 `cream-palette` | 2 |
+| entry deleted | 1 `cream-palette` | 2 |
+| `value` → a string that matches nothing | 1 `cream-palette` | 2 |
+
+The last row is new: it shows the wildcard `*` is doing the work, not the file list alone. The rule
+offers nothing narrower — `ignores add-value cream-palette "#F7F5EE"` is refused with "cream-palette
+has no extractable ignore value. Use add-value <rule> \"*\" --file <glob>".
+
+**2. Chrome cannot bind a port below 1024.** The variant runs above used ports 96–98. Every one of
+them died with `DevTools endpoint never came up on port 9x`, and because the harness counted the
+word `cream-palette` in output that was mostly an error, three "measurements" came back as `0`. A
+control that fails for a reason unrelated to the thing under test is not a control. Ports 9401–9404
+are what produced the table.
+
+**3. `detect --cdp` attaches to exactly one page, and takes no other arguments.** Two failures, both
+mine, both from writing the script against a remembered CLI instead of the shipped one:
+`--viewport-width 390` → "Error: --cdp scans the page of a running app and takes no file or URL
+targets", exit 1; and two open tabs → "Error: 2 pages on 127.0.0.1:9333 match localhost", exit 1.
+The gate therefore audits one surface, `http://localhost:3000/feed`, at the viewport given to the
+browser window (`--window-size="${VIEWPORT_W},${VIEWPORT_H}"`), not as a detector flag. Dropping the
+second URL is a scope reduction I am recording rather than hiding: the app root is no longer scanned
+separately. It costs nothing today because `/feed` renders the same shell, so the page ground is
+visible there — the live scan reports cream when the waiver is lifted, which is how rows 2–4 above
+were measured.
+
+**4. BSD sed rejects `s#/impeccable/.*#/impeccable/`.** The version check I added for the cached
+detector CLI died with "unescaped newline inside substitute pattern", exit 1, and the fixture tests
+reported `1 !== 2`. Replaced with `${candidate%/impeccable/*}/impeccable/`, pure parameter expansion.
+
+**A defect found by a test, not by reading.** The wiring test asserted a pinned `impeccable@<version>`
+and the script *had* one — in the `npx` fallback only. The preferred path ran whatever was in the
+npx cache, which could be any build. Now a cached CLI is used only when its own `package.json`
+reports the pinned version (control 7).
+
+**And a citation check that checked less than it claimed.** Every regex in the suite matched
+`\.tsx?:\d+`, so `src/index.css:20` and `:35` — the two cream token citations the story is about —
+were never validated by anything. Controls 18 and 19 read green until the pattern was widened to
+`(?:tsx?|css):\d+`; a new test then reads the cited line and requires the value the row names to be
+present there.
+
 ## The wiring gap
 
 The acceptance text expects `npm run feed:audit` to exist, and it did not:
@@ -278,7 +342,7 @@ against a running dev server, with a pinned detector and a baseline that names i
 - **The browser-spawning tests are still skipped when no browser is present.** They now *declare*
   that, in the same shape as `tests/mediaRenderContract.test.ts`, and under CI the skip is replaced
   by a failure: CI installs Chrome, so a skip there means the scan quietly stopped being measured.
-  Locally the skip is honest because this machine has a browser, and the run reports 11 passed.
+  Locally the skip is honest because this machine has a browser, and the run reports 15 passed.
 - **The page-world change is not attempted here.** It needs a human decision and is tracked in
   `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`.
 - **`tiny-text` is reported but not pinned to a line**, for the reason given above.

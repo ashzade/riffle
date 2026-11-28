@@ -8,9 +8,10 @@ detector still produces and the project waives, scoped and reasoned, so it does 
 | Field | Value |
 |-------|-------|
 | Command | `npm run feed:audit` (`bash scripts/feed-audit.sh`) |
-| Detector | impeccable **4.11.1, pinned** — `npx --yes impeccable@4.11.1 detect --cdp <port> --target <host>`. The pin lives in `scripts/feed-audit.sh` (`FEED_AUDIT_IMPECCABLE_VERSION` overrides it); a floating `npx impeccable` would let the gate's verdict mean whatever the registry served that day. |
-| Target | `http://localhost:3000/` at 390x844 (the mobile viewport the product ships on) |
-| Commit under test | `993410d` (main, after e03) |
+| Detector | impeccable **4.11.1, pinned**. The gate runs a cached CLI only when that cache's own `package.json` reports 4.11.1, and otherwise resolves `npx --yes impeccable@4.11.1`; the pin is declared once as `FEED_AUDIT_IMPECCABLE_VERSION`. A floating `npx impeccable` would let the verdict mean whatever the registry served that day, and an unchecked cache could run a build nobody measured. |
+| Target | `http://localhost:3000/feed` at 390x844 (the mobile viewport the product ships on). `detect --cdp` attaches to exactly one page and accepts no `--viewport` flag, so the size comes from the `--window-size` of the Chrome the gate launches. Passing a viewport flag made it exit 1 with "takes no file or URL targets"; opening two tabs made it exit 1 with "2 pages on 127.0.0.1:9333 match localhost". Both were harness failures that looked like verdicts, so the gate audits one surface. |
+| Tally | 6 rows counted below, of which 1 (`cream-palette`) is waived rather than fixed; 2 advisory notes |
+| Commit under test | `993410d` (main tip after e03). The branch adds no audited source: `git diff --name-only 993410d..HEAD -- src/ index.html` is empty, so the numbers below still describe the feed the gate scans |
 | Date | 2026-11-27 |
 | Gate exit code | 2 — findings present |
 
@@ -118,3 +119,38 @@ While mapping the findings to source, two more premise corrections surfaced:
 - Detector verdict is preserved through teardown. It previously exited 1 on a findings run: the
   EXIT trap ran `rm -rf` against a Chrome profile that was still being written, `set -e` promoted
   that to a harness failure, and the real verdict (2) was replaced.
+
+## Controls re-measured after the script was restored
+
+Twenty mutations, each applied to the tree, each followed by a full suite run, each reverted from a
+snapshot copy (never `git checkout`, which ate a round of fixes once). All of them fail the suite:
+
+| # | Mutation | Failing test |
+|---|----------|--------------|
+| 1 | detector invoked with `--viewport 390x844` | the CDP-invocation test, plus both fixture scans (exit 1) |
+| 2 | `--window-size` removed from the launched browser | the mobile-viewport test |
+| 3 | shared resolver import broken | the delegation test, plus both fixture scans |
+| 4 | waiver `files` widened to `["*"]` | the waiver-scope test |
+| 5 | waiver `value` set to `#F7F5EE` instead of `*` | the waiver-scope test |
+| 6 | waiver replaced by `ignoreRules: ["cream-palette"]` | the waiver-scope test |
+| 7 | cached detector CLI used without checking its version | the wiring/pin test |
+| 8 | preflight deleted | three tests (no-browser, no-server, identity) |
+| 9 | preflight made vacuous with `\|\| true` | the no-browser test |
+| 10 | Riffle tab-identity check removed | the wrong-server test |
+| 11 | floating `npx impeccable` instead of the pin | the wiring/pin test |
+| 12 | clean fixture painted cream | the exit-0 test |
+| 13 | counted `cream-palette` row deleted from this file | the tally test (row count ≠ stated count) |
+| 14 | dead rule id `side-tab` restored to the counted table | the dead-id test |
+| 15 | phantom spec path added to `DESIGN.md` | the phantom-path test |
+| 16 | cream hex added to a 21st source file | the ratchet test |
+| 17 | cream reached by `var(--paper)` indirection in a new file | the ratchet test |
+| 18 | `src/index.css:20` moved past end of file | the citation-range test, plus the content test |
+| 19 | `src/index.css:20` moved to a blank line (in range, wrong place) | the content test |
+| 20 | a component citation moved to line 2 | the content test |
+
+Controls 13 and 18–20 failed to bite the first time they were run, and the reasons are the point of
+this table: 13 passed because the assertions scanned the whole document, so a rule named in the
+*waived* prose satisfied a check about the *counted* table (the assertions are now section-scoped and
+the prose tally is compared against the row count); 18 and 19 passed because every citation regex in
+the suite required a `.ts`/`.tsx` extension, which silently excluded the two `index.css` citations
+the story is actually about.

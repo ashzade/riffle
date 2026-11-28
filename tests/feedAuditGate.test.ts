@@ -79,6 +79,8 @@ function fixtureServer(file: string): Promise<{ url: string; close: () => void }
   return serve((_req, res) => res.writeHead(200, { 'content-type': 'text/html' }).end(html));
 }
 
+const GATE_SCRIPT = fs.readFileSync(GATE, 'utf-8');
+
 test('the gate is wired up, pinned, and never disables project config', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf-8'));
   const cmd: string | undefined = pkg.scripts?.['feed:audit'];
@@ -90,8 +92,12 @@ test('the gate is wired up, pinned, and never disables project config', () => {
   assert.doesNotMatch(script, /--no-config/, 'the gate must not disable project config');
   // An unpinned `npx impeccable` resolves whatever the registry serves today, so "green" would mean
   // a different rule set than the baseline describes. The pin and the doc must agree.
-  const pin = script.match(/impeccable@(\$\{FEED_AUDIT_IMPECCABLE_VERSION:-([\d.]+)\}|[\d.]+)/);
-  assert.ok(pin, 'feed-audit.sh must invoke a pinned impeccable@<version>, not a floating package');
+  // The pin is declared once as a default and used by both invocation paths: `node <cached cli>` only
+  // when that cache says it is this version, and `npx impeccable@$VERSION` otherwise.
+  const pin = script.match(/FEED_AUDIT_IMPECCABLE_VERSION:-([\d.]+)/);
+  assert.ok(pin, 'feed-audit.sh must declare a pinned impeccable version');
+  assert.match(script, /impeccable@\$\{IMPECCABLE_VERSION\}/, 'the npx fallback must resolve the pinned spec');
+  assert.match(script, /cached_version.*IMPECCABLE_VERSION|\$\{cached_version\}.*\$\{?IMPECCABLE_VERSION/, 'a cached CLI older than the pin must not be used');
   const pinned = pin?.[2] ?? pin?.[1];
   assert.match(
     fs.readFileSync(BASELINE, 'utf-8'),
@@ -186,32 +192,84 @@ test('the measured baseline names the rules the gate actually reports, and cites
   // quietly stops meaning anything, and a baseline that names rules the gate cannot report is a
   // list of things nobody will ever fix. These are the rule ids the detector emits for this feed.
   const REPORTED_RULES = ['undersized-ui-text', 'text-occlusion', 'cream-palette', 'tiny-text', 'straggler'];
+  void REPORTED_RULES; // kept as the vocabulary the live gate emits; the checks below are per-section
   assert.ok(fs.existsSync(BASELINE), `missing ${path.relative(REPO, BASELINE)} — run npm run feed:audit and record it`);
   const body = fs.readFileSync(BASELINE, 'utf-8');
-  for (const rule of REPORTED_RULES) {
-    assert.match(body, new RegExp(`\`?${rule}\`?`), `baseline must account for ${rule}`);
+  // Section-aware. The first version of this check scanned the whole document, so a rule named in
+  // the "Waived" table satisfied an assertion about the "Counted" one — deleting the counted
+  // cream-palette row left the suite green. Each claim is now checked against the section it belongs
+  // to, and the prose tally has to agree with the number of rows.
+  const section = (heading: string) => {
+    const at = body.indexOf(heading);
+    if (at < 0) return '';
+    const rest = body.slice(at + heading.length);
+    const next = rest.search(/^## /m);
+    return next < 0 ? rest : rest.slice(0, next);
+  };
+  const rowsIn = (text: string) => [...text.matchAll(/^\| \d+ \| `([a-z][a-z0-9-]+)` \|.*$/gm)].map((m) => m[1]);
+  const counted = rowsIn(section('## Counted findings'));
+  const waived = rowsIn(section('## Resolutions'));
+  const advisory = section('## Advisory');
+  for (const rule of ['undersized-ui-text', 'tiny-text', 'text-occlusion']) {
+    assert.ok(counted.includes(rule), `the counted table must list ${rule} — the gate reports it`);
   }
-  // A row naming a rule this gate never reports is a row nobody will ever fix: the pre-correction
-  // baseline listed `side-tab` and `small-cap-inversion`, neither of which fires on the feed, so the
-  // check is against the table itself rather than against prose that may legitimately name a dead id.
-  const rows = [...body.matchAll(/^\| \d+ \| `([a-z][a-z0-9-]+)` \|.*$/gm)];
-  assert.ok(rows.length >= 5, `baseline lists ${rows.length} findings rows, expected at least 5`);
-  for (const row of rows) {
-    assert.ok(
-      REPORTED_RULES.includes(row[1]),
-      `baseline row names "${row[1]}", a rule this gate does not report`,
-    );
+  assert.match(section('## Resolutions'), /cream-palette/, 'the resolutions section must own the cream waiver');
+  assert.ok(counted.includes('cream-palette'), 'cream-palette is detected and waived; the counted table is where the count lives');
+  assert.match(advisory, /straggler/, 'the advisory section must list straggler');
+  // Dead ids must not survive in a table: they read as backlog nobody will ever fix. The
+  // pre-correction baseline listed `side-tab` and `small-cap-inversion` from a run it never made.
+  for (const dead of ['side-tab', 'small-cap-inversion']) {
+    assert.ok(!counted.includes(dead) && !waived.includes(dead), `baseline table names "${dead}", a rule this gate does not report`);
   }
-  const citations = body.match(/src\/[A-Za-z0-9_./-]+\.tsx?:\d+/g) ?? [];
+  const tally = body.match(/^\| Tally \| (\d+) rows counted .*; (\d+) advisory/m);
+  assert.ok(tally, 'baseline must state a "| Tally | N rows counted …; M advisory |" row');
+  assert.equal(Number(tally?.[1]), counted.length, `the Tally row counts ${tally?.[1]} but the counted table has ${counted.length} rows`);
+  assert.equal(Number(tally?.[2]), 2, 'the Tally row must match the two straggler lines the gate prints');
+  const citations = body.match(/src\/[A-Za-z0-9_./-]+\.(?:tsx?|css):\d+/g) ?? [];
   assert.ok(citations.length >= 3, `baseline has ${citations.length} file:line citations, expected at least 3`);
-  assert.match(body, /counted|primary/i, 'baseline must state how many findings the gate counted');
+});
+
+test('a cited line holds the string the row names, not merely a line in a real file', () => {
+  // The file-and-range check alone is weak: a citation to line 8 of a 500-line file passes it while
+  // pointing at nothing. This one reads the cited line (plus a three-line window, because a token is
+  // often declared a line or two from where the row's description starts) and requires the value the
+  // row names — `text-[10.5px]`, `#F7F5EE` — to actually be there.
+  const body = fs.readFileSync(BASELINE, 'utf-8');
+  const counted = body.slice(body.indexOf('## Counted findings'), body.indexOf('## Resolutions'));
+  let checked = 0;
+  for (const line of counted.split('\n')) {
+    const m = line.match(/^\| \d+ \| `([a-z][a-z0-9-]+)` \|(.*)\|$/);
+    if (!m) continue;
+    // The row may name the value as CSS (`text-[10.5px]`), as a rendered colour (`rgb(247, 245, 238)`),
+    // or as a hex literal. The source file only ever holds the hex, so rgb is converted before comparing.
+    const text = m[2];
+    const values = [...(text.match(/\b\d+(?:\.\d+)?px\b/g) ?? []), ...(text.match(/#[0-9a-fA-F]{6}/g) ?? [])];
+    for (const rgb of text.matchAll(/rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/g)) {
+      const hex = '#' + [1, 2, 3].map((i) => Number(rgb[i]).toString(16).padStart(2, '0')).join('');
+      values.push(hex.toUpperCase(), hex.toLowerCase());
+    }
+    const cites = [...m[2].matchAll(/src\/([A-Za-z0-9_./-]+\.(?:tsx?|css)):(\d+)/g)];
+    if (!values.length || !cites.length) continue;
+    for (const cite of cites) {
+      const rel = cite[1].endsWith('.tsx') || cite[1].endsWith('.ts') ? `src/${cite[1]}` : `src/${cite[1]}`;
+      const lines = fs.readFileSync(path.join(REPO, rel), 'utf-8').split('\n');
+      const at = Number(cite[2]) - 1;
+      const window = lines.slice(Math.max(0, at - 3), at + 4).join('\n');
+      assert.ok(
+        values.some((v) => window.toLowerCase().includes(v.toLowerCase())),
+        `baseline cites ${rel}:${cite[2]} for ${values.join('/')}, but no row-named value appears there`,
+      );
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 4, `only ${checked} counted rows had a value-bearing citation to verify, expected at least 4`);
 });
 
 test('every file:line the baseline cites resolves to a real file', () => {
   // Acceptance 2, part two. A baseline whose citations drift from the code is worse than none: the
   // next agent will "fix" a line that never held the defect.
   const body = fs.readFileSync(BASELINE, 'utf-8');
-  const citations = [...new Set(body.match(/src\/[A-Za-z0-9_./-]+\.tsx?:\d+/g) ?? [])];
+  const citations = [...new Set(body.match(/src\/[A-Za-z0-9_./-]+\.(?:tsx?|css):\d+/g) ?? [])];
   assert.ok(citations.length >= 3, `expected at least 3 citations, found ${citations.length}`);
   for (const cite of citations) {
     const [rel, lineStr] = cite.split(':');
@@ -276,7 +334,16 @@ test('the cream waiver is scoped and reasoned, not a project-wide rule kill', ()
   );
   const waiver = (config.detector?.ignoreValues ?? []).find((i) => i.rule === 'cream-palette');
   assert.ok(waiver, 'expected a cream-palette entry in detector.ignoreValues');
-  assert.ok((waiver?.files ?? []).length > 0, 'the waiver must be scoped to files/origins, not global');
+  // `ignores add-value cream-palette "#F7F5EE"` is refused by the tool — "cream-palette has no
+  // extractable ignore value. Use add-value <rule> \"*\" --file <glob>" — so the wildcard plus the
+  // file globs IS the narrowest form this rule offers. Measured: changing the wildcard to a value
+  // that matches nothing makes the dev-origin scan report cream-palette again.
+  assert.equal(waiver?.value, '*', 'cream-palette offers only the wildcard value form');
+  assert.deepEqual(
+    [...(waiver?.files ?? [])].sort(),
+    ['http://127.0.0.1:3000/*', 'http://localhost:3000/*'],
+    'the waiver is scoped to the two dev origins and nothing else',
+  );
   assert.ok((waiver?.reason ?? '').includes('2026-11-27T22-20-00Z'), 'the waiver reason must name its owner record');
   assert.ok(fs.existsSync(path.join(REPO, CREATION_OWNER)), `the owner record must exist: ${CREATION_OWNER}`);
 
@@ -337,4 +404,31 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
     'src/utils/share.ts',
   ];
   assert.deepEqual(files.sort(), CREAM_FILES.sort(), `the set of files using the contested cream surface changed; see ${CREATION_OWNER}`);
+});
+
+test('browser discovery is delegated to the resolver the render suite and CI already use', () => {
+  // The script used to search the Playwright cache itself with `find … | head -1`, which matched nine
+  // executables (Crashpad handlers, GPU and WebRTC helpers) and could pick one that is not a browser.
+  // scripts/lib/headless-browser.mjs is the repo's single answer, and ci.yml checks the same function.
+  assert.match(GATE_SCRIPT, /scripts\/lib\/headless-browser\.mjs/, 'the gate must import the shared resolver');
+  assert.match(GATE_SCRIPT, /findChrome/, 'the gate must call findChrome(), not re-implement it');
+  assert.doesNotMatch(GATE_SCRIPT, /find "\$\{?HOME\}?\/Library\/Caches\/ms-playwright"/, 'no second, divergent browser search');
+});
+
+test('the gate attaches to one page and hands the CLI no positional targets', () => {
+  // Measured twice, both times as a harness failure that looked like a verdict:
+  //   with two tabs open -> "Error: 2 pages on 127.0.0.1:9333 match localhost"
+  //   with a viewport flag -> "Error: --cdp scans the page of a running app and takes no file or URL targets"
+  // In --cdp mode the only accepted arguments are the port and the --target substring.
+  assert.match(GATE_SCRIPT, /detect --cdp "\$PORT" --target "\$TARGET_HOST"/);
+  assert.doesNotMatch(GATE_SCRIPT, /detect[^\n]*--viewport/, 'the viewport is the browser window, not a CLI flag');
+  assert.match(GATE_SCRIPT, /BASE_URL="\$\{FEED_AUDIT_URL:-http:\/\/localhost:3000\/feed\}"/, 'one audited surface, the feed');
+});
+
+test('the mobile viewport is set where it actually takes effect', () => {
+  // 390x844 is the width the feed is designed for. In --cdp mode the detector reads the page Chrome
+  // already opened, so the size comes from the launched window, not from a flag on the scan.
+  assert.match(GATE_SCRIPT, /VIEWPORT_W="\$\{FEED_AUDIT_WIDTH:-390\}"/);
+  assert.match(GATE_SCRIPT, /VIEWPORT_H="\$\{FEED_AUDIT_HEIGHT:-844\}"/);
+  assert.match(GATE_SCRIPT, /--window-size="\$\{VIEWPORT_W\},\$\{VIEWPORT_H\}"/);
 });
