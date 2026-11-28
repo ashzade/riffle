@@ -125,12 +125,13 @@ active_story: e01s02
 handoff:
   next_skill: kickoff-branch
   landed_note: >-
-    e01s01 shipped as e6acafa on main and is pushed. The one thing to carry forward from this land is a
-    correction to my own report: I first claimed scripts/land-branch.sh could not run because its commit
-    on main was guard-denied, and that was a misdiagnosis of a path I had improvised instead of the one
-    AGENTS.md documents. The scripted land works. Recorded as BUG-2026-11-28T13-52-23Z at P3 for the part
-    that is still real - the script squashes before it can fail on a commit, which leaves main with a
-    staged tree that cannot be checked out.
+    e01s02 shipped as f19ca12 on main (recorded at bec3c66, CI green on both) and e01s01 shipped as
+    e6acafa. Two corrections worth carrying. (1) The scripted land works; my earlier claim that
+    land-branch.sh could not run was a misdiagnosis of a path I had improvised — the residual that is
+    still real is BUG-2026-11-28T13-52-23Z, that the script squashes before it can fail on a commit.
+    (2) A guard hook reverts the index when it blocks a commit, so a long commit subject does not just
+    fail the commit, it silently un-stages the work. Three times this session a "nothing to commit"
+    turned out to mean "your edit was thrown away". Check the file, not the exit code.
   gate_trace_override: (applied at this land) Verdict CONCERNS on 2026-11-28, accepted deliberately.
     The downgrade is the project-wide heuristic link ratio (0.655) across backlog epics that have no
     code to tag yet; the shipping story passes every rule, is not P0-uncovered (`trace-stories.sh
@@ -142,115 +143,38 @@ handoff:
   active_story_note: the top-level `active_story` key exists for scripts/lib/completeness-critic.sh;
     it names the story under release, not the next one. When e01s02 starts it must gain an explicit
     tag in its own deliverables before that line moves, or the critic blocks rather than skips.
-  notes: 'e01s02 (functional text meets the 11px legibility floor) is done and verified on
-    fix/e01s02-legibility-floor. Four call sites moved: the two principle chips in IntroCard went
-    10.5px -> 11px -> 12px, and the 10px dispute chip on NarrativeHookCard and StatementTwistCard plus
-    the bare 11px run on SummaryCard are now one module, src/components/DisputeLabel.tsx, with pill and
-    bare variants so the deliberate difference (border and padding) survives and the accidental one (two
-    sizes, two trackings for one datum) cannot return. tests/legibilityFloor.test.ts is four tests.
-    Live gate on the dev server: three consecutive runs each report 2 counted findings (both
-    text-occlusion, owned by e01s03) and 2 advisory stragglers; undersized-ui-text and tiny-text fire
-    zero times, which is what moved those two rows out of the counted table in
-    specs/verifications/FEED_AUDIT_BASELINE.md. Preflight: typecheck clean, lint 0 errors / 49 warnings,
-    494 tests / 490 pass / 0 fail / 4 skipped, test:coverage exit 0, mutation battery 34 controls all
-    biting.
-    Three things the story turned up that were not in its premise. (1) The tiny-text finding was
-    not deck-dependent as recorded: it was the principle chips at their own new 11px size, which the
-    detector classifies as body copy whose floor is 12px. An explanation that sounds like a cause is
-    still a hypothesis until something is measured. (2) DisputeLabel first landed in
-    src/components/cards/, and tests/mediaRenderContract.test.ts enumerated that directory and demanded
-    the chip be mounted as a card type; the contract was right and the file moved up one level.
-    Carried forward: e01s03 still owns the 9.5px fan labels and the two occlusion findings, and
-    src/components/cards/IntroCard.tsx:239 and :251 stay cited in the baseline until that lands.
-    Earlier, e01s01 (make the P1 gate runnable, record its baseline) was done and verified on feat/e01s01-runnable-p1-gate:
-    npm run feed:audit, contract tests in tests/feedAuditGate.test.ts, the committed baseline in specs/verifications/FEED_AUDIT_BASELINE.md,
-    and DESIGN.md written from src/index.css, src/App.tsx and the card components. Preflight is green
-    (typecheck clean, lint 0 errors, 476 tests / 472 pass / 0 fail / 4 skipped).
 
-    Six premise corrections are recorded in e01s01-tasks.yaml and in the verification doc; the two that
-    matter for the next stories are (a) the gate counts 4-6 findings, not the 7 the plan carried, because
-    the served deck changes the number of sites while the violated rule set does not, and (b) authoring
-    DESIGN.md did NOT clear cream-palette — it fires once with design-system context and once without,
-    so that finding is carried by the tool''s narrowest waiver (a scoped detector.ignoreValues entry whose
-    reason names its owner) plus a 20-file source ratchet.
-
-    A third correction came from the external review (agent_team run r2) and is the one that matters most
-    for trust: the cream waiver''s removal condition named "e01s04" in DESIGN.md, in the baseline, and
-    in these notes — and no such story exists anywhere in specs/, which registers e01s01-e01s03. That
-    phantom is retired; the owner is now specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md,
-    whose status is open because the page-world decision belongs to a human, not to this epic: either
-    schedule the dark-canvas story or declare cream intended. Reviewer findings, the two rejected, and
-    the negative tests for every new assertion are in specs/verifications/AUDIT-e01-e01s01.md. Preflight
-    re-measured here: typecheck clean, lint 0 errors / 49 warnings, 478 tests / 474 pass / 0 fail / 4
-    skipped.
-
-
-    A fourth correction came from repairing what r2 found, not just documenting it. The tree had lost
-    the script repairs: a `git checkout` during mutation testing reverted uncommitted work, and the suite
-    stayed green because two assertions I believed covered it were no-op str.replace calls aimed at it()
-    blocks in a file that contains only test() blocks. Four harness failures turned out to have been
-    reported as measurements — an inert `file` key where the schema says `files`, DevTools ports below
-    1024 that Chrome cannot bind, `--viewport`/two-tab invocations that make `detect --cdp` exit 1, and
-    BSD sed rejecting the version check''s s### expression. Two controls (delete a counted baseline row;
-    move an index.css citation) did not bite when first run, because the baseline assertions scanned the
-    whole document and every citation regex required a .ts/.tsx extension. The gate now audits one
-    surface, http://localhost:3000/feed, at 390x844 through the launched window size, and it uses a
-    cached detector CLI only when that cache reports the pinned build. 20 controls re-measured, all
-    biting; tests/feedAuditGate.test.ts is 15 tests. Preflight at b4ae341: typecheck clean, lint 0 errors
-    / 49 warnings, 482 tests / 478 pass / 0 fail / 4 skipped.
-    A fifth correction came from a second external review (agent_team runs r5 and r6) and it was about the
-    controls, not the code. The reviewers attacked the evidence rather than the findings: eighteen baseline
-    citations resolved, nine did not. Two component citations were 1 and 4 lines off the value they named and
-    the plus-minus 3 window hid it; the browser-executable count in the waiver rationale (nine) was invented
-    and wrong, Chrome is not even in /Applications here; the identity and mount tests were claimed browser-free
-    but run only after Chrome starts, and their assertion matched /Riffle|feed/i against output where every
-    diagnostic line begins feed-audit:, so they could not fail on a machine with no browser; the no-server test
-    could not tell the preflight from the next stage because both exit 1 and both say "server"; the waiver
-    silenced cream across the whole dev origin while the gate audits one route; and the cream waiver named no
-    owner file at all in DESIGN.md. DESIGN.md also called cream "contested, not defended" in one section and
-    "the intended page surface" in another, and the script documented FEED_AUDIT_TIMEOUT while hardcoding the
-    wait. Fixed: correlated tab identity (URL and title read from one /json entry), a real mount signal (the
-    page must render <main>, since index.html hardcodes the title and nothing assigns document.title, so a
-    crashed bundle used to scan clean), exit codes normalised to 0/2/1, the waiver scoped to the audited route
-    with measured proof that the app root now criticises cream, the owner record named in both documents, and
-    the ±3 window replaced by an exact-line rule for value-bearing citations. One new ratchet hole was found
-    while re-measuring: cream arriving as className="bg-paper" resolved to the cream value and passed the ratchet
-    while the page ground was cream. The battery of that round (31, then 32 controls) all bit, and then
-    turned out to be worthless as evidence: the harness was /tmp/battery.py, it restored from /tmp/snap3, and
-    the controls JSON it read was deleted. The number in this file had been quoted from a run no one could
-    repeat. It is now scripts/feed-audit-mutation-battery.py plus tests/fixtures/feedAuditGate.controls.json
-    (26 controls, written against current source, all biting), pinned by a suite test that fails if a control
-    goes stale or names no test — see BUG-2026-11-28T14-40-00Z. The old 32 is not carried forward; I will not
-    claim a count I cannot produce. The harness itself had to be fixed first anyway, because it counted leading
-    check-mark glyphs and so reported a failing test and a pattern matching nothing as the same thing, and this
-    version also refuses to count a skipped control as biting. tests/feedAuditGate.test.ts is 17 tests. Preflight:
-    typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail / 4 skipped. The live gate
-    against the dev server exits 2 with 3 counted findings and 2 advisory notes, cream waived on /feed only.
-    A sixth correction came from the release round (audit-code, security-review, gate-trace), and both
-    findings were again about evidence rather than code. The security review found that
-    `scripts/feed-audit.sh` spliced the checkout path into `node -e` source, so a clone directory whose name
-    contains a quote was parsed as JavaScript instead of as a filename; that is now an environment variable
-    plus `pathToFileURL`, and the review records the SyntaxError it used to produce as the proof. The
-    traceability gate had e01s01 passing on five links, all of them specs or status files — none of them the
-    script, the tests, or the baseline it was being released for — so both deliverables now carry explicit
-    story tags, and `active_story` was added at the top level because the completeness critic reads exactly
-    that key and, without it, its zero-tag check reported a skip as though it were a pass.
-    Preflight for this round: typecheck clean, lint 0 errors / 49 warnings, 484 tests / 480 pass / 0 fail /
-    4 skipped, `npm run test:coverage` exit 0 at 83.51% lines, completeness-critic BLOCKER=0 WARNING=0.
-    The land itself then failed, and that is the seventh correction - about me, not the tooling.
-    scripts/land-branch.sh commits on main, my hand-typed version of that commit was guard-denied, and I
-    reported the *documented* flow as broken without running it. It ran fine first time when invoked as
-    AGENTS.md writes it: suite, squash, commit e6acafa, push, ls-remote confirms. Why my improvised commit
-    was refused and the script''s was not is something I cannot see from inside the repo (no active git
-    hooks, core.hooksPath unset), so the record says that instead of inventing a mechanism. Two facts in
-    there are worth keeping: the guard screens command text - a python heredoc whose markdown merely
-    quoted a denied git invocation was refused before running anything - and a failed commit step leaves
-    main with a staged, unswitchable tree, which is the sharp edge left open at P3.
-    Landed: e01s01 is on main at e6acafa, pushed. Next: kickoff-branch for e01s02 (functional text meets
-    the 11px legibility floor). Its ledger already
-    exists at e01s02-tasks.yaml. The work list it inherits from the baseline is the 10.5px principle chips
-    at src/components/cards/IntroCard.tsx:355 and :358, the 10px dispute chip at src/components/cards/NarrativeHookCard.tsx:354,
-    and the intermittent tiny-text 11px body report.'
+  notes: >-
+    e01s02 (functional text meets the 11px legibility floor) shipped as f19ca12 after two review rounds.
+    Four call sites moved: the IntroCard principle chips went 10.5px -> 11px -> 12px, and the 10px dispute
+    pill on NarrativeHookCard and StatementTwistCard plus the bare 11px run on SummaryCard are now one
+    module, src/components/DisputeLabel.tsx, with pill and bare variants chosen explicitly at every call
+    site — the deliberate difference (border, padding, nowrap) survives, the accidental one (two sizes,
+    two trackings for one datum) cannot return. tests/legibilityFloor.test.ts is four tests over
+    src/components recursively. Preflight at the land: typecheck clean, lint 0 errors / 49 warnings, 494
+    tests / 490 pass / 0 fail / 4 skipped, test:coverage exit 0, live gate exits 2 with 3 counted findings
+    and undersized-ui-text reported zero times, mutation battery 34 controls all biting.
+    What the story turned up that was not in its premise. (1) The tiny-text finding was never
+    deck-dependent: it was the principle chips, which the detector reads as body copy with a 12px floor.
+    (2) It does not go away at 11px — the remaining offender is the category link at
+    src/components/cards/StatementTwistCard.tsx:104, on the floor, where the two thresholds simply
+    disagree; recorded as BUG-2026-11-28T17-40-00Z and kept in the counted table with that reason.
+    (3) The 390px gate cannot see the wide layout at all, where IntroCard sizes its fan labels with
+    clamp(9px, ...): four sub-floor lines no run of this command can report, filed as
+    BUG-2026-11-28T17-05-00Z and encoded in the sweep as an exemption with a required count, so the blind
+    spot is a number rather than an absence. (4) DisputeLabel first landed in src/components/cards/, and
+    tests/mediaRenderContract.test.ts enumerated that directory and demanded the chip mount as a card
+    type; the contract was right and the file moved up one level.
+    And the land verification found the runner itself was a weak control: a full `npm test` reported
+    `fail 0` and exited 0 while also reporting `cancelled 4` — four e03s02 browser-contract tests whose
+    parent suite's timeout had been eaten by the vite + Chrome `before` hook. node --test counts a
+    cancelled test as neither a pass nor a fail. scripts/run-tests.sh now replays the reporter's tally
+    through scripts/lib/tally-guard.mjs, which fails on any cancelled test, on a missing or zero test
+    count, and on a sum of parts that does not equal the total. Both npm test and npm run test:coverage
+    go through it, pinned by tests/tallyGuard.test.ts and controls 31-34. Filed as
+    BUG-2026-11-28T19-05-00Z.
+    Carried forward: e01s03 owns the fan's two occlusion findings and its four 9.5px labels, cited in the
+    baseline at src/components/cards/IntroCard.tsx:239 and :251 until that lands.
   skill_timings:
     survey-context:
       calls: 1
