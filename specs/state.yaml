@@ -147,8 +147,11 @@ handoff:
     nothing in the test path or CI parses spec YAML, traceability-matrix.json went on serving pre-break
     links while the completeness-critic printed BLOCKER=0. tests/specYamlParses.test.ts now parses every
     specs/**/*.yaml, fails rather than skips when the interpreter is absent, and is pinned by control 36.
-    Carried forward: e04 (Beta Operational Gates) is the next epic in specs/release-plan.yaml and has no
-    stories sliced yet, so it enters at scope-work/slice-tasks, not kickoff-branch. Two loose ends worth
+    Carried forward: e04 (Beta Operational Gates) is the next epic in specs/release-plan.yaml. It is
+    already elaborated and sliced — four stories, 11 tasks, all status todo in
+    specs/epics/e04-beta-operational-gates/ — so it enters at kickoff-branch, not scope-work. Corrected
+    after I wrote the opposite into this note from the release-plan entry alone; e04s01 (post-deploy
+    smoke) is the first story. Two loose ends worth
     naming: the tiny-text row stays counted at the floor (BUG-2026-11-28T17-40-00Z, thresholds disagree),
     and the e03s02 attribution contract is now slow-but-green on CI hardware after the ?slow=1 clock widening;
     one green run after a timing change is consistent, not proven.

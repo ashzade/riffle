@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import net from 'node:net';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
+import { CI_CLOCKS, FAST_CLOCKS, RUN_COUNT, describeBudgetMs } from './fixtures/attributionTimings.js';
 import { fileURLToPath } from 'node:url';
 
 import { createServer as createViteServer, type ViteDevServer } from 'vite';
@@ -41,6 +42,9 @@ type Sheet = { badge: string; plain: string; raw: string };
 
 const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
 
+/** The clocks this run will actually use — the same object the fixture reads. */
+const CONTRACT_CLOCKS = isCi() ? CI_CLOCKS : FAST_CLOCKS;
+
 function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const srv = net.createServer();
@@ -54,7 +58,9 @@ function freePort(): Promise<number> {
 
 describe(
   'attribution contract (e03s02)',
-  { timeout: 45_000 + 4 * 30_000 },
+  // Derived, not hand-summed: the ceiling is the fixture's own bounded waits plus slack, so widening
+  // a clock cannot silently drop the suite below the work it has to contain (see attributionTimings.ts).
+  { timeout: describeBudgetMs(CONTRACT_CLOCKS, 4) },
   () => {
     const browser = findChrome();
     if (!browser) {
@@ -107,12 +113,12 @@ describe(
       // `?slow=1` widens the fixture's per-run clocks on CI hardware; the assertions are identical.
       const fixtureUrl = `${viteUrl.replace(/\/$/, '')}${FIXTURE_URL_PATH}${isCi() ? '?slow=1' : ''}`;
       await cdp.send('Page.navigate', { url: fixtureUrl });
-      await waitForPage(cdp, 'window.__e03s02Ready === true', 45_000, 'the attribution fixture to mount');
+      await waitForPage(cdp, 'window.__e03s02Ready === true', CONTRACT_CLOCKS.mountMs, 'the attribution fixture to mount');
       const opened = await evaluate(cdp, 'window.__e03s02Open()');
       const why = await evaluate(cdp, 'JSON.stringify(window.__e03s02OpenFailures ?? [])');
       assert.equal(
         opened,
-        6,
+        RUN_COUNT,
         `every mounted run should have its sheet open, Details expanded, and raw attribution painted; ` +
           `runs that did not get there: ${why}`,
       );
