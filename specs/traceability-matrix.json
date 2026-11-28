@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T21:45:31.031927+00:00",
+  "generated_at": "2026-11-28T22:24:09.426137+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -31,7 +31,7 @@
         },
         {
           "file": "specs/state.yaml",
-          "line": 184,
+          "line": 191,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -180,6 +180,12 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-11-28T22-10-00Z__attribution-contract-cancelled-its-own-tests-on-ci.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/e01-feed-design-completion/e01s03-intro-fan-occlusion.md",
           "line": 0,
           "confidence": "medium",
@@ -204,7 +210,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 9
+      "link_count": 10
     },
     {
       "id": "e02s01",
@@ -384,6 +390,24 @@
       "status": "done",
       "links": [
         {
+          "file": "tests/attributionBudget.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/attributionBudget.test.ts",
+          "line": 13,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/fixtures/attributionTimings.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "tests/mediaAttributionContract.test.ts",
           "line": 2,
           "confidence": "high",
@@ -420,7 +444,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 6
+      "link_count": 9
     },
     {
       "id": "e03s03",
@@ -715,8 +739,8 @@
     ],
     "stale_count": 8,
     "oracle_stats": {
-      "high": 23,
-      "medium": 31,
+      "high": 26,
+      "medium": 32,
       "low": 21
     }
   }

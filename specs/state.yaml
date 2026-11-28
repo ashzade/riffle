@@ -153,8 +153,12 @@ handoff:
     after I wrote the opposite into this note from the release-plan entry alone; e04s01 (post-deploy
     smoke) is the first story. Two loose ends worth
     naming: the tiny-text row stays counted at the floor (BUG-2026-11-28T17-40-00Z, thresholds disagree),
-    and the e03s02 attribution contract is now slow-but-green on CI hardware after the ?slow=1 clock widening;
-    one green run after a timing change is consistent, not proven.
+    and the e03s02 attribution contract was cancelled on CI by that same clock widening — its
+    `describe` ceiling was a hand-summed 165s while the fixture polled six runs against widened clocks in
+    another file. Fixed at 71f8a2f: tests/fixtures/attributionTimings.ts is the single source, the ceiling
+    is computed from the polls via describeBudgetMs(), and tests/attributionBudget.test.ts plus control 37
+    pin the relationship. CI run 46195902296 green, 0 cancelled. Recorded as
+    BUG-2026-11-28T22-10-00Z.
   skill_timings:
     survey-context:
       calls: 1
