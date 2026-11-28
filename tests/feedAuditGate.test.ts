@@ -405,6 +405,51 @@ test('every file:line the baseline cites resolves to a real file', () => {
   }
 });
 
+test('the baseline\'s counted rows cite a line that actually carries the cited size', () => {
+  // Existence and line-in-range are not citation checks: this file has carried a test like that for a
+  // round while the line it pointed at held something else entirely. A row that names `text-[9.5px]`
+  // must cite a line containing `text-[9.5px]`, or the citation is decoration.
+  const body = fs.readFileSync(BASELINE, 'utf-8');
+  const rows = [...body.matchAll(/^\| \d+ \| `([a-z-]+)` \|([^|]*)\|([^|]*)\|/gm)];
+  assert.ok(rows.length >= 3, `expected at least 3 counted rows, found ${rows.length}`);
+  let checked = 0;
+  for (const [, rule, offending, source] of rows) {
+    const cited = [...source.matchAll(/src\/[A-Za-z0-9_./-]+\.(?:tsx?|css):(\d+)/g)];
+    assert.ok(cited.length >= 1, `row for ${rule} cites no src/ line`);
+    const sizes = [...offending.matchAll(/(?:text-\[)?([0-9.]+px)/g)].map((m) => m[1]);
+    if (!sizes.length) continue;
+    // At least one citation in the row must land on a line carrying each size. A row may cite more than
+    // one line — the occlusion rows name the label *and* the covering card — and requiring all of them
+    // to hold the size would be wrong. Requiring none of them to would be the decoration this checks for.
+    const lines = cited.map(([cite]) => {
+      const [rel, lineStr] = cite.split(':');
+      return fs.readFileSync(path.join(REPO, rel), 'utf-8').split('\n')[Number(lineStr) - 1] ?? '';
+    });
+    for (const size of sizes) {
+      assert.ok(
+        lines.some((l) => l.includes(`text-[${size}]`)),
+        `row for ${rule} says text-[${size}] and cites ${cited.map((c) => c[0]).join(', ')}; none of those lines contains it`,
+      );
+      checked++;
+    }
+  }
+  assert.ok(checked >= 3, `expected the rows to carry at least 3 size citations, checked ${checked}`);
+
+  // Owners must resolve, and "owned by a story" has to mean the story can actually fix it: the
+  // tiny-text row spent a round credited to the fan story, which owns the fan and not this link.
+  const owners = [
+    ...[...body.matchAll(/specs\/epics\/e01-feed-design-completion\/([a-z0-9-]+)\.md/g)].map((m) => [
+      m[1],
+      path.join('specs', 'epics', 'e01-feed-design-completion', `${m[1]}.md`),
+    ]),
+    ...[...body.matchAll(/specs\/bugs\/([A-Za-z0-9._:-]+\.md)/g)].map((m) => [m[1], path.join('specs', 'bugs', m[1])]),
+  ];
+  assert.ok(owners.length >= 3, `expected counted findings to name owners, found ${owners.length}`);
+  for (const [name, rel] of owners) {
+    assert.ok(fs.existsSync(path.join(REPO, rel)), `${name} is cited as an owner and does not exist`);
+  }
+});
+
 test('no spec path cited by DESIGN.md or the baseline is a phantom', () => {
   // The removal condition for the cream waiver named `e01s04` and a capsule file for it. Neither
   // existed. A doc that points at a story nobody scheduled is how a temporary suppression becomes
