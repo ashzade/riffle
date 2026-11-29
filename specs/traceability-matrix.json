@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T17:06:18.280905+00:00",
+  "generated_at": "2026-11-29T22:37:48.459329+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -24,6 +24,12 @@
           "method": "explicit_tag"
         },
         {
+          "file": "specs/bugs/BUG-2026-11-29T21-40-00Z__status-seeder-deleted-keys-it-did-not-own.md",
+          "line": 17,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "specs/execution-status.yaml",
           "line": 25,
           "confidence": "high",
@@ -31,7 +37,7 @@
         },
         {
           "file": "specs/state.yaml",
-          "line": 176,
+          "line": 177,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -84,7 +90,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 12
+      "link_count": 13
     },
     {
       "id": "e01s02",
@@ -147,7 +153,7 @@
       "epic_title": "Feed Design Completion",
       "bcp": 0,
       "wsjf": 1.33,
-      "status": "backlog",
+      "status": "done",
       "links": [
         {
           "file": "tests/specYamlParses.test.ts",
@@ -483,7 +489,7 @@
       "epic_title": "Beta Operational Gates",
       "bcp": 0,
       "wsjf": 1.29,
-      "status": "backlog",
+      "status": "done",
       "links": [
         {
           "file": ".github/workflows/ci.yml",
@@ -531,7 +537,7 @@
       "epic_title": "Beta Operational Gates",
       "bcp": 0,
       "wsjf": 1.29,
-      "status": "backlog",
+      "status": "done",
       "links": [
         {
           "file": "public/assets/aistudio/Tablet_landscape___media_card_1x_d68da803.png",
@@ -579,17 +585,11 @@
       "epic_title": "Beta Operational Gates",
       "bcp": 0,
       "wsjf": 1.29,
-      "status": "backlog",
+      "status": "done",
       "links": [
         {
           "file": "specs/state.yaml",
-          "line": 35,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
-          "file": "specs/state.yaml",
-          "line": 143,
+          "line": 34,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -636,7 +636,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 9
+      "link_count": 8
     },
     {
       "id": "e04s04",
@@ -645,8 +645,26 @@
       "epic_title": "Beta Operational Gates",
       "bcp": 0,
       "wsjf": 1.29,
-      "status": "backlog",
+      "status": "done",
       "links": [
+        {
+          "file": "specs/state.yaml",
+          "line": 140,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/executionStatusSeeder.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/adr/ADR-0001-accessibility-posture.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
         {
           "file": "specs/epics/e04-beta-operational-gates/e04s04-tasks.yaml",
           "line": 0,
@@ -654,17 +672,18 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 1
+      "link_count": 4
     }
   ],
   "summary": {
     "total_stories": 13,
-    "tagged_stories": 11,
+    "tagged_stories": 12,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
       "e00s00",
       "e00s01",
+      "e05s01",
       "e13s02",
       "e13s03",
       "e21s03",
@@ -750,21 +769,25 @@
       "e99s01",
       "e99s99"
     ],
-    "orphan_count": 86,
+    "orphan_count": 87,
     "stale_tags": [
       "e01s01",
       "e01s02",
+      "e01s03",
       "e02s01",
       "e02s02",
       "e02s03",
       "e03s01",
       "e03s02",
-      "e03s03"
+      "e03s03",
+      "e04s01",
+      "e04s03",
+      "e04s04"
     ],
-    "stale_count": 8,
+    "stale_count": 12,
     "oracle_stats": {
-      "high": 30,
-      "medium": 32,
+      "high": 32,
+      "medium": 33,
       "low": 21
     }
   }

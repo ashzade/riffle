@@ -12,11 +12,15 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/python-env.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/skill-common.sh"
 resolve_repo_root
-SPECS="$REPO_ROOT/specs"
+# BP_SPECS_ROOT redirects the whole operation at a fixture tree. Without it a harness could only
+# exercise this script by mutating the real specs/, which is how the data loss in
+# specs/bugs/BUG-2026-11-29T21-40-00Z__*.md got noticed too late.
+SPECS="${BP_SPECS_ROOT:-$REPO_ROOT/specs}"
 OUT="$SPECS/execution-status.yaml"
 EPICS="$SPECS/epics"
 
 $PYTHON - "$EPICS" "$OUT" <<'PY'
+import datetime
 import re
 import sys
 from pathlib import Path
@@ -50,13 +54,39 @@ def _yaml_val(v) -> str:
 epics_dir = Path(sys.argv[1])
 out = Path(sys.argv[2])
 keys: dict[str, str] = {}
-
+carried: list[tuple[str, str]] = []  # top-level blocks this seeder does not own
+MANAGED = ("development_status", "epics", "stories")  # sections the writer emits itself
 existing_path = epics_dir.parent / "execution-status.yaml"
 if existing_path.exists():
     existing = existing_path.read_text(encoding="utf-8")
-    for m in re.finditer(r"^  ([a-z0-9._-]+):[ \t]*(\S+)?[ \t]*$", existing, re.M):
-        if m.group(2):
-            keys[m.group(1)] = m.group(2)
+    lines_text = existing.splitlines()
+    # Split into top-level blocks by column-0 key lines. Seed only from development_status, and
+    # carry every other block through verbatim.
+    #
+    # Two separate losses used to happen here. A whole-file regex scan harvested nested scalars from
+    # sibling blocks (gate_trace.story, gate_trace.verdict, ...) and re-emitted them as story keys,
+    # while the siblings themselves were dropped because the writer only knew three section names —
+    # which silently deleted the traceability verdict and its rationale. And a parsed-value seed
+    # dropped `date`, because YAML resolves a quoted ISO date to datetime.date, which is not a
+    # str/int/float/bool and fell through the type filter. Slicing raw text and re-seeding from the
+    # block's own lines fixes both: nothing outside development_status is read, nothing outside it
+    # is rewritten, and no value is round-tripped through a parser that might invent a type.
+    bounds: list[tuple[str, int]] = []
+    for i, line in enumerate(lines_text):
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*):", line)
+        if m:
+            bounds.append((m.group(1), i))
+    dev_lines: list[str] = []
+    for n, (name, s_i) in enumerate(bounds):
+        e_i = bounds[n + 1][1] - 1 if n + 1 < len(bounds) else len(lines_text) - 1
+        if name == "development_status":
+            dev_lines = lines_text[s_i + 1 : e_i + 1]
+        elif name not in MANAGED:
+            carried.append((name, "\n".join(lines_text[s_i : e_i + 1]).rstrip("\n")))
+    for line in dev_lines:
+        m = re.match(r"^  ([A-Za-z0-9._-]+):[ \t]*(\S.*)$", line)
+        if m:
+            keys[m.group(1)] = m.group(2).strip()
 
 # --- Parse release-plan.yaml for wsjf/tier per epic ---
 rp_epics: dict[str, dict[str, object]] = {}
@@ -283,6 +313,11 @@ for sid in sorted(stories_output.keys()):
         lines.append(f"    security_max: {_yaml_val(st['security_max'])}")
 lines.append("")
 
+# Unmanaged blocks are re-emitted last, verbatim, so seeding cannot lose them.
+for name, raw in carried:
+    lines.append(raw)
+    lines.append("")
+
 out.write_text("\n".join(lines), encoding="utf-8")
-print(f"sync-status-from-epics: wrote {out} ({len(keys)} development keys, {len(epics_output)} epics, {len(stories_output)} stories)")
+print(f"sync-status-from-epics: wrote {out} ({len(keys)} development keys, {len(epics_output)} epics, {len(stories_output)} stories, {len(carried)} carried blocks)")
 PY

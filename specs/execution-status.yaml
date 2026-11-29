@@ -1,5 +1,5 @@
 development_status:
-  date: '2026-11-28'
+  date: '2026-11-29'
   e01: done
   e01s01: done
   e01s02: done
@@ -12,12 +12,12 @@ development_status:
   e03s01: done
   e03s02: done
   e03s03: done
-  e04: in_progress
+  e04: done
   e04s01: done
   e04s02: done
   e04s03: done
-  e04s04: backlog
-  epic: e03
+  e04s04: done
+  epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
   verdict: pass_for_story
@@ -37,14 +37,17 @@ gate_trace:
     story tags. completeness-critic: BLOCKER=0, WARNING=1, FILLED=1; the warning was the critic
     reading an absent `active_story` key and skipping its own check, now fixed. Override recorded
     in state.yaml handoff.gate_trace_override.'
-dev_status_note: 'e01s01 is done on feat/e01s01-runnable-p1-gate after an external review round: 5 tasks,
-  all verify lines executed and green; the gate is pinned to impeccable@4.11.1, resolves its browser through
-  scripts/lib/headless-browser.mjs, and all three exit codes (0/1/2) are asserted. e01s02 shipped its
-  legibility fix; e01s03 stays in backlog with the two text-occlusion findings and the fan''s 9.5px
-  labels, both recorded with live citations in the baseline.'
+dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three exit codes;
+  e01s02 brought functional text to the 11px legibility floor; e01s03 stopped the intro fan burying its
+  own labels — the fan''s 9.5px captions (1c2410b). e04 is closed: e04s01 smoke, e04s02 proxy/auth
+  security review, and e04s03 the named deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe);
+  e04s04 recorded the accessibility posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2
+  AA, scoped to the reader surface, with a 10-item list of obligations the decision commits to but
+  does not yet meet). Stale rows from the e01/e03 era were corrected here against git history; the
+  drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
 epics:
   e01:
-    status: backlog
+    status: done
     title: Feed Design Completion
     wsjf: 1.33
     total_bcps: 6
@@ -54,12 +57,12 @@ epics:
     wsjf: 2.0
     total_bcps: 6
   e03:
-    status: in_progress
+    status: done
     title: Media Robustness and Trust
     wsjf: 1.86
     total_bcps: 7
   e04:
-    status: backlog
+    status: done
     title: Beta Operational Gates
     wsjf: 1.29
     total_bcps: 7
@@ -85,12 +88,12 @@ stories:
     risk_max: P2
     security_max: none
   e01s03:
-    status: backlog
+    status: done
     title: The intro card fan stops burying its own labels
     bcps: 2
     epic: e01
     tasks_total: 2
-    tasks_passing: 0
+    tasks_passing: 2
     tasks_failing: 0
     risk_max: P2
     security_max: none
@@ -185,42 +188,50 @@ stories:
     risk_max: P2
     security_max: a11y
   e04s01:
-    status: backlog
+    status: done
     title: Post-deploy smoke reaches the live service
     bcps: 2
     epic: e04
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
+    evidence:
+    - a67d761 feat(e04s01) + 81c139e chore(specs) recording the land
     risk_max: P1
     security_max: none
   e04s02:
-    status: backlog
+    status: done
     title: Security review of the media proxy and auth routes
     bcps: 2
     epic: e04
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
+    evidence:
+    - 82c5787 feat(e04s02) SSRF guard re-validated per redirect hop + 88c1b0a fix(e04s02)
+      IPv6 global unicast is not private
+    - specs/security/epics/e04/THREAT_MODEL.md
     risk_max: P1
     security_max: high
   e04s03:
-    status: backlog
+    status: done
     title: Deploy image audit is a named CI gate
     bcps: 1
     epic: e04
     tasks_total: 2
-    tasks_passing: 0
+    tasks_passing: 2
     tasks_failing: 0
+    evidence:
+    - 5f3dfbe ci(e04s03) — `npm run deploy:check` named in .github/workflows/ci.yml
     risk_max: P2
     security_max: none
   e04s04:
-    status: backlog
+    status: done
     title: Accessibility posture is a written decision
     bcps: 2
     epic: e04
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none

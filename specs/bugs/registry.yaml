@@ -205,3 +205,19 @@ bugs:
     to extend.'
   status: open
   file: specs/bugs/BUG-2026-11-29T04-00-00Z__ssrf-guard-resolves-separately-from-fetch.md
+- bug_id: 2026-11-29T21-40-00Z
+  date: '2026-11-29'
+  severity: high
+  priority: P1
+  scope: scripts/sync-status-from-epics.sh, specs/execution-status.yaml
+  summary: 'The status seeder rewrites execution-status.yaml from three sections it
+    knows (development_status, epics, stories) and dropped every other top-level
+    block: one documented run removed gate_trace (verdict, 858-char rationale) and
+    dev_status_note, 235 lines to 194, while its whole-file preload regex harvested
+    those blocks'' nested scalars into development_status as fake story keys. G-12
+    passed afterwards because it only compares story status. Fixed by slicing the
+    file into top-level blocks, seeding only from development_status, and re-emitting
+    unowned blocks verbatim; BP_SPECS_ROOT lets tests point it at a fixture instead
+    of the real specs/.'
+  status: fixed — tests/executionStatusSeeder.test.ts (fails on the prior implementation, 2 of 3)
+  file: specs/bugs/BUG-2026-11-29T21-40-00Z__status-seeder-deleted-keys-it-did-not-own.md

@@ -3,7 +3,7 @@ title: Beta Operational Gates
 initiative: i01-beta-polish
 wsjf: 1.29
 total_bcps: 7
-status: planned
+status: done
 stories:
   - id: e04s01
     title: Post-deploy smoke reaches the live service
@@ -26,7 +26,7 @@ stories:
   - id: e04s04
     title: Accessibility posture is a written decision
     bcps: 2
-    status: backlog
+    status: done
     delta: ADDED
     tasks: e04s04-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml

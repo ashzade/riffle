@@ -45,7 +45,9 @@ A feed a neighboring product could not truthfully copy:
 - Feedback signals: thumbs up/down with optional "more/less like this"; bookmarks are a private per-device resource.
 - Deck bounds: hook card ≤ ~45 words / 260 chars; fact cards target 160–220 chars, sentence-boundary splits only; deck capped at 19 fact cards + hook + summary.
 - Technical constraints: React 19 + Vite + Tailwind v4 SPA, Express + tsx server, PostgreSQL via Drizzle (optional locally — JSON file pools when `SQL_HOST` unset), Firestore blocklist, pino + optional Sentry, Docker/Render deploy.
-- Undecided: no accessibility standard (e.g. WCAG conformance level) has been explicitly committed to; treat keyboard/reduced-motion/screen-reader care as open questions for design work.
+- Accessibility standard: **WCAG 2.2 Level AA**, scoped to the reader surface, decided in
+  `specs/adr/ADR-0001-accessibility-posture.md`. That ADR records the keyboard model as implemented
+  and lists the obligations the feed does not yet meet; conformance is not claimed by this brief.
 
 ## Brand Commitments
 
@@ -71,4 +73,8 @@ A feed a neighboring product could not truthfully copy:
 
 ## Accessibility & Inclusion
 
-No product-specific standard has been committed yet. Known needs: usable one-handed on a phone in motion-friendly contexts (commute), and legible in brief glances. Confirm required conformance (e.g. WCAG 2.1 AA) before public beta design work.
+The committed standard is **WCAG 2.2 Level AA** on the reader surface — feed, cards, media viewer,
+and the overlays a reader can open — as decided in `specs/adr/ADR-0001-accessibility-posture.md`.
+The ADR is a decision, not a claim of conformance: it carries the list of success criteria the app
+currently misses. Known needs: usable one-handed on a phone in motion-friendly contexts (commute),
+and legible in brief glances.
