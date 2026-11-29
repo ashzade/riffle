@@ -4,3 +4,8 @@ locks:
   note: "e03 Phase 3 \u2014 the report affordance must state the global consequence;\
     \ one shared disclosure constant."
   story_id: e03s03
+- story_id: e04s01
+  locked_by: 'agent: develop-tdd'
+  locked_at: '2026-11-28T23:42:09Z'
+  files_touched:
+  - smoke-checks.yaml

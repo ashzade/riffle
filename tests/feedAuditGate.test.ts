@@ -656,7 +656,14 @@ test('the mutation battery is in the tree and its controls are live', () => {
     if (!namesByFile.has(rel)) {
       const abs = path.join(REPO, rel);
       if (!fs.existsSync(abs)) throw new Error(`control suite missing: ${rel}`);
-      namesByFile.set(rel, [...fs.readFileSync(abs, 'utf-8').matchAll(/^test\('([^']+)'/gm)].map((m) => m[1]));
+      // `^\s*` because a suite may nest its tests in `describe`: the column-0 anchor made every nested
+      // test invisible to this shape check, so a control pointing at a nested name was reported as
+      // naming no test at all. The harness was wrong, not the control — postDeploySmoke.test.ts is the
+      // suite that found it.
+      namesByFile.set(
+        rel,
+        [...fs.readFileSync(abs, 'utf-8').matchAll(/^\s*test\('([^']+)'/gm)].map((m) => m[1]),
+      );
     }
     return namesByFile.get(rel) as string[];
   };

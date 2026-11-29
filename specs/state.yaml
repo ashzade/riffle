@@ -27,17 +27,14 @@ git:
   head: 5c561f3
 release:
   epic: e01
-  story: e01s03
-  branch: fix/e01s03-intro-fan-occlusion
+  story: e04s01
+  branch: feat/e04s01-post-deploy-smoke
   date: '2026-11-28'
-  landed: '1c2410b on main (e01s03, squashed from 2 commits), pushed and verified by `git ls-remote
-    origin refs/heads/main`. e01s01 landed as e6acafa.'
+  landed: 'pending — the land is the next action; see handoff.landed_note'
   workflow_mode: solo-git
-  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 497 run / 493 pass / 0 fail
-    / 4 skip / 0 cancelled; live gate exits 0 at 390x844 with 0 anti-patterns (was 2 text-occlusion) and
-    exits 0 at 1200x900; 36 tracked mutation controls, all biting (npm run feed:audit:battery exits 0):
-    26 against the gate, 5 against the floor sweep and the fan guard, 4 against baseline citations, 5
-    against the tally guard, 1 against spec-YAML parseability; completeness-critic BLOCKER=0 WARNING=0'
+  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 506 run / 502 pass / 0 fail / 4
+    skip / 0 cancelled; mutation battery 39/39 biting (npm run feed:audit:battery exit 0); live feed gate
+    exits 0 at 390x844; completeness-critic BLOCKER=0'
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean
   audit_gate: pass (scripts/lib/assert-epic-gate.sh release); specs/verifications/AUDIT-e01-e01s01.md;
@@ -117,11 +114,11 @@ release:
     by a gate that reports success. That collision is logged as BUG-2026-11-27T14-08-58Z and belongs to
     the vendored helper, not to a re-worded shipped ledger.'
 active_epic_id: e01
-active_story_id: e01s03
+active_story_id: e04s01
 # Read by scripts/lib/completeness-critic.sh:40 under this exact key. Without it the critic's
 # zero-tag check reported a skip rather than a pass, which is the same failure shape this story
 # spent three rounds removing elsewhere.
-active_story: e01s03
+active_story: e04s01
 handoff:
   next_skill: scope-work
   landed_note: >-

@@ -8,7 +8,7 @@ stories:
   - id: e04s01
     title: Post-deploy smoke reaches the live service
     bcps: 2
-    status: backlog
+    status: done
     delta: ADDED
     tasks: e04s01-tasks.yaml
   - id: e04s02

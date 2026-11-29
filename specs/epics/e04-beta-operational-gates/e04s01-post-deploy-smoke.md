@@ -166,3 +166,42 @@ than refusing to check anything.
   name and step name so it is visible in the checks list.
 - **Runner drift.** `run-smoke.sh` is a vendored skill script; changing its parser would fork
   it from the skill. Mitigation: this story only supplies the data file it already expects.
+
+## Outcome (2026-11-28)
+
+Shipped on `feat/e04s01-post-deploy-smoke`. Both acceptance criteria are held by
+`tests/postDeploySmoke.test.ts` (6 tests), which boots the real server from `server.ts` on an
+OS-chosen port and runs the vendored runner against a temp copy of `smoke-checks.yaml`.
+
+**The capsule's task 3 was not a valid proof.** Its verify command was
+`bash scripts/run-smoke.sh http://127.0.0.1:9 smoke-checks.yaml`, but the runner consults `BASE_URL`
+only in its *no-file* fallback (`scripts/run-smoke.sh:205`); when a checks file exists it reads
+`base_url:` from the file and discards the argument. Run as written, that command smokes
+`localhost:8080`, and on a machine where the dev server happens to be up it exits 0 — a green
+anti-vacuity proof for a check that never contacted the closed port. Same shape as e01s01's release
+gate that traced only prose: the command looks like a control and is not one. The test therefore
+rewrites `base_url:` in a copy for every run, and control 38 mutates the CI job back to the tempting
+wrong form to prove the wiring is asserted, not assumed.
+
+**Three anti-vacuity assertions, each proven to bite:**
+
+| Assertion | Mutation that must fail it |
+|---|---|
+| closed port fails the run | (baseline behaviour) |
+| a `content_signal` nobody satisfies fails the run | control-free, asserted inline |
+| a moved route is not satisfied by the SPA root answering 200 | control 39 renames `/api/feed/health` |
+| CI splices `DEPLOY_URL` into `base_url`, not argv | control 38 |
+| the checks file names both required routes | control 39 |
+
+Control 39 initially did **not** bite, which exposed a weak assertion in my own test:
+`text.includes('path: /api/feed/health')` also matched the mutated `/api/feed/healthX`. It is now an
+anchored regex on the exact value. Battery: 39/39 biting.
+
+**The battery harness had its own blind spot.** Its test-name extractor was anchored at column 0
+(`/^test\('/gm`), so every test nested in a `describe` was invisible to the shape check that exists
+to catch patterns matching nothing. `postDeploySmoke.test.ts` tripped it as a false "names no test";
+the fix was to allow leading whitespace, not to flatten the suite.
+
+**CI job skips when `DEPLOY_URL` is unset** (forks, private-demo remote), which is exactly why the
+checks must also run under `npm test` — a job that can skip cannot be the only thing keeping the file
+honest. `npm test` on this branch: 506 tests, 502 pass, 0 fail, 4 pre-existing slow-only skips, 0 cancelled.

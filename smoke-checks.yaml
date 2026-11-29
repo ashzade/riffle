@@ -1,0 +1,17 @@
+# story: e04s01 — post-deploy smoke checks. Read line-by-line by scripts/run-smoke.sh, which takes
+# base_url from THIS file and ignores its [url] argument whenever a checks file exists (the no-file
+# fallback at scripts/run-smoke.sh:205 is the only place BASE_URL is consulted). CI rewrites the
+# base_url line into a temp copy; never "fix" a failing smoke by editing the argument it was passed.
+base_url: http://localhost:8080
+checks:
+  # Liveness only: no DB, no Gemini. If this fails the container is not answering at all.
+  - name: healthz answers
+    path: /healthz
+    expected_status: 200
+    content_signal: '"status"\s*:\s*"ok"'
+  # The feed route the app actually serves, with a signal from its real payload. This is the check
+  # that fails when the process is up but the deck layer is not.
+  - name: feed health answers
+    path: /api/feed/health
+    expected_status: 200
+    content_signal: '"status"\s*:\s*"healthy"'
