@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { assertPublicMediaUrl, fetchGuardedChain } from '../server/ssrfGuard.ts';
+import { assertPublicMediaUrl, fetchGuardedChain, isPrivateIp } from '../server/ssrfGuard.ts';
 
 /**
  * e04s02 — the media proxy's SSRF guard, under test for the first time.
@@ -85,4 +85,20 @@ describe('SSRF guard (e04s02)', () => {
       'server.ts must fetch media through the per-hop guard (SEC-01)',
     );
   });
+
+  test('SEC-07: global unicast IPv6 is public; reserved forms stay blocked', () => {
+    // Asserted directly because reaching these classifications through DNS is what hid the bug: CI resolved
+    // AAAA records, a laptop did not, and reading the code never ran either path.
+    for (const publicV6 of ['2600:9000:1c00:1234::1', '2a00:1450:4001:824::200e']) {
+      assert.equal(isPrivateIp(publicV6), false, `${publicV6} is routable v6, not private`);
+    }
+    for (const blocked of ['::1', '::', 'fd12:3456::1', 'fe80::1', 'fe90::1', '::ffff:10.0.0.1', '::ffff:169.254.169.254']) {
+      assert.equal(isPrivateIp(blocked), true, `${blocked} must stay blocked`);
+    }
+    for (const publicV4 of ['142.250.4.102', '151.101.1.69']) assert.equal(isPrivateIp(publicV4), false);
+    for (const blockedV4 of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '224.0.0.5', '0.0.0.0']) {
+      assert.equal(isPrivateIp(blockedV4), true, `${blockedV4} must stay blocked`);
+    }
+  });
 });
+

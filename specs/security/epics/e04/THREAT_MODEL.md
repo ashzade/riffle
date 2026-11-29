@@ -43,6 +43,12 @@ It does **not** prove:
 - **SEC-05 (low, documented).** On DNS failure the guard swallows the error and returns `ok: true`
   (`ssrfGuard.ts:79-81`). The allowlist still binds, so this is defence-in-depth erosion, not a bypass.
 
+- **SEC-07 (medium, fixed by CI).** `isPrivateIp` handed IPv6 text to `isPrivateIpv4`, whose first line
+  returns `true` for anything that is not a dotted quad. Every global unicast address was therefore classified
+  private, so on a runner with AAAA resolution the guard refused allowlisted CDNs with
+  `Host resolves to private IP`. Fail-closed, not a bypass — but it meant the guard's real coverage was
+  narrower than reading the code suggested, and it broke media on IPv6-capable networks.
+
 ## Device handshake and admin auth
 
 `server/auth.ts:30-33` sets `expiresIn: '30d'`, issuer `riffle`, audience `riffle-device`. The story capsule's

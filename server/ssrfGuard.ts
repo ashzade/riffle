@@ -22,7 +22,11 @@ const MEDIA_PROXY_ALLOWED_HOSTS = new Set([
   'cdn.pixabay.com',
 ]);
 
-function isPrivateIp(ip: string): boolean {
+/**
+ * Exported for tests. SEC-07: these classifications are otherwise reachable only through DNS, which is
+ * exactly why the bug survived reading — CI's runner resolved AAAA records and a laptop did not.
+ */
+export function isPrivateIp(ip: string): boolean {
   const addr = ip.toLowerCase();
   if (addr === '::1' || addr === '::') return true;
   if (addr.startsWith('fc') || addr.startsWith('fd')) return true;
@@ -31,6 +35,15 @@ function isPrivateIp(ip: string): boolean {
   }
   const v4Mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(addr);
   if (v4Mapped) return isPrivateIpv4(v4Mapped[1]);
+  if (addr.includes(':')) {
+    // SEC-07 (found by CI, not by reading). The old fallthrough handed IPv6 text to isPrivateIpv4, whose
+    // first line returns true for anything that is not four dotted octets — so every global unicast address
+    // (2600:…, 2a00:…) was classified PRIVATE and any allowlisted CDN with a AAAA record was refused with
+    // "resolves to private IP". Fail-closed, so it broke media rather than bypassing the guard, and it made
+    // the guard's real coverage narrower than the review claimed. Unspecified and the mapped/ULA/link-local
+    // forms are handled above; what remains is routable v6.
+    return addr === '::';
+  }
   return isPrivateIpv4(addr);
 }
 

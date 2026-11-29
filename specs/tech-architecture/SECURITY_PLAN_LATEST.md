@@ -22,6 +22,7 @@ and penetration testing against a deployed host (no `DEPLOY_URL` wired when this
 | SEC-03 | medium | Wikimedia route allowlisted by name, never resolved the hostname, and followed redirects | **fixed** — same chain, with that route's own allowlist as the per-hop validator |
 | SEC-04 | low | Time-of-check/time-of-use: guard's `dnsLookup` and `fetch` resolve separately (rebinding window) | **logged** — `specs/bugs/BUG-2026-11-29T04-00-00Z__ssrf-guard-resolves-separately-from-fetch.md` |
 | SEC-05 | low | DNS failure returns `ok: true` (`ssrfGuard.ts:79-81`); allowlist still binds, so this is defence-in-depth erosion | **logged in the same record** as SEC-04, with the fail-closed trade-off spelled out |
+| SEC-07 | medium | `isPrivateIpv4` was the IPv6 fallthrough, so every global unicast address classified private and AAAA-capable allowlisted CDNs were refused | **fixed** — routable v6 is public; reserved forms still blocked, asserted in `tests/ssrfGuard.test.ts` |
 | SEC-06 | info | Device JWT lives 30 days (`server/auth.ts:32`), not the 365 the capsule claimed; no revocation path exists | **accepted** — anonymous continuity is the product requirement; admin routes use a separate secret, which is the containment |
 
 ## Regression evidence
