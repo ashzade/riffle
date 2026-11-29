@@ -32,15 +32,14 @@ git:
   head: 5c561f3
 release:
   epic: e01
-  story: e04s02
-  branch: sec/e04s02-threat-model
+  story: e04s03
+  branch: ci/e04s03-deploy-check-gate
   date: '2026-11-29'
   landed: "pending \u2014 see handoff"
   workflow_mode: solo-git
-  preflight: typecheck clean; lint 0 errors; npm test 513 run / 509 pass / 0 fail
-    / 4 skip / 0 cancelled; mutation battery 40/40 biting; story gates (THREAT_MODEL.md
-    exists, Pending. gone, registry row, validate-specs-yaml OK) all pass; proxy boots
-    and still answers 403 for a non-allowlisted host
+  preflight: typecheck clean; npm test 515 run / 511 pass / 0 fail / 4 skip / 0 cancelled;
+    battery 41/41 biting; deploy:check green (96 graph files reachable); task gate
+    `grep -q 'npm run deploy:check' .github/workflows/ci.yml` ok
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test`
     before squashing)
   ai_attribution: clean
@@ -140,14 +139,11 @@ release:
     \ is logged as BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not\
     \ to a re-worded shipped ledger."
 active_epic_id: e01
-active_story_id: e04s02
-active_story: e04s02
+active_story_id: e04s03
+active_story: e04s03
 handoff:
-  next_skill: kickoff-branch
-  landed_note: "e04s02 review complete: SEC-01/02/03 fixed via fetchGuardedChain (per-hop\
-    \ guard validation, three proxy routes), SEC-04/05 logged as BUG-2026-11-29T04-00-00Z,\
-    \ SEC-06 accepted. Capsule's 365-day token premise was wrong \u2014 auth.ts:32\
-    \ is 30d. Next: e04s03 deploy-check CI gate, then e04s04 a11y ADR."
+  next_skill: scope-work
+  landed_note: e04s03 landed; E04 is 3 of 4. Only e04s04 (accessibility ADR) remains.
   skill_timings:
     survey-context:
       calls: 1

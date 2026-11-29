@@ -49,6 +49,11 @@ jobs:
         # asks for. Coverage is measured, not assumed: `npm run test:coverage` locally.
         run: npm run test:coverage
 
+      - name: Deploy check
+        # Named so a failure reads as "Deploy check" in the checks list; the gate is the same audit
+        # `npm run deploy:check` runs locally (scripts/deploy-check.mjs).
+        run: npm run deploy:check
+
       - name: Build
         run: npm run build
 
