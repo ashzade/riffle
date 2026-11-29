@@ -138,12 +138,17 @@ release:
     \ done, so ledger stories are skipped by a gate that reports success. That collision\
     \ is logged as BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not\
     \ to a re-worded shipped ledger."
-active_epic_id: e01
-active_story_id: e04s03
-active_story: e04s03
+active_epic_id: e04
+active_story_id: e04s04
+active_story: e04s04
 handoff:
   next_skill: scope-work
-  landed_note: e04s03 landed; E04 is 3 of 4. Only e04s04 (accessibility ADR) remains.
+  landed_note: >-
+    e04s04 landed the accessibility ADR at specs/adr/ADR-0001-accessibility-posture.md
+    (WCAG 2.2 AA, scoped to the reader surface). E04 is 4 of 4 and closed, so nothing is
+    in flight. The next decision is scoping the 10 obligations ADR-0001 lists as unmet —
+    contrast failures, keyboard-invisible footer actions, no reduced-motion coverage for
+    the deck transition — plus the follow-ups noted in BUG-2026-11-29T21-40-00Z.
   skill_timings:
     survey-context:
       calls: 1

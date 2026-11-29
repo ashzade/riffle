@@ -142,8 +142,10 @@ Filled during implementation, from the documents themselves:
 
 ```
 ADRs before 0
-ADRs after <n>
-unmet obligations listed <n>
+ADRs after 1            (specs/adr/ADR-0001-accessibility-posture.md, 231 lines)
+unmet obligations listed 10
+cited file:line refs in the ADR 17 sites, 0 out of range (verified by script)
+prior measurements recorded as unreproducible 2 (3.94:1 green-on-paper, 3.12:1 #B98A2F tag)
 ```
 
 Plan-time reference: `ls specs/adr/` returns only `.gitkeep`; `grep -n Undecided PRODUCT.md`

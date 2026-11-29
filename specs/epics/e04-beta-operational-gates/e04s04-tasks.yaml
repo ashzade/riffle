@@ -1,6 +1,6 @@
 story_id: e04s04
 title: Accessibility posture is a written decision
-status: todo
+status: done
 bcps: 2
 spec: e04s04-accessibility-adr.md
 epic: e04
@@ -24,7 +24,10 @@ tasks:
       keyboard model for deck advancement. Follow the ADR shape already used elsewhere in this
       project: context, decision, consequences.
     verify: "test -f specs/adr/ADR-0001-accessibility-posture.md"
-    status: todo
+    status: done
+    evidence:
+      - specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2 AA, reader-surface scope, implemented keyboard model with file:line)
+      - specs/adr/README.md (house ADR template the ADR's precedent section points to)
     risk: P2
     security: none
   - id: 2
@@ -32,7 +35,10 @@ tasks:
       Resolve the contradiction in PRODUCT.md. The Undecided line must point at the ADR rather
       than claim nothing is decided, otherwise the brief and the decision record disagree.
     verify: "! grep -q 'Undecided: no accessibility standard' PRODUCT.md"
-    status: todo
+    status: done
+    evidence:
+      - "PRODUCT.md posture line now cites specs/adr/ADR-0001-accessibility-posture.md; the §Accessibility & Inclusion paragraph no longer says no standard is committed"
+      - "verify: ! grep -q 'Undecided: no accessibility standard' PRODUCT.md && grep -q 'ADR-0001' PRODUCT.md -> exit 0"
     risk: P3
     security: none
   - id: 3
@@ -40,7 +46,10 @@ tasks:
       Record what the decision does NOT yet satisfy, so the next epic inherits an honest gap list
       instead of a green-looking ADR.
     verify: "grep -qiE 'consequences' specs/adr/ADR-0001-accessibility-posture.md"
-    status: todo
+    status: done
+    evidence:
+      - "Consequences > Known unmet obligations lists 10 items, each with file:line or a named measurement"
+      - "two inherited contrast figures (3.94:1, 3.12:1) are recorded as unreproducible rather than repeated"
     risk: P3
     security: none
 verify: "test -f specs/adr/ADR-0001-accessibility-posture.md && ! grep -q 'Undecided: no accessibility standard' PRODUCT.md"
