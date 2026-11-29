@@ -1,8 +1,8 @@
 # Traceability Matrix
 
-**Generated:** 2026-11-29 02:25:56 UTC
+**Generated:** 2026-11-29 13:10:27 UTC
 **Total stories:** 13
-**Tagged stories:** 10
+**Tagged stories:** 11
 **Dark stories:** 0
 **Orphan tags:** 86
 **Stale tags:** 8
@@ -26,8 +26,8 @@
 | e03s01 | Runtime proof that no card renders a blank plate | e03 | 0 | 1.86 | done | 5 |
 | e03s02 | The licence badge describes the asset actually on screen | e03 | 0 | 1.86 | done | 9 |
 | e03s03 | The report affordance says what a tap actually does | e03 | 0 | 1.86 | done | 5 |
-| e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | backlog | 8 |
-| e04s02 | Security review of the media proxy and auth routes | e04 | 0 | 1.29 | backlog | 6 |
+| e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | backlog | 6 |
+| e04s02 | Security review of the media proxy and auth routes | e04 | 0 | 1.29 | backlog | 8 |
 | e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | backlog | 7 |
 | e04s04 | Accessibility posture is a written decision | e04 | 0 | 1.29 | backlog | 1 |
 

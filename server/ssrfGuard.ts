@@ -84,3 +84,47 @@ export async function assertPublicMediaUrl(rawUrl: string): Promise<SsrfCheckRes
 
   return { ok: true, url: parsed };
 }
+/** The minimal response shape the redirect walk needs; keeps it testable without a socket. */
+export interface RedirectableResponse {
+  status: number;
+  headers: { get(name: string): string | null };
+}
+
+export type GuardedFetchResult<T> = { ok: true; response: T; url: string } | { ok: false; reason: string };
+
+/**
+ * Fetch `startUrl` and follow redirects, re-running the guard on every hop.
+ *
+ * WHY THIS EXISTS. `assertPublicMediaUrl` validated the URL the caller supplied, but `fetch` defaults to
+ * `redirect: 'follow'`, and nothing in the codebase set a redirect policy (verified by
+ * `grep -n redirect server.ts server/ssrfGuard.ts` returning no matches before this change). An
+ * allowlisted host that answers 302 to `http://169.254.169.254/…` was therefore fetched with the guard
+ * never running on the target — a one-request SSRF through a host we trust (e04s02, finding SEC-01).
+ *
+ * `fetchOnce` is injected so the policy is testable deterministically: no socket, no DNS for the fake
+ * target, and the assertion is about the chain rather than about the network.
+ */
+export async function fetchGuardedChain<T extends RedirectableResponse>(
+  startUrl: string,
+  fetchOnce: (url: string) => Promise<T>,
+  maxHops = 3,
+  validate: (url: string) => Promise<SsrfCheckResult> = assertPublicMediaUrl,
+): Promise<GuardedFetchResult<T>> {
+  let current = startUrl;
+  for (let hop = 0; hop <= maxHops; hop += 1) {
+    const check = await validate(current);
+    if (!check.ok) return { ok: false, reason: check.reason ?? 'Blocked' };
+
+    const response = await fetchOnce(current);
+    if (response.status < 300 || response.status >= 400) return { ok: true, response, url: current };
+
+    const location = response.headers.get('location');
+    if (!location) return { ok: true, response, url: current };
+    try {
+      current = new URL(location, current).toString();
+    } catch {
+      return { ok: false, reason: 'Invalid redirect target' };
+    }
+  }
+  return { ok: false, reason: `Too many redirects (>${maxHops})` };
+}

@@ -1,6 +1,6 @@
 story_id: e04s02
 title: Security review of the media proxy and auth routes
-status: todo
+status: done
 bcps: 2
 spec: e04s02-security-review-proxy-auth.md
 epic: e04
@@ -29,7 +29,7 @@ tasks:
       caller-controlled inputs, and the existing SSRF guard (PRODUCT.md claims one — cite the
       code that proves it, or say it does not exist).
     verify: "test -f specs/security/epics/e04/THREAT_MODEL.md"
-    status: todo
+    status: done
     risk: P1
     security: high
   - id: 2
@@ -37,7 +37,7 @@ tasks:
       Run the security-review skill over the diff surface it names and write the findings into
       specs/tech-architecture/SECURITY_PLAN_LATEST.md, replacing the "Pending." placeholder.
     verify: "! grep -qx 'Pending.' specs/tech-architecture/SECURITY_PLAN_LATEST.md"
-    status: todo
+    status: done
     risk: P1
     security: high
   - id: 3
@@ -46,7 +46,7 @@ tasks:
       specs/bugs/BUG-*.md plus a registry row. The epic exit criterion is that none are silently
       dropped, so the registry must parse afterward.
     verify: "grep -q 'e04s02' specs/bugs/registry.yaml && bash scripts/validate-specs-yaml.sh"
-    status: todo
+    status: done
     risk: P1
     security: high
 verify: "test -f specs/security/epics/e04/THREAT_MODEL.md && ! grep -qx 'Pending.' specs/tech-architecture/SECURITY_PLAN_LATEST.md"

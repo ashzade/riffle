@@ -116,7 +116,7 @@ import {
 } from './server/auth.js';
 import { requireDeviceAuth } from './server/authMiddleware.js';
 import { requireAdminAuth } from './server/adminMiddleware.js';
-import { assertPublicMediaUrl } from './server/ssrfGuard.js';
+import { assertPublicMediaUrl, fetchGuardedChain } from './server/ssrfGuard.js';
 import { installGracefulShutdown, registerShutdownHook } from './server/shutdown.js';
 import { logger } from './server/logger.js';
 import { closePool } from './src/db/index.js';
@@ -649,13 +649,23 @@ async function startServer() {
       // retries=3: Wikimedia throttles (429) by IP under traffic; a couple of
       // backoff retries server-side keep the browser from seeing a transient
       // throttle as a hard image failure.
-      const upstreamRes = await fetchWithRetry(decodedUrl, {
-        headers: {
-          'User-Agent': WIKIMEDIA_USER_AGENT,
-          'Referer': 'https://en.wikipedia.org/',
-          'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
-        },
-      }, 3);
+      // SEC-01 (e04s02): the guard validates a URL; fetch must follow redirects through the same guard.
+      // Previously this called fetchWithRetry(decodedUrl, …) with fetch's default `redirect: 'follow'`,
+      // so a 302 from an allowlisted host to 169.254.169.254 was fetched unvalidated.
+      const guarded = await fetchGuardedChain(decodedUrl, (url) =>
+        fetchWithRetry(url, {
+          headers: {
+            'User-Agent': WIKIMEDIA_USER_AGENT,
+            'Referer': 'https://en.wikipedia.org/',
+            'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+          },
+        }, 3),
+      );
+      if (!guarded.ok) {
+        res.status(403).send(`Blocked: ${guarded.reason}`);
+        return;
+      }
+      const upstreamRes = guarded.response;
 
       if (!upstreamRes.ok) {
         // Definitive upstream failures (file deleted / moved) are queued in the
@@ -936,7 +946,13 @@ async function startServer() {
         headers['Range'] = clientRange;
       }
 
-      const upstreamRes = await fetch(decodedUrl, { headers });
+      // SEC-01: same per-hop policy as /api/proxy-image (server.ts:652 before this change).
+      const guardedVideo = await fetchGuardedChain(decodedUrl, (url) => fetch(url, { headers }));
+      if (!guardedVideo.ok) {
+        res.status(403).send(`Blocked: ${guardedVideo.reason}`);
+        return;
+      }
+      const upstreamRes = guardedVideo.response;
 
       res.status(upstreamRes.status);
       res.setHeader('Access-Control-Allow-Origin', '*');
@@ -1048,7 +1064,29 @@ async function startServer() {
     }
 
     try {
-      const upstreamRes = await fetchWithRetry(target.toString(), options);
+      // SEC-03: this route has its own allowlist (WIKIMEDIA_ALLOWED_HOSTS) but never resolved the
+      // hostname, so a record pointing at a private address passed. Reuse this route's allowlist as the
+      // per-hop validator so the fix cannot narrow the working set of Wikimedia thumb URLs.
+      const guardedWikimedia = await fetchGuardedChain(
+        target.toString(),
+        (url) => fetchWithRetry(url, options),
+        3,
+        async (url) => {
+          try {
+            const u = new URL(url);
+            if (u.protocol !== 'https:' && u.protocol !== 'http:') return { ok: false, reason: 'Invalid protocol' };
+            if (!WIKIMEDIA_ALLOWED_HOSTS.has(u.hostname)) return { ok: false, reason: `Host not allow-listed: ${u.hostname}` };
+            return await assertPublicMediaUrl(url);
+          } catch {
+            return { ok: false, reason: 'Invalid URL' };
+          }
+        },
+      );
+      if (!guardedWikimedia.ok) {
+        res.status(403).send(`Blocked: ${guardedWikimedia.reason}`);
+        return;
+      }
+      const upstreamRes = guardedWikimedia.response;
       const text = await upstreamRes.text();
 
       res.status(upstreamRes.status);
