@@ -15,13 +15,13 @@ stories:
     title: Functional text meets the 11px legibility floor
     file: epics/e01-feed-design-completion/e01s02-tasks.yaml
     delta: MODIFIED
-    status: todo
+    status: done
     bcps: 2
   - id: e01s03
     title: The intro card fan stops burying its own labels
     file: epics/e01-feed-design-completion/e01s03-tasks.yaml
     delta: MODIFIED
-    status: todo
+    status: done
     bcps: 2
 scope_source: specs/product/SCOPE_LATEST.yaml
 premise_correction:
