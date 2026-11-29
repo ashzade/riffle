@@ -1,6 +1,6 @@
 story_id: e04s01
 title: Post-deploy smoke reaches the live service
-status: todo
+status: done
 bcps: 2
 spec: e04s01-post-deploy-smoke.md
 epic: e04
@@ -23,7 +23,7 @@ tasks:
       Format is what scripts/run-smoke.sh parses line-by-line: base_url, then checks[] with
       name, path, expected_status, content_signal.
     verify: "python3 -c \"import yaml; d=yaml.safe_load(open('smoke-checks.yaml')); assert d['base_url']; assert any(c['path']=='/healthz' for c in d['checks']); assert any(c['path']=='/api/feed/health' for c in d['checks'])\""
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -32,7 +32,7 @@ tasks:
       ${{ vars.DEPLOY_URL }} and is skipped, not failed, when the variable is unset, so forks
       and the private-demo remote do not turn red.
     verify: "grep -q 'run-smoke.sh' .github/workflows/ci.yml"
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 3
@@ -40,7 +40,7 @@ tasks:
       Anti-vacuity proof. Run the new checks file against a closed port and confirm the runner
       reports failure. Without this the job could pass while checking nothing.
     verify: "test -f smoke-checks.yaml && ! bash scripts/run-smoke.sh http://127.0.0.1:9 smoke-checks.yaml >/dev/null 2>&1"
-    status: todo
+    status: done
     risk: P1
     security: none
 verify: "test -f smoke-checks.yaml && grep -q 'run-smoke.sh' .github/workflows/ci.yml"

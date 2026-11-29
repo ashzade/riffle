@@ -52,6 +52,33 @@ jobs:
       - name: Build
         run: npm run build
 
+  # story: e04s01 — post-deploy smoke against the running service. The `check` job proves the code is
+  # correct; this proves the *deployed container* answers. Skipped, not failed, when DEPLOY_URL is
+  # unset (forks, and the private-demo remote have no deployment), which is why the checks themselves
+  # are executed on every `npm test` run by tests/postDeploySmoke.test.ts — a job that can skip must
+  # not be the only thing keeping the file honest.
+  smoke:
+    name: Post-deploy smoke
+    runs-on: ubuntu-latest
+    if: ${{ vars.DEPLOY_URL != '' }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run smoke checks against ${{ vars.DEPLOY_URL }}
+        env:
+          DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+        # run-smoke.sh takes base_url from the FILE and ignores its [url] argument whenever a checks
+        # file exists, so the deployment URL is spliced into a copy here. Passing it as argv — which
+        # looks right and is what the task text suggested — would smoke the file's localhost:8080 and
+        # report green without ever contacting the deployment.
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          sed "s|^base_url:.*|base_url: ${DEPLOY_URL%\/*}|" smoke-checks.yaml > "$tmp/smoke-checks.yaml"
+          bash scripts/run-smoke.sh '' "$tmp/smoke-checks.yaml"
+
   # The deck pipeline is a second program with its own test suite, and nothing above runs it: a
   # change to the app used to be able to land alongside 545 Python tests nobody executed. `uv sync
   # --frozen` is what a fresh contributor gets, so this job also catches a lockfile that no longer

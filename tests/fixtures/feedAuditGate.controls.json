@@ -306,5 +306,25 @@
     "old": "  openPassDeadlineMs: 150_000,",
     "new": "  openPassDeadlineMs: 20_000,",
     "note": "Attribution contract. openPassAllowsASlowRun() keeps the whole-pass cap above what one slow run needs; below it, the deadline decides the outcome and a correct-but-slow run dies with no diagnostic — the CI failure shape behind run 46193479285."
+  },
+  {
+    "id": 38,
+    "desc": "CI passes the deployment URL to the runner's ignored argv slot instead of base_url",
+    "file": ".github/workflows/ci.yml",
+    "test_file": "tests/postDeploySmoke.test.ts",
+    "pattern": "CI wires the runner to the deployment URL",
+    "old": "          sed \"s|^base_url:.*|base_url: ${DEPLOY_URL%\\/*}|\" smoke-checks.yaml > \"$tmp/smoke-checks.yaml\"\n          bash scripts/run-smoke.sh '' \"$tmp/smoke-checks.yaml\"",
+    "new": "          cp smoke-checks.yaml \"$tmp/smoke-checks.yaml\"\n          bash scripts/run-smoke.sh \"$DEPLOY_URL\" \"$tmp/smoke-checks.yaml\"",
+    "note": "Post-deploy smoke (e04s01). run-smoke.sh reads base_url from the file and consults BASE_URL only in its no-file fallback, so this shape looks correct, runs green, and never contacts the deployment. The mutation is exactly that tempting wrong version."
+  },
+  {
+    "id": 39,
+    "desc": "the feed health route is dropped from the checks file",
+    "file": "smoke-checks.yaml",
+    "test_file": "tests/postDeploySmoke.test.ts",
+    "pattern": "names both routes the story requires",
+    "old": "    path: /api/feed/health",
+    "new": "    path: /api/feed/healthX",
+    "note": "Post-deploy smoke (e04s01). The story requires both routes; a checks file that quietly loses one still exits 0 for whatever remains."
   }
 ]
