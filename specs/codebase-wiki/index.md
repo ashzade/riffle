@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-11-29T17:06:18.282765+00:00
+generated_at: 2026-11-29T22:37:48.461580+00:00
 total_concepts: 13
 ---
 
@@ -10,7 +10,7 @@ Auto-generated OKF bundle from trace-stories.sh.
 
 | Story | Title | Confidence | Links |
 |-------|-------|------------|-------|
-| [e01s01](./e01s01.md) | Make the P1 gate runnable and record its baseline | high | 12 |
+| [e01s01](./e01s01.md) | Make the P1 gate runnable and record its baseline | high | 13 |
 | [e01s02](./e01s02.md) | Functional text meets the 11px legibility floor | high | 7 |
 | [e01s03](./e01s03.md) | The intro card fan stops burying its own labels | high | 8 |
 | [e02s01](./e02s01.md) | Dive deeper is the moment DCR measures | high | 5 |
@@ -21,5 +21,5 @@ Auto-generated OKF bundle from trace-stories.sh.
 | [e03s03](./e03s03.md) | The report affordance says what a tap actually does | high | 5 |
 | [e04s01](./e04s01.md) | Post-deploy smoke reaches the live service | high | 6 |
 | [e04s02](./e04s02.md) | Security review of the media proxy and auth routes | medium | 6 |
-| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 9 |
-| [e04s04](./e04s04.md) | Accessibility posture is a written decision | low | 1 |
+| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 8 |
+| [e04s04](./e04s04.md) | Accessibility posture is a written decision | high | 4 |

@@ -1,40 +1,41 @@
 # Traceability Matrix
 
-**Generated:** 2026-11-29 17:06:18 UTC
+**Generated:** 2026-11-29 22:37:48 UTC
 **Total stories:** 13
-**Tagged stories:** 11
+**Tagged stories:** 12
 **Dark stories:** 0
-**Orphan tags:** 86
-**Stale tags:** 8
+**Orphan tags:** 87
+**Stale tags:** 12
 
 ## Oracle Stats
 
-- **High** (explicit tag): 30
-- **Medium** (file heuristic): 32
+- **High** (explicit tag): 32
+- **Medium** (file heuristic): 33
 - **Low** (task reference): 21
 
 ## Story Coverage
 
 | Story | Title | Epic | BCP | WSJF | Status | Links |
 |-------|-------|------|-----|------|--------|-------|
-| e01s01 | Make the P1 gate runnable and record its baseline | e01 | 0 | 1.33 | done | 12 |
+| e01s01 | Make the P1 gate runnable and record its baseline | e01 | 0 | 1.33 | done | 13 |
 | e01s02 | Functional text meets the 11px legibility floor | e01 | 0 | 1.33 | done | 7 |
-| e01s03 | The intro card fan stops burying its own labels | e01 | 0 | 1.33 | backlog | 8 |
+| e01s03 | The intro card fan stops burying its own labels | e01 | 0 | 1.33 | done | 8 |
 | e02s01 | Dive deeper is the moment DCR measures | e02 | 0 | 2.0 | done | 5 |
 | e02s02 | Deck open is a funnel stage, not a depth conversion | e02 | 0 | 2.0 | done | 4 |
 | e02s03 | The footer promise matches the chapters that exist | e02 | 0 | 2.0 | done | 6 |
 | e03s01 | Runtime proof that no card renders a blank plate | e03 | 0 | 1.86 | done | 5 |
 | e03s02 | The licence badge describes the asset actually on screen | e03 | 0 | 1.86 | done | 9 |
 | e03s03 | The report affordance says what a tap actually does | e03 | 0 | 1.86 | done | 5 |
-| e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | backlog | 6 |
-| e04s02 | Security review of the media proxy and auth routes | e04 | 0 | 1.29 | backlog | 6 |
-| e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | backlog | 9 |
-| e04s04 | Accessibility posture is a written decision | e04 | 0 | 1.29 | backlog | 1 |
+| e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | done | 6 |
+| e04s02 | Security review of the media proxy and auth routes | e04 | 0 | 1.29 | done | 6 |
+| e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | done | 8 |
+| e04s04 | Accessibility posture is a written decision | e04 | 0 | 1.29 | done | 4 |
 
 ## Orphan Tags (tag in code, no matching story)
 
 - `e00s00`
 - `e00s01`
+- `e05s01`
 - `e13s02`
 - `e13s03`
 - `e21s03`
@@ -124,9 +125,13 @@
 
 - `e01s01`
 - `e01s02`
+- `e01s03`
 - `e02s01`
 - `e02s02`
 - `e02s03`
 - `e03s01`
 - `e03s02`
 - `e03s03`
+- `e04s01`
+- `e04s03`
+- `e04s04`
