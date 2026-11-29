@@ -4,9 +4,9 @@ bugs:
   severity: high
   priority: P1
   scope: scripts/
-  summary: 'Vendored scripts/yaml-tools.py is missing, so bp-yaml-set.sh and four other wrapper scripts
-    fail. Blocks all sanctioned specs-YAML patching and the golden-g09 round-trip gate. Workaround: direct
-    edits.'
+  summary: 'Vendored scripts/yaml-tools.py is missing, so bp-yaml-set.sh and four
+    other wrapper scripts fail. Blocks all sanctioned specs-YAML patching and the
+    golden-g09 round-trip gate. Workaround: direct edits.'
   status: fix-staged-uncommitted
   file: specs/bugs/BUG-2026-11-25T15-27-22Z__bp-yaml-set-missing-yaml-tools.md
 - bug_id: 2026-11-25T16-40-00Z
@@ -14,11 +14,12 @@ bugs:
   severity: medium
   priority: P2
   scope: bigpowers upstream docs/
-  summary: docs/countable-story-format.md is cited as a hard gate by five skills (plan-work, plan-release,
-    slice-tasks, elaborate-spec, verify-work) but is absent from the installed tree, the _npx copy, and
-    the published 2.96.1 tarball. The only enforced part is plan-consistency-check.sh:81, which greps
-    the spec for a 17./Acceptance/Verification Script heading. Story specs now use the five recovered
-    section anchors plus the shipped plan-work template; needs an upstream report.
+  summary: docs/countable-story-format.md is cited as a hard gate by five skills (plan-work,
+    plan-release, slice-tasks, elaborate-spec, verify-work) but is absent from the
+    installed tree, the _npx copy, and the published 2.96.1 tarball. The only enforced
+    part is plan-consistency-check.sh:81, which greps the spec for a 17./Acceptance/Verification
+    Script heading. Story specs now use the five recovered section anchors plus the
+    shipped plan-work template; needs an upstream report.
   status: open-workaround-in-place
   file: specs/bugs/BUG-2026-11-25T16-40-00Z__countable-story-format-doc-missing.md
 - bug_id: 2026-11-27T13-18-08Z
@@ -26,12 +27,14 @@ bugs:
   severity: medium
   priority: P2
   scope: src/components/media/ + server/mediaIndex.ts
-  summary: 'The client never emits the media_report signal, so asset.reports stays 0 forever: the reports>=2
-    eviction (server/mediaIndex.ts:197) and the reports === 0 promotion guard (:192) are unreachable.
-    media_fail and media_retry are declared in MediaSignal[''type''] but also have no call site. Contained
-    by the global blocklist (POST /api/report + pool stripping + resolver filtering), so this degrades
-    the ranking loop, not the reader''s suppression. Logged by slice-tasks while scoping e03s03; kept
-    out of that story because the epic bullet is affordance clarity, not signal wiring.'
+  summary: 'The client never emits the media_report signal, so asset.reports stays
+    0 forever: the reports>=2 eviction (server/mediaIndex.ts:197) and the reports
+    === 0 promotion guard (:192) are unreachable. media_fail and media_retry are declared
+    in MediaSignal[''type''] but also have no call site. Contained by the global blocklist
+    (POST /api/report + pool stripping + resolver filtering), so this degrades the
+    ranking loop, not the reader''s suppression. Logged by slice-tasks while scoping
+    e03s03; kept out of that story because the epic bullet is affordance clarity,
+    not signal wiring.'
   status: open
   file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
 - bug_id: 2026-11-27T14-08-58Z
@@ -39,19 +42,23 @@ bugs:
   severity: medium
   priority: P2
   scope: scripts/run-story-verify.sh + scripts/lib/extract-story-verify.py
-  summary: 'The tier-2 story gate only executes records whose status is literally "done" (run-story-verify.sh:48),
-    while plan-work step 4b (e45s06) tells the agent to end every shipped task at status: passing. The
-    two vocabularies are mutually exclusive, so obeying the ledger rule drops a shipped story out of the
-    gate: run-story-verify.sh reports 3 PASS / 27 SKIP and skips all three e03s02 verify commands. Compounding
-    it, extract-story-verify.py reads the story key as "story"/"id" while every capsule spells it story_id,
-    so story-level verify: directives are never emitted, per-story targeting errors out ("no story matching
-    ''e03s02''"), task records collide as bare ids 1..5 across capsules, and the checker''s two CRITICAL
-    shape rules (prose verify, fail-open verify) are dead code. Contained by keeping shipped tasks at
-    status: done (e03s01 does), which is why plan-consistency-check.sh reports a MED for e03s03''s capsule;
-    the MED is acknowledged rather than fixed by dropping coverage. Tooling fix belongs in e04. Second
-    face of the same vacuous-green problem, recorded the same evening: archiving the finished e03 capsule
-    moved its ledger out of the scanned glob, so the gate now reports 0 PASS / 0 FAIL / 19 SKIP and still
-    exits 0 — no shipped story is verified by it, and the verdict does not say so.'
+  summary: "The tier-2 story gate only executes records whose status is literally\
+    \ \"done\" (run-story-verify.sh:48), while plan-work step 4b (e45s06) tells the\
+    \ agent to end every shipped task at status: passing. The two vocabularies are\
+    \ mutually exclusive, so obeying the ledger rule drops a shipped story out of\
+    \ the gate: run-story-verify.sh reports 3 PASS / 27 SKIP and skips all three e03s02\
+    \ verify commands. Compounding it, extract-story-verify.py reads the story key\
+    \ as \"story\"/\"id\" while every capsule spells it story_id, so story-level verify:\
+    \ directives are never emitted, per-story targeting errors out (\"no story matching\
+    \ 'e03s02'\"), task records collide as bare ids 1..5 across capsules, and the\
+    \ checker's two CRITICAL shape rules (prose verify, fail-open verify) are dead\
+    \ code. Contained by keeping shipped tasks at status: done (e03s01 does), which\
+    \ is why plan-consistency-check.sh reports a MED for e03s03's capsule; the MED\
+    \ is acknowledged rather than fixed by dropping coverage. Tooling fix belongs\
+    \ in e04. Second face of the same vacuous-green problem, recorded the same evening:\
+    \ archiving the finished e03 capsule moved its ledger out of the scanned glob,\
+    \ so the gate now reports 0 PASS / 0 FAIL / 19 SKIP and still exits 0 \u2014 no\
+    \ shipped story is verified by it, and the verdict does not say so."
   status: open-vendored-helper
   file: specs/bugs/BUG-2026-11-27T14-08-58Z__story-verify-gate-skips-ledger-stories.md
 - bug_id: 2026-11-27T15-26-00Z
@@ -59,11 +66,12 @@ bugs:
   severity: low
   priority: P3
   scope: tooling
-  summary: completeness-critic.sh reads `active_story:` from state.yaml, a key this repo never writes
-    — it writes `active_story_id:` — so its zero-tag BLOCKER check (lines 44-55) is skipped on every run
-    and always reports "skipped, not a pass". No shipped story has been zero-tag checked by that gate;
-    gate-trace still covers e03s01. Same vocabulary-drift class as BUG-2026-11-27T14-08-58Z; suggested
-    owner is the e04 operational-gates epic.
+  summary: "completeness-critic.sh reads `active_story:` from state.yaml, a key this\
+    \ repo never writes \u2014 it writes `active_story_id:` \u2014 so its zero-tag\
+    \ BLOCKER check (lines 44-55) is skipped on every run and always reports \"skipped,\
+    \ not a pass\". No shipped story has been zero-tag checked by that gate; gate-trace\
+    \ still covers e03s01. Same vocabulary-drift class as BUG-2026-11-27T14-08-58Z;\
+    \ suggested owner is the e04 operational-gates epic."
   status: open
   file: specs/bugs/BUG-2026-11-27T15-26-00Z__completeness-critic-reads-a-state-key-this-repo-never-writes.md
 - bug_id: 2026-11-27T17-02-00Z
@@ -71,13 +79,14 @@ bugs:
   severity: medium
   priority: P2
   scope: product
-  summary: The post-tap confirmation says "hidden for every reader" even when the global write never happened.
-    reportMediaToServer() is Promise<void> and swallows failures (src/services/mediaSuppression.ts:349-366
-    checks no res.ok), RiffleMediaViewer sets mediaReported synchronously at :734/:789 before awaiting
-    it, and POST /api/report sits behind writeLimiter (server.ts:832) which answers 429 under load. docs/media-reporting.md
-    §6 has always documented the local-only failure path; the copy stopped accounting for it. Fix needs
-    a result value from the client call plus user-facing words the product owner picks. Found by the e03s03
-    external review.
+  summary: "The post-tap confirmation says \"hidden for every reader\" even when the\
+    \ global write never happened. reportMediaToServer() is Promise<void> and swallows\
+    \ failures (src/services/mediaSuppression.ts:349-366 checks no res.ok), RiffleMediaViewer\
+    \ sets mediaReported synchronously at :734/:789 before awaiting it, and POST /api/report\
+    \ sits behind writeLimiter (server.ts:832) which answers 429 under load. docs/media-reporting.md\
+    \ \xA76 has always documented the local-only failure path; the copy stopped accounting\
+    \ for it. Fix needs a result value from the client call plus user-facing words\
+    \ the product owner picks. Found by the e03s03 external review."
   status: open
   file: specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md
 - bug_id: 2026-11-27T17-03-00Z
@@ -85,13 +94,14 @@ bugs:
   severity: medium
   priority: P2
   scope: product
-  summary: 'The report disclosure is carried only by the title attribute (RiffleMediaViewer.tsx:965 sheet,
-    :1336 panel), which mobile browsers never surface — so on the touch-first feed the honest sentence
-    e03s03 shipped is visible only to hover and screen-reader users, while everyone else sees the single
-    word REPORT. Also flagged: "while we look for a replacement" implies the hide ends, though the reported
-    asset is blocked permanently and only the card is healed. Fix is a visible secondary line in both
-    slots (impeccable pass required) plus one deliberate wording decision. Found by the e03s03 external
-    review.'
+  summary: "The report disclosure is carried only by the title attribute (RiffleMediaViewer.tsx:965\
+    \ sheet, :1336 panel), which mobile browsers never surface \u2014 so on the touch-first\
+    \ feed the honest sentence e03s03 shipped is visible only to hover and screen-reader\
+    \ users, while everyone else sees the single word REPORT. Also flagged: \"while\
+    \ we look for a replacement\" implies the hide ends, though the reported asset\
+    \ is blocked permanently and only the card is healed. Fix is a visible secondary\
+    \ line in both slots (impeccable pass required) plus one deliberate wording decision.\
+    \ Found by the e03s03 external review."
   status: open
   file: specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md
 - bug_id: 2026-11-27T17-40-00Z
@@ -99,14 +109,16 @@ bugs:
   severity: high
   priority: P2
   scope: test
-  summary: 'The land gate went red once on tests/mediaAttributionContract.test.ts — a suite the e03s03
-    branch never touches — with `actual: '''' vs expected: ''CC BY-SA 4.0: …''`. __e03s02Open() drove
-    the sheet with fixed 60 ms sleeps: if a React commit missed, findPanel returned undefined, the `if
-    (details)` guard swallowed the lost Details click, and readSheets returned an empty raw line while
-    opened === 6 still passed because it counted mounted sections. Reproduced by deleting the render the
-    sleep stands in for: old harness reports a blank attribution, polling harness names the unreadable
-    sheet. Fixed in this branch with settle()/settleFor() polls and an honest return value; contention
-    from 83 leaked headless Chromes was the trigger.'
+  summary: "The land gate went red once on tests/mediaAttributionContract.test.ts\
+    \ \u2014 a suite the e03s03 branch never touches \u2014 with `actual: '' vs expected:\
+    \ 'CC BY-SA 4.0: \u2026'`. __e03s02Open() drove the sheet with fixed 60 ms sleeps:\
+    \ if a React commit missed, findPanel returned undefined, the `if (details)` guard\
+    \ swallowed the lost Details click, and readSheets returned an empty raw line\
+    \ while opened === 6 still passed because it counted mounted sections. Reproduced\
+    \ by deleting the render the sleep stands in for: old harness reports a blank\
+    \ attribution, polling harness names the unreadable sheet. Fixed in this branch\
+    \ with settle()/settleFor() polls and an honest return value; contention from\
+    \ 83 leaked headless Chromes was the trigger."
   status: fixed-in-branch
   file: specs/bugs/BUG-2026-11-27T17-40-00Z__attribution-fixture-waits-on-fixed-sleeps.md
 - bug_id: 2026-11-27T22-20-00Z
@@ -114,57 +126,82 @@ bugs:
   severity: medium
   priority: P2
   scope: design-system + detector config
-  summary: 'The cream page ground is waived by the detector, and the waiver named a story that does
-    not exist. DESIGN.md called "e01s04" the *approved* resolution and FEED_AUDIT_BASELINE.md said
-    e01s04 must delete the config entry; specs/epics/e01-feed-design-completion/ registers e01s01-e01s03
-    only, release-plan.yaml has no such line, and git log --all finds no such capsule, so a project-wide
-    suppression had a fictional removal condition — the same phantom-citation class this epic exists to
-    stop, reproduced in the file written to fix it. Found by the r2 reviewer (BLOCKER 2); re-verified
-    here before acceptance, including the reviewer claim that the A/B flag was invented (it is real:
-    detect --help advertises --no-design-system, and the finding fires once with it and once without).
-    Ownership half fixed: the entry is now the tool''s narrowest form, a scoped ignoreValues waiver with
-    --reason naming this record (measured: 0 reports at the dev origin, 1 when the glob is repointed, 1
-    for the fixture on another port), and tests/feedAuditGate.test.ts asserts every specs/**.md path and
-    eNNsNN id cited by DESIGN.md or the baseline resolves to a real file. The design decision stays open
-    and needs a human call: schedule the dark-page-world story or declare the cream surface intended.'
-  status: open — waiver scoped and reasoned; the page-world decision is unowned
+  summary: "The cream page ground is waived by the detector, and the waiver named\
+    \ a story that does not exist. DESIGN.md called \"e01s04\" the *approved* resolution\
+    \ and FEED_AUDIT_BASELINE.md said e01s04 must delete the config entry; specs/epics/e01-feed-design-completion/\
+    \ registers e01s01-e01s03 only, release-plan.yaml has no such line, and git log\
+    \ --all finds no such capsule, so a project-wide suppression had a fictional removal\
+    \ condition \u2014 the same phantom-citation class this epic exists to stop, reproduced\
+    \ in the file written to fix it. Found by the r2 reviewer (BLOCKER 2); re-verified\
+    \ here before acceptance, including the reviewer claim that the A/B flag was invented\
+    \ (it is real: detect --help advertises --no-design-system, and the finding fires\
+    \ once with it and once without). Ownership half fixed: the entry is now the tool's\
+    \ narrowest form, a scoped ignoreValues waiver with --reason naming this record\
+    \ (measured: 0 reports at the dev origin, 1 when the glob is repointed, 1 for\
+    \ the fixture on another port), and tests/feedAuditGate.test.ts asserts every\
+    \ specs/**.md path and eNNsNN id cited by DESIGN.md or the baseline resolves to\
+    \ a real file. The design decision stays open and needs a human call: schedule\
+    \ the dark-page-world story or declare the cream surface intended."
+  status: "open \u2014 waiver scoped and reasoned; the page-world decision is unowned"
   file: specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md
-
 - bug_id: 2026-11-28T13-52-23Z
   date: '2026-11-28'
   severity: low
   priority: P3
-  scope: 'repo tooling — scripts/land-branch.sh vs the git guard'
-  summary: 'Filed as "the documented solo-git land cannot run from an agent session"; that claim was
-    wrong and the correction is the point of the record. The documented command — GIT_BIGPOWERS_LAND=1
-    bash scripts/land-branch.sh <branch> "<msg>" — ran the full suite, squashed, committed e01s01 as
-    e6acafa and pushed; `git ls-remote origin refs/heads/main` matches local main. What the guard
-    denies is my own hand-typed commit against main, and the refusal does not come from git at all
-    (no .git/hooks files beyond the *.sample git ships, core.hooksPath unset), so GIT_BIGPOWERS_LAND
-    is read by nothing in the git plumbing. Surviving defect, still open: the script squashes at line 154
-    and commits at 159, so a refusal from outside git — which the script cannot anticipate, since its own
-    message validation already ran at lines 39-54 — leaves main holding a fully staged tree that
-    `git checkout` refuses to switch away from. Unwound here with plain `git reset` plus
-    `git stash push -u`, the stash dropped only after every differing blob was compared against the
-    branch. Fix shape: a --stage-only mode, or print the unwind commands when the commit is refused.'
-  status: 'open — land path works (misdiagnosis corrected); the squash-before-validate sharp edge remains'
+  scope: "repo tooling \u2014 scripts/land-branch.sh vs the git guard"
+  summary: "Filed as \"the documented solo-git land cannot run from an agent session\"\
+    ; that claim was wrong and the correction is the point of the record. The documented\
+    \ command \u2014 GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh <branch> \"\
+    <msg>\" \u2014 ran the full suite, squashed, committed e01s01 as e6acafa and pushed;\
+    \ `git ls-remote origin refs/heads/main` matches local main. What the guard denies\
+    \ is my own hand-typed commit against main, and the refusal does not come from\
+    \ git at all (no .git/hooks files beyond the *.sample git ships, core.hooksPath\
+    \ unset), so GIT_BIGPOWERS_LAND is read by nothing in the git plumbing. Surviving\
+    \ defect, still open: the script squashes at line 154 and commits at 159, so a\
+    \ refusal from outside git \u2014 which the script cannot anticipate, since its\
+    \ own message validation already ran at lines 39-54 \u2014 leaves main holding\
+    \ a fully staged tree that `git checkout` refuses to switch away from. Unwound\
+    \ here with plain `git reset` plus `git stash push -u`, the stash dropped only\
+    \ after every differing blob was compared against the branch. Fix shape: a --stage-only\
+    \ mode, or print the unwind commands when the commit is refused."
+  status: "open \u2014 land path works (misdiagnosis corrected); the squash-before-validate\
+    \ sharp edge remains"
   file: specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md
 - bug_id: 2026-11-28T14-40-00Z
   date: '2026-11-28'
   severity: medium
   priority: P2
-  scope: 'release evidence — the e01s01 mutation battery'
-  summary: 'The e01s01 release record says "32 mutation controls, all biting" in three places, and none of
-    it was reproducible: the harness was /tmp/battery.py, it restored sources from /tmp/snap3, and the
-    controls JSON it consumed was deleted, so the headline evidence for every "this control bites" claim in
-    the story was a quote about one evening on one machine. An evidence artifact nobody can re-run is not
-    evidence, and this story spent three rounds deleting controls that reported success while doing nothing
-    — the same failure one level up. Fixed in-tree: scripts/feed-audit-mutation-battery.py restores from
-    memory and reads the reporter''s own tallies (counting glyphs is how the first version mis-reported),
-    tests/fixtures/feedAuditGate.controls.json carries 26 controls written against current source, and
-    npm run feed:audit:battery exits 0 only when every control bites. Two rebuilt controls did not bite
-    first time and were corrected rather than dropped: one asserted a URL-substring mutation the fixture
-    cannot distinguish, one mutated config.json and expected a ratchet that only scans src/ to notice. The
-    suite pins that the battery has not rotted — a control whose `old` string is gone, whose old equals new,
-    or whose pattern names no test is a red test. The historical 32 is not carried forward.'
-  status: fixed — 26 tracked controls biting; the count in the docs is now a number a reader can reproduce
+  scope: "release evidence \u2014 the e01s01 mutation battery"
+  summary: "The e01s01 release record says \"32 mutation controls, all biting\" in\
+    \ three places, and none of it was reproducible: the harness was /tmp/battery.py,\
+    \ it restored sources from /tmp/snap3, and the controls JSON it consumed was deleted,\
+    \ so the headline evidence for every \"this control bites\" claim in the story\
+    \ was a quote about one evening on one machine. An evidence artifact nobody can\
+    \ re-run is not evidence, and this story spent three rounds deleting controls\
+    \ that reported success while doing nothing \u2014 the same failure one level\
+    \ up. Fixed in-tree: scripts/feed-audit-mutation-battery.py restores from memory\
+    \ and reads the reporter's own tallies (counting glyphs is how the first version\
+    \ mis-reported), tests/fixtures/feedAuditGate.controls.json carries 26 controls\
+    \ written against current source, and npm run feed:audit:battery exits 0 only\
+    \ when every control bites. Two rebuilt controls did not bite first time and were\
+    \ corrected rather than dropped: one asserted a URL-substring mutation the fixture\
+    \ cannot distinguish, one mutated config.json and expected a ratchet that only\
+    \ scans src/ to notice. The suite pins that the battery has not rotted \u2014\
+    \ a control whose `old` string is gone, whose old equals new, or whose pattern\
+    \ names no test is a red test. The historical 32 is not carried forward."
+  status: "fixed \u2014 26 tracked controls biting; the count in the docs is now a\
+    \ number a reader can reproduce"
+- bug_id: 2026-11-29T04-00-00Z
+  date: '2026-11-29'
+  severity: low
+  priority: P3
+  scope: server/ssrfGuard.ts, server.ts proxy routes
+  summary: 'e04s02 review SEC-04/SEC-05: assertPublicMediaUrl resolves the hostname
+    itself (ssrfGuard.ts:75) while the later fetch resolves it again, leaving a DNS-rebinding
+    TOCTOU window; and a dnsLookup throw returns ok:true (:79-81), downgrading the
+    guard to name-only checking on a flaky resolver. Redirect re-validation (SEC-01/02/03)
+    is fixed; this needs address pinning via a custom dispatcher, so it is logged
+    rather than folded into the review story. tests/ssrfGuard.test.ts is the harness
+    to extend.'
+  status: open
+  file: specs/bugs/BUG-2026-11-29T04-00-00Z__ssrf-guard-resolves-separately-from-fetch.md

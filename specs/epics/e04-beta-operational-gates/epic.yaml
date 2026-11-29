@@ -14,7 +14,7 @@ stories:
   - id: e04s02
     title: Security review of the media proxy and auth routes
     bcps: 2
-    status: backlog
+    status: done
     delta: ADDED
     tasks: e04s02-tasks.yaml
   - id: e04s03

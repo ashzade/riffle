@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { describe, test } from 'node:test';
+
+import { assertPublicMediaUrl, fetchGuardedChain } from '../server/ssrfGuard.ts';
+
+/**
+ * e04s02 — the media proxy's SSRF guard, under test for the first time.
+ *
+ * Before this file `grep -rln ssrf tests/` returned nothing, which is how the guard's two real gaps
+ * survived review-by-reading: the proxy validated the URL the caller supplied and then fetched a
+ * *different* string (`decodedUrl`, server.ts:656) with `fetch`'s default `redirect: 'follow'`. A
+ * per-hop policy is what closes it, and the policy is asserted here rather than in prose.
+ *
+ * No socket is opened. Redirect targets are produced by an injected `fetchOnce`, so the assertions are
+ * about the chain the guard accepts, not about the network's mood.
+ */
+
+function res(status: number, location?: string): { status: number; headers: { get(n: string): string | null } } {
+  return { status, headers: { get: (n: string) => (n.toLowerCase() === 'location' ? location ?? null : null) } };
+}
+
+describe('SSRF guard (e04s02)', () => {
+  test('a host outside the allowlist is refused before anything is fetched', async () => {
+    const r = await assertPublicMediaUrl('http://127.0.0.1:8080/internal');
+    assert.equal(r.ok, false);
+    assert.match(r.reason ?? '', /not allow-listed/);
+
+    const meta = await assertPublicMediaUrl('http://169.254.169.254/latest/meta-data/');
+    assert.equal(meta.ok, false, 'link-local metadata is not a media host');
+  });
+
+  test('a non-http(s) scheme is refused', async () => {
+    const r = await assertPublicMediaUrl('file:///etc/passwd');
+    assert.equal(r.ok, false);
+    assert.match(r.reason ?? '', /protocol/);
+  });
+
+  test('redirects are re-validated per hop, so a 302 to a blocked address never resolves', async () => {
+    const asked: string[] = [];
+    const out = await fetchGuardedChain('https://images.pexels.com/photos/1.jpg', async (url) => {
+      asked.push(url);
+      return res(302, 'http://169.254.169.254/latest/meta-data/');
+    });
+    assert.equal(out.ok, false, 'a 302 out of the allowlist must not be followed');
+    assert.match(out.ok === false ? out.reason : '', /not allow-listed|private IP|Blocked/);
+    assert.deepEqual(
+      asked,
+      ['https://images.pexels.com/photos/1.jpg'],
+      'the blocked target must never reach fetch',
+    );
+  });
+
+  test('a redirect that stays inside the allowlist is followed', async () => {
+    const asked: string[] = [];
+    const out = await fetchGuardedChain(
+      'https://live.staticflickr.com/a.jpg',
+      async (url) => {
+        asked.push(url);
+        return asked.length === 1 ? res(302, 'https://live.staticflickr.com/b.jpg') : res(200);
+      },
+      3,
+    );
+    assert.equal(out.ok, true);
+    assert.equal(asked.length, 2, 'a same-allowlist hop is legitimate and must still work');
+  });
+
+  test('a redirect chain longer than the hop limit is refused', async () => {
+    let n = 0;
+    const out = await fetchGuardedChain(
+      'https://images.pexels.com/0.jpg',
+      async () => res(302, `https://images.pexels.com/${(n += 1)}.jpg`),
+      2,
+    );
+    assert.equal(out.ok, false);
+    assert.match(out.ok === false ? out.reason : '', /Too many redirects/);
+  });
+
+  test('the proxy routes use the chain, not a bare fetch of the caller string', () => {
+    // Q1 of the capsule: `assertPublicMediaUrl` returns a normalized URL that the old code discarded and
+    // fetched `decodedUrl` instead. Citing the call shape is the check that survives a careless refactor.
+    const src = fs.readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
+    assert.ok(
+      /fetchGuardedChain\(/.test(src),
+      'server.ts must fetch media through the per-hop guard (SEC-01)',
+    );
+  });
+});

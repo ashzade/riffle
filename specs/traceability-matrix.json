@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T02:25:56.511398+00:00",
+  "generated_at": "2026-11-29T13:10:27.373294+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -31,7 +31,7 @@
         },
         {
           "file": "specs/state.yaml",
-          "line": 188,
+          "line": 180,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -498,18 +498,6 @@
           "method": "explicit_tag"
         },
         {
-          "file": "specs/state.yaml",
-          "line": 30,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
-          "file": "specs/state.yaml",
-          "line": 121,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
           "file": "tests/postDeploySmoke.test.ts",
           "line": 2,
           "confidence": "high",
@@ -534,7 +522,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 8
+      "link_count": 6
     },
     {
       "id": "e04s02",
@@ -545,6 +533,18 @@
       "wsjf": 1.29,
       "status": "backlog",
       "links": [
+        {
+          "file": "specs/state.yaml",
+          "line": 35,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/state.yaml",
+          "line": 144,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "public/assets/aistudio/Tablet_landscape___media_card_1x_d68da803.png",
           "line": 0,
@@ -582,7 +582,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 6
+      "link_count": 8
     },
     {
       "id": "e04s03",
@@ -659,7 +659,7 @@
   ],
   "summary": {
     "total_stories": 13,
-    "tagged_stories": 10,
+    "tagged_stories": 11,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [

@@ -181,3 +181,23 @@ test behind as well as a document.
   findings without proof.** Mitigation: the constraint section requires a code citation for
   every claim, and acceptance names the redirect question explicitly.
 - **Scope creep into a security rewrite.** Mitigation: fix-or-log ladder, nothing else.
+
+## Outcome (2026-11-29)
+
+Reviewed `81c139e`. Findings: **0 critical / 1 high / 2 medium / 2 low / 1 accepted-info.**
+Fixed in story: SEC-01 (redirect re-validation), SEC-02 (validated URL is the fetched URL), SEC-03
+(Wikimedia route now resolves). Logged: SEC-04 + SEC-05 in
+`specs/bugs/BUG-2026-11-29T04-00-00Z__ssrf-guard-resolves-separately-from-fetch.md` with a registry row.
+
+**The capsule's premise about the token lifetime was wrong and the code was right**: `server/auth.ts:32`
+is `expiresIn: '30d'`, not 365 days. Recorded rather than argued.
+
+**The review's most useful output is a test that did not exist.** `grep -rln ssrf tests/` returned nothing at
+plan time, so a guard nobody executed had been trusted by reading. `tests/ssrfGuard.test.ts` injects `fetchOnce`,
+which grades the redirect policy without a socket — the 302-to-metadata case cannot be tested against the real
+network honestly, and an injected hop is a real assertion rather than a mock-shaped lie.
+
+**One finding was fixed for three routes, not one.** The capsule named `proxy-image` and `proxy-video`; the same
+absent redirect policy also applied to the Wikimedia proxy at `server.ts:1051`, which additionally allowlisted by
+name without ever resolving. Searching for every fetch of a caller-supplied URL rather than auditing only the
+named routes is what found it.
