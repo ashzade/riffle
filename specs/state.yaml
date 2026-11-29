@@ -32,8 +32,8 @@ release:
   date: '2026-11-28'
   landed: 'pending — the land is the next action; see handoff.landed_note'
   workflow_mode: solo-git
-  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 506 run / 502 pass / 0 fail / 4
-    skip / 0 cancelled; mutation battery 39/39 biting (npm run feed:audit:battery exit 0); live feed gate
+  preflight: 'typecheck clean; lint 0 errors / 49 warnings; npm test 507 run / 503 pass / 0 fail / 4
+    skip / 0 cancelled; mutation battery 40/40 biting (npm run feed:audit:battery exit 0); live feed gate
     exits 0 at 390x844; completeness-critic BLOCKER=0'
   commits_conventional: pass (6 commits on the branch; the land re-ran `npm test` before squashing)
   ai_attribution: clean

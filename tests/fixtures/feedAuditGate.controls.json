@@ -326,5 +326,15 @@
     "old": "    path: /api/feed/health",
     "new": "    path: /api/feed/healthX",
     "note": "Post-deploy smoke (e04s01). The story requires both routes; a checks file that quietly loses one still exits 0 for whatever remains."
+  },
+  {
+    "id": 40,
+    "desc": "the open-pass evaluate drops its explicit ceiling and inherits the CDP request default",
+    "file": "tests/mediaAttributionContract.test.ts",
+    "test_file": "tests/attributionBudget.test.ts",
+    "pattern": "outlives the open pass",
+    "old": "      const opened = await evaluate(cdp, 'window.__e03s02Open()', CONTRACT_CLOCKS.evaluateCeilingMs);",
+    "new": "      const opened = await evaluate(cdp, 'window.__e03s02Open()');",
+    "note": "Attribution contract (e03s02). CI run 46214106394 cancelled four subtests with `CDP Runtime.evaluate timed out after 30000ms`: a per-request transport ceiling shorter than the fixture's own poll budget cancels the expression no matter how large the node suite budget is. This mutation is exactly the shape that shipped."
   }
 ]

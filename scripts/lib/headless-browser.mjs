@@ -17,6 +17,10 @@
  *   `WebSocket` globally, so a browser harness needs no dependency at all. That reasoning
  *   is recorded in `scripts/dcr-inflation-measure.mjs`; the tests share it here.
  */
+
+/** Default ceiling for a single CDP request. Callers that evaluate long-running expressions pass their own. */
+export const CDP_REQUEST_TIMEOUT_MS = 30_000;
+
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -192,15 +196,19 @@ export function makeCdp(wsUrl) {
     ws.onopen = resolve;
     ws.onerror = () => reject(new Error('CDP websocket failed'));
   });
-  const send = (method, params = {}) =>
+  // `timeoutMs` is per-call because one CDP method can be a page navigation and another can be an
+  // expression that drives a whole fixture: the attribution contract's open pass polls six runs and
+  // legitimately outlives a request-level default. A single hard-coded ceiling there means the *transport*
+  // decides the outcome of a test about application state (BUG-2026-11-28T22-10-00Z).
+  const send = (method, params = {}, timeoutMs = CDP_REQUEST_TIMEOUT_MS) =>
     new Promise((resolve, reject) => {
       const id = ++seq;
       ws.send(JSON.stringify({ id, method, params }));
       const timer = setTimeout(() => {
         if (pending.delete(id)) {
-          reject(new Error(`CDP ${method} timed out`));
+          reject(new Error(`CDP ${method} timed out after ${timeoutMs}ms`));
         }
-      }, 30000);
+      }, timeoutMs);
       pending.set(id, { resolve, reject, timer });
     });
   const on = (method, cb) => {
@@ -214,8 +222,12 @@ export function makeCdp(wsUrl) {
 }
 
 /** Evaluate an expression in the page and return its value. */
-export async function evaluate(cdp, expression) {
-  const r = await cdp.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+export async function evaluate(cdp, expression, timeoutMs = CDP_REQUEST_TIMEOUT_MS) {
+  const r = await cdp.send(
+    'Runtime.evaluate',
+    { expression, awaitPromise: true, returnByValue: true },
+    timeoutMs,
+  );
   if (r.exceptionDetails) {
     throw new Error(`evaluate: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
   }
