@@ -30,6 +30,8 @@ export interface ContractClocks {
   openPassDeadlineMs: number;
   /** Ceiling for one assertion test, which re-reads or re-paints a bounded slice. */
   testMs: number;
+  /** Ceiling for the CDP request that carries the open pass. Must exceed `openPassDeadlineMs`. */
+  evaluateCeilingMs: number;
 }
 
 /** Laptop timings: what these clocks were before CI showed them to be optimistic. */
@@ -40,6 +42,7 @@ export const FAST_CLOCKS: ContractClocks = {
   detailsMs: 2_000,
   openPassDeadlineMs: 40_000,
   testMs: 15_000,
+  evaluateCeilingMs: 60_000,
 };
 
 /** CI timings. Only the clocks widen on CI — every assertion stays identical. */
@@ -50,6 +53,7 @@ export const CI_CLOCKS: ContractClocks = {
   detailsMs: 10_000,
   openPassDeadlineMs: 150_000,
   testMs: 40_000,
+  evaluateCeilingMs: 180_000,
 };
 
 /**
@@ -62,6 +66,7 @@ export function describeBudgetMs(clocks: ContractClocks, testCount: number): num
   return (
     clocks.bootMs +
     clocks.mountMs +
+    clocks.evaluateCeilingMs +
     clocks.openPassDeadlineMs +
     clocks.testMs * testCount +
     30_000 // slack: navigation, evaluate() round-trips, teardown

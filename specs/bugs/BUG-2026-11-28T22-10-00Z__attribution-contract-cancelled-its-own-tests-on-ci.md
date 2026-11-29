@@ -65,6 +65,22 @@ control bites.
 | Drift detection | none | 3 assertions + control 37 (37/37 battery biting) |
 | Local `npm test` | 497/493/0/4 | 500/496/0 fail/4 pre-existing skips, 0 cancelled |
 
+## Third run, third cause — and the one that was actually cancelling it
+
+CI run 46214106394 cancelled the same four subtests again after the derived budget landed. The reported
+error this time was explicit: `CDP Runtime.evaluate timed out after 30000ms` at 33s, while the node suite
+budget was 460s. A third budget existed that neither file mentioned: `makeCdp().send()` in
+`scripts/lib/headless-browser.mjs` gave **every** CDP request one hard-coded 30s ceiling, and
+`window.__e03s02Open()` is a single `Runtime.evaluate` whose expression polls six runs. So the transport
+cancelled the fixture long before any test budget could matter, and widening the node ceiling or the
+fixture's clocks could never fix it.
+
+`send(method, params, timeoutMs = CDP_REQUEST_TIMEOUT_MS)` and `evaluate(cdp, expr, timeoutMs)` now let a
+long expression carry its own ceiling; `ContractClocks.evaluateCeilingMs` is that value, asserted to sit
+above `openPassDeadlineMs` and above the transport default, with control 40 restoring the omitted
+argument. Both relationships are pinned in `tests/attributionBudget.test.ts`, including that the harness
+actually passes the constant — a clock nobody hands to `evaluate()` is the same drift, relocated.
+
 ## Lesson
 
 When two files must agree about a resource — here a timeout and the work it budgets — the agreement

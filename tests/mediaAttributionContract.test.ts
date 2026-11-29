@@ -114,7 +114,10 @@ describe(
       const fixtureUrl = `${viteUrl.replace(/\/$/, '')}${FIXTURE_URL_PATH}${isCi() ? '?slow=1' : ''}`;
       await cdp.send('Page.navigate', { url: fixtureUrl });
       await waitForPage(cdp, 'window.__e03s02Ready === true', CONTRACT_CLOCKS.mountMs, 'the attribution fixture to mount');
-      const opened = await evaluate(cdp, 'window.__e03s02Open()');
+      // The open pass polls six runs, so it must carry its own CDP ceiling: the transport default is
+      // 30s per request, which cancelled the expression and reported `CDP Runtime.evaluate timed out`
+      // while the node suite budget was far larger (BUG-2026-11-28T22-10-00Z).
+      const opened = await evaluate(cdp, 'window.__e03s02Open()', CONTRACT_CLOCKS.evaluateCeilingMs);
       const why = await evaluate(cdp, 'JSON.stringify(window.__e03s02OpenFailures ?? [])');
       assert.equal(
         opened,

@@ -14,6 +14,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import fs from 'node:fs';
+import path from 'node:path';
+
+import { CDP_REQUEST_TIMEOUT_MS } from '../scripts/lib/headless-browser.mjs';
+
 import {
   CI_CLOCKS,
   FAST_CLOCKS,
@@ -46,6 +51,32 @@ test('the open pass leaves a slow run room to report its own failure', () => {
         'deadline decides the outcome and a slow-but-correct run is cut off with no diagnostic',
     );
   }
+});
+
+test('the CDP request that carries the open pass outlives the open pass', () => {
+  // The transport, not the test, decides the outcome if this is false. CI run 46214106394 reported
+  // `CDP Runtime.evaluate timed out after 30000ms` at 33s while the node suite budget was 460s:
+  // `send()` gave every request the same ceiling, and the open pass is one long expression.
+  for (const [name, clocks] of CASES) {
+    assert.ok(
+      clocks.evaluateCeilingMs > clocks.openPassDeadlineMs,
+      `${name}: the evaluate ceiling (${clocks.evaluateCeilingMs}ms) must exceed the open-pass deadline (${clocks.openPassDeadlineMs}ms) it carries`,
+    );
+    assert.ok(
+      clocks.openPassDeadlineMs > CDP_REQUEST_TIMEOUT_MS,
+      `${name}: the open pass (${clocks.openPassDeadlineMs}ms) outlives the ${CDP_REQUEST_TIMEOUT_MS}ms CDP default, so the harness must pass an explicit ceiling`,
+    );
+  }
+  // And it must actually pass it — a constant nobody hands to evaluate() is the same drift, relocated.
+  const src = fs.readFileSync(
+    path.resolve(import.meta.dirname, 'mediaAttributionContract.test.ts'),
+    'utf8',
+  );
+  assert.match(
+    src,
+    /__e03s02Open\(\)'\s*,\s*CONTRACT_CLOCKS\.evaluateCeilingMs/,
+    'the open-pass evaluate must carry the derived ceiling',
+  );
 });
 
 test('widening a clock widens the ceiling, never the other way round', () => {
