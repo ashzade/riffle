@@ -12,11 +12,11 @@ development_status:
   e03s01: done
   e03s02: done
   e03s03: done
-  e04: in_progress
+  e04: done
   e04s01: done
   e04s02: done
   e04s03: done
-  e04s04: backlog
+  e04s04: done
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -39,10 +39,12 @@ gate_trace:
     in state.yaml handoff.gate_trace_override.'
 dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three exit codes;
   e01s02 brought functional text to the 11px legibility floor; e01s03 stopped the intro fan burying its
-  own labels (1c2410b). e04 is in progress — e04s01 smoke, e04s02 proxy/auth security review, and
-  e04s03 the named deploy gate are all shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe); e04s04, the
-  accessibility posture ADR, is the only story left open. Stale rows from the e01/e03 era were corrected
-  here against git history; the drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
+  own labels — the fan''s 9.5px captions (1c2410b). e04 is closed: e04s01 smoke, e04s02 proxy/auth
+  security review, and e04s03 the named deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe);
+  e04s04 recorded the accessibility posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2
+  AA, scoped to the reader surface, with a 10-item list of obligations the decision commits to but
+  does not yet meet). Stale rows from the e01/e03 era were corrected here against git history; the
+  drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
 epics:
   e01:
     status: done
@@ -60,7 +62,7 @@ epics:
     wsjf: 1.86
     total_bcps: 7
   e04:
-    status: in_progress
+    status: done
     title: Beta Operational Gates
     wsjf: 1.29
     total_bcps: 7
@@ -224,12 +226,12 @@ stories:
     risk_max: P2
     security_max: none
   e04s04:
-    status: backlog
+    status: done
     title: Accessibility posture is a written decision
     bcps: 2
     epic: e04
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none
