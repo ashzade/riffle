@@ -15,7 +15,7 @@ development_status:
   e04: in_progress
   e04s01: done
   e04s02: done
-  e04s03: backlog
+  e04s03: done
   e04s04: backlog
   epic: e03
   evidence: specs/TRACEABILITY_LATEST.md

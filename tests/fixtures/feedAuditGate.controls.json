@@ -336,5 +336,15 @@
     "old": "      const opened = await evaluate(cdp, 'window.__e03s02Open()', CONTRACT_CLOCKS.evaluateCeilingMs);",
     "new": "      const opened = await evaluate(cdp, 'window.__e03s02Open()');",
     "note": "Attribution contract (e03s02). CI run 46214106394 cancelled four subtests with `CDP Runtime.evaluate timed out after 30000ms`: a per-request transport ceiling shorter than the fixture's own poll budget cancels the expression no matter how large the node suite budget is. This mutation is exactly the shape that shipped."
+  },
+  {
+    "id": 41,
+    "desc": "the runtime stage stops copying the server directory the graph imports",
+    "file": "Dockerfile",
+    "test_file": "tests/deployImage.test.ts",
+    "pattern": "can import the server graph",
+    "old": "COPY --from=builder /app/server ./server",
+    "new": "# COPY --from=builder /app/server ./server",
+    "note": "Deploy check (e04s03). runtimeImageContents parses only `COPY --from=builder /app/<path>` lines, so this mutation is invisible to a reader who glances at the Dockerfile and sees dist/src/server.ts still copied. My first version of this control dropped the dist COPY and DID NOT BITE: the audit compares the server module graph, not build output, so dist is outside what it knows. A control that passes against the broken state is worse than no control — it reports coverage that does not exist."
   }
 ]

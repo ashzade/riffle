@@ -20,7 +20,7 @@ stories:
   - id: e04s03
     title: Deploy image audit is a named CI gate
     bcps: 1
-    status: backlog
+    status: done
     delta: MODIFIED
     tasks: e04s03-tasks.yaml
   - id: e04s04

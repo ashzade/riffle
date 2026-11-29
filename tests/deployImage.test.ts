@@ -13,6 +13,15 @@ test('the Docker runtime layer can import the server graph', () => {
   assert.deepEqual(violations, [], 'the container would crash before listen():\n' + violations.join('\n'));
 });
 
+test('CI runs the deploy audit as a named gate, not only as a local script', () => {
+  // e04s03. The audit existed and `npm run deploy:check` existed, but nothing on CI invoked it, so an
+  // image that cannot import its own server graph was only caught by whoever remembered to run it.
+  // A step name is asserted too: "Deploy check" is what a reviewer sees in the checks list.
+  const ci = fs.readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
+  assert.match(ci, /- name: Deploy check/, 'the gate must be named so a failure is attributable');
+  assert.match(ci, /run: npm run deploy:check/, 'the gate must run the same audit as the local script');
+});
+
 test('the audit is looking at a real graph, not an empty one', () => {
   // Guards the guard: if the walk silently stopped working, the check above would pass vacuously.
   const { files, staticPackages } = walkServerGraph();

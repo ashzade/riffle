@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T13:10:27.373294+00:00",
+  "generated_at": "2026-11-29T17:06:18.280905+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -31,7 +31,7 @@
         },
         {
           "file": "specs/state.yaml",
-          "line": 180,
+          "line": 176,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -487,7 +487,7 @@
       "links": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 55,
+          "line": 60,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -534,18 +534,6 @@
       "status": "backlog",
       "links": [
         {
-          "file": "specs/state.yaml",
-          "line": 35,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
-          "file": "specs/state.yaml",
-          "line": 144,
-          "confidence": "high",
-          "method": "explicit_tag"
-        },
-        {
           "file": "public/assets/aistudio/Tablet_landscape___media_card_1x_d68da803.png",
           "line": 0,
           "confidence": "medium",
@@ -582,7 +570,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 8
+      "link_count": 6
     },
     {
       "id": "e04s03",
@@ -593,6 +581,18 @@
       "wsjf": 1.29,
       "status": "backlog",
       "links": [
+        {
+          "file": "specs/state.yaml",
+          "line": 35,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/state.yaml",
+          "line": 143,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "specs/epics/e04-beta-operational-gates/e04s03-deploy-check-ci-gate.md",
           "line": 0,
@@ -636,7 +636,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 7
+      "link_count": 9
     },
     {
       "id": "e04s04",

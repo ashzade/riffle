@@ -1,6 +1,6 @@
 story_id: e04s03
 title: Deploy image audit is a named CI gate
-status: todo
+status: done
 bcps: 1
 spec: e04s03-deploy-check-ci-gate.md
 epic: e04
@@ -25,7 +25,7 @@ tasks:
       .github/workflows/ci.yml, after Build. Keep tests/deployImage.test.ts; the named step is
       for report clarity, the test is for local preflight coverage.
     verify: "grep -q 'npm run deploy:check' .github/workflows/ci.yml"
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -35,7 +35,7 @@ tasks:
       record-cycle-time.sh report currently shows one __TOTAL__ row. Land this story with a
       Story: e04s03 trailer so the first attributed row appears.
     verify: "bash scripts/record-cycle-time.sh report | grep -q 'e04s03'"
-    status: todo
+    status: done
     risk: P3
     security: none
 verify: "grep -q 'npm run deploy:check' .github/workflows/ci.yml"

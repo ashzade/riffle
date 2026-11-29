@@ -154,3 +154,18 @@ Plan-time reference: `bash scripts/record-cycle-time.sh report` prints
   baseline it establishes.
 - **A stale capsule number re-enters the plan.** Mitigation: this story corrects 415→426 and
   285→317 in the plan text itself rather than only in prose.
+
+## Outcome (2026-11-29)
+
+`npm run deploy:check` now runs on CI as a step named **Deploy check**, and
+`tests/deployImage.test.ts` asserts both the step name and the command, so the gate cannot be quietly
+removed. Findings: **1 medium (the audit was never invoked by CI) / 0 high.**
+
+**Control 41 did not bite at first, and that was the useful result.** My first mutation commented out
+`COPY --from=builder /app/dist ./dist`, which reads like the scariest line in the file — no client bundle.
+The audit parses only the *server module graph* against `COPY --from=builder /app/<path>` lines, so `dist`
+is outside what it knows and the control passed against a genuinely broken image. A control that passes on
+the broken state reports coverage that does not exist, which is the failure mode this whole epic is about.
+The biting version removes `COPY --from=builder /app/server ./server`, a directory the graph imports and the
+Dockerfile still appears to satisfy at a glance.
+
