@@ -219,3 +219,21 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-01T11-00-00Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`tests/fixtures/attributionContract.entry.tsx`, `tests/fixtures/attributionTimings.ts`'
+  summary: 'the attribution contract lost its first click, and the lost click starved the five runs behind it'
+  status: 'fixed — readiness is published after commit, and each run gets its own slice of the pass'
+  story: 'e03s02'
+  file: specs/bugs/BUG-2026-12-01T11-00-00Z__attribution-readiness-race-starved-the-open-pass.md
+- bug_id: '2026-12-01T11-30-00Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`tests/postDeploySmoke.test.ts`'
+  summary: 'the smoke gave up on a server still inside its own declared boot budget'
+  status: 'fixed — the boot ceiling is pinned and the wait is arithmetic on it'
+  story: 'e04s01'
+  file: specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md

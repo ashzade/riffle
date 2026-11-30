@@ -13,8 +13,8 @@
  * the driver, so the fixture is deterministic and offline. Whether the plate paints is
  * e03s01's contract, not this one; the attribution sheet renders regardless.
  */
-import React from 'react';
-import { CI_CLOCKS, FAST_CLOCKS } from './attributionTimings';
+import React, { useEffect } from 'react';
+import { CI_CLOCKS, FAST_CLOCKS, perRunPassBudgetMs } from './attributionTimings';
 import { createRoot } from 'react-dom/client';
 
 import { RiffleMediaViewer } from '../../src/components/media/RiffleMediaViewer';
@@ -185,6 +185,16 @@ function render() {
   root = root ?? createRoot(document.getElementById('root') as HTMLElement);
   root.render(
     <div style={{ background: '#0C1A14' }}>
+      {/*
+        Readiness is published from inside the committed tree, not from module scope. A passive effect
+        runs after React has committed and after its listeners are attached, so when the driver sees
+        the flag every button it is about to click really can receive the click.
+      */}
+      <Mounted
+        onReady={() => {
+          window.__e03s02Ready = true;
+        }}
+      />
       {runs.map((run) => (
         <section
           key={run.id}
@@ -203,12 +213,22 @@ function render() {
   );
 }
 
+function Mounted({ onReady }: { onReady: () => void }) {
+  useEffect(() => {
+    onReady();
+  }, [onReady]);
+  return null;
+}
+
 render();
 
 /** Open every run's Licensing Details sheet and expand the raw attribution line. */
 window.__e03s02Open = async () => {
   const passDeadline = Date.now() + CLOCKS.openPassDeadlineMs;
   const sections = [...document.querySelectorAll<HTMLElement>('[data-attribution-run]')];
+  // One run's lost click must not spend the whole pass. Each run gets its own slice; the pass
+  // deadline stays the outer bound so the CDP ceiling above it remains honest.
+  const runSlice = perRunPassBudgetMs(CLOCKS, sections.length);
   const failures: OpenFailure[] = [];
   window.__e03s02OpenFailures = failures;
   let readable = 0;
@@ -223,8 +243,8 @@ window.__e03s02Open = async () => {
     // Opening the sheet, expanding Details, and painting the raw line are three separate renders.
     // Wait for each, and return the count of runs that actually got there, so a sheet that never
     // opened reads as a count mismatch instead of a silent empty string.
-    const left = () => Math.max(1, passDeadline - Date.now());
-      const panel = await settleFor(() => findPanel(section), left());
+    const left = () => Math.max(1, Math.min(runSlice, passDeadline - Date.now()));
+    const panel = await settleFor(() => findPanel(section), left());
     if (!panel) {
       failures.push({ run: section.dataset.attributionRun ?? '?', panel: false, details: false, paragraphs: 0, ms: Date.now() - started });
       continue;
@@ -292,5 +312,3 @@ window.__e03s02Swap = async (attribution: string) => {
   // Wait for the swapped credit to be on screen rather than guessing how long the re-render takes.
   return settle(() => JSON.stringify(window.__e03s02Read()).includes(attribution));
 };
-
-window.__e03s02Ready = true;

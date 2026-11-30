@@ -133,6 +133,25 @@ handoff:
     decision is scoping the 10 obligations ADR-0001 lists as unmet — contrast failures, keyboard-invisible
     footer actions, no reduced-motion coverage for the deck transition — plus the follow-ups noted in
     BUG-2026-11-29T21-40-00Z.
+  ci_flake_closed: >-
+    the intermittent red on main (4 of the last 12 runs) was two coupled budget defects, not a flake, and
+    both are fixed with records. BUG-2026-12-01T11-00-00Z closed the attribution half. The fixture
+    published __e03s02Ready at module scope, and createRoot().render() only schedules a concurrent render,
+    so the driver's first click could hit a node React had no listener for; one shared pass deadline then
+    spent the whole 150s on that lost click and polled the other five runs with ~1ms each, which is why the
+    assertion reported `5 !== 6` against the wrong run. Readiness now comes from a passive effect and every
+    run gets its own slice. tests/attributionReadinessRace.test.ts proves the mechanism by intercepting the
+    write, 0 of 6 runs committed against the broken fixture and 6 against the fixed one.
+    BUG-2026-12-01T11-30-00Z closed the smoke half. postDeploySmoke waited a hand-typed 60s on a boot
+    server.ts declares can take 7 steps at 45s each, so it reported "the server never came up" against a
+    server still inside its own budget; the ceiling is now pinned at 10s per step and the wait is derived
+    from it. Two earlier diagnoses were wrong and are worth not repeating. The handoff's `ciClock()` helper
+    does not exist in this repo. And 20x CPU throttling cannot reproduce the race because it delays the
+    commit and the driver's polls together, so that test passed against the broken fixture and was deleted
+    rather than kept as decoration.
+  next_skill_note: >-
+    scope-work still stands as the next skill for the ADR-0001 obligations. Do not reopen the CI flake; it
+    is closed with battery controls 42, 43 and 44 pinning it.
   skill_timings:
     survey-context:
       calls: 1
