@@ -35,3 +35,10 @@ specs/verifications/reports/
 specs/epics-wiki/
 # Written by scripts/build-receipts.sh on every run and read by nothing in the repo or CI.
 specs/receipts.json
+
+# Written by scripts/sync-bugs-registry.sh beside every specs/bugs/BUG-*.md, and by
+# scripts/generate-allure-report.sh. Both are derived from tracked documents; scripts/
+# test-sync-bugs-registry.sh generates its own copies in a fixture tree, so nothing needs
+# these in the working tree.
+specs/bugs/*.okf.md
+allure-results/

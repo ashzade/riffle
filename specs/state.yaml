@@ -261,7 +261,13 @@ closeout:
     record-cycle-time-append.sh (6 assertions, red on HEAD: the ledger did not exist, did not parse,
     duplicated records, and its shape broke both readers) registered as cycle-time-ledger; and the
     G-13 self-test, already listed as a gate, which had never run on bash 3.2 and found 33 orphaned
-    scripts once it could.'
+    scripts once it could. Three more from the delivery-evidence closeout: scripts/test-
+    land-story-trailers.sh (the squash land dropped every `Story:` trailer, so main's history had
+    nothing for the ledger to attribute); scripts/test-sync-bugs-registry.sh (the registry rebuilder
+    parsed 0 of 22 reports and wrote the empty result over the registry, exiting 0); and assertions
+    (e)/(f) on scripts/test-golden-gate-runner.sh (ten registry rows named scripts that were never
+    vendored here; nine of them reported SKIP and exit 0). All three registered as gates:
+    land-story-trailers, bugs-registry-sync, and the extended golden-gate-runner.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
   unowned_gate: 'scripts/run-story-verify.sh and scripts/run-golden-suite.sh are invoked by no
     automated caller. land-branch.sh''s run_verify_suite prefers package.json''s `compliance` script
@@ -274,15 +280,15 @@ closeout:
     a fix — `run-golden-suite.sh` is red today for reasons above, so the honest first step is a CI
     job that runs "run-story-verify.sh" alone (24 PASS, 0 FAIL, 2.5 min) and fails on a record count
     that drops.'
-  known_open: 'scripts/run-golden-suite.sh reports 45 of 66 gates failing in this checkout. They are
-    the vendored bigpowers gates — absent scripts (exit 127) plus bash 4 constructs like
-    `shopt -s globstar` on the bash 3.2 that macOS ships. Not caused by this branch and not wired
-    into npm test or deploy:check; it needs its own decision on whether to prune the vendored gate
-    list. One of those bash-4 gates was NOT environment noise and is fixed here: G-13 (script
-    orphans) crashed on macOS instead of scanning, and when it ran for the first time it found 33
-    scripts reachable from nothing. They are tagged bp-manual-utility, so G-13 now reports 119 of
-    119 scripts accounted for. The remaining 21 not-found gates are genuinely vendored
-    bigpowers helpers that this repo never had. Another found but NOT fixed here: the no-PyYAML
+  known_open: 'scripts/run-golden-suite.sh reports 72 gates: ~27 pass, 10 skipped because their
+    target is declared absent, the rest fail. The failures are vendored bigpowers gates — bash 4
+    constructs like `shopt -s globstar` on the bash 3.2 macOS ships, plus scripts that assume the
+    package tree rather than this app. Not caused by this branch and not wired into npm test or
+    deploy:check; it needs its own decision on whether to prune the vendored gate list. Two things
+    were NOT environment noise and are fixed: G-13 (script orphans) crashed on macOS instead of
+    scanning, and when it ran for the first time it found 33 scripts reachable from nothing — now
+    tagged bp-manual-utility, 119 of 119 accounted for; and the ten phantom gate rows above, which
+    now fail loudly unless declared absent. Another found but NOT fixed here: the no-PyYAML
     fallback parser scripts/lib/simple_yaml.py crashes reading specs/execution-status.yaml — a block
     scalar under a list item whose text contains ": " is mistaken for a mapping key, so the next
     continuation line writes into a str. It surfaces via scripts/generate-allure-report.sh, which is
