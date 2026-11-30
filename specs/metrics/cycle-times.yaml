@@ -7,67 +7,67 @@
 
 stories:
   # --- begin: e04s03 ---
-  e04s03:
+  - id: e04s03
+    epic: e04
+    bcps: 1
+    cycle_minutes: 62.36
+    end: 2026-11-30T01:36:22Z
+    source: measured
     okf_kind: story-metrics
     okf_version: "0.1"
     type: StoryMetrics
-    id: e04s03
-    epic: e04
-    bcps: 1
-    commit_range: "7f3c1b8..4155fc3"
-    source: measured
-    generated_at: 2026-11-30T00:59:00Z
+    commit_range: "7f3c1b8..a2cdb89"
+    generated_at: 2026-11-30T01:36:22Z
     generator: scripts/record-cycle-time.sh
     first_commit_at: 2026-11-30T00:33:49Z
 
-    # DORA — the four keys (market standard). ⌀ median aggregate.
+    # DORA — the four keys. ⌀ median aggregate; lead time is calendar latency, never summed.
     dora:
-      lead_time_for_changes_min: 25   # ⌀ first commit → merge
-      deployment_frequency: null       # % populated by e40s05
-      change_failure: null             # % populated by e40s05
-      time_to_restore_min: null        # ⌀ populated by e40s05
+      lead_time_for_changes_min: 63
+      deployment_frequency: null
+      change_failure: null
+      time_to_restore_min: null
 
-    # Agent code-generation telemetry (GSD-2 style). Σ additive.
+    # Agent code-generation telemetry. Σ additive; null means the git-effort fallback was used.
     agent:
-      cost_usd: null                     # Σ harness telemetry (null = git effort fallback)
+      cost_usd: null
       tokens:
         input: null
         output: null
         cache_read: null
         cache_write: null
         total: null
-      cache_hit_rate_pct: null           # %
-      compression_savings_pct: null      # %
-      tool_calls: null                   # Σ
-      api_requests: null                 # Σ
-      agent_duration_ms: null            # Σ (excludes human UAT wait)
-      model: null                        # ·
-      tier: null                         # · light|standard|heavy
-      model_downgraded: null             # ·
-      skills: []                       # Σ
+      cache_hit_rate_pct: null
+      compression_savings_pct: null
+      tool_calls: null
+      api_requests: null
+      agent_duration_ms: null
+      model: null
+      tier: null
+      model_downgraded: null
+      skills: []
 
-    # Effort (git-derived, idle-stripped, ADDITIVE).
+    # Effort — git-derived, idle-stripped (git-hours, 120-min threshold), additive.
     effort:
-      effort_hours: 0.5347                 # Σ idle-stripped (git-hours, 120-min threshold)
-      commits: 2                      # Σ attributable commits
-      idle_threshold_min: 120          # · recorded for interpretability
+      effort_hours: 1.0394
+      commits: 4
+      idle_threshold_min: 120
 
     # Quality gate. ⌀ median / · static.
     quality:
-      audit_score_pct: null            # ⌀ populated by audit-code
-      coverage_pct: null               # ⌀ populated by test suite
-      tests_passed: null               # · populated by test suite
-      verify_status: null              # pass|waived
-      rework_count: null               # Σ reopens → feeds change_failure
+      audit_score_pct: null
+      coverage_pct: null
+      tests_passed: null
+      verify_status: null
+      rework_count: null
 
-    # Flow (worktree telemetry).
+    # Flow — worktree telemetry.
     flow:
-      merge_duration_ms: null          # ⌀ p50/p95 across stories
-      merge_conflicts: null            # Σ
-      worktree_orphaned: null          # ·
+      merge_duration_ms: null
+      merge_conflicts: null
+      worktree_orphaned: null
 
-    # Lead time is calendar latency (first commit → merge), never summed. A squash land
-    # attributes the whole branch to the land commit, so commit_range and effort here
+    # A squash land attributes the whole branch to the land commit, so commit_range and effort
     # cover the attributable commits on HEAD only — the ledger is a floor, not a census.
     notes: |
       Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)

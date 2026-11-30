@@ -41,7 +41,10 @@ release:
     4 skip / 0 cancelled, coverage 83.00% against the 80% floor; battery 41/41 biting
     including control 36, which was broken at HEAD and is repaired here; deploy:check green
     (96 graph files reachable); G-12 PASS after 9558f7c left it DRIFTed; trace --strict
-    exit 0; run-story-verify 10 PASS 0 FAIL on two consecutive runs
+    exit 0; run-story-verify 24 PASS / 0 FAIL / 21 SKIP over 45 records on two consecutive runs
+    — 10 of those records were invisible before this branch (the extractor read `story:`, these
+    files say `story_id:`, and archive/ was not scanned at all), and the 21 skips are tasks whose
+    status is `passing`, which the gate deliberately does not re-run.
   commits_conventional: pass (3 commits — 9558f7c SoT alignment, adf5f5f the ADR,
     e9f3d21 the seeder fix; the land re-ran `npm test` before squashing)
   ai_attribution: clean
@@ -254,13 +257,36 @@ closeout:
     scripts/test-fail-open-detect.sh, scripts/test-trace-tag-precision.sh (red on the old pattern:
     3 assertions), scripts/test-golden-report-yaml.sh (red without the quoting helper: 3 assertions).
     All four registered as gates in scripts/lib/golden-suite-gates.sh: golden-report-yaml,
-    land-capsule-archive, trace-tag-precision, fail-open-detect.'
+    land-capsule-archive, trace-tag-precision, fail-open-detect. Two more since: scripts/test-
+    record-cycle-time-append.sh (6 assertions, red on HEAD: the ledger did not exist, did not parse,
+    duplicated records, and its shape broke both readers) registered as cycle-time-ledger; and the
+    G-13 self-test, already listed as a gate, which had never run on bash 3.2 and found 33 orphaned
+    scripts once it could.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
+  unowned_gate: 'scripts/run-story-verify.sh and scripts/run-golden-suite.sh are invoked by no
+    automated caller. land-branch.sh''s run_verify_suite prefers package.json''s `compliance` script
+    (absent here), then falls through to `npm test`, which runs scripts/run-tests.sh — node --test
+    over tests/*.test.ts only. CI (".github/workflows/ci.yml") runs lint, typecheck, test:coverage,
+    deploy:check and build. So the story directives that AGENTS.md and the epic capsules present as
+    the acceptance contract, and the 66 golden gates, run only when a human or an agent remembers to
+    call them. That is why a story-verify that scanned 10 of 45 records survived several epics: no
+    pipeline ever compared its record count to the capsules on disk. Wiring them is a decision, not
+    a fix — `run-golden-suite.sh` is red today for reasons above, so the honest first step is a CI
+    job that runs "run-story-verify.sh" alone (24 PASS, 0 FAIL, 2.5 min) and fails on a record count
+    that drops.'
   known_open: 'scripts/run-golden-suite.sh reports 45 of 66 gates failing in this checkout. They are
     the vendored bigpowers gates — absent scripts (exit 127) plus bash 4 constructs like
     `shopt -s globstar` on the bash 3.2 that macOS ships. Not caused by this branch and not wired
     into npm test or deploy:check; it needs its own decision on whether to prune the vendored gate
-    list. Also seen but NOT fixed here: the land printed "Branch: ... (removed)" after its own
+    list. One of those bash-4 gates was NOT environment noise and is fixed here: G-13 (script
+    orphans) crashed on macOS instead of scanning, and when it ran for the first time it found 33
+    scripts reachable from nothing. They are tagged bp-manual-utility, so G-13 now reports 119 of
+    119 scripts accounted for. The remaining 21 not-found gates are genuinely vendored
+    bigpowers helpers that this repo never had. Another found but NOT fixed here: the no-PyYAML
+    fallback parser scripts/lib/simple_yaml.py crashes reading specs/execution-status.yaml — a block
+    scalar under a list item whose text contains ": " is mistaken for a mapping key, so the next
+    continuation line writes into a str. It surfaces via scripts/generate-allure-report.sh, which is
+    manual; the PyYAML path is fine. Also seen but NOT fixed here: the land printed "Branch: ... (removed)" after its own
     "Could not delete branch" warning, because a squash-merged branch is not an ancestor of main and
     `git branch -d` correctly refuses it. The report''s skill_timings block also records
     release-branch calls: 0 alongside a fresh _start.'

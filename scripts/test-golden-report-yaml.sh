@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e04s03 — keeps the gate report a parseable document
 # test-golden-report-yaml.sh — the golden suite must write YAML that can be read back
 #
 # Covers the free-text scalars in scripts/lib/golden-suite-gates.sh. The suite emits a `- name:` /

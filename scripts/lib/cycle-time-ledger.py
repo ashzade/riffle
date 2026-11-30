@@ -11,12 +11,14 @@ Records are delimited by comment sentinels instead, inside one document:
 
     stories:
       # --- begin: e04s03 ---
-      e04s03:
+      - id: e04s03
         ...
       # --- end: e04s03 ---
 
 so the ledger parses, a re-append replaces its record rather than duplicating it, and the file stays
-readable. If a block is ever malformed, the splice is refused and `append` exits non-zero: a ledger
+readable. `stories:` is a *sequence*, not a map: scripts/build-receipts.sh and
+scripts/generate-allure-report.sh both do `for s in (doc.get("stories") or [])`, and iterating a map
+hands them bare key strings, which crashes on the first record. If a block is ever malformed, the splice is refused and `append` exits non-zero: a ledger
 that cannot be parsed is worse than a ledger that was not written.
 """
 import argparse
@@ -34,6 +36,16 @@ HEADER = (
     "\n"
     "stories:\n"
 )
+
+
+def carries(doc, story):
+    """True when `doc` holds `story` as a record of the `stories:` sequence (never as a map key)."""
+    if not isinstance(doc, dict):
+        return False
+    records = doc.get("stories")
+    if not isinstance(records, list):
+        return False
+    return any(isinstance(r, dict) and r.get("id") == story for r in records)
 
 
 def block_span(lines, story):
@@ -74,8 +86,9 @@ def main():
         except Exception as exc:
             print(f"ledger-block: {args.file} does not parse: {exc}", file=sys.stderr)
             return 1
-        if not isinstance(doc, dict) or args.story not in (doc.get("stories") or {}):
-            print(f"ledger-block: {args.file} carries no stories.{args.story} mapping", file=sys.stderr)
+        if not carries(doc, args.story):
+            print(f"ledger-block: {args.file} carries no record for {args.story} under stories:",
+                  file=sys.stderr)
             return 1
         return 0
 
@@ -132,8 +145,9 @@ def main():
     except Exception as exc:
         print(f"ledger-block: refusing to write {args.file}: the result does not parse: {exc}", file=sys.stderr)
         return 1
-    if not isinstance(doc, dict) or args.story not in (doc.get("stories") or {}):
-        print(f"ledger-block: refusing to write {args.file}: {args.story} is not under stories:", file=sys.stderr)
+    if not carries(doc, args.story):
+        print(f"ledger-block: refusing to write {args.file}: {args.story} is not a stories: record",
+              file=sys.stderr)
         return 1
 
     with open(args.file, "w", encoding="utf-8") as fh:

@@ -1,6 +1,6 @@
 # Traceability Matrix
 
-**Generated:** 2026-11-30 00:06:16 UTC
+**Generated:** 2026-11-30 01:40:38 UTC
 **Total stories:** 13
 **Tagged stories:** 13
 **Dark stories:** 0
@@ -9,7 +9,7 @@
 
 ## Oracle Stats
 
-- **High** (explicit tag): 30
+- **High** (explicit tag): 35
 - **Medium** (file heuristic): 33
 - **Low** (task reference): 22
 
@@ -28,7 +28,7 @@
 | e03s03 | The report affordance says what a tap actually does | e03 | 0 | 1.86 | done | 3 |
 | e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | done | 6 |
 | e04s02 | Security review of the media proxy and auth routes | e04 | 0 | 1.29 | done | 8 |
-| e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | done | 8 |
+| e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | done | 13 |
 | e04s04 | Accessibility posture is a written decision | e04 | 0 | 1.29 | done | 5 |
 
 ## Orphan Tags (tag in code, no matching story)

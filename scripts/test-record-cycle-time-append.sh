@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e04s03 — the ledger this story's verify directive writes
 # test-record-cycle-time-append.sh — the delivery ledger must exist, parse, and not lie
 #
 # scripts/record-cycle-time.sh append emitted its OKF bundle with `{ printf …; } >> "$file"`. A
@@ -48,10 +49,19 @@ PARSER="$WS/parse.py"
 cat > "$PARSER" <<'PYEOF'
 import sys, yaml
 doc = yaml.safe_load(open(sys.argv[1]))
-assert isinstance(doc, dict) and "stories" in doc, "no top-level stories: map"
-rec = doc["stories"][sys.argv[2]]
-assert rec["id"] == sys.argv[2], rec.get("id")
+assert isinstance(doc, dict), "the ledger is not one mapping document"
+assert isinstance(doc.get("stories"), list), \
+    "stories: must be a sequence — both readers iterate it, a map hands them bare key strings"
+rec = [r for r in doc["stories"] if isinstance(r, dict) and r.get("id") == sys.argv[2]]
+assert len(rec) == 1, "expected exactly one record for %s, found %d" % (sys.argv[2], len(rec))
+rec = rec[0]
 assert rec["source"] == "measured", rec.get("source")
+# build-receipts.sh indexes e["bcps"]/e["cycle_minutes"]/e["end"]/e["source"] off the record itself;
+# a ledger that only carries nested effort/dora blocks makes both readers sum nothing.
+assert isinstance(rec["bcps"], int), type(rec["bcps"])
+assert isinstance(rec["cycle_minutes"], float), type(rec["cycle_minutes"])
+assert rec["end"], "no end timestamp for the readers"
+assert isinstance(rec["effort"]["effort_hours"], float), rec["effort"]
 assert isinstance(rec["effort"]["effort_hours"], float), rec["effort"]
 lo, hi = rec["commit_range"].split("..")
 assert lo and hi and lo != hi, f"commit_range collapsed to one commit: {rec['commit_range']}"
@@ -82,6 +92,37 @@ if bash "$SCRIPT" append --story "$STORY" --bcps 2 --file "$GOOD" >/dev/null 2>&
   fi
 else
   fail "append into an existing directory reported failure"
+fi
+
+# 2b — both readers of the ledger can parse it: PyYAML, and the fallback parser that stands in for
+# it when PyYAML is absent. The fallback used to crash outright on a sequence of records, and where
+# it did not crash it returned numeric fields as strings because it does not strip inline comments.
+READERS="$WS/readers.py"
+cat > "$READERS" <<'PYEOF'
+import sys, os
+sys.path.insert(0, os.path.join(sys.argv[3], "scripts", "lib"))
+import simple_yaml
+
+story = sys.argv[2]
+fb = simple_yaml.parse_simple_yaml(open(sys.argv[1]).read())
+recs = [r for r in (fb.get("stories") or []) if isinstance(r, dict) and r.get("id") == story]
+assert len(recs) == 1, "fallback parser: %d records for %s" % (len(recs), story)
+rec = recs[0]
+assert isinstance(rec["bcps"], int), "fallback read bcps as %r" % (rec["bcps"],)
+assert isinstance(rec["cycle_minutes"], float), "fallback read cycle_minutes as %r" % (rec["cycle_minutes"],)
+try:
+    import yaml
+except ImportError:
+    yaml = None
+if yaml is not None:
+    doc = yaml.safe_load(open(sys.argv[1]))
+    assert [r["id"] for r in doc["stories"]] == [r["id"] for r in (fb.get("stories") or [])], \
+        "PyYAML and the fallback parser disagree about the records"
+PYEOF
+if "$PYTHON" "$READERS" "$GOOD" "$STORY" "$REPO_ROOT" >/dev/null 2>&1; then
+  pass "both ledger readers (PyYAML and the no-PyYAML fallback) parse the record"
+else
+  fail "a ledger reader cannot use the record: $("$PYTHON" "$READERS" "$GOOD" "$STORY" "$REPO_ROOT" 2>&1 | tail -1)"
 fi
 
 # 3 — re-appending the same story replaces its record, it does not duplicate it.

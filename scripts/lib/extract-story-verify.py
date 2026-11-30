@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# story: e04s03 — reads the directives that gate this story
 # story: BUG-2026-07-26-story-verify-never-executed
 """Emit executable story-level verify directives from epic capsules.
 
