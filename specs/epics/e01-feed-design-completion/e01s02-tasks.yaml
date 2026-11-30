@@ -74,8 +74,17 @@ tasks:
       body text on the live route but the file-only pass cannot localise it, so resolve
       it through the CDP gate and either fix the offender or record why 11px body is
       intended here.
-    verify: "npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -eq 2 && ! grep -q 'undersized-ui-text' /tmp/e01s02-gate.log && grep -q 'text-occlusion' /tmp/e01s02-gate.log"
+    # Two clauses came out of this directive, both for the same reason. The third demanded the run
+    # report text-occlusion, which e01s03 was scoped to remove, so two done stories required
+    # contradictory output from one command - the finding cannot be present and absent at once. The
+    # test $code -eq 2 clause only stayed true while that finding was what made the run dirty.
+    # specs/verifications/FEED_AUDIT_BASELINE.md records the remaining tiny-text row as present only
+    # when the served feed mounts a StatementTwistCard in its narrow layout, measured 1 finding then
+    # 0 on consecutive runs of the same tree, so a live-route count is not an invariant. What holds
+    # on every run is asserted now - the harness did not fail, and the rule e01s02 fixed never
+    # appears. Where the finding went is pinned statically at story level.
+    verify: "npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -ne 1 && ! grep -q 'undersized-ui-text' /tmp/e01s02-gate.log"
     status: done
     risk: P3
     security: none
-verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && npx tsx --test tests/legibilityFloor.test.ts && npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -eq 2 && ! grep -q 'undersized-ui-text' /tmp/e01s02-gate.log"
+verify: "! grep -rqE 'text-\\[10px\\]|text-\\[10\\.5px\\]' src/components/cards/ && npx tsx --test tests/legibilityFloor.test.ts && grep -qF 'text-[11px]' src/components/cards/StatementTwistCard.tsx && grep -q 'StatementTwistCard.tsx:109' specs/verifications/FEED_AUDIT_BASELINE.md && npm run feed:audit > /tmp/e01s02-gate.log 2>&1; code=$?; test $code -ne 1 && ! grep -q 'undersized-ui-text' /tmp/e01s02-gate.log"
