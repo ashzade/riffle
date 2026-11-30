@@ -1,0 +1,85 @@
+id: e09
+title: Motion Policy
+initiative: i02-accessibility-conformance
+wsjf: 2.5
+wsjf_inputs:
+  business_value: 4
+  time_criticality: 2
+  risk_reduction: 4
+  job_size: 4
+total_bcps: 4
+status: backlog
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+maps_to_obligations: [3]
+about: >-
+  One place owns whether anything animates, and a check proves surfaces in the reader path
+  consult it. Today there is no such place: the preference is re-decided at six call sites
+  across two mechanisms, and the stylesheet's guard covers only two of the animated surfaces.
+existing_state: >-
+  Verified at HEAD. There is no shared motion seam to build on — no `src/theme/tokens/motion.ts`,
+  no `useReducedMotion` hook, and nothing exporting a `REDUCED_MOTION_QUERY`; a repo-wide search
+  for those returns zero files. Consumers read the preference ad hoc through three different
+  mechanisms:
+  (1) raw JS `window.matchMedia('(prefers-reduced-motion: reduce)')` inlined twice in the same
+  file, at `src/components/FeedContainer.tsx:302` and `:479`;
+  (2) Tailwind's `motion-reduce:` variant, six usages — `motion-reduce:transition-none` at
+  `FeedContainer.tsx` and `src/components/LoadingSlide.tsx`, and four
+  `motion-reduce:animate-none` in `src/components/media/RiffleMediaViewer.tsx` (the ADR cites
+  `:1040`, `:1213`, `:1249`; a fourth exists);
+  (3) the stylesheet block at `src/index.css:150`, which disables exactly two classes,
+  `.riffle-skeleton-shimmer` and `.riffle-dot-pulse`.
+  The gap the mechanisms leave is specific and confirmed: the drawer entrances use Tailwind
+  arbitrary-value animations with no `motion-reduce:` variant — `src/components/SavedDrawer.tsx:49`
+  (`animate-[riffle-drawer-up_260ms_...]` plus an `md:animate-[riffle-drawer-left_...]`) and
+  `src/App.tsx:1443` (`animate-[riffle-drawer-up_...]`) — and neither `riffle-drawer-*` nor
+  `riffle-media-shimmer` appears inside the `:150` media block. So the same user preference is
+  expressed as a JS branch, a utility variant, and a hand-maintained CSS class list, and the two
+  most prominent entrance animations in the reader path are in none of the three.
+why_the_seam_is_the_work: >-
+  The ADR's consequence line is "the motion policy must be stated once in CSS, not re-decided per
+  call site", and that phrasing understates the job: there is nothing to consolidate *into*. The
+  seam has to be created, then the six existing consumers routed through it, then the two
+  unguarded entrances covered. Naming the mechanism matters too — a single CSS rule cannot reach
+  Tailwind arbitrary-value `animate-[...]` utilities unless every such site adopts a shared class,
+  which makes this a cross-file convention change and not a stylesheet edit. Two of the JS reads
+  drive behaviour, not just presentation (`FeedContainer.tsx:303` skips a timed close, `:480`
+  skips a loader transition), so the seam has to be callable from JS as well as declarable in CSS.
+cost_note: >-
+  Re-costed from the draft's 2 BCP to 4 after discovering the seam does not exist. The draft
+  assumed `motion.ts` was "already the right seam" and nearly all cost was the check; that was
+  wrong, and it is the kind of error a capsule that cites a file without opening it produces.
+  Business value stays high but risk-reduction drops to 4 and time-criticality to 2: a reader who
+  cannot see an animation is a smaller harm than a reader who cannot read a label, and WSJF now
+  places e09 third rather than second.
+sequencing_note: >-
+  Depends on e05 for the same reason the other fix epics do — "no surface in the reader path
+  animates" is only assertable against the rendered page, and asserting the *absence* of movement
+  cannot be done from source. If a story finds it needs real frame sampling rather than computed
+  `animation-name`/`transition-property` inspection, that story is mis-scoped and should be split
+  out rather than silently absorbed.
+code_anchors:
+  - src/index.css
+  - src/components/FeedContainer.tsx
+  - src/components/SavedDrawer.tsx
+  - src/components/LoadingSlide.tsx
+  - src/components/media/RiffleMediaViewer.tsx
+  - src/App.tsx
+evidence:
+  - specs/adr/ADR-0001-accessibility-posture.md
+depends_on:
+  - e05
+constraints:
+  - >-
+    State the policy once. Do not add a seventh place that asks the question — the defect being
+    fixed is the multiplication, not any single unguarded animation.
+  - >-
+    The two JS call sites gate timing behaviour, not only visuals; routing them through the seam
+    must preserve that a reduced-motion close happens synchronously.
+exit_criteria:
+  - One seam expresses the preference, consumable from both CSS and JS.
+  - All six current consumers and both drawer entrances resolve through it; no raw matchMedia call
+    and no unguarded animate-[...] utility remains in the reader path.
+  - With reduced motion enabled, no surface in the reader path animates — asserted against the
+    rendered page, not inspected in source.
+next_skill: slice-tasks

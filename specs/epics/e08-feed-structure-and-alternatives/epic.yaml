@@ -1,0 +1,100 @@
+id: e08
+title: Feed Structure and Alternatives
+initiative: i02-accessibility-conformance
+wsjf: 1.0
+wsjf_inputs:
+  business_value: 3
+  time_criticality: 1
+  risk_reduction: 4
+  job_size: 8
+total_bcps: 8
+status: backlog
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+maps_to_obligations: [5, 7, 10]
+about: >-
+  The heading hierarchy means what it says and delineates a deck, the swipe-only surfaces have a
+  pointer-free route that is verified rather than assumed, and Wikipedia media's thin text
+  alternatives are decided per surface instead of inherited from whatever the fetch returned.
+heading_reality: >-
+  Verified at HEAD; the ADR's count is right and its line numbers are right. There are exactly 15
+  `<h1>` elements and all 15 are real rendered headings, not strings: five in
+  `src/components/cards/StatementTwistCard.tsx` (`:185`, `:224`, `:242`, `:306`, `:334`), five in
+  `src/components/cards/NarrativeHookCard.tsx` (`:448`, `:501`, `:527`, `:594`, `:630`), two in
+  `SummaryCard.tsx` (`:475`, `:524`), two in `IntroCard.tsx` (`:117`, `:290`) and one in
+  `LoadingSlide.tsx` (`:110`). Below them sit four `<h2>` (`TopicHeader.tsx:42`,
+  `RetiredLandingCard.tsx:39`, `LoadingSlide.tsx:199`, `SavedDrawer.tsx:71`) and zero `<h3>` or
+  `<h4>` anywhere. So the outline is not merely deep — it is flat and inverted: fifteen top-level
+  titles, then four second-level ones, with no level under either. A screen reader's heading list
+  for a scrolled feed is a run of same-level entries with nothing marking a deck boundary.
+  Compounding it, `grep -rn "aria-labelledby" src/` returns 0 hits, so no region is named either.
+landmarks_exist: >-
+  The feed is not semantically empty, which changes what "fix the structure" means. Real landmarks
+  are already present: `<main>` at `src/App.tsx:1353`, `<header>` at `TopicHeader.tsx:30` and
+  `TopBar.tsx:30`, `<section>` at `FeedContainer.tsx:1003`, and `<article>` per card in the card
+  components. What is absent is list semantics — there is no `role="list"`, no `<ul>`/`<li>`, and
+  no `aria-labelledby` anywhere — so a reader hears a sequence of top-level articles with no
+  indication of how many there are or where one deck ends. The obligation is therefore to name the
+  boundary, not to rebuild the tree.
+swipe_alternatives: >-
+  Swipe is handled inline in three components; there is no `useSwipe` hook and `src/hooks/`
+  contains only `useLayoutMode.ts`. The feed navigator attaches `touchstart`/`touchend` listeners
+  at `src/components/FeedContainer.tsx:623-624` (and a separate pair as JSX props at `:953-957`,
+  for the help overlay), and the per-topic carousel attaches its own at
+  `src/components/TopicRow.tsx:486-487`. That carousel scroller is the single
+  `overflow-x-scroll snap-x snap-mandatory` row at `TopicRow.tsx:629`. The media viewer's touch
+  handlers at `RiffleMediaViewer.tsx:1365-1366` only call `stopPropagation()`, so inside a dialog
+  swipe is inert by design. Whether 1.4.9 is satisfied hinges on native scroll-snap supplying
+  keyboard and trackpad panning for `:629` plus the existing footer next/prev controls — which is
+  plausible but must be *asserted on the served page*, since it depends on the scroller being
+  focusable. Note `TopicRow` already exposes `onRegisterHorizontalNav` (`:537`) into
+  FeedContainer's keyboard map, which is why keyboard advance works today.
+media_alternatives: >-
+  Obligation 7 is smaller than it sounds and the ADR's substance is exact, though its line numbers
+  have drifted by two: four `<img>` elements exist, at `RiffleMediaViewer.tsx:1022`, `:1164`,
+  `:1258` and `:1383`. Two carry `alt=""` (`:1022`, `:1164`) and two carry `alt={card.title}`
+  (`:1258`, `:1383`). Everything else is a CSS `background-image` poster, so it has no alt slot to
+  fill. The decision e08 must make is per-surface and honest: an empty alt asserts the poster is
+  decorative, which is defensible for a gradient placeholder and not defensible for the article
+  image that is the subject of the card. `card.title` as a description is the weak substitute the
+  ADR names, and it is applied to two different surfaces identically.
+animation_boundary: >-
+  Entrance-animation coverage belongs to e09, not here. e08 touches motion only where skipping an
+  animation could make content permanently invisible — the part of obligation 10 about the reader
+  path being *complete* under reduced motion — and leaves the seam itself, the raw matchMedia
+  duplication, and the unguarded drawer entrances to e09's capsule.
+code_anchors:
+  - src/components/cards/StatementTwistCard.tsx
+  - src/components/cards/NarrativeHookCard.tsx
+  - src/components/cards/SummaryCard.tsx
+  - src/components/cards/IntroCard.tsx
+  - src/components/LoadingSlide.tsx
+  - src/components/TopicRow.tsx
+  - src/components/FeedContainer.tsx
+  - src/components/media/RiffleMediaViewer.tsx
+  - src/App.tsx
+evidence:
+  - specs/adr/ADR-0001-accessibility-posture.md
+  - DESIGN.md
+depends_on:
+  - e05
+constraints:
+  - >-
+    Do not restructure the feed DOM to satisfy 1.3.1. The single-child-per-row layout is
+    deliberate and is what makes the carousel performant; existing `<article>`/`<section>`
+    landmarks already carry the semantics 1.3.1 asks for. Adding list semantics is a naming job.
+  - >-
+    A screen-reader-ordered text rendering of the feed is a feature, not a fix, and the ADR
+    defers it. Do not let obligation 5's phrasing pull it into scope.
+  - >-
+    2.3.3 Animation from Interactions is AAA and is a deferral in the ADR's own table; e08
+    satisfies 1.4.9 and the visible-control gap, not the AAA criterion.
+  - >-
+    Do not add alt text by editing upstream Wikipedia metadata — the corpus is not ours to
+    change (scope deferral). e08 decides how arriving content is described and declared.
+exit_criteria:
+  - The served deck screen exposes a heading outline in which a deck boundary is audible, and the
+    fifteen same-level titles are resolved; asserted on the rendered page.
+  - Every swipe-only surface is operable without the wheel and without a touch gesture.
+  - Each of the four `<img>` surfaces has a written decorative-or-content decision with a reason.
+next_skill: slice-tasks
