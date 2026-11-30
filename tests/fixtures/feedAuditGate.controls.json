@@ -303,9 +303,9 @@
     "file": "tests/fixtures/attributionTimings.ts",
     "test_file": "tests/attributionBudget.test.ts",
     "pattern": "open pass leaves a slow run room",
-    "old": "  openPassDeadlineMs: 150_000,",
+    "old": "  openPassDeadlineMs: 168_000,",
     "new": "  openPassDeadlineMs: 20_000,",
-    "note": "Attribution contract. openPassAllowsASlowRun() keeps the whole-pass cap above what one slow run needs; below it, the deadline decides the outcome and a correct-but-slow run dies with no diagnostic — the CI failure shape behind run 46193479285."
+    "note": "Attribution contract. openPassAllowsASlowRun() keeps the whole-pass cap above a ceiling per mounted run; below it, the deadline — not the product — decides the outcome. Run 46193479285 was the single-run shape; runs 46446914852 and 46452231557 were the starvation shape, where one lost click spent a shared deadline and five runs were polled with about a millisecond each."
   },
   {
     "id": 38,
@@ -346,5 +346,35 @@
     "old": "COPY --from=builder /app/server ./server",
     "new": "# COPY --from=builder /app/server ./server",
     "note": "Deploy check (e04s03). runtimeImageContents parses only `COPY --from=builder /app/<path>` lines, so this mutation is invisible to a reader who glances at the Dockerfile and sees dist/src/server.ts still copied. My first version of this control dropped the dist COPY and DID NOT BITE: the audit compares the server module graph, not build output, so dist is outside what it knows. A control that passes against the broken state is worse than no control — it reports coverage that does not exist."
+  },
+  {
+    "id": 42,
+    "desc": "fixture publishes readiness at module scope instead of after commit",
+    "file": "tests/fixtures/attributionContract.entry.tsx",
+    "test_file": "tests/attributionFixtureReady.test.ts",
+    "pattern": "readiness is published from inside the committed tree",
+    "old": "          window.__e03s02Ready = true;",
+    "new": "window.__e03s02Ready = true;",
+    "note": "Attribution contract (e03s02). root.render() only schedules a concurrent render, so an unindented top-level assignment flips __e03s02Ready before the tree is committed and before React attaches its listeners; the driver then clicks a button that does not exist yet. CI runs 46446914852 and 46452231557 lost the first click to exactly that gap, always on the first run in the list. The battery dedents the assignment, which is the regression; tests/attributionReadinessRace.test.ts proves the mechanism in a real browser by intercepting the write — the recorded committed-run count is 0 against the broken fixture and 6 against the fixed one."
+  },
+  {
+    "id": 43,
+    "desc": "smoke's server-up wait stops being arithmetic on the boot it covers",
+    "file": "tests/postDeploySmoke.test.ts",
+    "test_file": "tests/smokeBootBudget.test.ts",
+    "pattern": "waits at least as long as the boot",
+    "old": "const SERVER_UP_TIMEOUT_MS = BOOT_STEP_TIMEOUT_MS * BOOT_STEPS + 30_000; // + process start and module graph",
+    "new": "const SERVER_UP_TIMEOUT_MS = 60_000;",
+    "note": "Post-deploy smoke (e04s01). server.ts runs 7 bootStep() calls at BOOT_STEP_TIMEOUT_MS each; a fixed 60s wait gave up on a server still inside its own declared boot budget, and CI reported 'the server never came up' with the log stopped at [Boot] audit log ready — step 3 of 7, starved of CPU by concurrent browser suites. Restoring the hand-typed constant is the drift this control exists to catch."
+  },
+  {
+    "id": 44,
+    "desc": "fixture bounds a run by the shared pass deadline instead of its own slice",
+    "file": "tests/fixtures/attributionContract.entry.tsx",
+    "test_file": "tests/attributionBudget.test.ts",
+    "pattern": "hands each run its slice",
+    "old": "Math.min(runSlice, passDeadline - Date.now())",
+    "new": "passDeadline - Date.now()",
+    "note": "Attribution contract (e03s02). One deadline shared by six runs is what turned a single lost click into '5 !== 6': run 1 spent all 150s and its five siblings were polled with ~1ms left, so the tally guard fired instead of the fixture naming the run that never opened. perRunPassBudgetMs() caps a bad run to its own slice and lets the others report their own state."
   }
 ]

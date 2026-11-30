@@ -54,6 +54,12 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e01-feed-design-completion/e01s01-runnable-p1-gate.md",
           "line": 0,
           "confidence": "medium",
@@ -78,7 +84,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 11
+      "link_count": 12
     },
     {
       "id": "e01s02",
@@ -168,6 +174,12 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e01-feed-design-completion/e01s03-intro-fan-occlusion.md",
           "line": 0,
           "confidence": "medium",
@@ -198,7 +210,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 9
+      "link_count": 10
     },
     {
       "id": "e02s01",
@@ -324,13 +336,25 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-12-01T11-00-00Z__attribution-readiness-race-starved-the-open-pass.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 7
+      "link_count": 9
     },
     {
       "id": "e03s01",
@@ -396,6 +420,30 @@
           "method": "explicit_tag"
         },
         {
+          "file": "tests/attributionFixtureReady.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/attributionFixtureReady.test.ts",
+          "line": 20,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/attributionReadinessRace.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/attributionReadinessRace.test.ts",
+          "line": 18,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "tests/fixtures/attributionTimings.ts",
           "line": 2,
           "confidence": "high",
@@ -432,6 +480,18 @@
           "method": "file_heuristic"
         },
         {
+          "file": "specs/bugs/BUG-2026-12-01T11-00-00Z__attribution-readiness-race-starved-the-open-pass.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e03-media-robustness-trust/e03s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
@@ -444,7 +504,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 10
+      "link_count": 16
     },
     {
       "id": "e03s03",
@@ -510,6 +570,24 @@
           "method": "explicit_tag"
         },
         {
+          "file": "tests/smokeBootBudget.test.ts",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/smokeBootBudget.test.ts",
+          "line": 16,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
           "file": "specs/epics/archive/e04-beta-operational-gates/e04s01-post-deploy-smoke.md",
           "line": 0,
           "confidence": "medium",
@@ -522,7 +600,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 6
+      "link_count": 9
     },
     {
       "id": "e04s02",
@@ -844,8 +922,8 @@
     ],
     "stale_count": 13,
     "oracle_stats": {
-      "high": 38,
-      "medium": 36,
+      "high": 44,
+      "medium": 43,
       "low": 22
     }
   }
