@@ -125,8 +125,10 @@ cmd_append() {
 
   local first_iso range_lo range_hi
   first_iso="$(date -u -d "@$first" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$first" +%Y-%m-%dT%H:%M:%SZ)"
+  # awk used to print the second line and the range's head was dropped, so an empty range_lo made
+  # the bundle claim `<head>..<head>` — a zero-commit range on a story that had commits.
   range_lo="$(git -C "$ROOT" log --no-merges "$range" --pretty=%h --reverse 2>/dev/null \
-              | awk 'NR==1{print}')"
+              | sed -n '1p')"
   range_hi="$(git -C "$ROOT" rev-parse --short HEAD)"
 
   local generated_at
@@ -175,6 +177,10 @@ cmd_append() {
   # Emit OKF bundle (YAML frontmatter + markdown body) per story.
   # This is the canonical format — see specs/templates/story-metrics.okf.md.
   # Fields not yet populated (quality.*, flow.*) carry null placeholders.
+  # `specs/metrics/` does not exist on a fresh clone, and the first append therefore wrote nothing
+  # while still printing "OKF bundle written". Creating the parent is not enough on its own: the
+  # check below is what turns that success line into a claim that can be false.
+  mkdir -p "$(dirname "$file")" || die "cannot create the ledger directory for $file"
   {
     printf -- '---\n'
     printf -- 'okf_kind: story-metrics\n'
@@ -246,6 +252,11 @@ cmd_append() {
     printf -- 'Aggregation tags: Σ additive (sum → total) · ⌀ median/p95 (never sum)\n'
     printf -- '· %% rate (ratio over window) · • static (identity).\n'
   } >> "$file"
+
+  # The redirect above is a block, not a simple command, so a failure inside it is not caught by
+  # `set -e` and the append reported success while producing no file.
+  [ -s "$file" ] || die "append claimed success but $file is missing or empty"
+  grep -q "^id: $story$" "$file" || die "append wrote $file but no record for $story is in it"
 
   echo "record-cycle-time: OKF bundle written for $story → $file (effort=$eff h, lead=$lead_min min, commits=$count)"
 
