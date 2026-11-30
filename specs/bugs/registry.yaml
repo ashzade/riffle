@@ -237,3 +237,12 @@ bugs:
   status: 'fixed — the boot ceiling is pinned and the wait is arithmetic on it'
   story: 'e04s01'
   file: specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md
+- bug_id: '2026-12-02T00-00-00Z'
+  date: '2026-12-02'
+  severity: high
+  priority: P1
+  scope: '`scripts/land-branch.sh`, `scripts/lib/completed-epic-capsules.sh`'
+  summary: 'the land step archived a backlog epic because its rationale cited a finished story from another epic'
+  status: 'fixed — completeness is read from the stories: block and scoped to the capsule own epic id'
+  story: 'e04s03'
+  file: specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md

@@ -56,8 +56,13 @@ anti_vacuity: >-
   clean one exits 0, both served through the same `fixtureServer` helper. e05 must ship the
   same pair for the accessibility gate: a fixture carrying a known AA violation that must come
   back red, and a clean fixture that must come back green. Without the pair, "the gate is
-  green" is unfalsifiable, and this initiative repeats the e04s01 failure, where a smoke that
-  waited less than the boot it waited on passed while serving nothing.
+  green" is unfalsifiable, and this initiative repeats the e04 post-deploy-smoke failure, where a
+  smoke that waited less than the boot it waited on passed while serving nothing. That story is
+  cited by title rather than by id on purpose: scripts/land-branch.sh until this initiative's
+  land derived a capsule's story list by grepping the whole file for `e<digits>s<digits>`, so a
+  bare id in rationale prose made an unsliced backlog epic look complete and archived it. See
+  specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md. The
+  id belongs in a structured field, not in a sentence.
 code_anchors:
   - scripts/feed-audit.sh
   - scripts/lib/headless-browser.mjs
