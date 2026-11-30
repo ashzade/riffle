@@ -221,3 +221,28 @@ bugs:
     of the real specs/.'
   status: fixed — tests/executionStatusSeeder.test.ts (fails on the prior implementation, 2 of 3)
   file: specs/bugs/BUG-2026-11-29T21-40-00Z__status-seeder-deleted-keys-it-did-not-own.md
+- bug_id: 2026-11-29T23-05-00Z
+  date: '2026-11-29'
+  severity: high
+  priority: P1
+  scope: scripts/land-branch.sh, scripts/lib/fail-open-detect.sh, specs/epics/e01-feed-design-completion
+  summary: 'Two gates reported success while doing nothing, and their combination hid a
+    third fault. The land''s capsule archiver scanned epic.yaml with `e[0-9]*s[0-9]*`, in
+    which both digit classes are optional, so the pattern matched the bare string `es`
+    present in every capsule''s `stories:` key; the loop read the status of a story named
+    `es`, got "", set ALL_DONE=false, and skipped archival silently for every epic in the
+    repo''s history. is_executable_verify admitted only a leading letter or `[`, so every
+    directive beginning with the shell negation operator — `! grep -q <forbidden> …`, the
+    standard way a design gate asserts an absence — was reported as prose and never
+    executed, which is a gate that cannot fail. Because the negated e01s03 directive never
+    ran, e01s02 task 3 could still assert that the live feed audit REPORTS text-occlusion
+    while e01s03 asserted it is absent: two done stories, one command, opposite verdicts,
+    suite green. Repairing the detector surfaced that contradiction, and resolving it
+    surfaced a third: FEED_AUDIT_BASELINE.md already records that the live audit returns
+    exit 2 or 0 on consecutive runs of the same tree (tiny-text fires only when the served
+    feed mounts a narrow StatementTwistCard), so `test $code -eq 2` was never a reliable
+    gate either. Directives now assert what holds on every run plus where the surviving
+    finding lives, statically.'
+  status: fixed — scripts/test-land-capsule-archive.sh and scripts/test-fail-open-detect.sh
+    (both red on the prior implementation); run-story-verify 10 PASS 0 FAIL twice
+  file: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md

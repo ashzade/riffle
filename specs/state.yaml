@@ -37,9 +37,11 @@ release:
   landed: pending — see handoff
   workflow_mode: solo-git
   preflight: typecheck clean; lint 0 errors (49 pre-existing warnings, none in the new
-    test); npm test 518 run / 514 pass / 0 fail / 4 skip / 0 cancelled; battery 41/41 biting
+    test); npm test and npm run test:coverage both exit 0 — 518 run / 514 pass / 0 fail /
+    4 skip / 0 cancelled, coverage 83.00% against the 80% floor; battery 41/41 biting
     including control 36, which was broken at HEAD and is repaired here; deploy:check green
-    (96 graph files reachable); G-12 PASS after 9558f7c left it DRIFTed
+    (96 graph files reachable); G-12 PASS after 9558f7c left it DRIFTed; trace --strict
+    exit 0; run-story-verify 10 PASS 0 FAIL on two consecutive runs
   commits_conventional: pass (3 commits — 9558f7c SoT alignment, adf5f5f the ADR,
     e9f3d21 the seeder fix; the land re-ran `npm test` before squashing)
   ai_attribution: clean
@@ -65,7 +67,7 @@ release:
   coverage_gate: measurable and enforced. `npm run test:coverage` uses the node:test
     native runner (no new dependency) and floors src/ + server/ at 80% lines; CI runs
     it in place of the bare `npm test` step, so the gate is on every push. At this
-    land it exits 0 at 83.01% lines. Only the line floor is gated, because functions
+    land it exits 0 at 83.00% lines. Only the line floor is gated, because functions
     and branches sit below 80% today and gating them would make CI red for a reason
     nobody has fixed yet. release-branch's >=95% business-logic bar is still not a
     machine check; the run names the weak files instead, telemetryService 78%, mediaSuppression
@@ -219,3 +221,44 @@ metrics:
       total_seconds: 0
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
+
+closeout:
+  date: '2026-11-29'
+  scope: 'Post-land closeout of e04, on chore/e04-closeout. Four defects found and fixed, all of
+    them gates that could not fail. (1) The land''s capsule archiver scanned epic.yaml with
+    `e[0-9]*s[0-9]*`, whose digit classes are both optional, so it matched the bare string `es` in
+    every capsule''s `stories:` key, read the status of a story named `es`, and skipped archival
+    silently — for every epic in the repo''s history. Now `e[0-9]+s[0-9]+`, anchored status lookup,
+    and an explicit refusal to archive a capsule with zero stories. e04 is archived by hand; e01 is
+    left live because nine specs documents cite its capsule path and the land''s own regex never
+    enforced the move. (2) is_executable_verify admitted only a leading letter or `[`, so every
+    story directive starting with the shell negation operator was reported as prose and never
+    executed. That had been hiding a real contradiction — e01s02 task 3 asserted the live feed audit
+    REPORTS `text-occlusion` while e01s03 asserts it is absent, both stories marked done, suite
+    green. (3) e01s02''s directives then failed honestly, because FEED_AUDIT_BASELINE.md already
+    records that the live audit exits 2 or 0 across consecutive runs of the same tree: a
+    non-deterministic observation was written as a gate. Both directives now assert what holds on
+    every run plus where the surviving finding lives, statically. (4) scripts/lib/
+    golden-suite-gates.sh wrote report rows with unquoted free text (`error: script not found:
+    scripts/x.sh`), which is not parseable YAML, and tests/specYamlParses.test.ts scans every
+    specs/**/*.yaml — so any golden run turned `npm test` red. Values are quoted through a helper
+    now, and the parse guard ignores git-ignored generated artifacts (proven both ways: a committed
+    bad file still fails, a generated one does not). (5) The trace engine read YAML keys as Tier-1
+    code tags: `story:` matched the `active_story:` ledger key in this very file, so advancing that
+    pointer deleted a story''s only explicit link while every gate stayed green. Tags are now anchored
+    at a comment marker, and the stories that had been resting on key matches got real comment tags —
+    e04s02 in server/ssrfGuard.ts and its test header, e04s03 in scripts/deploy-check.mjs and the CI
+    step. All 13 stories now carry an explicit Tier-1 link.'
+  harnesses: 'scripts/test-land-capsule-archive.sh (red on HEAD: e07 not archived),
+    scripts/test-fail-open-detect.sh, scripts/test-trace-tag-precision.sh (red on the old pattern:
+    3 assertions), scripts/test-golden-report-yaml.sh (red without the quoting helper: 3 assertions).
+    All four registered in scripts/lib/golden-suite-gates.sh.'
+  bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
+  known_open: 'scripts/run-golden-suite.sh reports 45 of 66 gates failing in this checkout. They are
+    the vendored bigpowers gates — absent scripts (exit 127) plus bash 4 constructs like
+    `shopt -s globstar` on the bash 3.2 that macOS ships. Not caused by this branch and not wired
+    into npm test or deploy:check; it needs its own decision on whether to prune the vendored gate
+    list. Also seen but NOT fixed here: the land printed "Branch: ... (removed)" after its own
+    "Could not delete branch" warning, because a squash-merged branch is not an ancestor of main and
+    `git branch -d` correctly refuses it. The report''s skill_timings block also records
+    release-branch calls: 0 alongside a fresh _start.'
