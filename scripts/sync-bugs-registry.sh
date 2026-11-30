@@ -125,9 +125,9 @@ def parse_bold_header(text, path):
     return data
 
 
-for path in sorted(bugs_dir.glob("BUG-*.md")):
-    if ".okf" in path.name:
-        continue
+reports = [p for p in sorted(bugs_dir.glob("BUG-*.md")) if ".okf" not in p.name]
+
+for path in reports:
     text = path.read_text(encoding="utf-8")
     data = parse_frontmatter(text) or parse_bold_header(text, path) or parse_bullet_metadata(text, path)
     if data is None:
@@ -164,14 +164,20 @@ out = bugs_dir / "registry.yaml"
 existing = out.read_text(encoding="utf-8") if out.exists() else ""
 existing_entries = len(re.findall(r"^\s*-\s+(?:bug_)?id:", existing, flags=re.M))
 if not entries:
-    if existing_entries:
-        print(
-            f"sync-bugs-registry: REFUSING to overwrite {out} — 0 BUG-*.md parsed but the registry "
-            f"holds {existing_entries} entries. Unparseable: {', '.join(skipped) or '(none)'}",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    # Nothing on either side: there is nothing to protect, so write the empty registry.
+    # Parsed nothing. That is a failure whether or not a registry exists to protect — an empty
+    # `bugs:` is the same verdict of "no bugs ever happened", and a run against a directory with no
+    # reports in it means the directory was wrong, not that the backlog is empty.
+    reason = (
+        f"the registry holds {existing_entries} entries"
+        if existing_entries
+        else "the registry is empty too, so this run had no input"
+    )
+    print(
+        f"sync-bugs-registry: REFUSING to write {out} — parsed 0 of {len(reports)} BUG-*.md and "
+        f"{reason}. Unparseable: {', '.join(skipped) or '(none)'}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 elif existing_entries and len(entries) < existing_entries:
     # A rebuild that loses rows is a parse gap, not a deletion. Say so instead of shipping it.
     print(

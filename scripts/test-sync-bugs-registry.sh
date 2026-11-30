@@ -11,6 +11,7 @@
 #
 #   1. a run that parses nothing refuses, and leaves the registry byte-identical;
 #   2. a run that would shrink the registry refuses, and names what it could not parse;
+#      a run with no reports at all refuses too, rather than writing an empty registry;
 #   3. a cold rebuild from the repo's own markdown emits the shape scripts/generate-allure-report.sh
 #      reads through scripts/lib/simple_yaml.py: a top-level `bugs:` list whose rows carry `status`.
 #
@@ -89,6 +90,23 @@ printf '%s' "$out" | grep -q "BUG-unparseable.md" \
   || fail "the refusal did not say which file it gave up on"
 [ "$before" = "$(DIGEST "$REG")" ] && pass "the refused run left the registry byte-identical" \
   || fail "the refused run still modified the registry"
+
+# --- 3b: an empty bugs directory is a wrong input, not an empty backlog ----------------------------
+# The 0-entry guard above only fired when a registry already existed to protect. Against a tree with
+# no reports and no registry the run wrote `bugs:` and exited 0 — an empty registry is the same false
+# verdict, reached on a cold start where there is nothing to shrink.
+WS3="$(mktemp -d "${TMPDIR:-/tmp}/bp-bugs-empty-XXXXXX")"
+mkdir -p "$WS3/specs/bugs" "$WS3/scripts/lib"
+cp "$SCRIPT" "$WS3/scripts/sync-bugs-registry.sh"
+cp -R "$REPO_ROOT/scripts/lib/." "$WS3/scripts/lib/"
+out="$( cd "$WS3" && env -u BP_BUGS_ROOT bash scripts/sync-bugs-registry.sh --bugs "$WS3/specs/bugs" 2>&1 )"; code=$?
+if [ "$code" != 0 ] && printf '%s' "$out" | grep -qi "REFUSING"; then
+  pass "a run with no bug reports at all refuses: $(printf '%s' "$out" | tail -1 | cut -c1-80)"
+else
+  fail "a run with no reports exited $code: $(printf '%s' "$out" | tail -1)"
+fi
+[ ! -e "$WS3/specs/bugs/registry.yaml" ] && pass "the refused run created no registry" \
+  || fail "the refused run wrote a registry anyway"
 
 # --- 4: a rebuild that would lose rows is refused -------------------------------------------------
 # 200 lines of the real registry covers all 14 hand entries; the fixture's markdown parses to fewer
