@@ -107,9 +107,11 @@ run_story_verify() {
 
 gate_all() {
   local sid src status cmd
+  SEEN_RECORDS=0
   MEMO_DIR=$(mktemp -d)
   while IFS=$'\t' read -r sid src status cmd; do
     [ -z "${sid:-}" ] && continue
+    SEEN_RECORDS=$((SEEN_RECORDS + 1))
     if [ -n "$TARGET" ] && [ "$sid" != "$TARGET" ]; then
       continue
     fi
@@ -184,6 +186,21 @@ run_self_test() {
   trap 'rm -rf "$tmp_root"' EXIT
 
   mkdir -p "$tmp_root/specs/epics/e99-selftest"
+  mkdir -p "$tmp_root/specs/epics/archive/e97-archived"
+  cat > "$tmp_root/specs/epics/archive/e97-archived/e97s01-tasks.yaml" <<'YAML'
+story_id: e97s01
+status: done
+tasks:
+  - id: 1
+    title: passing task in an archived capsule
+    status: done
+    verify: test -d specs/epics/archive
+  - id: 2
+    title: failing task in an archived capsule
+    status: done
+    verify: test -f /nonexistent/path/for/archived-task-self-test
+YAML
+
   cat > "$tmp_root/specs/epics/e99-selftest/epic.yaml" <<'YAML'
 id: e99
 title: self-test capsule
@@ -213,7 +230,7 @@ YAML
   local records
   records=$("$PYTHON" "$REPO_ROOT/scripts/lib/extract-story-verify.py" "$tmp_root")
 
-  local checked=0 problems=0
+  local checked=0 problems=0 archived_checked=0
   local sid src status cmd
   while IFS=$'\t' read -r sid src status cmd; do
     [ -z "${sid:-}" ] && continue
@@ -246,6 +263,27 @@ YAML
           echo "FAIL: self-test — backlog story reported as done"; problems=$((problems + 1))
         fi
         ;;
+      e97s01#*)
+        # Two things at once: capsules under archive/ must still be scanned (a completed epic's
+        # verify directives are its acceptance contract, and the land gate runs them), and a
+        # task-level record must carry its story's id rather than a bare integer.
+        case "$src" in
+          */archive/*) : ;;
+          *) echo "FAIL: self-test — archived capsule not scanned: $src"; problems=$((problems + 1)) ;;
+        esac
+        archived_checked=$((archived_checked + 1))
+        if [ "$sid" = "e97s01#1" ]; then
+          if ! run_with_timeout "$cmd" >/dev/null; then
+            echo "FAIL: self-test — archived passing task did not pass: $cmd"; problems=$((problems + 1))
+          fi
+        elif [ "$sid" = "e97s01#2" ]; then
+          if run_with_timeout "$cmd" >/dev/null; then
+            echo "FAIL: self-test — archived failing task exited 0 (gate cannot fail)"; problems=$((problems + 1))
+          fi
+        else
+          echo "FAIL: self-test — unexpected archived record id: $sid"; problems=$((problems + 1))
+        fi
+        ;;
     esac
   done <<EOF
 $records
@@ -256,8 +294,15 @@ EOF
 
   self_test_shared_commands "$tmp_root" || problems=$((problems + 1))
 
-  if [ "$checked" -lt 5 ]; then
-    echo "FAIL: self-test — extractor found $checked/5 fixture stories"
+  # The archive scan and the story-qualified task id are both proven here: two records, each keyed
+  # on its own story id. Zero records would make every assertion above vacuous.
+  if [ "$archived_checked" -ne 2 ]; then
+    echo "FAIL: self-test — archived capsule contributed $archived_checked directive(s), expected 2"
+    return 1
+  fi
+
+  if [ "$checked" -lt 7 ]; then
+    echo "FAIL: self-test — extractor found $checked/7 fixture stories (5 live + 2 archived tasks)"
     return 1
   fi
   if [ "$problems" -gt 0 ]; then
@@ -277,6 +322,16 @@ gate_all
 
 echo ""
 echo "Results: $PASS PASS, $FAIL FAIL, $SKIP SKIP"
+
+# A gate that scanned nothing cannot fail, which is exactly what happened when every capsule moved
+# under specs/epics/archive/ and the extractor still globbed only specs/epics/*/: "Results: 0 PASS,
+# 0 FAIL, 0 SKIP" with exit 0, in a repo whose land script runs this gate as a pre-merge proof.
+if [ -z "$TARGET" ] && [ "${SEEN_RECORDS:-0}" -eq 0 ]; then
+  echo "ERROR: no story/task in specs/epics/** declares a verify: directive — nothing was gated" >&2
+  echo "       A capsule whose stories carry no verify, or a capsule directory the extractor does not" >&2
+  echo "       scan, makes this gate vacuously green. Fix the capsule or the scan, not the exit code." >&2
+  exit 2
+fi
 
 if [ -n "$TARGET" ] && [ "$((PASS + FAIL))" -eq 0 ]; then
   echo "ERROR: no story matching '$TARGET' declares a verify: command" >&2

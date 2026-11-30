@@ -61,17 +61,28 @@ def _tasks_records(tasks_path):
     doc = _load_yaml(tasks_path)
     if not isinstance(doc, dict):
         return []
-    story_id = doc.get("story") or doc.get("id")
+    # `story_id:` is the key these files actually use (`story:`/`id:` are the other shapes seen in
+    # the wild). With none of them the story identity fell through to the per-task `id:`, which is a
+    # bare integer — so task-level records were labelled "1", "2", "3", every story's task 3 looked
+    # like the same record to the memo, and `-t <story>` matched nothing.
+    story_id = doc.get("story_id") or doc.get("story") or doc.get("id")
     records = list(_story_records(doc.get("stories"), tasks_path))
     for task in doc.get("tasks") or []:
         if not isinstance(task, dict) or not task.get("verify"):
             continue
-        task_id = task.get("id") or story_id
-        if not task_id:
+        # A task's bare integer id is unique only inside its own story, so records from every
+        # capsule collided on "1", "2", "3": the memo treated story A's task 3 and story B's task 3
+        # as the same verdict, and `-t e01s02` could never select a task-level directive.
+        task_id = task.get("id")
+        if task_id is not None and story_id:
+            qualified = f"{story_id}#{task_id}"
+        else:
+            qualified = story_id or (str(task_id) if task_id is not None else "")
+        if not qualified:
             continue
         status = task.get("status") or doc.get("status") or UNKNOWN_STATUS
         records.append(
-            (str(task_id), tasks_path, str(status), _flatten(task["verify"]))
+            (qualified, tasks_path, str(status), _flatten(task["verify"]))
         )
     return records
 
@@ -79,15 +90,26 @@ def _tasks_records(tasks_path):
 def collect_records(repo_root):
     """Gather every story/task verify directive across all epic capsules."""
     records = []
+    # specs/epics/ AND specs/epics/archive/. land-branch.sh moves a completed capsule into
+    # archive/, so scanning only the live directory silently dropped every archived story's
+    # verify: key — after e01 and e04 closed, this extractor found zero story-level directives
+    # and scripts/run-story-verify.sh still printed "Results: 0 PASS, 0 FAIL, 0 SKIP" and exited
+    # 0. A done story's directives are its acceptance contract; they stay runnable after the epic
+    # closes, which is what makes them worth running on every land.
+    capsule_roots = [
+        os.path.join(repo_root, "specs", "epics"),
+        os.path.join(repo_root, "specs", "epics", "archive"),
+    ]
     epic_glob = os.path.join(repo_root, "specs", "epics", "*", "epic.yaml")
-    for epic_path in sorted(glob.glob(epic_glob)):
-        doc = _load_yaml(epic_path)
-        if isinstance(doc, dict):
-            records.extend(_story_records(doc.get("stories"), epic_path))
+    for capsule_root in capsule_roots:
+        for epic_path in sorted(glob.glob(os.path.join(capsule_root, "*", "epic.yaml"))):
+            doc = _load_yaml(epic_path)
+            if isinstance(doc, dict):
+                records.extend(_story_records(doc.get("stories"), epic_path))
 
-    tasks_glob = os.path.join(repo_root, "specs", "epics", "*", "*-tasks.yaml")
-    for tasks_path in sorted(glob.glob(tasks_glob)):
-        records.extend(_tasks_records(tasks_path))
+    for capsule_root in capsule_roots:
+        for tasks_path in sorted(glob.glob(os.path.join(capsule_root, "*", "*-tasks.yaml"))):
+            records.extend(_tasks_records(tasks_path))
     return records
 
 
