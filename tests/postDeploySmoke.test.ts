@@ -77,35 +77,74 @@ function runSmoke(baseUrl: string, dir: string, source = CHECKS_FILE, rewriteSig
 let server: ChildProcess;
 let baseUrl = '';
 let tmpDir = '';
+/** How long the last boot took to answer `/healthz`, asserted to be well inside the wait. */
+let smokeBootMs = 0;
+
+/**
+ * Per-boot-step ceiling for this run, and the wait derived from it.
+ *
+ * `server.ts` boots through seven `bootStep()` calls before it listens, each capped by
+ * `BOOT_STEP_TIMEOUT_MS` (45 s in production). This test used to inherit that ceiling and then wait a
+ * fixed 60 s, so CI runs 46446914852 and 46452231557 could — and did — report "the server never came
+ * up" against a server still inside its own declared boot budget, with the log stopped at
+ * `[Boot] audit log ready`: step 3 of 7, starved of CPU by six concurrent browser suites. Pinning the
+ * ceiling bounds the boot; the wait is that ceiling times the step count, so the two cannot drift.
+ * `tests/smokeBootBudget.test.ts` asserts the relationship.
+ */
+const BOOT_STEP_TIMEOUT_MS = 10_000;
+const BOOT_STEPS = 7;
+const SERVER_UP_TIMEOUT_MS = BOOT_STEP_TIMEOUT_MS * BOOT_STEPS + 30_000; // + process start and module graph
 
 before(async () => {
   tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'e04s01-smoke-'));
   const port = await freePort();
   baseUrl = `http://127.0.0.1:${port}`;
-  // The real server, on a real port, the way `npm run dev` starts it. Not production mode: CI runs
-  // `npm run test:coverage` before `npm run build` (.github/workflows/ci.yml:50 and :53), so `dist/`
-  // does not exist at test time and a production boot would fail for a reason unrelated to the smoke.
-  // The API routes are registered before the Vite middleware, so this exercises the same handlers.
-  server = spawn('npx', ['tsx', 'server.ts', '--port', String(port)], {
+  // The real server, on a real port. Not production mode: CI runs `npm run test:coverage` before
+  // `npm run build` (.github/workflows/ci.yml:50 and :53), so `dist/` does not exist at test time and
+  // a production boot would fail for a reason unrelated to the smoke. The API routes are registered
+  // before the Vite middleware, so this exercises the same handlers.
+  //
+  // `--import tsx` rather than `npx tsx`: the npx hop makes npm resolve the package on every run,
+  // which under CI contention sits in front of the boot the wait is meant to cover. Same invocation
+  // as scripts/deck-e2e-smoke.mjs.
+  server = spawn(process.execPath, ['--import', 'tsx', 'server.ts', '--port', String(port)], {
     cwd: REPO_ROOT,
-    env: { ...process.env, NODE_ENV: 'development', PORT: String(port), DATA_DIR: process.env.DATA_DIR ?? tmpDir },
+    env: {
+      ...process.env,
+      NODE_ENV: 'development',
+      PORT: String(port),
+      DATA_DIR: process.env.DATA_DIR ?? tmpDir,
+      BOOT_STEP_TIMEOUT_MS: String(BOOT_STEP_TIMEOUT_MS),
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
-    // Own process group: `npx tsx` spawns a grandchild, and killing the wrapper leaves the actual
-    // server listening, which keeps the event loop alive and hangs the file after all tests pass.
+    // Own process group: the tsx loader runs the server in-process, so this is the group the health
+    // check must not leave listening after the file finishes.
     detached: true,
   });
   let log = '';
   server.stdout?.on('data', (c) => (log += c));
   server.stderr?.on('data', (c) => (log += c));
-  const deadline = Date.now() + 60_000;
+  const started = Date.now();
+  const deadline = started + SERVER_UP_TIMEOUT_MS;
   for (;;) {
     const up = await fetch(`${baseUrl}/healthz`)
       .then((r) => r.ok)
       .catch(() => false);
     if (up) break;
-    assert.ok(Date.now() < deadline, `the server never came up on ${baseUrl}\n${log.slice(-1200)}`);
+    assert.ok(
+      Date.now() < deadline,
+      `the server never came up on ${baseUrl} within ${SERVER_UP_TIMEOUT_MS}ms\n${log.slice(-1200)}`,
+    );
     await new Promise((r) => setTimeout(r, 250));
   }
+  // The number the failure message is compared against only means something if a real boot sits well
+  // inside it; otherwise the ceiling is doing the work of a health check instead of bounding a wedge.
+  smokeBootMs = Date.now() - started;
+  assert.ok(
+    smokeBootMs < SERVER_UP_TIMEOUT_MS / 2,
+    `the server took ${smokeBootMs}ms to answer /healthz — more than half the ${SERVER_UP_TIMEOUT_MS}ms ` +
+      'wait, so the budget is masking a slow boot rather than bounding a wedged dependency',
+  );
 });
 
 after(() => {
