@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-29
-- **Story:** e04s04 (specs/epics/e04-beta-operational-gates/e04s04-accessibility-adr.md)
+- **Story:** e04s04 (specs/epics/archive/e04-beta-operational-gates/e04s04-accessibility-adr.md)
 - **Supersedes:** `PRODUCT.md` "Undecided: no accessibility standard (e.g. WCAG conformance level)
   has been explicitly committed to…" and the §Accessibility & Inclusion sentence "No
   product-specific standard has been committed yet… Confirm required conformance (e.g. WCAG 2.1 AA)".

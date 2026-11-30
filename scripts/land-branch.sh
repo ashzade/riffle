@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e04s04 — the epic closeout that required these gates to be able to fail
 # land-branch.sh — Solo-local integrate: squash-merge feature branch onto main and push.
 # Requires GIT_BIGPOWERS_LAND=1 for hook exceptions on commit/push to protected branches.
 # Usage: bash scripts/land-branch.sh <feature-branch> "<conventional commit message>"
@@ -176,11 +177,23 @@ if [ -d specs/epics ] && [ -f specs/execution-status.yaml ]; then
     capsule_name=$(basename "$capsule")
     epic_id=$(echo "$capsule_name" | grep -o '^e[0-9]*' || true)
     [ -n "$epic_id" ] || continue
+    # An empty story list would leave the loop below unentered and ALL_DONE true, so a capsule
+    # with zero stories would archive itself. Count the stories separately and refuse.
+    STORY_COUNT=$(grep -oE 'e[0-9]+s[0-9]+' "$capsule/epic.yaml" 2>/dev/null | sort -u | wc -l | tr -d ' ')
+    if [ "${STORY_COUNT:-0}" -lt 1 ]; then
+      echo "  Skipping archive for $capsule_name: no story ids found in epic.yaml"
+      continue
+    fi
     # Check if all stories in this epic are done
     ALL_DONE=true
     if [ -f "$capsule/epic.yaml" ]; then
-      for story_id in $(grep -o 'e[0-9]*s[0-9]*' "$capsule/epic.yaml" 2>/dev/null || true); do
-        STATUS=$(grep "$story_id:" specs/execution-status.yaml 2>/dev/null | awk '{print $2}' || echo "todo")
+      # `e[0-9]*s[0-9]*` matches the bare string "es" (both digit classes are optional), and
+      # "stories:" is in every capsule. The loop therefore read a status for "es", got "", and
+      # skipped archival for every completed epic — the feature never fired. The pattern requires
+      # digits on both sides; the lookup is anchored, because a substring grep can return several
+      # rows and awk would print several statuses for one story.
+      for story_id in $(grep -oE 'e[0-9]+s[0-9]+' "$capsule/epic.yaml" 2>/dev/null | sort -u || true); do
+        STATUS=$(grep -E "^[[:space:]]+$story_id:[[:space:]]*" specs/execution-status.yaml 2>/dev/null | head -1 | awk '{print $2}' || echo "todo")
         if [ "$STATUS" != "done" ]; then
           ALL_DONE=false
           break

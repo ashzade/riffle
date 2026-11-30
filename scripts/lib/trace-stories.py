@@ -101,7 +101,11 @@ for epic in epics:
 EXCLUDE_DIRS = {".git", "node_modules", ".cursor", ".gemini", ".pi", ".venv", "venv", ".tox", "__pycache__", "site-packages", ".mypy_cache", ".pytest_cache", ".ruff_cache"}
 EXCLUDE_PREFIXES = ("specs/archive/", "specs/codebase-wiki/")
 TAG_SUFFIXES = {".md", ".sh", ".py", ".js", ".ts", ".yaml", ".yml"}
-TAG_RE = re.compile(r"story:\s*(e\d{2}s\d{2})")
+# A tag is a comment annotation — `# story: eNNsNN`, `// story:`, `/* story:` or the JSDoc `* story:`
+# continuation — so the pattern is anchored at a comment marker. A bare `story:\s*` also matched YAML keys: specs/state.yaml's
+# `active_story: e04s03` was indexed as an explicit Tier-1 tag for that story, and moving the ledger
+# pointer to e04s04 silently deleted e04s03's only explicit link. Key-shaped text is data, not a tag.
+TAG_RE = re.compile(r"(?:#|//|/\*|\*)\s*story:\s*(e\d{2}s\d{2})")
 
 def _list_repo_files() -> list[str]:
     """Repo-relative paths git would track; outside a git repo, walk minus .claude/."""

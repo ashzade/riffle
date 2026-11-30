@@ -50,7 +50,8 @@ jobs:
         run: npm run test:coverage
 
       - name: Deploy check
-        # Named so a failure reads as "Deploy check" in the checks list; the gate is the same audit
+        # story: e04s03 — the deploy gate is named in the checks list, so a red audit reads as
+        # "Deploy check" rather than an anonymous step. The gate is the same audit
         # `npm run deploy:check` runs locally (scripts/deploy-check.mjs).
         run: npm run deploy:check
 

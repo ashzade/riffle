@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e04s04 — the epic closeout that required these gates to be able to fail
 # story: BUG-2026-07-26-story-verify-never-executed
 # fail-open-detect.sh — shared verify-directive fail-open detector.
 #
@@ -60,8 +61,18 @@ is_fail_open_directive() {
 # Two conditions, both required. The leading-token check alone accepts the
 # example above (it starts with `node`), so shape is also checked with `bash -n`
 # — the parenthetical is a syntax error, which is exactly what marks it as prose.
+#
+# A leading `! ` is the shell's negation operator (POSIX reserved word), and story gates
+# legitimately end in one: `! grep -q 'undersized-ui-text' log && grep -q 'other' log` asserts an
+# absence. The leading-token regex below admits only a letter or `[`, so every negated directive
+# was reported as prose and never executed (BUG-2026-11-29T23-05-00Z). One `! ` is peeled and the
+# remainder re-checked, so `! run something (docs)` still fails as prose and `! ` alone, with no
+# command to negate, stays a syntax error.
 is_executable_verify() {
   local cmd="$1"
+  if printf '%s' "$cmd" | grep -qE '^![[:space:]]+'; then
+    cmd=$(printf '%s' "$cmd" | sed 's/^![[:space:]]*//')
+  fi
   echo "$cmd" | grep -qE '^[a-zA-Z][a-zA-Z0-9_.-]*\b|^\[' || return 1
   bash -n -c "$cmd" 2>/dev/null
 }
