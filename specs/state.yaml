@@ -267,7 +267,13 @@ closeout:
     parsed 0 of 22 reports and wrote the empty result over the registry, exiting 0); and assertions
     (e) and (f) on scripts/test-golden-gate-runner.sh (ten registry rows named scripts that were never
     vendored here; nine of them reported SKIP and exit 0). All three registered as gates:
-    land-story-trailers, bugs-registry-sync, and the extended golden-gate-runner.'
+    land-story-trailers, bugs-registry-sync, and the extended golden-gate-runner. The land fix then
+    needed a fix of its own: it gathered trailers with a prose-matching grep over concatenated
+    bodies, which wrote `Story: e04s03` twice onto main and would have filed any `Scope: …` sentence
+    as metadata. It now parses each commit''s trailer block with interpret-trailers, restricts it to
+    the five keys in use, and dedupes; the harness counts exact trailer lines and was red on the
+    code above. That same land also committed 22 derived specs/bugs/*.okf.md bundles that the
+    .gitignore rule it added in the same commit says are generated output; they are untracked now.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
   unowned_gate: 'scripts/run-story-verify.sh and scripts/run-golden-suite.sh are invoked by no
     automated caller. land-branch.sh''s run_verify_suite prefers package.json''s `compliance` script
