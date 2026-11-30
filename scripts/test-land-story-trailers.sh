@@ -9,7 +9,10 @@
 # and `report` shows one __TOTAL__ row, which is exactly the state e04s03's task 2 exists to end —
 # the story was green on a branch ref, and dark again the moment it landed.
 #
-# This harness runs the real land inside a throwaway repository and asserts three things: the land
+# This harness runs the real land inside a throwaway repository and asserts the land preserves the
+# branch's trailers exactly: every declared `Story:` survives, each one appears once, other declared
+# keys (Cycle-Minutes) are aggregated across commits, and prose that merely looks like `Key: value` is
+# not mistaken for metadata.
 # commit carries the branch's trailers, `record-cycle-time.sh append` therefore attributes the story
 # on main, and a trailer-less land (the pre-fix behaviour) is refused loudly rather than quietly
 # leaving the ledger stale.
@@ -67,7 +70,12 @@ $STORY is what this commit is for.
 
 Story: $STORY"
     echo three > tracked.txt
-    git commit -qam "test(fixture): second branch change"
+    git commit -qam "test(fixture): second branch change
+
+Scope: the change is the fixture itself, and that line is prose, not metadata.
+
+Story: $STORY
+Cycle-Minutes: 5"
     git checkout -q main
   )
   printf '%s\n' "$ws"
@@ -108,6 +116,35 @@ else
     echo "    report output:"
     printf '%s\n' "$REPORT" | sed 's/^/      /' | head -8
   fi
+
+  # 1b — carried, not merely present. A squash land that repeats `Story:` twice, or that lifts a
+  # `Scope: …` sentence out of a commit body and files it as metadata, is wrong even though a grep
+  # for "Story" still matches. Counting exact lines is what catches the two failure modes.
+  N_STORY=0; N_CM=0; N_SCOPE=0
+  while IFS= read -r tline; do
+    case "$tline" in
+      "Story: $STORY") N_STORY=$((N_STORY + 1)) ;;
+      "Cycle-Minutes: 5") N_CM=$((N_CM + 1)) ;;
+      Scope:*) N_SCOPE=$((N_SCOPE + 1)) ;;
+    esac
+  done <<< "$(git -C "$WS/work" log -1 --format=%B | git interpret-trailers --parse --only-trailers)"
+  [ "$N_STORY" = "1" ] \
+    && pass "the story trailer is carried exactly once for two commits that both declare it" \
+    || fail "the landed commit carries $N_STORY 'Story: $STORY' lines (want exactly 1)"
+  [ "$N_CM" = "1" ] \
+    && pass "the other declared trailers (Cycle-Minutes) survive the land" \
+    || fail "Cycle-Minutes was not carried (got $N_CM copies) — the whitelist dropped it"
+  [ "$N_SCOPE" = "0" ] \
+    && pass "prose shaped like metadata stays in the message, out of the trailer block" \
+    || fail "$N_SCOPE prose line(s) were filed as trailers"
+
+  # 1c — a trailer declared in only one commit is still found: the range is parsed per commit, not
+  # as one concatenated blob (which would keep only the newest block).
+  if [ "$N_CM" = "1" ] && [ "$N_STORY" = "1" ]; then
+    pass "trailers from more than one commit are aggregated"
+  else
+    fail "cross-commit aggregation unproven (Story=$N_STORY Cycle-Minutes=$N_CM)"
+  fi
 fi
 
 # 3 — the pre-fix land behaviour, reproduced rather than assumed: `git merge --squash` followed by a
@@ -130,7 +167,7 @@ else
   fail "append refused without explaining why: $(tail -1 "$WS2/old-append.log")"
 fi
 
-rm -rf "$WS" "${WS2:-}"
+rm -rf "$WS" "${WS2:-}" "${WS3:-}"
 echo
 if [ "$FAILURES" -ne 0 ]; then
   echo -e "${RED}FAIL${NC} land story trailers — $FAILURES assertion(s)"

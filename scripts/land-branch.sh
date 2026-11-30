@@ -161,8 +161,30 @@ fi
 # from the branch. scripts/record-cycle-time.sh attributes effort by the `Story: <id>` trailer, so
 # after a squash land the whole branch is unattributable: `append` finds no commits, and the ledger
 # keeps whatever the branch wrote by hand. Carry the branch's trailers into the land commit.
-BRANCH_TRAILERS="$(git log "$DEFAULT_BRANCH..$FEATURE_BRANCH" --format=%B \
-  | grep -E '^[A-Za-z][A-Za-z0-9-]*: ' || true)"
+# Keys the land carries. `Story:` is the one scripts/record-cycle-time.sh attributes effort with; the
+# rest are provenance this repo's conventions put in commit bodies.
+TRAILER_KEYS=(Story Bug Ref Depends-On Cycle-Minutes)
+BRANCH_TRAILERS=""
+for land_commit in $(git log --format=%H "$DEFAULT_BRANCH..$FEATURE_BRANCH"); do
+  # Parse each commit message separately: `git log --format=%B` concatenates bodies, so a single
+  # --parse pass reads the whole range as one message and keeps only the newest commit's trailer
+  # block. `--parse --only-trailers` returns that block alone, which is why prose shaped like
+  # `Scope: something` stays out of the land commit.
+  msg="$(git show -s --format=%B "$land_commit")"
+  block="$(printf '%s\n' "$msg" | git interpret-trailers --parse --only-trailers 2>/dev/null || true)"
+  [ -n "$block" ] || continue
+  filtered=""
+  for key in "${TRAILER_KEYS[@]}"; do
+    hit="$(printf '%s\n' "$block" | grep "^$key:" || true)"
+    # The newline has to be explicit: command substitution strips the one grep left at the end, so
+    # without it a commit carrying two whitelisted keys glues them into one unparseable line.
+    [ -n "$hit" ] && filtered="${filtered}${hit}"$'\n'
+  done
+  BRANCH_TRAILERS="${BRANCH_TRAILERS}${filtered}"$'\n'
+done
+# Two commits on the same story each carry their own `Story:` trailer; a squash land that repeats it
+# says nothing the second time, and the ledger reads one value.
+BRANCH_TRAILERS="$(printf '%s\n' "$BRANCH_TRAILERS" | awk 'NF && !seen[$0]++')"
 if [ -n "$BRANCH_TRAILERS" ]; then
   COMMIT_MSG_WITH_TRAILERS="$(
     printf '%s\n\n' "$COMMIT_MSG"
