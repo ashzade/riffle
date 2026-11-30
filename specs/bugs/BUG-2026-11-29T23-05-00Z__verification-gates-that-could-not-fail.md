@@ -1,5 +1,6 @@
 # BUG-2026-11-29T23-05-00Z — two verification gates could not fail: the land never archived a capsule, and negated story gates were never run
 
+**Status:** fixed — scripts/test-land-capsule-archive.sh and scripts/test-fail-open-detect.sh
 **Date:** 2026-11-29
 **Severity:** high
 **Priority:** P1

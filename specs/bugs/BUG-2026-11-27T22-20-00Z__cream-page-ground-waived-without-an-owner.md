@@ -1,5 +1,7 @@
 # BUG-2026-11-27T22-20-00Z: the cream page ground is waived by a detector rule, and until now nothing owned the waiver
 
+**Story:** e01s03 — found by external review of the intro-fan legibility work.
+**Status:** open — waiver scoped and reasoned; the page-world decision is unowned
 **Found by:** external reviewer (`request-review`, agent_team run `r2`/`review`, BLOCKER 2 and part of
 BLOCKER 3), during e01s01. Every claim below was re-measured in the parent session before being
 accepted; two of the reviewer's own statements were wrong and are corrected in *Reviewer claims that

@@ -1,5 +1,7 @@
 # BUG-2026-11-27T13-18-08Z: the client never sends media_report, so reports cannot evict an asset
 
+**Story:** e03s03 — the media_report signal its affordance work was supposed to emit.
+**Status:** open
 **Found by:** `slice-tasks` while scoping e03s03 (report affordance clarity).
 **Component:** `src/components/media/RiffleMediaViewer.tsx` → `src/services/mediaSignal.ts` → `server/mediaIndex.ts`
 **Severity:** medium — the user-visible part of a report works; what is dead is the ranking signal behind it.

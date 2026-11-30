@@ -1,5 +1,6 @@
 # BUG-2026-11-28T17-05-00Z — the wide-layout fan labels sit below the legibility floor, and no gate can see it
 
+**Story:** e01s02 — fan labels below the legibility floor at wide layout.
 **Severity:** P2 — legibility defect on a shipping layout, invisible to the P1 gate as scoped.
 **Found while:** writing the e01s02 floor sweep, after the external review of that branch pointed at
 `text-[clamp(9px,0.9vw,12px)]` as a construct the sweep did not match.

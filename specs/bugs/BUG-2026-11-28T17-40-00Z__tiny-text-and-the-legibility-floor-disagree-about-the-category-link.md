@@ -1,5 +1,6 @@
 # BUG-2026-11-28T17-40-00Z — tiny-text and the legibility floor disagree about the category link
 
+**Story:** e01s02 — tiny text and the legibility floor.
 **Severity:** P3 — one 11px link on the narrow card layout. Cosmetic, persistent, and currently owned by
 nobody.
 **Found while:** tracing the `tiny-text` finding left over after e01s02 put functional text on the floor.

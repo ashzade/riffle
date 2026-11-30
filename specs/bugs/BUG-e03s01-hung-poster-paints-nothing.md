@@ -1,9 +1,10 @@
 # BUG-e03s01: a hung poster was declared loaded and painted nothing
 
-**Found by:** `tests/mediaRenderContract.test.ts` → "media that hangs forever is abandoned and
+**Story:** e03s01 — the media render contract's hung-poster case. → "media that hangs forever is abandoned and
 still paints a plate", added in e03s01.
 **Component:** `src/components/media/RiffleMediaViewer.tsx`
 **Severity:** high — every media slide on a network that stalls rather than errors.
+**Status:** fixed — the guard is tested by tests/mediaRenderContract.test.ts
 
 ## Symptom
 

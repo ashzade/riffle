@@ -157,7 +157,22 @@ if git diff-index --quiet HEAD -- 2>/dev/null; then
   land_branch_deny "Squash merge produced no changes (already merged?)"
 fi
 
-git commit -m "$COMMIT_MSG"
+# `git merge --squash` commits a message the caller typed, and drops every commit body and trailer
+# from the branch. scripts/record-cycle-time.sh attributes effort by the `Story: <id>` trailer, so
+# after a squash land the whole branch is unattributable: `append` finds no commits, and the ledger
+# keeps whatever the branch wrote by hand. Carry the branch's trailers into the land commit.
+BRANCH_TRAILERS="$(git log "$DEFAULT_BRANCH..$FEATURE_BRANCH" --format=%B \
+  | grep -E '^[A-Za-z][A-Za-z0-9-]*: ' || true)"
+if [ -n "$BRANCH_TRAILERS" ]; then
+  COMMIT_MSG_WITH_TRAILERS="$(
+    printf '%s\n\n' "$COMMIT_MSG"
+    printf '%s\n' "$BRANCH_TRAILERS" | git interpret-trailers --no-divider
+  )"
+else
+  COMMIT_MSG_WITH_TRAILERS="$COMMIT_MSG"
+fi
+
+git commit -m "$COMMIT_MSG_WITH_TRAILERS"
 LAND_SHA=$(git rev-parse --short HEAD)
 echo "==> Land commit: $LAND_SHA"
 

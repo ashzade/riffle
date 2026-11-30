@@ -83,6 +83,12 @@ A sourcing pipeline (fetch → Gemini curation → deck pool in Postgres/`data/`
 - Validate env at boot; never log secrets or full auth tokens.
 - Never use `any` on public API types.
 
+- Detached `agent_team` children cannot review or mutate under this harness: the pi-sessions permission
+  routing asks a UI confirmation that unattended children deny (`Unattended extension UI request
+  denied: confirm.`), so grant children read-only tools and run commands in the parent. Subagents also
+  inherit the parent model; a local Ollama model that never emits a final turn makes `request-review`
+  unrunnable (see `specs/verifications/REVIEW-2026-11-30-closeout-dual-blind.md`).
+
 ## Never
 
 - Never dismiss reproducible gate failures as pre-existing or out of scope.

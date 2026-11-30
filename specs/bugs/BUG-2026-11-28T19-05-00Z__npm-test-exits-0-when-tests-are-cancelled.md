@@ -1,5 +1,6 @@
 # `npm test` exits 0 when tests are cancelled
 
+**Story:** e01s02 — the runner's cancelled-test exit code.
 **Severity:** P1
 **Status:** fixed
 **Component:** `package.json` test scripts / `node --test`

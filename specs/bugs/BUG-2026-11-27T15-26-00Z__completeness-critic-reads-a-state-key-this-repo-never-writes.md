@@ -1,5 +1,7 @@
 # BUG-2026-11-27T15-26-00Z: completeness-critic looks for `active_story:`, this repo writes `active_story_id:`
 
+**Story:** e03s03 — the completeness critic's phantom state key.
+**Status:** open
 **Found by:** `verify-work` step 5a2 on the e03s03 branch.
 **Component:** `scripts/lib/completeness-critic.sh` (vendored bigpowers helper) vs `specs/state.yaml`
 **Severity:** low — the check it skips is a BLOCKER-class check, so the loss is silent coverage, not a wrong verdict.

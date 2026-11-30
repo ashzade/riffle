@@ -8,7 +8,7 @@ GOLDEN_GATES_LOADED=1
 GOLDEN_GATES=(
   "compliance:npm run compliance:false"
   "g04-selftest:bash scripts/golden-g04-selftest.sh:true"
-  "g06-migrate-version:bash tests/run-golden-migrate-version.sh:true"
+  "g06-migrate-version:bash tests/run-golden-migrate-version.sh:-- the vendored migration engine needs specs/migrations/ + registry.okf.md, absent here; see BUG-2026-11-30T02-05-00Z"
   "security-migration:node tests/security/migration.cjs:false"
   "g07-negative-path:bash scripts/golden-g07-negative-path.sh:false"
   "g08-anti-vacuity:bash scripts/golden-g08-anti-vacuity.sh:false"
@@ -85,6 +85,13 @@ GOLDEN_GATES=(
   # the first record) — and a failing redirect inside `{ …; } >> file` is invisible to `set -e`, so
   # it printed "OKF bundle written" while creating nothing at all.
   "cycle-time-ledger:bash scripts/test-record-cycle-time-append.sh:false"
+  # `git merge --squash` drops every commit body and trailer, and scripts/record-cycle-time.sh
+  # attributes effort purely by `Story: <id>` — so a squash land turned every freshly shipped story
+  # back into `unattributed`, and `append` on main refused while the branch ref still looked green.
+  "land-story-trailers:bash scripts/test-land-story-trailers.sh:false"
+  # specs/bugs/registry.yaml is untracked, so a run that parsed 0 of 14 bug reports and overwrote it
+  # with `bugs:` destroyed the only copy of the bug history and reported success.
+  "bugs-registry-sync:bash scripts/test-sync-bugs-registry.sh:false"
   # Trace links only files git would track — never other worktrees or reports.
   "trace-ignored-paths:bash scripts/test-trace-ignored-paths.sh:false"
   "trace-matrix-size:bash scripts/test-trace-matrix-size.sh:false"
@@ -97,11 +104,11 @@ GOLDEN_GATES=(
   # install.sh --uninstall matched only the literal link text against
   # $REPO_ROOT/, so a checkout uninstall of an npm install removed 0 of N.
   # The manifest + resolved-path matching fix is guarded here (#219).
-  "install-manifest:bash tests/test-install-manifest.sh:false"
+  "install-manifest:bash tests/test-install-manifest.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   # Five channels shipped the same catalog to four places pi scans, giving
   # 80 skill-name collisions per start (#208). verify-distribution names each
   # channel and fails when package + symlink both own pi.
-  "verify-distribution:bash tests/test-verify-distribution.sh:false"
+  "verify-distribution:bash tests/test-verify-distribution.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   "project-runtime:bash scripts/test-project-runtime.sh:false"
   "security-agents-import:node tests/security/agents-import.cjs:false"
   "omp-extension:bash scripts/validate-omp-extension.sh:false"
@@ -116,16 +123,16 @@ GOLDEN_GATES=(
   # pi rejects: an HTML comment inside the frontmatter block (#173) and a
   # duplicate top-level key (#207). PyYAML accepts both, which is how 10 skills
   # shipped broken while `npm run compliance` stayed green.
-  "skill-frontmatter-strict:bash tests/test-skill-frontmatter-strict.sh:false"
+  "skill-frontmatter-strict:bash tests/test-skill-frontmatter-strict.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   # A rendered payload that ships only SKILL.md is a broken skill: 38 of 80
   # reference sibling files. The pi package (.pi/skills) and Antigravity
   # (.bigpowers/rendered/antigravity/skills) channels must carry the same
   # bundled files as the source.
-  "render-assets:bash tests/test-render-assets.sh:false"
+  "render-assets:bash tests/test-render-assets.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   # A host render target must not live at a path another host auto-discovers:
   # .agents/skills is a discovery root pi scans, so the Antigravity render
   # moved to .bigpowers/rendered/antigravity/skills (#209).
-  "render-targets-not-discoverable:bash tests/test-render-targets-not-discoverable.sh:false"
+  "render-targets-not-discoverable:bash tests/test-render-targets-not-discoverable.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   # Guard-git judges git argv, not substrings; shell and TS must agree (#184).
   "guard-git-normalize:bash scripts/test-guard-git-normalize.sh:false"
   # Guard reads branch from session cwd, not hook process cwd.
@@ -134,11 +141,11 @@ GOLDEN_GATES=(
   # CI's sync job validates OKF bundles in six specs/ dirs; the local gate set did
   # not, so a green Preflight coexisted with a red CI sync job (e83s03, source
   # "mixed" in receipts.json). Keep both lists identical.
-  "okf-bundles:bash tests/test-okf-bundles.sh:false"
+  "okf-bundles:bash tests/test-okf-bundles.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   # P1: hooks and land-branch.sh block AI attribution, but neither runs when a PR
   # is merged with `gh pr merge`, so the rule was enforced only on the solo-local
   # path. This gate covers the commits a change introduces.
-  "no-ai-coauthors:bash tests/test-no-ai-coauthors.sh:false"
+  "no-ai-coauthors:bash tests/test-no-ai-coauthors.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   # The runner itself: failing output is shown, skips are named and reasoned.
   "golden-gate-runner:bash scripts/test-golden-gate-runner.sh:false"
   # Pipefail SIGPIPE races: fix shapes hold, git output never feeds grep -q/head.
@@ -146,8 +153,8 @@ GOLDEN_GATES=(
   # Atomic state writes: no reader ever sees a truncated YAML/JSON file (#181).
   "atomic-writes:bash scripts/test-atomic-writes.sh:false"
   # One pipeline, release needs: every gate, pinned runner and actions.
-  "ci-pipeline-contract-selftest:bash scripts/test-ci-pipeline-contract.sh --self-test:false"
-  "ci-pipeline-contract:bash scripts/test-ci-pipeline-contract.sh:false"
+  "ci-pipeline-contract-selftest:bash scripts/test-ci-pipeline-contract.sh --self-test:-- no such script in this tree; see BUG-2026-11-30T02-05-00Z"
+  "ci-pipeline-contract:bash scripts/test-ci-pipeline-contract.sh:-- no such script in this tree; see BUG-2026-11-30T02-05-00Z"
   # Tier 2 of the verify arc (#106): executes the verify: of every story marked
   # done. Tier 1 (SKILL.md) is run-skill-verify.sh in test-build-release.yml.
   "story-verify-selftest:bash scripts/run-story-verify.sh --self-test:false"
@@ -231,6 +238,54 @@ golden_check_skip_names() {
   done
 }
 
+# golden_gate_target <cmd> — the first argument of a `bash <script>` gate command, else empty.
+golden_gate_target() {
+  local cmd="$1"
+  [[ "${cmd%% *}" == "bash" ]] || return 0
+  printf '%s\n' "${cmd#bash }" | awk '{print $1}'
+}
+
+# golden_check_gate_targets — the registry must describe the tree it ships with.
+#
+# The runner used to answer "optional gate, script not found" with SKIP. Nine entries in this file
+# pointed at scripts that were never vendored into this repository, so nine "gates" reported a
+# non-failure forever: a green suite contained eight skipped optional gates and one critical gate
+# failing, and nothing distinguished "checked and clean" from "typed a path that does not exist".
+# An optional flag may excuse a gate from failing the run; it must not excuse the registry from
+# naming a real file. `-- <reason>` declares a gate deliberately not runnable and is the only way
+# an absent target stays green.
+golden_check_gate_target() {  # $1 = gate row; prints under the current [$name] label, 0 = accounted for
+  local gate="$1" name cmd is_optional target declared
+  IFS=':' read -r name cmd is_optional <<< "$gate"
+  declared=false
+  [[ "$is_optional" == "--"* ]] && declared=true
+  target="$(golden_gate_target "$cmd")"
+  [[ -n "$target" ]] || return 1
+  [[ -f "$target" ]] && return 1
+  if [[ "$declared" == true ]]; then
+    echo -e "${GOLDEN_YELLOW}SKIP${GOLDEN_NC} (declared absent: ${is_optional#-- })"
+    GATE_RESULTS+=(
+      "  - name: $name"
+      "    exit_code: skipped"
+      "    duration_seconds: 0"
+      "    status: skipped"
+      "    note: $(golden_yaml_quote "declared absent: ${is_optional#-- }")"
+    )
+    (( SKIP_COUNT += 1 ))
+  else
+    echo -e "${GOLDEN_RED}FAIL${GOLDEN_NC} (gate target does not exist: $target)"
+    GATE_RESULTS+=(
+      "  - name: $name"
+      "    exit_code: 2"
+      "    duration_seconds: 0"
+      "    status: fail"
+      "    error: $(golden_yaml_quote "gate target does not exist: $target — vendor the script, or declare it absent with '-- <reason>' in scripts/lib/golden-suite-gates.sh")"
+    )
+    (( FAIL_COUNT += 1 ))
+  fi
+  return 0
+}
+
 golden_run_deterministic_gates() {
   local gate name cmd is_optional main_cmd script_path gate_out
   PASS_COUNT=0 FAIL_COUNT=0 SKIP_COUNT=0
@@ -240,6 +295,12 @@ golden_run_deterministic_gates() {
   for gate in "${GOLDEN_GATES[@]}"; do
     IFS=':' read -r name cmd is_optional <<< "$gate"
     echo -n "[$name] "
+
+    # Registry integrity first: a gate whose script is absent is never executed, so its label must
+    # carry the verdict rather than a pre-pass printing it on a line of its own.
+    if golden_check_gate_target "$gate"; then
+      continue
+    fi
 
     if golden_is_skipped "$name"; then
       local reason="${GOLDEN_SKIP_REASON:-listed in GOLDEN_SKIP_GATES}"
@@ -253,12 +314,10 @@ golden_run_deterministic_gates() {
     if [[ "$main_cmd" == "bash" ]]; then
       script_path=$(echo "$cmd" | awk '{print $2}')
       if [[ ! -f "$script_path" ]]; then
-        if [[ "$is_optional" == "true" ]]; then
-          echo -e "${GOLDEN_YELLOW}SKIP${GOLDEN_NC} (script not yet implemented)"
-          GATE_RESULTS+=("  - name: $name" "    exit_code: skipped" "    duration_seconds: 0" "    status: skipped" "    note: $(golden_yaml_quote "script not found: $script_path")")
-          (( SKIP_COUNT += 1 ))
-          continue
-        fi
+        # Every `bash <missing script>` gate has already been accounted for by
+        # golden_check_gate_targets — as a skip if declared absent, as a failure otherwise — so the
+        # loop reports nothing here. Counting it twice would inflate the totals the report publishes.
+        continue
         echo -e "${GOLDEN_RED}FAIL${GOLDEN_NC} (script not found: $script_path)"
         GATE_RESULTS+=("  - name: $name" "    exit_code: 127" "    duration_seconds: 0" "    status: fail" "    error: $(golden_yaml_quote "script not found: $script_path")")
         (( FAIL_COUNT += 1 ))

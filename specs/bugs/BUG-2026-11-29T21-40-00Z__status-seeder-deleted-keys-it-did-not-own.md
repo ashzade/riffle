@@ -1,6 +1,8 @@
 # BUG-2026-11-29T21-40-00Z — the status seeder deleted the keys it did not own
 
+**Story:** e04s03 — the status seeder that deleted keys it did not own.
 **found by:** e04s04 (running the documented sync after landing the accessibility ADR) ·
+**Status:** fixed — tests/executionStatusSeeder.test.ts (fails on the prior implementation, 2 of 3)
 **severity:** high · **status:** fixed
 **anchors:** `scripts/sync-status-from-epics.sh` (preload regex, output builder)
 

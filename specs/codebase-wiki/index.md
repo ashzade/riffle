@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-11-30T01:43:44.187788+00:00
+generated_at: 2026-11-30T02:59:57.469127+00:00
 total_concepts: 13
 ---
 
@@ -21,5 +21,5 @@ Auto-generated OKF bundle from trace-stories.sh.
 | [e03s03](./e03s03.md) | The report affordance says what a tap actually does | high | 3 |
 | [e04s01](./e04s01.md) | Post-deploy smoke reaches the live service | high | 6 |
 | [e04s02](./e04s02.md) | Security review of the media proxy and auth routes | high | 8 |
-| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 13 |
+| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 15 |
 | [e04s04](./e04s04.md) | Accessibility posture is a written decision | high | 5 |

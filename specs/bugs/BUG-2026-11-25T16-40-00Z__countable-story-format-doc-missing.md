@@ -2,6 +2,7 @@
 
 - bug_id: 2026-11-25T16-40-00Z
 - date: 2026-11-25
+**Story:** e02s01 (found while authoring the e02 capsule)
 - severity: medium
 - priority: P2
 - scope: bigpowers upstream (`docs/`), consumed by `plan-work`, `plan-release`, `slice-tasks`,
