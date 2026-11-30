@@ -36,6 +36,10 @@ Read CONVENTIONS.md before any GitHub or git operation.
 
 - `scripts/` mixes app tools (tracked, invoked by npm scripts) and vendored bigpowers helpers (`bp-*`, `validate-*`, `run-*`, `lib/`).
 - Never symlink over `scripts/`; git reports symlinked tracked files as deleted.
+- Land with the **repo's** `scripts/land-branch.sh`. The installed copies under
+  `~/.npm/_npx/*/node_modules/bigpowers/scripts/` are upstream and lag this repo's fixes: one of them
+  landed `main` without story trailers and printed "Branch: … (removed)" for a branch git had refused
+  to delete.
 - A squash land executes the **default branch's** copy of `scripts/land-branch.sh`, because the working
   tree is still on `main` when the script runs. A branch that edits the land script therefore shows no
   effect until the *following* land; the script warns when its own copy is newer than `main`'s.
@@ -59,7 +63,7 @@ Stack: TypeScript, React + Vite frontend, Express server (`server.ts`), Supabase
 | Lint | `npm run lint` |
 | Typecheck | `npm run typecheck` |
 | Preflight | `npm run typecheck && npm run lint && npm test` |
-| Land (solo) | `GIT_BIGPOWERS_LAND=1 bash ~/.npm/_npx/ec89b700c6624bfe/node_modules/bigpowers/scripts/land-branch.sh <branch> "<msg>"` |
+| Land (solo) | `GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh <branch> "<msg>"` |
 | CI | `gh pr checks` (when a PR is open) |
 
 ## Test

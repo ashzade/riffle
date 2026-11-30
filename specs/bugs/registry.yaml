@@ -193,6 +193,15 @@ bugs:
   status: 'fixed — `npm audit --omit=dev` is clean; the audit gate is green'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-11-30T15-10-00Z__prod-tree-26-advisories.md
+- bug_id: '2026-11-30T15-20-00Z'
+  date: '2026-11-30'
+  severity: medium
+  priority: P1
+  scope: '`AGENTS.md` (Land (solo) row, Workspace Facts)'
+  summary: 'AGENTS.md told agents to land with a copy that predates every land fix'
+  status: 'fixed — the documented command is now `bash scripts/land-branch.sh`'
+  story: 'e04s03'
+  file: specs/bugs/BUG-2026-11-30T15-20-00Z__agents-md-pointed-land-at-stale-installed-copy.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2
