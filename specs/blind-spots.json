@@ -66,23 +66,23 @@
     },
     {
       "check": "double-tag",
-      "file": "specs/epics/e01-feed-design-completion/e01s01-tasks.yaml",
+      "file": "specs/epics/archive/e01-feed-design-completion/e01s01-tasks.yaml",
       "severity": "MEDIUM",
-      "description": "File 'specs/epics/e01-feed-design-completion/e01s01-tasks.yaml' is tagged with multiple stories: e01s01, e01s02, e01s03",
+      "description": "File 'specs/epics/archive/e01-feed-design-completion/e01s01-tasks.yaml' is tagged with multiple stories: e01s01, e01s02, e01s03",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {
       "check": "double-tag",
-      "file": "specs/epics/e01-feed-design-completion/e01s03-tasks.yaml",
+      "file": "specs/epics/archive/e01-feed-design-completion/e01s03-tasks.yaml",
       "severity": "MEDIUM",
-      "description": "File 'specs/epics/e01-feed-design-completion/e01s03-tasks.yaml' is tagged with multiple stories: e01s01, e01s03",
+      "description": "File 'specs/epics/archive/e01-feed-design-completion/e01s03-tasks.yaml' is tagged with multiple stories: e01s01, e01s03",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {
       "check": "double-tag",
-      "file": "specs/epics/e01-feed-design-completion/e01s02-tasks.yaml",
+      "file": "specs/epics/archive/e01-feed-design-completion/e01s02-tasks.yaml",
       "severity": "MEDIUM",
-      "description": "File 'specs/epics/e01-feed-design-completion/e01s02-tasks.yaml' is tagged with multiple stories: e01s01, e01s02",
+      "description": "File 'specs/epics/archive/e01-feed-design-completion/e01s02-tasks.yaml' is tagged with multiple stories: e01s01, e01s02",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e04s03 — the capsule archiver this story's closeout depends on
 # test-land-capsule-archive.sh — the land-time capsule archiver must actually archive
 #
 # Covers the archival block in scripts/land-branch.sh. It scanned a capsule with

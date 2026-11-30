@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # wait-for-ci.sh — Poll GitHub Actions until all workflow runs complete
 # Usage: wait-for-ci.sh [--timeout SECONDS] [--interval SECONDS] [--branch BRANCH]
 #   --timeout   Max seconds to wait (default: 600)

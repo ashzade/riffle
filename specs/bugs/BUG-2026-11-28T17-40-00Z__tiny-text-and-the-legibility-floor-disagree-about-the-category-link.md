@@ -42,6 +42,6 @@ font-mono` runs as labels, which is what they are and would make the finding go 
 
 ## Not in scope for e01s03
 
-`specs/epics/e01-feed-design-completion/e01s03-intro-fan-occlusion.md` owns the intro fan: its occlusion
+`specs/epics/archive/e01-feed-design-completion/e01s03-intro-fan-occlusion.md` owns the intro fan: its occlusion
 findings and its 9.5px labels. The baseline previously listed e01s03 as this row's owner, which named a
 story that would never fix it.

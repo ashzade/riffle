@@ -128,7 +128,7 @@ bugs:
   scope: design-system + detector config
   summary: "The cream page ground is waived by the detector, and the waiver named\
     \ a story that does not exist. DESIGN.md called \"e01s04\" the *approved* resolution\
-    \ and FEED_AUDIT_BASELINE.md said e01s04 must delete the config entry; specs/epics/e01-feed-design-completion/\
+    \ and FEED_AUDIT_BASELINE.md said e01s04 must delete the config entry; specs/epics/archive/e01-feed-design-completion/\
     \ registers e01s01-e01s03 only, release-plan.yaml has no such line, and git log\
     \ --all finds no such capsule, so a project-wide suppression had a fictional removal\
     \ condition \u2014 the same phantom-citation class this epic exists to stop, reproduced\
@@ -225,7 +225,7 @@ bugs:
   date: '2026-11-29'
   severity: high
   priority: P1
-  scope: scripts/land-branch.sh, scripts/lib/fail-open-detect.sh, specs/epics/e01-feed-design-completion
+  scope: scripts/land-branch.sh, scripts/lib/fail-open-detect.sh, specs/epics/archive/e01-feed-design-completion
   summary: 'Two gates reported success while doing nothing, and their combination hid a
     third fault. The land''s capsule archiver scanned epic.yaml with `e[0-9]*s[0-9]*`, in
     which both digit classes are optional, so the pattern matched the bare string `es`

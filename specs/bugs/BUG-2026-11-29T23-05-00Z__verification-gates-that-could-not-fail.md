@@ -3,7 +3,7 @@
 **Date:** 2026-11-29
 **Severity:** high
 **Priority:** P1
-**Scope:** `scripts/land-branch.sh`, `scripts/lib/fail-open-detect.sh`, `specs/epics/e01-feed-design-completion/`
+**Scope:** `scripts/land-branch.sh`, `scripts/lib/fail-open-detect.sh`, `specs/epics/archive/e01-feed-design-completion/`
 **Status:** fixed
 **Story:** closeout of e04s04 (found while archiving the epic capsule after the land)
 
@@ -68,7 +68,7 @@ observation, so it is not an invariant and cannot be a gate.
 | `tests/specYamlParses.test.ts` | Skips git-ignored paths, so a generated report cannot make `npm test` red; if git cannot answer, nothing is filtered. |
 | `scripts/test-golden-report-yaml.sh`, `scripts/test-trace-tag-precision.sh` | New harnesses for the two above. |
 | `server/ssrfGuard.ts`, `tests/ssrfGuard.test.ts`, `scripts/deploy-check.mjs`, `.github/workflows/ci.yml`, `scripts/land-branch.sh`, `scripts/lib/fail-open-detect.sh` | Real comment tags where the matrix had been resting on YAML-key matches: all 13 stories now carry an explicit Tier-1 link. |
-| `specs/epics/e01-feed-design-completion/e01s02-tasks.yaml` | Task 3 and the story-level directive now assert what holds on every run (`test $code -ne 1`, i.e. the harness did not fail, and the fixed rule never appears) plus two static clauses pinning where the surviving finding lives: `grep -qF 'text-[11px]' src/components/cards/StatementTwistCard.tsx` and the baseline's citation of `StatementTwistCard.tsx:109`. |
+| `specs/epics/archive/e01-feed-design-completion/e01s02-tasks.yaml` | Task 3 and the story-level directive now assert what holds on every run (`test $code -ne 1`, i.e. the harness did not fail, and the fixed rule never appears) plus two static clauses pinning where the surviving finding lives: `grep -qF 'text-[11px]' src/components/cards/StatementTwistCard.tsx` and the baseline's citation of `StatementTwistCard.tsx:109`. |
 
 ## Evidence
 

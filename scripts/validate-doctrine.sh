@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # Doctrine drift guard — fails CI if any tracked invariants regress.
 # Run after sync-skills.sh and before merging any branch.
 # Extended by each epic: add new assertions below the relevant section header.

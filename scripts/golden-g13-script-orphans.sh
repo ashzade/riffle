@@ -23,6 +23,8 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib/skill-common.sh"
 resolve_repo_root
 cd "$REPO_ROOT"
+source "$(dirname "${BASH_SOURCE[0]}")/lib/python-env.sh"
+resolve_python
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -65,22 +67,38 @@ is_referenced() { # $1 = script basename, $2... = candidate file globs already e
 }
 
 collect_ref_files() {
-  shopt -s globstar nullglob
-  local pattern expanded=()
-  for pattern in "${REF_GLOBS[@]}"; do
-    for f in $pattern; do
-      [[ "$f" == specs/epics/archive/* ]] && continue
-      expanded+=("$f")
-    done
-  done
-  shopt -u globstar nullglob
-  printf '%s\n' "${expanded[@]}"
+  # bash 3.2 (the macOS default) has no `globstar` and no `mapfile`. A gate that only works on the
+  # GNU bash 4 a Linux image happens to ship does not report "no orphans", it reports nothing: the
+  # scan dies on `shopt: globstar: invalid shell option name` and the exit status is what a human
+  # reads as a red gate. Glob expansion is handed to python, which the suite already requires.
+  "$PYTHON" - "${REF_GLOBS[@]}" <<'PY'
+import glob, sys
+for pat in sys.argv[1:]:
+    for f in glob.glob(pat, recursive="/**/" in pat):
+        if f.startswith("specs/epics/archive/"):
+            continue
+        print(f)
+PY
 }
 
 find_orphans() { # $1 = scripts root dir, $2 = extra untagged basename to inject (self-test only)
   local root="$1" extra="${2:-}"
   local orphans="" f b
-  mapfile -t ref_files < <(collect_ref_files)
+  local ref_files=() collected
+  # `local x=$(…)` swallows the command's exit status (bash 3.2 reports 0 for the declaration), so a
+  # refused collection would be indistinguishable from a tree with no reference files at all.
+  collected="$(collect_ref_files)" || return 1
+  while IFS= read -r f; do
+    [ -n "$f" ] && ref_files+=("$f")
+  done <<EOF
+$collected
+EOF
+  # An empty candidate list makes is_referenced return 1 for every script, so the gate would report
+  # the whole scripts/ tree as orphaned — loud, but for the wrong reason. Refuse instead.
+  if [ "${#ref_files[@]}" -eq 0 ]; then
+    echo "G-13: collected no reference files; refusing to judge" >&2
+    return 1
+  fi
   for f in "$root"/*.sh; do
     [[ -e "$f" ]] || continue
     b="$(basename "$f")"

@@ -33,3 +33,5 @@ specs/drift-report.json
 specs/benchmarks/reports/
 specs/verifications/reports/
 specs/epics-wiki/
+# Written by scripts/build-receipts.sh on every run and read by nothing in the repo or CI.
+specs/receipts.json

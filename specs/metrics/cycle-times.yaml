@@ -1,0 +1,75 @@
+# Delivery ledger — one record per story, written by scripts/record-cycle-time.sh append.
+# Every value below is derived from git commit history (git-hours model, 120-min idle
+# threshold). Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum) ·
+# % rate (ratio over a window) · · static (identity).
+# A record's commit_range is its own first commit → the HEAD at write time; unattributed
+# commits carry no `Story:` trailer and appear only in `report`'s unattributed bucket.
+
+stories:
+  # --- begin: e04s03 ---
+  - id: e04s03
+    epic: e04
+    bcps: 1
+    cycle_minutes: 88.37
+    end: 2026-11-30T01:48:38Z
+    source: measured
+    okf_kind: story-metrics
+    okf_version: "0.1"
+    type: StoryMetrics
+    commit_range: "7f3c1b8..1689d1b"
+    generated_at: 2026-11-30T01:48:38Z
+    generator: scripts/record-cycle-time.sh
+    first_commit_at: 2026-11-30T00:33:49Z
+
+    # DORA — the four keys. ⌀ median aggregate; lead time is calendar latency, never summed.
+    dora:
+      lead_time_for_changes_min: 75
+      deployment_frequency: null
+      change_failure: null
+      time_to_restore_min: null
+
+    # Agent code-generation telemetry. Σ additive; null means the git-effort fallback was used.
+    agent:
+      cost_usd: null
+      tokens:
+        input: null
+        output: null
+        cache_read: null
+        cache_write: null
+        total: null
+      cache_hit_rate_pct: null
+      compression_savings_pct: null
+      tool_calls: null
+      api_requests: null
+      agent_duration_ms: null
+      model: null
+      tier: null
+      model_downgraded: null
+      skills: []
+
+    # Effort — git-derived, idle-stripped (git-hours, 120-min threshold), additive.
+    effort:
+      effort_hours: 1.4728
+      commits: 5
+      idle_threshold_min: 120
+
+    # Quality gate. ⌀ median / · static.
+    quality:
+      audit_score_pct: null
+      coverage_pct: null
+      tests_passed: null
+      verify_status: null
+      rework_count: null
+
+    # Flow — worktree telemetry.
+    flow:
+      merge_duration_ms: null
+      merge_conflicts: null
+      worktree_orphaned: null
+
+    # A squash land attributes the whole branch to the land commit, so commit_range and effort
+    # cover the attributable commits on HEAD only — the ledger is a floor, not a census.
+    notes: |
+      Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)
+      · % rate (ratio over a window) · · static (identity).
+  # --- end: e04s03 ---

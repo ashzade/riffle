@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# story: e04s03 — this story's own verify directive calls it
 #
 # record-cycle-time.sh — deterministic, git-derived delivery metrics.
 #
@@ -123,14 +124,23 @@ cmd_append() {
   local lead_min
   lead_min="$(awk -v m="$merged_at" -v f="$first" 'BEGIN{printf "%.0f", (m-f)/60.0}')"
 
+  local merged_iso
+  merged_iso="$(date -u -d "@$merged_at" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null \
+                || date -u -r "$merged_at" +%Y-%m-%dT%H:%M:%SZ)"
+
   local first_iso range_lo range_hi
   first_iso="$(date -u -d "@$first" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u -r "$first" +%Y-%m-%dT%H:%M:%SZ)"
+  # awk used to print the second line and the range's head was dropped, so an empty range_lo made
+  # the bundle claim `<head>..<head>` — a zero-commit range on a story that had commits.
   range_lo="$(git -C "$ROOT" log --no-merges "$range" --pretty=%h --reverse 2>/dev/null \
-              | awk 'NR==1{print}')"
+              | sed -n '1p')"
   range_hi="$(git -C "$ROOT" rev-parse --short HEAD)"
 
   local generated_at
   generated_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+  # printf eats a bare `%` in a format string; the notes scalar needs a literal percent sign.
+  local PERCENT='%'
 
   # ---- telemetry ingestion (GSD-2/gsd-pi style; e40s04) ----
   # If --telemetry <json-file> is provided, read the harness data and populate
@@ -172,82 +182,127 @@ cmd_append() {
     fi
   fi
 
-  # Emit OKF bundle (YAML frontmatter + markdown body) per story.
-  # This is the canonical format — see specs/templates/story-metrics.okf.md.
-  # Fields not yet populated (quality.*, flow.*) carry null placeholders.
-  {
-    printf -- '---\n'
-    printf -- 'okf_kind: story-metrics\n'
-    printf -- 'okf_version: "0.1"\n'
-    printf -- 'type: StoryMetrics\n'
-    printf -- 'id: %s\n' "$story"
-    printf -- 'epic: %s\n' "${story%%s*}"          # e40s03 → e40
-    printf -- 'bcps: %s\n' "$bcps"
+  # Emit the story's ledger record. The previous shape concatenated a `---` frontmatter bundle and
+  # a markdown body per story, so specs/metrics/cycle-times.yaml was never one YAML document: the
+  # prose broke `safe_load` on the first record and a second append turned the file into a YAML
+  # stream. tests/specYamlParses.test.ts `safe_load`s every YAML under specs/, so the ledger is now
+  # one `stories:` sequence of comment-delimited records that scripts/lib/cycle-time-ledger.py
+  # splices (and refuses to write if the result would not parse). A sequence, not a map, because
+  # scripts/build-receipts.sh and scripts/generate-allure-report.sh iterate `stories:` — a map would
+  # hand them bare key strings and crash on the first record.
+  mkdir -p "$(dirname "$file")" || die "cannot create the ledger directory for $file"
+  local record
+  record="$(
+    printf '  # --- begin: %s ---\n' "$story"
+    printf '  - id: %s\n' "$story"
+    # Flat keys first: scripts/build-receipts.sh reads `bcps`/`cycle_minutes`/`source`/`end` off each
+    # record and scripts/generate-allure-report.sh reads `bcps`/`effort_hours`/`end`. The nested OKF
+    # blocks below carry the same measurements; these four are the contract the consumers parse, and
+    # an earlier revision of this file emitted only the nested form — so both readers summed nothing.
+    printf '    epic: %s\n' "${story%%s*}"
+    printf '    bcps: %s\n' "$bcps"
     if [ -n "$bcp_plus" ]; then
-      printf -- 'bcp_plus: %s\n' "$bcp_plus"
+      printf '    bcp_plus: %s\n' "$bcp_plus"
     fi
-    printf -- 'commit_range: "%s..%s"\n' "${range_lo:-$range_hi}" "$range_hi"
-    printf -- 'source: measured\n'
-    printf -- 'generated_at: %s\n' "$generated_at"
-    printf -- 'generator: scripts/record-cycle-time.sh\n'
-    printf -- '\n'
-    printf -- '# DORA — the four keys (market standard). ⌀ median aggregate.\n'
-    printf -- 'dora:\n'
-    printf -- '  lead_time_for_changes_min: %s   # ⌀ first commit → merge\n' "$lead_min"
-    printf -- '  deployment_frequency: null           # %% populated by e40s05\n'
-    printf -- '  change_failure: null                   # %% populated by e40s05\n'
-    printf -- '  time_to_restore_min: null              # ⌀ populated by e40s05\n'
-    printf -- '\n'
-    printf -- '# Agent code-generation telemetry (GSD-2 style). Σ additive.\n'
-    printf -- 'agent:\n'
-    printf -- '  cost_usd: %s                         # Σ harness telemetry (null = git effort fallback)\n' "$agent_cost"
-    printf -- '  tokens:\n'
-    printf -- '    input: %s\n' "$agent_tokens_in"
-    printf -- '    output: %s\n' "$agent_tokens_out"
-    printf -- '    cache_read: %s\n' "$agent_tokens_cache_read"
-    printf -- '    cache_write: %s\n' "$agent_tokens_cache_write"
-    printf -- '    total: %s\n' "$agent_tokens_total"
-    printf -- '  cache_hit_rate_pct: %s               # %%\n' "$agent_cache_hit"
-    printf -- '  compression_savings_pct: %s          # %%\n' "$agent_compression"
-    printf -- '  tool_calls: %s                       # Σ\n' "$agent_tool_calls"
-    printf -- '  api_requests: %s                     # Σ\n' "$agent_api_requests"
-    printf -- '  agent_duration_ms: %s                # Σ (excludes human UAT wait)\n' "$agent_duration_ms"
-    printf -- '  model: %s                            # •\n' "$agent_model"
-    printf -- '  tier: %s                             # • light|standard|heavy\n' "$agent_tier"
-    printf -- '  model_downgraded: %s                 # •\n' "$agent_downgraded"
-    printf -- '  skills: %s                           # Σ\n' "$agent_skills"
-    printf -- '\n'
-    printf -- '# Effort (git-derived, idle-stripped, ADDITIVE).\n'
-    printf -- 'effort:\n'
-    printf -- '  effort_hours: %s              # Σ idle-stripped (git-hours, 120-min threshold)\n' "$eff"
-    printf -- '  idle_threshold_min: 120              # • recorded for interpretability\n'
-    printf -- '\n'
-    printf -- '# Quality gate. ⌀ median / • static.\n'
-    printf -- 'quality:\n'
-    printf -- '  audit_score_pct: null                 # ⌀ populated by audit-code\n'
-    printf -- '  coverage_pct: null                    # ⌀ populated by test suite\n'
-    printf -- '  tests_passed: null                    # • populated by test suite\n'
-    printf -- '  verify_status: null                   # pass|waived\n'
-    printf -- '  rework_count: null                    # Σ reopens → feeds change_failure\n'
-    printf -- '\n'
-    printf -- '# Flow (worktree telemetry).\n'
-    printf -- 'flow:\n'
-    printf -- '  merge_duration_ms: null               # ⌀ p50/p95 across stories\n'
-    printf -- '  merge_conflicts: null                 # Σ\n'
-    printf -- '  worktree_orphaned: null               # •\n'
-    printf -- '---\n'
-    printf -- '\n'
-    printf -- '# Story metrics — %s\n' "$story"
-    printf -- '\n'
-    printf -- 'Effort derived from git commit history via the git-hours model\n'
-    printf -- '(src: kimmobrunfeldt/git-hours, 120-min idle threshold, 120-min\n'
-    printf -- 'first-commit pad). Lead time is calendar latency (first commit → merge).\n'
-    printf -- '\n'
-    printf -- 'Aggregation tags: Σ additive (sum → total) · ⌀ median/p95 (never sum)\n'
-    printf -- '· %% rate (ratio over window) · • static (identity).\n'
-  } >> "$file"
+    printf '    cycle_minutes: %s\n' "$(awk -v h="$eff" 'BEGIN{printf "%.2f", h*60}')"
+    printf '    end: %s\n' "$merged_iso"
+    printf '    source: measured\n'
+    printf '    okf_kind: story-metrics\n'
+    printf '    okf_version: "0.1"\n'
+    printf '    type: StoryMetrics\n'
+    printf '    commit_range: "%s..%s"\n' "${range_lo:-$range_hi}" "$range_hi"
+    printf '    generated_at: %s\n' "$generated_at"
+    printf '    generator: scripts/record-cycle-time.sh\n'
+    printf '    first_commit_at: %s\n' "$first_iso"
+    printf '\n'
+    # No value carries a trailing comment. The fallback parser (scripts/lib/simple_yaml.py, used when
+    # PyYAML is absent) returns `1.0394                 # Σ idle-stripped …` as a string, so a comment
+    # on a numeric line makes the number unusable for exactly the readers this ledger exists to feed.
+    # Aggregate tags (Σ additive · ⌀ median/p75 · % rate · · static) live in the header.
+    printf '    # DORA — the four keys. ⌀ median aggregate; lead time is calendar latency, never summed.\n'
+    printf '    dora:\n'
+    printf '      lead_time_for_changes_min: %s\n' "$lead_min"
+    printf '      deployment_frequency: null\n'
+    printf '      change_failure: null\n'
+    printf '      time_to_restore_min: null\n'
+    printf '\n'
+    printf '    # Agent code-generation telemetry. Σ additive; null means the git-effort fallback was used.\n'
+    printf '    agent:\n'
+    printf '      cost_usd: %s\n' "$agent_cost"
+    printf '      tokens:\n'
+    printf '        input: %s\n' "$agent_tokens_in"
+    printf '        output: %s\n' "$agent_tokens_out"
+    printf '        cache_read: %s\n' "$agent_tokens_cache_read"
+    printf '        cache_write: %s\n' "$agent_tokens_cache_write"
+    printf '        total: %s\n' "$agent_tokens_total"
+    printf '      cache_hit_rate_pct: %s\n' "$agent_cache_hit"
+    printf '      compression_savings_pct: %s\n' "$agent_compression"
+    printf '      tool_calls: %s\n' "$agent_tool_calls"
+    printf '      api_requests: %s\n' "$agent_api_requests"
+    printf '      agent_duration_ms: %s\n' "$agent_duration_ms"
+    printf '      model: %s\n' "$agent_model"
+    printf '      tier: %s\n' "$agent_tier"
+    printf '      model_downgraded: %s\n' "$agent_downgraded"
+    printf '      skills: %s\n' "$agent_skills"
+    printf '\n'
+    printf '    # Effort — git-derived, idle-stripped (git-hours, 120-min threshold), additive.\n'
+    printf '    effort:\n'
+    printf '      effort_hours: %s\n' "$eff"
+    printf '      commits: %s\n' "$count"
+    printf '      idle_threshold_min: 120\n'
+    printf '\n'
+    printf '    # Quality gate. ⌀ median / · static.\n'
+    printf '    quality:\n'
+    printf '      audit_score_pct: null\n'
+    printf '      coverage_pct: null\n'
+    printf '      tests_passed: null\n'
+    printf '      verify_status: null\n'
+    printf '      rework_count: null\n'
+    printf '\n'
+    printf '    # Flow — worktree telemetry.\n'
+    printf '    flow:\n'
+    printf '      merge_duration_ms: null\n'
+    printf '      merge_conflicts: null\n'
+    printf '      worktree_orphaned: null\n'
+    printf '\n'
+    printf '    # A squash land attributes the whole branch to the land commit, so commit_range and effort\n'
+    printf '    # cover the attributable commits on HEAD only — the ledger is a floor, not a census.\n'
+    printf '    notes: |\n'
+    printf '      Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)\n'
+    printf '      · %s rate (ratio over a window) · · static (identity).\n' "$PERCENT"
+    printf '  # --- end: %s ---\n' "$story"
+  )" || die "failed to render the ledger record for $story"
 
-  echo "record-cycle-time: OKF bundle written for $story → $file (effort=$eff h, lead=$lead_min min, commits=$count)"
+  # `local record="$(…)"` hides the subshell's exit status, and an invalid format in any printf above
+  # truncates the record where it stands — which is how a bare `%` in a comment turned the notes
+  # scalar into the end sentinel. The block is checked before it is spliced, not after.
+  case "$record" in
+    "  # --- begin: $story ---"*) : ;;
+    *) die "the rendered record for $story does not start with its begin sentinel" ;;
+  esac
+  case "
+$record" in
+    *$'\n  # --- end: '"$story"' ---') : ;;
+    *) die "the rendered record for $story is truncated (no end sentinel)" ;;
+  esac
+
+  # A failing redirect inside a `{ …; } >> "$file"` block is not caught by `set -e`, which is how the
+  # append came to print "OKF bundle written" while creating nothing. The write and its verification
+  # are now separate commands whose exit status the shell actually checks.
+  # A ledger written by the old append has `id: <story>` lines and no sentinels, so it cannot be
+  # spliced: appending a second record to it would duplicate the first. Re-derive it instead.
+  local ledger_args=(--file "$file" --story "$story")
+  if [ -f "$file" ] && ! grep -q "^  # --- begin: " "$file"; then
+    ledger_args+=(--rebuild)
+  fi
+
+  printf '%s' "$record" | "$PYTHON" "$ROOT/scripts/lib/cycle-time-ledger.py" "${ledger_args[@]}" \
+    || die "append could not splice the record for $story into $file"
+
+  "$PYTHON" "$ROOT/scripts/lib/cycle-time-ledger.py" --file "$file" --story "$story" --parse-only \
+    || die "append wrote $file but the ledger no longer parses with a $story record"
+
+  echo "record-cycle-time: ledger record written for $story → $file (effort=$eff h, lead=$lead_min min, commits=$count)"
 
   # Also update execution-status.yaml with cycle-time data
   local exec_yaml="$ROOT/specs/execution-status.yaml"

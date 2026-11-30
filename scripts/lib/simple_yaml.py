@@ -46,7 +46,14 @@ def parse_simple_yaml(text: str) -> dict:
                     entry_container = stack[-1][1]
                     entry_parent = stack[-1][2]
                     entry_key = stack[-1][3]
-                    if entry_parent is not None and entry_key is not None:
+                    # `entry_parent` is the *grandparent* mapping, so it is None for a sequence that
+                    # sits directly under another sequence (there is no key to assign through). The
+                    # guard used to be `is not None` only, and `None.get(key)` — or `.get()` on a list
+                    # parent — crashed the parser on those shapes. specs/metrics/cycle-times.yaml is
+                    # exactly this case: `stories:` is a sequence of record mappings, because
+                    # scripts/build-receipts.sh and scripts/generate-allure-report.sh iterate it and a
+                    # map would hand them bare key strings.
+                    if isinstance(entry_parent, dict) and entry_key is not None:
                         if not isinstance(entry_parent.get(entry_key), list):
                             entry_parent[entry_key] = []
                             stack[-1] = (stack[-1][0], entry_parent[entry_key], entry_parent, entry_key)

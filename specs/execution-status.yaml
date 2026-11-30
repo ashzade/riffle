@@ -21,30 +21,7 @@ development_status:
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
   verdict: pass_for_story
-gate_trace:
-  story: e01s01
-  generated_at: '2026-11-28T19:40:00Z'
-  verdict: CONCERNS
-  heuristic_ratio: 0.655
-  downgrade_applied: true
-  rationale: 'R1 no dark stories (dark_count 0). R2 e01s01 is done with verify evidence:
-    specs/verifications/FEED_AUDIT_BASELINE.md and AUDIT-e01-e01s01.md. R3 N/A — trace-stories.sh
-    --strict exits 0. R4/R5 project line coverage 83.51% against the 80% floor. R6 N/A — no
-    e01-TEST_PLAN_LATEST.md exists. Then the one-level oracle downgrade: 36 of 55 links are
-    heuristics (0.655 > 0.50), and those are backlog epics with no code to tag. Adversarial refute
-    found and fixed a real gap first: all five e01s01 links were spec or status files, none of them
-    the deliverables, so scripts/feed-audit.sh and tests/feedAuditGate.test.ts now carry explicit
-    story tags. completeness-critic: BLOCKER=0, WARNING=1, FILLED=1; the warning was the critic
-    reading an absent `active_story` key and skipping its own check, now fixed. Override recorded
-    in state.yaml handoff.gate_trace_override.'
-dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three exit codes;
-  e01s02 brought functional text to the 11px legibility floor; e01s03 stopped the intro fan burying its
-  own labels — the fan''s 9.5px captions (1c2410b). e04 is closed: e04s01 smoke, e04s02 proxy/auth
-  security review, and e04s03 the named deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe);
-  e04s04 recorded the accessibility posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2
-  AA, scoped to the reader surface, with a 10-item list of obligations the decision commits to but
-  does not yet meet). Stale rows from the e01/e03 era were corrected here against git history; the
-  drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
+
 epics:
   e01:
     status: done
@@ -66,6 +43,7 @@ epics:
     title: Beta Operational Gates
     wsjf: 1.29
     total_bcps: 7
+
 stories:
   e01s01:
     status: done
@@ -109,7 +87,7 @@ stories:
     security_max: none
   e02s02:
     status: done
-    title: Deck open is a funnel stage, not a depth conversion
+    title: 'Deck open is a funnel stage, not a depth conversion'
     bcps: 3
     epic: e02
     tasks_total: 7
@@ -137,14 +115,6 @@ stories:
     tasks_failing: 0
     risk_max: P1
     security_max: none
-    evidence:
-    - specs/verifications/AUDIT-e03-e03s01.md
-    - 'tests/mediaRenderContract.test.ts — 7 tests: one named per shipped card, filesystem enumeration,
-      browser-level failure capture, terminal Media unavailable rung'
-    - 'mutation proof: flattening getCategoryGradient turns 4 of 7 red naming the void; adding an unmounted
-      card component turns 2 red as an omission'
-    - npm test 456 run / 452 pass / 0 fail / 4 skip (main baseline 448 / 444 / 0 / 4; re-measured on the
-      release gate after round-2 review)
   e03s02:
     status: done
     title: The licence badge describes the asset actually on screen
@@ -155,9 +125,6 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
-    evidence:
-    - specs/state.yaml release.e03s02 (head ff7884d, CI green run 45917107533)
-    - tests/mediaAttributionContract.test.ts
   e03s03:
     status: done
     title: The report affordance says what a tap actually does
@@ -166,37 +133,16 @@ stories:
     tasks_total: 5
     tasks_passing: 5
     tasks_failing: 0
-    evidence:
-    - 'specs/epics/e03-media-robustness-trust/e03s03-tasks.yaml — 5 tasks status: passing with status_note
-      evidence'
-    - 'tests/mediaReportContract.test.ts — 7 tests in real Chromium; RED first: 6 failed, each naming
-      one measured defect'
-    - src/components/media/RiffleMediaViewer.tsx:66-80 — one exported reportDisclosure/reportConfirmation
-      pair drives both affordances
-    - npm test 467 run / 463 pass / 0 fail / 4 skip (main baseline 460 / 456 / 0 / 4); typecheck clean;
-      lint 0 errors / 49 warnings (main carries 50; a dead import in the touched file was removed)
-    - 'docs/media-reporting.md §1/§2/§4.1/§4.2/§5.1/§6/§7 corrected: suppression reaches every reader,
-      the disclosure is pinned, one tap unchanged'
-    - specs/verifications/e03s03-verify.yaml — cold boot, 5 API endpoints, preview build, the 7-scenario
-      browser contract, mutation proof, coverage 83.68% lines, terminal verdict 2026-11-27T17:05:14Z
-    - 'specs/verifications/AUDIT-e03-e03s03.md — audit-code round 1 (two contract defects, fixed in-branch)
-      plus request-review round 2 (external reviewer: approve with two changes; independent validator:
-      green)'
-    - specs/bugs/BUG-2026-11-27T17-02-00Z__reported-confirmation-promises-an-unconfirmed-global-write.md
-      — found by the review, logged with root cause and fix shape
-    - specs/bugs/BUG-2026-11-27T17-03-00Z__report-disclosure-is-title-only-on-touch-devices.md — same
     risk_max: P2
-    security_max: a11y
+    security_max: low
   e04s01:
     status: done
-    title: Post-deploy smoke reaches the live service
+    title: 'Post-deploy smoke reaches the live service'
     bcps: 2
     epic: e04
     tasks_total: 3
     tasks_passing: 3
     tasks_failing: 0
-    evidence:
-    - a67d761 feat(e04s01) + 81c139e chore(specs) recording the land
     risk_max: P1
     security_max: none
   e04s02:
@@ -207,10 +153,6 @@ stories:
     tasks_total: 3
     tasks_passing: 3
     tasks_failing: 0
-    evidence:
-    - 82c5787 feat(e04s02) SSRF guard re-validated per redirect hop + 88c1b0a fix(e04s02)
-      IPv6 global unicast is not private
-    - specs/security/epics/e04/THREAT_MODEL.md
     risk_max: P1
     security_max: high
   e04s03:
@@ -221,8 +163,6 @@ stories:
     tasks_total: 2
     tasks_passing: 2
     tasks_failing: 0
-    evidence:
-    - 5f3dfbe ci(e04s03) — `npm run deploy:check` named in .github/workflows/ci.yml
     risk_max: P2
     security_max: none
   e04s04:
@@ -235,3 +175,30 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
+
+gate_trace:
+  story: e01s01
+  generated_at: '2026-11-28T19:40:00Z'
+  verdict: CONCERNS
+  heuristic_ratio: 0.655
+  downgrade_applied: true
+  rationale: 'R1 no dark stories (dark_count 0). R2 e01s01 is done with verify evidence:
+    specs/verifications/FEED_AUDIT_BASELINE.md and AUDIT-e01-e01s01.md. R3 N/A — trace-stories.sh
+    --strict exits 0. R4/R5 project line coverage 83.51% against the 80% floor. R6
+    N/A — no e01-TEST_PLAN_LATEST.md exists. Then the one-level oracle downgrade:
+    36 of 55 links are heuristics (0.655 > 0.50), and those are backlog epics with
+    no code to tag. Adversarial refute found and fixed a real gap first: all five
+    e01s01 links were spec or status files, none of them the deliverables, so scripts/feed-audit.sh
+    and tests/feedAuditGate.test.ts now carry explicit story tags. completeness-critic:
+    BLOCKER=0, WARNING=1, FILLED=1; the warning was the critic reading an absent `active_story`
+    key and skipping its own check, now fixed. Override recorded in state.yaml handoff.gate_trace_override.'
+
+dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three
+  exit codes; e01s02 brought functional text to the 11px legibility floor; e01s03
+  stopped the intro fan burying its own labels — the fan''s 9.5px captions (1c2410b).
+  e04 is closed: e04s01 smoke, e04s02 proxy/auth security review, and e04s03 the named
+  deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe); e04s04 recorded the accessibility
+  posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2 AA, scoped to the
+  reader surface, with a 10-item list of obligations the decision commits to but does
+  not yet meet). Stale rows from the e01/e03 era were corrected here against git history;
+  the drift itself is what scripts/golden-g12-status-consistency.sh now gates.'

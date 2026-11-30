@@ -164,7 +164,7 @@ waiver from that tree and `cream-palette` is back on top of them, reported once,
 ## Correction to the ledger premise
 
 The plan recorded "7 primary findings and 3 warnings" (see `specs/release-plan.yaml` and
-`specs/epics/e01-feed-design-completion/e01s01-runnable-p1-gate.md` §Verification). Against the
+`specs/epics/archive/e01-feed-design-completion/e01s01-runnable-p1-gate.md` §Verification). Against the
 current feed the gate counts 5–6 anti-patterns and 2–3 advisories. The difference is the deck, not
 the detector: the feed is served from a rotating pool, so the number of violation *sites* moves
 while the set of violated *rules* does not. A bare count is not a baseline; the rules and lines

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # audit-catalog.sh — Verify all .pi/skills/ have matching source SKILL.md and vice versa.
 # Output: "OK: N/N skills synced" or "MISMATCH: X orphans, Y missing"
 # Exit code: 0 if synced, 1 if mismatch.

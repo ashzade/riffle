@@ -80,6 +80,11 @@ GOLDEN_GATES=(
   # (both digit classes optional) and "es" appears in `stories:` of every capsule. Every completed
   # epic therefore failed the ALL_DONE check and nothing was ever archived, silently.
   "land-capsule-archive:bash scripts/test-land-capsule-archive.sh:false"
+  # record-cycle-time.sh append closed a `---` frontmatter bundle with a markdown body and appended
+  # it, so specs/metrics/cycle-times.yaml was never one YAML document (the prose broke safe_load on
+  # the first record) — and a failing redirect inside `{ …; } >> file` is invisible to `set -e`, so
+  # it printed "OKF bundle written" while creating nothing at all.
+  "cycle-time-ledger:bash scripts/test-record-cycle-time-append.sh:false"
   # Trace links only files git would track — never other worktrees or reports.
   "trace-ignored-paths:bash scripts/test-trace-ignored-paths.sh:false"
   "trace-matrix-size:bash scripts/test-trace-matrix-size.sh:false"

@@ -80,8 +80,8 @@ epics:
       e03. Evidence in specs/IMPACT_LATEST.md.
   - id: e01
     title: Feed Design Completion
-    capsule_dir: epics/e01-feed-design-completion
-    file: epics/e01-feed-design-completion/epic.yaml
+    capsule_dir: epics/archive/e01-feed-design-completion
+    file: epics/archive/e01-feed-design-completion/epic.yaml
     wsjf: 1.33
     bcps: 6
     inputs: { business_value: 3, time_criticality: 3, risk_reduction: 2, job_size: 6 }
