@@ -105,7 +105,7 @@ echo "$out" | grep -q 'dependency hooks/not-vendored-for-this-test.sh not in thi
   || ta_fail "(g) declared-absent dependency misreported: $(echo "$out" | tail -1)"
 
 out=$(ggr_dep_fixture "dep-gate:bash scripts/test-golden-gate-runner.sh:false |dep=hooks/not-vendored-for-this-test.sh")
-echo "$out" | grep -q 'gate dependency does not exist' && echo "$out" | grep -q '^COUNTS 0 1 0$' \
+echo "$out" | grep -q 'dependency does not exist' && echo "$out" | grep -q '^COUNTS 0 1 0$' \
   && ta_pass "(g) an undeclared missing dependency still fails — |dep= cannot hide a gate" \
   || ta_fail "(g) undeclared missing dependency misreported: $(echo "$out" | tail -1)"
 

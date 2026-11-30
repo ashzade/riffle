@@ -143,7 +143,21 @@ if yaml_value_set "$SV"; then
   fi
   APP=$(find_migrations "$SV")
   CNT=$(echo "$APP" | $PYTHON -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
-  gap_emit_json "$($PYTHON -c "import json; a=json.loads('''$APP'''); print(json.dumps({'gap':True,'stamp':True,'detected_version':'$SV','detection_method':'stamp','installed_version':'$IV','applicable_migrations':len(a),'migration_ids':[m['id'] for m in a],'confidence':'high','active_work_blocked':False}))")"
+  # Built in a quoted heredoc, not `-c "..."`: inside $( ) bash restarts quote parsing, so the
+  # single quotes delimiting the Python dict were stripped and every gap path died with
+  # `SyntaxError: invalid syntax` (found by the G-16 self-test on 2026-11-30).
+  gap_emit_json "$(APP_JSON="$APP" SV="$SV" IV="$IV" $PYTHON - <<'PY'
+import json, os
+a = json.loads(os.environ["APP_JSON"] or "[]")
+print(json.dumps({
+    "gap": True, "stamp": True,
+    "detected_version": os.environ["SV"], "detection_method": "stamp",
+    "installed_version": os.environ["IV"],
+    "applicable_migrations": len(a), "migration_ids": [m["id"] for m in a],
+    "confidence": "high", "active_work_blocked": False,
+}))
+PY
+)"
   exit 1
 fi
 
@@ -173,5 +187,19 @@ APP=$(find_migrations "$DV")
 CNT=$(echo "$APP" | $PYTHON -c "import json,sys; print(len(json.load(sys.stdin)))" 2>/dev/null || echo 0)
 MJ=$(printf '%s\n' "${MARKERS[@]}" | $PYTHON -c "import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))" 2>/dev/null || echo "[]")
 
-gap_emit_json "$($PYTHON -c "import json; a=json.loads('''$APP'''); m=json.loads('''$MJ'''); print(json.dumps({'gap':True,'stamp':False,'detected_version':'$DV','detection_method':'fingerprint','installed_version':'$IV','applicable_migrations':len(a),'migration_ids':[x['id'] for x in a],'confidence':'$CONF','active_work_blocked':False,'matched_markers':m}))")"
+# Same quoting hazard as the stamp branch above.
+gap_emit_json "$(APP_JSON="$APP" MJ_JSON="$MJ" DV="$DV" IV="$IV" CONF="$CONF" $PYTHON - <<'PY'
+import json, os
+a = json.loads(os.environ["APP_JSON"] or "[]")
+m = json.loads(os.environ["MJ_JSON"] or "[]")
+print(json.dumps({
+    "gap": True, "stamp": False,
+    "detected_version": os.environ["DV"], "detection_method": "fingerprint",
+    "installed_version": os.environ["IV"],
+    "applicable_migrations": len(a), "migration_ids": [x["id"] for x in a],
+    "confidence": os.environ["CONF"], "active_work_blocked": False,
+    "matched_markers": m,
+}))
+PY
+)"
 exit 1

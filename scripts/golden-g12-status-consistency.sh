@@ -260,6 +260,58 @@ sys.exit(0)
 PY
 }
 
+# The self-test mutates a LIVE capsule. With every epic archived — the normal state between epics —
+# there is none, and the self-test died with "no live story with a status found to mutate" while the
+# gate itself passed vacuously: the checks it exists to prove were never exercised. Seed a synthetic
+# capsule into the throwaway tree so the proof runs against a project with zero live epics.
+seed_if_no_live_capsule() { # $1 = TMP/specs
+  $PYTHON - "$1" <<'PY'
+import sys, re
+from pathlib import Path
+import yaml
+
+specs = Path(sys.argv[1])
+live = [
+    f for f in (specs / "epics").rglob("epic.yaml")
+    if "archive" not in f.relative_to(specs / "epics").parts
+    and any(isinstance(s, dict) and s.get("id") and s.get("status")
+            and re.match(r"^e\d+s\d+$", str(s.get("id")))
+            for s in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("stories") or [])
+]
+if live:
+    sys.exit(0)
+
+seed_dir = specs / "epics" / "e00selftest"
+seed_dir.mkdir(parents=True, exist_ok=True)
+(seed_dir / "epic.yaml").write_text(yaml.dump({
+    "id": "e00", "slug": "self-test fixture", "status": "done",
+    "stories": [
+        {"id": "e00s01", "title": "fixture story one", "status": "done"},
+        {"id": "e00s02", "title": "fixture story two", "status": "done"},
+    ],
+}, sort_keys=False), encoding="utf-8")
+
+exec_path = specs / "execution-status.yaml"
+data = yaml.safe_load(exec_path.read_text(encoding="utf-8")) or {}
+dev = data.setdefault("development_status", {})
+stories = data.setdefault("stories", {})
+for sid in ("e00s01", "e00s02"):
+    dev[sid] = "done"
+    stories.setdefault(sid, {})["status"] = "done"
+dev["e00"] = "done"
+exec_path.write_text(yaml.dump(data, default_flow_style=False, sort_keys=False), encoding="utf-8")
+
+rp_path = specs / "release-plan.yaml"
+if rp_path.exists():
+    rp = yaml.safe_load(rp_path.read_text(encoding="utf-8")) or {}
+    epics = rp.setdefault("epics", [])
+    epics.append({"id": "e00", "title": "self-test fixture", "status": "released",
+                  "capsule_dir": "epics/e00selftest"})
+    rp_path.write_text(yaml.dump(rp, default_flow_style=False, sort_keys=False), encoding="utf-8")
+print("seeded: synthetic live capsule e00/e00selftest (project has no live epic)")
+PY
+}
+
 if [[ "$SELF_TEST" -eq 1 ]]; then
   echo "=== G-12 self-test: prove the gate can fail ==="
   TMP=$(mktemp -d)
@@ -270,6 +322,7 @@ if [[ "$SELF_TEST" -eq 1 ]]; then
   cp -R "$REPO_ROOT/specs/epics" "$TMP/specs/epics"
   cp "$REPO_ROOT/specs/execution-status.yaml" "$TMP/specs/"
   cp "$REPO_ROOT/specs/release-plan.yaml" "$TMP/specs/"
+  seed_if_no_live_capsule "$TMP/specs"
 
   # Inject drift into a LIVE capsule. Archived shards are excluded from the
   # check, so mutating one would prove nothing — the gate would rightly stay
@@ -328,6 +381,7 @@ PY
     mkdir -p "$CASE_DIR/specs"
     cp -R "$REPO_ROOT/specs/epics" "$CASE_DIR/specs/epics"
     cp "$REPO_ROOT/specs/execution-status.yaml" "$REPO_ROOT/specs/release-plan.yaml" "$CASE_DIR/specs/"
+    seed_if_no_live_capsule "$CASE_DIR/specs"
     $PYTHON - "$CASE_DIR" "$case" <<'PY' || exit 1
 import sys, re
 from pathlib import Path

@@ -4,11 +4,11 @@
 #
 # Covers the free-text scalars in scripts/lib/golden-suite-gates.sh. The suite emits a `- name:` /
 # `exit_code:` / `error:` row per gate, and three fields carry arbitrary text: an unknown gate name
-# from GOLDEN_SKIP_GATES, a skip reason, and a missing script path. A value containing ": " — e.g.
-# `error: script not found: scripts/x.sh`, which is exactly what the 2026-11-29 run wrote for its
-# absent gates — makes the whole document unparseable. That matters twice over: tests/
-# specYamlParses.test.ts walks every specs/**/*.yaml and fails `npm test` on the first file it
-# cannot parse, and a report nobody can read certifies nothing.
+# from GOLDEN_SKIP_GATES, a skip reason, and a gate target path. A value containing ": " — e.g.
+# `error: gate target does not exist: scripts/x.sh`, which is what the 2026-11-30 run writes for its
+# absent gates — makes the whole document unparseable. That matters twice over: tests/specYamlParses
+# .test.ts walks every specs/**/*.yaml and fails `npm test` on the first file it cannot parse, and a
+# report nobody can read certifies nothing.
 #
 # Positive control: assertion 3 puts a value with no colon through the same helper and requires it
 # to survive byte-for-byte, and assertion 5 requires a quote to round-trip. A helper that quoted
@@ -35,7 +35,7 @@ cd "$WS"
 
 GOLDEN_GATES=(
   "missing-required:bash ./absent-required.sh:false"
-  "missing-optional:bash ./absent-optional.sh:true"
+  "declared-absent:bash ./absent-optional.sh:-- vendored elsewhere, absent from this tree"
 )
 GOLDEN_SKIP_GATES="gate:with:colons"
 GOLDEN_SKIP_REASON="a reason without a colon"
@@ -55,10 +55,20 @@ else
   fail "report is not parseable: $(printf '%s' "$OUT" | head -1)"
 fi
 
-if grep -q 'script not found' "$WS/report.yaml"; then
+# The message was reworded when absent targets became a registry-integrity verdict: the runner used to
+# print `script not found:` from a branch below golden_check_gate_target that is now unreachable. The
+# assertion follows the sentence the report carries today, and the declared-absent note is checked too
+# so neither wording can disappear without a red gate.
+if grep -q 'gate target does not exist' "$WS/report.yaml"; then
   pass "the missing-script message is still in the report"
 else
   fail "the report dropped the reason it was written to carry"
+fi
+
+if grep -q 'declared absent' "$WS/report.yaml"; then
+  pass "a declared-absent gate reports its reason in the report"
+else
+  fail "the declared-absent reason never reached the report"
 fi
 
 # The parsed document must contain the colon-bearing gate name verbatim.

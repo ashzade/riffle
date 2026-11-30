@@ -42,3 +42,7 @@ specs/receipts.json
 # these in the working tree.
 specs/bugs/*.okf.md
 allure-results/
+
+# Local Python virtualenvs (G-11: the venv gate has required these since it was vendored)
+.venv/
+venv/
