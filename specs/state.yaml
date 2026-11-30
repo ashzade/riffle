@@ -275,10 +275,17 @@ closeout:
     code above. That same land also committed 22 derived specs/bugs/*.okf.md bundles that the
     .gitignore rule it added in the same commit says are generated output; they are untracked now.
     The reason the bad block reached main at all is a second defect: a squash land executes the
-    default branch''s copy of land-branch.sh, so the branch''s own fix never ran. The script now
-    warns when its own copy is newer than main''s, and main''s land message was rewritten (96cf889)
-    to carry one clean trailer block — origin/main still holds the mangled c8f3b57, so publishing
-    that needs a force-push.'
+    copy of land-branch.sh in the working tree, which at that moment is the default branch copy, so
+    the branch fix never ran under its own code. The script now warns when the copy it is running is
+    newer than what main carries. The main land message was rewritten (96cf889) and published with
+    --force-with-lease; append on the landed HEAD now attributes 2 commits instead of refusing, and
+    the e04s03 ledger row deliberately keeps its branch-derived range because re-appending on main
+    would re-date its lead. A third defect came out of proving the second: record-cycle-time append
+    resolved execution-status.yaml from the repo root whatever --file said, so the ledger harness
+    rewrote the tracked execution-status.yaml on every gate run. The companion now follows --file or
+    --exec-file and is created if absent. Known gap left recorded, not normalised: execution-status
+    carries 1.7128 h / 65 min for e04s03 where the ledger carries 1.4728 h / 75 min, and G-12 gates
+    only status and counts, not metrics.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
   bug_2: specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md
   unowned_gate: 'scripts/run-story-verify.sh and scripts/run-golden-suite.sh are invoked by no

@@ -28,6 +28,11 @@
 #   scripts/record-cycle-time.sh report [--range <git-range>] [--story-key <key>]
 #   scripts/record-cycle-time.sh append --story <id> --bcps <n> \
 #         [--bcp-plus <n>] [--range <git-range>] [--merged-at <epoch>] [--file <path>] [--story-key <key>]
+#         [--exec-file <path>] [--telemetry <path>]
+#         append writes the companion execution-status.yaml to --exec-file, or next to --file (for a
+#         ledger under …/specs/metrics/ that is specs/execution-status.yaml; otherwise the ledger's own
+#         directory). It never resolves the companion from this script's repo, so a harness pointing
+#         --file at a throwaway path cannot rewrite the tracked execution-status.yaml.
 #
 # `report`  prints the per-story partition + an additivity self-check.
 # `append`  recomputes the partition and appends one row for <id> to the ledger.
@@ -92,6 +97,7 @@ cmd_report() {
 
 cmd_append() {
   local range="HEAD" key="$STORY_KEY" story="" bcps="" bcp_plus="" merged_at="" file="$ROOT/specs/metrics/cycle-times.yaml"
+  local exec_file=""   # companion metrics file; defaults beside the ledger, see cmd_append's tail
   local telemetry=""  # path to harness telemetry JSON (GSD-2/gsd-pi format, optional)
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -101,6 +107,7 @@ cmd_append() {
       --range) range="$2"; shift 2 ;;
       --merged-at) merged_at="$2"; shift 2 ;;
       --file) file="$2"; shift 2 ;;
+      --exec-file) exec_file="$2"; shift 2 ;;
       --story-key) key="$2"; shift 2 ;;
       --telemetry) telemetry="$2"; shift 2 ;;
       *) die "unknown flag: $1" ;;
@@ -270,8 +277,10 @@ cmd_append() {
     printf '      merge_conflicts: null\n'
     printf '      worktree_orphaned: null\n'
     printf '\n'
-    printf '    # A squash land attributes the whole branch to the land commit, so commit_range and effort\n'
-    printf '    # cover the attributable commits on HEAD only — the ledger is a floor, not a census.\n'
+    printf '    # A squash land attributes the whole branch to the land commit. Land scripts predating\n'
+    printf '    # the trailer fix dropped those trailers, so THIS record cites the branch range rather\n'
+    printf '    # than HEAD''s — the ledger stays a floor, not a census. See\n'
+    printf '    # specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md\n'
     printf '    notes: |\n'
     printf '      Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)\n'
     printf '      · %s rate (ratio over a window) · · static (identity).\n' "$PERCENT"
@@ -309,32 +318,54 @@ $record" in
 
   echo "record-cycle-time: ledger record written for $story → $file (effort=$eff h, lead=$lead_min min, commits=$count)"
 
-  # Also update execution-status.yaml with cycle-time data
-  local exec_yaml="$ROOT/specs/execution-status.yaml"
-  if [ -f "$exec_yaml" ]; then
-    # Compute bcp_per_hour: bcps / effort_hours, handle zero effort
-    local bph
-    bph="$(awk -v b="$bcps" -v e="$eff" 'BEGIN{if(e>0)printf "%.1f", b/e; else print "0.0"}')"
+  # The companion execution-status.yaml is updated with the same numbers. It resolves relative to the
+  # ledger the caller chose, never relative to this script's repo: a harness that passes --file a
+  # scratch path used to rewrite the tracked specs/execution-status.yaml on every run, which is a test
+  # dirtying the very tree it is testing.
+  local exec_yaml="$exec_file"
+  if [ -z "$exec_yaml" ]; then
+    case "$file" in
+      */specs/metrics/*) exec_yaml="${file%/metrics/*}/execution-status.yaml" ;;
+      *)                 exec_yaml="$(dirname "$file")/execution-status.yaml" ;;
+    esac
+  fi
 
-    $PYTHON -c "
-import sys
+  local bph
+  bph="$(awk -v b="$bcps" -v e="$eff" 'BEGIN{if(e>0)printf "%.1f", b/e; else print "0.0"}')"
+
+  mkdir -p "$(dirname "$exec_yaml")" 2>/dev/null || {
+    echo "WARN: could not create $(dirname "$exec_yaml") — execution-status not updated" >&2
+    return 0
+  }
+  $PYTHON -c "
+import os, sys
 sys.path.insert(0, '$ROOT/scripts/lib')
 import yaml
-try:
-    with open('$exec_yaml') as f:
-        data = yaml.safe_load(f) or {}
-except: data = {}
+path = sys.argv[1]
+data = {}
+if os.path.exists(path):
+    try:
+        data = yaml.safe_load(open(path)) or {}
+    except Exception:
+        data = {}
+if not isinstance(data, dict):
+    data = {}
 
 stories = data.setdefault('stories', {})
+if not isinstance(stories, dict):
+    stories = {}
+    data['stories'] = stories
 entry = stories.setdefault('$story', {})
+if not isinstance(entry, dict):
+    entry = {}
+    stories['$story'] = entry
 entry['effort_hours'] = float('$eff')
 entry['lead_time_minutes'] = int('$lead_min')
 entry['bcp_per_hour'] = float('$bph')
 
-with open('$exec_yaml', 'w') as f:
+with open(path, 'w') as f:
     yaml.dump(data, f, default_flow_style=False, sort_keys=False, allow_unicode=True)
-" 2>/dev/null || echo "WARN: could not update execution-status.yaml with cycle-time data" >&2
-  fi
+" "$exec_yaml" 2>/dev/null || echo "WARN: could not update $exec_yaml with cycle-time data" >&2
 }
 
 [ $# -ge 1 ] || { usage_cycle; }

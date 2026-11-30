@@ -153,8 +153,45 @@ else
   pass "append refuses a story with no attributed commit (exit code and stdout both)"
 fi
 
+# 6 — where the companion execution-status.yaml is written. Assertions 1–5 above pass --file a
+#     scratch path; `append` used to resolve the companion from the repo root regardless, so the
+#     harness itself rewrote the tracked execution-status.yaml on every gate run — a test that dirties
+#     the tree it is testing. The companion must follow --file, or --exec-file when given.
+printf 'stories: {}\n' > "$WS/exec-explicit.yaml"
+# 6a — a ledger under …/specs/metrics/ resolves its companion to the sibling specs/execution-status.yaml.
+PROD_DIR="$WS/prod/specs/metrics"
+mkdir -p "$PROD_DIR"
+printf 'stories:\n  %s:\n    effort_hours: null\n' "$STORY" > "$WS/prod/specs/execution-status.yaml"
+if bash "$SCRIPT" append --story "$STORY" --bcps 1 --file "$PROD_DIR/cycle-times.yaml" \
+     >/dev/null 2>&1 && grep -q "effort_hours: [0-9]" "$WS/prod/specs/execution-status.yaml"; then
+  pass "append updates the execution-status sibling of a specs/metrics ledger"
+else
+  fail "append did not resolve execution-status.yaml from the ledger under specs/metrics"
+fi
+# 6b — any other ledger resolves next to itself, never to the repo this script happens to live in.
+if bash "$SCRIPT" append --story "$STORY" --bcps 1 --file "$GOOD" \
+     >/dev/null 2>&1 && grep -q "effort_hours: [0-9]" "$(dirname "$GOOD")/execution-status.yaml"; then
+  pass "append writes the companion beside the ledger it was given"
+else
+  fail "append wrote its companion somewhere other than beside --file"
+fi
+if ! bash "$SCRIPT" append --story "$STORY" --bcps 1 --file "$GOOD" --exec-file "$WS/exec-explicit.yaml" \
+     >/dev/null 2>&1; then
+  fail "append with --exec-file refused"
+elif ! grep -q "effort_hours: [0-9]" "$WS/exec-explicit.yaml"; then
+  fail "--exec-file was ignored: the companion it names holds no cycle-time data"
+else
+  pass "append writes the companion it is explicitly told to write"
+fi
+if git -C "$REPO_ROOT" status --porcelain specs/execution-status.yaml | grep -q "^ M"; then
+  fail "append --file rewrote the tracked specs/execution-status.yaml — the harness dirties the repo"
+else
+  pass "the tracked execution-status.yaml survives a harness run"
+fi
+
 echo
 if [ "$FAILURES" -ne 0 ]; then
+
   echo -e "${RED}FAIL${NC} cycle-time ledger — $FAILURES assertion(s)"
   exit 1
 fi

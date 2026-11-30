@@ -142,6 +142,31 @@ ref (`chore/e01-capsule-archive`) is retained as the audit anchor. From the next
 trailer survives, so every future row is reproducible on `main`.
 
 The land commit that carried this fix (`c8f3b57`) was itself produced by main's pre-fix logic, so it
-landed with the six-line mangled block quoted above. Its message has been rewritten locally to
-`96cf889`, which parses as `Story: e04s03` once; `origin/main` still points at `c8f3b57`, so publishing
-this needs a force-push, and until then `report` shows one `e04s03` row and one `e04s03,e04s03` row.
+landed with the six-line mangled block quoted above. Its message has been rewritten as `96cf889`, which
+parses as `Story: e04s03` once, and `origin/main` has been moved to it with `--force-with-lease`.
+
+Verified after publishing: `append --story e04s03` on the landed `HEAD` attributes 2 commits instead of
+refusing. The ledger still carries its branch-derived record (`7f3c1b8..1689d1b`, 5 commits, 75 min
+lead), because re-appending on `main` measures only the post-fix commits and would re-date the lead — the
+renderer now says why a record cites a branch range. One artefact remains and is deliberately not
+chased: the rewritten commit's parent (`f5ff15c`) carries `Story:` twice, so `report` shows one
+`e04s03` row and one `e04s03,e04s03` row. Removing it would mean rewriting published history deeper
+than the tip for a duplicate of a row already present.
+
+## A third defect, found while proving the second was fixed
+
+Writing the companion-path assertion surfaced that `append` resolved `execution-status.yaml` from the
+repo root no matter what `--file` named, and skipped the write when that file was absent. Two
+consequences, both real:
+
+- `test-record-cycle-time-append.sh` passed `--file` a scratch path and still rewrote the tracked
+  `specs/execution-status.yaml` on every gate run — a test mutating the source of truth it exists to
+  protect, and the reason the tree was dirty after a green suite.
+- a ledger written outside `specs/` silently updated nothing, so the two metrics files could drift
+  apart with no warning. `append` now resolves the companion from `--exec-file`, then from the ledger
+  (`specs/execution-status.yaml` for a ledger under `…/specs/metrics/`, otherwise beside the ledger),
+  and creates it if absent.
+
+Separately, `specs/execution-status.yaml` carries `effort_hours: 1.7128 / lead_time_minutes: 65` for
+e04s03 where the ledger records `1.4728 / 75`. G-12 compares story status and counts, not metrics, so
+nothing gates that gap today; it predates this fix and is left recorded rather than quietly normalised.
