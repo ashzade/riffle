@@ -6,6 +6,7 @@
 **Scope:** `scripts/lib/golden-suite-gates.sh`, `scripts/lib/golden-suite-report.sh`
 **Status:** fixed — scripts/test-golden-gate-runner.sh (assertions (e) and (f))
 **Story:** e04s03 (metrics/delivery evidence closeout)
+**anchors:** `scripts/lib/golden-suite-gates.sh` (`GOLDEN_GATES`, `golden_run_deterministic_gates`'s missing-script branch), `scripts/lib/golden-suite-report.sh`
 
 ## Symptom
 

@@ -6,6 +6,7 @@
 **Scope:** `scripts/land-branch.sh`, `scripts/record-cycle-time.sh`, `specs/metrics/cycle-times.yaml`
 **Status:** fixed
 **Story:** e04s03 (metrics baseline) — found the moment the closeout branch landed
+**anchors:** `scripts/land-branch.sh` (the squash-then-commit path), `scripts/record-cycle-time.sh` (`cmd_append`'s attribution failure)
 
 ## Symptom
 

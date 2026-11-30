@@ -6,6 +6,7 @@
 **Scope:** `scripts/sync-bugs-registry.sh`, `specs/bugs/registry.yaml`, `specs/bugs/BUG-*.md`
 **Status:** fixed — scripts/test-sync-bugs-registry.sh (red on the pre-fix script); registry rebuilds 21/21 from markdown
 **Story:** e04s03 (metrics/delivery evidence closeout)
+**anchors:** `scripts/sync-bugs-registry.sh` (phase 1 parser, the write), `specs/bugs/registry.yaml`, `scripts/lib/simple_yaml.py` (the fallback reader)
 
 ## Symptom
 
