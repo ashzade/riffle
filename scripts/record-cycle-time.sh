@@ -113,7 +113,12 @@ cmd_append() {
   local rows line eff count first last
   rows="$(partition "$range" "$key")"
   line="$(printf '%s\n' "$rows" | awk -F'\t' -v s="$story" '$1==s')"
-  [ -n "$line" ] || die "story '$story' has no attributable commits in range '$range' (check the 'Story: $story' trailer)"
+  # A squash land drops the branch's trailers, so on a default branch this failure is usually the
+  # land's doing, not the operator's. Saying only "check the trailer" sends them to the wrong place.
+  [ -n "$line" ] || die "story '$story' has no attributable commits in range '$range': no commit there
+  carries a 'Story: $story' trailer. If $range is a squash-merged default branch, the land dropped the
+  branch trailers — pass --range <feature-branch>, or re-land with a scripts/land-branch.sh that keeps
+  them."
 
   eff="$(printf '%s' "$line"   | cut -f2)"
   count="$(printf '%s' "$line" | cut -f3)"
