@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # story: e80s02
 # Contract validation runner for validate-contracts skill.
 # Supports key-set mode (sources.reference vs sources.target JSON key comparison).

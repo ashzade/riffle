@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # story: e45s31
 # Rank files by git churn for review prioritization (aidd-churn pattern).
 # Usage: bash scripts/bp-churn-rank.sh [--since 90.days] [--limit N] [path...]

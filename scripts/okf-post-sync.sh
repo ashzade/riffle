@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # story: e39s04
 # okf-post-sync.sh — Post-processing pipeline for OKF skills-wiki generation.
 # Called by sync-skills.sh --okf after concept files are rendered.

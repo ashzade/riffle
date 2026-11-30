@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # bp-timing.sh — Record skill invocation timings for stocktake effectiveness analysis.
 # Usage: bash scripts/bp-timing.sh start <skill-name>
 #        bash scripts/bp-timing.sh end <skill-name>

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# bp-manual-utility: vendored bigpowers helper, run by hand; no gate/doc/workflow in this repo invokes it (G-13 counted it as an orphan once its bash-3.2 crash was fixed)
 # bp-opensrc-check.sh — Check project dependencies against the local opensrc cache.
 # Usage: bash scripts/bp-opensrc-check.sh [package.json|requirements.txt]
 # Output: one line per dependency — FOUND or NOT CACHED, with local path when found.
