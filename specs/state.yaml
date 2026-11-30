@@ -252,7 +252,8 @@ closeout:
   harnesses: 'scripts/test-land-capsule-archive.sh (red on HEAD: e07 not archived),
     scripts/test-fail-open-detect.sh, scripts/test-trace-tag-precision.sh (red on the old pattern:
     3 assertions), scripts/test-golden-report-yaml.sh (red without the quoting helper: 3 assertions).
-    All four registered in scripts/lib/golden-suite-gates.sh.'
+    All four registered as gates in scripts/lib/golden-suite-gates.sh: golden-report-yaml,
+    land-capsule-archive, trace-tag-precision, fail-open-detect.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
   known_open: 'scripts/run-golden-suite.sh reports 45 of 66 gates failing in this checkout. They are
     the vendored bigpowers gates — absent scripts (exit 127) plus bash 4 constructs like
