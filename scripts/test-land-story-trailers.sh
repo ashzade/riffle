@@ -12,7 +12,8 @@
 # This harness runs the real land inside a throwaway repository and asserts the land preserves the
 # branch's trailers exactly: every declared `Story:` survives, each one appears once, other declared
 # keys (Cycle-Minutes) are aggregated across commits, and prose that merely looks like `Key: value` is
-# not mistaken for metadata.
+# not mistaken for metadata. It also asserts the land warns when the copy of itself it is about to run
+# is not the copy main carries.
 # commit carries the branch's trailers, `record-cycle-time.sh append` therefore attributes the story
 # on main, and a trailer-less land (the pre-fix behaviour) is refused loudly rather than quietly
 # leaving the ledger stale.
@@ -167,7 +168,51 @@ else
   fail "append refused without explaining why: $(tail -1 "$WS2/old-append.log")"
 fi
 
-rm -rf "$WS" "${WS2:-}" "${WS3:-}"
+# 4 — which copy of the script runs. A land executes the file from the working tree, so a branch that
+# changes land-branch.sh sees none of its own change: that is how yesterday's fix landed main's old
+# prose-grep behaviour. The script must say so, and stay quiet when nothing is stale.
+WS4="$(make_repo "$LAND")"
+(
+  cd "$WS4/work" || exit 1
+  git checkout -q -b insync
+  echo six > tracked.txt
+  git commit -qam "docs(fixture): a change that does not touch the land script
+
+Story: $STORY"
+  git checkout -q main
+)
+if GIT_BIGPOWERS_LAND=1 bash -c "cd '$WS4/work' && bash scripts/land-branch.sh insync 'docs(fixture): nothing is stale'" \
+     >"$WS4/insync.log" 2>&1 && grep -q "WARNING: scripts/land-branch.sh" "$WS4/insync.log"; then
+  fail "a land whose script matches main was reported as stale"
+else
+  pass "no staleness warning when the script on disk is what main carries"
+fi
+WS3="$(make_repo "$LAND")"
+(
+  cd "$WS3/work" || exit 1
+  # Put main in the shape a script-changing branch creates: main carries the copy from before this
+  # check existed, the working tree carries the new one. Nothing merges before the run below, so any
+  # warning in its log can only have come from the code under test noticing the older main.
+  git rm -q -f scripts/land-branch.sh
+  grep -v 'land executes this file from the working tree' "$LAND" \
+    | sed 's/^set -euo pipefail$/set -euo pipefail  # unchecked variant/' > scripts/land-branch.sh
+  git add scripts/land-branch.sh
+  git -c core.hooksPath= commit -q -m "chore(fixture): main carries an unchecked land script"
+  cp "$LAND" scripts/land-branch.sh
+) >/dev/null 2>&1
+STALE_RC=0
+bash -c "cd '$WS3/work' && GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh feature 'fix(fixture): land the script change'" \
+  >"$WS3/stale.log" 2>&1 || STALE_RC=$?
+if grep -q "WARNING: scripts/land-branch.sh" "$WS3/stale.log"; then
+  pass "a land whose own copy is newer than main's warns that this run uses the pre-land code"
+elif [ "$STALE_RC" -ne 0 ]; then
+  fail "the land failed on the stale-self scenario without warning (rc=$STALE_RC): $(tail -2 "$WS3/stale.log")"
+else
+  fail "the stale-self case ran silently — the operator would believe the new behaviour landed"
+fi
+
+
+rm -rf "$WS" "${WS2:-}" "${WS3:-}" "${WS4:-}"
 echo
 if [ "$FAILURES" -ne 0 ]; then
   echo -e "${RED}FAIL${NC} land story trailers — $FAILURES assertion(s)"
