@@ -1,5 +1,6 @@
 # BUG-2026-11-27T17-40-00Z: the attribution fixture trusts a 60 ms sleep, and the land gate caught it
 
+**Status:** fixed-in-branch
 **Found by:** `land-branch.sh` pre-land verification on e03s03 — `npm test` returned
 `462 pass / 1 fail`, the failure in `tests/mediaAttributionContract.test.ts`, a suite this branch
 does not touch.

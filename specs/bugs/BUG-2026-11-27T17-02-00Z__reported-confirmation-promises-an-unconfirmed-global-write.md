@@ -1,5 +1,6 @@
 # BUG-2026-11-27T17-02-00Z: the reported confirmation promises a global hide the client never confirmed
 
+**Status:** open
 **Found by:** external reviewer (`request-review`, agent_team run `r1`/`review`, finding F1), during e03s03.
 **Component:** `src/services/mediaSuppression.ts` `reportMediaToServer()` + `src/components/media/RiffleMediaViewer.tsx` `handleReportMedia` / `handleSheetReport`
 **Severity:** medium — the copy this story shipped is true on the happy path and false on a path the server can take deliberately (rate limit).

@@ -1,5 +1,6 @@
 # BUG-2026-11-27T14-08-58Z: a shipped story that follows the e45s06 ledger is never gated by run-story-verify
 
+**Status:** open-vendored-helper
 **Found by:** `plan-work` while preparing e03s03, resolving the capsule's MED finding.
 **Component:** `scripts/run-story-verify.sh` + `scripts/lib/extract-story-verify.py` + `scripts/lib/plan-consistency-check.sh`
 **Severity:** medium — the gate can silently shrink to a fraction of the stories it claims to cover, and it reports that as success.

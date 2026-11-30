@@ -1,6 +1,7 @@
 # BUG-2026-11-28T14-40-00Z — the release record cited a mutation battery that could not be re-run
 
 **Severity:** medium · **Priority:** P2 · **Scope:** release evidence (`specs/verifications/AUDIT-e01-e01s01.md`,
+**Status:** fixed — 26 tracked controls biting; the count in the docs is now a\
 `specs/state.yaml`) · **Status:** fixed in-tree — harness and controls are tracked now
 
 ## Symptom

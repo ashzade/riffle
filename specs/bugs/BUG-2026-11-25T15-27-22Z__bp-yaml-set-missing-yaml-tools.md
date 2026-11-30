@@ -5,7 +5,7 @@
 - severity: high
 - priority: P1
 - scope: scripts/ (vendored bigpowers runtime helpers)
-- status: fix staged in working tree (uncommitted, on `main`) — needs a chore branch + commit
+- status: fixed — scripts/yaml-tools.py is tracked and used by bp-yaml-set.sh and scripts/lib/simple_yaml.py
 - discovered_by: survey-context (specs/state.yaml step 8 write attempt)
 
 ## Symptom
