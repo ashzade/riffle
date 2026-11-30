@@ -1,0 +1,99 @@
+id: e07
+title: Keyboard Parity
+initiative: i02-accessibility-conformance
+wsjf: 1.38
+wsjf_inputs:
+  business_value: 4
+  time_criticality: 2
+  risk_reduction: 5
+  job_size: 8
+total_bcps: 8
+status: backlog
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+maps_to_obligations: [1, 4, 5, 6, 9]
+about: >-
+  Every action a pointer can perform, the keyboard can perform; overlays keep focus inside them
+  and hand it back on close; held keys and IME composition do not drive navigation; and deck
+  telemetry can distinguish the keyboard path from the pointer path. The last of these is what
+  makes the first three falsifiable rather than asserted.
+existing_state: >-
+  Verified at HEAD. Four keyboard handlers exist in scope: the feed navigator
+  (`src/components/FeedContainer.tsx:647`), the more-menu (`src/components/CardMoreMenu.tsx:60`),
+  the card overflow menu (`src/components/CardOverflowMenu.tsx:46`), and the media viewer
+  (`src/components/media/RiffleMediaViewer.tsx:398`, `:1285`). Save, share and the drawer are reachable
+  by `Tab` but operate by pointer alone.
+input_model: >-
+  The navigator tests `e.key` but never `e.repeat` and never `e.isComposing`, and its typing
+  guard at `FeedContainer.tsx:649` lists `['input','textarea','select']` by `tagName` only. Two
+  consequences, both real: holding `ArrowRight` drives the deck as fast as the OS repeats the
+  key, and a composition session leaks into navigation — `isComposing` is a property of the event
+  and IME confirmation keys arrive with `key` values that the current guard does not exclude.
+  The `tagName` check is also weaker than it looks: it misses `contenteditable`, and in this app
+  it must not be widened into swallowing the keys the media viewer's scrub sliders legitimately
+  need.
+focus_containment: >-
+  Three overlays declare `role="dialog"` / `aria-modal="true"` (`FeedContainer.tsx:945`,
+  `SavedDrawer.tsx:39`, `RiffleMediaViewer.tsx:1358`) and two restore focus to their trigger on
+  close (`SavedDrawer.tsx:28`, `CardOverflowMenu.tsx:122`), but no component implements a focus
+  trap and nothing sets `inert` on the background — a repo-wide grep for `inert|focusTrap|trapFocus`
+  over `src/` returns 0 hits, and the only explicit `tabIndex` in scope is
+  `RiffleMediaViewer.tsx:1267`. So `aria-modal` is currently a promise nothing keeps: 2.4.3 Focus
+  Order and 2.1.2 Keyboard cannot be claimed for those overlays as they stand. Because `aria-modal`
+  is already present and wrong, e07 must not simply add it elsewhere; the honest options are a real
+  trap plus background `inert`, or removing a claim the code does not make.
+telemetry_is_a_metric_change: >-
+  This is the part of the epic most likely to be underestimated, and the ADR does not flag it.
+  Deck-open telemetry today cannot see the keyboard path at all: keyboard `ArrowRight` routes
+  through `handleFooterNextFact` — documented in source at `src/components/TopicRow.tsx:531-532`
+  ("Keyboard ArrowRight routes through this handler too ... so 'button' covers both non-swipe
+  advance paths") — which calls `reportDeepDiveProgress(nextIdx, 'button')`. And
+  `shouldRecordDeckOpen` in `src/services/telemetryService.ts:189` returns
+  `trigger === 'swipe'` only. So keyboard advancement is currently **not counted as opening the
+  deck**, by an explicit 2026-11-25 decision recorded at `telemetryService.ts:179-184`: only a
+  swipe is treated as a depth choice *by* the reader, while the next-arrow, the media-report
+  advance and a programmatic restore move the carousel *for* them.
+  Giving the keyboard its own trigger therefore forces a decision the ADR's obligation 9 assumes
+  away: if keyboard advancement is a reader choice equivalent to a swipe, DCR — the north-star
+  metric — rises when keyboard parity ships, and the number changes for a reason unrelated to
+  reader behaviour. If it is treated like the button, obligation 9's stated purpose ("disprove
+  equivalence with data") is unmet because the keyboard path still cannot be seen as a choice.
+  `tests/diveDeeperDcr.test.ts:99-102` pins the current four-value contract and will fail on the
+  change, which is correct — that test is the thing that must be consciously renegotiated, not
+  edited to match whatever the implementation lands on.
+cost_note: >-
+  Costed at 8 BCP, the joint-largest epic in the initiative with e08, and it ranks below e06 and
+  e09 on WSJF despite carrying four of the ten obligations. That is deliberate, not an artefact:
+  the focus trap has to be built once and then applied to three overlays whose close paths
+  already differ, and the telemetry half is a metric-semantics change rather than a labelling
+  change. It is also un-verifiable in isolation — the assertion "keyboard equals pointer" is only
+  checkable once e05's gate and e07's own modality field exist — which is why it follows e05
+  rather than leading it.
+code_anchors:
+  - src/components/FeedContainer.tsx
+  - src/components/TopicRow.tsx
+  - src/components/SavedDrawer.tsx
+  - src/components/CardMoreMenu.tsx
+  - src/components/CardOverflowMenu.tsx
+  - src/components/media/RiffleMediaViewer.tsx
+  - src/services/telemetryService.ts
+  - tests/diveDeeperDcr.test.ts
+evidence:
+  - specs/adr/ADR-0001-accessibility-posture.md
+depends_on:
+  - e05
+constraints:
+  - >-
+    The DCR meaning of a new trigger value must be decided and written down before code, with the
+    consequence for the north-star number stated in the story that makes it. Do not add 'keyboard'
+    to the enum and let shouldRecordDeckOpen's meaning drift.
+  - >-
+    Keyboard fixes must not regress the touch paths the same handlers serve; TopicRow's next/prev
+    are shared by pointer, keyboard and programmatic restore.
+exit_criteria:
+  - Save, share, drawer open/close, deck advance and back are operable by keyboard alone.
+  - While an overlay is open, focus cannot reach content behind it; closing returns focus to the
+    control that opened it.
+  - Holding an arrow key advances exactly one slide; an IME composition does not move the deck.
+  - Deck-open telemetry names input modality, and the DCR consequence is documented.
+next_skill: slice-tasks

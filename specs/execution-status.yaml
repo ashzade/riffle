@@ -1,3 +1,16 @@
+# Single source of truth for implementation progress. Epic rows are mirrored from
+# specs/epics/*/epic.yaml and cross-checked by scripts/golden-g12-status-consistency.sh.
+#
+# WARNING -- read before running scripts/sync-status-from-epics.sh against this file. It is a
+# seeder, not a reconciler. Run against the file as it stands today it silently DELETES the
+# per-story measured effort under stories.* (effort_hours, lead_time_minutes, bcp_per_hour),
+# strips the explanatory comments, re-quotes titles, and reorders rows. A plain diff looks
+# unintimidating because the damage is line removals, so grep for effort_hours before committing.
+# Confirmed on 2026-12-02: one run dropped e04s03's three metrics and five comment blocks.
+#
+# This file's i02 rows are hand-written for that reason. slice-tasks may re-cost those epics and
+# change their ranks, exactly as it did for e01-e04 in i01; specs/release-plan.yaml records the
+# WSJF inputs behind each number.
 development_status:
   date: '2026-11-29'
   e01: done
@@ -17,6 +30,17 @@ development_status:
   e04s02: done
   e04s03: done
   e04s04: done
+  # i02 epics, in WSJF rank order (e05 > e09 > e06 > e07 > e08). Scoped and planned, no story
+  # sliced yet, so all five are `backlog` and none appears under `stories:`.
+  # These rows are hand-written on purpose. scripts/sync-status-from-epics.sh is a seeder, not a
+  # reconciler: running it here also dropped e04s03's effort_hours/lead_time_minutes/bcp_per_hour
+  # and re-quoted two titles, because setdefault() preloads existing keys but the carried blocks
+  # do not cover per-story measured effort. Re-run it only with that in mind.
+  e05: backlog
+  e09: backlog
+  e06: backlog
+  e07: backlog
+  e08: backlog
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -42,6 +66,34 @@ epics:
     title: Beta Operational Gates
     wsjf: 1.29
     total_bcps: 7
+  # i02-accessibility-conformance. total_bcps comes from each capsule, not from stories, because
+  # no story is sliced; slice-tasks may re-cost and thereby change these ranks, exactly as it did
+  # for e01-e04 in i01. specs/release-plan.yaml records the WSJF inputs behind each number.
+  e05:
+    status: backlog
+    title: Accessibility Conformance Gate
+    wsjf: 4.0
+    total_bcps: 3
+  e09:
+    status: backlog
+    title: Motion Policy
+    wsjf: 2.5
+    total_bcps: 4
+  e06:
+    status: backlog
+    title: Legible Text and Targets
+    wsjf: 2.0
+    total_bcps: 5
+  e07:
+    status: backlog
+    title: Keyboard Parity
+    wsjf: 1.38
+    total_bcps: 8
+  e08:
+    status: backlog
+    title: Feed Structure and Alternatives
+    wsjf: 1.0
+    total_bcps: 8
 stories:
   e01s01:
     status: done

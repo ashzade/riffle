@@ -1,0 +1,90 @@
+id: e05
+title: Accessibility Conformance Gate
+initiative: i02-accessibility-conformance
+wsjf: 4.0
+wsjf_inputs:
+  business_value: 4
+  time_criticality: 3
+  risk_reduction: 5
+  job_size: 3
+total_bcps: 3
+status: backlog
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+maps_to_obligations: [2]
+about: >-
+  A machine check that evaluates WCAG criteria on the served feed and can fail a build.
+  This epic is first because every other obligation in i02 is graded against it: today
+  an accessibility regression cannot turn anything red, so the remaining four epics would
+  be argued about rather than measured.
+existing_state: >-
+  Verified at HEAD. No accessibility checker is a dependency: `grep -c axe package.json`
+  returns 0, and `node_modules/axe-core` is absent. `scripts/feed-audit.sh` runs the
+  impeccable detector over CDP and counts legibility and page-ground rules only — it evaluates
+  no WCAG success criterion. The
+  transport it needs already exists and is proven on the route this gate must audit:
+  `scripts/lib/headless-browser.mjs` exports `launchHeadlessChrome(cdpPort, { width = 390,
+  height = 844 })` — already the shipped mobile viewport — plus `openPageTarget`,
+  `makeCdp`, and `evaluate(cdp, expression, timeoutMs)`. The same `evaluate` path already
+  loads a page-world script whose path arrives through the environment (`FEED_AUDIT_RESOLVER`,
+  `scripts/feed-audit.sh:48-52`) rather than being interpolated into the evaluated source, a
+  deliberate choice recorded in the comment there: an unchecked path containing a quote would
+  otherwise have been syntax — or code — rather than a filename. CI already ensures a browser
+  for the render contract in the `check` job (`.github/workflows/ci.yml:34`), so no new runner
+  capability is required.
+gate_starts_red: >-
+  The ADR names live AA failures this gate will report on its first run — `#5B6B61` at 70%
+  over the card ground measures 2.98:1 (recomputed independently at HEAD, against the ADR's
+  2.97:1), and the same ink on the mint fallback ground measures 4.34:1. A gate wired
+  straight into `check` would therefore break the "i01 gates stay green" constraint on the
+  day it lands. The repo already has the answer and it is not a disabled rule:
+  `specs/verifications/FEED_AUDIT_BASELINE.md` records each counted finding with the source
+  line behind it and a named owner, and the one accepted finding is waived through
+  `.impeccable/config.json` with the reason stored in the config itself, scoped to the single
+  audited route, owned by `BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`
+  whose closure deletes the waiver. `tests/feedAuditGate.test.ts:511` then asserts that the
+  waiver has not become a project-wide `ignoreRules` suppression. e05 must carry that shape
+  forward — a baseline of currently-known violations, each with a named owner in e06-e09, and
+  the gate red on anything new. Shipping the gate without this is shipping a gate that gets
+  switched off.
+anti_vacuity: >-
+  A green gate proves nothing until something shows it can go red, and that a 0 is a verdict
+  rather than a broken harness. The repo already states this argument exactly:
+  `tests/feedAuditGate.test.ts:234` runs a clean control fixture because "a gate that can only
+  ever return harness failure looks exactly like a gate that passed", pinning the 0/1/2
+  contract as a pair — `:219` asserts a deliberately dirty fixture exits 2, `:234` asserts a
+  clean one exits 0, both served through the same `fixtureServer` helper. e05 must ship the
+  same pair for the accessibility gate: a fixture carrying a known AA violation that must come
+  back red, and a clean fixture that must come back green. Without the pair, "the gate is
+  green" is unfalsifiable, and this initiative repeats the e04s01 failure, where a smoke that
+  waited less than the boot it waited on passed while serving nothing.
+code_anchors:
+  - scripts/feed-audit.sh
+  - scripts/lib/headless-browser.mjs
+  - .github/workflows/ci.yml
+  - specs/verifications/FEED_AUDIT_BASELINE.md
+evidence:
+  - specs/adr/ADR-0001-accessibility-posture.md
+constraints:
+  - >-
+    axe-core 4.14.1 is the only candidate dependency — dev-only and dependency-free, verified
+    against the registry (`npm view axe-core dependencies` is empty). It must
+    not become a runtime dependency; the product's deploy gate must not grow an accessibility
+    bundle.
+  - >-
+    The bar is stated against the rendered page. Hand arithmetic on hex literals cannot certify
+    a pass because opacity modifiers, gradient stops and overlay blends all move the effective
+    ground (ADR-0001); the SummaryCard case is the proof — the literal is `#5B6B61` (5.17:1)
+    but the rendered blend is 2.98:1.
+  - >-
+    Measurement happens at 390x844 on the served feed route, matching the viewport and target
+    discipline FEED_AUDIT_BASELINE.md already holds, including its one-page/one-target rule:
+    opening two tabs made the detector exit 1 with a harness error that looked like a verdict.
+exit_criteria:
+  - An introduced AA violation on the served feed turns CI red.
+  - A battery case proves the gate fails when its config is emptied or its baseline waived away.
+  - Known violations present at the gate's first run are recorded with a named owning story in
+    e06-e09, not waived silently.
+  - The gate runs in the `check` job, or in a named job of its own, and is not skipped when a
+    browser is available.
+next_skill: slice-tasks

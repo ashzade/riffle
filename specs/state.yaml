@@ -117,11 +117,65 @@ release:
     the failing/passing ledger, and run-story-verify.sh gates only on done, so ledger stories are skipped
     by a gate that reports success. That collision is logged as BUG-2026-11-27T14-08-58Z and belongs to
     the vendored helper, not to a re-worded shipped ledger.'
-active_epic_id: e04
-active_story_id: e04s04
-active_story: e04s04
+# e04 closed on 2026-12-02, so no story is in flight. i02's five epics are planned at epic
+# level only — specs/epics/e05..e09 carry stories: [] because slice-tasks has not run. The
+# next pointer is therefore the epic slice-tasks should start with, per WSJF rank, not a story.
+active_epic_id: e05
+active_story_id: null
+active_story: null
 handoff:
   next_skill: slice-tasks
+  spine_order_note: >-
+    The planning spine is scope-work (1) -> slice-tasks (2) -> plan-work (3), and i02 ran it out of
+    order: plan-work produced five epic capsules before slice-tasks had sliced any stories, so all
+    five carry stories: []. This is deliberate and safe rather than a mistake to undo — the capsules
+    hold the verified evidence (real anchors, cost drivers, exit criteria) that slice-tasks needs to
+    slice into countable stories, and nothing gates on story presence yet: G-12, validate-specs-yaml
+    and the full suite are green with empty stories. What it does mean is that no i02 epic can pass
+    trace-requirement or gate-trace until slice-tasks fills them in, and that slice-tasks is expected
+    to re-cost job_size, which will move these WSJF ranks. i01 did exactly that: e03 went 5 -> 7
+    BCP and WSJF 2.6 -> 1.86 once its stories were sliced (recorded at the e03 close note above).
+    Treat the current order as a hypothesis with evidence behind it, not a settled schedule.
+  plan_release_i02: >-
+    plan-release ran for i02 on branch plan/i02-accessibility-epics and produced five capsules
+    (specs/epics/e05..e09) plus a two-initiative release index. WSJF order is e05 (4.0) > e09
+    (2.5) > e06 (2.0) > e07 (1.38) > e08 (1.0); total 28 BCP, against i01's 26.
+    Dependencies and WSJF agree that e05 goes first — the gate is both the highest-value and the
+    prerequisite — which is the rare case, so nothing had to be overridden.
+    Three findings slice-tasks must not lose, each verified at HEAD rather than copied from the
+    ADR. (1) e05 lands green only against a recorded baseline: the ADR's known violations
+    (SummaryCard.tsx:507 at 2.98:1, recomputed against the ADR's 2.97; RiffleMediaViewer.tsx:1304
+    at 4.34:1, exact) would otherwise break the "i01 gates stay green" constraint the day the gate
+    ships. The precedent to copy is FEED_AUDIT_BASELINE.md plus the cream-palette waiver, which
+    tests/feedAuditGate.test.ts:511 guards against becoming a project-wide suppression. (2) e06's
+    alpha ramp is almost certainly not fixable by choosing an alpha: #5B6B61 clears 4.5:1 on the
+    translucent card ground only at 0.91+, a nine-percent band, so the ink itself likely has to
+    darken. That is a design decision to make explicitly, not discover mid-story. (3) e07's
+    telemetry obligation moves the north-star metric. Keyboard ArrowRight reports as trigger
+    'button' (TopicRow.tsx:531-533) and shouldRecordDeckOpen accepts only 'swipe'
+    (telemetryService.ts:189) by a recorded 2026-11-25 decision, so keyboard advance is not counted
+    as a deck open today; making it visible changes DCR for a reason unrelated to reader behaviour.
+    tests/diveDeeperDcr.test.ts:99-102 pins that contract deliberately and must be renegotiated,
+    not edited to match the implementation. ADR-0001 does not flag this consequence.
+    A fourth finding is about the planning itself and is the reason e09 cost 2 -> 4 BCP. Two
+    capsules were written from notes that named files never opened: src/theme/tokens/motion.ts,
+    src/hooks/useSwipe.ts, DeckProgress.tsx, EmptyState.tsx and FeedContainer.tsx:549 do not exist,
+    and the claimed role=list/role=listitem semantics are absent from src/. Neither ADR-0001 nor
+    the i02 scope is implicated — every ADR anchor checked against HEAD was correct, and its line
+    numbers were right in all but one case (RiffleMediaViewer img elements, two lines high). The
+    capsules now record what is actually there: no motion seam exists to consolidate into, swipe is
+    wired inline in three components, and the heading outline is flat rather than deep (15 h1, 4 h2,
+    0 h3). The lesson for slice-tasks is that a citation is a claim: open the file before costing it.
+  e05_must_not_be_vacuous: >-
+    A green gate proves nothing until something shows it can go red and that 0 is a verdict rather
+    than a broken harness. tests/feedAuditGate.test.ts already argues this exactly (:219 dirty
+    fixture must exit 2, :234 clean fixture must exit 0, both through fixtureServer). e05 ships
+    the same pair for the accessibility gate or it is not a gate.
+  seeder_warning: >-
+    Do not run scripts/sync-status-from-epics.sh to add these epics. It is a seeder, not a
+    reconciler, and doing so dropped e04s03's effort_hours/lead_time_minutes/bcp_per_hour and
+    re-quoted two titles. The five i02 rows in execution-status.yaml are hand-written for that
+    reason, with the caveat recorded in a comment beside them.
   gate_trace_override: 'CONCERNS accepted at the E04 close (2026-11-29). The downgrade is arithmetic,
     not a gap in this branch: 54 of 86 matrix links are heuristics (0.628 > 0.50) and they belong to stories
     in archived capsules, where the tag sits in a spec file rather than a test. Every check that can fail
@@ -174,10 +228,10 @@ handoff:
     snapshot. Those stories are status passing, and run-story-verify.sh skips passing, so the gate does not
     execute today — verified, not assumed. Editing the frozen ledger to fix a path would be the worse trade.
   next_skill_note: >-
-    slice-tasks is next: it turns the 5 epics into vertical stories (the documented spine is scope-work ->
-    slice-tasks -> plan-work). plan-release is optional and only needed if i02 wants its own versioned
-    release index; release-plan.yaml still indexes i01 alone, which is accurate until then. Do not reopen
-    the CI flake; it is closed with battery controls 42, 43 and 44 pinning it.
+    plan-release has now run for i02: specs/release-plan.yaml indexes both initiatives and the five
+    capsules are under specs/epics/e05..e09/. slice-tasks is next (spine: scope-work -> slice-tasks ->
+    plan-work); it may re-cost job size and therefore reorder the i02 ranks, as it did for i01's e01-e04.
+    Do not reopen the CI flake; it is closed with battery controls 42, 43 and 44 pinning it.
   skill_timings:
     survey-context:
       calls: 1

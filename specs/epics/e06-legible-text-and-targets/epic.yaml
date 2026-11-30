@@ -1,0 +1,98 @@
+id: e06
+title: Legible Text and Targets
+initiative: i02-accessibility-conformance
+wsjf: 2.0
+wsjf_inputs:
+  business_value: 4
+  time_criticality: 2
+  risk_reduction: 4
+  job_size: 5
+total_bcps: 5
+status: backlog
+stories: []
+scope_source: specs/product/SCOPE_LATEST.yaml
+maps_to_obligations: [2, 8]
+about: >-
+  Text clears 4.5:1 against the ground it actually renders on — including the translucent and
+  gradient grounds, which is where hand arithmetic on hex literals lies — and every
+  reader-operable control has a hit area measured from the rendered box rather than inferred
+  from a class name. The design system gains a documented alpha ramp with a worst-case floor.
+existing_state: >-
+  Verified at HEAD, and the two figures were recomputed independently rather than copied from
+  the ADR. There are 53 hex colour literals across `src/**/*.tsx` and 5 more in `src/index.css`;
+  the palette is `#10231A` ink, `#5B6B61` secondary, `#1F7A4D` accent, `#F7F5EE` page ground,
+  `#CFE8D5` mint, `#C6F04A` signal lime. Solid pairings clear AA comfortably: `#10231A` on
+  `#F7F5EE` measures 15.07:1 and `#5B6B61` on `#F7F5EE` measures 5.17:1. The failures are the
+  translucent cases, and they are real:
+  `src/components/cards/SummaryCard.tsx:507` renders the keyboard-hint copy
+  (`← → flip cards · ↑ ↓ next topic`) as `text-[#5B6B61]/70` at `text-[11px]` on a
+  `bg-white/75` card over the cream ground. Blending white at 75% over `#F7F5EE` gives an
+  effective ground of `#FDFCFB`; blending `#5B6B61` at 70% over that gives `#8C968F`, which is
+  2.98:1 — recomputed here, against the ADR's 2.97:1. It fails both floors: at 11px it is
+  normal text needing 4.5:1, and at full strength `#5B6B61` on that same blended ground is
+  5.51:1. The margin is the finding: `#5B6B61` clears 4.5:1 on this card ground only at alpha
+  0.91 and above, so the usable ramp is nine percent wide and any conventional softening
+  (`/70`, `/75`, `/80`) fails. Removing the alpha fixes this one line but leaves no ramp for
+  secondary text on cards at all — which is why the obligation is stated as a documented
+  worst-case floor rather than as a colour swap here.
+  `src/components/media/RiffleMediaViewer.tsx:1304` is the second confirmed failure:
+  `text-[#5B6B61]` at 15px on the mint stop of
+  `src/utils/categoryGradients.ts:9` (`from-[#CFE8D5]`) measures 4.34:1, recomputed exactly.
+  That ground is darker than the cream — `#5B6B61` is 5.17:1 on `#F7F5EE` but 4.34:1 on
+  `#CFE8D5` — so the same ink passes on the page and fails inside the fallback it sits on,
+  which is the ADR's point about the ground being what matters. `DESIGN.md` documents no alpha
+  ramp at all, so neither case is governed by anything.
+hit_targets: >-
+  The ADR's pattern claim holds at HEAD but its arithmetic needs restating, because the numbers
+  that make targets pass are the numbers that make them fragile. The visible boxes are small —
+  `w-9 h-9` (36px) at `src/components/TopicCardFooter.tsx:65`, `:75`, `:127`, and `w-7 h-7`
+  (28px) at `src/components/CardMoreMenu.tsx:107` and `src/components/SaveButton.tsx:35` — and
+  each reaches 44px only through an `after:` pseudo-element: `after:-inset-1` on the 36px ones,
+  `after:-inset-2` on the 28px ones. The source annotates this at `TopicCardFooter.tsx:63-64`
+  ("transparent 44x44 hit target (after: box pads the 36px circle by 4px per side)") and at
+  `CardMoreMenu.tsx:105-106`. It clears 2.5.8's 24px and the 44px house rule by construction, and
+  nothing checks the construction: a CSS-visual change can shrink the painted circle without
+  touching the class, or an author can copy the visible size and forget the `after:` padding
+  entirely. Note also that `CardMoreMenu.tsx:107` sizes itself `isWide ? 'w-11 h-11' : 'w-7 h-7'`,
+  so the narrow case is the one at risk. e06 must measure `getBoundingClientRect()` of the
+  rendered hit area, not match class names.
+design_system_gap: >-
+  `DESIGN.md` is not silent about everything here — it already states the 44px mobile minimum
+  (`:173`, `h-11 min-h-[44px]`) and the 11px functional floor as an explicit rule (`:136`, `:203`),
+  which is why the visible-28px controls pass today. What it does not state is any rule about text
+  alpha. The fix is therefore additive and must not be written as though the document currently
+  permits the ramp: the obligation is to forbid the specific construction that produced 2.98:1
+  while keeping the softened type the design wants. Given the nine-percent usable band computed
+  above, a ramp that keeps a visual distinction between primary and secondary ink on card grounds
+  almost certainly means darkening `#5B6B61` rather than choosing an alpha — that is a design
+  decision e06 must make explicitly, not discover mid-story.
+code_anchors:
+  - src/components/cards/SummaryCard.tsx
+  - src/components/media/RiffleMediaViewer.tsx
+  - src/utils/categoryGradients.ts
+  - src/components/TopicCardFooter.tsx
+  - src/components/CardMoreMenu.tsx
+  - src/components/SaveButton.tsx
+  - DESIGN.md
+evidence:
+  - specs/adr/ADR-0001-accessibility-posture.md
+  - specs/verifications/FEED_AUDIT_BASELINE.md
+depends_on:
+  - e05
+constraints:
+  - >-
+    No colour tokenisation. The 58 literals stay where they are; the check measures rendered
+    contrast, so the obligation needs no palette refactor (see the scope's second deferral —
+    tokenisation would let the palette pass a source-literal check with no colour corrected).
+  - >-
+    Every contrast figure in this epic's stories must come from the rendered page at 390x844,
+    not from hex arithmetic, and must state the effective ground it was measured against.
+  - >-
+    The `cream-palette` page ground is already waived with a named owner and is out of scope for
+    i02; e06 changes the text drawn on it, not the ground.
+exit_criteria:
+  - Both named failures clear 4.5:1 in the browser, with the measurement recorded.
+  - DESIGN.md states an alpha ramp whose worst-case rendered blend clears 4.5:1.
+  - Every reader-operable control's measured hit box clears 24px and the 44px house minimum.
+  - Shrinking a visible control without shrinking its hit area turns a check red.
+next_skill: slice-tasks

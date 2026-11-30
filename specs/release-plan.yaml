@@ -1,17 +1,21 @@
-# plan-release output — release index for i01-beta-polish.
-# release.status stays `in_progress` honestly: all four epics are done, but the repo has 0 tags and
-# package.json reads 1.0.0, so semantic-release has not cut 1.1.0. Do not flip this to `released`.
-# i02-accessibility-conformance has its own scope now. This index still covers i01 only, which is accurate:
-# plan-release is optional and i02 has not asked for a versioned index. The spine is scope-work ->
-# slice-tasks -> plan-work.
-# Epics are listed in WSJF order (highest score first); IDs stay stable per
+# plan-release output — release index for both initiatives.
+#
+# ONE INDEX, TWO INITIATIVES. `epics:` is ordered by rank within each initiative and every row
+# carries an explicit `initiative:`. Extending this file rather than rotating it keeps the four
+# archived i01 rows byte-identical; five other documents cite their line numbers.
+#
+# release.status stays `in_progress` honestly: all four i01 epics are done, but the repo has 0 tags
+# and package.json reads 1.0.0, so semantic-release has not cut 1.1.0. Do not flip this to
+# `released`. i02's five epics are scoped and unsliced, so they assert no version of their own.
+#
+# Epics are listed in WSJF order (highest score first) within their initiative; IDs stay stable per
 # specs/product/SCOPE_LATEST.yaml. No story status lives here — that is
 # specs/execution-status.yaml, synced by scripts/sync-status-from-epics.sh.
 #
 # WSJF = (Business Value + Time Criticality + Risk Reduction) / Job Size (BCPs).
-# Scores were derived from the impeccable critique backlog
-# (.impeccable/critique/), docs/prd.md, and the DCR north-star in PRODUCT.md.
-# Inputs are recorded per epic below so ordering can be challenged.
+# i01's inputs were derived from the impeccable critique backlog (.impeccable/critique/),
+# docs/prd.md, and the DCR north-star in PRODUCT.md. i02's inputs come from ADR-0001; see each
+# capsule. Inputs are recorded per epic below so ordering can be challenged.
 release:
   version: "1.1.0"
   codename: "Beta Polish"
@@ -25,8 +29,21 @@ initiative: i01-beta-polish
 # i01's success criteria are the frozen snapshot, not the live SCOPE_LATEST.yaml, which now describes
 # i02. This file was written against i01's copy, whose line numbers are cited by five other documents.
 success_criteria_source: specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml
+initiatives:
+  - id: i01-beta-polish
+    # Frozen. See the note above and specs/product/snapshots/i01-beta-polish/README.md.
+    scope: specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml
+    epics: [e01, e02, e03, e04]
+  - id: i02-accessibility-conformance
+    # Live scope. Planned by this index; no story sliced yet, so `next_skill` in each capsule
+    # is slice-tasks rather than plan-work.
+    scope: specs/product/SCOPE_LATEST.yaml
+    criteria_source: specs/product/SCOPE_LATEST.yaml
+    adr: specs/adr/ADR-0001-accessibility-posture.md
+    epics: [e05, e06, e07, e08, e09]
 epics:
   - id: e03
+    initiative: i01-beta-polish
     title: Media Robustness and Trust
     capsule_dir: epics/archive/e03-media-robustness-trust
     file: epics/archive/e03-media-robustness-trust/epic.yaml
@@ -68,6 +85,7 @@ epics:
       BUG-2026-11-27T17-40-00Z - a fixture that sleeps instead of waiting can only fail as an
       empty string.
   - id: e02
+    initiative: i01-beta-polish
     title: Depth Conversion Closure
     capsule_dir: epics/archive/e02-depth-conversion-closure
     file: epics/archive/e02-depth-conversion-closure/epic.yaml
@@ -86,6 +104,7 @@ epics:
       story goes 1 -> 3 BCP and the epic 4 -> 6. WSJF 3.0 -> 2.0, which hands rank 1 to
       e03. Evidence in specs/IMPACT_LATEST.md.
   - id: e01
+    initiative: i01-beta-polish
     title: Feed Design Completion
     capsule_dir: epics/archive/e01-feed-design-completion
     file: epics/archive/e01-feed-design-completion/epic.yaml
@@ -108,6 +127,7 @@ epics:
       The capsule's 'App.tsx 24/40' anchor is the oldest critique on disk and two of its three
       P1s are already closed in current source.
   - id: e04
+    initiative: i01-beta-polish
     title: Beta Operational Gates
     capsule_dir: epics/archive/e04-beta-operational-gates
     file: epics/archive/e04-beta-operational-gates/epic.yaml
@@ -122,6 +142,115 @@ epics:
       in CI through tests/deployImage.test.ts inside npm test, so e04s03 is about
       naming the gate, not building it. No specs/security/epics/*/THREAT_MODEL.md
       exists yet, so no +2 security boost was applied; e04s02 produces that model.
+  # ── i02-accessibility-conformance ─────────────────────────────────────────────────────
+  # Ranked by WSJF. Business value varies (4/4/4/3/2) because the ten ADR obligations do not
+  # affect a reader equally: a 2.98:1 label is experienced on every card, while a duplicated
+  # matchMedia query is not experienced at all. Risk-reduction and job size then separate the
+  # rest. No THREAT_MODEL.md exists for i02, so no +2 security boost was applied to any row
+  # (same rule e04's note records). Inputs are the computed table, verbatim.
+  - id: e05
+    initiative: i02-accessibility-conformance
+    title: Accessibility Conformance Gate
+    capsule_dir: epics/e05-accessibility-conformance-gate
+    file: epics/e05-accessibility-conformance-gate/epic.yaml
+    wsjf: 4.0
+    bcps: 3
+    inputs: { business_value: 4, time_criticality: 3, risk_reduction: 5, job_size: 3 }
+    note: >-
+      Rank 1 by score and the prerequisite for e06-e09, so WSJF and dependency order agree
+      here rather than conflicting. Risk-reduction is 5 because the absence of a machine check
+      is what let 2.98:1 hint text and a 4.34:1 gradient label ship unnoticed through i01;
+      nothing downstream can be *claimed* until it can be failed. Time-criticality is 3, not 5:
+      this is the blocker for i02 but nothing external forces the date. Costed at 3 BCP using
+      the harness that already exists (scripts/lib/headless-browser.mjs exports evaluate(), and
+      feed-audit already injects a page-world script over the same path at :48), not a new rig.
+      The one cost risk is honesty about the start state: the gate is green on arrival ONLY
+      against a recorded baseline of the known violations, each with a named owning story in
+      e06-e09, exactly as FEED_AUDIT_BASELINE.md plus the cream-palette waiver work today. A
+      gate that lands red gets switched off, which is the outcome this initiative exists to
+      prevent.
+  - id: e09
+    initiative: i02-accessibility-conformance
+    title: Motion Policy
+    capsule_dir: epics/e09-motion-policy
+    file: epics/e09-motion-policy/epic.yaml
+    wsjf: 2.5
+    bcps: 4
+    inputs: { business_value: 4, time_criticality: 2, risk_reduction: 4, job_size: 4 }
+    note: >-
+      Re-costed upward during verification. The draft claimed a shared seam already existed, at
+      what it named as src/theme/tokens/motion.ts with four correct call sites, and that nearly all
+      the cost was the check. That cited path does not exist — it is a false citation, not a file to
+      open — and neither does useSwipe.ts nor any useReducedMotion hook, so the seam has to be
+      created before anything can be routed through it. The preference
+      is re-decided at six call sites across three unrelated mechanisms: raw matchMedia twice in
+      FeedContainer.tsx (:302, :479), Tailwind's motion-reduce: variant six times, and the CSS block
+      at index.css:150 which disables exactly two classes (.riffle-skeleton-shimmer, .riffle-dot-pulse).
+      Both drawer entrances use Tailwind arbitrary-value animate-[...] utilities with no
+      motion-reduce variant and appear in none of the three (SavedDrawer.tsx:49, App.tsx:1443) —
+      verified at HEAD, and stated verbatim by ADR-0001 obligation 3, whose line numbers are correct
+      where this capsule's draft ones were not. Two of the JS reads gate timing behaviour rather
+      than visuals, so the seam must be callable from JS and declarable in CSS, not one or the other.
+      Ranked 2nd at 2.5 on cost. If capacity is constrained, e06 is the work to protect: a reader
+      who cannot see an animation is a smaller harm than a reader who cannot read a label.
+  - id: e06
+    initiative: i02-accessibility-conformance
+    title: Legible Text and Targets
+    capsule_dir: epics/e06-legible-text-and-targets
+    file: epics/e06-legible-text-and-targets/epic.yaml
+    wsjf: 2.0
+    bcps: 5
+    inputs: { business_value: 4, time_criticality: 2, risk_reduction: 4, job_size: 5 }
+    note: >-
+      Two contrast failures confirmed by independent recomputation at HEAD, not copied from the
+      ADR: SummaryCard.tsx:507 renders at 2.98:1 (the ADR says 2.97) and
+      RiffleMediaViewer.tsx:1304 at 4.34:1 (exact). The finding that reshaped the cost:
+      #5B6B61 clears 4.5:1 on the translucent card ground only at alpha 0.91+, so the usable
+      ramp is nine percent wide and "pick a lighter alpha" is not a fix — the ink probably has
+      to darken, which is a design decision e06 must make deliberately rather than discover
+      mid-story. Hit targets pass by construction (after:-inset padding on 28-36px circles) with
+      nothing checking the construction, so measurement is of getBoundingClientRect, not class
+      names.
+  - id: e07
+    initiative: i02-accessibility-conformance
+    title: Keyboard Parity
+    capsule_dir: epics/e07-keyboard-parity
+    file: epics/e07-keyboard-parity/epic.yaml
+    wsjf: 1.38
+    bcps: 8
+    inputs: { business_value: 4, time_criticality: 2, risk_reduction: 5, job_size: 8 }
+    note: >-
+      Carries four of the ten obligations and still ranks fourth: the focus trap must be built
+      once and then applied across three overlays whose close paths already differ, and the
+      telemetry obligation is not a labelling change. Keyboard ArrowRight reaches
+      reportDeepDiveProgress as trigger 'button' (TopicRow.tsx:533, documented at :531-532),
+      and shouldRecordDeckOpen accepts only 'swipe' (telemetryService.ts:189) by a recorded
+      2026-11-25 decision — so keyboard advancement is *not currently counted as opening the
+      deck*. Making it visible therefore moves the north-star DCR for a reason unrelated to
+      reader behaviour, and tests/diveDeeperDcr.test.ts:99-102 pins that contract on purpose.
+      Nothing here was assumed: ADR-0001 does not flag this consequence.
+  - id: e08
+    initiative: i02-accessibility-conformance
+    title: Feed Structure and Alternatives
+    capsule_dir: epics/e08-feed-structure-and-alternatives
+    file: epics/e08-feed-structure-and-alternatives/epic.yaml
+    wsjf: 1.0
+    bcps: 8
+    inputs: { business_value: 3, time_criticality: 1, risk_reduction: 4, job_size: 8 }
+    note: >-
+      Lowest business value of the fix epics (3) and joint-largest job, so rank 5 despite touching
+      the most files. Re-costed and re-anchored during verification: the draft's headings story was
+      built on files that do not exist (DeckProgress.tsx, EmptyState.tsx) and on a claim that the
+      feed already carries role=list/listitem, which it does not — grep finds no list semantics and
+      no aria-labelledby anywhere in src/. The real picture is a flat, inverted outline: exactly 15
+      h1, all genuine rendered headings in five card files (ADR-0001 lists every line correctly),
+      above 4 h2 and zero h3/h4. Landmarks themselves already exist (main, header, section, article),
+      so the job is naming the deck boundary, not rebuilding the tree. Media text alternatives are
+      four img elements, two with alt="" and two with alt={card.title} (ADR-0001 cites them two
+      lines high). Entrance-animation coverage moved out to e09; what stays here is the 1.4.9
+      question — swipe is wired inline in three components with no shared hook, and whether
+      scroll-snap alone satisfies it must be asserted on the served page, not assumed.
+
 bugs:
   total: 1
   open: 1
