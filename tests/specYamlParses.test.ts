@@ -27,8 +27,32 @@ function yamlFiles(dir: string): string[] {
   return out;
 }
 
+// Git-ignored paths are generated artifacts, not spec source. `specs/benchmarks/reports/*.yaml` is
+// written by scripts/run-golden-suite.sh on every invocation, and a runner that emits one
+// unquoted free-text field (a path containing ": ") would otherwise turn `npm test` red in whoever's
+// tree happened to be checked out, with no committed file to blame. If git cannot answer, keep every
+// file — the guard stays strict rather than skipping into vacuity.
+function withoutIgnored(dir: string, files: string[]): string[] {
+  let raw: string;
+  try {
+    raw = execFileSync('git', ['check-ignore', '--stdin'], {
+      cwd: dir,
+      input: files.map((f) => path.relative(dir, f)).join('\n'),
+      encoding: 'utf-8',
+    });
+  } catch (err) {
+    if (typeof err === 'object' && err !== null && (err as { status?: number }).status === 1) {
+      return files; // exit 1: nothing matched, which is the common case
+    }
+    return files;
+  }
+  const ignored = new Set(raw.split('\n').map((l) => l.trim()).filter(Boolean));
+  return files.filter((f) => !ignored.has(path.relative(dir, f)));
+}
+
 test('every specs YAML file parses as YAML', () => {
-  const files = yamlFiles(path.join(REPO, 'specs'));
+  const specsDir = path.join(REPO, 'specs');
+  const files = withoutIgnored(REPO, yamlFiles(specsDir));
   assert.ok(files.length >= 10, `expected the spec tree to carry YAML files, found ${files.length}`);
   // One python process, one batch: per-file spawning made this the slowest test in the suite for no
   // benefit, since PyYAML reports the first bad file itself.
