@@ -229,9 +229,10 @@ closeout:
     `e[0-9]*s[0-9]*`, whose digit classes are both optional, so it matched the bare string `es` in
     every capsule''s `stories:` key, read the status of a story named `es`, and skipped archival
     silently — for every epic in the repo''s history. Now `e[0-9]+s[0-9]+`, anchored status lookup,
-    and an explicit refusal to archive a capsule with zero stories. e04 is archived by hand; e01 is
-    left live because nine specs documents cite its capsule path and the land''s own regex never
-    enforced the move. (2) is_executable_verify admitted only a leading letter or `[`, so every
+    and an explicit refusal to archive a capsule with zero stories. e04 is archived by hand, and the
+    repaired land then archived e01 too — the first capsule the archiver ever moved on its own. Sixteen
+    citations of the old e01 path across ten specs documents, plus release-plan.yaml''s capsule_dir and
+    file keys, are repointed in chore/e01-capsule-archive. (2) is_executable_verify admitted only a leading letter or `[`, so every
     story directive starting with the shell negation operator was reported as prose and never
     executed. That had been hiding a real contradiction — e01s02 task 3 asserted the live feed audit
     REPORTS `text-occlusion` while e01s03 asserts it is absent, both stories marked done, suite

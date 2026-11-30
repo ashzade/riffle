@@ -15,10 +15,10 @@ exist. That is how a temporary waiver becomes permanent.
 the live feed. e01s01 chose to suppress it rather than fix it, and pointed at its owner:
 
 - `DESIGN.md:111-114` — "The **approved** resolution is e01s04 …
-  (`specs/epics/e01-feed-design-completion/e01s04-dark-page-world.md`)"
+  (`specs/epics/archive/e01-feed-design-completion/e01s04-dark-page-world.md`)"
 - `specs/verifications/FEED_AUDIT_BASELINE.md:54` — "**e01s04 must delete that entry**"
 
-**`e01s04` does not exist.** `specs/epics/e01-feed-design-completion/` contains e01s01–e01s03 only;
+**`e01s04` does not exist.** `specs/epics/archive/e01-feed-design-completion/` contains e01s01–e01s03 only;
 `epic.yaml` registers three stories; `specs/release-plan.yaml` has no e01s04 line; and no file under
 `specs/` mentions it except the ones this story wrote. The word "approved" records a user decision
 that was never recorded anywhere. The removal condition of a project-wide suppression was a fiction —

@@ -1,7 +1,7 @@
 # Verification audit — e01s01, "Make the P1 gate runnable and record its baseline"
 
 **Date:** 2026-11-27, extended after external review (agent_team run `r2`).
-**Story:** `specs/epics/e01-feed-design-completion/e01s01-runnable-p1-gate.md`
+**Story:** `specs/epics/archive/e01-feed-design-completion/e01s01-runnable-p1-gate.md`
 **Baseline:** `specs/verifications/FEED_AUDIT_BASELINE.md`
 **Tests:** `tests/feedAuditGate.test.ts` — 11, all passing, every one negative-tested.
 
@@ -146,11 +146,11 @@ The ratchet and the waiver both need a removal condition, and my first draft sup
 invented:
 
 - `DESIGN.md` said the value would be removed by "the approved resolution … **e01s04**", and cited
-  `specs/epics/e01-feed-design-completion/e01s04-dark-page-world.md`.
+  `specs/epics/archive/e01-feed-design-completion/e01s04-dark-page-world.md`.
 - `FEED_AUDIT_BASELINE.md` said **e01s04 must delete that entry**.
 - `specs/state.yaml:152` said the ignore exists "that **e01s04** must remove".
 
-**e01s04 does not exist.** `specs/epics/e01-feed-design-completion/` contains e01s01–e01s03; the epic
+**e01s04 does not exist.** `specs/epics/archive/e01-feed-design-completion/` contains e01s01–e01s03; the epic
 capsule says `stories: [e01s01, e01s02, e01s03]`; `grep -rn "e01s04" specs/` returns nothing outside
 the three files written in this session; `git log --all -- '*e01s04*'` is empty. The "dark page world"
 is described in e01s01's own *Out of scope*, and `specs/product/SCOPE_LATEST.yaml:54` records the

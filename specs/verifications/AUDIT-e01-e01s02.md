@@ -1,7 +1,7 @@
 # Verification audit — e01s02, "Functional text meets the 11px legibility floor"
 
 **Date:** 2026-11-28
-**Story:** `specs/epics/e01-feed-design-completion/e01s02-tasks.yaml`
+**Story:** `specs/epics/archive/e01-feed-design-completion/e01s02-tasks.yaml`
 **Branch:** `fix/e01s02-legibility-floor` (base `3aad814`)
 **Baseline it changes:** `specs/verifications/FEED_AUDIT_BASELINE.md`
 **Tests:** `tests/legibilityFloor.test.ts` (4) + the changed expectations in `tests/feedAuditGate.test.ts` (18)
