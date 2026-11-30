@@ -280,8 +280,8 @@ closeout:
     a fix — `run-golden-suite.sh` is red today for reasons above, so the honest first step is a CI
     job that runs "run-story-verify.sh" alone (24 PASS, 0 FAIL, 2.5 min) and fails on a record count
     that drops.'
-  known_open: 'scripts/run-golden-suite.sh reports 72 gates: ~27 pass, 10 skipped because their
-    target is declared absent, the rest fail. The failures are vendored bigpowers gates — bash 4
+  known_open: 'scripts/run-golden-suite.sh reports 72 gates: 28 pass, 10 skipped because their
+    target is declared absent, 34 fail. The failures are vendored bigpowers gates — bash 4
     constructs like `shopt -s globstar` on the bash 3.2 macOS ships, plus scripts that assume the
     package tree rather than this app. Not caused by this branch and not wired into npm test or
     deploy:check; it needs its own decision on whether to prune the vendored gate list. Two things
