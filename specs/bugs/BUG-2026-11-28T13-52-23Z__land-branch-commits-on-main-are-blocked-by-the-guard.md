@@ -1,5 +1,6 @@
 # BUG-2026-11-28T13-52-23Z — "the land command is blocked" was my misdiagnosis
 
+**Story:** e01s01 — the land step this story was supposed to automate.
 **Severity:** low · **Priority:** P3 · **Scope:** repo tooling (`scripts/land-branch.sh`) ·
 **Status:** open — land path works (misdiagnosis corrected); the squash-before-validate\
 **Status:** resolved (the report was wrong) — one sharp edge left open, see *Surviving defect*

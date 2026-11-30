@@ -130,7 +130,12 @@ if not isinstance(b, list) or not b:
 missing = [x.get("bug_id") for x in b if not isinstance(x, dict) or not x.get("status")]
 if missing:
     sys.exit(f"rows without status: {missing}")
-print(f"{len(b)} rows parse; statuses present")
+# `story` is provenance, and an archived story's task gate greps for it in this file. A row without
+# one means a BUG-*.md stopped declaring its story, so the same check the gate makes is made here.
+nostory = [x.get("bug_id") for x in b if not isinstance(x, dict) or not x.get("story")]
+if nostory:
+    sys.exit(f"rows without story: {nostory}")
+print(f"{len(b)} rows parse; status and story present on every row")
 PY
 ) ; then
   pass "scripts/generate-allure-report.sh's reader parses the rebuilt registry"

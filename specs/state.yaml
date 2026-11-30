@@ -262,10 +262,10 @@ closeout:
     duplicated records, and its shape broke both readers) registered as cycle-time-ledger; and the
     G-13 self-test, already listed as a gate, which had never run on bash 3.2 and found 33 orphaned
     scripts once it could. Three more from the delivery-evidence closeout: scripts/test-
-    land-story-trailers.sh (the squash land dropped every `Story:` trailer, so main's history had
+    land-story-trailers.sh (the squash land dropped every `Story:` trailer, so main''s history had
     nothing for the ledger to attribute); scripts/test-sync-bugs-registry.sh (the registry rebuilder
     parsed 0 of 22 reports and wrote the empty result over the registry, exiting 0); and assertions
-    (e)/(f) on scripts/test-golden-gate-runner.sh (ten registry rows named scripts that were never
+    (e) and (f) on scripts/test-golden-gate-runner.sh (ten registry rows named scripts that were never
     vendored here; nine of them reported SKIP and exit 0). All three registered as gates:
     land-story-trailers, bugs-registry-sync, and the extended golden-gate-runner.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md

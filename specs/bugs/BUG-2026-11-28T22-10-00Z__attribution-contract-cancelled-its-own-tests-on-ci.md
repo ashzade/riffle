@@ -1,5 +1,6 @@
 # BUG-2026-11-28T22-10-00Z — the attribution contract cancelled its own tests on CI
 
+**Story:** e03s02 — the attribution contract cancelled in CI.
 **Status:** fixed at 71f8a2f (main), CI run 46195902296 green
 **Severity:** high — four assertions silently stopped running, and the file's previous fix caused it
 **Related:** BUG-2026-11-28T19-05-00Z (a cancelled test was not a failure), BUG-2026-11-27T17-40-00Z (fixed sleeps)

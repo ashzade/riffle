@@ -1,5 +1,6 @@
 # BUG-2026-11-27T17-03-00Z: the report disclosure lives only in a tooltip, and this product is touch-first
 
+**Story:** e03s03 — report disclosure is title-only on touch devices.
 **Status:** open
 **Found by:** external reviewer (`request-review`, agent_team run `r1`/`review`, finding F4), during e03s03.
 **Component:** `src/components/media/RiffleMediaViewer.tsx` — sheet control `:965`, panel control `:1336`

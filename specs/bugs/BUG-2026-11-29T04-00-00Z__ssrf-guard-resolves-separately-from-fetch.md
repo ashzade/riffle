@@ -1,6 +1,6 @@
 # BUG-2026-11-29T04-00-00Z — the SSRF guard resolves separately from the fetch it protects
 
-**found by:** e04s02 security review · **severity:** low · **status:** open (logged, not fixed)
+**Story:** e04s02 — found during the security review of the media proxy. · **severity:** low · **status:** open (logged, not fixed)
 **Status:** open
 **anchors:** `server/ssrfGuard.ts:75` (guard's `dnsLookup`), `server/ssrfGuard.ts:79-81` (DNS failure → `ok: true`)
 

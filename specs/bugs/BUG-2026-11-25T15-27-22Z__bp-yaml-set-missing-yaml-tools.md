@@ -1,6 +1,6 @@
 # BUG — vendored `scripts/yaml-tools.py` is missing; five `bp-*` scripts cannot run
 
-- bug_id: 2026-11-25T15-27-22Z
+- story: e04s03 — found by survey-context at step 8, closed by this closeout.
 - date: 2026-11-25
 - severity: high
 - priority: P1
