@@ -175,6 +175,24 @@ bugs:
   status: 'fixed — scripts/test-golden-gate-runner.sh (assertions (e) and (f))'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-11-30T02-05-00Z__golden-gates-with-no-script-reported-a-verdict.md
+- bug_id: '2026-11-30T15-00-00Z'
+  date: '2026-11-30'
+  severity: high
+  priority: P1
+  scope: '`scripts/lib/golden-suite-gates.sh`, `scripts/check-spec-version-gap.sh`, `scripts/golden-g12-status-consistency.sh`, `.gitignore`'
+  summary: 'twenty-five golden gates assert bigpowers facts this repository is not'
+  status: 'fixed — dependencies are declared in the registry (`|dep=`) and two genuine defects the noise was hiding are repaired'
+  story: 'e04s03'
+  file: specs/bugs/BUG-2026-11-30T15-00-00Z__golden-gates-assert-package-internals-absent-here.md
+- bug_id: '2026-11-30T15-10-00Z'
+  date: '2026-11-30'
+  severity: high
+  priority: P1
+  scope: '`package.json` (overrides, `@sentry/node`), `package-lock.json`'
+  summary: 'the production tree carried 26 advisories; two were unfixable and one advisory entry was wrong'
+  status: 'fixed — `npm audit --omit=dev` is clean; the audit gate is green'
+  story: 'e04s03'
+  file: specs/bugs/BUG-2026-11-30T15-10-00Z__prod-tree-26-advisories.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2
