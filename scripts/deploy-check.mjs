@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// story: e04s03 — the deploy audit the CI gate runs; see the deploy-check job in ci.yml.
 /**
  * Does the Docker runtime image actually contain what `tsx server.ts` needs?
  *

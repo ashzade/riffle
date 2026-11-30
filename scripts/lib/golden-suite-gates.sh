@@ -66,6 +66,20 @@ GOLDEN_GATES=(
   "resolve-repo-root:bash scripts/test-resolve-repo-root.sh:false"
   "tombstone-mechanism:bash scripts/test-tombstone-mechanism.sh:false"
   "trace-strict:bash scripts/test-trace-strict.sh:false"
+  # `story:` inside a YAML key or a docstring is data, not an annotation. The old pattern indexed
+  # specs/state.yaml's `active_story:` as a Tier-1 tag, so moving the ledger pointer deleted a
+  # story's only explicit link while every gate stayed green.
+  "trace-tag-precision:bash scripts/test-trace-tag-precision.sh:false"
+  # The suite wrote `error: script not found: <path>` unquoted, and ": " inside a plain scalar makes
+  # the whole report unparseable — which trips tests/specYamlParses.test.ts on specs/**/*.yaml.
+  "golden-report-yaml:bash scripts/test-golden-report-yaml.sh:false"
+  # is_executable_verify admitted only a leading letter or `[`, so every `! grep -q …` story gate
+  # (asserting an absence) was reported as prose and never executed.
+  "fail-open-detect:bash scripts/test-fail-open-detect.sh:false"
+  # The land's capsule archiver scanned `e[0-9]*s[0-9]*`, which matches the bare string "es"
+  # (both digit classes optional) and "es" appears in `stories:` of every capsule. Every completed
+  # epic therefore failed the ALL_DONE check and nothing was ever archived, silently.
+  "land-capsule-archive:bash scripts/test-land-capsule-archive.sh:false"
   # Trace links only files git would track — never other worktrees or reports.
   "trace-ignored-paths:bash scripts/test-trace-ignored-paths.sh:false"
   "trace-matrix-size:bash scripts/test-trace-matrix-size.sh:false"
@@ -181,6 +195,17 @@ golden_agent_dry_run() {
 # test-build-release.yml skips story-verify because its story-verify job runs the
 # same command. Local Preflight leaves it unset, so every gate runs there. A
 # name that matches no gate is a FAIL: a typo must not look like a skip.
+# Double-quote a YAML scalar. Free-text fields (an unknown gate name from
+# GOLDEN_SKIP_GATES, a skip reason, a script path) can contain ": ", which YAML reads as a mapping
+# separator: the report the suite wrote on 2026-11-29 carried `error: script not found: scripts/x.sh`
+# and no parser could open it, while tests/specYamlParses.test.ts scans every specs/**/*.yaml.
+golden_yaml_quote() { # $1 = scalar
+  local v="${1-}"
+  v="${v//\\/\\\\}"
+  v="${v//\"/\\\"}"
+  printf '"%s"' "$v"
+}
+
 golden_is_skipped() { # $1 = gate name
   case ",${GOLDEN_SKIP_GATES:-}," in *",$1,"*) return 0 ;; esac
   return 1
@@ -196,7 +221,7 @@ golden_check_skip_names() {
     done
     $known && continue
     echo -e "[$skip] ${GOLDEN_RED}FAIL${GOLDEN_NC} (GOLDEN_SKIP_GATES names no such gate)"
-    GATE_RESULTS+=("  - name: $skip" "    exit_code: 2" "    duration_seconds: 0" "    status: fail" "    error: unknown gate in GOLDEN_SKIP_GATES")
+    GATE_RESULTS+=("  - name: $skip" "    exit_code: 2" "    duration_seconds: 0" "    status: fail" "    error: $(golden_yaml_quote "unknown gate in GOLDEN_SKIP_GATES")")
     (( FAIL_COUNT += 1 ))
   done
 }
@@ -214,7 +239,7 @@ golden_run_deterministic_gates() {
     if golden_is_skipped "$name"; then
       local reason="${GOLDEN_SKIP_REASON:-listed in GOLDEN_SKIP_GATES}"
       echo -e "${GOLDEN_YELLOW}SKIP${GOLDEN_NC} ($reason)"
-      GATE_RESULTS+=("  - name: $name" "    exit_code: skipped" "    duration_seconds: 0" "    status: skipped" "    note: $reason")
+      GATE_RESULTS+=("  - name: $name" "    exit_code: skipped" "    duration_seconds: 0" "    status: skipped" "    note: $(golden_yaml_quote "$reason")")
       (( SKIP_COUNT += 1 ))
       continue
     fi
@@ -225,12 +250,12 @@ golden_run_deterministic_gates() {
       if [[ ! -f "$script_path" ]]; then
         if [[ "$is_optional" == "true" ]]; then
           echo -e "${GOLDEN_YELLOW}SKIP${GOLDEN_NC} (script not yet implemented)"
-          GATE_RESULTS+=("  - name: $name" "    exit_code: skipped" "    duration_seconds: 0" "    status: skipped" "    note: script not found: $script_path")
+          GATE_RESULTS+=("  - name: $name" "    exit_code: skipped" "    duration_seconds: 0" "    status: skipped" "    note: $(golden_yaml_quote "script not found: $script_path")")
           (( SKIP_COUNT += 1 ))
           continue
         fi
         echo -e "${GOLDEN_RED}FAIL${GOLDEN_NC} (script not found: $script_path)"
-        GATE_RESULTS+=("  - name: $name" "    exit_code: 127" "    duration_seconds: 0" "    status: fail" "    error: script not found: $script_path")
+        GATE_RESULTS+=("  - name: $name" "    exit_code: 127" "    duration_seconds: 0" "    status: fail" "    error: $(golden_yaml_quote "script not found: $script_path")")
         (( FAIL_COUNT += 1 ))
         continue
       fi

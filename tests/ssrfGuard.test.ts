@@ -5,7 +5,7 @@ import { describe, test } from 'node:test';
 import { assertPublicMediaUrl, fetchGuardedChain, isPrivateIp } from '../server/ssrfGuard.ts';
 
 /**
- * e04s02 — the media proxy's SSRF guard, under test for the first time.
+ * story: e04s02 — the media proxy's SSRF guard, under test for the first time.
  *
  * Before this file `grep -rln ssrf tests/` returned nothing, which is how the guard's two real gaps
  * survived review-by-reading: the proxy validated the URL the caller supplied and then fetched a
