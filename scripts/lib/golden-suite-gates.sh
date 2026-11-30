@@ -89,6 +89,11 @@ GOLDEN_GATES=(
   # attributes effort purely by `Story: <id>` — so a squash land turned every freshly shipped story
   # back into `unattributed`, and `append` on main refused while the branch ref still looked green.
   "land-story-trailers:bash scripts/test-land-story-trailers.sh:false"
+  # A squash land leaves its branch "not fully merged" forever (different patch-id, no shared
+  # ancestry), so land-branch.sh's `git branch -d` always warned and moved on. Five dead land branches
+  # accumulated here carrying content main already had. The land now force-deletes only after proving
+  # the default branch holds the branch's full blob-for-blob, and fails closed on anything else.
+  "land-branch-cleanup:bash scripts/test-land-branch-cleanup.sh:false"
   # specs/bugs/registry.yaml is untracked, so a run that parsed 0 of 14 bug reports and overwrote it
   # with `bugs:` destroyed the only copy of the bug history and reported success.
   "bugs-registry-sync:bash scripts/test-sync-bugs-registry.sh:false"
@@ -133,10 +138,13 @@ GOLDEN_GATES=(
   # .agents/skills is a discovery root pi scans, so the Antigravity render
   # moved to .bigpowers/rendered/antigravity/skills (#209).
   "render-targets-not-discoverable:bash tests/test-render-targets-not-discoverable.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
-  # Guard-git judges git argv, not substrings; shell and TS must agree (#184).
-  "guard-git-normalize:bash scripts/test-guard-git-normalize.sh:false"
+  # Guard-git judges git argv, not substrings; shell and TS must agree (#184). Both harnesses drive
+  # hooks/pre-tool-use.sh (and a TS probe) that this repository never vendored — the guard is installed
+  # per-tool, not tracked here, which is also why `git branch -D` and friends are blocked by a hook
+  # outside version control. Declared absent rather than deleted: install the hook and they run again.
+  "guard-git-normalize:bash scripts/test-guard-git-normalize.sh:-- guard hook and TS probe are not vendored in this tree |dep=hooks/pre-tool-use.sh"
   # Guard reads branch from session cwd, not hook process cwd.
-  "guard-session-cwd:bash scripts/test-guard-session-cwd.sh:false"
+  "guard-session-cwd:bash scripts/test-guard-session-cwd.sh:-- guard hook is not vendored in this tree |dep=hooks/pre-tool-use.sh"
   "specs-parse:bash scripts/validate-specs-yaml.sh:false"
   # CI's sync job validates OKF bundles in six specs/ dirs; the local gate set did
   # not, so a green Preflight coexisted with a red CI sync job (e83s03, source
@@ -255,10 +263,43 @@ golden_gate_target() {
 # naming a real file. `-- <reason>` declares a gate deliberately not runnable and is the only way
 # an absent target stays green.
 golden_check_gate_target() {  # $1 = gate row; prints under the current [$name] label, 0 = accounted for
-  local gate="$1" name cmd is_optional target declared
+  local gate="$1" name cmd is_optional target declared dep
   IFS=':' read -r name cmd is_optional <<< "$gate"
   declared=false
   [[ "$is_optional" == "--"* ]] && declared=true
+  # A gate whose harness exists but drives files this tree never vendored (the guard hooks and their
+  # TS probe) used to fail with seven `exit 127: No such file or directory` lines that looked like
+  # broken code. `|dep=<path>` declares the dependency; missing + declared skips honestly, missing +
+  # undeclared still fails, so the marker cannot be used to hide a gate.
+  dep=""
+  if [[ "$is_optional" =~ \|dep=([^[:space:]]+) ]]; then
+    dep="${BASH_REMATCH[1]}"
+    is_optional="${is_optional%%\|dep=*}"
+  fi
+  if [ -n "$dep" ] && [ ! -f "$dep" ]; then
+    if [[ "$declared" == true ]]; then
+      echo -e "${GOLDEN_YELLOW}SKIP${GOLDEN_NC} (declared absent: ${is_optional#-- }; dependency $dep not in this tree)"
+      GATE_RESULTS+=(
+        "  - name: $name"
+        "    exit_code: skipped"
+        "    duration_seconds: 0"
+        "    status: skipped"
+        "    note: $(golden_yaml_quote "declared absent: ${is_optional#-- }; dependency $dep absent")"
+      )
+      (( SKIP_COUNT += 1 ))
+      return 0
+    fi
+    echo -e "${GOLDEN_RED}FAIL${GOLDEN_NC} (gate dependency does not exist: $dep)"
+    GATE_RESULTS+=(
+      "  - name: $name"
+      "    exit_code: 2"
+      "    duration_seconds: 0"
+      "    status: fail"
+      "    error: $(golden_yaml_quote "gate dependency absent: $dep — vendor it, or declare the gate with '-- <reason> |dep=$dep'")"
+    )
+    (( FAIL_COUNT += 1 ))
+    return 0
+  fi
   target="$(golden_gate_target "$cmd")"
   [[ -n "$target" ]] || return 1
   [[ -f "$target" ]] && return 1

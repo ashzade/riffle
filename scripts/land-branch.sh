@@ -267,10 +267,36 @@ if grep -q "^worktree $WORKTREE_PATH$" <<<"$WORKTREES"; then
 fi
 git worktree prune 2>/dev/null || true
 
+# squash_land_left_nothing_to_apply <branch> <default> — true only when <default> already carries the
+# full content of <branch>. `git cherry` marks patch-applied commits '-' and unapplied ones '+'; its
+# exit status is 0 either way, so the verdict counts '+' lines rather than trusting the status. A
+# squash land writes a commit with a different patch-id and no shared ancestry, so git can never call
+# the branch merged — this check is what authorises the force delete below, and it fails closed.
+squash_land_left_nothing_to_apply() {
+  local branch="$1" default="$2" pending base paths p branch_blob default_blob
+  git show-ref --verify --quiet "refs/heads/$branch" || return 1
+  pending="$(git cherry "$default" "$branch" 2>/dev/null | grep -c '^+' || true)"
+  [ "$pending" = "0" ] || return 1
+  base="$(git merge-base "$default" "$branch" 2>/dev/null)" || return 1
+  paths="$(git diff --name-only "$base" "$branch" 2>/dev/null)"
+  [ -n "$paths" ] || return 0
+  for p in $paths; do
+    branch_blob="$(git rev-parse -q --verify "$branch:$p" 2>/dev/null || echo absent)"
+    default_blob="$(git rev-parse -q --verify "$default:$p" 2>/dev/null || echo absent)"
+    [ "$branch_blob" = "$default_blob" ] || return 1
+  done
+  return 0
+}
+
 if git show-ref --verify --quiet "refs/heads/$FEATURE_BRANCH"; then
-  git branch -d "$FEATURE_BRANCH" 2>/dev/null || {
+  if git branch -d "$FEATURE_BRANCH" 2>/dev/null; then
+    :
+  elif squash_land_left_nothing_to_apply "$FEATURE_BRANCH" "$DEFAULT_BRANCH"; then
+    git branch -D "$FEATURE_BRANCH" >/dev/null
+    echo "==> Deleted $FEATURE_BRANCH (squash-landed: no commit left that main lacks)"
+  else
     echo "WARN: Could not delete branch $FEATURE_BRANCH (not fully merged? use -D manually if intended)"
-  }
+  fi
 fi
 
 git checkout "$DEFAULT_BRANCH"
