@@ -117,11 +117,25 @@ release:
     the failing/passing ledger, and run-story-verify.sh gates only on done, so ledger stories are skipped
     by a gate that reports success. That collision is logged as BUG-2026-11-27T14-08-58Z and belongs to
     the vendored helper, not to a re-worded shipped ledger.'
-active_epic_id: e04
-active_story_id: e04s04
-active_story: e04s04
+# e04 closed on 2026-12-02, so no story is in flight. i02's five epics are planned at epic
+# level only — specs/epics/e05..e09 carry stories: [] because slice-tasks has not run. The
+# next pointer is therefore the epic slice-tasks should start with, per WSJF rank, not a story.
+active_epic_id: e05
+active_story_id: null
+active_story: null
 handoff:
   next_skill: slice-tasks
+  spine_order_note: >-
+    The planning spine is scope-work (1) -> slice-tasks (2) -> plan-work (3), and i02 ran it out of
+    order: plan-work produced five epic capsules before slice-tasks had sliced any stories, so all
+    five carry stories: []. This is deliberate and safe rather than a mistake to undo — the capsules
+    hold the verified evidence (real anchors, cost drivers, exit criteria) that slice-tasks needs to
+    slice into countable stories, and nothing gates on story presence yet: G-12, validate-specs-yaml
+    and the full suite are green with empty stories. What it does mean is that no i02 epic can pass
+    trace-requirement or gate-trace until slice-tasks fills them in, and that slice-tasks is expected
+    to re-cost job_size, which will move these WSJF ranks. i01 did exactly that: e03 went 5 -> 7
+    BCP and WSJF 2.6 -> 1.86 once its stories were sliced (recorded at the e03 close note above).
+    Treat the current order as a hypothesis with evidence behind it, not a settled schedule.
   plan_release_i02: >-
     plan-release ran for i02 on branch plan/i02-accessibility-epics and produced five capsules
     (specs/epics/e05..e09) plus a two-initiative release index. WSJF order is e05 (4.0) > e09
