@@ -107,6 +107,29 @@ else
   trace_strict_fail "trace-stories.sh --strict exits $repo_exit on repo (expected 0)"
 fi
 
+# A gate that regenerates tracked files must leave the tree as it found it. These three artefacts
+# carried a wall-clock `generated_at`, so every run of this very harness rewrote them: `git status`
+# was dirty after any gate run, and no freshness check (`--check` style) could ever answer
+# "current?" — the bytes move even when nothing changed. The stamp is now derived from the last
+# commit that touched specs/, which is when the inputs could have changed.
+echo ""
+echo "=== trace-strict: regeneration is idempotent ==="
+TRACE_ARTIFACTS=(specs/TRACEABILITY_LATEST.md specs/traceability-matrix.json specs/codebase-wiki/index.md)
+before=$(cd "$REPO_ROOT" && git hash-object "${TRACE_ARTIFACTS[@]}")
+set +e
+bash "$REPO_ROOT/scripts/trace-stories.sh" --strict --json >/dev/null 2>&1
+set -e
+after=$(cd "$REPO_ROOT" && git hash-object "${TRACE_ARTIFACTS[@]}")
+if [[ "$before" == "$after" ]]; then
+  trace_strict_pass "regenerating the matrix twice writes identical bytes (the gate leaves the tree clean)"
+else
+  trace_strict_fail "regenerating the matrix changed tracked bytes — the stamp is not content-derived:"
+  # sed -n '1,6p', not `head -6`: an early-exit reader SIGPIPEs the producer, and under pipefail the
+  # line meant to explain a failure becomes another failure. scripts/test-pipefail-pipe-race.sh (c)
+  # scans the tree for exactly this shape.
+  (cd "$REPO_ROOT" && diff <(git show ":${TRACE_ARTIFACTS[0]}") "${TRACE_ARTIFACTS[0]}") 2>&1 | sed -n '1,6p' || true
+fi
+
 echo ""
 echo "=== trace-strict: fixture — all todo P0, 0 links ==="
 FIXTURE_ROOT=$(mktemp -d)

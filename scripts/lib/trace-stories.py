@@ -28,6 +28,48 @@ MODE = sys.argv[6]
 # --- 1. Parse YAML files → story inventory
 _STRICT_UNIMPLEMENTED_STATUSES = frozenset({"backlog", "todo", "planned"})
 
+# The files this matrix is derived from. The provenance stamp is the last commit that touched them,
+# so it moves when an input moved and stays put otherwise — including when this module's own generated
+# output is committed (specs/ as a whole would not: the artefacts live inside specs/).
+INPUT_PATHS = [
+    "specs/release-plan.yaml",
+    "specs/execution-status.yaml",
+    "specs/epics",
+    "specs/product",
+]
+
+
+def _generated_at() -> str:
+    """Provenance stamp that does not move when nothing moved.
+
+    These three artifacts are tracked, and scripts/test-trace-strict.sh regenerates them as part of a
+    gate run. A wall-clock stamp therefore made every gate run dirty the tree, which is the same defect
+    as a check that mutates what it checks (BUG-2026-11-30T02-10-00Z): with a clock in the bytes, no
+    freshness comparison can ever say "current". Preference order:
+
+      1. SOURCE_DATE_EPOCH — the reproducible-build convention, honoured for CI artefacts.
+      2. the last commit that touched the matrix's inputs (see INPUT_PATHS).
+      3. wall clock — only in a tree git knows nothing about.
+    """
+    epoch = os.environ.get("SOURCE_DATE_EPOCH")
+    if epoch and epoch.isdigit():
+        return datetime.fromtimestamp(int(epoch), timezone.utc).isoformat(timespec="seconds")
+    try:
+        proc = subprocess.run(
+            ["git", "log", "-1", "--format=%cI", "--"] + INPUT_PATHS,
+            cwd=str(ROOT), capture_output=True, text=True, timeout=10,
+        )
+        stamp = (proc.stdout or "").strip()
+        if stamp:
+            return datetime.fromisoformat(stamp).astimezone(timezone.utc).isoformat(timespec="seconds")
+    except Exception:
+        pass
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+GENERATED_AT = _generated_at()
+GENERATED_DAY = GENERATED_AT.replace("T", " ").replace("+00:00", " UTC")
+
 def _load_yaml(path: Path) -> dict:
     """Load a YAML file with PyYAML. Exits with code 1 if parse fails."""
     try:
@@ -220,7 +262,7 @@ stale_tags = [sid for sid in sorted(tagged_sids) if sid in stories and story_sta
 
 # --- 5. Emit matrix JSON
 matrix = {
-    "generated_at": datetime.now(timezone.utc).isoformat(),
+    "generated_at": GENERATED_AT,
     "matrix_version": "1.0",
     "stories": matrix_stories,
     "summary": {
@@ -241,7 +283,7 @@ atomic_write_text(MATRIX_JSON, json.dumps(matrix, indent=2), encoding="utf-8")
 
 # --- 6. Emit TRACEABILITY_LATEST.md
 lines = ["# Traceability Matrix", "",
-    f"**Generated:** {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}",
+    f"**Generated:** {GENERATED_DAY}",
     f"**Total stories:** {len(stories)}",
     f"**Tagged stories:** {len(tagged_sids & set(stories.keys()))}",
     f"**Dark stories:** {len(dark_stories)}",
@@ -277,7 +319,7 @@ atomic_write_text(TRACE_MD, "\n".join(lines))
 # --- 7. Emit OKF bundle (specs/codebase-wiki/)
 OKF_DIR.mkdir(parents=True, exist_ok=True)
 idx_lines = ["---", "type: Index",
-    f"generated_at: {datetime.now(timezone.utc).isoformat()}",
+    f"generated_at: {GENERATED_AT}",
     f"total_concepts: {len(stories)}", "---", "",
     "# Codebase Wiki — Story Traceability", "",
     "Auto-generated OKF bundle from trace-stories.sh.", "",
