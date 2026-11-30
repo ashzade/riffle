@@ -219,43 +219,32 @@ if git remote get-url origin >/dev/null 2>&1; then
 fi
 
 # Epic capsule archival (evolved bigpowers v4.0.0+)
-# Move completed epic capsules to archive when all stories are done
+# Move completed epic capsules to archive. The decision lives in scripts/lib/
+# completed-epic-capsules.sh so it can be tested. Inlining it here is what let a `status: backlog`
+# capsule archive itself: the block grepped the whole capsule for `e<digits>s<digits>`, which matches
+# prose as easily as it matches the `stories:` list, so an epic that merely cited a completed story
+# from another epic read as finished. Its zero-story guard used the same grep, so that foreign
+# citation counted as a story and disabled the guard as well. See
+# specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md and
+# tests/landBranchCapsuleArchive.test.ts.
 echo "==> Checking for completed epic capsules to archive..."
 if [ -d specs/epics ] && [ -f specs/execution-status.yaml ]; then
-  for capsule in specs/epics/e[0-9]*-*/; do
-    [ -d "$capsule" ] || continue
-    capsule_name=$(basename "$capsule")
-    epic_id=$(echo "$capsule_name" | grep -o '^e[0-9]*' || true)
-    [ -n "$epic_id" ] || continue
-    # An empty story list would leave the loop below unentered and ALL_DONE true, so a capsule
-    # with zero stories would archive itself. Count the stories separately and refuse.
-    STORY_COUNT=$(grep -oE 'e[0-9]+s[0-9]+' "$capsule/epic.yaml" 2>/dev/null | sort -u | wc -l | tr -d ' ')
-    if [ "${STORY_COUNT:-0}" -lt 1 ]; then
-      echo "  Skipping archive for $capsule_name: no story ids found in epic.yaml"
-      continue
-    fi
-    # Check if all stories in this epic are done
-    ALL_DONE=true
-    if [ -f "$capsule/epic.yaml" ]; then
-      # `e[0-9]*s[0-9]*` matches the bare string "es" (both digit classes are optional), and
-      # "stories:" is in every capsule. The loop therefore read a status for "es", got "", and
-      # skipped archival for every completed epic — the feature never fired. The pattern requires
-      # digits on both sides; the lookup is anchored, because a substring grep can return several
-      # rows and awk would print several statuses for one story.
-      for story_id in $(grep -oE 'e[0-9]+s[0-9]+' "$capsule/epic.yaml" 2>/dev/null | sort -u || true); do
-        STATUS=$(grep -E "^[[:space:]]+$story_id:[[:space:]]*" specs/execution-status.yaml 2>/dev/null | head -1 | awk '{print $2}' || echo "todo")
-        if [ "$STATUS" != "done" ]; then
-          ALL_DONE=false
-          break
-        fi
-      done
-    fi
-    if [ "$ALL_DONE" = true ]; then
-      mkdir -p specs/epics/archive
-      echo "  Archiving completed epic: $capsule_name → specs/epics/archive/"
+  # Resolved from this script, not $REPO_ROOT: $REPO_ROOT is the caller's cwd, so a land invoked
+  # from a subdirectory would fail to find the helper. The helper resolves its own repo root the
+  # same way and still honours BP_SPECS_ROOT for the test harness.
+  _bp_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  COMPLETED_CAPSULES="$(bash "$_bp_here/lib/completed-epic-capsules.sh" 2>/dev/null || true)"
+  if [ -n "$COMPLETED_CAPSULES" ]; then
+    mkdir -p specs/epics/archive
+    while IFS= read -r capsule; do
+      [ -n "$capsule" ] || continue
+      [ -d "$capsule" ] || continue
+      echo "  Archiving completed epic: $(basename "$capsule") -> specs/epics/archive/"
       mv "$capsule" "specs/epics/archive/"
-    fi
-  done
+    done <<<"$COMPLETED_CAPSULES"
+  else
+    echo "  nothing to archive: no capsule has all of its own declared stories done"
+  fi
 fi
 
 # Worktree cleanup
