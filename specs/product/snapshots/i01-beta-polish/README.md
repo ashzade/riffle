@@ -32,3 +32,13 @@ The four archived capsules (`specs/epics/archive/*/epic.yaml`) each declare
 would make the capsule claim it was planned against a document that did not exist yet.
 
 Read the path in those capsules as "the i01 scope, now at this path".
+
+## Why this path and not `snapshots/release-$VER`
+
+`scripts/bp-yaml-snapshot.sh` implements a release-tagged snapshot convention under
+`specs/requirements/snapshots/`. Both it and `scripts/convert-legado.sh` are tagged `bp-manual-utility`, which
+is how G-13 exempts them from the orphan gate — no npm script, workflow or spec invokes either. Its copy loop
+reads `specs/requirements/SCOPE_LATEST.yaml` and `specs/requirements/VISION_LATEST.yaml` behind
+`[[ -f "$src" ]] || continue`, and this repo keeps both under `specs/product/`, so the paths it would freeze
+do not exist here. This snapshot is therefore keyed by initiative rather than release version: i01's four
+epics are done but `1.1.0` has never been tagged, so there is no release to key it on.
