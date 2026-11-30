@@ -183,11 +183,17 @@ elif ! grep -q "effort_hours: [0-9]" "$WS/exec-explicit.yaml"; then
 else
   pass "append writes the companion it is explicitly told to write"
 fi
-if git -C "$REPO_ROOT" status --porcelain specs/execution-status.yaml | grep -q "^ M"; then
-  fail "append --file rewrote the tracked specs/execution-status.yaml — the harness dirties the repo"
-else
-  pass "the tracked execution-status.yaml survives a harness run"
-fi
+# The reader must not be an early-exit `grep -q`: git outruns it, dies on SIGPIPE, and pipefail turns
+# a clean tree into a pipeline failure (this is assertion (c) of test-pipefail-pipe-race.sh).
+TRACKED_EXEC_STATUS="$(git -C "$REPO_ROOT" status --porcelain specs/execution-status.yaml 2>/dev/null || true)"
+case "$TRACKED_EXEC_STATUS" in
+  *" M specs/execution-status.yaml"*)
+    fail "append --file rewrote the tracked specs/execution-status.yaml — the harness dirties the repo" ;;
+  "")
+    pass "the tracked execution-status.yaml survives a harness run" ;;
+  *)
+    fail "the harness left specs/execution-status.yaml in an unexpected state: $TRACKED_EXEC_STATUS" ;;
+esac
 
 echo
 if [ "$FAILURES" -ne 0 ]; then

@@ -6,14 +6,14 @@ if [ -n "${GOLDEN_GATES_LOADED:-}" ]; then return 0; fi
 GOLDEN_GATES_LOADED=1
 
 GOLDEN_GATES=(
-  "compliance:npm run compliance:false"
-  "g04-selftest:bash scripts/golden-g04-selftest.sh:true"
+  "compliance:npm run compliance:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=grep:\"compliance\":@package.json"
+  "g04-selftest:bash scripts/golden-g04-selftest.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=skills-lock.json"
   "g06-migrate-version:bash tests/run-golden-migrate-version.sh:-- the vendored migration engine needs specs/migrations/ + registry.okf.md, absent here; see BUG-2026-11-30T02-05-00Z"
-  "security-migration:node tests/security/migration.cjs:false"
-  "g07-negative-path:bash scripts/golden-g07-negative-path.sh:false"
-  "g08-anti-vacuity:bash scripts/golden-g08-anti-vacuity.sh:false"
+  "security-migration:node tests/security/migration.cjs:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=tests/security/migration.cjs"
+  "g07-negative-path:bash scripts/golden-g07-negative-path.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=specs/verifications/fixtures/negative-path"
+  "g08-anti-vacuity:bash scripts/golden-g08-anti-vacuity.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=specs/verifications/fixtures/corrupt-yaml"
   "g09-yaml-roundtrip:bash scripts/golden-g09-yaml-roundtrip.sh:false"
-  "g10-trace-anti-vacuity:bash scripts/golden-g10-trace-anti-vacuity.sh:false"
+  "g10-trace-anti-vacuity:bash scripts/golden-g10-trace-anti-vacuity.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=specs/verifications/fixtures/trace-vacuous"
   "g11-gitignore-venv:bash scripts/golden-g11-gitignore-venv.sh:false"
   # Planning SoT consistency (BUG-2026-07-26-planning-sot-drift): live epic
   # shards, execution-status.yaml and release-plan.yaml must agree. Self-test
@@ -43,25 +43,25 @@ GOLDEN_GATES=(
   # REFERENCE.md nav tables are line-number indexes; hand-maintained they drift
   # the moment a section grows (all 10 were stale when this gate was added).
   "reference-nav-fresh:bash scripts/generate-reference-nav.sh --check:false"
-  "g14-adapter-dispatch-selftest:bash scripts/golden-g14-adapter-dispatch.sh --self-test:false"
-  "g14-adapter-dispatch:bash scripts/golden-g14-adapter-dispatch.sh:false"
+  "g14-adapter-dispatch-selftest:bash scripts/golden-g14-adapter-dispatch.sh --self-test:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/targets.yaml"
+  "g14-adapter-dispatch:bash scripts/golden-g14-adapter-dispatch.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/targets.yaml"
   # check-spec-version-gap.sh is a fully-formed SoT-drift detector for
   # consuming projects but had no gate of its own (G-13 orphan). Self-checking
   # bigpowers' own repo against its own package.json is the natural gate.
   "g16-spec-version-gap-selftest:bash scripts/golden-g16-spec-version-gap.sh --self-test:false"
-  "g16-spec-version-gap:bash scripts/golden-g16-spec-version-gap.sh:false"
-  "target-contracts:bash scripts/test-target-contracts.sh:false"
+  "g16-spec-version-gap:bash scripts/golden-g16-spec-version-gap.sh:-- the gate compares bigpowers' own package.json with its own specs/; this package.json is the riffle app |dep=bin/bigpowers"
+  "target-contracts:bash scripts/test-target-contracts.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/targets.yaml"
   # Registry-driven replacements for the 25 hand-written per-target scripts.
-  "install-hub:bash scripts/test-install-hub.sh:false"
+  "install-hub:bash scripts/test-install-hub.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/install.sh"
   # Whether the package *builds* was gated; whether its tree is *safe* was not.
   # `npm audit --omit=dev` was 10 advisories (1 critical) with nothing watching.
   "prod-dependency-audit:bash scripts/test-prod-dependency-audit.sh:false"
   # `bigpowers update` runs `npm install -g @latest` inside a live process; a
   # version captured by require() at startup then reports the release that was
   # just replaced (BUG-2026-11-03-cli-update-stale-version).
-  "bigpowers-cli-version:bash scripts/test-bigpowers-cli-version.sh:false"
-  "adapter-render:bash scripts/test-adapter-render.sh:false"
-  "adapters:bash scripts/test-adapters.sh:false"
+  "bigpowers-cli-version:bash scripts/test-bigpowers-cli-version.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=bin"
+  "adapter-render:bash scripts/test-adapter-render.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/adapters"
+  "adapters:bash scripts/test-adapters.sh:-- %s |dep=scripts/targets.yaml"
   # Previously orphaned: present in scripts/ but reachable from no gate.
   "resolve-repo-root:bash scripts/test-resolve-repo-root.sh:false"
   "tombstone-mechanism:bash scripts/test-tombstone-mechanism.sh:false"
@@ -89,18 +89,23 @@ GOLDEN_GATES=(
   # attributes effort purely by `Story: <id>` — so a squash land turned every freshly shipped story
   # back into `unattributed`, and `append` on main refused while the branch ref still looked green.
   "land-story-trailers:bash scripts/test-land-story-trailers.sh:false"
+  # A squash land leaves its branch "not fully merged" forever (different patch-id, no shared
+  # ancestry), so land-branch.sh's `git branch -d` always warned and moved on. Five dead land branches
+  # accumulated here carrying content main already had. The land now force-deletes only after proving
+  # the default branch holds the branch's full blob-for-blob, and fails closed on anything else.
+  "land-branch-cleanup:bash scripts/test-land-branch-cleanup.sh:false"
   # specs/bugs/registry.yaml is untracked, so a run that parsed 0 of 14 bug reports and overwrote it
   # with `bugs:` destroyed the only copy of the bug history and reported success.
   "bugs-registry-sync:bash scripts/test-sync-bugs-registry.sh:false"
   # Trace links only files git would track — never other worktrees or reports.
   "trace-ignored-paths:bash scripts/test-trace-ignored-paths.sh:false"
   "trace-matrix-size:bash scripts/test-trace-matrix-size.sh:false"
-  "setup-no-pyyaml:bash scripts/test-setup-no-pyyaml.sh:false"
-  "install-distribute-only:bash scripts/test-install-distribute-only.sh:false"
+  "setup-no-pyyaml:bash scripts/test-setup-no-pyyaml.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/srp-engine.py"
+  "install-distribute-only:bash scripts/test-install-distribute-only.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/sync-skills.sh"
   "completeness-critic-scope:bash scripts/test-completeness-critic-scope.sh:false"
   "epics-wiki-zero-stories:bash scripts/test-generate-epics-wiki-zero-stories.sh:false"
   "golden-g11-worktree-venv:bash scripts/test-golden-g11-worktree-venv.sh:false"
-  "install-helpers:bash scripts/test-install-helpers.sh:false"
+  "install-helpers:bash scripts/test-install-helpers.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/test-install-helpers.js"
   # install.sh --uninstall matched only the literal link text against
   # $REPO_ROOT/, so a checkout uninstall of an npm install removed 0 of N.
   # The manifest + resolved-path matching fix is guarded here (#219).
@@ -110,14 +115,14 @@ GOLDEN_GATES=(
   # channel and fails when package + symlink both own pi.
   "verify-distribution:bash tests/test-verify-distribution.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
   "project-runtime:bash scripts/test-project-runtime.sh:false"
-  "security-agents-import:node tests/security/agents-import.cjs:false"
-  "omp-extension:bash scripts/validate-omp-extension.sh:false"
-  "mcp-package:bash scripts/validate-mcp-package.sh:false"
-  "security-git-context:node tests/security/git-context.cjs:false"
-  "docs-base-path:bash scripts/validate-docs-base-path.sh:false"
-  "security-dashboard-bind:node tests/security/dashboard-bind.cjs:false"
-  "import-boundaries:bash scripts/check-import-boundaries.sh:false"
-  "security-dashboard-render:node tests/security/dashboard-render.cjs:false"
+  "security-agents-import:node tests/security/agents-import.cjs:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=tests/security/agents-import.cjs"
+  "omp-extension:bash scripts/validate-omp-extension.sh:-- OMP/.mcp configuration is not part of this app repo |dep=.mcp.json"
+  "mcp-package:bash scripts/validate-mcp-package.sh:-- MCP packaging belongs to the bigpowers package |dep=.mcp.json"
+  "security-git-context:node tests/security/git-context.cjs:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=tests/security/git-context.cjs"
+  "docs-base-path:bash scripts/validate-docs-base-path.sh:-- the Astro docs site lives in the bigpowers package |dep=website"
+  "security-dashboard-bind:node tests/security/dashboard-bind.cjs:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=tests/security/dashboard-bind.cjs"
+  "import-boundaries:bash scripts/check-import-boundaries.sh:-- no boundary contract has been written for this repo yet |dep=specs/import-boundaries.json"
+  "security-dashboard-render:node tests/security/dashboard-render.cjs:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=tests/security/dashboard-render.cjs"
   "skill-catalog:bash scripts/validate-skill-catalog.sh:false"
   # The validator stands in for the host parser, so it must reject exactly what
   # pi rejects: an HTML comment inside the frontmatter block (#173) and a
@@ -133,10 +138,13 @@ GOLDEN_GATES=(
   # .agents/skills is a discovery root pi scans, so the Antigravity render
   # moved to .bigpowers/rendered/antigravity/skills (#209).
   "render-targets-not-discoverable:bash tests/test-render-targets-not-discoverable.sh:-- vendored from the bigpowers package: it tests package internals absent from this tree"
-  # Guard-git judges git argv, not substrings; shell and TS must agree (#184).
-  "guard-git-normalize:bash scripts/test-guard-git-normalize.sh:false"
+  # Guard-git judges git argv, not substrings; shell and TS must agree (#184). Both harnesses drive
+  # hooks/pre-tool-use.sh (and a TS probe) that this repository never vendored — the guard is installed
+  # per-tool, not tracked here, which is also why `git branch -D` and friends are blocked by a hook
+  # outside version control. Declared absent rather than deleted: install the hook and they run again.
+  "guard-git-normalize:bash scripts/test-guard-git-normalize.sh:-- guard hook and TS probe are not vendored in this tree |dep=hooks/pre-tool-use.sh"
   # Guard reads branch from session cwd, not hook process cwd.
-  "guard-session-cwd:bash scripts/test-guard-session-cwd.sh:false"
+  "guard-session-cwd:bash scripts/test-guard-session-cwd.sh:-- guard hook is not vendored in this tree |dep=hooks/pre-tool-use.sh"
   "specs-parse:bash scripts/validate-specs-yaml.sh:false"
   # CI's sync job validates OKF bundles in six specs/ dirs; the local gate set did
   # not, so a green Preflight coexisted with a red CI sync job (e83s03, source
@@ -255,10 +263,54 @@ golden_gate_target() {
 # naming a real file. `-- <reason>` declares a gate deliberately not runnable and is the only way
 # an absent target stays green.
 golden_check_gate_target() {  # $1 = gate row; prints under the current [$name] label, 0 = accounted for
-  local gate="$1" name cmd is_optional target declared
+  local gate="$1" name cmd is_optional target declared dep
   IFS=':' read -r name cmd is_optional <<< "$gate"
   declared=false
   [[ "$is_optional" == "--"* ]] && declared=true
+  # A gate whose harness exists but drives files this tree never vendored (the guard hooks and their
+  # TS probe) used to fail with seven `exit 127: No such file or directory` lines that looked like
+  # broken code. `|dep=<path>` declares the dependency; missing + declared skips honestly, missing +
+  # undeclared still fails, so the marker cannot be used to hide a gate.
+  dep=""; dep_kind="file"; dep_note=""
+  if [[ "$is_optional" =~ \|dep=([^[:space:]]+) ]]; then
+    dep="${BASH_REMATCH[1]}"
+    is_optional="${is_optional%%\|dep=*}"
+    case "$dep" in
+      bin:*) dep_kind="bin"; dep="${dep#bin:}" ;;
+      grep:*) dep_kind="grep"; dep="${dep#grep:}"; dep_note="${dep#*@}"; dep="${dep%%@*}" ;;
+    esac
+  fi
+  dep_missing() { # $1 = dep spec, $2 = kind; 0 = the premise is absent from this tree
+    case "$2" in
+      bin) ! command -v "$1" >/dev/null 2>&1 ;;
+      grep) ! grep -qE -- "$1" "$dep_note" 2>/dev/null ;;
+      *) [ ! -e "$1" ] ;;
+    esac
+  }
+  if [ -n "$dep" ] && dep_missing "$dep" "$dep_kind"; then
+    if [[ "$declared" == true ]]; then
+      echo -e "${GOLDEN_YELLOW}SKIP${GOLDEN_NC} (declared absent: ${is_optional#-- }; $dep_kind dependency $dep not in this tree)"
+      GATE_RESULTS+=(
+        "  - name: $name"
+        "    exit_code: skipped"
+        "    duration_seconds: 0"
+        "    status: skipped"
+        "    note: $(golden_yaml_quote "declared absent: ${is_optional#-- }; $dep_kind dependency $dep absent")"
+      )
+      (( SKIP_COUNT += 1 ))
+      return 0
+    fi
+    echo -e "${GOLDEN_RED}FAIL${GOLDEN_NC} (gate $dep_kind dependency does not exist: $dep)"
+    GATE_RESULTS+=(
+      "  - name: $name"
+      "    exit_code: 2"
+      "    duration_seconds: 0"
+      "    status: fail"
+      "    error: $(golden_yaml_quote "gate $dep_kind dependency absent: $dep — vendor it, or declare the gate with '-- <reason> |dep=$dep'")"
+    )
+    (( FAIL_COUNT += 1 ))
+    return 0
+  fi
   target="$(golden_gate_target "$cmd")"
   [[ -n "$target" ]] || return 1
   [[ -f "$target" ]] && return 1

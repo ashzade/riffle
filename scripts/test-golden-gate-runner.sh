@@ -11,6 +11,8 @@
 #   (e) a gate whose `bash <script>` target does not exist FAILS the run — an optional flag does not
 #       license the registry to name a file that is not there
 #   (f) the same gate with a `-- <reason>` declaration SKIPs, and the reason reaches the report
+#   (g) a gate whose harness exists but whose declared dependency (`|dep=<path>`) does not: SKIP when
+#       the row declares it, FAIL when it does not
 #
 # Usage: bash scripts/test-golden-gate-runner.sh
 
@@ -83,5 +85,33 @@ out=$(ggr_missing_fixture "declared-gate:bash tests/test-a-script-nobody-vendore
 echo "$out" | grep -q 'declared absent: package-only' && echo "$out" | grep -q '^COUNTS 1 0 1$' \
   && ta_pass "(f) a declared-absent gate skips, and says why" \
   || ta_fail "(f) declared-absent gate misreported: $(echo "$out" | grep COUNTS)"
+
+# (g) a harness that exists but drives files this tree never vendored. The two guard gates ran
+#     `bash hooks/pre-tool-use.sh` against a path that is not in the repository and reported seven
+#     "exit 127: No such file or directory" failures, which read as broken code rather than a missing
+#     dependency. `|dep=` must skip when declared, and still fail when it is not.
+ggr_dep_fixture() { # row
+  (
+    source scripts/lib/golden-suite-gates.sh
+    GATE_RESULTS=(); PASS_COUNT=0; FAIL_COUNT=0; SKIP_COUNT=0
+    golden_check_gate_target "$1"
+    echo "COUNTS $PASS_COUNT $FAIL_COUNT $SKIP_COUNT"
+  )
+}
+
+out=$(ggr_dep_fixture "dep-gate:bash scripts/test-golden-gate-runner.sh:-- needs a file that is not here |dep=hooks/not-vendored-for-this-test.sh")
+echo "$out" | grep -q 'dependency hooks/not-vendored-for-this-test.sh not in this tree' && echo "$out" | grep -q '^COUNTS 0 0 1$' \
+  && ta_pass "(g) a declared-absent dependency skips with its reason" \
+  || ta_fail "(g) declared-absent dependency misreported: $(echo "$out" | tail -1)"
+
+out=$(ggr_dep_fixture "dep-gate:bash scripts/test-golden-gate-runner.sh:false |dep=hooks/not-vendored-for-this-test.sh")
+echo "$out" | grep -q 'dependency does not exist' && echo "$out" | grep -q '^COUNTS 0 1 0$' \
+  && ta_pass "(g) an undeclared missing dependency still fails — |dep= cannot hide a gate" \
+  || ta_fail "(g) undeclared missing dependency misreported: $(echo "$out" | tail -1)"
+
+out=$(ggr_dep_fixture "dep-gate:bash scripts/test-golden-gate-runner.sh:-- reason |dep=scripts/test-golden-gate-runner.sh")
+echo "$out" | grep -q '^COUNTS 0 0 0$' \
+  && ta_pass "(g) a present dependency is no barrier: the gate is left to run" \
+  || ta_fail "(g) present dependency accounted for wrongly: $(echo "$out" | tail -1)"
 
 [ "$TA_FAIL" -eq 0 ] && echo "OK: golden gate runner" || { echo "$TA_FAIL check(s) failed"; exit 1; }
