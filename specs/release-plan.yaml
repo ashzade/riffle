@@ -102,8 +102,8 @@ epics:
       P1s are already closed in current source.
   - id: e04
     title: Beta Operational Gates
-    capsule_dir: epics/e04-beta-operational-gates
-    file: epics/e04-beta-operational-gates/epic.yaml
+    capsule_dir: epics/archive/e04-beta-operational-gates
+    file: epics/archive/e04-beta-operational-gates/epic.yaml
     wsjf: 1.29
     bcps: 7
     inputs: { business_value: 2, time_criticality: 3, risk_reduction: 4, job_size: 7 }
