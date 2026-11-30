@@ -14,6 +14,15 @@ copy. Point at this path instead of mutating it.
 | `specs/epics/archive/e02-depth-conversion-closure/e02s02-no-mid-deck-signals.md:20`, `:138` | 35 | e02 in-scope: citation clicks never credited to DCR |
 | `specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml:19` | 33 | the e02 `about` block |
 | `specs/epics/archive/e02-depth-conversion-closure/e02s01-dive-deeper-fires-dcr.md:13` | 65 | the `success_criteria:` list |
+
+## A test reads this file
+
+`tests/endOfDeckHonesty.test.ts` asserts `/never credited/i` against this document, alongside
+`server/telemetryQueue.ts` asserting `never count toward DCR`. It used to read
+`specs/product/SCOPE_LATEST.yaml` instead, which broke the day i02 took that name: the citation/DCR
+exclusion is an i01 decision (e02s03, Decision 2B), and a durable invariant must not be pinned to a
+rotating path. So this file is not merely referenced by tests — deleting the exclusion here turns CI red
+by design.
 ## What still points here
 
 The four archived capsules (`specs/epics/archive/*/epic.yaml`) each declare

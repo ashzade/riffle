@@ -163,7 +163,11 @@ handoff:
     preserved byte-identical at specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml with a README
     table of who cites which line. ADR-0001:17 and :187 were repointed at the snapshot; release-plan.yaml's
     success_criteria_source was repointed, and its status stays in_progress because the repo has 0 tags and
-    package.json reads 1.0.0, so 1.1.0 has not been cut. Archived capsules keep their scope_source on
+    package.json reads 1.0.0, so 1.1.0 has not been cut. The move was caught by the coverage-gated test run,
+    not by the golden suite: tests/endOfDeckHonesty.test.ts asserted /never credited/i against the live scope,
+    so an i01 product decision was pinned to a path that rotates per initiative. It now reads the snapshot,
+    and deleting the exclusion there still turns it red — verified by removal, not by reasoning. The lesson is
+    that SCOPE_LATEST.yaml is a rotating name, so a durable invariant must not be asserted against it. Archived capsules keep their scope_source on
     purpose — g12 defines archive/ as frozen, and rewriting it would claim they were planned against a
     document that did not exist yet. One latent break is left unfixed and knowingly so:
     e02s03-tasks.yaml:70 and :79 grep SCOPE_LATEST.yaml for 'never credited', which now matches only the
