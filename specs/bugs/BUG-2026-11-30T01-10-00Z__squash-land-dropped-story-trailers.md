@@ -6,7 +6,7 @@
 **Scope:** `scripts/land-branch.sh`, `scripts/record-cycle-time.sh`, `specs/metrics/cycle-times.yaml`
 **Status:** fixed
 **Story:** e04s03 (metrics baseline) — found the moment the closeout branch landed
-**anchors:** `scripts/land-branch.sh` (the squash-then-commit path), `scripts/record-cycle-time.sh` (`cmd_append`'s attribution failure)
+**anchors:** `scripts/land-branch.sh` (the squash-then-commit path), `scripts/record-cycle-time.sh` (`cmd_append`'s attribution failure), `main` commits `f5ff15c`/`96cf889`
 
 ## Symptom
 
@@ -53,10 +53,11 @@ The failure was invisible rather than loud for two reasons:
 
 ## Fix
 
-1. `scripts/land-branch.sh` collects the branch's trailer lines before committing
-   (`git log "$DEFAULT_BRANCH..$FEATURE_BRANCH" --format=%B | grep -E '^[A-Za-z][A-Za-z0-9-]*: '`),
-   normalises them through `git interpret-trailers --no-divider`, and appends them to the land
-   message. Attribution survives the squash; the land commit still has one subject and no body noise.
+1. `scripts/land-branch.sh` collects the branch's trailers before committing: for every commit in
+   the range it takes the trailer block alone (`git interpret-trailers --parse --only-trailers`),
+   keeps the five keys this repo uses (Story/Bug/Ref/Depends-On/Cycle-Minutes), drops exact
+   duplicates, and appends the result to the land message. Attribution survives the squash; the land
+   commit still has one subject and no body noise.
 2. `scripts/record-cycle-time.sh`'s refusal now names the actual cause when a story has no
    attributable commits, and points at `--range <feature-branch>` as the escape hatch. It still
    refuses: writing a `0`-commit record would poison the ledger that e04s03 exists to seed.
@@ -66,6 +67,36 @@ The failure was invisible rather than loud for two reasons:
    the pre-fix land shape (`merge --squash` + bare `commit -m`) is refused *with the cause named*. The
    fourth assertion is the one that keeps the harness from becoming a gate that cannot fail.
    Registered as the `land-story-trailers` gate in the golden suite.
+
+## The fix had two defects of its own
+
+The first version was merged as `f5ff15c`, and its own land exposed both problems.
+
+**(a) It gathered trailers with a grep, not a parser.** `grep -E '^[A-Za-z][A-Za-z0-9-]*: '` over
+concatenated commit bodies matches prose, repeats a story once per commit, and — because command
+substitution strips the newline grep leaves behind — glued two keys from one commit into a single
+unparseable line. On the branch it was written on, the landed trailer block was:
+
+```
+Story: e04s03
+Bug: BUG-2026-11-30T01-10-00Z
+Story: e04s03
+Bug: BUG-2026-11-30T02-00-00Z
+Story: e04s03
+Bug: BUG-2026-11-30T01-10-00Z
+```
+
+`append` on that HEAD refuses today, and `report` renders a story id of `e04s03,e04s03`. Fixed by
+parsing per commit and deduping; the harness now counts exact trailer lines instead of grepping for a
+substring, and is red (6 assertions) against the first version.
+
+**(b) A land never runs the code a branch changes.** `git merge --squash` executes the copy of
+`scripts/land-branch.sh` sitting in the working tree, which at that moment is the default branch's
+copy. The trailer fix therefore ran under main's *pre-fix* logic — which is how (a) reached main
+untouched by any test. The script now compares its own blob with its `$DEFAULT_BRANCH` copy and warns
+before it does anything else. The harness builds that shape deliberately: main is made to carry an
+unchecked variant while the tree carries the checked one, so a warning in the log can only have come
+from the code under test.
 
 ## Evidence
 
@@ -82,8 +113,24 @@ After the fix:
 PASS the squash land carries the branch's Story: trailer
 PASS record-cycle-time append attributes the story on the landed default branch
 PASS report shows the attributed row on main, not only __TOTAL__
+PASS the story trailer is carried exactly once for two commits that both declare it
+PASS the other declared trailers (Cycle-Minutes) survive the land
+PASS prose shaped like metadata stays in the message, out of the trailer block
+PASS trailers from more than one commit are aggregated
 PASS a trailer-less land is refused, and the refusal names the land as the cause
+PASS no staleness warning when the script on disk is what main carries
+PASS a land whose own copy is newer than main's warns that this run uses the pre-land code
 PASS land story trailers
+```
+
+Against the first version of the fix (`f5ff15c`), the same harness:
+
+```
+FAIL append refused a landed branch: …no attributable commits in range 'HEAD'…
+FAIL the landed commit carries 2 'Story: e01s01' lines (want exactly 1)
+FAIL 1 prose line(s) were filed as trailers
+FAIL the land failed on the stale-self scenario without warning (rc=1)
+FAIL land story trailers — 6 assertion(s)
 ```
 
 ## Consequence for the already-landed branch
@@ -93,3 +140,8 @@ smuggle a number in, the ledger records the honest position: the e04s03 row is d
 commits, the header states that squash-landed work cannot be re-derived from `main`, and the branch
 ref (`chore/e01-capsule-archive`) is retained as the audit anchor. From the next land onward the
 trailer survives, so every future row is reproducible on `main`.
+
+The land commit that carried this fix (`c8f3b57`) was itself produced by main's pre-fix logic, so it
+landed with the six-line mangled block quoted above. Its message has been rewritten locally to
+`96cf889`, which parses as `Story: e04s03` once; `origin/main` still points at `c8f3b57`, so publishing
+this needs a force-push, and until then `report` shows one `e04s03` row and one `e04s03,e04s03` row.

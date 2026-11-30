@@ -87,6 +87,19 @@ if ! git show-ref --verify --quiet "refs/heads/$FEATURE_BRANCH"; then
   land_branch_deny "Feature branch '$FEATURE_BRANCH' does not exist"
 fi
 
+# A squash land reads this file from the working tree, and at that moment the working tree still
+# holds the default branch. So any change to this script on the branch being landed is NOT the code
+# that runs — it only takes effect on the following land. Observed: the trailer-carrying fix landed
+# main's old prose-grep behaviour because it was invoked as `bash scripts/land-branch.sh` from main.
+SELF_PATH="$(git rev-parse --show-toplevel)/scripts/land-branch.sh"
+SELF_ON_DISK="$(git hash-object "$SELF_PATH" 2>/dev/null || true)"
+SELF_ON_DEFAULT="$(git rev-parse --verify -q "$DEFAULT_BRANCH:scripts/land-branch.sh" || true)"
+if [ -n "$SELF_ON_DISK" ] && [ -n "$SELF_ON_DEFAULT" ] && [ "$SELF_ON_DISK" != "$SELF_ON_DEFAULT" ]; then
+  echo "WARNING: scripts/land-branch.sh on disk differs from $DEFAULT_BRANCH, so this land runs"
+  echo "         pre-land code. If the branch changes this script, land again (or land with"
+  echo "         \"bash <(git show \$FEATURE_BRANCH:scripts/land-branch.sh)\") to see the new behaviour."
+fi
+
 # Scan all commits in feature branch for Co-authored-by: footers.
 # Capture first: `git log | grep -q` under pipefail fails at random when grep
 # exits before git finishes writing (SIGPIPE) — BUG-2026-11-02-pipefail-pipe-race.

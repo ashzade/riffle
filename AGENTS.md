@@ -36,6 +36,9 @@ Read CONVENTIONS.md before any GitHub or git operation.
 
 - `scripts/` mixes app tools (tracked, invoked by npm scripts) and vendored bigpowers helpers (`bp-*`, `validate-*`, `run-*`, `lib/`).
 - Never symlink over `scripts/`; git reports symlinked tracked files as deleted.
+- A squash land executes the **default branch's** copy of `scripts/land-branch.sh`, because the working
+  tree is still on `main` when the script runs. A branch that edits the land script therefore shows no
+  effect until the *following* land; the script warns when its own copy is newer than `main`'s.
 - Git guard hooks block direct commits and merges on `main`, `git branch -D`, `git restore`, and `git clean`.
 <!-- END bigpowers:learned-preferences -->
 

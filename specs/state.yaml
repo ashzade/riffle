@@ -273,8 +273,14 @@ closeout:
     as metadata. It now parses each commit''s trailer block with interpret-trailers, restricts it to
     the five keys in use, and dedupes; the harness counts exact trailer lines and was red on the
     code above. That same land also committed 22 derived specs/bugs/*.okf.md bundles that the
-    .gitignore rule it added in the same commit says are generated output; they are untracked now.'
+    .gitignore rule it added in the same commit says are generated output; they are untracked now.
+    The reason the bad block reached main at all is a second defect: a squash land executes the
+    default branch''s copy of land-branch.sh, so the branch''s own fix never ran. The script now
+    warns when its own copy is newer than main''s, and main''s land message was rewritten (96cf889)
+    to carry one clean trailer block — origin/main still holds the mangled c8f3b57, so publishing
+    that needs a force-push.'
   bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
+  bug_2: specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md
   unowned_gate: 'scripts/run-story-verify.sh and scripts/run-golden-suite.sh are invoked by no
     automated caller. land-branch.sh''s run_verify_suite prefers package.json''s `compliance` script
     (absent here), then falls through to `npm test`, which runs scripts/run-tests.sh — node --test
