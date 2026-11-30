@@ -197,6 +197,14 @@ metrics:
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
 closeout:
+  golden_suite: 'run-golden-suite.sh on main after BUG-2026-11-30T15-00-00Z and -15-10-00Z:
+    36 pass, 37 skip, 0 fail — verdict PASS. The 37 skips are gates that assert bigpowers
+    package internals absent from this app; each carries its declared-absent reason in the
+    report. Land path is now the repo copy of scripts/land-branch.sh (BUG-2026-11-30T15-20-00Z):
+    the installed npx copies are upstream and drop trailers. One flake observed: the land
+    verify run once reported tests=518 pass=510 cancelled=4 and correctly refused to land;
+    a plain re-run was 514 pass, 0 cancelled. Not yet decided: 35 local branches, 15 of which
+    have every commit already in main by patch id; deleting the rest is a human call.'
   date: '2026-11-29'
   scope: 'Post-land closeout of e04, on chore/e04-closeout. Four defects found and fixed, all of them
     gates that could not fail. (1) The land''s capsule archiver scanned epic.yaml with `e[0-9]*s[0-9]*`,
