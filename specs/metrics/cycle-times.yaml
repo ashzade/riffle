@@ -3,7 +3,11 @@
 # threshold). Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum) ·
 # % rate (ratio over a window) · · static (identity).
 # A record's commit_range is its own first commit → the HEAD at write time; unattributed
-# commits carry no `Story:` trailer and appear only in `report`'s unattributed bucket.
+# commits carry no `Story:` trailer and appear only in `report`'s unattributed bucket. Because a
+# record is a snapshot of the range it was measured over, `append` is idempotent per story: the last
+# write replaces the row rather than adding a duplicate. Squash lands drop commit bodies, so a land
+# commit had to carry the trailer for its work to be attributable on main at all — see
+# specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md.
 
 stories:
   # --- begin: e04s03 ---
@@ -68,7 +72,10 @@ stories:
       worktree_orphaned: null
 
     # A squash land attributes the whole branch to the land commit, so commit_range and effort
-    # cover the attributable commits on HEAD only — the ledger is a floor, not a census.
+    # cover the attributable commits on HEAD only — the ledger is a floor, not a census. This record
+    # deliberately keeps its branch range (7f3c1b8..1689d1b, 6 commits): re-appending on main would
+    # measure the single land commit, whose coding_span is 0 by construction. See
+    # specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md.
     notes: |
       Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)
       · % rate (ratio over a window) · · static (identity).
