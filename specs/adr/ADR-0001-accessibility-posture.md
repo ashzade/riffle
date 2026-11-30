@@ -13,7 +13,8 @@
 
 ## Context
 
-The beta exit criterion in `specs/product/SCOPE_LATEST.yaml:71` requires "Accessibility posture
+The beta exit criterion in
+`specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml:71` requires "Accessibility posture
 committed to a stated level in specs/adr/". Until this document nothing had decided it:
 `specs/adr/` held only `.gitkeep`, and `PRODUCT.md` recorded the posture as an open question.
 That is not a neutral state. Without a
@@ -183,7 +184,9 @@ cited as one in a beta exit review.
 ### What this decision costs
 
 - The beta exit criterion is "Accessibility posture committed to a stated level in `specs/adr/`"
-  (`specs/product/SCOPE_LATEST.yaml:71`), which this file satisfies. Meeting AA is a separate, larger
+  (`specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml:71`, which is where i01's scope is kept
+  now that `specs/product/SCOPE_LATEST.yaml` describes i02), which this file satisfies. Meeting AA is a
+  separate, larger
   commitment — the gap list is the deliverable that keeps the distinction honest.
 - Contrast work may force palette changes. The failing instances are alpha blends, and riffle green
   itself is **not** a locked brand commitment (`PRODUCT.md` §Brand Commitments), so the fix is

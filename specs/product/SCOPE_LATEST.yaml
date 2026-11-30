@@ -1,76 +1,144 @@
 # scope-work output — planning spine step 1. Refine before slice-tasks.
-feature_name: "Pre-beta feed quality & depth conversion initiative"
-initiative_id: i01-beta-polish
+# i01-beta-polish is complete and closed (e01–e04, all done). Its scope document is
+# preserved byte-identical at specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml,
+# which is what the line-number citations in ADR-0001 and the archived capsules resolve
+# against now — those docs cite :35, :54, :65 and :71 of a file that this file replaced,
+# so read the snapshot, not this one, when following a citation from i01.
+feature_name: "Reader accessibility conformance (WCAG 2.2 AA on the feed surface)"
+initiative_id: i02-accessibility-conformance
 core_value: >-
-  Convert passive scrollers into deliberate deep divers by closing every
-  design, media-trust, and reliability gap that would embarrass a public
-  beta of a verbatim-sourced feed.
+  A reader who uses a keyboard, a screen reader, low-vision zoom, or a
+  reduced-motion preference can perceive and operate the feed as completely as
+  a sighted touch user can — and a machine check proves it stays that way.
 summary: >-
-  Riffle is a private demo heading to public beta. The content pipeline,
-  trust guarantees, and telemetry already work; what remains is finishing
-  the experience. This initiative closes the outstanding impeccable-critique
-  items on the feed surface, makes the end-of-deck depth-conversion moment
-  measurable and honest, hardens media presentation so a card never opens
-  on a dark void or a broken affordance, and wires the pre-beta operational
-  gates (CI, deploy checks, security review).
+  i01 ended by deciding an accessibility posture (ADR-0001: WCAG 2.2 AA, scoped
+  to the reader surface) without meeting it. The ADR is explicit that it is a
+  decision and not a claim of conformance, and it enumerates ten obligations the
+  feed currently misses. That gap list is the input to this initiative; it is the
+  deliverable that keeps the distinction between "we committed to a level" and
+  "we satisfy it" honest, so this initiative exists to close it or to defer each
+  item in writing.
 
-  It deliberately does NOT pursue a visual re-skin, native apps, or new
-  content verticals. The existing deck pipeline is treated as a frozen
-  producer; changes here are consumer-side and server-route-side only, plus
-  thin contract checks at the pipeline boundary.
+  The order is forced by one fact in the ADR: nothing in CI can currently fail an
+  accessibility regression. `scripts/feed-audit.sh` evaluates zero WCAG criteria
+  — it is a legibility and page-ground gate — and no a11y checker is installed or
+  invoked. Every other obligation here is unverifiable until that measurement
+  exists, so the conformance gate comes first and the remaining epics are graded
+  against it rather than against opinion. The ADR also warns that hand arithmetic
+  on hex literals finds candidate failures but cannot certify passes, because
+  opacity modifiers, gradient stops and overlay blends all move the effective
+  ground; that is why the bar here is stated against the rendered page.
 
-  Success is observable, not aesthetic opinion: the DCR endpoint must show
-  dive-deeper conversions from the new summary footer, a headless capture
-  suite must prove no blank media states, and CI/deploy gates must be green.
+  This initiative deliberately does not re-skin the feed, does not migrate the
+  hardcoded colour literals into tokens, and does not pursue AAA. Those are the
+  three ways this scope could silently become a design-system project; each is
+  excluded below with a reason. Colour tokenisation in particular is a
+  maintainability change that would let the palette pass the check without the
+  palette being corrected, which is the opposite of what the contrast obligation
+  asks for.
 in_scope:
-  - epic: e01-feed-design-completion
+  - epic: e05-accessibility-conformance-gate
+    maps_to_obligations: [1]
     about: >-
-      Finish the impeccable critique backlog on the feed surface: media
-      affordance placement, control-cluster consistency, optical alignment
-      of type and spacing on card headers/footers.
-  - epic: e02-depth-conversion-closure
+      A machine check evaluates WCAG criteria on the served feed and can fail a
+      build. Today zero criteria are evaluated anywhere. The obligation is met
+      when an introduced violation turns the gate red, not when a report exists.
+  - epic: e06-legible-text-and-targets
+    maps_to_obligations: [2, 8]
     about: >-
-      Prove the end-of-deck moment converts: dive-deeper events reach DCR
-      telemetry (credited only when chapters actually arrive), source-open
-      citation clicks are tracked for engagement and are never credited to
-      DCR, end-of-deck messaging is honest about remaining chapters, no
-      mid-deck deep-dive signals.
-  - epic: e03-media-robustness-trust
+      Text is legible against the ground it actually renders on, including the
+      translucent and gradient cases the ADR names, and every reader-operable
+      control has a hit area measured from the rendered box rather than inferred
+      from a class name. The design system gains a documented alpha ramp with a
+      worst-case floor, which it does not have today.
+  - epic: e07-keyboard-parity
+    maps_to_obligations: [4, 5, 6, 9]
     about: >-
-      Unified media fallback chain (poster → lead image → gradient plate)
-      with no dark-void loading states; licensing and attribution visible
-      where the displayed asset is borrowed; report/irrelevant affordance
-      clarity.
-  - epic: e04-beta-operational-gates
+      Every action a pointer can perform the keyboard can perform: save, share
+      and the drawer are currently pointer-only. Overlays keep focus inside them
+      and hand it back on close. Held keys and input-method composition do not
+      drive navigation. Deck telemetry can distinguish the keyboard path from the
+      pointer path, which is what makes "the keyboard path is equivalent"
+      falsifiable instead of a claim.
+  - epic: e08-feed-structure-and-alternatives
+    maps_to_obligations: [5, 7, 10]
     about: >-
-      CI wiring, deploy-check and smoke in a green pipeline, security
-      review pass over media proxy and auth routes, documented accessibility
-      posture decision recorded as an ADR.
+      The deck has a heading and landmark outline a screen-reader user can
+      navigate, so one deck is delineable from the next; card titles are not all
+      top-level with nothing around them. Media gets a stated text-alternative
+      decision per surface, and decorative rendering is declared decorative on the
+      same reasoning the intro fan already uses rather than re-invented per file.
+  - epic: e09-motion-policy
+    maps_to_obligations: [3]
+    about: >-
+      Reduced motion is stated once and applies to everything that animates,
+      including the drawer entrance and the deck transition. Today the policy is
+      re-decided per call site through three unrelated mechanisms, which is why
+      two sites are guarded and one is not. This is a house commitment, not an AA
+      criterion — see the note below.
 out_of_scope:
-  - item: visual system re-skin (new type/color world)
-    why: deferred — needs its own design-direction initiative; polish here honors the incumbent system
-  - item: native mobile apps
-    why: not valuable for beta — product shape is web-first vertical feed
-  - item: generative rewriting of card text
-    why: conflicts with verbatim-sourced positioning; LLM stays re-rank/label only
-  - item: monetization, paywalls, accounts
-    why: not required for public beta; anonymous JWT identity stays
-  - item: new content verticals or pipeline capacity work
-    why: pipeline is a frozen producer this initiative; depends on separate infra effort
+  - item: AAA conformance — sign-language and plain-language alternatives (1.2.6, 3.1.5)
+    why: >-
+      not valuable here — ADR-0001 rejected AAA explicitly because these are
+      content-production commitments a summarised-content product would have to
+      build rather than fix. Reduced motion is pursued in e09 as a design
+      commitment, not as the AAA criterion 2.3.3.
+  - item: migrating the 53 hardcoded hex colour literals in src/ to design tokens
+    why: >-
+      deferred — tokenisation is a maintainability change. It would let the
+      palette satisfy a source-literal check without any colour being corrected,
+      which is the failure mode e06 exists to prevent. The check measures the
+      rendered page, so the obligation needs no token work. Revisit only if e06
+      shows the literals block a fix rather than merely complicating one.
+  - item: surfaces outside the reader surface — server/, src/db/, scripts/, dist/assets/aistudio/
+    why: >-
+      not valuable — ADR-0001 excludes them as never reader-facing, and putting
+      the sourcing pipeline under a bar it cannot fail dilutes the only check a
+      reader benefits from.
+  - item: rewriting card copy for reading level or plain language
+    why: >-
+      conflicts with positioning — content is verbatim-sourced and
+      authenticity-gated; i01 excluded generative rewriting for the same reason.
+  - item: native platform accessibility APIs via a mobile app
+    why: >-
+      not valuable — product shape is a web-first vertical feed; carried over
+      from i01.
+  - item: automated remediation of Wikipedia media captions and alt text
+    why: >-
+      depends on an external factor — the corpus is not ours to edit. e08 decides
+      how to describe and declare what arrives, not how to fix upstream metadata.
+  - item: screen-reader user studies with human participants
+    why: >-
+      depends on an external factor — solo developer (CONVENTIONS.md). The gate
+      here is machine-checked; e08's outline is asserted programmatically. A human
+      audit is a separate effort with its own recruiting cost.
 constraints:
   people: solo developer
-  stack: existing React+Vite / Express+tsx / Supabase-or-JSON (specs/tech-architecture/tech-stack.md)
-  timing: before public beta announcement
-  ethics: ranking must keep zero dwell-time weight
+  standard: WCAG 2.2 Level AA on the reader surface, as scoped by specs/adr/ADR-0001-accessibility-posture.md
+  measurement: against the rendered page at the shipped mobile viewport (390x844), not against source literals
+  stack: existing React+Vite / Express+tsx; the existing CDP harness in scripts/lib/headless-browser.mjs
+  dependencies: >-
+    no new runtime dependency. axe-core 4.14.1 is the only candidate addition and
+    it is dev-only and dependency-free (verified against the registry); the existing
+    impeccable detector stays pinned at 4.11.1 because the feed-audit baseline is a
+    measurement of that build.
+  gates: i01's gates stay green — preflight, coverage floor, deploy:check, feed:audit battery, golden suite
 success_criteria:
-  - "impeccable audit on feed routes reports zero open P1 findings."
-  - "GET /api/telemetry/dcr reflects dive_deeper events fired from the summary footer."
-  - "Headless capture suite shows every card type renders with real or fallback media, never a blank plate."
-  - "Preflight (typecheck+lint+test) and deploy:check run green in CI on every land."
-  - "security-review findings above medium severity are closed or logged as BUG-*.md."
-  - "Accessibility posture committed to a stated level in specs/adr/."
+  - "An intentionally introduced AA violation on the served feed turns CI red; a control in the audit battery proves the gate can fail."
+  - "The conformance check reports zero AA violations on the in-scope surfaces at 390x844."
+  - "Every reader-operable action — advance, go back, open a deck, save, share, open and close the drawer and each overlay — is reachable and operable by keyboard alone."
+  - "While an overlay is open, focus cannot reach the content behind it, and closing returns focus to the control that opened it."
+  - "Text on every in-scope surface measures at least 4.5:1 for normal text and 3:1 for large text, measured in the browser."
+  - "DESIGN.md states an alpha ramp whose worst-case rendered blend clears 4.5:1; today it states none."
+  - "Every reader-operable control's measured hit area clears 24px (WCAG 2.5.8) and the 44px house minimum."
+  - "A screen-reader user navigating by heading hears a deck boundary, not fifteen top-level titles; every deck is a labelled region."
+  - "Deck-open telemetry names the input modality, so keyboard advancement is counted and 'keyboard equals pointer' can be disproved by data."
+  - "With reduced motion enabled, no surface in the reader path animates; the policy lives in one place."
+  - "ADR-0001's ten-item gap list is rewritten so each item is either closed with a link to its evidence or moved to a written deferral."
 references:
+  - specs/adr/ADR-0001-accessibility-posture.md
+  - specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml
+  - specs/product/VISION_LATEST.yaml
+  - specs/verifications/FEED_AUDIT_BASELINE.md
   - PRODUCT.md
-  - specs/tech-architecture/tech-stack.md
-  - .impeccable/critique/2026-11-24T16-52-46Z__src-app-tsx.md
-  - docs/prd.md
+  - DESIGN.md

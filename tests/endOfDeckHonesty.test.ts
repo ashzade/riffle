@@ -52,7 +52,14 @@ const SUMMARY_SRC = readFileSync(
   new URL('../src/components/cards/SummaryCard.tsx', import.meta.url),
   'utf8',
 );
-const SCOPE_SRC = readFileSync(new URL('../specs/product/SCOPE_LATEST.yaml', import.meta.url), 'utf8');
+// The citation/DCR exclusion is an i01 product decision (e02s03, Decision 2B). It used to be read from
+// specs/product/SCOPE_LATEST.yaml, which is a rotating path: when i02 replaced i01's scope the assertion
+// started testing the wrong initiative's document. Read the frozen snapshot instead, so the check still
+// fails if the exclusion is ever removed from the record that carries it.
+const SCOPE_SRC = readFileSync(
+  new URL('../specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml', import.meta.url),
+  'utf8',
+);
 const QUEUE_SRC = readFileSync(new URL('../server/telemetryQueue.ts', import.meta.url), 'utf8');
 
 const FEED_SRC = readFileSync(

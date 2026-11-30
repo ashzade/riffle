@@ -1,4 +1,9 @@
 # plan-release output — release index for i01-beta-polish.
+# release.status stays `in_progress` honestly: all four epics are done, but the repo has 0 tags and
+# package.json reads 1.0.0, so semantic-release has not cut 1.1.0. Do not flip this to `released`.
+# i02-accessibility-conformance has its own scope now. This index still covers i01 only, which is accurate:
+# plan-release is optional and i02 has not asked for a versioned index. The spine is scope-work ->
+# slice-tasks -> plan-work.
 # Epics are listed in WSJF order (highest score first); IDs stay stable per
 # specs/product/SCOPE_LATEST.yaml. No story status lives here — that is
 # specs/execution-status.yaml, synced by scripts/sync-status-from-epics.sh.
@@ -17,7 +22,9 @@ release:
   # at merge; read it with `gh release view`. As of 2026-11-25 the repo has no
   # tags and package.json reads 1.0.0, so 1.1.0 is the expected next minor.
 initiative: i01-beta-polish
-success_criteria_source: specs/product/SCOPE_LATEST.yaml
+# i01's success criteria are the frozen snapshot, not the live SCOPE_LATEST.yaml, which now describes
+# i02. This file was written against i01's copy, whose line numbers are cited by five other documents.
+success_criteria_source: specs/product/snapshots/i01-beta-polish/SCOPE_LATEST.yaml
 epics:
   - id: e03
     title: Media Robustness and Trust
