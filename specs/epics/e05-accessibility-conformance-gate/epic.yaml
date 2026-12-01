@@ -13,7 +13,7 @@ stories:
   - id: e05s01
     title: The accessibility gate measures the rendered feed and can be proven red
     bcps: 2
-    status: planned
+    status: done
     delta: ADDED
     tasks: e05s01-tasks.yaml
   - id: e05s02

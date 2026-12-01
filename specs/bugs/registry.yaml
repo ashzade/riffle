@@ -238,6 +238,15 @@ bugs:
   status: 'fixed — the boot ceiling is pinned and the wait is arithmetic on it'
   story: 'e04s01'
   file: specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md
+- bug_id: '2026-12-01T15-00-00Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`scripts/record-cycle-time.sh` (`append`, and the `--exec-file` write path), `scripts/yaml-tools.py` (the serializer it delegates to), `scripts/bp-timing.sh` (same reflow through the same writer)'
+  summary: 'record-cycle-time.sh reflows the files it writes and calls a commit burst "effort"'
+  status: 'open — worked around by hand in `feat(a11y)`; the writer itself is unfixed'
+  story: 'e05s01'
+  file: specs/bugs/BUG-2026-12-01T15-00-00Z__record-cycle-time-reflows-its-targets-and-reports-a-burst-as-effort.md
 - bug_id: '2026-12-01T18-00-00Z'
   date: '2026-12-01'
   severity: medium
