@@ -105,16 +105,26 @@ cited as one in a beta exit review.
    criterion, no a11y library is installed, and CI does not invoke the audits at all. Cheapest
    path to a real gate: add axe-core to the existing CDP harness (`scripts/lib/headless-browser.mjs`)
    and wire it into `.github/workflows/ci.yml`. That is a follow-on story, not part of this decision.
-2. **Contrast fails today on translucent text.** Computed with the WCAG formula from source hex:
-   - `#5B6B61` at 70% alpha over the `bg-white/75`-on-paper card ground measures **2.97:1** at
-     `src/components/cards/SummaryCard.tsx:507` — and the text is the keyboard-hint copy
-     `← → flip cards · ↑ ↓ next topic`, 11px mono. It fails AA for normal text (4.5:1) *and* fails
-     the large-text floor (3:1). The copy teaches the keyboard model, so failing text is functional
-     text.
+2. **Contrast fails today on translucent text.** Computed with the WCAG formula from source hex,
+   and the flagship case has since been re-measured on the rendered page:
+   - `#5B6B61` at 70% alpha on the summary card's keyboard-hint copy — `← → flip cards · ↑ ↓ next
+     topic`, 11px mono, `src/components/cards/SummaryCard.tsx:507`. First computed as **2.97:1**
+     over a `bg-white/75`-on-paper ground. That ground is wrong: `bg-white/75` appears only in
+     `IntroCard.tsx:138,306`, while this card's ground is opaque `bg-white`
+     (`SummaryCard.tsx:470`, `:520`). Measured on the rendered page it is **3.02:1**, ink
+     compositing to `#8C9790`, agreed by two independent methods (axe-core's contrast rule, and
+     pixel readback of a screenshot sampled through the WCAG formula). It fails AA for normal text
+     (4.5:1), which is the floor that governs 11px type; it does *not* fail the 3:1 large-text
+     floor, so the original "fails both floors" claim was wrong in the direction that made the
+     case look worse than it is. Two further facts matter for any gate that wants to catch it: the
+     hint renders only in the wide layout (`SummaryCard.tsx:467`, `isWide` per
+     `src/hooks/useLayoutMode.ts:17-18`), so it is absent at a mobile viewport; and axe grades
+     contrast only for nodes it considers on screen, so it is invisible to a scan that does not
+     scroll it into view.
    - `#5B6B61` on the mint gradient stop `#CFE8D5` measures **4.34:1** at
      `src/components/media/RiffleMediaViewer.tsx:1304` — the "Media Unavailable" fallback, whose
      ground is `getCategoryGradient()` (`src/utils/categoryGradients.ts:9`, and the science palette
-     at `:28` also starts at `#CFE8D5`). Below 4.5:1.
+     at `:28` also starts at `#CFE8D5`). Below 4.5:1. Confirmed by axe on the rendered page.
    - Solid token pairs pass comfortably — `#10231A` on `#F7F5EE` **15.07:1**, `#5B6B61` on
      `#F7F5EE` **5.17:1**, `#1F7A4D` on `#F7F5EE` **4.86:1**, `#10231A` on `#C6F04A` **12.51:1** —
      which is why the failure mode is specifically *alpha*, not hue. Consequence: `DESIGN.md` needs
@@ -180,6 +190,17 @@ cited as one in a beta exit review.
     comment (`:12`, "the fan is decoration"), so its inaccessible sliver-text is a choice rather than
     an omission. Consequence: the same reasoning must be applied explicitly to background posters
     (item 7) instead of being re-invented per surface.
+11. **The feed disables pinch-zoom, so SC 1.4.4 Resize Text fails.** `index.html:97` ships
+    `maximum-scale=1.0, user-scalable=no`, which axe-core reports as a `meta-viewport` violation —
+    and it is the only AA *violation* on the served feed at 390x844, the rest being gradients axe
+    cannot score. Tracked as `specs/bugs/BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md`.
+    This item was **missing from the original ten**: the list was built by reading the components
+    for the criteria the ADR happened to discuss, and the viewport tag sits in a build-time template
+    none of that reading routed through. The omission is the reason `specs/product/SCOPE_LATEST.yaml`
+    mapped five epics onto ten obligations and left an adopted AA criterion with no owner, which
+    would have made e05's "every finding names an owning story" exit criterion unsatisfiable on the
+    gate's first run. Consequence: 1.4.4 belongs to e06, whose obligation is legibility at the size
+    the reader chooses.
 
 ### What this decision costs
 
@@ -191,7 +212,9 @@ cited as one in a beta exit review.
 - Contrast work may force palette changes. The failing instances are alpha blends, and riffle green
   itself is **not** a locked brand commitment (`PRODUCT.md` §Brand Commitments), so the fix is
   permitted rather than blocked.
-- 53 distinct hex colour literals are hardcoded across `src/`, so a contrast gate has to resolve
+- Hex colour literals are hardcoded throughout the reader surface — measured at planning: 33 distinct
+  values across `src/**/*.tsx` (491 occurrences) and 10 in `src/index.css` (19 occurrences), 35 distinct
+  across the two — so a contrast gate has to resolve
   literals, not tokens. That is an argument for tokenising colour as part of the follow-on work.
 - Measuring "rendered" contrast needs the browser harness, because opacity modifiers, gradient
   stops, and `mix-blend` overlays all move the effective ground. Hand arithmetic on hex — used

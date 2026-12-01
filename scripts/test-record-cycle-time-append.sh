@@ -45,6 +45,13 @@ if ! printf '%s\n' "$REPORT_OUT" | grep -q "^$STORY"; then
 fi
 
 WS="$(mktemp -d)"
+# Snapshot the tracked companion before any `append` can reach it. Assertion 6c must judge whether
+# THIS SCRIPT dirtied specs/execution-status.yaml, which is a question about bytes the run wrote —
+# not about whether the working tree was already dirty when it started. Reading `git status` instead
+# made the gate fail for any edit a developer had in flight: slice-tasks on e05 legitimately updates
+# that file, and the harness blamed its own append for the developer's change.
+TRACKED_EXEC="$REPO_ROOT/specs/execution-status.yaml"
+TRACKED_EXEC_BEFORE="$(cksum < "$TRACKED_EXEC" 2>/dev/null || echo missing)"
 PARSER="$WS/parse.py"
 cat > "$PARSER" <<'PYEOF'
 import sys, yaml
@@ -183,17 +190,14 @@ elif ! grep -q "effort_hours: [0-9]" "$WS/exec-explicit.yaml"; then
 else
   pass "append writes the companion it is explicitly told to write"
 fi
-# The reader must not be an early-exit `grep -q`: git outruns it, dies on SIGPIPE, and pipefail turns
-# a clean tree into a pipeline failure (this is assertion (c) of test-pipefail-pipe-race.sh).
-TRACKED_EXEC_STATUS="$(git -C "$REPO_ROOT" status --porcelain specs/execution-status.yaml 2>/dev/null || true)"
-case "$TRACKED_EXEC_STATUS" in
-  *" M specs/execution-status.yaml"*)
-    fail "append --file rewrote the tracked specs/execution-status.yaml — the harness dirties the repo" ;;
-  "")
-    pass "the tracked execution-status.yaml survives a harness run" ;;
-  *)
-    fail "the harness left specs/execution-status.yaml in an unexpected state: $TRACKED_EXEC_STATUS" ;;
-esac
+TRACKED_EXEC_AFTER="$(cksum < "$TRACKED_EXEC" 2>/dev/null || echo missing)"
+if [ "$TRACKED_EXEC_BEFORE" != "$TRACKED_EXEC_AFTER" ]; then
+  fail "append --file rewrote the tracked specs/execution-status.yaml — the harness dirties the repo"
+elif [ "$TRACKED_EXEC_AFTER" = "missing" ]; then
+  fail "specs/execution-status.yaml vanished during the harness run"
+else
+  pass "the tracked execution-status.yaml is byte-identical after a harness run"
+fi
 
 echo
 if [ "$FAILURES" -ne 0 ]; then

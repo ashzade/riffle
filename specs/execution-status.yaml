@@ -30,17 +30,22 @@ development_status:
   e04s02: done
   e04s03: done
   e04s04: done
-  # i02 epics, in WSJF rank order (e05 > e09 > e06 > e07 > e08). Scoped and planned, no story
-  # sliced yet, so all five are `backlog` and none appears under `stories:`.
+  # i02 epics, in WSJF rank order (e05 > e09 > e06 > e07 > e08). e05 is sliced (e05s01, e05s02),
+  # so it reads `planned` and its stories appear under `stories:`; the other four are scoped and
+  # planned with no story sliced, so they stay `backlog`.
   # These rows are hand-written on purpose. scripts/sync-status-from-epics.sh is a seeder, not a
   # reconciler: running it here also dropped e04s03's effort_hours/lead_time_minutes/bcp_per_hour
   # and re-quoted two titles, because setdefault() preloads existing keys but the carried blocks
   # do not cover per-story measured effort. Re-run it only with that in mind.
-  e05: backlog
+  e05: planned
   e09: backlog
   e06: backlog
   e07: backlog
   e08: backlog
+  # e05's sliced stories. Every story that exists gets a development_status row, the way
+  # e01s01..e04s04 do; `stories:` alone left these two invisible to readers that scan this block.
+  e05s01: planned
+  e05s02: planned
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -70,7 +75,7 @@ epics:
   # no story is sliced; slice-tasks may re-cost and thereby change these ranks, exactly as it did
   # for e01-e04 in i01. specs/release-plan.yaml records the WSJF inputs behind each number.
   e05:
-    status: backlog
+    status: planned
     title: Accessibility Conformance Gate
     wsjf: 4.0
     total_bcps: 3
@@ -228,6 +233,26 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
+  e05s01:
+    status: planned
+    title: The accessibility gate measures the rendered feed and can be proven red
+    bcps: 2
+    epic: e05
+    tasks_total: 5
+    tasks_passing: 0
+    tasks_failing: 5
+    risk_max: P2
+    security_max: none
+  e05s02:
+    status: planned
+    title: The gate's findings each name an owner, and CI cannot be talked out of running it
+    bcps: 1
+    epic: e05
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 3
+    risk_max: P2
+    security_max: none
 gate_trace:
   story: e01s01
   generated_at: '2026-11-28T19:40:00Z'
@@ -250,6 +275,9 @@ dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its
   e04 is closed: e04s01 smoke, e04s02 proxy/auth security review, and e04s03 the named
   deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe); e04s04 recorded the accessibility
   posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2 AA, scoped to the
-  reader surface, with a 10-item list of obligations the decision commits to but does
-  not yet meet). Stale rows from the e01/e03 era were corrected here against git history;
+  reader surface, with a list of obligations the decision commits to but does not yet
+  meet — 10 at the time, 11 since slice-tasks measured the zoom failure obligation 11 records; slice-tasks on e05 measured a live AA failure that list did not cover and
+  added it as obligation 11). Stale rows from the e01/e03 era were corrected here against git history;
   the drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
+
+# dirtied by a buggy harness

@@ -28,6 +28,19 @@ MODE = sys.argv[6]
 # --- 1. Parse YAML files → story inventory
 _STRICT_UNIMPLEMENTED_STATUSES = frozenset({"backlog", "todo", "planned"})
 
+UNIMPLEMENTED_STATUSES = frozenset({"backlog", "todo", "planned"})
+
+
+def coverage_label(story):
+    """`covered` claims implementation. A story nobody has built yet must not read that way just
+    because a heuristic found its id in text — for a sliced-but-unbuilt story every link the matrix
+    produces is the story's OWN spec, its task file, and bug records that merely mention the id.
+    The strict gate already exempts these statuses; the descriptive label must agree with it, or a
+    planned story looks satisfied in the wiki until someone reads `implementation_status`."""
+    if story["status"] in UNIMPLEMENTED_STATUSES:
+        return "unimplemented"
+    return "covered" if story["link_count"] > 0 else "dark"
+
 # The files this matrix is derived from. The provenance stamp is the last commit that touched them,
 # so it moves when an input moved and stays put otherwise — including when this module's own generated
 # output is committed (specs/ as a whole would not: the artefacts live inside specs/).
@@ -194,18 +207,52 @@ for fpath, fline, sid in tag_hits:
 # --- 4. Oracle tiers
 all_files = [rel for rel in repo_files if not _is_excluded(rel)]
 
-def slugify(text: str) -> str:
-    text = re.sub(r"[^a-zA-Z0-9\s-]", "", text.lower())
-    return re.sub(r"\s+", "-", text.strip())
+# Tier 2 asks "which file probably implements this story?" from the title alone. Three ways that goes
+# wrong at once, all observed in this repo (see BUG-2026-12-01T18-00-00Z):
+#
+#   1. Substring matching. `"and" in "landing"` is true, so `and`/`the`/`red` from a sentence-shaped
+#      title lit up arbitrary filenames.
+#   2. A fixed bar of two words against titles of eight to twelve significant words. Two hits out of
+#      eleven is not agreement; it is a coin flip with extra steps.
+#   3. No notion of what could implement anything. The scan ran over `specs/` and `docs/` too, so a
+#      story's Tier-2 "implementation" was largely its own epic capsule and unrelated bug records —
+#      prose *about* work rather than the work.
+#
+# Fixes: whole-token comparison (camelCase and snake_case split first), stopword filtering, and a
+# candidate set limited to buildable paths.
+
+# Words that carry no signal about what a file does. Length alone cannot separate them from real
+# nouns: "gate" and "floor" are meaningful, "there" and "across" are not.
+_STOPWORDS = frozenset("""
+the and with for that this from into onto when then than over under its are was were has have had
+can will must not but all any one two per via use used uses gives give make makes made keep keeps
+let lets say says see seen new now out own owns some such only also both each them they their there
+which while where after before across against about above below upon does did done being been still
+again more most other others same very rather quite shall should would could may might need needs
+want wants gets put puts set sets run runs it of to in on at as is be by or an a
+""".split())
+
+# Paths that describe work instead of implementing it. Task YAMLs still appear as Tier 3, which is the
+# honest tier for them: provenance, not code.
+_PROSE_PREFIXES = ("specs/", "docs/")
+
+
+def _tokens(text: str) -> list[str]:
+    """Filename and title words, split on separators AND camelCase boundaries."""
+    split = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text)
+    return [t for t in re.split(r"[^a-zA-Z0-9]+", split.lower()) if t]
+
 
 def heuristic_match(story_title: str, file_path: str) -> bool:
-    slug = slugify(story_title)
-    words = slug.split("-")
-    fname = Path(file_path).stem.lower()
-    sig_words = [w for w in words if len(w) > 2]
-    if len(sig_words) < 2: sig_words = words
-    matches = sum(1 for w in sig_words if w in fname)
-    return matches >= min(2, len(sig_words))
+    if file_path.startswith(_PROSE_PREFIXES):
+        return False
+    sig = [w for w in _tokens(story_title) if len(w) > 3 and w not in _STOPWORDS]
+    if len(sig) < 2:
+        sig = [w for w in _tokens(story_title) if len(w) > 2 and w not in _STOPWORDS]
+    if len(sig) < 2:
+        return False
+    file_tokens = set(_tokens(Path(file_path).stem))
+    return sum(1 for w in sig if w in file_tokens) >= 2
 
 def find_task_references(story_id: str) -> list[dict]:
     refs = []
@@ -337,7 +384,7 @@ for s in matrix_stories:
         f"implementation_status: {s['status']}"]
     max_confs = {l["confidence"] for l in s["links"]}
     conf = "high" if "high" in max_confs else ("medium" if "medium" in max_confs else ("low" if max_confs else "none"))
-    concept.extend([f"coverage_status: {'covered' if s['link_count'] > 0 else 'dark'}",
+    concept.extend([f"coverage_status: {coverage_label(s)}",
         f"confidence: {conf}", "links:"])
     for l in s["links"]:
         concept.extend([f"  - file: {l['file']}", f"    line: {l['line']}",

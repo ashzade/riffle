@@ -11,7 +11,7 @@ total_bcps: 5
 status: backlog
 stories: []
 scope_source: specs/product/SCOPE_LATEST.yaml
-maps_to_obligations: [2, 8]
+maps_to_obligations: [2, 8, 11]
 about: >-
   Text clears 4.5:1 against the ground it actually renders on — including the translucent and
   gradient grounds, which is where hand arithmetic on hex literals lies — and every
@@ -19,7 +19,9 @@ about: >-
   from a class name. The design system gains a documented alpha ramp with a worst-case floor.
 existing_state: >-
   Verified at HEAD, and the two figures were recomputed independently rather than copied from
-  the ADR. There are 53 hex colour literals across `src/**/*.tsx` and 5 more in `src/index.css`;
+  the ADR, except the literal count, which was re-measured: 33 distinct hex values across
+  `src/**/*.tsx` (491 occurrences) and 10 in `src/index.css` (19 occurrences), not the 53 and 5
+  claimed here and in ADR-0001;
   the palette is `#10231A` ink, `#5B6B61` secondary, `#1F7A4D` accent, `#F7F5EE` page ground,
   `#CFE8D5` mint, `#C6F04A` signal lime. Solid pairings clear AA comfortably: `#10231A` on
   `#F7F5EE` measures 15.07:1 and `#5B6B61` on `#F7F5EE` measures 5.17:1. The failures are the

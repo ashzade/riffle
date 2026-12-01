@@ -220,7 +220,7 @@ epics:
     bcps: 8
     inputs: { business_value: 4, time_criticality: 2, risk_reduction: 5, job_size: 8 }
     note: >-
-      Carries four of the ten obligations and still ranks fourth: the focus trap must be built
+      Carries four of the eleven obligations and still ranks fourth: the focus trap must be built
       once and then applied across three overlays whose close paths already differ, and the
       telemetry obligation is not a labelling change. Keyboard ArrowRight reaches
       reportDeepDiveProgress as trigger 'button' (TopicRow.tsx:533, documented at :531-532),

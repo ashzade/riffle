@@ -9,9 +9,21 @@ wsjf_inputs:
   job_size: 3
 total_bcps: 3
 status: backlog
-stories: []
+stories:
+  - id: e05s01
+    title: The accessibility gate measures the rendered feed and can be proven red
+    bcps: 2
+    status: planned
+    delta: ADDED
+    tasks: e05s01-tasks.yaml
+  - id: e05s02
+    title: The gate's findings each name an owner, and CI cannot be talked out of running it
+    bcps: 1
+    status: planned
+    delta: ADDED
+    tasks: e05s02-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
-maps_to_obligations: [2]
+maps_to_obligations: [1]
 about: >-
   A machine check that evaluates WCAG criteria on the served feed and can fail a build.
   This epic is first because every other obligation in i02 is graded against it: today
@@ -34,8 +46,7 @@ existing_state: >-
   capability is required.
 gate_starts_red: >-
   The ADR names live AA failures this gate will report on its first run — `#5B6B61` at 70%
-  over the card ground measures 2.98:1 (recomputed independently at HEAD, against the ADR's
-  2.97:1), and the same ink on the mint fallback ground measures 4.34:1. A gate wired
+  over the card ground, and the same ink on the mint fallback ground measures 4.34:1. A gate wired
   straight into `check` would therefore break the "i01 gates stay green" constraint on the
   day it lands. The repo already has the answer and it is not a disabled rule:
   `specs/verifications/FEED_AUDIT_BASELINE.md` records each counted finding with the source
@@ -63,6 +74,30 @@ anti_vacuity: >-
   bare id in rationale prose made an unsliced backlog epic look complete and archived it. See
   specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md. The
   id belongs in a structured field, not in a sentence.
+measured_at_planning: >-
+  Run at HEAD against the seeded dev server on the `/feed` route, using this epic's own
+  transport (`launchHeadlessChrome` + `evaluate`) with axe-core 4.14.1 added as a devDependency
+  and `runOnly: { type: 'rule', values: ['wcag2a','wcag2aa','wcag22aa'] }`. Four findings, one of
+  which refutes a constraint below.
+  (1) INJECTION IS CHEAP; NAVIGATION UNSETS IT. Injecting `axe.min.js` (653 KB) through the
+  existing `evaluate` path costs ~30 ms and an AA-tagged run returns in ~70 ms, so the ~2-minute
+  budget this epic anticipates is not the risk. But `window.axe` is gone after `Page.navigate`:
+  an audit that injects, navigates, then evaluates reports zero findings and looks clean.
+  Injection must be re-issued after every navigation and the harness must assert the global
+  survived.
+  (2) AXE GRADES CONTRAST ONLY FOR NODES IT CONSIDERS ON SCREEN. The flagship `SummaryCard` hint
+  is neither violation nor incomplete while off-screen; scrolled into view it becomes a hard
+  violation at 3.02:1. A single static scan of the feed can miss this epic's own flagship case,
+  so the gate must scroll its target into view before grading it.
+  (3) `vite preview` CANNOT SERVE THIS SURFACE. It has no `/api/*`, so `/feed` renders a
+  permanent "Shuffling new stories" shell and a scan of it finds nothing to criticise. The gate
+  must run against `tsx server.ts` (Vite proxies `/api` to `:3000`) with a seeded `DATA_DIR`, as
+  `scripts/run-post-deploy-smoke.sh` already does.
+  (4) THE FLAGSHIP CASE DOES NOT RENDER AT 390x844, WHICH REFUTES THE THIRD CONSTRAINT BELOW.
+  The hint sits inside the `if (isWide)` branch (`SummaryCard.tsx:467`, hint at `:507`) and
+  `isWide` needs `width >= 1200`, or `width >= 768 && width >= height` (`useLayoutMode.ts:17-18`).
+  At 390x844 portrait it is absent from the DOM — verified by absence, not by a low score. A rule
+  pinning every figure to 390x844 makes the flagship unmeasurable by the epic's own gate.
 code_anchors:
   - scripts/feed-audit.sh
   - scripts/lib/headless-browser.mjs
@@ -79,12 +114,21 @@ constraints:
   - >-
     The bar is stated against the rendered page. Hand arithmetic on hex literals cannot certify
     a pass because opacity modifiers, gradient stops and overlay blends all move the effective
-    ground (ADR-0001); the SummaryCard case is the proof — the literal is `#5B6B61` (5.17:1)
-    but the rendered blend is 2.98:1.
+    ground (ADR-0001); the SummaryCard case is the proof — the literal is `#5B6B61` (5.64:1 on
+    the opaque white ground it actually renders on) but the rendered blend is 3.02:1, measured
+    twice independently: by axe, and by pixel readback of a screenshot sampled with the WCAG
+    formula, agreeing to the hundredth. The 2.98:1 hand computation above, and the ADR's 2.97:1,
+    both assume a `bg-white/75` card over the cream ground; `bg-white/75` occurs only in
+    `IntroCard.tsx:138,306`, while this card's ground is opaque `bg-white` (`SummaryCard.tsx:470`,
+    `:520`). All three figures fail the 4.5:1 normal-text floor, but only the hand-computed ones
+    fail the 3:1 large-text floor, so the rendered figure is the one to carry.
   - >-
-    Measurement happens at 390x844 on the served feed route, matching the viewport and target
-    discipline FEED_AUDIT_BASELINE.md already holds, including its one-page/one-target rule:
-    opening two tabs made the detector exit 1 with a harness error that looked like a verdict.
+    Measurement happens on the served feed route, at a viewport where the element under
+    measurement renders, matching the viewport and target discipline FEED_AUDIT_BASELINE.md
+    already holds, including its one-page/one-target rule: opening two tabs made the detector
+    exit 1 with a harness error that looked like a verdict. 390x844 alone will not serve — see
+    measured_at_planning (4): the flagship hint is wide-only, so the gate needs a second
+    viewport for it and must not report a mobile-only scan as coverage of that case.
 exit_criteria:
   - An introduced AA violation on the served feed turns CI red.
   - A battery case proves the gate fails when its config is emptied or its baseline waived away.

@@ -1,0 +1,86 @@
+story_id: e05s01
+title: The accessibility gate measures the rendered feed and can be proven red
+status: planned
+bcps: 2
+spec: e05s01-accessibility-gate-tracer.md
+epic: e05
+delta: ADDED
+risk: P2
+why: >-
+  ADR-0001 commits the reader surface to WCAG 2.2 AA and lists eleven obligations it does not meet;
+  nothing evaluates any of them. scripts/feed-audit.sh runs a real browser but counts only impeccable
+  legibility and page-ground rules, and says so itself at :209 ("Accessibility is *not* judged
+  here"). SCOPE_LATEST.yaml puts this epic first precisely because the other four are graded against
+  this measurement, so no i02 work after it can be settled with evidence until it exists.
+depends_on: []
+acceptance:
+  - Given a fixture with a known AA contrast violation, Then the gate exits 2 and names color-contrast.
+  - Given a clean fixture, Then the gate exits 0 rather than exiting 1.
+  - Given the axe global absent after navigation, Then the gate exits 1 and never reports clean.
+  - Given the served feed at 1280x800 with the summary slide reached, Then the flagship hint is graded
+    and its ratio lands within 0.05 of the 3.02:1 measured at planning.
+  - Given the 390x844 viewport, Then the report states that the wide-only hint was absent, instead of
+    implying it was graded and passed.
+tasks:
+  - id: 1
+    description: >-
+      Add axe-core@4.14.1 to devDependencies and nothing else. Verified at planning: `npm view
+      axe-core@4.14.1 dependencies` is empty, so it carries no transitive closure, and axe.min.js is
+      653 KB. It must not appear in dependencies or reach the Vite bundle, since the epic's first
+      constraint is that the deploy gate must not grow an accessibility bundle.
+    verify: "node -e \"const p=require('./package.json');process.exit(p.dependencies&&p.dependencies['axe-core']||!p.devDependencies['axe-core']?1:0)\""
+    status: planned
+    risk: P3
+    security: none
+  - id: 2
+    description: >-
+      Write scripts/lib/a11y-axe-page.js, the page-world script. It loads axe, runs axe.run with
+      runOnly { type: 'rule', values: ['wcag2a','wcag2aa','wcag22aa'] }, and returns violations and
+      incomplete as separate arrays. Its path must arrive through A11Y_AUDIT_RESOLVER the way
+      FEED_AUDIT_RESOLVER does it at scripts/feed-audit.sh:48-52, never interpolated into evaluated
+      source.
+    verify: "test -f scripts/lib/a11y-axe-page.js && grep -q wcag22aa scripts/lib/a11y-axe-page.js && grep -q A11Y_AUDIT_RESOLVER scripts/a11y-audit.sh"
+    status: planned
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Write scripts/a11y-audit.sh reusing scripts/lib/headless-browser.mjs (launchHeadlessChrome,
+      openPageTarget, makeCdp, evaluate), with the same 0/1/2 exit contract as feed-audit.sh and
+      A11Y_AUDIT_URL/PORT/TARGETS env overrides. Two gates this must not repeat, both found by
+      measuring at planning: window.axe does not survive Page.navigate, so inject after navigation
+      and exit 1 — not 0 — if the global is absent; and axe grades contrast only for nodes it
+      considers on screen, so each finding's target is scrolled into view and re-graded before the
+      verdict is formed.
+    verify: "test -x scripts/a11y-audit.sh && grep -q launchHeadlessChrome scripts/a11y-audit.sh && grep -q 'EXIT_CODE=2' scripts/a11y-audit.sh"
+    status: planned
+    risk: P2
+    security: none
+  - id: 4
+    description: >-
+      Run the audit at both viewports sequentially, one page and one target per run. 390x844 is the
+      shipped mobile viewport and launchHeadlessChrome's default; 1280x800 landscape is required
+      because the flagship SummaryCard hint renders only under isWide (SummaryCard.tsx:467, hint at
+      :507; useLayoutMode.ts:17-18 needs width>=1200, or width>=768 && width>=height). At 390x844 the
+      hint is absent from the DOM, so that viewport must report the absence rather than a pass. Two
+      concurrently open tabs is what made feed-audit.sh exit 1 with a harness error that read like a
+      verdict.
+    verify: "grep -qE '390' scripts/a11y-audit.sh && grep -qE '1280' scripts/a11y-audit.sh"
+    status: planned
+    risk: P3
+    security: none
+  - id: 5
+    description: >-
+      Add tests/a11yGate.test.ts with the red/green pair, served through the same fixtureServer
+      helper that pins feed-audit.sh's contract at tests/feedAuditGate.test.ts:219 and :234: a
+      fixture carrying a known AA contrast violation must exit 2, a clean control fixture must exit 0,
+      and a run whose axe global is missing must exit 1. Without the pair, "the gate is green" is
+      unfalsifiable, which is the e04 post-deploy-smoke failure this initiative keeps re-meeting.
+    verify: "test -f tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
+    status: planned
+    evidence:
+      - "planning run at HEAD, seeded tsx server.ts on /feed: 390x844 -> 1 violation (meta-viewport, SC 1.4.4) + 9 color-contrast incomplete on gradient grounds; 1280x800 advanced to the summary slide -> 2 violations (color-contrast 3.02:1 on .text-[#5B6B61]/70, meta-viewport)"
+      - "axe and an independent pixel-readback oracle both report 3.02:1 for the flagship hint, ink compositing to #8C9790 on opaque bg-white; this refutes the 2.97:1/2.98:1 hex computations in ADR-0001 and the e05/e06 capsules"
+    risk: P2
+    security: none
+verify: "node -e \"const p=require('./package.json');process.exit(p.dependencies&&p.dependencies['axe-core']||!p.devDependencies['axe-core']?1:0)\" && test -x scripts/a11y-audit.sh && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
