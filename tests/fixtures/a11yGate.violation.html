@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+  story: e05s01 — a11y gate red half.
+
+  A single, deliberate WCAG 2.2 AA failure: #cccccc on #ffffff is 1.61:1, far below the 4.5:1 floor
+  for text this small. Everything else axe can complain about is removed on purpose (lang, title,
+  viewport meta, one landmark, one heading, sufficient size) so that a `color-contrast` finding here
+  cannot be attributed to anything else. The point of the fixture is that the gate must be able to
+  name the rule it found, which is only falsifiable if exactly one rule can fail.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — contrast violation</title>
+  </head>
+  <body>
+    <main>
+      <h1>Flagship hint fixture</h1>
+      <p style="color: #cccccc; background: #ffffff; font-size: 14px">
+        This sentence is #cccccc on #ffffff. axe must grade it as a color-contrast violation at
+        1.61:1, and the gate must report the rule id rather than a bare count.
+      </p>
+    </main>
+  </body>
+</html>

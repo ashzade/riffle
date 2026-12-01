@@ -1,0 +1,138 @@
+// story: e05s01
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+import { findChrome } from '../scripts/lib/headless-browser.mjs';
+
+// scripts/a11y-audit.sh is the gate that initiative i02 is graded against: ADR-0001 commits the reader
+// surface to WCAG 2.2 AA and lists eleven obligations nothing currently evaluates. scripts/feed-audit.sh
+// runs a real browser but says so itself at :209 — "Accessibility is *not* judged here".
+//
+// Three rules govern this file, all inherited from tests/feedAuditGate.test.ts:
+//   1. The exit contract must be falsifiable in both directions. 0 has to be *reachable*, or a gate that
+//      always reports "harness failure" looks identical to a gate that passed.
+//   2. A missing measurement instrument is never a pass. If axe did not load, the run must exit 1; the
+//      planning run found that window.axe does not survive Page.navigate, so an implementation that
+//      injects before navigation reports every page clean.
+//   3. Nothing may depend on which machine runs it. Browser-backed tests declare that dependency and
+//      skip with a reason locally, and fail under CI, where a skip would be a quiet hole.
+const execFileAsync = promisify(execFile);
+const REPO = path.resolve('.');
+const GATE = path.join(REPO, 'scripts', 'a11y-audit.sh');
+const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
+const browserAvailable = findChrome() !== null;
+
+type SkipCapable = { skip(message?: string): void };
+const requireBrowser = (t: SkipCapable, why: string): boolean => {
+  if (browserAvailable) return true;
+  assert.ok(!isCi(), `${why} — CI installs a browser, so skipping there would hide the control`);
+  t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
+  return false;
+};
+
+async function runGate(env: Record<string, string> = {}): Promise<{ status: number; out: string }> {
+  try {
+    const { stdout, stderr } = await execFileAsync('bash', [GATE], {
+      cwd: REPO,
+      timeout: 240_000,
+      maxBuffer: 8 * 1024 * 1024,
+      env: { ...process.env, ...env },
+    });
+    return { status: 0, out: `${stdout}${stderr}` };
+  } catch (err) {
+    const e = err as { code?: number; status?: number; stdout?: string; stderr?: string };
+    const status = typeof e.status === 'number' ? e.status : typeof e.code === 'number' ? e.code : -1;
+    return { status, out: `${e.stdout ?? ''}${e.stderr ?? ''}` };
+  }
+}
+
+function fixtureServer(file: string): Promise<{ url: string; close: () => void }> {
+  const html = fs.readFileSync(path.join(REPO, 'tests', 'fixtures', file), 'utf-8');
+  return new Promise((resolve) => {
+    const server = http.createServer((_req, res) =>
+      res.writeHead(200, { 'content-type': 'text/html' }).end(html),
+    );
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      resolve({ url: `http://127.0.0.1:${port}/`, close: () => server.close() });
+    });
+  });
+}
+
+test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
+  // Structural half. Acceptance 2 is "the gate exits 0 rather than exiting 1", and that is only a real
+  // distinction if the script can produce three different codes at all — so pin the shape here, where it
+  // fails without a browser, and let the behavioural tests below prove each arm is reachable.
+  assert.ok(fs.existsSync(GATE), `missing ${path.relative(REPO, GATE)}: the gate this story exists to add`);
+  const script = fs.readFileSync(GATE, 'utf-8');
+  assert.match(script, /EXIT_CODE=0/, 'the clean arm must be able to produce 0');
+  assert.match(script, /EXIT_CODE=1/, 'the harness arm must be able to produce 1');
+  assert.match(script, /EXIT_CODE=2/, 'the findings arm must be able to produce 2');
+  // ADR-0001 names the conformance level; a gate that graded AAA would fail the surface for reasons the
+  // project did not accept, and a gate that graded only A would pass the eleven listed obligations.
+  assert.match(script, /wcag2a/, 'the gate must run the WCAG 2 A bucket');
+  assert.match(script, /wcag2aa/, 'the gate must run the WCAG 2 AA bucket');
+  assert.match(script, /wcag22aa/, 'the gate must run the WCAG 2.2 AA bucket');
+});
+
+test('the gate exits 2 and names color-contrast for a fixture with a known AA violation', async (t) => {
+  // Acceptance 1. The fixture fails exactly one rule, so a run that exits 2 without naming
+  // color-contrast found something else, and a run that exits 0 did not grade contrast at all.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.violation.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9596',
+    });
+    assert.equal(status, 2, `expected exit 2 (findings present) for the violation fixture, got ${status}:\n${out}`);
+    assert.match(out, /findings present/, 'the run must report findings, not a harness failure');
+    assert.match(out, /color-contrast/, 'the report must name the rule id, not only a count');
+  } finally {
+    srv.close();
+  }
+});
+
+test('the gate exits 0 for a page it cannot criticise', async (t) => {
+  // Acceptance 2, and the reason the control fixture exists. Asserting 0 rather than 1 is the whole
+  // point: without this half, "green" and "broken" are the same observable.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.clean.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9595',
+    });
+    assert.equal(status, 0, `expected exit 0 (clean) for the control fixture, got ${status}:\n${out}`);
+    assert.match(out, /clean — no WCAG AA findings/, 'a clean scan must say so in the words the contract uses');
+  } finally {
+    srv.close();
+  }
+});
+
+test('the gate exits 1 and never reports clean when the axe global is absent', async (t) => {
+  // Acceptance 3, and the failure mode the planning run actually measured: window.axe does not survive
+  // Page.navigate, so a gate that injects before navigation evaluates nothing and returns 0 for every
+  // page in the project. A11Y_AXE_SRC points the injector at a file that does not exist, which is how
+  // this test makes the instrument go missing on purpose.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.clean.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9594',
+      A11Y_AXE_SRC: path.join(REPO, 'tests', 'fixtures', 'a11y-gate-axe-deliberately-absent.js'),
+    });
+    assert.equal(status, 1, `a missing measurement instrument must be a harness failure, got ${status}:\n${out}`);
+    assert.doesNotMatch(out, /clean/, 'a run that graded nothing must not describe the page as clean');
+    assert.match(out, /axe/, 'the failure must name the instrument that went missing');
+  } finally {
+    srv.close();
+  }
+});
