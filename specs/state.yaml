@@ -145,7 +145,7 @@ active_epic_id: e05
 active_story_id: e05s02
 active_story: e05s02
 handoff:
-  next_skill: verify-work
+  next_skill: audit-code
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
     and produced e05s01 (2 BCP, the gate itself) and e05s02 (1 BCP, baseline/owners/CI).
     e05 is the first i02 epic with a non-empty stories: list, so it is the first that

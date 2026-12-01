@@ -1,0 +1,190 @@
+story_id: e05s02
+title: The gate's findings each name an owner, and CI cannot be talked out of running it
+verified_at: '2026-12-01T21:44:06Z'
+verifier: verify-work
+branch: fix/e05s02-contrast-pixel-oracle
+commits: ['7348d79', '84a3428', '458b6b1', '7a24cdd', 'e06ddf3', 'b16eadc', 'a9ec533']
+risk: P2
+security_max: none
+verdict: PASS
+
+# P2 scales verify-work to smoke + typecheck + lint. The P1 phases were run anyway because every
+# acceptance criterion in this story is a claim about what a *run* does — "the step fails", "the gate
+# executes", "an introduced violation goes red" — and none of those are checkable by a linter. The
+# story's two real defects were both found in a browser or in a live shell, not on the page.
+phases:
+  branch_check:
+    passed: true
+    command: "git rev-parse --abbrev-ref HEAD"
+    actual: fix/e05s02-contrast-pixel-oracle
+    note: "not main/master"
+  preflight:
+    passed: true
+    command: "npm run typecheck && npm run lint && npm test"
+    note: >-
+      AGENTS.md preflight. No PR is open (solo-git flow), so `gh pr checks` is not applicable; the CI
+      step's own body was executed instead, see ci_step below.
+  verify_command_validation:
+    passed: true
+    note: >-
+      1a — all three task verifies and the story verify exit 0 when executed directly; no grep pattern
+      mismatch found. scripts/run-story-verify.sh e05s02 cannot reach them: gate_all compares the target
+      against the record id, and task records are qualified e05s02#1, so single-story mode matches only a
+      story-level verify and here exits with 'no story matching' rather than a green run. The full gate
+      (no argument) does execute these records and is what scripts/land-branch.sh runs.
+    tasks:
+      - { id: 1, exit: 0 }
+      - { id: 2, exit: 0 }
+      - { id: 3, exit: 0 }
+      - { story: e05s02, exit: 0 }
+  smoke:
+    passed: true
+    command: >-
+      rm -rf /tmp/vw-e05s02 && mkdir -p /tmp/vw-e05s02/a11y-data /tmp/vw-e05s02/logs &&
+      DATA_DIR=/tmp/vw-e05s02/a11y-data LOG_DIR=/tmp/vw-e05s02/logs npx tsx server.ts --port 3000
+    actual:
+      health: 200
+      feed: 200
+      seeded_files: 11
+    note: >-
+      Booted from a deliberately empty DATA_DIR. server/paths.ts seeded 11 files from the committed
+      snapshot, which is what the CI step's comment claims ("DATA_DIR is seeded only from the repo
+      snapshot"). The comment was written before this was checked and is now evidence, not assertion.
+      macOS has no setsid; the first boot attempt died on that and was re-run without it.
+  build:
+    passed: true
+    command: "npm run build"
+    note: "vite build, 441 ms, exit 0"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+  lint:
+    passed: true
+    command: "npm run lint"
+    note: "0 errors, 49 warnings; the warning count is unchanged from main"
+  tests:
+    passed: true
+    command: "npm test"
+    note: "tests/a11yGate.test.ts alone: 19 pass, 0 fail, 239 s"
+  terminal_verdict:
+    command: "npm test"
+    exit_code: 0
+    captured_at: "2026-12-01T21:44:06Z"
+    tally: "tests=549 pass=545 fail=0 skipped=4 cancelled=0, duration_ms=240263"
+    note: >-
+      Single contiguous run, 21:40:05Z to 21:44:06Z, executed after the parser fix below. Do not merge
+      output from other attempts into this block.
+  blind_spots:
+    passed: true
+    command: "bash scripts/check-blind-spots.sh"
+    exit_code: 0
+    note: "no HIGH findings, so no gate block. MEDIUM double-tag rows are files legitimately serving two
+      stories (tests/a11yGate.test.ts, .github/workflows/ci.yml); LOW stale-tag rows name stories marked
+      done whose tags remain by design."
+  completeness_critic:
+    passed: true
+    command: "bash scripts/lib/completeness-critic.sh"
+    final: "BLOCKER=0 WARNING=0 FILLED=1"
+    note: >-
+      First run reported WARNING "active_story null not found ... zero-tag check skipped, not a pass".
+      That was not noise: the critic reads field 2 of state.yaml's active_story line and matches it
+      against .id in the matrix, so a null (and, when I first tried, a title) downgrades the check to a
+      no-op that still prints ok. Set active_story: e05s02, regenerated the matrix
+      (scripts/trace-stories.sh, 4 explicit tag links for e05s02), and the check now actually runs.
+  security_review:
+    skipped: true
+    reason: >-
+      Risk-scaled: the skill skips the security scan at P2/P3, and this story ships no new data path —
+      it adds a markdown record, a parser over it, and workflow YAML. The one thing worth a human eye is
+      the workflow: the added step interpolates no GitHub expression into a shell string, so there is no
+      injection surface from a PR title or branch name.
+
+uat:
+  # Each step is one observable action against the live server on :3000, in the order the story promises.
+  - step: "Run the gate against the served feed at both viewports"
+    expected: "every finding it reports appears in the baseline naming an owning epic and story"
+    actual: >-
+      exit 0; 390x844 carried 3 findings (aria-required-children → e08, meta-viewport → e06,
+      nested-interactive → e07), 1280x800 carried 4 (both meta-viewport/nested-interactive plus the
+      flagship hint at 3.02:1 → e06). Each line prints SC, source file and line, owner.
+    acceptance: 1
+    passed: true
+  - step: "Run the gate with A11Y_AUDIT_BASELINE pointed at a record with no rows"
+    expected: "non-zero, and not a quiet 0"
+    actual: "exit 2 — 'findings present across 1 viewport(s)'"
+    acceptance: 2
+    passed: true
+  - step: "Run the gate with every row's Route widened from /feed to *"
+    expected: "the suppression is named and waives nothing"
+    actual: >-
+      exit 2. It first printed 'baseline row unreadable ... saw 6' instead: plain() stripped the lone '*'
+      as a markdown emphasis marker, so the row lost a column and failed for the wrong reason. Fixed in
+      the parser (a cell of only stars is the token PROJECT_WIDE looks for), and the automated case for
+      this criterion was tightened — see defects.
+    acceptance: 2
+    passed: true
+  - step: "Introduce a contrast violation the record does not name and run the gate"
+    expected: "an accessibility-named step goes red"
+    actual: >-
+      SummaryCard.tsx:507 changed from text-[#5B6B61]/70 to /40. Report: 'finding NOT waived:
+      color-contrast (1 node(s)) — the baseline waives 3.02; this run also measured 1.77; owner e06
+      (obligation 2)', exit 2. Reverted with git checkout; /70 is back at :507.
+    acceptance: 3
+    passed: true
+  - step: "Run npm run check"
+    expected: "a11y:audit executes locally as part of the chain"
+    actual: >-
+      exit 0; the chain printed lint → typecheck → deploy:check → a11y:audit, and the gate named its
+      carried findings per viewport (3 at 390x844, 4 at 1280x800).
+    acceptance: 4
+    passed: true
+  - step: "Execute the CI step's exact shell body locally (RUNNER_TEMP, snapshot DATA_DIR, :3000)"
+    expected: "the step is green where CI will run it, and re-exits with the gate's code"
+    actual: >-
+      exit 0 with the gate's own summary lines. This is evidence about the script, not about GitHub: the
+      step has never run on a runner. Recorded so nobody reads it as a green CI.
+    acceptance: 3
+    passed: true
+
+defects_found_and_fixed_during_verify:
+  - found: "the report printed markdown emphasis half-stripped — 'ink `#8c9790` on ground `#ffffff at'"
+    fix: "plain() in scripts/lib/a11y-baseline.mjs removes every marker, not only the outermost pair"
+    test: "tests/a11yGate.test.ts asserts a record cell written with inline code still waives and prints no backtick"
+  - found: "a vacuous assertion in the disarm battery: /project-wide|not a waiver/ matched every run,
+      because the report always prints 'this is a measurement, not a waiver' for a passing measurement"
+    fix: "assertion narrowed to /project-wide/, which only the suppression path prints"
+    evidence: "the case failed for the old reason (6-field row) and passes now; the alternation had never
+      once tested the guard it named"
+  - found: "state.yaml's active_story carried the story title, silently disabling the critic's zero-tag check"
+    fix: "active_story: e05s02 (the id the matrix matches on)"
+
+gaps:
+  closed: false
+  open:
+    - id: BUG-2026-12-01T16-00-00Z
+      summary: "at 390x844 the feed is a scroll column, so below-the-fold surfaces — including the flagship
+        hint — are never graded on the primary form factor"
+      why_open: "different mechanism from this story (a scroll pass in the drive phase, not a baseline row);
+        filed with the probe output that proves it. The run reports 'not on screen (not graded)', which is
+        honest, and the baseline deliberately carries no waiver for it."
+      status: "next task on this branch"
+    - id: BUG-2026-12-01T16-15-00Z
+      summary: "the flagship target is addressed by the colour class e06 is paid to change, so fixing
+        contrast un-anchors the gate and it reports 'not on screen' for a visible surface"
+      why_open: "shown live during this verification; the fix is a text-anchored target form plus a clearer
+        report line, which is gate work, not baseline work"
+    - id: BUG-2026-12-01T16-10-00Z
+      summary: "golden-g10-trace-anti-vacuity.sh has no fixture and has never run, so the only guard proving
+        the trace engine fails closed on an empty map is unarmed"
+      why_open: "reproduced at main; authoring the fixture is e04s03's deliverable, and writing the input for
+        a guard I am about to be judged by would put assertion and evidence in one story"
+    - id: BUG-2026-12-01T16-05-00Z
+      summary: "validate-doctrine.sh dies with exit 1 and no failure line on an empty skills/"
+      why_open: "pre-existing at main, untouched by this branch; vendored helper whose fix belongs upstream"
+  process: >-
+    Two tools misbehaved while verifying and are worth naming because both corrupt state quietly.
+    scripts/bp-yaml-set.sh reflowed specs/state.yaml to 330 insertions / 385 deletions for a two-key
+    change (BUG-2026-12-01T15-00-00Z); reverted and edited surgically, 4 lines. And my first capture of
+    the exit codes used `echo "$(basename $b) -> EXIT $?"`, where the command substitution runs before
+    $? is expanded — it reported 0 for a run that exited 2. The disarm cases were re-measured with the
+    code captured into a variable first. Any earlier "exit 0" from a loop of that shape is not evidence.

@@ -23,7 +23,7 @@ development_status:
   e07: backlog
   e08: backlog
   e05s01: done
-  e05s02: built
+  e05s02: done
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -222,7 +222,7 @@ stories:
     lead_time_minutes: 6
     bcp_per_hour: 476.2
   e05s02:
-    status: built
+    status: done
     title: The gate's findings each name an owner, and CI cannot be talked out of running it
     bcps: 1
     epic: e05

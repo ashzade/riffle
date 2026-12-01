@@ -381,6 +381,27 @@ test('a finding the baseline waives stays visible in the report and off the verd
     assert.match(out, /waived/, `the report must announce the waiver:\n${out}`);
     assert.match(out, /e06/, `the report must name the owner behind the waiver:\n${out}`);
     assert.doesNotMatch(out, /clean/, 'a run carrying a waived finding is not clean, it is waived');
+
+    // The record is markdown, and a reviewer reads the report. A cell written with inline code — the
+    // shipped flagship row spells its ink as `#8c9790` — must not print with half its markers stripped:
+    // un-adorning only the ends of a cell leaves "ink `#8c9790 on ground `#ffffff at", which reads as a
+    // broken sentence over a value that is supposed to be evidence.
+    const codeRow = [
+      '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+      '|------|---------|----------|----------|--------|-------|-------|',
+      `| color-contrast | 1.4.3 | 480x320 | ${VIOLATION_RATIO}:1 — ink \`#8c9790\` on ground \`#ffffff\` | tests/fixtures/a11yGate.violation.html:1 | /feed | e06 (obligation 2) |`,
+      '',
+    ].join('\n');
+    const styled = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9601',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('inline-code.md', codeRow),
+    });
+    assert.equal(styled.status, 0, `an inline-code cell must still waive its finding:\n${styled.out}`);
+    assert.match(styled.out, /on ground #ffffff/, `the recorded value must stay readable:\n${styled.out}`);
+    assert.doesNotMatch(styled.out, /`/, `the report must not carry markdown markers:\n${styled.out}`);
   } finally {
     srv.close();
   }
@@ -418,7 +439,10 @@ test('a project-wide suppression waives nothing', async (t) => {
     assert.equal(status, 2, `a '*' route is a suppression, not a waiver, got ${status}:\n${out}`);
     assert.match(
       out,
-      /project-wide|not a waiver/,
+      // Not `/project-wide|not a waiver/`: the report always prints "this is a measurement, not a
+      // waiver" for a passing measurement, so that alternation matched every run and proved nothing.
+      // This must name the suppression the record tried to introduce.
+      /project-wide/,
       `the run must say why it refused the row rather than only failing:\n${out}`,
     );
   } finally {

@@ -25,9 +25,14 @@ const PROJECT_WIDE = new Set(["*", "**", "all", "any", "everywhere", "project-wi
 const plain = (cell) => {
   // Trim first: the anchors below are end-of-cell, and a markdown cell is padded with spaces.
   let v = cell.trim();
-  v = v.replace(/^`+|`+$/g, "").trim();
-  v = v.replace(/^\*+|\*+$/g, "").trim();
-  return v;
+  // A cell that is nothing but stars is the suppression token PROJECT_WIDE looks for. Un-adorn it and the
+  // row becomes a 6-field row, which fails for a different reason than the one the disarm test names.
+  if (/^\*+$/.test(v)) return v;
+  // Every marker, not only the outermost pair. A record cell spells its evidence as inline code — "ink
+  // `#8c9790` on ground `#ffffff`" — and stripping just the ends printed "ground `#ffffff at", half a
+  // markdown sentence, in the line that quotes the waiver to a reviewer.
+  v = v.replace(/[`*_]/g, "");
+  return v.trim();
 };
 
 const RULE_ID = /^[a-z][a-z0-9-]*$/;

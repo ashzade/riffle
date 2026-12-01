@@ -286,6 +286,15 @@ bugs:
   status: 'open — exits 1 with "fixture not found" at main and on this branch; needs a 0-story release-plan fixture'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-01T16-10-00Z__the-trace-anti-vacuity-golden-has-no-fixture-so-it-cannot-run.md
+- bug_id: '2026-12-01T16-15-00Z'
+  date: '2026-12-01'
+  severity: medium
+  priority: P2
+  scope: '`scripts/a11y-audit.sh`, `scripts/lib/a11y-audit-run.mjs` (named-surface targets)'
+  summary: 'the flagship contrast target is addressed by the colour class e06 exists to change, so fixing contrast un-anchors the gate'
+  status: 'open — shown during verify-work: darkening the hint reported "not on screen (not graded)"; fix is to address the surface by copy, not by class'
+  story: 'e05s02'
+  file: specs/bugs/BUG-2026-12-01T16-15-00Z__the-flagship-target-is-a-class-string-e06-is-paid-to-change.md
 - bug_id: '2026-12-01T18-00-00Z'
   date: '2026-12-01'
   severity: medium

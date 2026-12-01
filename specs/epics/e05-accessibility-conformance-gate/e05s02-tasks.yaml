@@ -1,6 +1,6 @@
 story_id: e05s02
 title: The gate's findings each name an owner, and CI cannot be talked out of running it
-status: in_progress
+status: done
 bcps: 1
 spec: e05s02-ci-baseline-owners.md
 epic: e05
