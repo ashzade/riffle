@@ -6,6 +6,20 @@ from datetime import datetime, timezone
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from atomic_write import atomic_write_text  # noqa: E402
 
+UNIMPLEMENTED_STATUSES = frozenset({"backlog", "todo", "planned"})
+
+
+def coverage_label(story):
+    """`covered` claims implementation. A story nobody has built yet must not read that way just
+    because a heuristic found its id in text — for a sliced-but-unbuilt story every link the matrix
+    produces is the story's OWN spec, its task file, and bug records that merely mention the id.
+    The strict gate already exempts these statuses; the descriptive label must agree with it, or a
+    planned story looks satisfied in the wiki until someone reads `implementation_status`."""
+    if story["status"] in UNIMPLEMENTED_STATUSES:
+        return "unimplemented"
+    return "covered" if story["link_count"] > 0 else "dark"
+
+
 def emit_matrix_json(matrix_json_path: Path, stories: dict, tagged_sids: set, dark_stories: list, orphan_tags: list, stale_tags: list, matrix_stories: list) -> dict:
     matrix = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -122,7 +136,7 @@ def emit_okf_bundle(okf_dir: Path, stories: dict, matrix_stories: list) -> None:
         for l in s["links"]:
             max_confs.add(l["confidence"])
         conf = "high" if "high" in max_confs else ("medium" if "medium" in max_confs else ("low" if max_confs else "none"))
-        concept.append(f"coverage_status: {'covered' if s['link_count'] > 0 else 'dark'}")
+        concept.append(f"coverage_status: {coverage_label(s)}")
         concept.append(f"confidence: {conf}")
         concept.append("links:")
         for l in s["links"]:

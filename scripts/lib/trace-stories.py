@@ -28,6 +28,19 @@ MODE = sys.argv[6]
 # --- 1. Parse YAML files → story inventory
 _STRICT_UNIMPLEMENTED_STATUSES = frozenset({"backlog", "todo", "planned"})
 
+UNIMPLEMENTED_STATUSES = frozenset({"backlog", "todo", "planned"})
+
+
+def coverage_label(story):
+    """`covered` claims implementation. A story nobody has built yet must not read that way just
+    because a heuristic found its id in text — for a sliced-but-unbuilt story every link the matrix
+    produces is the story's OWN spec, its task file, and bug records that merely mention the id.
+    The strict gate already exempts these statuses; the descriptive label must agree with it, or a
+    planned story looks satisfied in the wiki until someone reads `implementation_status`."""
+    if story["status"] in UNIMPLEMENTED_STATUSES:
+        return "unimplemented"
+    return "covered" if story["link_count"] > 0 else "dark"
+
 # The files this matrix is derived from. The provenance stamp is the last commit that touched them,
 # so it moves when an input moved and stays put otherwise — including when this module's own generated
 # output is committed (specs/ as a whole would not: the artefacts live inside specs/).
@@ -337,7 +350,7 @@ for s in matrix_stories:
         f"implementation_status: {s['status']}"]
     max_confs = {l["confidence"] for l in s["links"]}
     conf = "high" if "high" in max_confs else ("medium" if "medium" in max_confs else ("low" if max_confs else "none"))
-    concept.extend([f"coverage_status: {'covered' if s['link_count'] > 0 else 'dark'}",
+    concept.extend([f"coverage_status: {coverage_label(s)}",
         f"confidence: {conf}", "links:"])
     for l in s["links"]:
         concept.extend([f"  - file: {l['file']}", f"    line: {l['line']}",
