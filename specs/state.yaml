@@ -124,7 +124,7 @@ active_epic_id: e05
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: develop-tdd
+  next_skill: verify-work
   slice_e05_done: >-
     slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate and produced e05s01 (2 BCP,
     the gate itself) and e05s02 (1 BCP, baseline/owners/CI). e05 is the first i02 epic with a non-empty
@@ -251,10 +251,18 @@ handoff:
     snapshot. Those stories are status passing, and run-story-verify.sh skips passing, so the gate does not
     execute today — verified, not assumed. Editing the frozen ledger to fix a path would be the worse trade.
   next_skill_note: >-
-    plan-release has now run for i02: specs/release-plan.yaml indexes both initiatives and the five
-    capsules are under specs/epics/e05..e09/. slice-tasks is next (spine: scope-work -> slice-tasks ->
-    plan-work); it may re-cost job size and therefore reorder the i02 ranks, as it did for i01's e01-e04.
-    Do not reopen the CI flake; it is closed with battery controls 42, 43 and 44 pinning it.
+    e05s01 is built: scripts/a11y-audit.sh grades WCAG 2.2 AA at both e02 viewports, six tests in
+    tests/a11yGate.test.ts pin the 0/1/2 contract, and G-12 is green because execution-status.yaml now
+    records the story the shipped code tags. verify-work is next, then audit-code and request-review,
+    before e05s02 turns the gate's output into a recorded baseline with owners and a CI job.
+    Two bugs found while building e05s01 must be resolved before e05s02 records any baseline:
+    BUG-2026-12-01T15-40-00Z says the gate cannot grade contrast on the live feed at all -- every
+    color-contrast result comes back `incomplete` on gradient grounds and is excluded from the verdict,
+    so a run that stops failing on meta-viewport would call the feed clean while ADR-0001's first
+    obligation stays unmeasured -- and BUG-2026-12-01T15-00-00Z says scripts/record-cycle-time.sh deletes
+    comments and reflows the SoT files it writes, which is how a five-line timing change arrived as 720
+    lines inside a test-only commit. Do not reopen the CI flake; it is closed with battery controls 42,
+    43 and 44 pinning it.
   skill_timings:
     survey-context:
       calls: 1
