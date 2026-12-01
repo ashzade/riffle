@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  story: e05s02 — the pixel oracle's red half.
+
+  The defect this exists to catch (specs/bugs/BUG-2026-12-01T15-40-00Z): axe cannot compute a colour
+  difference across a gradient ground, so it files the node under `incomplete` rather than
+  `violations`, and a gate that reads only `violations` reports a clean run over text no instrument
+  ever measured. Measured against axe-core 4.11: `#5B6B61` at 70% alpha over any ground whose stops are
+  both lighter than the ink blends to roughly 2.55:1 against one stop and 2.6:1 against the other, so
+  the verdict does not depend on which stop the oracle picks as the ground — the honest answer is
+  "below the 4.5:1 floor for 11px text" either way.
+
+  Everything else stays clean on purpose (lang, title, viewport, one landmark, one heading), so the
+  only finding this document can produce is the contrast one.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — faint ink on a gradient ground</title>
+  </head>
+  <body>
+    <main>
+      <h1>Gradient ground fixture</h1>
+      <p
+        style="color: rgba(91, 107, 97, 0.7); background: linear-gradient(135deg, #cfe8d5, #cfe2f4); font-size: 11px"
+      >
+        ← → flip cards · ↑ ↓ next topic
+      </p>
+    </main>
+  </body>
+</html>

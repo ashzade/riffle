@@ -169,6 +169,115 @@ test('the gate exits 0 for a page it cannot criticise', async (t) => {
   }
 });
 
+// story: e05s02 — the four contrast arms and the driver.
+//
+// specs/bugs/BUG-2026-12-01T15-40-00Z recorded two ways this gate could print "clean" while having
+// measured nothing. axe cannot take a colour difference across a gradient, so it files those nodes under
+// `incomplete`, and the gate read only `violations` — a pass meant "the instrument had no opinion". And
+// the summary slide, where the flagship keyboard hint lives, is mounted lazily, so the gate graded slide
+// one of a deck and reported the rest of the product as unmeasured. Both arms are pinned below by
+// fixture pairs, because a single fixture cannot tell a real measurement from a guess.
+test('a gradient ground is graded, not skipped: faint ink exits 2 with the measured ratio', async (t) => {
+  // The red half of the oracle pair. #cfe8d5→#cfe2f4 ground, #5B6B61 ink at 70% alpha: the blend is
+  // 2.6:1 against the darker stop and 2.55:1 against the lighter one, so the verdict cannot depend on
+  // which stop the oracle lands on. Before this change the run exited 0 and said "not counted as
+  // findings"; the AA promise on this text was never measured.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.gradientLowContrast.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9591',
+    });
+    assert.equal(
+      status,
+      2,
+      `faint ink on a gradient must be a finding, not an unmeasured skip. Got ${status}:\n${out}`,
+    );
+    assert.match(out, /color-contrast/, 'the report must name the rule it measured');
+    // The number is the point: "findings present" without a ratio is unfalsifiable.
+    const ratio = /\b([0-9]+\.?[0-9]*)\s*:\s*1/.exec(out);
+    assert.ok(ratio, `the report must state the measured contrast ratio:\n${out}`);
+    assert.ok(
+      Math.abs(Number(ratio[1]) - 2.6) <= 0.4,
+      `measured ratio should sit near the 2.6:1 the ink blends to, got ${ratio[1]}:\n${out}`,
+    );
+    assert.doesNotMatch(out, /not counted as findings/, 'unmeasured contrast may not be filed as a note');
+  } finally {
+    srv.close();
+  }
+});
+
+test('a gradient ground is graded, not failed by reflex: readable ink exits 0 with its ratio', async (t) => {
+  // The guard against an oracle that grades a gradient by always shouting. Same ground as the fixture
+  // above, opaque #10231A ink: 12.65:1 / 12.4:1 against the two stops. The gate must clear it AND show
+  // the measurement, because a silent 0 is indistinguishable from the silent 0 that hid the bug.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.gradientHighContrast.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9590',
+    });
+    assert.equal(status, 0, `expected exit 0 for AA-passing ink on a gradient, got ${status}:\n${out}`);
+    const ratio = /\b([0-9]+\.?[0-9]*)\s*:\s*1/.exec(out);
+    assert.ok(ratio, `a graded node must report its measured ratio even when it passes:\n${out}`);
+    assert.ok(
+      Number(ratio[1]) >= 11,
+      `measured ratio should sit near 12.4:1, got ${ratio[1]}:\n${out}`,
+    );
+  } finally {
+    srv.close();
+  }
+});
+
+test('contrast no instrument can grade is a harness failure, never a clean run', async (t) => {
+  // The third arm, and the one that keeps the oracle honest about its own blind spots. `color: transparent`
+  // over a gradient produces no glyph pixels at all, so background subtraction has nothing to compare and
+  // correctly declines. Declining must cost the run its pass: the alternative is a gate that grades the
+  // readable cases and quietly waves through whatever it cannot see.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.gradientUndecidable.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9589',
+    });
+    assert.equal(
+      status,
+      1,
+      `unresolved contrast must not read as clean, got ${status}:\n${out}`,
+    );
+    assert.doesNotMatch(out, /clean/, 'a run that could not measure may not call the page clean');
+    assert.match(out, /contrast unresolved/, `the report must say contrast went unmeasured:\n${out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('the gate drives the deck to the summary slide before it grades', async (t) => {
+  // The second gap in the same bug: a swipe deck mounts its summary slide lazily (TopicRow keeps one
+  // slide either side of the active index), so the flagship hint — the very surface e05 exists to
+  // guarantee — never existed at scan time. The fixture renders that contract: the hint lives only on the
+  // last slide, reachable through the real ← → handler. A gate that only loads the URL reports it absent.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.keyDrivenDeck.html');
+  try {
+    const { out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9588',
+      A11Y_AUDIT_TARGETS: 'flagship-hint=p[class*="text-[#5B6B61]/70"]',
+    });
+    assert.match(
+      out,
+      /1280x800 — flagship-hint present/,
+      `driving to the summary slide must make the hint gradeable:\n${out}`,
+    );
+  } finally {
+    srv.close();
+  }
+});
+
 test('the gate exits 1 and never reports clean when the axe global is absent', async (t) => {
   // Acceptance 3, and the failure mode the planning run actually measured: window.axe does not survive
   // Page.navigate, so a gate that injects before navigation evaluates nothing and returns 0 for every

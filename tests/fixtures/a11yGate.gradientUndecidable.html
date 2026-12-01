@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  story: e05s02 — unresolved contrast must not read as clean.
+
+  `color: transparent` on a gradient ground. axe files it under `incomplete` (messageKey bgGradient), so
+  a gate that reads only `violations` calls this page clean. The pixel oracle also refuses it: with the
+  ink hidden there is no pixel that differs from the ground, so there is no ink to measure — measured,
+  not assumed (a background-subtraction pass over this exact page reports zero ink pixels).
+
+  Refusing is the correct answer, and it must cost the run its pass. "No instrument could decide" and
+  "nothing to criticise" cannot print the same line, because the whole defect this story closes is that
+  the gate used to conflate them.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — contrast no instrument can grade</title>
+  </head>
+  <body>
+    <main>
+      <h1>Undecidable contrast fixture</h1>
+      <p
+        style="color: transparent; background: linear-gradient(135deg, #cfe8d5, #cfe2f4); font-size: 11px"
+      >
+        ← → flip cards · ↑ ↓ next topic
+      </p>
+    </main>
+  </body>
+</html>
