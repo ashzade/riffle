@@ -41,6 +41,12 @@ VIEWPORTS="${A11Y_AUDIT_VIEWPORTS:-390x844 1280x800}"
 # Named surfaces to report on, as label=selector. The default is the flagship keyboard hint: a CSS
 # attribute match on its Tailwind arbitrary-value class, because the class contains [ ] # and / and
 # cannot be written as a plain selector without escaping.
+# Rules whose passing node counts the report names, so a "passes" claim in the record is a
+# measurement rather than an assumption.
+A11Y_AUDIT_PASS_REPORT="${A11Y_AUDIT_PASS_REPORT:-target-size}"
+# The record of findings the gate already makes, each with an owner. Overridable so a test can point
+# it at an emptied or deliberately disarmed baseline; a path that does not exist waives nothing.
+A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BASELINE.md}"
 TARGETS="${A11Y_AUDIT_TARGETS:-flagship-hint=p[class*=\"text-[#5B6B61]/70\"]}"
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
 # operator-tunable — the same knob feed-audit.sh documents.
@@ -77,16 +83,24 @@ scan_viewport() {
   A11Y_AUDIT_HEIGHT="$height" \
   A11Y_AUDIT_RULES="$A11Y_AUDIT_RULES" \
   A11Y_AUDIT_TARGETS="$TARGETS" \
+  A11Y_AUDIT_BASELINE="$A11Y_AUDIT_BASELINE" \
+  A11Y_AUDIT_PASS_REPORT="$A11Y_AUDIT_PASS_REPORT" \
     node "${ROOT}/scripts/lib/a11y-audit-run.mjs"
 }
 
 overall=0
 index=0
+# Counted, not remembered. The word "clean" must not be available to a run that carried waivers, or the
+# shell and the page driver are two verdicts again — the same contradiction that let an unmeasured
+# flagship hint sit behind a run that printed "clean".
+carried=0
 for spec in $VIEWPORTS; do
   index=$((index + 1))
   port=$((PORT_BASE + index))
-  rc=0
-  scan_viewport "$spec" "$port" || rc=$?
+  viewport_out="$(scan_viewport "$spec" "$port")" && rc=0 || rc=$?
+  printf '%s\n' "$viewport_out"
+  run_carried="$(printf '%s\n' "$viewport_out" | grep -c 'no unwaived WCAG AA findings' || true)"
+  carried=$((carried + run_carried))
   # A viewport that graded nothing outranks one that found something: with no measurement there is no
   # verdict to report either way.
   if [[ "$rc" -eq 1 ]]; then
@@ -95,17 +109,20 @@ for spec in $VIEWPORTS; do
   elif [[ "$rc" -ne 0 && "$overall" -ne 1 ]]; then
     EXIT_CODE=2
     overall=2
-  else
+  elif [[ "$overall" -ne 1 ]]; then
     EXIT_CODE=0
   fi
 done
 
-if [[ "$overall" -eq 0 ]]; then
-  echo "a11y: clean — no WCAG AA findings across ${index} viewport(s): ${VIEWPORTS}"
+if [[ "$overall" -eq 1 ]]; then
+  echo "a11y: harness failure — the run did not produce a verdict for every viewport" >&2
 elif [[ "$overall" -eq 2 ]]; then
   echo "a11y: findings present across ${index} viewport(s): ${VIEWPORTS}"
+elif [[ "$carried" -gt 0 ]]; then
+  echo "a11y: no unwaived findings across ${index} viewport(s): ${VIEWPORTS} — ${carried} viewport run(s)" \
+    "reported findings carried by the baseline, each named above with its owner"
 else
-  echo "a11y: harness failure — the run did not produce a verdict for every viewport" >&2
+  echo "a11y: clean — no WCAG AA findings across ${index} viewport(s): ${VIEWPORTS}"
 fi
 
 exit "$EXIT_CODE"

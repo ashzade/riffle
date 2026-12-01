@@ -35,7 +35,10 @@
 
   const base = await window.axe.run(document, {
     runOnly: RUN_ONLY,
-    resultTypes: ['violations', 'incomplete'],
+    // `passes` is requested alongside the failures so the gate can report a number for what it checked and
+    // found acceptable. Without it, "target-size is fine" is an assertion about a rule that may have had
+    // zero nodes in scope, and e06 would inherit a guess where the plan promised a measurement.
+    resultTypes: ['violations', 'incomplete', 'passes'],
   });
 
   const violations = [];
@@ -102,6 +105,10 @@
   return {
     ok: true,
     violations,
+    passes: (base.passes || []).map((item) => ({
+      id: item.id,
+      nodes: (item.nodes || []).length,
+    })),
     incomplete: (base.incomplete || []).map((item) => ({
       id: item.id,
       nodes: (item.nodes || []).length,

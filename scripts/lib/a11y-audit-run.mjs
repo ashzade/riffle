@@ -22,8 +22,21 @@
 // never folded into a pass.
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
+import { findWaiver, loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 
 const vp = process.env.A11Y_AUDIT_WIDTH + "x" + process.env.A11Y_AUDIT_HEIGHT;
+
+// The baseline is scoped by route as well as rule and viewport, because "waived on /feed" and "waived
+// everywhere" are different documents and only one of them is honest. The route is the audited URL's
+// path, not its origin: the same page is the same page on any port.
+const auditRoute = (() => {
+  try {
+    return new URL(process.env.A11Y_AUDIT_URL).pathname;
+  } catch {
+    return "";
+  }
+})();
+const baseline = loadBaseline(process.env.A11Y_AUDIT_BASELINE);
 
 const say = (line) => process.stdout.write(line + "\n");
 
@@ -243,12 +256,50 @@ const mergeViolations = (a, b) => {
   return [...byId.values()];
 };
 
+// Rules whose pass counts the report names, as opposed to only the rules that failed. `target-size` is here
+// because ADR-0001 obligation 8 says the product's targets pass "on an unenforced convention": the record
+// has to say how many were measured, or e06 inherits the assumption instead of the number.
+const PASS_REPORT = splitList(process.env.A11Y_AUDIT_PASS_REPORT || "target-size");
+
+const mergePasses = (a, b) => {
+  const byId = new Map();
+  for (const rule of [].concat(a || [], b || [])) {
+    byId.set(rule.id, Math.max(byId.get(rule.id) || 0, rule.nodes || 0));
+  }
+  return [...byId.entries()].map(([id, nodes]) => ({ id, nodes }));
+};
+
+const reportPasses = (passes) => {
+  for (const id of PASS_REPORT) {
+    const hit = (passes || []).find((p) => p.id === id);
+    // A rule that ran on nothing is announced as such. Silence here would read as "plenty passed".
+    say("a11y: " + vp + " — measured and passing: " + id + " — " + (hit ? hit.nodes : 0) +
+      (hit && hit.nodes > 0 ? " node(s) met the threshold" : " node(s) in scope (nothing to grade)") +
+      "; this is a measurement, not a waiver");
+  }
+};
+
 // The only function allowed to call a viewport clean, and it takes the unresolved-contrast count so the
 // claim is impossible to make while the gate still owes a measurement. Before this, an unresolved run
 // printed "clean — no WCAG AA findings" and "the AA promise was not measured" in the same breath: two
 // verdicts, one of them false.
-const reportVerdict = ({ violations, incomplete, unresolved, oracleRan }) => {
-  for (const rule of violations) reportViolation(rule);
+const reportVerdict = ({ violations, incomplete, unresolved, oracleRan, passes }) => {
+  reportPasses(passes);
+  // A waived finding is still printed. The moment a waiver silences the line it waives, the record stops
+  // being a record and becomes a mute button, which is how the gate gets switched off for good.
+  const open = [];
+  const waived = [];
+  for (const rule of violations) {
+    const waiver = findWaiver(baseline, { rule: rule.id, viewport: vp, route: auditRoute });
+    if (waiver) waived.push({ rule, waiver });
+    else open.push(rule);
+  }
+  for (const rule of open) reportViolation(rule);
+  for (const { rule, waiver } of waived) {
+    say("a11y: " + vp + " — finding waived by the baseline: " + rule.id + " (" + rule.nodes.length +
+      " node(s)) — SC " + waiver.sc + ", recorded as " + waiver.measured + " at " + waiver.source +
+      ", owner " + waiver.owner);
+  }
   if (!oracleRan) reportIncomplete(incomplete);
 
   if (unresolved.length > 0) {
@@ -260,8 +311,15 @@ const reportVerdict = ({ violations, incomplete, unresolved, oracleRan }) => {
     // Outranks a finding. A red run at least means the instrument finished its work; this one did not.
     return 1;
   }
-  if (violations.length === 0) {
+  if (open.length === 0 && waived.length === 0) {
     say("a11y: " + vp + " — clean — no WCAG AA findings");
+    return 0;
+  }
+  if (open.length === 0) {
+    // Not clean. The findings exist and are carried by named owners; say which, so a green run here is
+    // still a run somebody can read the reason for.
+    say("a11y: " + vp + " — no unwaived WCAG AA findings — " + waived.length +
+      " carried by " + baseline.file + " with the owners named above");
     return 0;
   }
   return 2;
@@ -389,6 +447,8 @@ const main = async () => {
     const verdict = {
       violations: mergeViolations(landing.violations, driven && driven.violations),
       incomplete: (driven && driven.incomplete) || landing.incomplete,
+      // The two scans see different slides, so a rule's coverage is the best each scan managed, not the last.
+      passes: mergePasses(landing.passes, driven && driven.passes),
     };
 
     // The oracle grades the union of nodes axe declined in either scan, deduped by selector, plus every
@@ -431,9 +491,29 @@ const main = async () => {
         ": " + row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
         row.ink + " on ground " + row.ground);
     }
+    // The state of the record itself, announced before the verdict so a green run cannot be read as "the
+    // baseline is fine" when the baseline is missing, malformed, or holding rows that waive nothing.
+    if (baseline.missing) {
+      say("a11y: " + vp + " — baseline named by A11Y_AUDIT_BASELINE does not exist: " + baseline.file +
+        "; no finding is waived on this run");
+    }
+    for (const row of baseline.rows.filter((r) => r.projectWide)) {
+      say("a11y: " + vp + " — baseline row for " + row.rule + " is project-wide (Route " + row.route +
+        "): that is a suppression, not a waiver, so it waives nothing");
+    }
+    for (const problem of baseline.problems) {
+      say("a11y: " + vp + " — baseline row unreadable (" + problem + "); it waives nothing");
+    }
+    const gradedRules = new Set(verdict.violations.map((v) => v.id));
+    for (const row of staleWaivers(baseline, { viewport: vp, route: auditRoute }, gradedRules)) {
+      say("a11y: " + vp + " — stale baseline row: " + row.rule + " on " + row.route +
+        " was not reported this run; the finding it waives is gone, so delete the row");
+    }
+
     const status = reportVerdict({
       violations: verdict.violations,
       incomplete: verdict.incomplete,
+      passes: verdict.passes,
       unresolved: contrast.unresolved,
       oracleRan: contrast.graded.length + contrast.violations.length + contrast.unresolved.length > 0,
     });

@@ -3,11 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 import { findChrome } from '../scripts/lib/headless-browser.mjs';
+import { parseBaseline } from '../scripts/lib/a11y-baseline.mjs';
 
 // scripts/a11y-audit.sh is the gate that initiative i02 is graded against: ADR-0001 commits the reader
 // surface to WCAG 2.2 AA and lists eleven obligations nothing currently evaluates. scripts/feed-audit.sh
@@ -335,4 +337,191 @@ test('the gate exits 1 and never reports clean when the axe global is absent', a
   } finally {
     srv.close();
   }
+});
+
+// story: e05s02 — task 3, the disarm case.
+//
+// A gate that opens red on findings predating it is a gate that gets switched off, so the baseline exists
+// to make red mean "new". That only holds if the baseline cannot be quietly disarmed, and the two ways it
+// could be are pinned here: emptied, and widened from the audited route into a project-wide suppression.
+// tests/feedAuditGate.test.ts:511 pins the same shape for the legibility gate.
+const baselineDir = fs.mkdtempSync(path.join(os.tmpdir(), 'a11y-baseline-'));
+const writeBaseline = (name: string, body: string): string => {
+  const file = path.join(baselineDir, name);
+  fs.writeFileSync(file, body);
+  return file;
+};
+
+const waivedRow = (route: string, viewport = '480x320') => [
+  '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+  '|------|---------|----------|----------|--------|-------|-------|',
+  `| color-contrast | 1.4.3 | ${viewport} | 2.10:1 | tests/fixtures/a11yGate.violation.html:1 | ${route} | e06 (obligation 2) |`,
+  '',
+].join('\n');
+
+test('a finding the baseline waives stays visible in the report and off the verdict', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.violation.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9601',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('covered.md', waivedRow('/feed')),
+    });
+    assert.equal(status, 0, `expected the waived finding not to be red:\n${out}`);
+    // The waiver must be *said*. A run that silently drops a finding is how a baseline becomes a mute
+    // button; the reader has to be able to see what is being carried and by whom.
+    assert.match(out, /waived/, `the report must announce the waiver:\n${out}`);
+    assert.match(out, /e06/, `the report must name the owner behind the waiver:\n${out}`);
+    assert.doesNotMatch(out, /clean/, 'a run carrying a waived finding is not clean, it is waived');
+  } finally {
+    srv.close();
+  }
+});
+
+test('an emptied baseline does not read as clean', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.violation.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('empty.md', '# A11Y baseline\n\nNo rows yet.\n'),
+    });
+    assert.equal(status, 2, `the same page with no waiver row must be red, got ${status}:\n${out}`);
+    assert.match(out, /findings present/, 'the finding must still be reported, not swallowed');
+  } finally {
+    srv.close();
+  }
+});
+
+test('a project-wide suppression waives nothing', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.violation.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9603',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('wild.md', waivedRow('*')),
+    });
+    assert.equal(status, 2, `a '*' route is a suppression, not a waiver, got ${status}:\n${out}`);
+    assert.match(
+      out,
+      /project-wide|not a waiver/,
+      `the run must say why it refused the row rather than only failing:\n${out}`,
+    );
+  } finally {
+    srv.close();
+  }
+});
+
+test('a waiver cannot travel between routes or between viewports', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.violation.html');
+  try {
+    const otherRoute = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9604',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('other-route.md', waivedRow('/saved')),
+    });
+    assert.equal(otherRoute.status, 2, `a row scoped to /saved must not waive /feed:\n${otherRoute.out}`);
+
+    const otherViewport = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9605',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('other-vp.md', waivedRow('/feed', '1280x800')),
+    });
+    assert.equal(
+      otherViewport.status,
+      2,
+      `a row measured at 1280x800 must not waive 480x320, where the layout differs:\n${otherViewport.out}`,
+    );
+  } finally {
+    srv.close();
+  }
+});
+
+test('a baseline row whose finding has gone is reported as stale', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.clean.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9606',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('stale.md', waivedRow('/feed')),
+    });
+    assert.equal(status, 0, `a stale row is a tidying signal, not a failure, got ${status}:\n${out}`);
+    assert.match(
+      out,
+      /stale/,
+      `a waiver for a finding that no longer exists must be named so it gets deleted:\n${out}`,
+    );
+  } finally {
+    srv.close();
+  }
+});
+
+test('the shipped baseline parses, stays route-scoped, and owns every row', () => {
+  // Task 1's verification, asserted through the parser the gate actually uses rather than a second regex
+  // over the same markdown. A record the gate cannot read waives nothing, which is red CI, not a waiver.
+  const shipped = path.join(REPO, 'specs', 'verifications', 'A11Y_BASELINE.md');
+  assert.ok(fs.existsSync(shipped), 'e05s02 ships specs/verifications/A11Y_BASELINE.md');
+  const body = fs.readFileSync(shipped, 'utf-8');
+  assert.match(body, /1\.4\.4/, 'the baseline must record the SC 1.4.4 finding the planning run found');
+  assert.match(body, /meta-viewport/, 'the baseline must record the meta-viewport rule id');
+  assert.match(body, /1\.4\.3/, 'the baseline must record the SC 1.4.3 contrast finding');
+
+  const parsed = parseBaseline(body);
+  assert.deepEqual(parsed.problems, [], 'every row in the shipped record must be readable by the gate');
+
+  // The four rule ids the live gate reports. Counted at 7a24cdd against a snapshot-seeded server; if the
+  // gate starts reporting a fifth, this fails and the record gets a row with a named owner.
+  const live = ['aria-required-children', 'color-contrast', 'meta-viewport', 'nested-interactive'];
+  const rows = parsed.rows;
+  assert.ok(rows.length >= live.length, `the record has ${rows.length} rows; the gate reports ${live.length} rule ids`);
+  for (const rule of live) {
+    assert.ok(rows.some((r) => r.rule === rule), `the baseline must account for ${rule}`);
+  }
+  for (const row of rows) {
+    assert.equal(row.route, '/feed', `a row must waive the route it was measured on, not ${row.route}`);
+    assert.ok(/e0\d/.test(row.owner), `every row names an owning epic: ${row.rule}`);
+    assert.match(row.sc, /^\d+\.\d+\.\d+$/, `every row names a WCAG success criterion: ${row.rule}`);
+    assert.ok(row.measured.length > 0 && row.source.length > 0, `a row records a value and a source: ${row.rule}`);
+  }
+});
+
+
+test('the local preflight and CI both run the gate', () => {
+  // Acceptance 5 and the CI half of task 2. A gate nobody invokes is not a gate.
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf-8')) as {
+    scripts: Record<string, string>;
+  };
+  assert.match(pkg.scripts['a11y:audit'] ?? '', /a11y-audit\.sh/, 'a11y:audit must invoke the gate');
+  assert.match(pkg.scripts.check ?? '', /a11y:audit/, 'npm run check must include the gate');
+
+  const ci = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'ci.yml'), 'utf-8');
+  const lines = ci.split('\n');
+  const at = lines.findIndex((l) => l.includes('name: Accessibility audit'));
+  assert.ok(at >= 0, 'CI names an accessibility step');
+  const step = lines.slice(at, at + 30).join('\n');
+  assert.match(step, /npm run a11y:audit/, 'CI must run the gate');
+  assert.doesNotMatch(step, /continue-on-error:\s*true/, 'the accessibility step must not be advisory');
+  // Exit 1 is not green. The gate is invoked through a captured code, never `|| true` on the gate itself.
+  assert.match(step, /npm run a11y:audit \|\| rc=\$\?/, 'the step must capture the gate exit code');
+  assert.match(step, /exit "\$\{rc\}"/, 'the step must re-exit with the gate code, including 1');
+  assert.doesNotMatch(step, /npm run a11y:audit.*\|\| true/, 'the gate must not swallow its own exit code');
+  // And the server it audits: a job that goes green because the page never loaded is the e04 smoke failure.
+  assert.match(step, /exit 1/, 'a server that never answers must fail the step, not skip it');
 });
