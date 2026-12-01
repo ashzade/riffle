@@ -1,7 +1,7 @@
 ---
 type: Index
-generated_at: 2026-11-30T12:37:01+00:00
-total_concepts: 13
+generated_at: 2026-11-30T21:53:40+00:00
+total_concepts: 15
 ---
 
 # Codebase Wiki — Story Traceability
@@ -21,5 +21,7 @@ Auto-generated OKF bundle from trace-stories.sh.
 | [e03s03](./e03s03.md) | The report affordance says what a tap actually does | high | 3 |
 | [e04s01](./e04s01.md) | Post-deploy smoke reaches the live service | high | 9 |
 | [e04s02](./e04s02.md) | Security review of the media proxy and auth routes | high | 8 |
-| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 16 |
+| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 18 |
 | [e04s04](./e04s04.md) | Accessibility posture is a written decision | high | 5 |
+| [e05s01](./e05s01.md) | The accessibility gate measures the rendered feed and can be | medium | 17 |
+| [e05s02](./e05s02.md) | The gate's findings each name an owner, and CI cannot be tal | medium | 5 |

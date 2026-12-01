@@ -13,7 +13,7 @@ core_value: >-
 summary: >-
   i01 ended by deciding an accessibility posture (ADR-0001: WCAG 2.2 AA, scoped
   to the reader surface) without meeting it. The ADR is explicit that it is a
-  decision and not a claim of conformance, and it enumerates ten obligations the
+  decision and not a claim of conformance, and it enumerates eleven obligations the
   feed currently misses. That gap list is the input to this initiative; it is the
   deliverable that keeps the distinction between "we committed to a level" and
   "we satisfy it" honest, so this initiative exists to close it or to defer each
@@ -44,13 +44,16 @@ in_scope:
       build. Today zero criteria are evaluated anywhere. The obligation is met
       when an introduced violation turns the gate red, not when a report exists.
   - epic: e06-legible-text-and-targets
-    maps_to_obligations: [2, 8]
+    maps_to_obligations: [2, 8, 11]
     about: >-
       Text is legible against the ground it actually renders on, including the
       translucent and gradient cases the ADR names, and every reader-operable
       control has a hit area measured from the rendered box rather than inferred
       from a class name. The design system gains a documented alpha ramp with a
-      worst-case floor, which it does not have today.
+      worst-case floor, which it does not have today. Obligation 11 (SC 1.4.4
+      Resize Text) joined this epic while slicing e05, because the gate's first
+      run produced a finding no epic owned; see
+      specs/bugs/BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md.
   - epic: e07-keyboard-parity
     maps_to_obligations: [4, 5, 6, 9]
     about: >-

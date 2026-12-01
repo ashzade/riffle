@@ -1,0 +1,65 @@
+story_id: e05s02
+title: The gate's findings each name an owner, and CI cannot be talked out of running it
+status: planned
+bcps: 1
+spec: e05s02-ci-baseline-owners.md
+epic: e05
+delta: ADDED
+risk: P2
+why: >-
+  e05s01 ships a gate that opens red on findings that predate it, and a gate that opens red gets
+  switched off. specs/verifications/FEED_AUDIT_BASELINE.md already solves this for the legibility
+  gate — each finding recorded with its source line and a named owner, one accepted finding waived
+  through .impeccable/config.json with the reason in the config itself, owned by
+  BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md, with
+  tests/feedAuditGate.test.ts:511 asserting the waiver never became a project-wide suppression. This
+  story carries that shape to WCAG findings and wires the gate into CI. It also closes a hole
+  measuring exposed: the gate's only AA violation at the shipped mobile viewport is meta-viewport
+  (SC 1.4.4 Resize Text, index.html:97), which no obligation or epic owned, making this epic's
+  "every violation names an owning story" exit criterion unsatisfiable as planned.
+depends_on: [e05s01]
+acceptance:
+  - Given a gate run against the served feed, Then every violation and incomplete it reports appears
+    in A11Y_BASELINE.md naming an owning epic and story.
+  - Given the baseline emptied or widened to a project-wide suppression, Then the gate exits non-zero.
+  - Given the check job, Then an introduced AA contrast violation fails a step named for accessibility.
+  - Given npm run check, Then a11y:audit executes locally.
+tasks:
+  - id: 1
+    description: >-
+      Write specs/verifications/A11Y_BASELINE.md in the shape of FEED_AUDIT_BASELINE.md: rule id,
+      WCAG SC, viewport, measured value, responsible source line, and a named owner. Rows from the
+      planning run at HEAD: meta-viewport / 1.4.4 / both viewports / index.html:97 / owner e06 via
+      obligation 11; color-contrast 3.02:1 / 1.4.3 / 1280x800 with the hint scrolled in /
+      SummaryCard.tsx:507 / owner e06 via obligation 2; nine color-contrast incomplete on gradient
+      grounds / owner e06, recorded as unresolved-by-tool rather than passing; target-size passing at
+      37 and 52 nodes under obligation 8, so e06 inherits a measurement instead of an assumption.
+    verify: "test -f specs/verifications/A11Y_BASELINE.md && grep -q '1.4.4' specs/verifications/A11Y_BASELINE.md && grep -q 'meta-viewport' specs/verifications/A11Y_BASELINE.md"
+    status: planned
+    risk: P3
+    security: none
+  - id: 2
+    description: >-
+      Add an Accessibility audit step running npm run a11y:audit to the check job in
+      .github/workflows/ci.yml, after the existing headless-browser step at :34 which already
+      guarantees a Chromium build, and add a11y:audit to the npm run check chain beside deploy:check.
+      Exit 1 must be treated as red, never green: a job that passes because the browser never started
+      is the e04 post-deploy-smoke failure this initiative keeps meeting.
+    verify: "grep -q 'a11y:audit' .github/workflows/ci.yml && grep -q 'a11y:audit' package.json"
+    status: planned
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Add the disarm battery case to tests/a11yGate.test.ts: with the baseline emptied, or with the
+      waiver widened from one route to a project-wide suppression, the gate must exit non-zero.
+      Without this, the baseline is a way to hide the gate rather than a way to keep it honest.
+      Mirrors the case tests/feedAuditGate.test.ts:511 pins for the legibility gate.
+    verify: "grep -qE 'baseline|ignoreRules|suppress' tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
+    status: planned
+    evidence:
+      - "planning run at HEAD: 390x844 -> 1 violation (meta-viewport, SC 1.4.4) + 9 color-contrast incomplete; 1280x800 advanced to the summary slide -> 2 violations (color-contrast 3.02:1, meta-viewport); target-size passes 37 and 52 nodes"
+      - "the SC 1.4.4 finding had no owning obligation or epic; recorded as ADR-0001 obligation 11 and mapped to e06 in SCOPE_LATEST.yaml and the e06 capsule, per BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md"
+    risk: P2
+    security: none
+verify: "test -f specs/verifications/A11Y_BASELINE.md && grep -q 'a11y:audit' .github/workflows/ci.yml && grep -q 'a11y:audit' package.json"

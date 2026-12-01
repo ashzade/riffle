@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# story: e05s01 — see specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md
+# story: e04s03 — see specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md
+# (the bug's own Story: field says e04s03; this header said e05s01, a story id that did not exist when the
+# fix landed. e05s01 is now the accessibility-gate slice, so leaving it here would attribute this helper to
+# an unrelated epic.)
 #
 # Print the epic capsule directories that are genuinely complete, one per line, as paths relative to
 # the repo root. scripts/land-branch.sh moves exactly these into specs/epics/archive/.

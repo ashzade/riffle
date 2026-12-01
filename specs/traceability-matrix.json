@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T12:37:01+00:00",
+  "generated_at": "2026-11-30T21:53:40+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -678,6 +678,12 @@
           "method": "explicit_tag"
         },
         {
+          "file": "scripts/lib/completed-epic-capsules.sh",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "scripts/lib/extract-story-verify.py",
           "line": 2,
           "confidence": "high",
@@ -726,6 +732,12 @@
           "method": "explicit_tag"
         },
         {
+          "file": "tests/landBranchCapsuleArchive.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "specs/epics/archive/e04-beta-operational-gates/e04s03-deploy-check-ci-gate.md",
           "line": 0,
           "confidence": "medium",
@@ -768,7 +780,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 16
+      "link_count": 18
     },
     {
       "id": "e04s04",
@@ -811,10 +823,166 @@
         }
       ],
       "link_count": 5
+    },
+    {
+      "id": "e05s01",
+      "title": "The accessibility gate measures the rendered feed and can be proven red",
+      "epic_id": "e05",
+      "epic_title": "Accessibility Conformance Gate",
+      "bcp": 0,
+      "wsjf": 4.0,
+      "status": "planned",
+      "links": [
+        {
+          "file": "docs/v2/phases/phase_4_reader_experience_chapter_keep_reading_retired_landing.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-30T15-30-00Z__trace-gate-dirtied-the-tree-every-run.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-12-01T11-00-00Z__attribution-readiness-race-starved-the-open-pass.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e05-accessibility-conformance-gate/e05s01-accessibility-gate-tracer.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "src/components/RetiredLandingCard.tsx",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/feedAuditGate.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.clean-fixture.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.controls.json",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.fixture.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/mediaSeedCandidates.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 17
+    },
+    {
+      "id": "e05s02",
+      "title": "The gate's findings each name an owner, and CI cannot be talked out of running it",
+      "epic_id": "e05",
+      "epic_title": "Accessibility Conformance Gate",
+      "bcp": 0,
+      "wsjf": 4.0,
+      "status": "planned",
+      "links": [
+        {
+          "file": "specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T13-52-23Z__land-branch-commits-on-main-are-blocked-by-the-guard.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-05-00Z__wide-layout-fan-labels-sit-below-the-legibility-floor.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/bugs/BUG-2026-11-28T17-40-00Z__tiny-text-and-the-legibility-floor-disagree-about-the-category-link.md",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
     }
   ],
   "summary": {
-    "total_stories": 13,
+    "total_stories": 15,
     "tagged_stories": 13,
     "dark_stories": [],
     "dark_count": 0,
@@ -922,9 +1090,9 @@
     ],
     "stale_count": 13,
     "oracle_stats": {
-      "high": 44,
-      "medium": 43,
-      "low": 22
+      "high": 46,
+      "medium": 62,
+      "low": 25
     }
   }
 }

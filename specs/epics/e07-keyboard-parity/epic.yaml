@@ -11,7 +11,7 @@ total_bcps: 8
 status: backlog
 stories: []
 scope_source: specs/product/SCOPE_LATEST.yaml
-maps_to_obligations: [1, 4, 5, 6, 9]
+maps_to_obligations: [4, 5, 6, 9]
 about: >-
   Every action a pointer can perform, the keyboard can perform; overlays keep focus inside them
   and hand it back on close; held keys and IME composition do not drive navigation; and deck
@@ -63,7 +63,7 @@ telemetry_is_a_metric_change: >-
   edited to match whatever the implementation lands on.
 cost_note: >-
   Costed at 8 BCP, the joint-largest epic in the initiative with e08, and it ranks below e06 and
-  e09 on WSJF despite carrying four of the ten obligations. That is deliberate, not an artefact:
+  e09 on WSJF despite carrying four of the eleven obligations. That is deliberate, not an artefact:
   the focus trap has to be built once and then applied to three overlays whose close paths
   already differ, and the telemetry half is a metric-semantics change rather than a labelling
   change. It is also un-verifiable in isolation — the assertion "keyboard equals pointer" is only

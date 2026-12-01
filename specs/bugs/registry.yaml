@@ -246,3 +246,12 @@ bugs:
   status: 'fixed — completeness is read from the stories: block and scoped to the capsule own epic id'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md
+- bug_id: '2026-12-01T01-02-42Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`index.html`, `specs/adr/ADR-0001-accessibility-posture.md`, `specs/product/SCOPE_LATEST.yaml`'
+  summary: 'the feed disables pinch-zoom and no i02 obligation owns WCAG 1.4.4'
+  status: 'partially fixed — obligation 11 added and owned by e06; the tag itself awaits an e06 story'
+  story: 'none (forces an e06 story)'
+  file: specs/bugs/BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md
