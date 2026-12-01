@@ -124,7 +124,28 @@ active_epic_id: e05
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: slice-tasks
+  next_skill: develop-tdd
+  slice_e05_done: >-
+    slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate and produced e05s01 (2 BCP,
+    the gate itself) and e05s02 (1 BCP, baseline/owners/CI). e05 is the first i02 epic with a non-empty
+    stories: list, so it is the first that trace-requirement and gate-trace can judge. The spine note
+    below expected slicing to re-cost job_size and move WSJF ranks; for e05 it did not -- the two
+    stories sum to the capsule's declared 3 BCP, so e05 keeps rank 1 unchanged. Slicing the remaining
+    four epics may still re-cost them.
+  measuring_exposed_a_planning_gap: >-
+    The reason to measure before slicing, rather than trusting the capsules: the gate's only AA
+    violation at the shipped mobile viewport is meta-viewport (WCAG 1.4.4 Resize Text, from
+    maximum-scale=1.0 at index.html:97), which no ADR obligation or epic owned. e05s02's exit
+    criterion requires every first-run violation to name an owning story in e06-e09, so as planned
+    the criterion could not be met. Fixed by adding ADR-0001 obligation 11 and mapping it to e06;
+    the defect itself is BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md.
+    e05 records the finding; e06 owns the tag change.
+  gates_fixed_alongside: >-
+    Slicing e05 turned three previously-green gates red; all three were defects in the gates, not in
+    the plan, and are committed separately (0b5ffa2, fbd2ed3). Two mattered enough to note: G-12's
+    self-test could not run against any project with sliced-but-unbuilt stories, and
+    test-land-capsule-archive.sh asserted a defect it had no fixture for -- it would have stayed
+    green with the original bug restored. Both are now verified in both directions.
   spine_order_note: >-
     The planning spine is scope-work (1) -> slice-tasks (2) -> plan-work (3), and i02 ran it out of
     order: plan-work produced five epic capsules before slice-tasks had sliced any stories, so all
