@@ -30,7 +30,7 @@ rather than a dump.
 | # | Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |
 |---|------|---------|----------|----------|--------|-------|-------|
 | 1 | `meta-viewport` | 1.4.4 | any | `maximum-scale=1.0, user-scalable=no` | `index.html:97` | /feed | e06 (obligation 11) |
-| 2 | `color-contrast` | 1.4.3 | 1280x800 | 3.02:1 — ink `#8c9790` on ground `#ffffff`, floor 4.5:1 | `src/components/cards/SummaryCard.tsx:507` | /feed | e06 (obligation 2) |
+| 2 | `color-contrast` | 1.4.3 | 1280x800 | 3.02:1 — ink `#8c9790` on ground `#ffffff` | `src/components/cards/SummaryCard.tsx:507` | /feed | e06 (obligation 2) |
 | 3 | `nested-interactive` | 4.1.2 | any | 1 node — `div[aria-label="Play video"]` has focusable descendants | `src/components/media/RiffleMediaViewer.tsx:989` | /feed | e07 (obligation 6) |
 | 4 | `aria-required-children` | 1.3.1 | 390x844 | 3 nodes — `[role="tablist"]` with no `role="tab"` children | `src/components/TopicCardFooter.tsx:85` | /feed | e08 (obligation 5) |
 

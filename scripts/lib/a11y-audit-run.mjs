@@ -290,9 +290,15 @@ const reportVerdict = ({ violations, incomplete, unresolved, oracleRan, passes }
   const open = [];
   const waived = [];
   for (const rule of violations) {
-    const waiver = findWaiver(baseline, { rule: rule.id, viewport: vp, route: auditRoute });
-    if (waiver) waived.push({ rule, waiver });
-    else open.push(rule);
+    const waiver = findWaiver(baseline, { rule: rule.id, viewport: vp, route: auditRoute }, rule.nodes);
+    if (!waiver) open.push(rule);
+    else if (waiver.uncoveredBy) {
+      // The row matched the rule and the row did not match the defect. Saying so is the difference
+      // between "we carry this one" and "we carry anything this rule can report".
+      say("a11y: " + vp + " — finding NOT waived: " + rule.id + " (" + rule.nodes.length +
+        " node(s)) — " + waiver.uncoveredBy + "; owner " + waiver.owner);
+      open.push(rule);
+    } else waived.push({ rule, waiver });
   }
   for (const rule of open) reportViolation(rule);
   for (const { rule, waiver } of waived) {

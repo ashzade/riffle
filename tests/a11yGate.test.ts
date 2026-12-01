@@ -345,6 +345,11 @@ test('the gate exits 1 and never reports clean when the axe global is absent', a
 // to make red mean "new". That only holds if the baseline cannot be quietly disarmed, and the two ways it
 // could be are pinned here: emptied, and widened from the audited route into a project-wide suppression.
 // tests/feedAuditGate.test.ts:511 pins the same shape for the legibility gate.
+// What the violation fixture actually measures. Stated once because the gate now waives contrast by
+// ratio: a hardcoded number in a row would silently turn a waiver test into a verdict test the next time
+// the fixture is restyled. `#cccccc` on `#ffffff` is 1.6:1.
+const VIOLATION_RATIO = '1.6';
+
 const baselineDir = fs.mkdtempSync(path.join(os.tmpdir(), 'a11y-baseline-'));
 const writeBaseline = (name: string, body: string): string => {
   const file = path.join(baselineDir, name);
@@ -355,7 +360,7 @@ const writeBaseline = (name: string, body: string): string => {
 const waivedRow = (route: string, viewport = '480x320') => [
   '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
   '|------|---------|----------|----------|--------|-------|-------|',
-  `| color-contrast | 1.4.3 | ${viewport} | 2.10:1 | tests/fixtures/a11yGate.violation.html:1 | ${route} | e06 (obligation 2) |`,
+  `| color-contrast | 1.4.3 | ${viewport} | ${VIOLATION_RATIO}:1 | tests/fixtures/a11yGate.violation.html:1 | ${route} | e06 (obligation 2) |`,
   '',
 ].join('\n');
 
@@ -524,4 +529,54 @@ test('the local preflight and CI both run the gate', () => {
   assert.doesNotMatch(step, /npm run a11y:audit.*\|\| true/, 'the gate must not swallow its own exit code');
   // And the server it audits: a job that goes green because the page never loaded is the e04 smoke failure.
   assert.match(step, /exit 1/, 'a server that never answers must fail the step, not skip it');
+});
+
+test('a contrast waiver covers the ratio it records, not every future violation', async (t) => {
+  // Acceptance 4, and the sharp edge of keying rows by rule id. Rule-level keying is what keeps
+  // server-driven deck drift from turning CI red, but on its own it would waive a second, worse
+  // violation added tomorrow — the gate would go green on the exact change this story asks it to catch.
+  // So a row whose Measured cell carries a ratio waives that ratio and nothing else.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.violation.html');
+  try {
+    const ratioRow = (ratio: string) => [
+      '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+      '|------|---------|----------|----------|--------|-------|-------|',
+      `| color-contrast | 1.4.3 | 480x320 | ${ratio}:1 — the recorded defect | tests/fixtures/a11yGate.violation.html:1 | /feed | e06 |`,
+      '',
+    ].join('\n');
+
+    // Waiving the flagship's number must not cover this fixture's different number.
+    const flagship = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9606',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('flagship-ratio.md', ratioRow('3.02')),
+    });
+    assert.equal(
+      flagship.status,
+      2,
+      `a row recording 3.02:1 must not waive a node measured at another ratio:\n${flagship.out.slice(-700)}`,
+    );
+    assert.match(flagship.out, /color-contrast/, 'the report must name the unwaived rule');
+    assert.match(
+      flagship.out,
+      /NOT waived/,
+      `the report must say why a 3.02:1 row cannot carry a ${VIOLATION_RATIO}:1 node:\n${flagship.out.slice(-700)}`,
+    );
+
+    // The same page against a row recording the ratio actually measured: green, and visibly waived.
+    const exact = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}feed`,
+      A11Y_AUDIT_CDP_PORT: '9607',
+      A11Y_AUDIT_VIEWPORTS: '480x320',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: writeBaseline('exact-ratio.md', ratioRow(VIOLATION_RATIO)),
+    });
+    assert.equal(exact.status, 0, `the recorded ratio should waive its own defect:\n${exact.out.slice(-700)}`);
+    assert.match(exact.out, /finding waived by the baseline/, 'the waiver must still be announced');
+  } finally {
+    srv.close();
+  }
 });

@@ -259,6 +259,24 @@ bugs:
   fixed_on: '2026-12-03'
   commits: ['7348d79 tests and fixtures', '84a3428 pixel oracle and drive phase', '458b6b1 named-surface grading']
   file: specs/bugs/BUG-2026-12-01T15-40-00Z__a11y-gate-cannot-grade-contrast-on-the-live-feed.md
+- bug_id: '2026-12-02T09-30-00Z'
+  date: '2026-12-02'
+  severity: high
+  priority: P1
+  scope: '`scripts/lib/a11y-audit-run.mjs` (drive phase), `scripts/lib/a11y-contrast-page.js`'
+  summary: 'on mobile the feed is a scroll column, so the gate never reaches below-the-fold surfaces and grades nothing there'
+  status: 'open — reported by the e05s02 live run as "flagship-hint not on screen (not graded)"; the fix is a scroll pass in the drive phase'
+  story: 'e05s02'
+  file: specs/bugs/BUG-2026-12-02T09-30-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md
+- bug_id: '2026-12-02T10-10-00Z'
+  date: '2026-12-02'
+  severity: low
+  priority: P3
+  scope: '`scripts/validate-doctrine.sh` (vendored manual helper)'
+  summary: 'validate-doctrine.sh dies with exit 1 and no failure line when skills/ is empty'
+  status: 'open — ls-glob under set -euo pipefail aborts the script; fix belongs to the vendored package'
+  story: 'none'
+  file: specs/bugs/BUG-2026-12-02T10-10-00Z__validate-doctrine-aborts-on-an-empty-skills-directory.md
 - bug_id: '2026-12-01T18-00-00Z'
   date: '2026-12-01'
   severity: medium

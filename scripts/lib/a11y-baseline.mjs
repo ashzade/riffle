@@ -109,14 +109,57 @@ export const loadBaseline = (file) => {
 
 // The waiver for one finding on one surface, or null. Project-wide rows never match: refusing them is the
 // point of keeping the route column at all.
-export const findWaiver = (baseline, { rule, viewport, route }) =>
-  (baseline.rows || []).find(
-    (row) =>
-      !row.projectWide &&
-      row.rule === rule &&
-      (row.viewport === viewport || row.viewport === "any") &&
-      row.route === route,
-  ) || null;
+// The ratio a finding actually measured, whichever instrument worded it. axe writes "insufficient color
+// contrast of 3.02"; the pixel oracle writes "measured 3.02:1 (floor 4.5:1)". Both put the number first.
+const NODE_RATIO = /(?:measured|contrast of|contrast ratio of)[^\d]*(\d+\.\d+)/;
+// A row is ratio-scoped when it writes its Measured cell as ratios ("3.02:1"). A cell like
+// "maximum-scale=1.0, user-scalable=no" describes a tag, not a number, so that row stays rule-level.
+const rowRatios = (measured) =>
+  [...String(measured || "").matchAll(/(\d+\.\d+)\s*:1/g)].map((m) => m[1]);
+const nodeRatios = (nodes) =>
+  (nodes || [])
+    .map((n) => String((n && n.detail) || "").match(NODE_RATIO))
+    .filter(Boolean)
+    .map((m) => m[1]);
+
+/**
+ * Does a matching row cover this finding?
+ *
+ * Keying rows by rule id is what keeps server-driven deck drift from turning CI red. On its own it would
+ * also waive a second, worse violation added next week — green on exactly the change the gate exists to
+ * catch. So a row that records ratios waives those ratios and nothing else, and a finding that carries no
+ * ratio against a ratio-bearing row is not waived either: the gate does not fail open.
+ */
+export const waiverCovers = (row, nodes) => {
+  const allowed = rowRatios(row.measured);
+  if (allowed.length === 0) return { covered: true, why: "" };
+  const seen = nodeRatios(nodes);
+  if (seen.length === 0) {
+    return {
+      covered: false,
+      why: "the baseline records " + allowed.join(", ") + " for this rule but the finding carried no measured ratio",
+    };
+  }
+  const extra = [...new Set(seen.filter((r) => !allowed.includes(r)))];
+  if (extra.length === 0) return { covered: true, why: "" };
+  return {
+    covered: false,
+    why: "the baseline waives " + allowed.join(", ") + "; this run also measured " + extra.join(", "),
+  };
+};
+
+export const findWaiver = (baseline, { rule, viewport, route }, nodes = []) => {
+  const row = (baseline.rows || []).find(
+    (r) =>
+      !r.projectWide &&
+      r.rule === rule &&
+      (r.viewport === viewport || r.viewport === "any") &&
+      r.route === route,
+  );
+  if (!row) return null;
+  const { covered, why } = waiverCovers(row, nodes);
+  return covered ? row : { ...row, uncoveredBy: why };
+};
 
 // Rows that could apply to this surface and matched nothing. A waiver outliving its fix is a hole in the
 // record, so the run reports them for deletion rather than letting them quietly accumulate.

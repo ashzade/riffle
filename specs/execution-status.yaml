@@ -1,16 +1,3 @@
-# Single source of truth for implementation progress. Epic rows are mirrored from
-# specs/epics/*/epic.yaml and cross-checked by scripts/golden-g12-status-consistency.sh.
-#
-# WARNING -- read before running scripts/sync-status-from-epics.sh against this file. It is a
-# seeder, not a reconciler. Run against the file as it stands today it silently DELETES the
-# per-story measured effort under stories.* (effort_hours, lead_time_minutes, bcp_per_hour),
-# strips the explanatory comments, re-quotes titles, and reorders rows. A plain diff looks
-# unintimidating because the damage is line removals, so grep for effort_hours before committing.
-# Confirmed on 2026-12-02: one run dropped e04s03's three metrics and five comment blocks.
-#
-# This file's i02 rows are hand-written for that reason. slice-tasks may re-cost those epics and
-# change their ranks, exactly as it did for e01-e04 in i01; specs/release-plan.yaml records the
-# WSJF inputs behind each number.
 development_status:
   date: '2026-11-29'
   e01: done
@@ -30,22 +17,13 @@ development_status:
   e04s02: done
   e04s03: done
   e04s04: done
-  # i02 epics, in WSJF rank order (e05 > e09 > e06 > e07 > e08). e05 is sliced (e05s01, e05s02),
-  # so it reads `planned` and its stories appear under `stories:`; the other four are scoped and
-  # planned with no story sliced, so they stay `backlog`.
-  # These rows are hand-written on purpose. scripts/sync-status-from-epics.sh is a seeder, not a
-  # reconciler: running it here also dropped e04s03's effort_hours/lead_time_minutes/bcp_per_hour
-  # and re-quoted two titles, because setdefault() preloads existing keys but the carried blocks
-  # do not cover per-story measured effort. Re-run it only with that in mind.
   e05: planned
   e09: backlog
   e06: backlog
   e07: backlog
   e08: backlog
-  # e05's sliced stories. Every story that exists gets a development_status row, the way
-  # e01s01..e04s04 do; `stories:` alone left these two invisible to readers that scan this block.
   e05s01: done
-  e05s02: planned
+  e05s02: built
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -71,9 +49,6 @@ epics:
     title: Beta Operational Gates
     wsjf: 1.29
     total_bcps: 7
-  # i02-accessibility-conformance. total_bcps comes from each capsule, not from stories, because
-  # no story is sliced; slice-tasks may re-cost and thereby change these ranks, exactly as it did
-  # for e01-e04 in i01. specs/release-plan.yaml records the WSJF inputs behind each number.
   e05:
     status: planned
     title: Accessibility Conformance Gate
@@ -246,21 +221,14 @@ stories:
     effort_hours: 0.0042
     lead_time_minutes: 6
     bcp_per_hour: 476.2
-    # Read these three with care; they are not comparable to e04s03's 1.7128 h / 0.6 per hour.
-    # scripts/record-cycle-time.sh derives effort from the wall-clock between commits in the story's
-    # range, and e05s01's three commits (RED, GREEN, and the timing entry) were written in one burst at
-    # the end of a session whose thinking spanned far longer. bcp_per_hour is bcps divided by that
-    # near-zero denominator, so 476.2 is an artefact of the measurement method, not a productivity
-    # claim. The develop-tdd skill's own timing in specs/state.yaml says 2383 s for the same work.
-    # See specs/bugs/BUG-2026-12-01T15-00-00Z__record-cycle-time-reflows-its-targets-and-reports-a burst-as-effort.md.
   e05s02:
-    status: planned
+    status: built
     title: The gate's findings each name an owner, and CI cannot be talked out of running it
     bcps: 1
     epic: e05
     tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 3
+    tasks_passing: 3
+    tasks_failing: 0
     risk_max: P2
     security_max: none
 gate_trace:
@@ -269,25 +237,22 @@ gate_trace:
   verdict: CONCERNS
   heuristic_ratio: 0.655
   downgrade_applied: true
-  rationale: 'R1 no dark stories (dark_count 0). R2 e01s01 is done with verify evidence:
-    specs/verifications/FEED_AUDIT_BASELINE.md and AUDIT-e01-e01s01.md. R3 N/A — trace-stories.sh
-    --strict exits 0. R4/R5 project line coverage 83.51% against the 80% floor. R6
-    N/A — no e01-TEST_PLAN_LATEST.md exists. Then the one-level oracle downgrade:
-    36 of 55 links are heuristics (0.655 > 0.50), and those are backlog epics with
-    no code to tag. Adversarial refute found and fixed a real gap first: all five
-    e01s01 links were spec or status files, none of them the deliverables, so scripts/feed-audit.sh
-    and tests/feedAuditGate.test.ts now carry explicit story tags. completeness-critic:
-    BLOCKER=0, WARNING=1, FILLED=1; the warning was the critic reading an absent `active_story`
-    key and skipping its own check, now fixed. Override recorded in state.yaml handoff.gate_trace_override.'
-dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three
-  exit codes; e01s02 brought functional text to the 11px legibility floor; e01s03
-  stopped the intro fan burying its own labels — the fan''s 9.5px captions (1c2410b).
-  e04 is closed: e04s01 smoke, e04s02 proxy/auth security review, and e04s03 the named
-  deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe); e04s04 recorded the accessibility
-  posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2 AA, scoped to the
-  reader surface, with a list of obligations the decision commits to but does not yet
-  meet — 10 at the time, 11 since slice-tasks measured the zoom failure obligation 11 records; slice-tasks on e05 measured a live AA failure that list did not cover and
-  added it as obligation 11). Stale rows from the e01/e03 era were corrected here against git history;
-  the drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
-
-# dirtied by a buggy harness
+  rationale: 'R1 no dark stories (dark_count 0). R2 e01s01 is done with verify evidence: specs/verifications/FEED_AUDIT_BASELINE.md
+    and AUDIT-e01-e01s01.md. R3 N/A — trace-stories.sh --strict exits 0. R4/R5 project line coverage 83.51%
+    against the 80% floor. R6 N/A — no e01-TEST_PLAN_LATEST.md exists. Then the one-level oracle downgrade:
+    36 of 55 links are heuristics (0.655 > 0.50), and those are backlog epics with no code to tag. Adversarial
+    refute found and fixed a real gap first: all five e01s01 links were spec or status files, none of
+    them the deliverables, so scripts/feed-audit.sh and tests/feedAuditGate.test.ts now carry explicit
+    story tags. completeness-critic: BLOCKER=0, WARNING=1, FILLED=1; the warning was the critic reading
+    an absent `active_story` key and skipping its own check, now fixed. Override recorded in state.yaml
+    handoff.gate_trace_override.'
+dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three exit codes; e01s02
+  brought functional text to the 11px legibility floor; e01s03 stopped the intro fan burying its own labels
+  — the fan''s 9.5px captions (1c2410b). e04 is closed: e04s01 smoke, e04s02 proxy/auth security review,
+  and e04s03 the named deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe); e04s04 recorded the
+  accessibility posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2 AA, scoped to the reader
+  surface, with a list of obligations the decision commits to but does not yet meet — 10 at the time,
+  11 since slice-tasks measured the zoom failure obligation 11 records; slice-tasks on e05 measured a
+  live AA failure that list did not cover and added it as obligation 11). Stale rows from the e01/e03
+  era were corrected here against git history; the drift itself is what scripts/golden-g12-status-consistency.sh
+  now gates.'

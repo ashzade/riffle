@@ -4,7 +4,11 @@
 **Severity:** high
 **Priority:** P1
 **Scope:** `scripts/a11y-audit.sh`, `scripts/lib/a11y-axe-page.js`; affects ADR-0001 obligation 1 (body text 4.5:1) and e05s02's baseline
-**Status:** open — found by the first live run of the gate e05s01 just added
+**Status:** fixed — measured from pixels on the live app; the 3.02:1 flagship finding is now carried by
+**Story:** e05s01 (found), fixed in e05s02 (`fix/a11y: grade named surfaces from pixels`, 458b6b1)
+**Follow-up:** e05s02 also waived that finding by ratio in `specs/verifications/A11Y_BASELINE.md`, so the
+gate is green while e06 owns the palette; and it cannot yet grade the hint at 390x844 — see
+`BUG-2026-12-02T09-30-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md`
 **Story:** e05s01 (the gate), e05s02 (the baseline that inherits this)
 **Anchors:** `scripts/lib/a11y-axe-page.js` (`incomplete` is reported, never counted), `specs/adr/ADR-0001-accessibility-posture.md`
 
