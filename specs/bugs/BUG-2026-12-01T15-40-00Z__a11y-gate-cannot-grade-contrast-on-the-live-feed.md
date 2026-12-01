@@ -8,7 +8,7 @@
 **Story:** e05s01 (found), fixed in e05s02 (`fix/a11y: grade named surfaces from pixels`, 458b6b1)
 **Follow-up:** e05s02 also waived that finding by ratio in `specs/verifications/A11Y_BASELINE.md`, so the
 gate is green while e06 owns the palette; and it cannot yet grade the hint at 390x844 — see
-`BUG-2026-12-02T09-30-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md`
+`BUG-2026-12-01T16-00-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md`
 **Story:** e05s01 (the gate), e05s02 (the baseline that inherits this)
 **Anchors:** `scripts/lib/a11y-axe-page.js` (`incomplete` is reported, never counted), `specs/adr/ADR-0001-accessibility-posture.md`
 

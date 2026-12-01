@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-12-01T14:51:54+00:00
+generated_at: 2026-12-01T20:42:40+00:00
 total_concepts: 15
 ---
 
@@ -24,4 +24,4 @@ Auto-generated OKF bundle from trace-stories.sh.
 | [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 17 |
 | [e04s04](./e04s04.md) | Accessibility posture is a written decision | high | 4 |
 | [e05s01](./e05s01.md) | The accessibility gate measures the rendered feed and can be | high | 9 |
-| [e05s02](./e05s02.md) | The gate's findings each name an owner, and CI cannot be tal | low | 2 |
+| [e05s02](./e05s02.md) | The gate's findings each name an owner, and CI cannot be tal | high | 6 |

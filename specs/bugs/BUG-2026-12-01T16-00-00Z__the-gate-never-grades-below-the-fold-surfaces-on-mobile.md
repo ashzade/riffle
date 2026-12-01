@@ -1,6 +1,6 @@
-# BUG-2026-12-02T09-30-00Z — the gate never grades below-the-fold surfaces on mobile
+# BUG-2026-12-01T16-00-00Z — the gate never grades below-the-fold surfaces on mobile
 
-**Date:** 2026-12-02
+**Date:** 2026-12-01
 **Severity:** high
 **Priority:** P1
 **Scope:** `scripts/lib/a11y-audit-run.mjs` (drive phase, required-surface check), `scripts/lib/a11y-contrast-page.js`

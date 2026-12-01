@@ -1,6 +1,6 @@
-# BUG-2026-12-02T10-10-00Z — validate-doctrine.sh aborts on an empty skills/ directory
+# BUG-2026-12-01T16-05-00Z — validate-doctrine.sh aborts on an empty skills/ directory
 
-**Date:** 2026-12-02
+**Date:** 2026-12-01
 **Severity:** low
 **Priority:** P3
 **Scope:** `scripts/validate-doctrine.sh` (vendored `bp-manual-utility` helper, run by hand)

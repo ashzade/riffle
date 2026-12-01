@@ -142,8 +142,8 @@ release:
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
 active_epic_id: e05
-active_story_id: null
-active_story: null
+active_story_id: e05s02
+active_story: e05s02
 handoff:
   next_skill: verify-work
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
@@ -282,7 +282,7 @@ handoff:
     the snapshot. Those stories are status passing, and run-story-verify.sh skips
     passing, so the gate does not execute today — verified, not assumed. Editing the
     frozen ledger to fix a path would be the worse trade.'
-  next_skill_note: 'e05s02 is built on fix/e05s02-contrast-pixel-oracle: specs/verifications/A11Y_BASELINE.md is the record the gate parses (scripts/lib/a11y-baseline.mjs), four findings are waived by rule, viewport, route and -- for contrast -- by the ratio actually measured, the gate runs in CI after the headless-browser step and inside npm run check, and eighteen tests in tests/a11yGate.test.ts pin it. BUG-2026-12-01T15-40-00Z is closed: contrast is graded from pixels, the live flagship hint measures 3.02:1, and a surface the gate cannot measure now exits 1 instead of reading as clean. verify-work is next for e05s02, then audit-code and request-review. Two things verify-work must not paper over: BUG-2026-12-02T09-30-00Z says the gate grades nothing below the fold at 390x844, where the feed is a scroll column the keyboard drive does not move, so the flagship hint is measured on desktop only; and the CI step itself has never run on a runner -- it was verified by executing its exact script locally against a snapshot-seeded DATA_DIR, which is evidence about the script, not about GitHub. BUG-2026-12-01T15-00-00Z stays live: scripts/record-cycle-time.sh deletes comments and reflows the files it writes. Do not reopen the CI flake; it is closed with battery controls 42, 43 and 44.'
+  next_skill_note: 'e05s02 is built on fix/e05s02-contrast-pixel-oracle: specs/verifications/A11Y_BASELINE.md is the record the gate parses (scripts/lib/a11y-baseline.mjs), four findings are waived by rule, viewport, route and -- for contrast -- by the ratio actually measured, the gate runs in CI after the headless-browser step and inside npm run check, and eighteen tests in tests/a11yGate.test.ts pin it. BUG-2026-12-01T15-40-00Z is closed: contrast is graded from pixels, the live flagship hint measures 3.02:1, and a surface the gate cannot measure now exits 1 instead of reading as clean. verify-work is next for e05s02, then audit-code and request-review. Two things verify-work must not paper over: BUG-2026-12-01T16-00-00Z says the gate grades nothing below the fold at 390x844, where the feed is a scroll column the keyboard drive does not move, so the flagship hint is measured on desktop only; and the CI step itself has never run on a runner -- it was verified by executing its exact script locally against a snapshot-seeded DATA_DIR, which is evidence about the script, not about GitHub. BUG-2026-12-01T15-00-00Z stays live: scripts/record-cycle-time.sh deletes comments and reflows the files it writes. Do not reopen the CI flake; it is closed with battery controls 42, 43 and 44.'
   skill_timings:
     survey-context:
       calls: 1
