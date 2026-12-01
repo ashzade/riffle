@@ -212,7 +212,155 @@ else
 fi
 
 
-rm -rf "$WS" "${WS2:-}" "${WS3:-}" "${WS4:-}"
+# 5 — the land message itself carries trailers. Assertions 1-4 all land with a bare subject line, so
+# none of them exercises this: the operator (or agent) types attribution into the land message, exactly
+# as a real i02 land did. The script appended the branch's block after a blank line, which put the
+# message in TWO paragraphs, and `git interpret-trailers` parses only the last one — so every `Story:`
+# the human wrote was silently demoted to prose, and record-cycle-time.sh attributed the whole land to
+# whichever story the branch happened to carry. Observed on main: a land of e05s01/e05s02 recorded as
+# Story: e04s03.
+WS5="$(make_repo "$LAND")"
+if GIT_BIGPOWERS_LAND=1 bash -c "cd '$WS5/work' && bash scripts/land-branch.sh feature 'fix(fixture): land with attribution given by the caller
+
+Story: e02s01
+Bug: BUG-fixture-1'" >"$WS5/land.log" 2>&1; then
+  PARSED5="$(git -C "$WS5/work" log -1 --format=%B | git interpret-trailers --parse --only-trailers)"
+
+  if printf '%s\n' "$PARSED5" | grep -qxF "Story: e02s01"; then
+    pass "the caller's own Story: trailer survives the land as a parseable trailer"
+  else
+    fail "the caller's Story: e02s01 was demoted to prose — attribution lost on main"
+    printf '%s\n' "$(git -C "$WS5/work" log -1 --format=%B)" | tail -8 | sed 's/^/      | /'
+  fi
+
+  if printf '%s\n' "$PARSED5" | grep -qxF "Story: $STORY"; then
+    pass "the branch's Story: is still carried into the same trailer block"
+  else
+    fail "the branch's Story: $STORY is no longer parsed alongside the caller's"
+  fi
+
+  if printf '%s\n' "$PARSED5" | grep -qxF "Bug: BUG-fixture-1"; then
+    pass "a key only the caller declared is preserved"
+  else
+    fail "the caller's Bug: trailer was lost"
+  fi
+
+  DUP5="$(printf '%s\n' "$PARSED5" | awk 'NF' | sort | uniq -d)"
+  [ -z "$DUP5" ] \
+    && pass "no trailer is duplicated by the merge" \
+    || fail "the merge duplicated trailer line(s): $(printf '%s' "$DUP5" | tr '\n' ';')"
+
+  # The consequence that matters: both stories are attributable, not just the branch's.
+  for sid in e02s01 "$STORY"; do
+    if bash -c "cd '$WS5/work' && bash scripts/record-cycle-time.sh append --story $sid --bcps 1" \
+         >"$WS5/append-$sid.log" 2>&1; then
+      pass "record-cycle-time attributes $sid after a land whose message carried trailers"
+    else
+      fail "append cannot attribute $sid after a land whose message carried trailers"
+      tail -8 "$WS5/append-$sid.log" | sed 's/^/      | /'
+    fi
+  done
+
+  # Additivity. partition() now splits one commit's effort across its multiple `Story:` trailers; if it
+  # credited the whole gap to each, sum(per-story) would exceed the range and `report`'s self-check would
+  # be false. Asserted here because this fixture is the only one that lands a multi-story commit.
+  ADD5="$(
+    cd "$WS5/work" || exit 1
+    export ROOT="$PWD" IDLE_SECONDS=1800 PAD_SECONDS=120
+    source "$REPO_ROOT/scripts/lib/git-hours.sh"
+    partition HEAD Story
+    printf '@@\n'
+    a="$(partition HEAD Story | awk '{t+=$2} END{printf "%.4f", t}')"
+    b="$(whole_range_hours HEAD)"
+    printf '%s %s\n' "$a" "$b"
+  )"
+  rows5="${ADD5%%@@*}"; tail5="${ADD5#*@@}"
+  sum5="$(printf '%s\n' "$tail5" | awk 'NF==2{print $1}')"; oracle5="$(printf '%s\n' "$tail5" | awk 'NF==2{print $2}')"
+
+  # The additivity check below is weak at fixture scale: these commits are seconds apart, so the whole
+  # range is ~0.0003h and any absolute tolerance swamps a double-count. WS6 re-tests the engine with a
+  # controlled 600s gap so the numbers are large enough to discriminate.
+
+  # The compound-id failure: %(trailers,valueonly,separator=%x2C) folds both values into one field, so
+  # the old engine emitted a single row for a story literally named "e02s01,e01s01".
+  if printf '%s\n' "$rows5" | grep -qE "^e02s01[[:space:]]" && printf '%s\n' "$rows5" | grep -qE "^$STORY[[:space:]]"; then
+    pass "partition emits one row per story id, not a compound 'e02s01,e01s01' row"
+  else
+    fail "partition emitted compound/missing story rows:[$(printf '%s\n' "$rows5" | cut -f1 | tr '\n' ' ')]"
+  fi
+  if printf '%s\n' "$rows5" | grep -qE ","; then
+    fail "a story id still contains a comma: the multi-value fold was not split"
+  else
+    pass "no story id carries the trailer separator"
+  fi
+
+  # Same bar as cmd_report's own self-check: per-story values are rounded before summing, so equality
+  # is compared with a 0.01 rounding tolerance rather than as strings.
+  if [ -n "$sum5" ] && awk -v a="$sum5" -v b="$oracle5" 'BEGIN{d=a-b; if(d<0)d=-d; exit !(d < 0.01)}'; then
+    pass "multi-story attribution stays additive ($sum5 == $oracle5)"
+  else
+    fail "effort is no longer additive with multiple Story: trailers — sum=$sum5 oracle=$oracle5"
+  fi
+else
+  fail "the land failed when its message carried trailers: $(tail -4 "$WS5/land.log" | tr '\n' ' ')"
+fi
+
+# 6 — the effort engine at a scale where a double-count is visible. Two commits 600s apart; the second
+# carries BOTH stories. partition() must emit one row per story and split the 600s gap, so each story
+# gets 600/2/3600 = 0.0833h. Crediting the full gap to each (the naive fix) yields 0.1667 each, which
+# this catches; WS5 cannot, being sub-second.
+WS6="$(mktemp -d)"
+git init -q --bare "$WS6/origin.git" >/dev/null 2>&1
+git init -q "$WS6/work" >/dev/null 2>&1
+(
+  cd "$WS6/work" || exit 1
+  git config user.email t@example.com; git config user.name Harness
+  git config commit.gpgsign false
+  printf '{"name":"f","version":"0.0.0"}\n' > package.json
+  mkdir -p specs && printf 'workflow_mode: solo-git\n' > specs/state.yaml
+  echo a > f.txt && git add -A
+  GIT_AUTHOR_DATE=1796100000 GIT_COMMITTER_DATE=1796100000 \
+    git commit -q -m "feat(fixture): single story
+
+Story: e05s01"
+  echo b > f.txt && git add -A
+  GIT_AUTHOR_DATE=1796100600 GIT_COMMITTER_DATE=1796100600 \
+    git commit -q -m "feat(fixture): a squash land of two stories
+
+Story: e05s01
+Story: e05s02"
+) >/dev/null 2>&1
+PART6="$(
+  cd "$WS6/work" 2>/dev/null || true
+  export ROOT="$WS6/work" IDLE_SECONDS=1800 PAD_SECONDS=120
+  source "$REPO_ROOT/scripts/lib/git-hours.sh"
+  partition HEAD Story 2>/dev/null
+)"
+if printf '%s\n' "$PART6" | grep -qE "^e05s01[[:space:]]" && printf '%s\n' "$PART6" | grep -qE "^e05s02[[:space:]]"; then
+  pass "partition splits a two-story commit into one row per story"
+else
+  fail "partition did not split the two-story commit: [$(printf '%s\n' "$PART6" | cut -f1 | tr '\n' ' ')]"
+fi
+half=$(awk 'BEGIN{printf "%.4f", 600/2/3600}')
+e1="$(printf '%s\n' "$PART6" | awk -F'\t' '$1=="e05s01"{print $2}')"
+e2="$(printf '%s\n' "$PART6" | awk -F'\t' '$1=="e05s02"{print $2}')"
+if awk -v x="${e1:-0}" -v y="${e2:-0}" -v h="$half" 'BEGIN{d1=x-h; if(d1<0)d1=-d1; d2=y-h; if(d2<0)d2=-d2; exit !(d1<0.0002 && d2<0.0002)}'; then
+  pass "the shared 600s gap is split evenly ($half h per story), not credited twice"
+else
+  fail "effort not split evenly: e05s01=${e1:-none} e05s02=${e2:-none} (want $half each)"
+fi
+if printf '%s\n' "$PART6" | grep -q ","; then
+  fail "partition still emits a compound story id containing the trailer separator"
+else
+  pass "no compound 'e05s01,e05s02' row survives the split"
+fi
+
+# KEEP_WS=1 leaves the fixture repos in place for post-mortem inspection; the suite run never sets it.
+if [ "${KEEP_WS:-0}" = "1" ]; then
+  echo "KEEP_WS=1 — fixtures left at: $WS $WS2 $WS3 $WS4 $WS5 $WS6"
+else
+  rm -rf "$WS" "${WS2:-}" "${WS3:-}" "${WS4:-}" "${WS5:-}" "${WS6:-}"
+fi
 echo
 if [ "$FAILURES" -ne 0 ]; then
   echo -e "${RED}FAIL${NC} land story trailers — $FAILURES assertion(s)"

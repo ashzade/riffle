@@ -199,10 +199,27 @@ done
 # says nothing the second time, and the ledger reads one value.
 BRANCH_TRAILERS="$(printf '%s\n' "$BRANCH_TRAILERS" | awk 'NF && !seen[$0]++')"
 if [ -n "$BRANCH_TRAILERS" ]; then
-  COMMIT_MSG_WITH_TRAILERS="$(
-    printf '%s\n\n' "$COMMIT_MSG"
-    printf '%s\n' "$BRANCH_TRAILERS" | git interpret-trailers --no-divider
-  )"
+  # Merge into the caller's message, do not append below it. `git interpret-trailers` treats the final
+  # paragraph as THE trailer block, so pasting a second block after a blank line demotes everything the
+  # caller wrote to prose: a land of e05s01/e05s02 whose message said so was recorded as Story: e04s03,
+  # the branch's, and record-cycle-time.sh attributed the effort to the wrong story. Feeding the message
+  # as input makes git place the additions in the existing block. Lines the caller already declared
+  # verbatim are skipped, because interpret-trailers happily repeats an identical pair.
+  caller_trailers="$(printf '%s\n' "$COMMIT_MSG" | git interpret-trailers --parse --only-trailers 2>/dev/null || true)"
+  trailer_args=()
+  while IFS= read -r carried; do
+    [ -n "$carried" ] || continue
+    if printf '%s\n' "$caller_trailers" | grep -qxF "$carried"; then
+      continue
+    fi
+    trailer_args+=(--trailer "$carried")
+  done <<< "$BRANCH_TRAILERS"
+  if [ "${#trailer_args[@]}" -gt 0 ]; then
+    COMMIT_MSG_WITH_TRAILERS="$(printf '%s\n' "$COMMIT_MSG" \
+      | git interpret-trailers --no-divider --where=end "${trailer_args[@]}")"
+  else
+    COMMIT_MSG_WITH_TRAILERS="$COMMIT_MSG"
+  fi
 else
   COMMIT_MSG_WITH_TRAILERS="$COMMIT_MSG"
 fi

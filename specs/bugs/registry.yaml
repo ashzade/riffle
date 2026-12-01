@@ -247,6 +247,15 @@ bugs:
   status: 'fixed — whole-token matching, stopword filter, prose paths excluded, precision asserted both ways'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-01T18-00-00Z__trace-file-heuristic-linked-prose-and-substring-coincidences.md
+- bug_id: '2026-12-01T19-00-00Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`scripts/land-branch.sh` (trailer carrying), `scripts/lib/git-hours.sh` (`partition`), `scripts/record-cycle-time.sh`'
+  summary: 'the land orphaned the callers trailers, and the ledger folded multi-story ids'
+  status: 'fixed — trailers merged into one block, story lists split with effort divided evenly, both directions asserted'
+  story: 'e04s03'
+  file: specs/bugs/BUG-2026-12-01T19-00-00Z__land-put-caller-trailers-in-a-second-block-and-the-ledger-folded-multi-story-ids.md
 - bug_id: '2026-12-02T00-00-00Z'
   date: '2026-12-02'
   severity: high
