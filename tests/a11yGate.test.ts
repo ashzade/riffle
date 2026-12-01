@@ -79,6 +79,59 @@ test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   assert.match(script, /wcag2a/, 'the gate must run the WCAG 2 A bucket');
   assert.match(script, /wcag2aa/, 'the gate must run the WCAG 2 AA bucket');
   assert.match(script, /wcag22aa/, 'the gate must run the WCAG 2.2 AA bucket');
+  // The default named target is the flagship keyboard hint, matched on its real Tailwind class. If that
+  // class changes, the gate silently reports "absent" forever, so the string is pinned here rather than
+  // trusted to live only in a default.
+  assert.match(
+    script,
+    /text-\[#5B6B61\]\/70/,
+    'the default named target must be the flagship hint ink from src/components/cards/SummaryCard.tsx:507',
+  );
+  // Task 4: both viewports always, because e02's layout contract makes the two branches different products.
+  assert.match(script, /390x844 1280x800/, 'the gate must scan the phone and the wide read in one run');
+});
+
+test('the report names every viewport it scanned', async (t) => {
+  // Acceptance 4. One browser per viewport, one result block each: a report that quietly dropped the
+  // narrow pass would look identical to a narrow pass with nothing to say.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.clean.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9593',
+    });
+    assert.equal(status, 0, `expected exit 0 for the control fixture, got ${status}:\n${out}`);
+    assert.match(out, /390x844 — clean/, 'the phone viewport must appear in the report');
+    assert.match(out, /1280x800 — clean/, 'the wide viewport must appear in the report');
+    assert.match(out, /across 2 viewport\(s\)/, 'the summary must state how much of the surface was covered');
+  } finally {
+    srv.close();
+  }
+});
+
+test('a target this viewport does not render is reported absent, not graded', async (t) => {
+  // Acceptance 5, and the reason the hint's absence has to be a different word from "clean". The fixture
+  // puts the hint in the DOM only at >= 1024 CSS px, the way SummaryCard's `isWide` branch does, so the
+  // narrow pass has nothing to look at. Reporting "0 findings" there would claim a phone surface was
+  // measured when it never was.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.wideOnlyHint.html');
+  try {
+    const { out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9592',
+      A11Y_AUDIT_TARGETS: 'flagship-hint=p[class*="text-[#5B6B61]/70"]',
+    });
+    assert.match(
+      out,
+      /390x844 — flagship-hint absent from DOM \(not graded\)/,
+      `the narrow viewport must say the hint was never there:\n${out}`,
+    );
+    assert.match(out, /1280x800 — flagship-hint present/, 'the wide viewport must say it graded the hint');
+  } finally {
+    srv.close();
+  }
 });
 
 test('the gate exits 2 and names color-contrast for a fixture with a known AA violation', async (t) => {
