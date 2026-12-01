@@ -71,3 +71,53 @@ Both fixes change what "green" means for the gate, and e05s02 is the story that 
 into a recorded baseline with named owners and a CI job. Landing a baseline on top of a gate that silently
 skips its headline rule would freeze the wrong number. The gap is recorded here so e05s02 cannot be
 planned as if the gate already enforces contrast.
+
+## Verification — fixed on `fix/e05s02-contrast-pixel-oracle`
+
+Both halves landed, and the acceptance number was hit on the live feed.
+
+**Measured, not skipped.** `bash scripts/a11y-audit.sh` against `http://127.0.0.1:3000/feed` at 1280x800,
+after driving the deck 20 presses:
+
+```
+a11y: 1280x800 — drove the deck 20 press(es) — every required surface was on screen, after dismissing onboarding
+a11y: 1280x800 — flagship-hint on screen
+a11y: 1280x800 — contrast graded from pixels for a named surface: p[class*="text-[#5B6B61]/70"]
+                 measured 3.02:1 (floor 4.5:1), ink #8c9790 on ground #ffffff
+  p[class*="text-[#5B6B61]/70"] — measured 3.02:1 (floor 4.5:1) — ink #8c9790 on ground #ffffff
+                 across 550 glyph pixel(s)
+exit=2
+```
+
+3.02 against the recorded expectation of 3.02 ± 0.05, with the predicted ink `#8c9790` on the predicted
+ground `#ffffff`. axe independently reports the same node at 3.02, which is the cross-check: the oracle
+reads painted pixels, axe reads a colour model, and here they agree. The gate exits 2 where it used to
+exit 0. Reproduced on two consecutive runs with identical output.
+
+**Unmeasured contrast can no longer pass.** Three verdicts, each pinned by a fixture in
+`tests/a11yGate.test.ts`: graded-and-failing → 2, graded-and-passing → 0, ungradeable → 1 with the wording
+"contrast unresolved … the AA promise was not measured", and `reportVerdict` is the only function that can
+say "clean".
+
+**Three findings the live app added to the original diagnosis.** The record proposed pixel readback and
+driving; the live app turned those into:
+
+1. **A third silence, worse than the gradient.** axe files off-viewport text in *no* bucket — not
+   violations, not incomplete, not passes — because it does not evaluate it at all. Measured directly: the
+   hint sat at x=1376 in a 1280-wide viewport. So the gate measures any surface named in
+   `A11Y_AUDIT_TARGETS` from pixels regardless of what axe reported, instead of only chasing axe's
+   `incomplete` list.
+2. **"Mounted" is not "reachable".** The deck virtualises, so the hint entered the DOM long before the
+   reader could see it. The drive phase stops on a node being fully inside the viewport; the oracle
+   re-scrolls a node into the captured viewport or refuses to grade it, because sampling pixels a screenshot
+   never contained would print a confident, invented ratio.
+3. **Axe's verdict on this node is timing-dependent** — reported in one live run, filed nowhere in the
+   next, same code. That is the argument for the unconditional named-surface measurement above.
+
+**Also fixed, unrequested:** the run previously printed `clean` and `not counted as findings` in the same
+breath when the oracle found an ungradeable node, and read `drivenTargets` *after* the ~15s axe pass, which
+scrolls as it runs — one live run printed "every required surface was on screen" and "flagship-hint not on
+screen" back to back.
+
+**Preflight:** 541 tests, 537 pass, 0 fail, 4 skipped; `npm run typecheck` clean; `npm run lint` 0 errors
+(49 pre-existing warnings, none in the a11y scripts).

@@ -253,8 +253,11 @@ bugs:
   priority: P1
   scope: '`scripts/a11y-audit.sh`, `scripts/lib/a11y-axe-page.js`; affects ADR-0001 obligation 1 (body text 4.5:1) and e05s02s baseline'
   summary: 'the a11y gate cannot grade contrast on the live feed, so a green run would not prove AA'
-  status: 'open — found by the first live run of the gate e05s01 just added'
+  status: 'fixed — contrast measured from pixels by background subtraction, the deck driven to the summary slide, ungradeable contrast exits 1; the live flagship hint now measures 3.02:1 and the gate exits 2'
   story: 'e05s01'
+  fixed_by: 'e05s02'
+  fixed_on: '2026-12-03'
+  commits: ['7348d79 tests and fixtures', '84a3428 pixel oracle and drive phase', '458b6b1 named-surface grading']
   file: specs/bugs/BUG-2026-12-01T15-40-00Z__a11y-gate-cannot-grade-contrast-on-the-live-feed.md
 - bug_id: '2026-12-01T18-00-00Z'
   date: '2026-12-01'
