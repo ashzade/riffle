@@ -7,7 +7,19 @@
 // Every path and URL reaches this file through the environment and is read with process.env. Nothing
 // operator-supplied is interpolated into evaluated source: a checkout path containing a quote would
 // otherwise have been syntax — or code — rather than a filename.
-
+//
+// story: e05s02 — the pass is no longer "load the URL, run the checker, report what came back".
+// specs/BUG-2026-12-01T15-40-00Z measured that shape against the live app and found it reporting
+// `clean` while carrying no verdict at all on the flagship surface. Two things were missing:
+//
+//   1. The summary slide, which holds the keyboard hint, is mounted lazily. Nothing reached it. Now every
+//      viewport is graded twice — as loaded, and after driving the deck with real key events.
+//   2. axe cannot take a colour difference across a gradient, so it files that text under `incomplete`,
+//      which this file used to print and discard. Now each such node is graded from pixels: two
+//      screenshots of the same box, text visible and text hidden, diffed against each other.
+//
+// Both additions carry the same rule as the rest of the file: what could not be measured is announced,
+// never folded into a pass.
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 
@@ -42,17 +54,35 @@ const injectAxe = async (mod, cdp, axePath) => {
   return mod.evaluate(cdp, "typeof window.axe !== \"undefined\" && typeof window.axe.run === \"function\"");
 };
 
+// The pixel oracle's page half, installed once per navigation like axe. Losing it silently would put the
+// gate back to grading gradient-grounded text by not grading it, which is the defect this closes.
+const installOracle = async (mod, cdp) => {
+  const source = process.env.A11Y_CONTRAST_SRC || "";
+  if (!source || !fs.existsSync(source)) {
+    harnessFail("A11Y_CONTRAST_SRC is unset or missing; contrast axe cannot resolve would go unmeasured");
+    return false;
+  }
+  const installed = await mod.evaluate(cdp, fs.readFileSync(source, "utf8"), 30000);
+  if (installed !== true) {
+    harnessFail("the contrast oracle did not install in the page");
+    return false;
+  }
+  return true;
+};
+
 // Named surfaces are reported per viewport, so a target this viewport does not render is recorded as
 // absent instead of silently passing.
-const reportTargets = async (mod, cdp, targets) => {
+const readTargets = async (mod, cdp, targets) => {
+  const rows = [];
   for (const spec of targets) {
     const eq = spec.indexOf("=");
     if (eq < 1) continue;
     const label = spec.slice(0, eq);
     const selector = JSON.stringify(spec.slice(eq + 1));
     const seen = await mod.evaluate(cdp, "Boolean(document.querySelector(" + selector + "))");
-    say("a11y: " + vp + " — " + label + (seen ? " present" : " absent from DOM (not graded)"));
+    rows.push({ label, seen: seen === true });
   }
+  return rows;
 };
 
 const reportViolation = (rule) => {
@@ -66,19 +96,141 @@ const reportViolation = (rule) => {
 };
 
 const reportIncomplete = (incomplete) => {
-  if (incomplete.length === 0) return;
-  // Reported, never counted. axe cannot decide these from static DOM — gradient grounds, for instance —
-  // and quietly folding them into either bucket would misstate the verdict.
+  // `color-contrast` is reported here only when the oracle did not run. When it did, every node in that
+  // bucket either became a finding or became an unresolved failure, and leaving the old line in place
+  // would say "not counted as findings" about text this gate has now decided against.
+  const rest = (incomplete || []).filter((i) => i.id !== "color-contrast");
+  if (rest.length === 0) return;
   say(
-    "a11y: " + vp + " — " + incomplete.length + " incomplete check(s), not counted as findings: " +
-    incomplete.map((i) => i.id + "(" + i.nodes + ")").join(", "),
+    "a11y: " + vp + " — " + rest.length + " incomplete check(s), not counted as findings: " +
+    rest.map((i) => i.id + "(" + i.nodes + ")").join(", "),
   );
 };
 
-const reportVerdict = (verdict) => {
-  const violations = verdict.violations || [];
+const DECK_PROBE = "(() => {" +
+  "const deck = [].slice.call(document.querySelectorAll('*')).find((e) => e.classList && e.classList.contains('snap-x'));" +
+  "if (!deck) return null;" +
+  "return { scrollLeft: Math.round(deck.scrollLeft), max: Math.round(deck.scrollWidth - deck.clientWidth) };" +
+  "})()";
+
+const pressKey = async (cdp, key, keyCode) => {
+  const base = { key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
+  await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "keyDown" }, base));
+  await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "keyUp" }, base));
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// The reader lands on onboarding, whose overlay owns the keys until it is dismissed; a drive phase that
+// pressed into it would report a deck that never moves. The selector is an operator default, not a
+// constant, so the gate follows the component rather than breaking when it is renamed.
+const dismissOnboarding = async (mod, cdp) => {
+  const selector = JSON.stringify(process.env.A11Y_AUDIT_DISMISS || ".start-exploring-btn");
+  const clicked = await mod.evaluate(
+    cdp,
+    "(() => { const b = document.querySelector(" + selector + "); if (!b) return false; b.click(); return true; })()",
+  );
+  if (clicked === true) await sleep(600);
+  return clicked === true;
+};
+
+/**
+ * Advance the deck to its end with real key events.
+ *
+ * Dispatched through CDP `Input.dispatchKeyEvent`, so the page receives trusted input and its own
+ * keydown handler runs exactly as it does for a reader. A synthetic `new KeyboardEvent(...)` was the
+ * tempting shortcut and is deliberately not used: the drive phase must fail loudly when it stops
+ * matching how the app is really operated, and a fabricated event would keep "working" against a
+ * handler that had moved on.
+ *
+ * Reports how far it got rather than assuming. A deck that never appears or never moves is a fact the
+ * report needs, because that is the difference between "graded the summary slide" and "assumed there
+ * was nothing to reach".
+ */
+const driveDeck = async (mod, cdp, targetSpecs) => {
+  const maxPresses = Number(process.env.A11Y_AUDIT_MAX_PRESSES || 40);
+  const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
+  const deck = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
+  if (!deck) return { drove: false, presses: 0, reason: "no swipe deck on the page" };
+  if (deck.max <= 0) return { drove: false, presses: 0, reason: "the deck reported no horizontal travel" };
+
+  const dismissed = await dismissOnboarding(mod, cdp);
+  const start = await mod.evaluate(cdp, DECK_PROBE).catch(() => deck);
+
+  // The stop condition is not "scrollLeft reached scrollWidth". The deck virtualises — TopicRow mounts
+  // one slide either side of the active index — so its scrollWidth is three slides wide no matter how far
+  // in it is, and a loop bounded by it stops two slides in. The two signals that do mean something are
+  // the app refusing to move (its own handler clamps at the last slide, so the offset stops changing) and
+  // every surface the gate was told to grade now existing. Whichever comes first ends the drive.
+  let presses = 0;
+  let stalled = 0;
+  let last = start.scrollLeft;
+  let stoppedBecause = "the press budget ran out";
+  while (presses < maxPresses) {
+    const rows = await readTargets(mod, cdp, targetSpecs);
+    if (rows.length > 0 && rows.every((r) => r.seen)) {
+      stoppedBecause = "every required surface had mounted";
+      break;
+    }
+    await pressKey(cdp, "ArrowRight", 39);
+    presses += 1;
+    await sleep(settleMs);
+    const now = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
+    if (!now) { stoppedBecause = "the deck left the DOM"; break; }
+    // The carousel smooth-scrolls, so a read taken immediately after a key can still see the old offset.
+    // One non-move is a race; two in a row is the app telling us there is nothing further to go to.
+    if (now.scrollLeft <= last) {
+      stalled += 1;
+      if (stalled >= 2) { stoppedBecause = "the deck stopped advancing"; break; }
+    } else {
+      stalled = 0;
+    }
+    last = now.scrollLeft;
+  }
+  return {
+    drove: last > start.scrollLeft,
+    presses,
+    stoppedBecause,
+    dismissedOnboarding: dismissed,
+    reason: last > start.scrollLeft ? "" : "the deck did not move for ArrowRight",
+  };
+};
+
+// Two scans of one page: the shape the reader lands on, and the shape they reach by using it. Union by
+// selector, so a node reported in both is one finding, and the scan that saw it is not lost.
+const mergeViolations = (a, b) => {
+  const byId = new Map();
+  for (const rule of [].concat(a || [], b || [])) {
+    if (!byId.has(rule.id)) {
+      byId.set(rule.id, { id: rule.id, impact: rule.impact, help: rule.help, nodes: (rule.nodes || []).slice() });
+      continue;
+    }
+    const merged = byId.get(rule.id);
+    const seen = new Set(merged.nodes.map((n) => n.target));
+    for (const node of rule.nodes || []) {
+      if (!seen.has(node.target)) merged.nodes.push(node);
+    }
+  }
+  return [...byId.values()];
+};
+
+// The only function allowed to call a viewport clean, and it takes the unresolved-contrast count so the
+// claim is impossible to make while the gate still owes a measurement. Before this, an unresolved run
+// printed "clean — no WCAG AA findings" and "the AA promise was not measured" in the same breath: two
+// verdicts, one of them false.
+const reportVerdict = ({ violations, incomplete, unresolved, oracleRan }) => {
   for (const rule of violations) reportViolation(rule);
-  reportIncomplete(verdict.incomplete || []);
+  if (!oracleRan) reportIncomplete(incomplete);
+
+  if (unresolved.length > 0) {
+    say("a11y: " + vp + " — contrast unresolved on " + unresolved.length +
+      " node(s): the AA promise was not measured, so this is not a pass");
+    for (const row of unresolved) {
+      say("      " + (row.target || "(no selector)") + " — " + row.reason);
+    }
+    // Outranks a finding. A red run at least means the instrument finished its work; this one did not.
+    return 1;
+  }
   if (violations.length === 0) {
     say("a11y: " + vp + " — clean — no WCAG AA findings");
     return 0;
@@ -96,6 +248,19 @@ const openPage = async (mod, port, width, height) => {
   await cdp.send("Page.navigate", { url: process.env.A11Y_AUDIT_URL });
   await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "page load");
   return { launched, cdp };
+};
+
+// The deck is fetched, not rendered: on a warm local server it mounts ~2.7s after `readyState`. Waiting
+// for it — rather than sleeping a guessed amount — is what keeps a cold server from being graded as an
+// empty page. A page with no deck pays the timeout once and moves on.
+const waitForDeck = async (mod, cdp) => {
+  const timeout = Number(process.env.A11Y_AUDIT_DECK_TIMEOUT || 8000);
+  try {
+    await mod.waitForPage(cdp, "Boolean([].slice.call(document.querySelectorAll('*')).find((e) => e.classList && e.classList.contains('snap-x')))", timeout, "deck");
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 // Returns the verdict, or null when the run graded nothing. The two nulls are distinguished above, in
@@ -116,6 +281,35 @@ const gradePage = async (mod, cdp) => {
   return verdict;
 };
 
+/**
+ * Grade the contrast axe declined, from the pixels it was rendered into.
+ *
+ * Returns `{ violations, unresolved, graded }`. `unresolved` is the list this instrument could not
+ * decide, and the caller turns a non-empty list into exit 1: an unmeasured AA promise may not print the
+ * same verdict as a measured pass. Nodes axe named that are simply gone from the DOM now are dropped
+ * rather than failed — virtualised slides unmount, and blaming that on the page would be a false
+ * accusation.
+ */
+const gradeUnresolvedContrast = async (mod, cdp, nodes) => {
+  const oracle = await import(pathToFileURL(
+    process.env.A11Y_CONTRAST_MODULE || new URL("./a11y-contrast.mjs", import.meta.url).pathname
+  ).href);
+  const results = await oracle.measureUnresolvedContrast(mod, cdp, nodes);
+  const violations = [];
+  const unresolved = [];
+  const graded = [];
+  for (const row of results) {
+    if (row.absent) continue;
+    if (typeof row.ratio === "number") {
+      if (row.ratio < row.floor) violations.push(row);
+      else graded.push(row);
+    } else {
+      unresolved.push(row);
+    }
+  }
+  return { violations, unresolved, graded };
+};
+
 const main = async () => {
   const mod = await loadResolver();
   let launched = null;
@@ -125,10 +319,83 @@ const main = async () => {
       Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT));
     launched = page.launched;
     cdp = page.cdp;
-    const verdict = await gradePage(mod, cdp);
-    if (verdict === null) return;
-    await reportTargets(mod, cdp, splitList(process.env.A11Y_AUDIT_TARGETS));
-    process.exitCode = reportVerdict(verdict);
+    if (!(await installOracle(mod, cdp))) return;
+
+    // Scan 1: the page exactly as it loads. This is everything the previous gate did, and it is kept
+    // because it is what a first-time reader actually sees.
+    await waitForDeck(mod, cdp);
+    const landing = await gradePage(mod, cdp);
+    if (landing === null) return;
+    const landingTargets = await readTargets(mod, cdp, splitList(process.env.A11Y_AUDIT_TARGETS));
+
+    // Scan 2: after driving. The summary slide mounts lazily, so this is the only way its text and its
+    // contrast ever get measured at all.
+    const targetSpecs = splitList(process.env.A11Y_AUDIT_TARGETS);
+    const drive = await driveDeck(mod, cdp, targetSpecs);
+    let driven = null;
+    let drivenTargets = [];
+    if (drive.drove) {
+      driven = await gradePage(mod, cdp);
+      if (driven === null) return;
+      drivenTargets = await readTargets(mod, cdp, splitList(process.env.A11Y_AUDIT_TARGETS));
+    }
+
+    const verdict = {
+      violations: mergeViolations(landing.violations, driven && driven.violations),
+      incomplete: (driven && driven.incomplete) || landing.incomplete,
+    };
+
+    // The oracle grades the union of nodes axe declined in either scan, deduped by selector.
+    const wanted = new Map();
+    for (const node of [].concat(landing.unresolvedContrast || [], (driven && driven.unresolvedContrast) || [])) {
+      if (node.target && !wanted.has(node.target)) wanted.set(node.target, node);
+    }
+    const contrast = await gradeUnresolvedContrast(mod, cdp, [...wanted.values()]);
+
+    if (contrast.violations.length > 0) {
+      verdict.violations.push({
+        id: "color-contrast",
+        impact: "serious",
+        help: "Text must meet minimum contrast against the background actually painted behind it",
+        nodes: contrast.violations.map((row) => ({
+          target: row.target,
+          detail: "measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1) — ink " + row.ink +
+            " on ground " + row.ground + " across " + row.inkPixels + " glyph pixel(s); axe could not resolve this background",
+        })),
+      });
+    }
+
+    for (const row of contrast.graded) {
+      // Passes are printed too. A run that goes quiet when the number is good is indistinguishable from
+      // a run that never took the number, which is exactly how this defect survived a green gate.
+      say("a11y: " + vp + " — contrast graded from pixels where axe could not resolve a ground: " +
+        row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
+        row.ink + " on ground " + row.ground);
+    }
+    const status = reportVerdict({
+      violations: verdict.violations,
+      incomplete: verdict.incomplete,
+      unresolved: contrast.unresolved,
+      oracleRan: contrast.graded.length + contrast.violations.length + contrast.unresolved.length > 0,
+    });
+
+    if (!drive.drove) {
+      say("a11y: " + vp + " — deck not driven: " + drive.reason + "; lazy-mounted slides beyond the first were not graded");
+    } else {
+      say("a11y: " + vp + " — drove the deck " + drive.presses + " press(es) — " + drive.stoppedBecause +
+        (drive.dismissedOnboarding ? ", after dismissing onboarding" : ""));
+    }
+
+    for (const spec of targetSpecs) {
+      const eq = spec.indexOf("=");
+      if (eq < 1) continue;
+      const label = spec.slice(0, eq);
+      const seen = landingTargets.some((r) => r.label === label && r.seen) ||
+        drivenTargets.some((r) => r.label === label && r.seen);
+      say("a11y: " + vp + " — " + label + (seen ? " present" : " absent from DOM (not graded)"));
+    }
+
+    process.exitCode = status;
   } catch (err) {
     harnessFail(String((err && err.message) || err));
   } finally {

@@ -1,0 +1,156 @@
+// story: e05s02
+//
+// The page-world half of the contrast oracle — the instrument that grades text axe cannot.
+//
+// axe-core computes contrast by resolving CSS colours and taking a difference. It can do that for a solid
+// background and it cannot do it for a gradient or a background image, because "the background colour" is
+// not one colour there; it files the node under `incomplete` instead. specs/BUG-2026-12-01T15-40-00Z
+// recorded what that meant for this gate: nine nodes on the live feed — including the flagship keyboard
+// hint the whole initiative is about — carried no verdict either way, and a run that read only
+// `violations` called that a pass.
+//
+// So this file grades what axe cannot, by asking the only authority on what a browser actually painted:
+// the browser. Three steps, driven from scripts/lib/a11y-audit-run.mjs because screenshots are a CDP
+// call and cannot be taken from inside the page:
+//
+//   1. show(target)   — scroll the node into view and report its box.
+//   2. hide(target)   — set `color: transparent` on the node, which removes the glyph pixels and leaves
+//                       the ground behind them. The gate screenshots before and after.
+//   3. grade(job)     — subtract the two images inside the node's box. A pixel that differs is a pixel
+//                       the text covered; its pair in the ground image is the real background under
+//                       that exact glyph pixel, gradient or not.
+//
+// grade() reports the *core* glyph pixel — the one furthest from its own ground — because that is the
+// nominal ink. Taking the minimum ratio instead would grade anti-aliased fringe pixels, which are
+// deliberately blended toward the background, and would report ~1:1 for perfectly readable text.
+//
+// What it refuses to do matters as much as what it decides. When no pixel differs, there is no ink to
+// measure, and it returns a reason rather than a number; the caller turns that into a failed run. A
+// measurement instrument that guesses is worse than one that abstains.
+((() => {
+  const srgb = (v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  const lum = (c) => 0.2126 * srgb(c[0]) + 0.7152 * srgb(c[1]) + 0.0722 * srgb(c[2]);
+  const hex = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+
+  // Summed |ΔR|+|ΔG|+|ΔB|. Below this the pixel is bare anti-aliasing, not ink; the live hint cleared it
+  // by an order of magnitude (core pixel 115/104/111 against a white card).
+  const MIN_INK_DELTA = 12;
+
+  // restore() must put back exactly what was there, including an empty inline value.
+  const hidden = new Map();
+
+  const find = (target) => {
+    try {
+      return target ? document.querySelector(target) : null;
+    } catch {
+      return null; // a shadow-piercing or malformed target is not a plain selector
+    }
+  };
+
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  };
+
+  const decode = async (b64) => {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error('the oracle could not decode a screenshot as PNG'));
+      img.src = 'data:image/png;base64,' + b64;
+    });
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width };
+  };
+
+  window.__A11Y_ORACLE__ = {
+    // Distinguishes "this node is gone" from "this node cannot be measured". Virtualised slides unmount
+    // between scans, and reporting one as unresolved would accuse the page of a defect it does not have.
+    present(target) {
+      return find(target) !== null;
+    },
+
+    // `behavior: "instant"` matters: the deck carries `scroll-smooth`, so the default animated scroll
+    // would still be in flight when the gate took the screenshot and the box would not match the pixels.
+    show(target) {
+      const el = find(target);
+      if (!el) return null;
+      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      return box(el);
+    },
+
+    hide(target) {
+      const el = find(target);
+      if (!el) return false;
+      hidden.set(target, el.style.getPropertyValue('color'));
+      el.style.setProperty('color', 'transparent', 'important');
+      return true;
+    },
+
+    restore(target) {
+      const el = find(target);
+      if (!el) return false;
+      const previous = hidden.has(target) ? hidden.get(target) : el.style.getPropertyValue('color');
+      if (previous) el.style.setProperty('color', previous);
+      else el.style.removeProperty('color');
+      hidden.delete(target);
+      return true;
+    },
+
+    async grade(job) {
+      const ink = await decode(job.ink);
+      const ground = await decode(job.ground);
+      if (ink.width !== ground.width) return { reason: 'the two screenshots differ in width' };
+
+      // Screenshots come back at device pixel ratio; the node's box is in CSS pixels.
+      const dpr = ink.width / (document.documentElement.clientWidth || window.innerWidth) || 1;
+      const x0 = Math.max(0, Math.floor(job.rect.x * dpr));
+      const x1 = Math.min(ink.width, Math.ceil((job.rect.x + job.rect.w) * dpr));
+      const y0 = Math.max(0, Math.floor(job.rect.y * dpr));
+      const y1 = Math.min(ground.data.length / 4 / ink.width, Math.ceil((job.rect.y + job.rect.h) * dpr));
+
+      let core = null;
+      let inkPixels = 0;
+      let sampled = 0;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          const i = (y * ink.width + x) * 4;
+          sampled += 1;
+          const delta =
+            Math.abs(ink.data[i] - ground.data[i]) +
+            Math.abs(ink.data[i + 1] - ground.data[i + 1]) +
+            Math.abs(ink.data[i + 2] - ground.data[i + 2]);
+          if (delta <= MIN_INK_DELTA) continue;
+          inkPixels += 1;
+          const a = [ink.data[i], ink.data[i + 1], ink.data[i + 2]];
+          const b = [ground.data[i], ground.data[i + 1], ground.data[i + 2]];
+          const distance = Math.abs(lum(a) - lum(b));
+          if (!core || distance > core.distance) core = { distance, ink: a, ground: b };
+        }
+      }
+
+      if (sampled === 0) return { reason: 'the node has no area on screen' };
+      if (!core) return { reason: 'no pixel differed from its own ground; there is no ink to measure' };
+
+      const la = lum(core.ink);
+      const lb = lum(core.ground);
+      const ratio = (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+      return {
+        ratio: Number(ratio.toFixed(2)),
+        inkPixels,
+        sampled,
+        ink: hex(core.ink),
+        ground: hex(core.ground),
+      };
+    },
+  };
+
+  return true;
+})());

@@ -22,6 +22,11 @@ BASE_URL="${A11Y_AUDIT_URL:-http://localhost:3000/feed}"
 PORT_BASE="${A11Y_AUDIT_CDP_PORT:-9334}"
 AXE_SRC="${A11Y_AXE_SRC:-${ROOT}/node_modules/axe-core/axe.min.js}"
 PAGE_SOURCE="${ROOT}/scripts/lib/a11y-axe-page.js"
+# The contrast oracle ships as a pair: the pixel work runs in the page, the screenshot choreography runs
+# here. axe cannot resolve a gradient ground and files that text under `incomplete`, so without this the
+# gate would grade nothing about the flagship hint's readability and still exit 0.
+CONTRAST_SRC="${ROOT}/scripts/lib/a11y-contrast-page.js"
+[[ -f "$CONTRAST_SRC" ]] || { echo "a11y: missing ${CONTRAST_SRC}; the contrast oracle is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 # The WCAG generations to grade, as axe *tag* names — ADR-0001 names the level, and axe selects rules by
 # the tags they carry. They are applied in the page world (scripts/lib/a11y-axe-page.js) because that is
 # where axe.run reads them; this default is injected as data, so one declaration governs both.
@@ -64,6 +69,7 @@ scan_viewport() {
   local width="${spec%x*}" height="${spec#*x}"
   A11Y_AUDIT_RESOLVER="${ROOT}/scripts/lib/headless-browser.mjs" \
   A11Y_PAGE_SOURCE="$PAGE_SOURCE" \
+  A11Y_CONTRAST_SRC="$CONTRAST_SRC" \
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \
