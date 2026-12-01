@@ -205,7 +205,9 @@ handoff:
     the archived epics.'
   landed_note: e04s04 landed the accessibility ADR at specs/adr/ADR-0001-accessibility-posture.md (WCAG
     2.2 AA, scoped to the reader surface). E04 is 4 of 4 and closed, so nothing is in flight. scope-work
-    then scoped the ADR's 10 unmet obligations as i02-accessibility-conformance.
+    then scoped the ADR's 10 unmet obligations as i02-accessibility-conformance; slice-tasks on e05
+    measured a live AA failure that list did not cover, so the register is 11 and every one now has
+    an owning epic.
   ci_flake_closed: >-
     the intermittent red on main (4 of the last 12 runs) was two coupled budget defects, not a flake, and
     both are fixed with records. BUG-2026-12-01T11-00-00Z closed the attribution half. The fixture

@@ -275,8 +275,8 @@ dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its
   e04 is closed: e04s01 smoke, e04s02 proxy/auth security review, and e04s03 the named
   deploy gate shipped (a67d761, 82c5787 + 88c1b0a, 5f3dfbe); e04s04 recorded the accessibility
   posture as specs/adr/ADR-0001-accessibility-posture.md (WCAG 2.2 AA, scoped to the
-  reader surface, with a 10-item list of obligations the decision commits to but does
-  not yet meet; slice-tasks on e05 measured a live AA failure that list did not cover and
+  reader surface, with a list of obligations the decision commits to but does not yet
+  meet — 10 at the time, 11 since slice-tasks measured the zoom failure obligation 11 records; slice-tasks on e05 measured a live AA failure that list did not cover and
   added it as obligation 11). Stale rows from the e01/e03 era were corrected here against git history;
   the drift itself is what scripts/golden-g12-status-consistency.sh now gates.'
 
