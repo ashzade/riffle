@@ -110,7 +110,7 @@ test('the report names every viewport it scanned', async (t) => {
   }
 });
 
-test('a target this viewport does not render is reported absent, not graded', async (t) => {
+test('a target this viewport does not put on screen is reported so, and not graded', async (t) => {
   // Acceptance 5, and the reason the hint's absence has to be a different word from "clean". The fixture
   // puts the hint in the DOM only at >= 1024 CSS px, the way SummaryCard's `isWide` branch does, so the
   // narrow pass has nothing to look at. Reporting "0 findings" there would claim a phone surface was
@@ -125,10 +125,10 @@ test('a target this viewport does not render is reported absent, not graded', as
     });
     assert.match(
       out,
-      /390x844 — flagship-hint absent from DOM \(not graded\)/,
+      /390x844 — flagship-hint not on screen \(not graded\)/,
       `the narrow viewport must say the hint was never there:\n${out}`,
     );
-    assert.match(out, /1280x800 — flagship-hint present/, 'the wide viewport must say it graded the hint');
+    assert.match(out, /1280x800 — flagship-hint on screen/, 'the wide viewport must say it graded the hint');
   } finally {
     srv.close();
   }
@@ -270,9 +270,47 @@ test('the gate drives the deck to the summary slide before it grades', async (t)
     });
     assert.match(
       out,
-      /1280x800 — flagship-hint present/,
+      /1280x800 — flagship-hint on screen/,
       `driving to the summary slide must make the hint gradeable:\n${out}`,
     );
+  } finally {
+    srv.close();
+  }
+});
+
+test('the named flagship surface is measured from its own pixels, not only by axe', async (t) => {
+  // Two instruments, one number. axe grades this node correctly *when it is inside the viewport* — it
+  // parses oklab, lab(), color-mix() and element opacity, all of which I assumed it would choke on. What it
+  // will not do is evaluate text outside the viewport: on the live feed the summary slide sat at x=1376 in a
+  // 1280-wide window, so the node landed in no bucket at all and a green gate meant nothing had been
+  // measured. The gate therefore measures any surface it was told to protect from its own pixels, whatever
+  // axe decided to report, so the flagship number is on the record either way.
+  //
+  // The number itself is the acceptance criterion: 3.02:1, hand-computed from (140,151,144) against
+  // (255,255,255) as 3.024, against a 4.5:1 AA floor for 11px text.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.flagshipOklab.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9587',
+      A11Y_AUDIT_TARGETS: 'flagship-hint=p.hint',
+    });
+    assert.equal(
+      status,
+      2,
+      `3.02:1 ink is below the 4.5:1 AA floor, so a run that measured it must not pass:\n${out}`,
+    );
+    const measured = /contrast graded from pixels for a named surface[^\n]*measured (\d+\.\d{2}):1/.exec(out);
+    assert.ok(
+      measured,
+      `the gate must report its own pixel measurement of the named surface, not merely echo axe:\n${out}`,
+    );
+    assert.ok(
+      Math.abs(Number(measured[1]) - 3.02) <= 0.05,
+      `the flagship hint must measure within 0.05 of the 3.02:1 the bug recorded, got ${measured[1]}:\n${out}`,
+    );
+    assert.match(out, /color-contrast/, 'the finding must name the rule');
   } finally {
     srv.close();
   }

@@ -50,6 +50,35 @@
     }
   };
 
+  const viewport = () => ({
+    w: window.innerWidth || document.documentElement.clientWidth,
+    h: window.innerHeight || document.documentElement.clientHeight,
+  });
+
+  const inView = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return false;
+    const v = viewport();
+    return r.left >= 0 && r.top >= 0 && r.right <= v.w && r.bottom <= v.h;
+  };
+
+  /*
+   * Bring the node inside the captured viewport, and say whether it got there.
+   *
+   * A screenshot only contains the viewport, so sampling a node whose box lies beyond it would read pixels
+   * that were never captured and call the result a contrast ratio. On the live feed that is not hypothetical:
+   * the deck auto-advances while axe is running, so a slide that was on screen when the drive phase stopped
+   * can be out of the window again by the time this oracle goes to measure it.
+   *
+   * Scrolling it back is what the reader would do, and it does not change what is painted behind the glyphs —
+   * the oracle measures the ground that is actually there afterwards, occlusion included.
+   */
+  const ensureVisible = (el) => {
+    if (inView(el)) return true;
+    el.scrollIntoView({ block: 'center', inline: 'center' });
+    return inView(el);
+  };
+
   const box = (el) => {
     const r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -149,6 +178,21 @@
         ink: hex(core.ink),
         ground: hex(core.ground),
       };
+    },
+
+    // The AA floor this node's own type metrics imply. WCAG lets large text — 24px, or 18.66px at weight 700
+    // or above — satisfy 3:1 instead of 4.5:1. Asked of the element rather than assumed by the caller, so a
+    // gate pointed at a heading is not held to body-text rules, and a small hint cannot claim the exemption
+    // by being described as large somewhere in an env var.
+    floorFor: (target) => {
+      const el = find(target);
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      const px = parseFloat(cs.fontSize);
+      if (!isFinite(px) || px <= 0) return null;
+      const weight = parseInt(cs.fontWeight, 10);
+      const w = isFinite(weight) ? weight : 400;
+      return { floor: px >= 24 || (px >= 18.66 && w >= 700) ? 3 : 4.5, fontSizePx: px, fontWeight: w };
     },
   };
 

@@ -55,6 +55,12 @@ export const measureUnresolvedContrast = async (mod, cdp, nodes) => {
       results.push(fail(node, `could not locate the node: ${err.message || err}`));
       continue;
     }
+    if (rect && rect.offscreen) {
+      // Refused rather than guessed: outside the captured viewport there are no pixels to compare, and a
+      // ratio invented here would be indistinguishable from a real one in the report.
+      results.push(fail(node, 'the node is outside the captured viewport and cannot be sampled'));
+      continue;
+    }
     if (!rect || rect.w < 1 || rect.h < 1) {
       results.push(fail(node, 'the node has no box on screen to grade'));
       continue;
@@ -91,4 +97,26 @@ export const measureUnresolvedContrast = async (mod, cdp, nodes) => {
     results.push({ ...node, ...graded, absent: false, unresolved: false });
   }
   return results;
+};
+
+/**
+ * Grade a surface the operator named outright, whether or not axe had anything to say about it.
+ *
+ * This exists because axe's silence takes several shapes and only one of them is loud. A gradient ground
+ * arrives as `incomplete`, which is an audible "I could not tell you". Text outside the viewport arrives as
+ * nothing at all — on the live feed the flagship summary hint sat at x=1376 in a 1280-wide window and
+ * appeared in violations, incomplete, and passes none — and a gate that grades only what axe hands it will
+ * report a clean run for the one surface its own story promises to protect.
+ *
+ * The floor comes from the node's own type metrics rather than a number invented here, so a named heading is
+ * judged by WCAG's large-text rule and a named 11px hint is judged at 4.5:1.
+ */
+export const measureTarget = async (mod, cdp, selector) => {
+  const node = { target: String(selector) };
+  const metrics = await call(mod, cdp, 'floorFor', node.target).catch(() => null);
+  if (!metrics || typeof metrics.floor !== "number") {
+    return { ...node, absent: true, unresolved: false, reason: "named surface is no longer on the page" };
+  }
+  const [row] = await measureUnresolvedContrast(mod, cdp, [{ ...node, floor: metrics.floor }]);
+  return { ...row, source: "named-target", fontSizePx: metrics.fontSizePx, fontWeight: metrics.fontWeight };
 };

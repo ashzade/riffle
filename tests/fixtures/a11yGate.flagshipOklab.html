@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  story: e05s02 — the flagship hint's real colour, on the flagship hint's real ground.
+
+  The ink is `oklab(0.511262 -0.023035 0.00933659 / 0.7)`, which is exactly what Tailwind v4.1 compiles
+  `text-[#5B6B61]/70` into, painted on the `bg-white` summary card. Measured on the live feed at
+  src/components/cards/SummaryCard.tsx, that resolves to #8c9790 against #ffffff.
+
+  Note what axe-core does here, because the answer changed during this fix. Given the node inside the
+  viewport, axe grades it correctly and reports 3.02 — it parses oklab, `lab()`, `color-mix()`, and element
+  opacity without trouble. What it will not do is evaluate text outside the viewport at all: on the live
+  page the summary slide sat at x=1376 in a 1280-wide window, and the node appeared in no bucket — not
+  violations, not incomplete, not passes. That silence, not a parser gap, is how the flagship promise went
+  unmeasured behind a green gate.
+
+  This fixture therefore pins the measurement itself: the gate must report 3.02:1 for this node from its own
+  pixels, so the number is on the record whether or not axe chose to look. Hand-computed from sRGB
+  (140, 151, 144) versus (255, 255, 255) that is 3.024, against a 4.5:1 AA floor for 11px text.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — oklab ink axe resolves into nothing</title>
+    <style>
+      body {
+        margin: 0;
+        background: #ffffff;
+      }
+      .card {
+        background: #ffffff;
+        padding: 32px;
+      }
+      /* Tailwind compiles `text-[#5B6B61]/70` to this exact declaration. */
+      .hint {
+        color: oklab(0.511262 -0.023035 0.00933659 / 0.7);
+        font-size: 11px;
+        font-family: ui-monospace, monospace;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Flagship hint fixture</h1>
+      <div class="card">
+        <p class="hint">← → flip cards · ↑ ↓ next topic</p>
+      </div>
+    </main>
+  </body>
+</html>

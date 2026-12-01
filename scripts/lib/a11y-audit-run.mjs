@@ -72,15 +72,33 @@ const installOracle = async (mod, cdp) => {
 
 // Named surfaces are reported per viewport, so a target this viewport does not render is recorded as
 // absent instead of silently passing.
+// On screen, not merely in the DOM. The deck mounts a virtualised window of slides side by side in one
+// horizontal scroller, so a lazy slide exists long before the reader can see it: measured on the live feed
+// after the drive phase, the flagship hint sat at x=1376 inside a 1280-wide viewport — a slide the reader
+// had not arrived at.
+//
+// That distinction is not cosmetic, and both halves of the gate depend on it. axe-core does not evaluate
+// text outside the viewport, which is why it filed the hint in no bucket at all — not violations, not
+// incomplete, not even passes. And a CDP screenshot contains only the viewport, so grading a node whose box
+// lies beyond it would sample pixels that were never captured. The stop condition and the pixel oracle both
+// take "the reader is looking at it" as the precondition for grading.
+const IN_VIEW = "((selector) => { const el = document.querySelector(selector); if (!el) return false;" +
+  " const r = el.getBoundingClientRect();" +
+  " if (r.width <= 0 || r.height <= 0) return false;" +
+  " const vw = window.innerWidth || document.documentElement.clientWidth;" +
+  " const vh = window.innerHeight || document.documentElement.clientHeight;" +
+  " return r.left >= 0 && r.top >= 0 && r.right <= vw && r.bottom <= vh; })";
+
 const readTargets = async (mod, cdp, targets) => {
   const rows = [];
   for (const spec of targets) {
     const eq = spec.indexOf("=");
     if (eq < 1) continue;
     const label = spec.slice(0, eq);
-    const selector = JSON.stringify(spec.slice(eq + 1));
-    const seen = await mod.evaluate(cdp, "Boolean(document.querySelector(" + selector + "))");
-    rows.push({ label, seen: seen === true });
+    const selector = spec.slice(eq + 1);
+    const seen = await mod.evaluate(cdp, `${IN_VIEW}(${JSON.stringify(selector)})`);
+    // Carry the selector so the pixel oracle can grade this same node without re-parsing the spec.
+    rows.push({ label, selector, seen: seen === true });
   }
   return rows;
 };
@@ -115,22 +133,33 @@ const DECK_PROBE = "(() => {" +
 
 const pressKey = async (cdp, key, keyCode) => {
   const base = { key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
+  // keyDown + char + keyUp, the three events Chrome emits for one press of a non-character key. The
+  // `char` record carries no `text` field on purpose: filling it in for ArrowRight would type the literal
+  // string "ArrowRight" into whatever the reader happens to have focused.
   await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "keyDown" }, base));
+  await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "char" }, base));
   await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "keyUp" }, base));
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// The reader lands on onboarding, whose overlay owns the keys until it is dismissed; a drive phase that
-// pressed into it would report a deck that never moves. The selector is an operator default, not a
-// constant, so the gate follows the component rather than breaking when it is renamed.
+// The feed opens on the intro row, whose key handler swallows ArrowRight until the reader leaves it — so
+// a drive phase that pressed straight into it reported "the deck did not move", against a deck that moves
+// perfectly well. The affordance is matched on its visible text rather than a class: IntroCard renders a
+// plain <button> with no stable hook, and a guessed `.start-exploring-btn` matched nothing at all. Text
+// is what the reader is actually given, and the pattern is operator-configurable so a copy change is a
+// one-line flag rather than a code edit.
 const dismissOnboarding = async (mod, cdp) => {
-  const selector = JSON.stringify(process.env.A11Y_AUDIT_DISMISS || ".start-exploring-btn");
+  const pattern = JSON.stringify(process.env.A11Y_AUDIT_DISMISS_TEXT || "start exploring");
   const clicked = await mod.evaluate(
     cdp,
-    "(() => { const b = document.querySelector(" + selector + "); if (!b) return false; b.click(); return true; })()",
+    "(() => { const want = " + pattern + ".toLowerCase();" +
+    "const b = [].slice.call(document.querySelectorAll('button')).find((x) => (x.textContent || '').toLowerCase().includes(want));" +
+    "if (!b) return false; b.click(); return true; })()",
   );
-  if (clicked === true) await sleep(600);
+  // Leaving the intro row scrolls the feed to topic zero, and that scroll is animated; pressing keys
+  // through the transition lands on the row the app has already stopped considering active.
+  if (clicked === true) await sleep(Number(process.env.A11Y_AUDIT_DISMISS_SETTLE_MS || 1500));
   return clicked === true;
 };
 
@@ -169,7 +198,7 @@ const driveDeck = async (mod, cdp, targetSpecs) => {
   while (presses < maxPresses) {
     const rows = await readTargets(mod, cdp, targetSpecs);
     if (rows.length > 0 && rows.every((r) => r.seen)) {
-      stoppedBecause = "every required surface had mounted";
+      stoppedBecause = "every required surface was on screen";
       break;
     }
     await pressKey(cdp, "ArrowRight", 39);
@@ -290,11 +319,24 @@ const gradePage = async (mod, cdp) => {
  * rather than failed — virtualised slides unmount, and blaming that on the page would be a false
  * accusation.
  */
-const gradeUnresolvedContrast = async (mod, cdp, nodes) => {
+const gradeContrast = async (mod, cdp, nodes, namedSelectors) => {
   const oracle = await import(pathToFileURL(
     process.env.A11Y_CONTRAST_MODULE || new URL("./a11y-contrast.mjs", import.meta.url).pathname
   ).href);
   const results = await oracle.measureUnresolvedContrast(mod, cdp, nodes);
+  // Then the surfaces the gate was told to protect, measured whether or not axe had an opinion about them.
+  // A named target axe already handed over as undecidable is not measured twice; a named target axe filed
+  // in no bucket at all is precisely the case this exists to catch.
+  // Named surfaces are measured unconditionally, even when axe reported the same element in its own
+  // violations. That is deliberate: axe's number comes from a colour model it assembled from computed
+  // styles, this one comes from the pixels, and on the live feed they are the only independent check on each
+  // other. When the two disagree, the disagreement is the finding.
+  const done = new Set(results.map((r) => r.target));
+  for (const selector of namedSelectors) {
+    if (done.has(selector)) continue;
+    done.add(selector);
+    results.push(await oracle.measureTarget(mod, cdp, selector));
+  }
   const violations = [];
   const unresolved = [];
   const graded = [];
@@ -335,9 +377,13 @@ const main = async () => {
     let driven = null;
     let drivenTargets = [];
     if (drive.drove) {
+      // Snapshot which surfaces are on screen the instant the drive stops, before anything else touches the
+      // page. axe runs for seconds and scrolls as it goes, and reading afterwards made the report contradict
+      // itself: the drive phase had stopped on "every required surface was on screen", and the very next line
+      // said the hint was not, because by then axe had scrolled it away.
+      drivenTargets = await readTargets(mod, cdp, targetSpecs);
       driven = await gradePage(mod, cdp);
       if (driven === null) return;
-      drivenTargets = await readTargets(mod, cdp, splitList(process.env.A11Y_AUDIT_TARGETS));
     }
 
     const verdict = {
@@ -345,12 +391,20 @@ const main = async () => {
       incomplete: (driven && driven.incomplete) || landing.incomplete,
     };
 
-    // The oracle grades the union of nodes axe declined in either scan, deduped by selector.
+    // The oracle grades the union of nodes axe declined in either scan, deduped by selector, plus every
+    // named surface that is actually on screen. That second list is not redundant with the first: axe
+    // silently omits off-viewport text and text whose colour it cannot parse, so the flagship hint can sit
+    // in none of its buckets while remaining the most important thing this gate is supposed to measure.
     const wanted = new Map();
     for (const node of [].concat(landing.unresolvedContrast || [], (driven && driven.unresolvedContrast) || [])) {
       if (node.target && !wanted.has(node.target)) wanted.set(node.target, node);
     }
-    const contrast = await gradeUnresolvedContrast(mod, cdp, [...wanted.values()]);
+    // Prefer the driven snapshot: the reader reached that state by using the app, so it is the state the
+    // flagship surface exists to serve. The landing snapshot still counts for a viewport with no deck.
+    const onScreen = [].concat(drivenTargets || [], landingTargets || [])
+      .filter((r) => r.seen)
+      .map((r) => r.selector);
+    const contrast = await gradeContrast(mod, cdp, [...wanted.values()], onScreen);
 
     if (contrast.violations.length > 0) {
       verdict.violations.push({
@@ -360,16 +414,21 @@ const main = async () => {
         nodes: contrast.violations.map((row) => ({
           target: row.target,
           detail: "measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1) — ink " + row.ink +
-            " on ground " + row.ground + " across " + row.inkPixels + " glyph pixel(s); axe could not resolve this background",
+            " on ground " + row.ground + " across " + row.inkPixels + " glyph pixel(s); " +
+            (row.source === "named-target"
+              ? "the gate measures named surfaces from pixels whatever axe reported"
+              : "axe could not resolve this background"),
         })),
       });
     }
 
-    for (const row of contrast.graded) {
-      // Passes are printed too. A run that goes quiet when the number is good is indistinguishable from
-      // a run that never took the number, which is exactly how this defect survived a green gate.
-      say("a11y: " + vp + " — contrast graded from pixels where axe could not resolve a ground: " +
-        row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
+    // Every node this instrument measured says so, pass or fail, with its number. A run that goes quiet when
+    // the number is good is indistinguishable from a run that never took the number, which is how a 3.02:1
+    // flagship hint sat behind a green gate for a whole release cycle.
+    for (const row of [].concat(contrast.graded, contrast.violations)) {
+      say("a11y: " + vp + " — contrast graded from pixels" +
+        (row.source === "named-target" ? " for a named surface" : " where axe could not resolve a ground") +
+        ": " + row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
         row.ink + " on ground " + row.ground);
     }
     const status = reportVerdict({
@@ -392,7 +451,7 @@ const main = async () => {
       const label = spec.slice(0, eq);
       const seen = landingTargets.some((r) => r.label === label && r.seen) ||
         drivenTargets.some((r) => r.label === label && r.seen);
-      say("a11y: " + vp + " — " + label + (seen ? " present" : " absent from DOM (not graded)"));
+      say("a11y: " + vp + " — " + label + (seen ? " on screen" : " not on screen (not graded)"));
     }
 
     process.exitCode = status;
