@@ -8,6 +8,11 @@
 # write replaces the row rather than adding a duplicate. Squash lands drop commit bodies, so a land
 # commit had to carry the trailer for its work to be attributable on main at all — see
 # specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md.
+# Known mis-attribution, left in place rather than rewritten: e9d474f landed e05's slicing with a
+# two-block body, so its only parseable trailer is Story: e04s03 and `report` counts that planning commit
+# against an archived epic. The branch it came from carries no Story: trailer, so no --range recovers it.
+# e05s01/e05s02 attribution starts at their own implementation commits — see
+# specs/bugs/BUG-2026-12-01T19-00-00Z__land-put-caller-trailers-in-a-second-block-and-the-ledger-folded-multi-story-ids.md
 
 stories:
   # --- begin: e04s03 ---

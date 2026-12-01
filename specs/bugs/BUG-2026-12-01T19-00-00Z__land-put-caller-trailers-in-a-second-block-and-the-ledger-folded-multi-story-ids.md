@@ -119,4 +119,35 @@ whole-range oracle                                                     →   44.
 
 `partition` is the single effort engine behind `record-cycle-time.sh` (`append`, `report`) and therefore
 behind `specs/metrics/cycle-times.yaml`. No multi-story land had been recorded before this, so no existing
-ledger row is wrong; the defect was latent, not corrupting. The archived e04 epic's own records predate it.
+ledger row is wrong; the defect was latent, not corrupting. The archived e04 epic's own records predate it:
+the one stored record, `e04s03`, cites `7f3c1b8..1689d1b`, which ends before `e9d474f` exists.
+
+## The already-pushed land it cannot correct: e9d474f
+
+`e9d474f` (the e05 slicing squash land) is on `origin/main` with its two-block body intact: its parseable
+trailer is `Story: e04s03`, an archived epic, so `report` credits e04s03 with the e05 planning commit.
+It stays that way on purpose. A commit object *is* its message, so the only alternative is `git commit
+--amend` on `main` plus a force-push — a direct commit to `main` (CONVENTIONS.md §Commits and Branches)
+and a rewrite of pushed history past the guard hooks (AGENTS.md "Never bypass permission guards").
+
+**Do not try to recover the attribution from the branch.** `docs/slice-e05-accessibility-gate` looks like
+the obvious `--range`, and is not: its commits carry no `Story:` trailer at all —
+
+```
+$ for c in $(git rev-list docs/slice-e05-accessibility-gate ^main~1); do \
+      git log -1 --pretty='%h %(trailers:key=Story,valueonly)' $c; done
+1019316 e04s03
+bf14cfc e04s03
+b163e2f
+6da8630
+3013855
+```
+
+The `Story: e05s01` / `Story: e05s02` lines existed **only** in the land message, which is precisely the
+text defect 1 orphaned. There is no other copy of that attribution in the object database.
+
+That is also why the mis-attribution costs the ledger nothing. e05s01 and e05s02 are `planned` and have no
+record to write yet; `append` will measure them from the commits that *build* them, and per the rule in
+BUG-2026-12-01T19-00-00Z those commits must carry their own `Story:` trailer. e05s01's first implementation
+commit is where its attribution starts. The only lasting error is that `e9d474f` inflates e04s03's live
+`report` figure by one planning commit; treat that as known, not as a row to fix.
