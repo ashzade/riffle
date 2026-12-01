@@ -1,0 +1,26 @@
+<!doctype html>
+<!--
+  story: e05s01 — a11y gate green half (the control).
+
+  Same document shape as a11yGate.violation.html with one property changed: the ink is #111111 on
+  #ffffff, 18.9:1. This fixture exists so that exit 0 is *reachable*. A gate whose only observable
+  outcome is "harness failure" is indistinguishable from a gate that passed, which is the e04
+  post-deploy-smoke failure initiative i02 keeps re-meeting. The pair is what makes "the gate is
+  green" a claim that can be wrong.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — clean control</title>
+  </head>
+  <body>
+    <main>
+      <h1>Flagship hint fixture</h1>
+      <p style="color: #111111; background: #ffffff; font-size: 14px">
+        This sentence is #111111 on #ffffff. Nothing in this document may fail a WCAG 2.2 AA rule, so
+        a clean run of the gate must exit 0 and say so.
+      </p>
+    </main>
+  </body>
+</html>

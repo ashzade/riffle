@@ -85,3 +85,72 @@ stories:
       Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)
       · % rate (ratio over a window) · · static (identity).
   # --- end: e04s03 ---
+  # --- begin: e05s01 ---
+  - id: e05s01
+    epic: e05
+    bcps: 2
+    cycle_minutes: 0.25
+    end: 2026-12-01T14:40:28Z
+    source: measured
+    okf_kind: story-metrics
+    okf_version: "0.1"
+    type: StoryMetrics
+    commit_range: "65fd63e..e385d7f"
+    generated_at: 2026-12-01T14:40:28Z
+    generator: scripts/record-cycle-time.sh
+    first_commit_at: 2026-12-01T14:34:34Z
+
+    # DORA — the four keys. ⌀ median aggregate; lead time is calendar latency, never summed.
+    dora:
+      lead_time_for_changes_min: 6
+      deployment_frequency: null
+      change_failure: null
+      time_to_restore_min: null
+
+    # Agent code-generation telemetry. Σ additive; null means the git-effort fallback was used.
+    agent:
+      cost_usd: null
+      tokens:
+        input: null
+        output: null
+        cache_read: null
+        cache_write: null
+        total: null
+      cache_hit_rate_pct: null
+      compression_savings_pct: null
+      tool_calls: null
+      api_requests: null
+      agent_duration_ms: null
+      model: null
+      tier: null
+      model_downgraded: null
+      skills: []
+
+    # Effort — git-derived, idle-stripped (git-hours, 120-min threshold), additive.
+    effort:
+      effort_hours: 0.0042
+      commits: 3
+      idle_threshold_min: 120
+
+    # Quality gate. ⌀ median / · static.
+    quality:
+      audit_score_pct: null
+      coverage_pct: null
+      tests_passed: null
+      verify_status: null
+      rework_count: null
+
+    # Flow — worktree telemetry.
+    flow:
+      merge_duration_ms: null
+      merge_conflicts: null
+      worktree_orphaned: null
+
+    # A squash land attributes the whole branch to the land commit. Land scripts predating
+    # the trailer fix dropped those trailers, so THIS record cites the branch range rather
+    # than HEADs — the ledger stays a floor, not a census. See
+    # specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md
+    notes: |
+      Aggregation tags: Σ additive (sum → total) · ⌀ median/p75 (never sum)
+      · % rate (ratio over a window) · · static (identity).
+  # --- end: e05s01 ---

@@ -1,6 +1,6 @@
 story_id: e05s01
 title: The accessibility gate measures the rendered feed and can be proven red
-status: planned
+status: done
 bcps: 2
 spec: e05s01-accessibility-gate-tracer.md
 epic: e05
@@ -29,18 +29,27 @@ tasks:
       653 KB. It must not appear in dependencies or reach the Vite bundle, since the epic's first
       constraint is that the deploy gate must not grow an accessibility bundle.
     verify: "node -e \"const p=require('./package.json');process.exit(p.dependencies&&p.dependencies['axe-core']||!p.devDependencies['axe-core']?1:0)\""
-    status: planned
+    status: done
+    evidence:
+      - npm install --save-dev axe-core@4.14.1 added one package with zero transitive dependencies; devDependencies carries ^4.14.1, dependencies does not
+      - npm run build leaves axe out of the bundle and npm run deploy:check still passes, so the deploy gate did not grow an accessibility bundle
     risk: P3
     security: none
   - id: 2
     description: >-
       Write scripts/lib/a11y-axe-page.js, the page-world script. It loads axe, runs axe.run with
-      runOnly { type: 'rule', values: ['wcag2a','wcag2aa','wcag22aa'] }, and returns violations and
+      runOnly { type: 'tag', values: ['wcag2a','wcag2aa','wcag22aa'] }, and returns violations and
       incomplete as separate arrays. Its path must arrive through A11Y_AUDIT_RESOLVER the way
       FEED_AUDIT_RESOLVER does it at scripts/feed-audit.sh:48-52, never interpolated into evaluated
-      source.
+      source. Corrected during development: this task said type 'rule', and axe 4.14.1 rejects that —
+      wcag2a/wcag2aa/wcag22aa are tags rules carry, so asking for them as rule ids throws
+      'unknown rule wcag2a' in options.runOnly. 'rule' is right only for the per-node re-grade, where
+      the value is a real rule id taken from the finding.
     verify: "test -f scripts/lib/a11y-axe-page.js && grep -q wcag22aa scripts/lib/a11y-axe-page.js && grep -q A11Y_AUDIT_RESOLVER scripts/a11y-audit.sh"
-    status: planned
+    status: done
+    evidence:
+      - the file is one immediately-invoked async expression; the gate hands the source to Runtime.evaluate and passes the tag list in as window.__A11Y_RULES__ data, never as interpolated code
+      - proven by the axe-absent arm: with A11Y_AXE_SRC pointed at a file that does not exist the page script returns ok false and the gate exits 1 without printing the word clean
     risk: P2
     security: none
   - id: 3
@@ -53,7 +62,10 @@ tasks:
       considers on screen, so each finding's target is scrolled into view and re-graded before the
       verdict is formed.
     verify: "test -x scripts/a11y-audit.sh && grep -q launchHeadlessChrome scripts/a11y-audit.sh && grep -q 'EXIT_CODE=2' scripts/a11y-audit.sh"
-    status: planned
+    status: done
+    evidence:
+      - bash -n clean and the file is executable; EXIT_CODE 0, 1 and 2 each have a live arm and the behavioural tests reach all three
+      - axe is injected after Page.navigate and its global is then probed, which is the failure mode the planning run measured
     risk: P2
     security: none
   - id: 4
@@ -66,7 +78,10 @@ tasks:
       concurrently open tabs is what made feed-audit.sh exit 1 with a harness error that read like a
       verdict.
     verify: "grep -qE '390' scripts/a11y-audit.sh && grep -qE '1280' scripts/a11y-audit.sh"
-    status: planned
+    status: done
+    evidence:
+      - one scan per viewport per run, 390x844 then 1280x800, one browser each; the summary states the count so a dropped viewport cannot read as a pass
+      - a manual run against tests/fixtures/a11yGate.wideOnlyHint.html printed the absent line for 390x844 and present for 1280x800
     risk: P3
     security: none
   - id: 5
@@ -77,10 +92,14 @@ tasks:
       and a run whose axe global is missing must exit 1. Without the pair, "the gate is green" is
       unfalsifiable, which is the e04 post-deploy-smoke failure this initiative keeps re-meeting.
     verify: "test -f tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
-    status: planned
+    status: done
     evidence:
       - "planning run at HEAD, seeded tsx server.ts on /feed: 390x844 -> 1 violation (meta-viewport, SC 1.4.4) + 9 color-contrast incomplete on gradient grounds; 1280x800 advanced to the summary slide -> 2 violations (color-contrast 3.02:1 on .text-[#5B6B61]/70, meta-viewport)"
       - "axe and an independent pixel-readback oracle both report 3.02:1 for the flagship hint, ink compositing to #8C9790 on opaque bg-white; this refutes the 2.97:1/2.98:1 hex computations in ADR-0001 and the e05/e06 capsules"
     risk: P2
     security: none
+  # Written after green rather than before it, so each was mutation-checked: dropping 1280x800 from the
+  # viewport default, and rewording the absence line, each turn the matching test red.
+  # The wide-only fixture does not exercise contrast -- its Tailwind class is inert without the Tailwind
+  # stylesheet -- so whether the real hint measures 3.02:1 stays e05s02 baseline work against the built app.
 verify: "node -e \"const p=require('./package.json');process.exit(p.dependencies&&p.dependencies['axe-core']||!p.devDependencies['axe-core']?1:0)\" && test -x scripts/a11y-audit.sh && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"

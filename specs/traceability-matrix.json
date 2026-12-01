@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T02:53:54+00:00",
+  "generated_at": "2026-12-01T14:51:54+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -609,8 +609,26 @@
       "epic_title": "Accessibility Conformance Gate",
       "bcp": 0,
       "wsjf": 4.0,
-      "status": "planned",
+      "status": "done",
       "links": [
+        {
+          "file": "scripts/a11y-audit.sh",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "scripts/lib/a11y-axe-page.js",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/a11yGate.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "tests/feedAuditGate.test.ts",
           "line": 0,
@@ -648,7 +666,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 6
+      "link_count": 9
     },
     {
       "id": "e05s02",
@@ -660,18 +678,24 @@
       "status": "planned",
       "links": [
         {
+          "file": "specs/epics/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
           "file": "specs/epics/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 1
+      "link_count": 2
     }
   ],
   "summary": {
     "total_stories": 15,
-    "tagged_stories": 13,
+    "tagged_stories": 14,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -774,13 +798,14 @@
       "e04s01",
       "e04s02",
       "e04s03",
-      "e04s04"
+      "e04s04",
+      "e05s01"
     ],
-    "stale_count": 13,
+    "stale_count": 14,
     "oracle_stats": {
-      "high": 46,
+      "high": 49,
       "medium": 10,
-      "low": 25
+      "low": 26
     }
   }
 }

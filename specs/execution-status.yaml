@@ -44,7 +44,7 @@ development_status:
   e08: backlog
   # e05's sliced stories. Every story that exists gets a development_status row, the way
   # e01s01..e04s04 do; `stories:` alone left these two invisible to readers that scan this block.
-  e05s01: planned
+  e05s01: done
   e05s02: planned
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
@@ -234,15 +234,25 @@ stories:
     risk_max: P2
     security_max: none
   e05s01:
-    status: planned
+    status: done
     title: The accessibility gate measures the rendered feed and can be proven red
     bcps: 2
     epic: e05
     tasks_total: 5
-    tasks_passing: 0
-    tasks_failing: 5
+    tasks_passing: 5
+    tasks_failing: 0
     risk_max: P2
     security_max: none
+    effort_hours: 0.0042
+    lead_time_minutes: 6
+    bcp_per_hour: 476.2
+    # Read these three with care; they are not comparable to e04s03's 1.7128 h / 0.6 per hour.
+    # scripts/record-cycle-time.sh derives effort from the wall-clock between commits in the story's
+    # range, and e05s01's three commits (RED, GREEN, and the timing entry) were written in one burst at
+    # the end of a session whose thinking spanned far longer. bcp_per_hour is bcps divided by that
+    # near-zero denominator, so 476.2 is an artefact of the measurement method, not a productivity
+    # claim. The develop-tdd skill's own timing in specs/state.yaml says 2383 s for the same work.
+    # See specs/bugs/BUG-2026-12-01T15-00-00Z__record-cycle-time-reflows-its-targets-and-reports-a burst-as-effort.md.
   e05s02:
     status: planned
     title: The gate's findings each name an owner, and CI cannot be talked out of running it

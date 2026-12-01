@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  story: e05s01 — acceptance 5.
+
+  Mirrors how the flagship keyboard hint actually ships: src/components/cards/SummaryCard.tsx:507 renders
+  it inside the `if (isWide)` branch at :467, and `isWide` comes from a JavaScript layout hook rather than a
+  CSS media query. So at phone width the element is not hidden — it does not exist in the DOM. A gate that
+  reports "0 findings" for a surface it never looked at would be lying, which is why the report has to say
+  "absent" separately from "clean". Note what this fixture does *not* do: the hint's class is a Tailwind
+  arbitrary value and no Tailwind stylesheet is loaded here, so `text-[#5B6B61]/70` is inert and the hint
+  renders in default black. Contrast is exercised by a11yGate.violation.html; whether the real hint fails
+  at 3.02:1 is e05s02's baseline, measured against the built app rather than a fixture.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — wide-only hint</title>
+  </head>
+  <body>
+    <main>
+      <h1>Flagship hint fixture</h1>
+      <p style="color: #111111; background: #ffffff; font-size: 14px">
+        Clean ink at every width, so the only thing this document varies is whether the hint exists.
+      </p>
+      <script>
+        if (window.innerWidth >= 1024) {
+          var hint = document.createElement('p');
+          hint.className = 'mt-2 text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]/70';
+          hint.textContent = '← → flip cards · ↑ ↓ next topic';
+          document.querySelector('main').appendChild(hint);
+        }
+      </script>
+    </main>
+  </body>
+</html>
