@@ -236,7 +236,11 @@ for path in source_files() if backlog else ():
         text = path.read_text(encoding="utf-8", errors="ignore")
     except OSError:
         continue
-    for line in re.findall(r"story:[^\n]*", text):
+    # Only a COMMENT-PREFIXED tag is a story tag. The convention is `# story:` (142 sites) or
+    # `// story:` (20), including ` * story:` inside block comments. Matching a bare `story:` also
+    # matched string literals — tests/executionStatusSeeder.test.ts builds YAML fixtures containing
+    # `story: e05s01`, so slicing a real e05 story made the gate report fixture text as shipped work.
+    for line in re.findall(r"(?:#|//|\*)[ \t]*story:[^\n]*", text):
         for sid in re.findall(r"\be\d+s\d+\b", line):
             if sid in backlog:
                 tagged.setdefault(sid, path.relative_to(repo))
@@ -264,20 +268,43 @@ PY
 # there is none, and the self-test died with "no live story with a status found to mutate" while the
 # gate itself passed vacuously: the checks it exists to prove were never exercised. Seed a synthetic
 # capsule into the throwaway tree so the proof runs against a project with zero live epics.
-seed_if_no_live_capsule() { # $1 = TMP/specs
-  $PYTHON - "$1" <<'PY'
+#
+# $2 selects the requirement the caller's injector actually has:
+#   any-story  (default) — needs a live story carrying a status, whatever it is.
+#   all-done             — needs a live epic whose stories are ALL done, because the rollup and
+#                          tagged injections manufacture "epic says backlog, stories say done".
+# These differ the moment an epic is sliced but not yet built. A capsule of `planned` stories
+# satisfies any-story and starves all-done, which is how slicing e05 made this self-test abort with
+# "no live epic with every story done found to mutate": the seeder saw a live capsule and stayed
+# silent, while the injector still had nothing to mutate.
+seed_if_no_live_capsule() { # $1 = TMP/specs, $2 = any-story | all-done
+  $PYTHON - "$1" "${2:-any-story}" <<'PY'
 import sys, re
 from pathlib import Path
 import yaml
 
 specs = Path(sys.argv[1])
-live = [
+mode = sys.argv[2]
+
+
+def stories_of(f):
+    ed = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+    return [
+        s for s in ed.get("stories") or []
+        if isinstance(s, dict) and s.get("id") and s.get("status")
+        and re.match(r"^e\d+s\d+$", str(s.get("id")))
+    ]
+
+
+capsules = [
     f for f in (specs / "epics").rglob("epic.yaml")
     if "archive" not in f.relative_to(specs / "epics").parts
-    and any(isinstance(s, dict) and s.get("id") and s.get("status")
-            and re.match(r"^e\d+s\d+$", str(s.get("id")))
-            for s in (yaml.safe_load(f.read_text(encoding="utf-8")) or {}).get("stories") or [])
 ]
+if mode == "all-done":
+    dev = (yaml.safe_load((specs / "execution-status.yaml").read_text(encoding="utf-8")) or {}).get("development_status") or {}
+    live = [f for f in capsules if (st := stories_of(f)) and all(dev.get(s["id"]) == "done" for s in st)]
+else:
+    live = [f for f in capsules if stories_of(f)]
 if live:
     sys.exit(0)
 
@@ -308,7 +335,7 @@ if rp_path.exists():
     epics.append({"id": "e00", "title": "self-test fixture", "status": "released",
                   "capsule_dir": "epics/e00selftest"})
     rp_path.write_text(yaml.dump(rp, default_flow_style=False, sort_keys=False), encoding="utf-8")
-print("seeded: synthetic live capsule e00/e00selftest (project has no live epic)")
+print(f"seeded: synthetic live capsule e00/e00selftest (no live capsule satisfied mode={mode})")
 PY
 }
 
@@ -381,7 +408,7 @@ PY
     mkdir -p "$CASE_DIR/specs"
     cp -R "$REPO_ROOT/specs/epics" "$CASE_DIR/specs/epics"
     cp "$REPO_ROOT/specs/execution-status.yaml" "$REPO_ROOT/specs/release-plan.yaml" "$CASE_DIR/specs/"
-    seed_if_no_live_capsule "$CASE_DIR/specs"
+    seed_if_no_live_capsule "$CASE_DIR/specs" all-done
     $PYTHON - "$CASE_DIR" "$case" <<'PY' || exit 1
 import sys, re
 from pathlib import Path
