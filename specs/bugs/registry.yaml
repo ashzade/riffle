@@ -211,20 +211,21 @@ bugs:
   status: 'fixed — the stamp is content-derived and the harness asserts idempotence'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-11-30T15-30-00Z__trace-gate-dirtied-the-tree-every-run.md
-- bug_id: 'e03s01'
+- bug_id: '2026-12-01T01-02-42Z'
+  date: '2026-12-01'
   severity: high
-  priority: P2
-  scope: '`src/components/media/RiffleMediaViewer.tsx`'
-  summary: 'a hung poster was declared loaded and painted nothing'
-  status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
-  story: 'e03s01'
-  file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+  priority: P1
+  scope: '`index.html`, `specs/adr/ADR-0001-accessibility-posture.md`, `specs/product/SCOPE_LATEST.yaml`'
+  summary: 'the feed disables zoom, and no i02 obligation owns fixing it'
+  status: 'partially fixed — the planning gap is closed (obligation 11 added, owned by e06); the tag itself is unfixed and awaits an e06 story'
+  story: 'none'
+  file: specs/bugs/BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md
 - bug_id: '2026-12-01T11-00-00Z'
   date: '2026-12-01'
   severity: high
   priority: P1
   scope: '`tests/fixtures/attributionContract.entry.tsx`, `tests/fixtures/attributionTimings.ts`'
-  summary: 'the attribution contract lost its first click, and the lost click starved the five runs behind it'
+  summary: 'the attribution contracts first click was lost, and it starved the runs behind it'
   status: 'fixed — readiness is published after commit, and each run gets its own slice of the pass'
   story: 'e03s02'
   file: specs/bugs/BUG-2026-12-01T11-00-00Z__attribution-readiness-race-starved-the-open-pass.md
@@ -233,25 +234,33 @@ bugs:
   severity: high
   priority: P1
   scope: '`tests/postDeploySmoke.test.ts`'
-  summary: 'the smoke gave up on a server still inside its own declared boot budget'
+  summary: 'the smoke gave up on a server that was still inside its own boot budget'
   status: 'fixed — the boot ceiling is pinned and the wait is arithmetic on it'
   story: 'e04s01'
   file: specs/bugs/BUG-2026-12-01T11-30-00Z__smoke-wait-was-shorter-than-the-boot-it-waits-for.md
+- bug_id: '2026-12-01T18-00-00Z'
+  date: '2026-12-01'
+  severity: medium
+  priority: P2
+  scope: '`scripts/lib/trace-stories.py` (`heuristic_match`), `specs/traceability-matrix.json`, `specs/codebase-wiki/`'
+  summary: 'the traceability file heuristic linked prose and substring coincidences'
+  status: 'fixed — whole-token matching, stopword filter, prose paths excluded, precision asserted both ways'
+  story: 'e04s03'
+  file: specs/bugs/BUG-2026-12-01T18-00-00Z__trace-file-heuristic-linked-prose-and-substring-coincidences.md
 - bug_id: '2026-12-02T00-00-00Z'
   date: '2026-12-02'
   severity: high
   priority: P1
   scope: '`scripts/land-branch.sh`, `scripts/lib/completed-epic-capsules.sh`'
-  summary: 'the land step archived a backlog epic because its rationale cited a finished story from another epic'
-  status: 'fixed — completeness is read from the stories: block and scoped to the capsule own epic id'
+  summary: 'the land step archived a backlog epic because its prose cited a finished story'
+  status: 'fixed — completeness is read from the `stories:` block and scoped to the capsules own epic id'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md
-- bug_id: '2026-12-01T01-02-42Z'
-  date: '2026-12-01'
+- bug_id: 'e03s01'
   severity: high
-  priority: P1
-  scope: '`index.html`, `specs/adr/ADR-0001-accessibility-posture.md`, `specs/product/SCOPE_LATEST.yaml`'
-  summary: 'the feed disables pinch-zoom and no i02 obligation owns WCAG 1.4.4'
-  status: 'partially fixed — obligation 11 added and owned by e06; the tag itself awaits an e06 story'
-  story: 'none (forces an e06 story)'
-  file: specs/bugs/BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md
+  priority: P2
+  scope: '`src/components/media/RiffleMediaViewer.tsx`'
+  summary: 'a hung poster was declared loaded and painted nothing'
+  status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
+  story: 'e03s01'
+  file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md

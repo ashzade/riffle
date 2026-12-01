@@ -100,6 +100,10 @@ GOLDEN_GATES=(
   # Trace links only files git would track — never other worktrees or reports.
   "trace-ignored-paths:bash scripts/test-trace-ignored-paths.sh:false"
   "trace-matrix-size:bash scripts/test-trace-matrix-size.sh:false"
+  # Tier 2 matched two title words as substrings of any path, including specs/ prose, so 62 of the
+  # matrix's links were noise and the strict gate's `len(links) == 0` coverage rule could be satisfied
+  # by bug records. Asserted in both directions: see BUG-2026-12-01T18-00-00Z.
+  "trace-heuristic-precision:bash scripts/test-trace-heuristic-precision.sh:false"
   "setup-no-pyyaml:bash scripts/test-setup-no-pyyaml.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/srp-engine.py"
   "install-distribute-only:bash scripts/test-install-distribute-only.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=scripts/sync-skills.sh"
   "completeness-critic-scope:bash scripts/test-completeness-critic-scope.sh:false"
