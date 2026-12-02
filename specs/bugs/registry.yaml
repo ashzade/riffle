@@ -292,7 +292,7 @@ bugs:
   priority: P2
   scope: '`scripts/a11y-audit.sh`, `scripts/lib/a11y-audit-run.mjs` (named-surface targets)'
   summary: 'the flagship contrast target is addressed by the colour class e06 exists to change, so fixing contrast un-anchors the gate'
-  status: 'open — shown during verify-work: darkening the hint reported "not on screen (not graded)"; fix is to address the surface by copy, not by class'
+  status: 'fixed — A11Y_AUDIT_TARGETS accepts text:<copy> anchors, both defaults are anchored by copy, and a missing anchor names the copy that went away'
   story: 'e05s02'
   file: specs/bugs/BUG-2026-12-01T16-15-00Z__the-flagship-target-is-a-class-string-e06-is-paid-to-change.md
 - bug_id: '2026-12-01T18-00-00Z'

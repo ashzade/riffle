@@ -53,7 +53,9 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # `-`, not `:-`: an explicitly empty A11Y_AUDIT_TARGETS means "demand nothing", which is how the tests
 # run the gate against a fixture with no required surface. With `:-` the empty string fell through to the
 # default and every one of those runs inherited the repo targets instead.
-A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=p[class*="text-[#5B6B61]/70"],mobile-summary@390x844=p[class*="text-[#5B6B61]"].font-sans'
+# Anchored by copy, not by class: e06 is paid to recolour these surfaces, and a class-string anchor would
+# stop grading them on exactly the day the contrast work lands. See BUG-2026-12-01T16-15-00Z.
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:read today'
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
 # operator-tunable — the same knob feed-audit.sh documents.

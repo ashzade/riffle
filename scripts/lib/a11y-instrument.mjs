@@ -16,7 +16,7 @@
 // instrument is not a clean run, it is an unmeasured one.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
-import { VIEW_STATE } from "./a11y-page-programs.mjs";
+import { ANCHOR_BY_TEXT, VIEW_STATE } from "./a11y-page-programs.mjs";
 
 const splitList = (value) => (value || "").split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -106,12 +106,24 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     }
   };
 
+  // A copy anchor is resolved to a tagged node and the tag is what the rest of the run addresses, so the
+  // visibility read, the reveal and the pixel oracle all land on the same element. The copy stays in the
+  // row: when nothing matches, the report has to name what the reader was supposed to see.
+  const resolveTarget = async (target) => {
+    if (!target.copy) return target.selector;
+    const selector = await mod.evaluate(cdp, `${ANCHOR_BY_TEXT}(${JSON.stringify(target.label)},${JSON.stringify(target.copy)})`)
+      .catch(() => null);
+    return typeof selector === "string" ? selector : null;
+  };
+
   const readTargets = async (targets) => {
     const rows = [];
-    for (const { label, selector } of targets) {
-      const state = await mod.evaluate(cdp, `${VIEW_STATE}(${JSON.stringify(selector)})`).catch(() => "error");
-      // Carry the selector so the pixel oracle can grade this same node without re-parsing the spec.
-      rows.push({ label, selector, state, seen: state === "visible" });
+    for (const { label, selector, copy } of targets) {
+      const resolved = await resolveTarget({ label, selector, copy });
+      const state = resolved === null
+        ? "missing"
+        : await mod.evaluate(cdp, `${VIEW_STATE}(${JSON.stringify(resolved)})`).catch(() => "error");
+      rows.push({ label, copy, selector: resolved, state, seen: state === "visible" });
     }
     return rows;
   };

@@ -81,8 +81,13 @@ const parseTargetSpecs = (specs, viewport) => {
     const label = at < 1 ? head : head.slice(0, at);
     const scope = at < 1 ? "" : head.slice(at + 1);
     if (scope && scope !== viewport) continue;
-    if (!label || !spec.slice(eq + 1).trim()) continue;
-    parsed.push({ label, selector: spec.slice(eq + 1).trim() });
+    const value = spec.slice(eq + 1).trim();
+    if (!label || !value) continue;
+    // `text:` addresses the surface by its copy. A class anchor is a handle e06 is paid to repaint, and
+    // when it does, the gate quietly stops grading the surface it exists to protect.
+    parsed.push(value.indexOf("text:") === 0
+      ? { label, selector: null, copy: value.slice(5).trim() }
+      : { label, selector: value });
   }
   return parsed;
 };
@@ -137,7 +142,7 @@ const scanPagePair = async (instrument, runDrive, targetSpecs) => {
     drivenTargets = seen;
     return true;
   };
-  const drive = await runDrive(snapshot);
+  const drive = await runDrive(snapshot, () => instrument.readTargets(targetSpecs));
   // A surface the traversal passed through and which unmounted again is still a surface this run saw and
   // graded; the final read alone would call it absent because the last card is nowhere near it.
   const seenByLabel = new Map();
@@ -189,8 +194,11 @@ const reportBaselineState = (gradedRules) => {
 // the caller turns into a non-zero exit.
 const reportRequiredSurfaces = (targetSpecs, landingTargets, drivenTargets) => {
   let ungraded = 0;
-  for (const { label, selector } of targetSpecs) {
+  for (const { label, selector, copy } of targetSpecs) {
     const rows = [].concat(drivenTargets, landingTargets).filter((r) => r.label === label);
+    // Name the anchor the operator wrote, not the tag the harness invented: "no node matched
+    // [data-a11y-anchor=...]" would describe the gate's own bookkeeping instead of the surface that moved.
+    const anchor = copy ? 'text: "' + copy + '"' : selector;
     if (rows.some((r) => r.seen)) {
       report.say("" + label + " on screen");
       continue;
@@ -201,9 +209,13 @@ const reportRequiredSurfaces = (targetSpecs, landingTargets, drivenTargets) => {
     // the markup moved — which is what happens the day e06 recolours the flagship hint out of the class
     // string this target is addressed by.
     const why = rows.some((r) => r.state === "hidden")
-      ? "its node exists but never came on screen, even after driving and scrolling"
-      : "no node on this page matched its selector; the markup it names has moved";
-    report.say("required surface not graded: " + label + " — " + why + " (selector " + selector + ")");
+      ? 'its node exists but never came on screen, even after driving and scrolling'
+      : copy
+        // Copy moved, so what the reader is shown changed. That is a different remedy from a class rename
+        // and the line has to say which one the operator is looking at.
+        ? 'no text on this page carried this copy; the words the reader is shown have changed'
+        : 'no node on this page matched its selector; the markup it names has moved';
+    report.say("required surface not graded: " + label + " — " + why + " (anchor " + anchor + ")");
   }
   return ungraded;
 };
@@ -220,8 +232,8 @@ const main = async () => {
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
     const targetSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);
-    const scans = await scanPagePair(instrument, (snapshot) =>
-      driveFeed(mod, cdp, targetSpecs, snapshot), targetSpecs);
+    const scans = await scanPagePair(instrument, (snapshot, resolveTargets) =>
+      driveFeed(mod, cdp, targetSpecs, snapshot, resolveTargets), targetSpecs);
     if (scans === null) return;
     const { landing, landingTargets, drive, driven, drivenTargets } = scans;
 

@@ -67,6 +67,8 @@ function fixtureServer(file: string): Promise<{ url: string; close: () => void }
   });
 }
 
+const cardSource = fs.readFileSync(path.join(REPO, 'src/components/cards/SummaryCard.tsx'), 'utf8');
+
 test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   // Structural half. Acceptance 2 is "the gate exits 0 rather than exiting 1", and that is only a real
   // distinction if the script can produce three different codes at all — so pin the shape here, where it
@@ -81,13 +83,20 @@ test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   assert.match(script, /wcag2a/, 'the gate must run the WCAG 2 A bucket');
   assert.match(script, /wcag2aa/, 'the gate must run the WCAG 2 AA bucket');
   assert.match(script, /wcag22aa/, 'the gate must run the WCAG 2.2 AA bucket');
-  // The default named target is the flagship keyboard hint, matched on its real Tailwind class. If that
-  // class changes, the gate silently reports "absent" forever, so the string is pinned here rather than
-  // trusted to live only in a default.
+  // The flagship hint is named by the copy at src/components/cards/SummaryCard.tsx:507, not by the colour
+  // class — e06 obligation 2 exists to repaint that class, and a gate addressed by it would report the
+  // surface absent on exactly the commit that fixes it (BUG-2026-12-01T16-15-00Z). Both halves are pinned:
+  // the copy the gate looks for, and the fact that it no longer looks for a colour.
+  assert.match(script, /text:flip cards/, 'the default named target must be the flagship hint copy from src/components/cards/SummaryCard.tsx:507');
   assert.match(
+    cardSource,
+    /text-\[#5B6B61\]\/70">\n\s*\u2190 \u2192 flip cards/,
+    "the gate's copy anchor must still be the words SummaryCard renders",
+  );
+  assert.doesNotMatch(
     script,
-    /text-\[#5B6B61\]\/70/,
-    'the default named target must be the flagship hint ink from src/components/cards/SummaryCard.tsx:507',
+    /A11Y_DEFAULT_TARGETS=.*text-\[#5B6B61\]/,
+    "a colour class must not be the gate's handle on the flagship surface",
   );
   // Task 4: both viewports always, because e02's layout contract makes the two branches different products.
   assert.match(script, /390x844 1280x800/, 'the gate must scan the phone and the wide read in one run');
@@ -559,6 +568,56 @@ test('a required surface the gate cannot grade fails a clean run instead of pass
     // has stopped checking. Exit 2 would mean findings, so the distinct code is the point: nothing about
     // this surface was judged against the standard.
     assert.equal(missing.status, 1, `an ungradeable required surface must not exit clean:\n${missing.out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('a surface anchored by copy is graded after the class it used to name is repainted', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.fold.html');
+  const empty = writeBaseline('no-rows.md', [
+    '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+    '|------|---------|----------|----------|--------|-------|-------|',
+    '',
+  ].join('\n'));
+  try {
+    // The fixture's hint carries `class="below-fold"`, not the `text-[#5B6B61]/70` the live card uses. An
+    // anchor written as that class string would report the surface missing the day e06 darkens it, which
+    // is the opposite of protection: the gate would go quiet exactly when the fix lands.
+    const byCopy = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'fold-hint=text:flip cards',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    assert.match(
+      byCopy.out,
+      /fold-hint on screen/,
+      `copy is the reader-visible handle, so a recoloured class must not hide the surface:\n${byCopy.out}`,
+    );
+    assert.match(
+      byCopy.out,
+      /contrast graded from pixels for a named surface: \[data-a11y-anchor='fold-hint'\]/,
+      `the anchored node must be the one the oracle samples:\n${byCopy.out}`,
+    );
+
+    const byMovedCopy = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'fold-hint=text:swipe for the full story',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    // Exit 2 here (the fixture's own 3.02:1 hint) and exit 1 both mean the run refused to call itself clean;
+    // 0 would mean a surface nobody could find was graded anyway.
+    assert.notEqual(byMovedCopy.status, 0, `copy the reader is never shown must not exit clean:\n${byMovedCopy.out}`);
+    assert.match(
+      byMovedCopy.out,
+      /fold-hint — no text on this page carried this copy;.*anchor text: "swipe for the full story"/,
+      `the report must name the copy that went missing, not the harness's own tag:\n${byMovedCopy.out}`,
+    );
   } finally {
     srv.close();
   }

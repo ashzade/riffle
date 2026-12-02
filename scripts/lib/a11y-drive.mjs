@@ -141,7 +141,7 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
 // The axes a page offers, in the order the reader meets them: the deck sideways, the feed column
 // downward. Each is driven to exhaustion rather than until a target appears, because the drive exists for
 // coverage — one named surface becoming visible says nothing about the cards the reader still has to pass.
-export const driveFeed = async (mod, cdp, targetSpecs, onProgress) => {
+export const driveFeed = async (mod, cdp, targetSpecs, onProgress, resolveTargets) => {
   const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
   const deck = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
   const column = await mod.evaluate(cdp, COLUMN_PROBE + "()").catch(() => null);
@@ -166,8 +166,12 @@ export const driveFeed = async (mod, cdp, targetSpecs, onProgress) => {
   for (const axis of axes) runs.push(await driveAxis(mod, cdp, axis, targetSpecs, progress));
 
   // Landing pass: the traversal leaves the page at its last card, so give every named surface one more
-  // scroll into view and let the caller grade it where it lives.
-  for (const { selector } of targetSpecs) await revealIntoView(mod, cdp, selector);
+  // scroll into view and let the caller grade it where it lives. Copy-addressed targets are resolved here,
+  // because the selector they stand for only exists once the node has been found and tagged.
+  const resolved = resolveTargets ? await resolveTargets().catch(() => targetSpecs) : targetSpecs;
+  for (const { selector } of resolved) {
+    if (selector) await revealIntoView(mod, cdp, selector);
+  }
   await sleep(settleMs);
 
   const drove = runs.some((r) => r.drove);

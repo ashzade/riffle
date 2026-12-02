@@ -131,3 +131,23 @@ export const SCROLL_AXIS = "(function (axis, direction) {" +
   " return { offset: Math.round(axis === 'deck' ? el.scrollLeft : el.scrollTop)," +
   "   max: Math.round(axis === 'deck' ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight) };" +
   "})";
+
+// Resolve a named surface by the copy the reader sees, and tag the node so the rest of the run — the
+// visibility read, the reveal, the pixel oracle — can address it with one selector. Class-string anchors
+// were the old handle and they are self-defeating: e06 is paid to recolour that exact text, and when it
+// does, the gate silently stops grading the surface it promised to protect. Whitespace is normalised
+// because the copy is split across JSX children, and the *shortest* matching element wins so a wrapper
+// around the paragraph is not tagged in its place.
+export const ANCHOR_BY_TEXT = "((label, copy) => {" +
+  " const want = String(copy).replace(/\\s+/g, ' ').trim().toLowerCase();" +
+  " if (!want) return null;" +
+  " const norm = (e) => String(e.textContent || '').replace(/\\s+/g, ' ').trim().toLowerCase();" +
+  " const hits = [].slice.call(document.querySelectorAll('p,span,div,small,li,a,button,h1,h2,h3'))" +
+  "   .filter((e) => norm(e).indexOf(want) >= 0);" +
+  " if (!hits.length) return null;" +
+  " const el = hits.sort((a, b) => norm(a).length - norm(b).length)[0];" +
+  " [].slice.call(document.querySelectorAll('[data-a11y-anchor]'))" +
+  "   .forEach((n) => n.removeAttribute('data-a11y-anchor'));" +
+  " el.setAttribute('data-a11y-anchor', label);" +
+  ' return "[data-a11y-anchor=\'" + label + "\']";' +
+  "})";
