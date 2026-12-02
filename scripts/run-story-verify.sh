@@ -27,14 +27,33 @@ resolve_python || exit 1
 
 VERIFY_TIMEOUT_SECONDS=120
 
+# A browser-bound verify cannot finish inside 120s: `tests/a11yGate.test.ts` starts a Chromium per
+# case and measures 305s end to end, so the budget killed four e05 directives that pass on their
+# own. It killed them badly — Chromium is spawned `detached`, so a harness cut off mid-run left the
+# browser answering on its CDP port, and every a11y run after that correctly refused to grade "a
+# browser we did not launch". One story's budget therefore poisoned unrelated gates.
+#
+# The longer budget belongs to the class of command that needs it, not to the default: a hung unit
+# test must still die at 120s. Override with VERIFY_TIMEOUT_BROWSER_SECONDS for measurement.
+VERIFY_TIMEOUT_BROWSER_SECONDS="${VERIFY_TIMEOUT_BROWSER_SECONDS:-600}"
+
+verify_budget_for() {
+  case "$1" in
+    *a11yGate.test.ts*|*a11ySurface.test.ts*|*a11y-audit.sh*|*headless-browser.mjs*)
+      printf '%s' "$VERIFY_TIMEOUT_BROWSER_SECONDS"
+      return ;;
+  esac
+  printf '%s' "$VERIFY_TIMEOUT_SECONDS"
+}
+
 # Portable timeout: macOS lacks GNU timeout; use perl alarm as fallback.
 # stdin is closed for every verify command: gate_all reads its record list on
 # fd 0, and a child that reads stdin (any test-*.sh sourcing a read loop) would
 # otherwise swallow the remaining records and silently shrink the gate.
 if command -v timeout >/dev/null 2>&1; then
-  run_with_timeout() { timeout "$VERIFY_TIMEOUT_SECONDS" bash -c "$1" </dev/null 2>&1; }
+  run_with_timeout() { timeout "$(verify_budget_for "$1")" bash -c "$1" </dev/null 2>&1; }
 elif command -v perl >/dev/null 2>&1; then
-  run_with_timeout() { perl -e "alarm $VERIFY_TIMEOUT_SECONDS; exec @ARGV" bash -c "$1" </dev/null 2>&1; }
+  run_with_timeout() { perl -e 'my $s = shift; alarm $s; exec @ARGV' "$(verify_budget_for "$1")" bash -c "$1" </dev/null 2>&1; }
 else
   run_with_timeout() { bash -c "$1" </dev/null 2>&1; }
 fi

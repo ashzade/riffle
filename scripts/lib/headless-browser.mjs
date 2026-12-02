@@ -130,7 +130,14 @@ export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}
     ],
     { stdio: 'ignore', detached: true },
   );
-  return { child, profile, executable: chrome };
+  const handle = { child, profile, executable: chrome };
+  installReapHandlersOnce();
+  reaped.add(handle);
+  launched.add(handle);
+  // A Chromium that dies on its own must not linger in the reaping set: `killChrome` on a recycled
+  // pid would signal an unrelated process group.
+  child.once('exit', () => launched.delete(handle));
+  return handle;
 }
 
 /** Kill a detached Chromium process group and drop its temp profile. */
@@ -144,6 +151,41 @@ export function killChrome({ child, profile }) {
     fs.rmSync(profile, { recursive: true, force: true });
   } catch {
     /* already gone */
+  }
+}
+
+// `killChrome` only runs when the harness reaches its own teardown. A gate that kills the harness
+// instead — `run-story-verify.sh` enforces a per-directive budget with `timeout`, and CI cancels a
+// red run the same way — leaves Chromium alive holding its CDP port, because it was spawned
+// `detached: true` and is in its own process group. The next harness to ask for that port then
+// finds "a browser we did not launch is already answering on CDP port NNNN" and refuses to grade
+// it, which is the correct refusal: it cannot prove the browser is the fixture's. One leaked run
+// therefore turns every later a11y gate red until someone hunts the PID by hand.
+//
+// The browser is the harness's resource, so the harness releases it on the ways a harness can end.
+// Handlers stay installed: Node removes them before an ordinary exit, where `exit` performs the
+// reaping, and re-installing on every launch would stack one listener per browser.
+const reaped = new WeakSet();
+let reapHandlersInstalled = false;
+const launched = new Set();
+
+function reapAll() {
+  for (const handle of launched) killChrome(handle);
+  launched.clear();
+}
+
+function installReapHandlersOnce() {
+  if (reapHandlersInstalled) return;
+  reapHandlersInstalled = true;
+  process.on('exit', reapAll);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      reapAll();
+      // Restore the default disposition and re-raise, so the exit status still names the signal
+      // that arrived rather than looking like a clean exit.
+      process.removeAllListeners(signal);
+      process.kill(process.pid, signal);
+    });
   }
 }
 

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import net from 'node:net';
 import { promisify } from 'node:util';
 
 import { findChrome } from '../scripts/lib/headless-browser.mjs';
@@ -841,4 +842,63 @@ test('a contrast waiver covers the ratio it records, not every future violation'
   } finally {
     srv.close();
   }
+});
+
+// The gate refuses to grade a browser it did not launch, which is right — but that refusal used to be
+// triggered by the gate's own history. run-story-verify.sh cuts a verify off with `timeout`, Chromium is
+// spawned `detached`, and nothing reaped it, so a killed run left a browser answering on its CDP port.
+// Every later a11y run then failed to measure, for a reason no longer present in the code under test.
+// Story-verify's budget for browser gates is the other half of the fix; this is the half that must hold
+// whatever the budget is: being killed is not a way to leave a browser behind.
+test('a harness killed by a signal releases its CDP port', async (t) => {
+  if (!requireBrowser(t, 'killing a browser harness cannot be tested without a browser')) return;
+  const port = 9700;
+  const answering = async (): Promise<boolean> =>
+    new Promise((resolve) => {
+      const socket = net.connect(port, '127.0.0.1');
+      const done = (value: boolean): void => {
+        socket.destroy();
+        resolve(value);
+      };
+      socket.once('connect', () => done(true));
+      socket.once('error', () => done(false));
+      socket.setTimeout(500, () => done(false));
+    });
+
+  const harness = spawn(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `import { launchHeadlessChrome } from ${JSON.stringify(
+        path.join(REPO, 'scripts', 'lib', 'headless-browser.mjs'),
+      )};
+       const handle = launchHeadlessChrome(${port});
+       console.log(handle.child.pid);
+       setInterval(() => {}, 1000);`,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+
+  // Poll for the browser to come up rather than sleeping a fixed amount: the assertion below is only
+  // meaningful once the port proves a launch happened.
+  let launched = false;
+  for (let attempt = 0; attempt < 40 && !launched; attempt += 1) {
+    launched = await answering();
+    if (!launched) await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert.ok(launched, `the harness should have a browser answering on port ${port}`);
+
+  harness.kill('SIGTERM');
+  await new Promise((resolve) => harness.once('exit', resolve));
+
+  let released = false;
+  for (let attempt = 0; attempt < 40 && !released; attempt += 1) {
+    released = !(await answering());
+    if (!released) await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert.ok(
+    released,
+    `a SIGTERM'd harness left Chromium on port ${port}; the next run will report "a browser we did not launch"`,
+  );
 });
