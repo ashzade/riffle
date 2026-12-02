@@ -198,19 +198,22 @@ epics:
     title: Legible Text and Targets
     capsule_dir: epics/e06-legible-text-and-targets
     file: epics/e06-legible-text-and-targets/epic.yaml
-    wsjf: 2.0
-    bcps: 5
-    inputs: { business_value: 4, time_criticality: 2, risk_reduction: 4, job_size: 5 }
+    wsjf: 1.25
+    bcps: 8
+    inputs: { business_value: 4, time_criticality: 2, risk_reduction: 4, job_size: 8 }
     note: >-
-      Two contrast failures confirmed by independent recomputation at HEAD, not copied from the
-      ADR: SummaryCard.tsx:507 renders at 2.98:1 (the ADR says 2.97) and
-      RiffleMediaViewer.tsx:1304 at 4.34:1 (exact). The finding that reshaped the cost:
-      #5B6B61 clears 4.5:1 on the translucent card ground only at alpha 0.91+, so the usable
-      ramp is nine percent wide and "pick a lighter alpha" is not a fix — the ink probably has
-      to darken, which is a design decision e06 must make deliberately rather than discover
-      mid-story. Hit targets pass by construction (after:-inset padding on 28-36px circles) with
-      nothing checking the construction, so measurement is of getBoundingClientRect, not class
-      names.
+      Re-costed at slicing (5 -> 8 BCP, score 2.0 -> 1.25) because two of the three instruments the
+      epic needs do not exist yet: nothing measures a rendered hit box (grep -rln elementFromPoint
+      scripts/ returns nothing) and nothing can render the page scaled (deviceScaleFactor is fixed at
+      a11y-instrument.mjs:53). Slicing also corrected the capsule's two headline claims, which is why
+      the score fell: the SummaryCard.tsx:507 contrast failure was already fixed by e39b96c and
+      measures 5.17:1, and the surviving RiffleMediaViewer fallback failure has never been measured at
+      all because the drive cannot reach that surface. The nine-percent alpha band stays a useful
+      worked example but was computed against a bg-white/75 ground painted on IntroCard, not the card
+      it described. Hit targets are not a pass by construction: baseline row 4 records 10 nodes at
+      4.2x4.2px and the active dot measures 16x6px. Measurement is of getBoundingClientRect plus the
+      resolved ::after expansion, never of class names, and that rule binds this epic's own verify
+      commands as well as its code.
   - id: e07
     initiative: i02-accessibility-conformance
     title: Keyboard Parity

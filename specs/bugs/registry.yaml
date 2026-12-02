@@ -409,6 +409,24 @@ bugs:
   status: 'fixed — both chips paint the DESIGN.md ink instead of a wash over the frame'
   story: 'found'
   file: specs/bugs/BUG-2026-12-02T18-00-00Z-a-white-chip-on-a-translucent-wash-measured-1501-over-a-video-frame.md
+- bug_id: '2026-12-02T19-35-00Z'
+  date: '2026-12-02'
+  severity: medium
+  priority: P1
+  scope: '`scripts/test-trace-strict.sh`, `scripts/lib/trace-stories.py`, `specs/codebase-wiki/`'
+  summary: 'the new freshness assertion cannot see a wiki page the SoT stopped generating'
+  status: 'fixed — the gate now set-compares the owned page directory against a scratch render of the SoT'
+  story: 'found'
+  file: specs/bugs/BUG-2026-12-02T19-35-00Z__the-freshness-assertion-is-blind-to-a-page-the-sot-dropped.md
+- bug_id: '2026-12-02T22-20-00Z'
+  date: '2026-12-02'
+  severity: high
+  priority: P1
+  scope: '`specs/epics/e06-legible-text-and-targets/epic.yaml`, `specs/release-plan.yaml`, `specs/state.yaml`'
+  summary: 'the e06 capsule asserted a fixed defect as live, and a passing construction that was failing'
+  status: 'fixed — capsule re-measured at slicing, cost corrected, and the false claims struck'
+  story: 'e06s01'
+  file: specs/bugs/BUG-2026-12-02T22-20-00Z__the-e06-capsule-asserted-a-fixed-defect-as-live-and-a-pass-that-was-failing.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

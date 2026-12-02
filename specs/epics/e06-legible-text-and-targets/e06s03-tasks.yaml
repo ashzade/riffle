@@ -1,0 +1,105 @@
+story_id: e06s03
+title: The feed stops pinning zoom, and the gate proves the page survives 200%
+status: planned
+bcps: 2
+spec: e06s03-reader-zoom.md
+epic: e06
+delta: MODIFIED
+risk: P2
+depends_on: [e06s02]
+why: >-
+  index.html:97 ships maximum-scale=1.0 and user-scalable=no, so SC 1.4.4 fails and A11Y_BASELINE.md row 1
+  assigns the finding to e06 under obligation 11. Deleting the two tokens is trivial and would leave the
+  promise unproven: the feed is a fixed-viewport virtualised snap column, and the harness cannot render the
+  page at anything but deviceScaleFactor 1 (scripts/lib/a11y-instrument.mjs:53). The story is worth shipping
+  alone because a reader who needs enlarged text is the audience obligation 11 exists for, and because the
+  zoom arm is the instrument that keeps the fix from being a deleted attribute with a green check beside it.
+acceptance:
+  - Given index.html:97, Then maximum-scale and user-scalable=no are gone and width=device-width,
+    initial-scale=1.0, viewport-fit=cover remains.
+  - Given the fix, Then npm run a11y:audit reports the meta-viewport waiver row as stale — the proof it
+    failed before and passes after — and exits 0 once the row is deleted.
+  - Given the page at 200% text scale at 390x844, Then measured text boxes are at least twice their 100%
+    height and every measured control still clears a 24px hit box.
+  - Given the zoomed page, Then the snap column still travels according to the drive's own travel probe.
+  - Given anyone re-adds a scaling suppression, Then a check is red.
+tasks:
+  - id: 1
+    description: >-
+      Remove the two scaling suppressions from the viewport meta at index.html:97, keeping width=device-width,
+      initial-scale=1.0 and viewport-fit=cover. This is the change the whole story exists to make safe, not
+      the change that makes it safe.
+    verify: "bash -c '! grep -qE \"user-scalable=no|maximum-scale\" index.html'"
+    status: planned
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Add a zoom arm to the instrument: a second metrics pass per viewport at 200%, choosing between
+      Emulation.setPageScaleFactor, setDeviceMetricsOverride scale, and textZoom by observed behaviour on the
+      pinned Chromium build before writing any assertion. Nothing in scripts/lib sets a scale today, and the
+      three methods do not mean the same thing — one scales text, another the whole page — which changes what
+      the doubling assertion in task 4 proves. Record the chosen method and the observed effect in this
+      task's evidence. An arm that silently does nothing would certify the page at 100% while reporting 200%,
+      the worst available outcome for this epic.
+    verify: "grep -qE 'setPageScaleFactor|textZoom' scripts/lib/a11y-instrument.mjs"
+    status: planned
+    risk: P1
+    security: none
+  - id: 3
+    description: >-
+      Reconcile the arm with the viewport self-check at a11y-instrument.mjs:60-66, which kills the run when
+      window.innerWidth or innerHeight differs from the requested size so a stale Chromium on the CDP port
+      cannot be labelled as this run's viewport. Under scaling, measured and requested legitimately differ,
+      so the expectation is computed per arm rather than dropped. Weakening or deleting the check to make the
+      zoom arm pass would reintroduce the mislabelling the check exists to prevent, and is the failure mode
+      this repository keeps meeting: a green run that measured something else.
+    verify: "grep -qE 'zoom|scale' scripts/lib/a11y-instrument.mjs && grep -q 'asked for a' scripts/lib/a11y-instrument.mjs"
+    status: planned
+    risk: P1
+    security: none
+  - id: 4
+    description: >-
+      Assert the resize actually happened, printing one line per viewport in exactly this shape:
+      "zoom: 200% — text Npx vs Mpx at 100%, travel ok, hit-area floors held". Text box heights must be at
+      least double the 100% measurement; the drive's travel probe (scripts/lib/a11y-drive.mjs, which watches
+      scroll containers because the app hides its scrollbars and scrolls an inner div) must still report
+      motion; and e06s02's hit-area probe must clear both floors at 200%. If the snap column or the 100vh
+      layout breaks, the resolution is a layout fix — obligation 11 and baseline row 1 stay open until the
+      page survives, and re-pinning zoom is not an option.
+    verify: "bash -c 'npm run a11y:audit >/tmp/e06s03.zoom.audit 2>&1; rc=$?; grep -qE \"zoom: 200% — text [0-9.]+px vs [0-9.]+px at 100%, travel ok, hit-area floors held\" /tmp/e06s03.zoom.audit && [ $rc -eq 0 ]'"
+    status: planned
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Retire baseline row 1 (meta-viewport, owner e06, obligation 11) and add the measured 200% numbers to
+      the measured-and-passing table in specs/verifications/A11Y_BASELINE.md. The gate already reports a
+      waiver row whose finding has gone as stale and fails the run, so this task is graded by existing
+      machinery rather than by a new claim — the row must be deleted because the finding is gone, not because
+      the file was edited. Scope the check to table rows (^| pipes): the words also appear in the narrative
+      above the tables, where an unscoped grep can never go green.
+    verify: "bash -c '! awk \"/^## Waived findings/,/^## Measured and passing/\" specs/verifications/A11Y_BASELINE.md | grep -qE \"^\\|.*meta-viewport\"'"
+    status: planned
+    risk: P3
+    security: none
+  - id: 6
+    description: >-
+      Add the rule that keeps the suppression from returning. Verified: DESIGN.md contains no zoom, pinch, or
+      user-scaling rule at all — grep -c zoom DESIGN.md is 0 — so this is a new line in the Do/Don't list at
+      DESIGN.md:200-212 stating that the reader surface never suppresses user scaling, with the gate named as
+      the enforcer. Do not cite an existing rule as the authority for this; there is none, and an earlier
+      draft of this story invented one.
+    verify: "grep -qiE 'user-scalable|pinch' DESIGN.md && grep -qiE 'zoom' DESIGN.md"
+    status: planned
+    risk: P2
+    security: none
+  - id: 7
+    description: >-
+      Re-run the i01 gates the scope promises stay green (SCOPE_LATEST.yaml constraints.gates) so restoring
+      zoom cannot ride in behind a legibility or deploy regression. Verification only; no edit expected.
+    verify: "npm run check && npm run feed:audit && npm run deploy:check"
+    status: planned
+    risk: P2
+    security: none
+verify: "bash -c '! grep -qE \"user-scalable=no|maximum-scale\" index.html' && grep -qE 'setPageScaleFactor|textZoom' scripts/lib/a11y-instrument.mjs && grep -qiE 'user-scalable|pinch' DESIGN.md"

@@ -1,0 +1,128 @@
+story_id: e06s02
+title: The gate measures the box a finger hits, and the slide dots clear it
+status: planned
+bcps: 3
+spec: e06s02-measured-hit-targets.md
+epic: e06
+delta: MODIFIED
+risk: P2
+depends_on: []
+why: >-
+  Obligation 8 has two floors and neither is measured. axe's target-size grades 63 and 88 passing nodes at
+  390x844 while baseline row 4 records 10 nodes failing at 4.2x4.2px, which shows the instrument counts a
+  population the failing controls are not in. The after:-padded circles pass 24px by CSS arithmetic, never by
+  measurement, and the epic's exit criterion 4 demands that a mutation shrinking the painted circle while
+  leaving the class intact turn a check red. Nothing in scripts/ can do that: grep -rln elementFromPoint
+  scripts/ returns nothing. The instrument is built first and then judges the design.
+acceptance:
+  - Given any reader-operable control at 390x844, Then the gate reports a hit box measured from
+    getBoundingClientRect plus the resolved ::after expansion, and no control is graded by class name.
+  - Given the slide dots before the fix, Then the run is red naming the measured 4.2x4.2px inactive boxes at
+    TopicCardFooter.tsx:97 and :113 and the 16x6px active boxes at :96 and :112; after the fix, green.
+  - Given a fixture that shrinks the painted circle while keeping after:-inset-1 in the class, Then the
+    hit-area check is red, and a fixture that drops the padding is red for that stated reason.
+  - Given the 44px house floor at DESIGN.md:173 and :179, Then it is measured rather than asserted and the
+    file states how.
+  - Given a clean run, Then the gate prints the number of hit boxes measured per viewport and that number is
+    greater than zero.
+tasks:
+  - id: 1
+    description: >-
+      Spike the instrument's two unproven premises before writing the check. Both the plan and this story
+      assume (a) axe target-size cannot see an ::after expansion and (b) document.elementFromPoint returns
+      the padded button. Neither was observed. Serve a page with a control that has after:-inset padding and
+      one that does not, measure each three ways — getBoundingClientRect, elementFromPoint at the four padded
+      mid-edges, and axe's own target-size result — and record what each instrument reports and what it cannot
+      see, including whether an overlay scrim occludes the point test (RiffleMediaViewer.tsx:1244 puts
+      bg-[#10231A]/25 over the media chrome). Output lands in this task's evidence and decides whether task 2
+      is a new probe or only a wiring change.
+    verify: "test -f tests/fixtures/a11yHitTargets.afterPadding.html"
+    status: planned
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Write scripts/lib/a11y-hit-targets-page.js as a page program beside a11y-contrast-page.js: union
+      el.getBoundingClientRect() with the ::after expansion resolved from getComputedStyle(el, '::after')
+      inset values, confirm with elementFromPoint at the four padded mid-edges, and report the union per
+      control. It never matches a class string, because grading a control by the literal that names its
+      padding is the reasoning this story exists to replace.
+    verify: "test -f scripts/lib/a11y-hit-targets-page.js && grep -q elementFromPoint scripts/lib/a11y-hit-targets-page.js"
+    status: planned
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Wire the probe into the gate with both floors — 24px for WCAG 2.5.8 and 44px for the house rule — and
+      print one line per viewport in exactly this shape:
+      "hit-area: N box(es) measured — X below 24px, Y below 44px". The count must come from the probe's own
+      report path, not from A11Y_AUDIT_PASS_REPORT: scripts/a11y-audit.sh:49 feeds a list of axe rule ids to
+      createReporter, and scripts/lib/a11y-report.mjs:43 looks them up with rows.find(p => p.id === id), so a
+      non-axe id such as hit-area would print "0 node(s) in scope (nothing to grade)" and a grep for the token
+      in the shell script would go green while nothing was measured.
+    verify: "bash -c 'npm run a11y:audit >/tmp/e06s02.wire.audit 2>&1; grep -qE \"hit-area: [1-9][0-9]* box\\(es\\) measured\" /tmp/e06s02.wire.audit'"
+    status: planned
+    risk: P1
+    security: none
+  - id: 4
+    description: >-
+      Enumerate the reader-operable controls measured at 390x844: the after:-padded circles at
+      TopicCardFooter.tsx:65, :75 and :127; the narrow w-7 h-7 pair at CardMoreMenu.tsx:107 and
+      SaveButton.tsx:35; both dot rows at :89-99 and :105-115 including the active state; and App.tsx:1415,
+      :1452, RiffleMediaViewer.tsx:1074, :1087, :1101, :1135. A control named here and not measured must fail
+      the run the way a11y-surface.mjs already fails an ungraded named surface — an unmeasured control is not
+      a passing control.
+    verify: "bash -c 'npm run a11y:audit >/tmp/e06s02.enum.audit 2>&1; grep -qE \"hit-area: [1-9][0-9]* box\\(es\\) measured\" /tmp/e06s02.enum.audit'"
+    status: planned
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Fix the dots so the measured hit box clears both floors. Both dot states are in scope: inactive
+      w-1.5 h-1.5 (4.2x4.2px) at TopicCardFooter.tsx:97 and :113, and active w-4 h-1.5 (16x6px) at :96 and
+      :112, which fails both floors too and would be missed by a plan that names only the smaller one. The
+      spacing constraint is real and was mis-stated in the planning draft: the dot rows are gap-1.5 (6px) at
+      :85 and :87 but gap-1 (4px) at :103, inside a gap-2.5 container at :84. Padding a 4.2px dot to 24px
+      across 4-6px gutters makes neighbours overlap and forfeits 2.5.8's spacing exception, so visible size,
+      gap, or both must change; record the chosen trade-off and the before/after measured boxes. Leave the
+      role="tablist" at :85 intact — it is e08's row.
+    verify: "bash -c 'npm run a11y:audit >/tmp/e06s02.dots.audit 2>&1; grep -qE \"hit-area: [1-9][0-9]* box\\(es\\) measured — 0 below 24px, 0 below 44px\" /tmp/e06s02.dots.audit'"
+    status: planned
+    risk: P2
+    security: none
+  - id: 6
+    description: >-
+      Add the mutation battery to a new tests/a11yHitTargets.test.ts (it does not exist today; creating it is
+      this story's work). Case one: a fixture whose painted circle shrinks while the class keeps
+      after:-inset-1 must turn the hit-area check red — this is the epic's exit criterion 4, and the planning
+      draft's own verify (grep for w-1.5 h-1.5) would have gone green on w-[6px] h-[6px] with a 4px box,
+      asserting the absence of a string while the story's AC forbids grading by class name. Case two: a
+      fixture that drops the after: padding entirely must be red for that stated reason, not incidentally.
+      Mirror the invocation style of scripts/run-tests.sh:20 with isolated DATA_DIR and LOG_DIR.
+    verify: "DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yHitTargets.test.ts"
+    status: planned
+    risk: P2
+    security: none
+  - id: 7
+    description: >-
+      Retire baseline row 4 and add the measured numbers to the measured-and-passing table in
+      specs/verifications/A11Y_BASELINE.md. Scope the check to table rows (^| pipes) rather than the whole
+      awk range: the words target-size also appear in the prose at :28-29 inside that range, so an
+      unscoped grep can never go green and a verify that cannot pass is as useless as one that cannot fail.
+      While editing, resolve the duplicated target-size row — the table lists 63 and 88 for the same
+      rule/SC/viewport pair, which is one stale measurement left beside its replacement.
+    verify: "bash -c '! awk \"/^## Waived findings/,/^## Measured and passing/\" specs/verifications/A11Y_BASELINE.md | grep -qE \"^\\|.*target-size\"'"
+    status: planned
+    risk: P3
+    security: none
+  - id: 8
+    description: >-
+      Amend the design rule at DESIGN.md:167-180. The file states 44px twice (:173, :179) with no instrument
+      behind it and never says how a hit box is measured, nor that the visible box may shrink only while the
+      hit box holds. Add that, and state the dot geometry as part of the rule rather than leaving it to
+      per-call-site taste, which is how two dot rows drifted to different gaps in the first place.
+    verify: "grep -qiE 'hit (area|box|target)' DESIGN.md && npm run a11y:audit"
+    status: planned
+    risk: P2
+    security: none
+verify: "bash -c 'npm run a11y:audit >/tmp/e06s02.story.audit 2>&1; grep -qE \"hit-area: [1-9][0-9]* box\\(es\\) measured — 0 below 24px, 0 below 44px\" /tmp/e06s02.story.audit' && test -f tests/a11yHitTargets.test.ts"

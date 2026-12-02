@@ -27,8 +27,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: fix/agent-graph-read-only-graphs
-  head: f7087c1
+  branch: docs/slice-e06-legible-text-and-targets
+  head: 28adbf6
 release:
   epic: e04
   story: e04s04
@@ -141,11 +141,11 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e05
-active_story_id: e05s02
-active_story: e05s02
+active_epic_id: e06
+active_story_id: e06s01
+active_story: e06s01
 handoff:
-  next_skill: scope-work  # e05s02 is already on main (squash e39b96c + capsule archive f7087c1, 2026-12-02), so the previous value, release-branch, was stale. Next epic e06 needs scope-work because specs/product/SCOPE_LATEST.yaml still describes e05; run it as bp-plan-graph.json under the pi CLI - the graph loads now, but its children cannot launch under pi-web (specs/bugs/BUG-2026-12-02T14-10-00Z__agent-team-children-re-exec-the-parent-entry-point.md)
+  next_skill: plan-work  # e06 is sliced (3 stories, 8 BCP) on docs/slice-e06-legible-text-and-targets, so scope-work is no longer the next step and the previous value here was doubly stale: SCOPE_LATEST.yaml already carries e06 in_scope with constraints and gates. Run plan-work for e06s01 first — it is the story that makes the other two gradeable. For the graph route: bp-plan-graph.json launches only under the pi CLI, and PI_WEB_HOSTNAME blocks it (specs/bugs/BUG-2026-12-02T14-10-00Z__agent-team-children-re-exec-the-parent-entry-point.md); planner and critic children also need a hard conclusion gate, because two of four children in this session spent their whole budget verifying and returned no verdict.
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
     and produced e05s01 (2 BCP, the gate itself) and e05s02 (1 BCP, baseline/owners/CI).
     e05 is the first i02 epic with a non-empty stories: list, so it is the first that
@@ -153,6 +153,19 @@ handoff:
     to re-cost job_size and move WSJF ranks; for e05 it did not -- the two stories
     sum to the capsule''s declared 3 BCP, so e05 keeps rank 1 unchanged. Slicing the
     remaining four epics may still re-cost them.'
+  slice_e06_done: 'slice-tasks ran for e06 on branch docs/slice-e06-legible-text-and-targets
+    and produced three stories, 8 BCP: e06s01 legible-grounds (3), e06s02 measured-hit-targets
+    (3), e06s03 reader-zoom (2, the only intra-epic dependency in i02 — its 200% proof reuses
+    e06s02''s hit-area probe). Re-costing moved job_size 5 -> 8 and WSJF 2.0 -> 1.25 in both the
+    capsule and specs/release-plan.yaml, so i02 totals 31 BCP. Order within i02 is unchanged and
+    stays dependency-driven rather than strict WSJF: e09 scores 2.5 and still lists last because it
+    has nothing to grade until e05''s gate exists. Measuring the capsule before slicing disproved
+    three of its claims, which supersedes plan_release_i02 findings (1) and (2) below:
+    SummaryCard.tsx:507 already renders full-strength ink and measures 5.17:1 passing (the /70 went
+    in e39b96c); the nine-percent band was computed over a bg-white/75 ground painted on IntroCard,
+    not the summary card; and hit targets do not pass by construction — baseline row 4 records 10
+    nodes at 4.2x4.2px and the active dot measures 16x6px. Full write-up:
+    specs/bugs/BUG-2026-12-02T22-20-00Z__the-e06-capsule-asserted-a-fixed-defect-as-live-and-a-pass-that-was-failing.md.'
   measuring_exposed_a_planning_gap: 'The reason to measure before slicing, rather
     than trusting the capsules: the gate''s only AA violation at the shipped mobile
     viewport is meta-viewport (WCAG 1.4.4 Resize Text, from maximum-scale=1.0 at index.html:97),
@@ -169,7 +182,8 @@ handoff:
     original bug restored. Both are now verified in both directions.'
   spine_order_note: 'The planning spine is scope-work (1) -> slice-tasks (2) -> plan-work
     (3), and i02 ran it out of order: plan-work produced five epic capsules before
-    slice-tasks had sliced any stories, so all five carry stories: []. This is deliberate
+    slice-tasks had sliced any stories, so four of the five still carry stories: [] — e05 was
+    sliced first, then e06 on 2026-12-02. This is deliberate
     and safe rather than a mistake to undo — the capsules hold the verified evidence
     (real anchors, cost drivers, exit criteria) that slice-tasks needs to slice into
     countable stories, and nothing gates on story presence yet: G-12, validate-specs-yaml

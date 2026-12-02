@@ -721,10 +721,100 @@
         }
       ],
       "link_count": 7
+    },
+    {
+      "id": "e06s01",
+      "title": "Muted text clears its own ground, and the gate can see the ground it cannot reach",
+      "epic_id": "e06",
+      "epic_title": "Legible Text and Targets",
+      "bcp": 0,
+      "wsjf": 1.25,
+      "status": "planned",
+      "links": [
+        {
+          "file": "tests/fixtures/a11yGate.animatedGround.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e06-legible-text-and-targets/e06s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 2
+    },
+    {
+      "id": "e06s02",
+      "title": "The gate measures the box a finger hits, and the slide dots clear it",
+      "epic_id": "e06",
+      "epic_title": "Legible Text and Targets",
+      "bcp": 0,
+      "wsjf": 1.25,
+      "status": "planned",
+      "links": [
+        {
+          "file": "specs/epics/e06-legible-text-and-targets/e06s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/e06-legible-text-and-targets/e06s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 2
+    },
+    {
+      "id": "e06s03",
+      "title": "The feed stops pinning zoom, and the gate proves the page survives 200%",
+      "epic_id": "e06",
+      "epic_title": "Legible Text and Targets",
+      "bcp": 0,
+      "wsjf": 1.25,
+      "status": "planned",
+      "links": [
+        {
+          "file": "tests/feedAuditGate.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.clean-fixture.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.controls.json",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/feedAuditGate.fixture.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/e06-legible-text-and-targets/e06s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
     }
   ],
   "summary": {
-    "total_stories": 15,
+    "total_stories": 18,
     "tagged_stories": 15,
     "dark_stories": [],
     "dark_count": 0,
@@ -835,8 +925,8 @@
     "stale_count": 15,
     "oracle_stats": {
       "high": 54,
-      "medium": 10,
-      "low": 26
+      "medium": 15,
+      "low": 30
     }
   }
 }

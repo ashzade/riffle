@@ -1,0 +1,104 @@
+story_id: e06s01
+title: Muted text clears its own ground, and the gate can see the ground it cannot reach
+status: planned
+bcps: 3
+spec: e06s01-legible-grounds.md
+epic: e06
+delta: MODIFIED
+risk: P2
+depends_on: []
+why: >-
+  Obligation 2 (WCAG 1.4.3) is graded today on exactly two copy-anchored surfaces
+  (scripts/a11y-audit.sh:61). The epic capsule's flagship failure at SummaryCard.tsx:507 was already
+  removed by e39b96c and measures 5.17:1, so it is not work; its second failure at
+  RiffleMediaViewer.tsx:1305 is real but lives on a surface the drive never reaches, so no run has ever
+  measured it. This story closes both halves: the gate gains a third graded ground, the muted ink on it
+  clears AA against the painted rather than the declared colour, and DESIGN.md gains the text-alpha rule
+  the capsule assumed already existed.
+acceptance:
+  - Given the served feed at 390x844 with the media-unavailable fallback reached, Then npm run a11y:audit
+    prints a measured ratio and the effective ground for text:Media Unavailable and exits 2 while the ink
+    fails.
+  - Given that surface after the ink change, Then it measures at least 4.5:1 with the ground named as a
+    painted colour and the run exits 0.
+  - Given a run where the fallback never came on screen, Then the gate exits non-zero with the reason
+    "exists but never came on screen"; a silently skipped target is not a pass.
+  - Given DESIGN.md, Then it states a text-alpha ramp whose worst case is a measured surface, and no text
+    alpha below the ramp floor remains in the reader surface.
+  - Given the already-fixed SummaryCard.tsx:507, Then flagship-hint@1280x800 still measures at least 4.5:1
+    after the ramp lands.
+tasks:
+  - id: 1
+    description: >-
+      Choose and record the mechanism that reaches the media-unavailable fallback, then build it in the
+      harness. The decision is CDP request interception: no app code changes and data/ is never hand-edited.
+      Facts that closed the alternatives — all 106 cards in data/contentPool.json carry an imageUrl, so a
+      fresh snapshot never renders the fallback, and server/mediaFailureLog.ts feeds
+      contentPool.reresolveFailedMedia to replace dead media rather than to force the degraded state.
+      Add the interception arm under scripts/lib (grep -rn 'Network\.|Fetch\.' scripts/lib returns nothing
+      today), abort the image response for one named card, and prove imageFailed flips: the flag is set at
+      RiffleMediaViewer.tsx:232 through the img error path at :696, or the branch is taken by an empty
+      effectivePosterSrc at :414. Register the surface as media-fallback@390x844=text:Media Unavailable,
+      anchored by reader copy per BUG-2026-12-01T16-15-00Z, because a class-string anchor stops grading on
+      the commit that fixes the class.
+    verify: "grep -q 'text:Media Unavailable' scripts/a11y-audit.sh && grep -qrE 'setRequestInterception|Fetch\\.enable|Fetch\\.continue' scripts/lib"
+    status: planned
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Pin the new surface in the gate's own test battery so a skipped or unreachable fallback is red,
+      mirroring the ghost-selector case and tests/fixtures/a11yGate.fold.html. The case must distinguish the
+      three failure reasons the surface library already reports — copy changed, markup moved, never on screen
+      — because the third is the one this story introduces.
+    verify: "grep -q 'Media Unavailable' tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
+    status: planned
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Measure before changing anything. Run the gate and record, in this task's evidence, the painted ground
+      under the fallback text and the resulting ratio for the 11px label (RiffleMediaViewer.tsx:1312) and the
+      12px sentence (:1315), with the container at :1305. This replaces the capsule's 4.34:1, which was hex
+      arithmetic over one gradient stop and ignored the two radial washes at :1306 and the bg-[#10231A] frame
+      at :1234. Requires a dev server answering A11Y_AUDIT_URL (scripts/a11y-audit.sh:24 defaults to
+      http://localhost:3000/feed).
+    verify: "npm run a11y:audit 2>&1 | grep -E 'media-fallback|Media Unavailable'"
+    status: planned
+    risk: P2
+    security: none
+  - id: 4
+    description: >-
+      Fix the muted ink on the measured ground. The option set is ADR-0001's open question — darken the
+      gradient stop, promote the text to forest-ink, or adopt a documented ramp value — and the choice is
+      recorded here as a decision with the measured ratio that justified it, not discovered during the edit.
+      Scope is the fallback branch; the cream page ground stays waived per
+      BUG-2026-11-27T22-20-00Z and SCOPE_LATEST.yaml out_of_scope.
+    verify: "bash -c 'npm run a11y:audit >/tmp/e06s01.audit 2>&1; rc=$?; grep -E \"media-fallback|Media Unavailable\" /tmp/e06s01.audit && [ $rc -eq 0 ]'"
+    status: planned
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Write the first text-alpha rule in DESIGN.md. Verified absence: DESIGN.md:99, :100, :168, :179, :192
+      state alpha for borders, shadows, surfaces and one icon-button ground, never for text. Derive the floor
+      from the measured inventory of 17 text-alpha sites in src/**/*.tsx — weakest are /40 at
+      RiffleMediaViewer.tsx:962, /60 at :1102 and :1150 and App.tsx:1452 — and separate ink on light grounds
+      (#5B6B61, #10231A) from ink on the dark video chrome (#F7F5EE eleven times, #CFE8D5 six), where the
+      ground is not the card. State which measured surface set the floor. Tailwind arbitrary values are inert
+      without the built stylesheet, so the rule is checked against the built app, never a bare fixture.
+    verify: "grep -qiE 'alpha ramp|text alpha' DESIGN.md && npm run a11y:audit"
+    status: planned
+    risk: P2
+    security: none
+  - id: 6
+    description: >-
+      Retire answered rows and add measured-passing rows to specs/verifications/A11Y_BASELINE.md: the
+      fallback contrast row once it clears, and the text-alpha worst case as a number. Scope the assertion to
+      table rows (^| pipes), not prose, because the same words appear in narrative above the tables and a
+      prose match makes a verify that can never fail.
+    verify: "bash -c '! awk \"/^## Waived findings/,/^## Measured and passing/\" specs/verifications/A11Y_BASELINE.md | grep -qE \"^\\|.*color-contrast\"'"
+    status: planned
+    risk: P3
+    security: none
+verify: "grep -q 'text:Media Unavailable' scripts/a11y-audit.sh && grep -qiE 'alpha ramp|text alpha' DESIGN.md"

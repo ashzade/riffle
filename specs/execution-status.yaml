@@ -18,16 +18,20 @@ development_status:
   e04s03: done
   e04s04: done
   e05: planned
-  e09: backlog
-  e06: backlog
-  e07: backlog
-  e08: backlog
   e05s01: done
   e05s02: done
+  e06: planned
+  e06s01: planned
+  e06s02: planned
+  e06s03: planned
+  e07: backlog
+  e08: backlog
+  e09: backlog
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
   verdict: pass_for_story
+
 epics:
   e01:
     status: done
@@ -54,16 +58,11 @@ epics:
     title: Accessibility Conformance Gate
     wsjf: 4.0
     total_bcps: 3
-  e09:
-    status: backlog
-    title: Motion Policy
-    wsjf: 2.5
-    total_bcps: 4
   e06:
-    status: backlog
+    status: planned
     title: Legible Text and Targets
-    wsjf: 2.0
-    total_bcps: 5
+    wsjf: 1.25
+    total_bcps: 8
   e07:
     status: backlog
     title: Keyboard Parity
@@ -74,6 +73,12 @@ epics:
     title: Feed Structure and Alternatives
     wsjf: 1.0
     total_bcps: 8
+  e09:
+    status: backlog
+    title: Motion Policy
+    wsjf: 2.5
+    total_bcps: 4
+
 stories:
   e01s01:
     status: done
@@ -117,7 +122,7 @@ stories:
     security_max: none
   e02s02:
     status: done
-    title: Deck open is a funnel stage, not a depth conversion
+    title: 'Deck open is a funnel stage, not a depth conversion'
     bcps: 3
     epic: e02
     tasks_total: 7
@@ -167,7 +172,7 @@ stories:
     security_max: low
   e04s01:
     status: done
-    title: Post-deploy smoke reaches the live service
+    title: 'Post-deploy smoke reaches the live service'
     bcps: 2
     epic: e04
     tasks_total: 3
@@ -195,9 +200,6 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
-    effort_hours: 1.7128
-    lead_time_minutes: 65
-    bcp_per_hour: 0.6
   e04s04:
     status: done
     title: Accessibility posture is a written decision
@@ -218,19 +220,47 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
-    effort_hours: 0.0042
-    lead_time_minutes: 6
-    bcp_per_hour: 476.2
   e05s02:
     status: done
-    title: The gate's findings each name an owner, and CI cannot be talked out of running it
+    title: 'The gate''s findings each name an owner, and CI cannot be talked out of running it'
     bcps: 1
     epic: e05
-    tasks_total: 3
-    tasks_passing: 3
+    tasks_total: 4
+    tasks_passing: 4
     tasks_failing: 0
     risk_max: P2
     security_max: none
+  e06s01:
+    status: planned
+    title: 'Muted text clears its own ground, and the gate can see the ground it cannot reach'
+    bcps: 3
+    epic: e06
+    tasks_total: 6
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e06s02:
+    status: planned
+    title: 'The gate measures the box a finger hits, and the slide dots clear it'
+    bcps: 3
+    epic: e06
+    tasks_total: 8
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P1
+    security_max: none
+  e06s03:
+    status: planned
+    title: 'The feed stops pinning zoom, and the gate proves the page survives 200%'
+    bcps: 2
+    epic: e06
+    tasks_total: 7
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P1
+    security_max: none
+
 gate_trace:
   story: e01s01
   generated_at: '2026-11-28T19:40:00Z'
@@ -246,6 +276,7 @@ gate_trace:
     story tags. completeness-critic: BLOCKER=0, WARNING=1, FILLED=1; the warning was the critic reading
     an absent `active_story` key and skipping its own check, now fixed. Override recorded in state.yaml
     handoff.gate_trace_override.'
+
 dev_status_note: 'e01 is closed: e01s01 made the P1 gate runnable and pinned its three exit codes; e01s02
   brought functional text to the 11px legibility floor; e01s03 stopped the intro fan burying its own labels
   — the fan''s 9.5px captions (1c2410b). e04 is closed: e04s01 smoke, e04s02 proxy/auth security review,
