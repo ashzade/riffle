@@ -145,7 +145,7 @@ active_epic_id: e05
 active_story_id: e05s02
 active_story: e05s02
 handoff:
-  next_skill: audit-code  # e05s02 verified three times; the mobile drive and both flagship contrast findings are fixed and closed (BUG-2026-12-01T16-00-00Z, BUG-2026-12-02T18-00-00Z), and specs/verifications/A11Y_BASELINE.md no longer waives color-contrast
+  next_skill: release-branch  # audit-code passed (specs/verifications/AUDIT-e05s02.md): two smells fixed during the audit, one deviation documented. request-review stays unrunnable under this harness — see AGENTS.md and REVIEW-2026-11-30-closeout-dual-blind.md — so the audit record is the review trail
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
     and produced e05s01 (2 BCP, the gate itself) and e05s02 (1 BCP, baseline/owners/CI).
     e05 is the first i02 epic with a non-empty stories: list, so it is the first that
