@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T20:42:40+00:00",
+  "generated_at": "2026-12-02T16:51:59+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -654,13 +654,13 @@
           "method": "file_heuristic"
         },
         {
-          "file": "specs/epics/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
+          "file": "specs/epics/archive/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         },
         {
-          "file": "specs/epics/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
+          "file": "specs/epics/archive/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -675,7 +675,7 @@
       "epic_title": "Accessibility Conformance Gate",
       "bcp": 0,
       "wsjf": 4.0,
-      "status": "built",
+      "status": "done",
       "links": [
         {
           "file": ".github/workflows/ci.yml",
@@ -691,30 +691,36 @@
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 174,
+          "line": 200,
           "confidence": "high",
           "method": "explicit_tag"
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 342,
+          "line": 372,
           "confidence": "high",
           "method": "explicit_tag"
         },
         {
-          "file": "specs/epics/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
+          "file": "tests/a11ySurface.test.ts",
+          "line": 4,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/archive/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         },
         {
-          "file": "specs/epics/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
+          "file": "specs/epics/archive/e05-accessibility-conformance-gate/e05s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 6
+      "link_count": 7
     }
   ],
   "summary": {
@@ -823,11 +829,12 @@
       "e04s02",
       "e04s03",
       "e04s04",
-      "e05s01"
+      "e05s01",
+      "e05s02"
     ],
-    "stale_count": 14,
+    "stale_count": 15,
     "oracle_stats": {
-      "high": 53,
+      "high": 54,
       "medium": 10,
       "low": 26
     }

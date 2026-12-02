@@ -1,15 +1,15 @@
 # Traceability Matrix
 
-**Generated:** 2026-12-01 20:42:40 UTC
+**Generated:** 2026-12-02 16:51:59 UTC
 **Total stories:** 15
 **Tagged stories:** 15
 **Dark stories:** 0
 **Orphan tags:** 84
-**Stale tags:** 14
+**Stale tags:** 15
 
 ## Oracle Stats
 
-- **High** (explicit tag): 53
+- **High** (explicit tag): 54
 - **Medium** (file heuristic): 10
 - **Low** (task reference): 26
 
@@ -31,7 +31,7 @@
 | e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | done | 17 |
 | e04s04 | Accessibility posture is a written decision | e04 | 0 | 1.29 | done | 4 |
 | e05s01 | The accessibility gate measures the rendered feed and can be | e05 | 0 | 4.0 | done | 9 |
-| e05s02 | The gate's findings each name an owner, and CI cannot be tal | e05 | 0 | 4.0 | built | 6 |
+| e05s02 | The gate's findings each name an owner, and CI cannot be tal | e05 | 0 | 4.0 | done | 7 |
 
 ## Orphan Tags (tag in code, no matching story)
 
@@ -136,3 +136,4 @@
 - `e04s03`
 - `e04s04`
 - `e05s01`
+- `e05s02`

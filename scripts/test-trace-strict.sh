@@ -115,6 +115,9 @@ fi
 echo ""
 echo "=== trace-strict: regeneration is idempotent ==="
 TRACE_ARTIFACTS=(specs/TRACEABILITY_LATEST.md specs/traceability-matrix.json specs/codebase-wiki/index.md)
+# trace-stories.sh renders one page per archived story into this directory, so freshness has to cover the
+# whole dir: the e39b96c drift moved e05s02.md as well, and a named-file list would have missed it again.
+TRACE_OWNED_DIR=specs/codebase-wiki
 before=$(cd "$REPO_ROOT" && git hash-object "${TRACE_ARTIFACTS[@]}")
 set +e
 bash "$REPO_ROOT/scripts/trace-stories.sh" --strict --json >/dev/null 2>&1
@@ -128,6 +131,19 @@ else
   # line meant to explain a failure becomes another failure. scripts/test-pipefail-pipe-race.sh (c)
   # scans the tree for exactly this shape.
   (cd "$REPO_ROOT" && diff <(git show ":${TRACE_ARTIFACTS[0]}") "${TRACE_ARTIFACTS[0]}") 2>&1 | sed -n '1,6p' || true
+fi
+
+# Idempotence is not freshness. The integration run above regenerated these files before `before` was
+# captured, so before/after compares a regeneration against itself: it can catch a stamp that moves, but
+# never a matrix that was already stale when it was committed. e39b96c set `e05s02: done` in
+# execution-status.yaml and landed the old matrix beside it, so HEAD asserted a story state its own SoT
+# contradicted; this gate printed PASS over the gap, and it surfaced only as a dirty tree when
+# land-branch.sh refused to land. The working bytes must equal the committed ones.
+head_dirty=$(cd "$REPO_ROOT" && git status --porcelain -- "${TRACE_ARTIFACTS[@]}" "$TRACE_OWNED_DIR" | sed -n '1,3p' | tr '\n' ' ')
+if [[ -n "$head_dirty" ]]; then
+  trace_strict_fail "tracked artefacts disagree with HEAD — the committed matrix is stale, so land-branch.sh will refuse this tree: $head_dirty"
+else
+  trace_strict_pass "the committed artefacts are what the SoT generates (freshness, not just idempotence)"
 fi
 
 echo ""
