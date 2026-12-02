@@ -8,7 +8,7 @@
 # an existing key keeps its old value and epic.yaml's stories[].status is never
 # read. Story status written by build-epic step 8 into a capsule could therefore
 # disagree with the SoT forever, undetected
-# (BUG-2026-07-26-planning-sot-drift).
+# (specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md).
 #
 # This gate makes the two agree or fails.
 #
@@ -395,7 +395,7 @@ PY
 
   if [[ $injected_exit -eq 0 ]]; then
     echo -e "${RED}FAIL${NC} G-12 passed on deliberately drifted specs — vacuous gate"
-    echo "G-12 self-test: FAIL — same bug class as G-08 / BUG-2026-07-26-planning-sot-drift"
+    echo "G-12 self-test: FAIL — same bug class as G-08 / specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md"
     exit 1
   fi
   echo -e "${GREEN}PASS${NC} G-12 detected injected story drift (exit $injected_exit)"
@@ -472,5 +472,5 @@ if [[ $actual_exit -eq 0 ]]; then
   exit 0
 fi
 echo -e "${RED}FAIL${NC} planning SoT has drifted"
-echo "G-12: FAIL — see BUG-2026-07-26-planning-sot-drift"
+echo "G-12: FAIL — see specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md"
 exit 1
