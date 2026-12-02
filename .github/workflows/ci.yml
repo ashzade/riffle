@@ -44,6 +44,39 @@ jobs:
             npx --yes playwright@1 install chromium
           }
 
+      # story: e05s02 — the accessibility gate. It runs here rather than only in `npm run check` because
+      # ADR-0001 commits the reader surface to WCAG 2.2 AA, and a promise no machine checks is not a
+      # promise. It is placed after the browser step above so Chromium exists, and against a server whose
+      # DATA_DIR is seeded only from the repo snapshot — the same starting state a fresh clone has, so the
+      # audited page is the product rather than an empty-state message.
+      #
+      # Exit codes are the contract: 0 clean-or-waived, 1 the run could not grade what it promised (which
+      # includes "the browser never started" and "contrast was never measured"), 2 findings present. All
+      # three non-green paths must fail this step. `|| rc=$?` re-exits with the gate's own code instead of
+      # letting a harness failure look like a verdict — the e04 post-deploy-smoke failure, in a new place.
+      - name: Accessibility audit (WCAG 2.2 AA)
+        run: |
+          DATA_DIR="${RUNNER_TEMP}/a11y-data" LOG_DIR="${RUNNER_TEMP}/a11y-logs" \
+            npx tsx server.ts >"${RUNNER_TEMP}/a11y-server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill ${server_pid} 2>/dev/null || true' EXIT
+          for _ in $(seq 1 60); do
+            sleep 2
+            curl -sf -o /dev/null http://127.0.0.1:3000/feed && break
+          done
+          curl -sf -o /dev/null http://127.0.0.1:3000/feed || {
+            echo "the feed server never answered on :3000; the audit cannot grade a page it cannot load"
+            tail -n 40 "${RUNNER_TEMP}/a11y-server.log" || true
+            exit 1
+          }
+          rc=0
+          A11Y_AUDIT_URL=http://127.0.0.1:3000/feed npm run a11y:audit || rc=$?
+          if [ "${rc}" -gt 2 ]; then
+            echo "a11y: the gate exited ${rc}, which is outside its 0/1/2 contract"
+            exit 1
+          fi
+          exit "${rc}"
+
       - name: Test with coverage gate
         # Same suite as `npm test`, plus the line-coverage floor release-branch step 2
         # asks for. Coverage is measured, not assumed: `npm run test:coverage` locally.

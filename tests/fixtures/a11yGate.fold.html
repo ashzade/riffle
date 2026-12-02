@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>a11y fixture — a surface below the fold</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+      /* The app's mobile feed is a column the reader scrolls inside #root, with a snap deck whose slides
+         are one viewport tall. Grading "what the reader reaches" therefore needs the column scrolled, not
+         just the deck advanced: at 390x844 the flagship hint sits at y=880, below a slide the height of
+         the viewport, and axe and CDP both see nothing of it. */
+      #root { height: 100vh; overflow-y: auto; }
+      .feed-page { min-height: 200vh; background: #ffffff; }
+      .snap-x { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; height: 100vh; }
+      .snap-x > * { flex: 0 0 100%; scroll-snap-align: start; }
+      .card { display: flex; flex-direction: column; justify-content: flex-end; height: 100vh; box-sizing: border-box; }
+      .body-copy { font-size: 17px; line-height: 1.5; color: #10231a; padding: 16px; }
+      /* Below the fold at any viewport, and the only node here that fails AA: 4.02:1 on #ffffff. */
+      .below-fold { margin: 0 16px 24px; font-size: 11px; color: #8c9790; }
+      .tall { min-height: 140vh; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="feed-page">
+        <div class="snap-x">
+          <div>
+            <section>
+              <h2>First topic</h2>
+              <div class="card">
+                <p class="body-copy">The slide the reader lands on. Everything visible, nothing hidden.</p>
+              </div>
+            </section>
+          </div>
+          <div>
+            <section class="tall">
+              <h2>Summary</h2>
+              <div class="card">
+                <p class="body-copy">A slide taller than the viewport: its tail exists in the DOM, and the
+                  reader has to scroll to read it.</p>
+                <p class="below-fold" data-testid="fold-hint">← → flip cards · ↑ ↓ next topic</p>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

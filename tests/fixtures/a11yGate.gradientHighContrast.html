@@ -1,0 +1,28 @@
+<!doctype html>
+<!--
+  story: e05s02 — the pixel oracle's green half.
+
+  Same gradient ground as a11yGate.gradientLowContrast.html, with opaque #10231A ink instead of a 70%
+  wash: 12.65:1 against the darker stop, 12.4:1 against the lighter one. axe cannot compute a difference
+  across a gradient, so it files this node as `incomplete` exactly like the failing one. The pair is what
+  stops the oracle from being a disguised "always fail": a gate that grades a gradient ground must be able
+  to say PASS about text that genuinely clears the AA floor, and must *say the number*, because a run that
+  quietly skips both nodes is the vacuous-green bug this fixture family exists to kill.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — readable ink on a gradient ground</title>
+  </head>
+  <body>
+    <main>
+      <h1>Gradient ground fixture</h1>
+      <p
+        style="color: #10231a; background: linear-gradient(135deg, #cfe8d5, #cfe2f4); font-size: 11px"
+      >
+        ← → flip cards · ↑ ↓ next topic
+      </p>
+    </main>
+  </body>
+</html>

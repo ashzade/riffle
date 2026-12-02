@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T14:51:54+00:00",
+  "generated_at": "2026-12-01T20:42:40+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -379,7 +379,7 @@
       "links": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 61,
+          "line": 94,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -463,7 +463,7 @@
       "links": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 53,
+          "line": 86,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -675,8 +675,32 @@
       "epic_title": "Accessibility Conformance Gate",
       "bcp": 0,
       "wsjf": 4.0,
-      "status": "planned",
+      "status": "built",
       "links": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 47,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "scripts/lib/a11y-contrast-page.js",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/a11yGate.test.ts",
+          "line": 174,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/a11yGate.test.ts",
+          "line": 342,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "specs/epics/e05-accessibility-conformance-gate/e05s01-tasks.yaml",
           "line": 0,
@@ -690,12 +714,12 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 2
+      "link_count": 6
     }
   ],
   "summary": {
     "total_stories": 15,
-    "tagged_stories": 14,
+    "tagged_stories": 15,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -803,7 +827,7 @@
     ],
     "stale_count": 14,
     "oracle_stats": {
-      "high": 49,
+      "high": 53,
       "medium": 10,
       "low": 26
     }

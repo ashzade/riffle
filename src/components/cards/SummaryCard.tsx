@@ -504,7 +504,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
                 {keepReadingErrorLine}
               </div>
             )}
-            <p className="mt-2 text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]/70">
+            <p className="mt-2 text-[11px] font-mono tracking-[0.06em] text-[#5B6B61]">
               ← → flip cards · ↑ ↓ next topic
             </p>
           </div>

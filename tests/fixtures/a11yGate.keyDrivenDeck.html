@@ -1,0 +1,101 @@
+<!doctype html>
+<!--
+  story: e05s02 — the gate must drive the app, not just load it.
+
+  The defect (specs/bugs/BUG-2026-12-01T15-40-00Z, "Second gap"): a swipe deck mounts its summary slide
+  lazily. src/components/TopicRow.tsx:306 keeps one slide either side of the active index in the DOM, and
+  src/components/cards/SummaryCard.tsx:467 only renders the keyboard hint on that summary slide. A gate
+  that loads "/" and grades immediately is therefore grading slide one of a deck and calling the rest of
+  the product unmeasured — which is how "0 findings" was reported for a surface that had never appeared.
+
+  This fixture reproduces that contract in 30 lines: slides mount on demand, ← → move the active index,
+  and the final slide is the only place the flagship hint exists. The gate earns this test by dispatching
+  real key events; a gate that scrolls the container by assignment would still pass, but a gate that does
+  nothing at all cannot.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — deck driven by key events</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #ffffff;
+      }
+      .deck {
+        display: flex;
+        height: 100%;
+        overflow-x: scroll;
+        scroll-snap-type: x mandatory;
+      }
+      .slide {
+        flex: 0 0 100%;
+        width: 100%;
+        scroll-snap-align: start;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Deck fixture</h1>
+      <div class="deck snap-x" tabindex="0" aria-label="Topic deck">
+        <section class="slide" id="mounted"><p style="color: #111111; font-size: 14px">Slide one.</p></section>
+      </div>
+    </main>
+    <script>
+      var TOTAL = 5;
+      var deck = document.querySelector('.deck');
+      var active = 0;
+
+      // Mirrors TopicRow's window: only the active slide and its neighbours exist in the DOM.
+      function render() {
+        deck.innerHTML = '';
+        for (var i = 0; i < TOTAL; i++) {
+          if (Math.abs(i - active) > 1) continue;
+          var s = document.createElement('section');
+          s.className = 'slide';
+          s.id = 'slide-' + i;
+          if (i === TOTAL - 1) {
+            // The summary slide, and the flagship hint it alone renders — same arbitrary-value class the
+            // real card uses, same 11px ink, same wide-only branch.
+            var h = document.createElement('h2');
+            h.textContent = 'Summary';
+            s.appendChild(h);
+            var p = document.createElement('p');
+            p.className = 'mt-2 text-[11px] font-mono text-[#5B6B61]/70';
+            p.style.color = '#111111';
+            p.style.fontSize = '14px';
+            p.textContent = '← → flip cards · ↑ ↓ next topic';
+            s.appendChild(p);
+          } else {
+            var t = document.createElement('p');
+            t.style.color = '#111111';
+            t.style.fontSize = '14px';
+            t.textContent = 'Slide ' + (i + 1) + '.';
+            s.appendChild(t);
+          }
+          deck.appendChild(s);
+        }
+      }
+
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight' && active < TOTAL - 1) {
+          active += 1;
+          render();
+          deck.scrollTo({ left: deck.clientWidth * active });
+        } else if (e.key === 'ArrowLeft' && active > 0) {
+          active -= 1;
+          render();
+          deck.scrollTo({ left: deck.clientWidth * active });
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

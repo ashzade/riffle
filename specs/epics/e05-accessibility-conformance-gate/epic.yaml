@@ -19,7 +19,7 @@ stories:
   - id: e05s02
     title: The gate's findings each name an owner, and CI cannot be talked out of running it
     bcps: 1
-    status: planned
+    status: done
     delta: ADDED
     tasks: e05s02-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml

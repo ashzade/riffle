@@ -1,0 +1,298 @@
+story_id: e05s02
+title: The gate's findings each name an owner, and CI cannot be talked out of running it
+verified_at: '2026-12-01T21:44:06Z'
+verifier: verify-work
+branch: fix/e05s02-contrast-pixel-oracle
+commits: ['7348d79', '84a3428', '458b6b1', '7a24cdd', 'e06ddf3', 'b16eadc', 'a9ec533']
+risk: P2
+security_max: none
+verdict: PASS
+
+# P2 scales verify-work to smoke + typecheck + lint. The P1 phases were run anyway because every
+# acceptance criterion in this story is a claim about what a *run* does — "the step fails", "the gate
+# executes", "an introduced violation goes red" — and none of those are checkable by a linter. The
+# story's two real defects were both found in a browser or in a live shell, not on the page.
+phases:
+  branch_check:
+    passed: true
+    command: "git rev-parse --abbrev-ref HEAD"
+    actual: fix/e05s02-contrast-pixel-oracle
+    note: "not main/master"
+  preflight:
+    passed: true
+    command: "npm run typecheck && npm run lint && npm test"
+    note: >-
+      AGENTS.md preflight. No PR is open (solo-git flow), so `gh pr checks` is not applicable; the CI
+      step's own body was executed instead, see ci_step below.
+  verify_command_validation:
+    passed: true
+    note: >-
+      1a — all three task verifies and the story verify exit 0 when executed directly; no grep pattern
+      mismatch found. scripts/run-story-verify.sh e05s02 cannot reach them: gate_all compares the target
+      against the record id, and task records are qualified e05s02#1, so single-story mode matches only a
+      story-level verify and here exits with 'no story matching' rather than a green run. The full gate
+      (no argument) does execute these records and is what scripts/land-branch.sh runs.
+    tasks:
+      - { id: 1, exit: 0 }
+      - { id: 2, exit: 0 }
+      - { id: 3, exit: 0 }
+      - { story: e05s02, exit: 0 }
+  smoke:
+    passed: true
+    command: >-
+      rm -rf /tmp/vw-e05s02 && mkdir -p /tmp/vw-e05s02/a11y-data /tmp/vw-e05s02/logs &&
+      DATA_DIR=/tmp/vw-e05s02/a11y-data LOG_DIR=/tmp/vw-e05s02/logs npx tsx server.ts --port 3000
+    actual:
+      health: 200
+      feed: 200
+      seeded_files: 11
+    note: >-
+      Booted from a deliberately empty DATA_DIR. server/paths.ts seeded 11 files from the committed
+      snapshot, which is what the CI step's comment claims ("DATA_DIR is seeded only from the repo
+      snapshot"). The comment was written before this was checked and is now evidence, not assertion.
+      macOS has no setsid; the first boot attempt died on that and was re-run without it.
+  build:
+    passed: true
+    command: "npm run build"
+    note: "vite build, 441 ms, exit 0"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+  lint:
+    passed: true
+    command: "npm run lint"
+    note: "0 errors, 49 warnings; the warning count is unchanged from main"
+  tests:
+    passed: true
+    command: "npm test"
+    note: "tests/a11yGate.test.ts alone: 19 pass, 0 fail, 239 s"
+  terminal_verdict:
+    command: "npm test"
+    exit_code: 0
+    captured_at: "2026-12-01T21:44:06Z"
+    tally: "tests=549 pass=545 fail=0 skipped=4 cancelled=0, duration_ms=240263"
+    note: >-
+      Single contiguous run, 21:40:05Z to 21:44:06Z, executed after the parser fix below. Do not merge
+      output from other attempts into this block.
+  blind_spots:
+    passed: true
+    command: "bash scripts/check-blind-spots.sh"
+    exit_code: 0
+    note: "no HIGH findings, so no gate block. MEDIUM double-tag rows are files legitimately serving two
+      stories (tests/a11yGate.test.ts, .github/workflows/ci.yml); LOW stale-tag rows name stories marked
+      done whose tags remain by design."
+  completeness_critic:
+    passed: true
+    command: "bash scripts/lib/completeness-critic.sh"
+    final: "BLOCKER=0 WARNING=0 FILLED=1"
+    note: >-
+      First run reported WARNING "active_story null not found ... zero-tag check skipped, not a pass".
+      That was not noise: the critic reads field 2 of state.yaml's active_story line and matches it
+      against .id in the matrix, so a null (and, when I first tried, a title) downgrades the check to a
+      no-op that still prints ok. Set active_story: e05s02, regenerated the matrix
+      (scripts/trace-stories.sh, 4 explicit tag links for e05s02), and the check now actually runs.
+  security_review:
+    skipped: true
+    reason: >-
+      Risk-scaled: the skill skips the security scan at P2/P3, and this story ships no new data path —
+      it adds a markdown record, a parser over it, and workflow YAML. The one thing worth a human eye is
+      the workflow: the added step interpolates no GitHub expression into a shell string, so there is no
+      injection surface from a PR title or branch name.
+
+uat:
+  # Each step is one observable action against the live server on :3000, in the order the story promises.
+  - step: "Run the gate against the served feed at both viewports"
+    expected: "every finding it reports appears in the baseline naming an owning epic and story"
+    actual: >-
+      exit 0; 390x844 carried 3 findings (aria-required-children → e08, meta-viewport → e06,
+      nested-interactive → e07), 1280x800 carried 4 (both meta-viewport/nested-interactive plus the
+      flagship hint at 3.02:1 → e06). Each line prints SC, source file and line, owner.
+    acceptance: 1
+    passed: true
+  - step: "Run the gate with A11Y_AUDIT_BASELINE pointed at a record with no rows"
+    expected: "non-zero, and not a quiet 0"
+    actual: "exit 2 — 'findings present across 1 viewport(s)'"
+    acceptance: 2
+    passed: true
+  - step: "Run the gate with every row's Route widened from /feed to *"
+    expected: "the suppression is named and waives nothing"
+    actual: >-
+      exit 2. It first printed 'baseline row unreadable ... saw 6' instead: plain() stripped the lone '*'
+      as a markdown emphasis marker, so the row lost a column and failed for the wrong reason. Fixed in
+      the parser (a cell of only stars is the token PROJECT_WIDE looks for), and the automated case for
+      this criterion was tightened — see defects.
+    acceptance: 2
+    passed: true
+  - step: "Introduce a contrast violation the record does not name and run the gate"
+    expected: "an accessibility-named step goes red"
+    actual: >-
+      SummaryCard.tsx:507 changed from text-[#5B6B61]/70 to /40. Report: 'finding NOT waived:
+      color-contrast (1 node(s)) — the baseline waives 3.02; this run also measured 1.77; owner e06
+      (obligation 2)', exit 2. Reverted with git checkout; /70 is back at :507.
+    acceptance: 3
+    passed: true
+  - step: "Run npm run check"
+    expected: "a11y:audit executes locally as part of the chain"
+    actual: >-
+      exit 0; the chain printed lint → typecheck → deploy:check → a11y:audit, and the gate named its
+      carried findings per viewport (3 at 390x844, 4 at 1280x800).
+    acceptance: 4
+    passed: true
+  - step: "Execute the CI step's exact shell body locally (RUNNER_TEMP, snapshot DATA_DIR, :3000)"
+    expected: "the step is green where CI will run it, and re-exits with the gate's code"
+    actual: >-
+      exit 0 with the gate's own summary lines. This is evidence about the script, not about GitHub: the
+      step has never run on a runner. Recorded so nobody reads it as a green CI.
+    acceptance: 3
+    passed: true
+
+defects_found_and_fixed_during_verify:
+  - found: "the report printed markdown emphasis half-stripped — 'ink `#8c9790` on ground `#ffffff at'"
+    fix: "plain() in scripts/lib/a11y-baseline.mjs removes every marker, not only the outermost pair"
+    test: "tests/a11yGate.test.ts asserts a record cell written with inline code still waives and prints no backtick"
+  - found: "a vacuous assertion in the disarm battery: /project-wide|not a waiver/ matched every run,
+      because the report always prints 'this is a measurement, not a waiver' for a passing measurement"
+    fix: "assertion narrowed to /project-wide/, which only the suppression path prints"
+    evidence: "the case failed for the old reason (6-field row) and passes now; the alternation had never
+      once tested the guard it named"
+  - found: "state.yaml's active_story carried the story title, silently disabling the critic's zero-tag check"
+    fix: "active_story: e05s02 (the id the matrix matches on)"
+
+gaps:
+  closed: false
+  open:
+    - id: BUG-2026-12-01T16-15-00Z
+      summary: "the flagship target is addressed by the colour class e06 is paid to change, so fixing
+        contrast un-anchors the gate and the surface goes ungraded"
+      why_open: "half-closed. The report now says which half broke — 'no node on this page matched its
+        selector' when the markup moved, versus 'exists but never came on screen' when the run failed to
+        reach it — and an ungraded required surface is red instead of green. The remaining half is a
+        text-anchored target form (match the copy, not the class), which is gate work for the story that
+        lands e06's palette."
+    - id: BUG-2026-12-01T16-10-00Z
+      summary: "golden-g10-trace-anti-vacuity.sh has no fixture and has never run, so the only guard proving
+        the trace engine fails closed on an empty map is unarmed"
+      why_open: "reproduced at main; authoring the fixture is e04s03's deliverable, and writing the input for
+        a guard I am about to be judged by would put assertion and evidence in one story"
+    - id: BUG-2026-12-01T16-05-00Z
+      summary: "validate-doctrine.sh dies with exit 1 and no failure line on an empty skills/"
+      why_open: "pre-existing at main, untouched by this branch; vendored helper whose fix belongs upstream"
+  process: >-
+    Two tools misbehaved while verifying and are worth naming because both corrupt state quietly.
+    scripts/bp-yaml-set.sh reflowed specs/state.yaml to 330 insertions / 385 deletions for a two-key
+    change (BUG-2026-12-01T15-00-00Z); reverted and edited surgically, 4 lines. And my first capture of
+    the exit codes used `echo "$(basename $b) -> EXIT $?"`, where the command substitution runs before
+    $? is expanded — it reported 0 for a run that exited 2. The disarm cases were re-measured with the
+    code captured into a variable first. Any earlier "exit 0" from a loop of that shape is not evidence.
+
+# Follow-up run — the mobile coverage gap this verification filed as its first gap.
+#
+# Recorded here rather than in a second file because it is the same story's acceptance 5 ("the gate names
+# every viewport it scanned, and a viewport that could not be graded is reported as such") being held to
+# what it actually promises: naming the miss is the floor, not the goal.
+mobile_fix:
+  verified_at: '2026-12-01T19:30:00Z'
+  bugs_closed: ['2026-12-01T16-00-00Z', '2026-12-01T20-00-00Z']
+  defects:
+    - "drive pressed ArrowRight only; the phone answers ArrowDown through a vertical snap column, so 16
+      presses changed nothing and the run graded the first screen of a ten-screen feed"
+    - "targets were global, so a desktop-only selector was demanded at 390px where SummaryCard does not
+      render it at all (the isWide branch returns different markup)"
+    - "a required surface that was never measured still exited 0; 'not graded' printed and the run reported
+      clean"
+    - "the contrast oracle's two shots straddled an animation, so fading copy was measured at 12% opacity
+      (4.19:1 against a 4.5 floor) and the loading skeleton's shimmer sweep was read as glyph ink
+      (#e7e9e0 — a gradient stop, not a colour any glyph is painted with)"
+  evidence:
+    fixtures:
+      fold: "tests/fixtures/a11yGate.fold.html — surface only reachable by scrolling; measured 3.02:1 at
+        390x844 after the reveal pass, where it was previously 'not on screen'"
+      column: "tests/fixtures/a11yGate.keyDrivenColumn.html — lazy card at the bottom of a vertical column;
+        the gate reports 'drove the column downward' and exits 2 on its 3.02:1 ink"
+      animated: "tests/fixtures/a11yGate.animatedGround.html — a sweep crossing the box plus copy that
+        fades in; asserts measured ink equals declared ink, run twice with identical ratios"
+    fail_closed:
+      missing_selector: "exit 1 — 'no node on this page matched its selector; the markup it names has moved'"
+      hidden_node: "reported as 'exists but never came on screen', distinct from a moved selector"
+    live_app_390x844: "drove the column downward 6 press(es); mobile-summary on screen; ink #5b6b61 on
+      ground #f7f5ee measured 5.17:1 (AA pass, no waiver needed); 3 findings carried by the baseline;
+      exit 0"
+    live_app_1280x800: "drove the deck+column 75 press(es); flagship-hint on screen at 3.02:1, waived by
+      the e06 row; exit 0"
+  gates:
+    gate_suite: "tests/a11yGate.test.ts — 24 pass, 0 fail"
+    full_suite: "npm test — 554 tests, 550 pass, 0 fail"
+    typecheck: "npm run typecheck — 0"
+    lint: "npm run lint — 0 errors, 49 pre-existing warnings, none in files this branch touches"
+  not_fixed: >-
+    innerHeight is 644 at a requested 844 on the mobile viewport: the harness window is 200px shorter than
+    asked, so every phone measurement is taken on a truncated viewport. It is not a coverage problem — the
+    column is now traversed to its end regardless — and it belongs to the shared headless harness, so it is
+    named here instead of being quietly absorbed.
+
+mobile_fix_reverified:
+  verified_at: '2026-12-02T01:40:00Z'
+  supersedes: mobile_fix
+  bugs_closed: ['2026-12-01T16-00-00Z', '2026-12-01T16-15-00Z']
+  why_the_first_close_out_was_wrong: >-
+    mobile_fix recorded 390x844 as driven, but it was driven on a viewport the page still believed was a
+    desktop: Emulation.setDeviceMetricsOverride alone leaves the UA and maxTouchPoints untouched, and the app
+    switches layout on CSS media queries. The 6-press "column downward" traversal that closed
+    BUG-2026-12-01T16-00-00Z was the desktop page rendered narrow, and the axis the phone actually answers
+    was never pressed.
+  defects:
+    - "emulation was metrics-only; the phone branch of the app never rendered, so every 'mobile' measurement
+      in mobile_fix was taken on desktop markup"
+    - "the drive declared one axis and gave up when that axis did not move; the app's own arrow handler
+      swallows arrow keys at phone width, so the column there answers swipes only"
+    - "the drive's scroll probe read document.scrollingElement, which reports no overflow when html is
+      overflow:hidden and an inner div owns the scroll, and it began wherever axe had parked the page
+      instead of where a reader begins"
+    - "slide changes were detected by container identity; the virtualiser keeps one .overflow-x-auto across
+      a swipe, so a deck that moved was reported undriven"
+    - "a single landing pass cannot see a virtualised slide that unmounts after passing, so coverage
+      regressed as soon as early-stop was added; the scan now runs mid-traversal as well as at the ends"
+    - "targets were anchored by Tailwind colour class, so e06 obligation 2 repainting the hint would have
+      removed the surface the gate exists to protect (BUG-2026-12-01T16-15-00Z)"
+  fixes:
+    device_metrics: "setTouchEmulationEnabled + mobile UA override + metrics, so innerWidth matches the
+      request and the phone branch renders"
+    axis_selection: "driveAxis measures which gesture travels the page and falls back to touch swipes; the
+      report names the axis it settled on, or 'nothing was driven' when neither moved it"
+    focus_oracle: "the deck probe reads the active card's index from document.activeElement, which is what
+      the app exposes as 'which card am I on'"
+    mid_traversal_scans: "MAX_MID_SCANS=3 full axe+oracle scans taken during the walk, not only at its ends"
+    copy_anchors: "label@WxH=text:<copy> resolves the reader-visible words to a tagged node, and a copy that
+      matches nothing says so in words the operator can act on"
+  evidence:
+    live_app_390x844: "drove the deck+column 58 press(es); mobile-summary on screen and graded from pixels
+      at 5.17:1 on ground #f7f5ee; 3 findings carried; exit 0"
+    live_app_1280x800: "drove the deck+column 66 press(es), graded 2 slide(s) mid-traversal; flagship-hint
+      on screen at 3.02:1, waived by its e06 row; exit 0"
+    fail_closed: "a page that answers neither gesture exits 1 with 'nothing was driven on this page'; a
+      copy anchor that matches nothing names the copy and refuses to report clean"
+  gates:
+    gate_suite: "tests/a11yGate.test.ts — 25 pass, 0 fail"
+    full_suite: "npm test — 555 tests, 551 pass, 0 fail, 4 skipped"
+    typecheck: "npm run typecheck — 0"
+    lint: "npm run lint — 0 errors, 49 pre-existing warnings"
+  round_5_contrast:
+    note: >-
+      With both flagship surfaces finally graded, the finding #817 was about stopped being someone else's:
+      the gate's own numbers said the hint was 3.02:1 and needed 4.5:1. Two product edits followed, each
+      proved by the gate rather than by eye. SummaryCard's hint dropped its /70 wash and measures 5.17:1 at
+      1280x800 and 5.10:1 at 390x844 against the card ground sampled from its own pixels. The muted-video
+      chip -- Tap to unmute -- was white on bg-black/70 over a light video frame, 1.50:1, a violation no
+      instrument had ever reached because the phone pass drove nothing and axe cannot resolve a ground
+      behind translucency; both chips now paint bg-[#10231A], the DESIGN.md ink.
+    stale_row_evidence: >-
+      Each fix was confirmed by the gate printing 'stale baseline row: color-contrast on /feed was not
+      reported this run; the finding it waives is gone, so delete the row', and the row was then deleted. A
+      waiver that outlives its defect reports a clean run as though it were still broken, which is the same
+      lie in the other direction.
+    live_app: "bash scripts/a11y-audit.sh -- exit 0: 390x844 mobile-summary on screen, 1280x800
+      flagship-hint on screen, no unwaived WCAG AA findings, no unwaived findings across 2 viewport(s)"
+  still_open: >-
+    Nothing in #817. The e06 baseline carries three rows for defects this story did not own and did not
+    touch: meta-viewport zoom lock, nested-interactive on the video play surface, and aria-required-children
+    on the tablist. target-size on the slide dots is new coverage, not a regression.

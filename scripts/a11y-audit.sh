@@ -22,6 +22,11 @@ BASE_URL="${A11Y_AUDIT_URL:-http://localhost:3000/feed}"
 PORT_BASE="${A11Y_AUDIT_CDP_PORT:-9334}"
 AXE_SRC="${A11Y_AXE_SRC:-${ROOT}/node_modules/axe-core/axe.min.js}"
 PAGE_SOURCE="${ROOT}/scripts/lib/a11y-axe-page.js"
+# The contrast oracle ships as a pair: the pixel work runs in the page, the screenshot choreography runs
+# here. axe cannot resolve a gradient ground and files that text under `incomplete`, so without this the
+# gate would grade nothing about the flagship hint's readability and still exit 0.
+CONTRAST_SRC="${ROOT}/scripts/lib/a11y-contrast-page.js"
+[[ -f "$CONTRAST_SRC" ]] || { echo "a11y: missing ${CONTRAST_SRC}; the contrast oracle is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 # The WCAG generations to grade, as axe *tag* names — ADR-0001 names the level, and axe selects rules by
 # the tags they carry. They are applied in the page world (scripts/lib/a11y-axe-page.js) because that is
 # where axe.run reads them; this default is injected as data, so one declaration governs both.
@@ -36,7 +41,22 @@ VIEWPORTS="${A11Y_AUDIT_VIEWPORTS:-390x844 1280x800}"
 # Named surfaces to report on, as label=selector. The default is the flagship keyboard hint: a CSS
 # attribute match on its Tailwind arbitrary-value class, because the class contains [ ] # and / and
 # cannot be written as a plain selector without escaping.
-TARGETS="${A11Y_AUDIT_TARGETS:-flagship-hint=p[class*=\"text-[#5B6B61]/70\"]}"
+# Rules whose passing node counts the report names, so a "passes" claim in the record is a
+# measurement rather than an assumption.
+A11Y_AUDIT_PASS_REPORT="${A11Y_AUDIT_PASS_REPORT:-target-size}"
+# The record of findings the gate already makes, each with an owner. Overridable so a test can point
+# it at an emptied or deliberately disarmed baseline; a path that does not exist waives nothing.
+A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BASELINE.md}"
+# Each target is scoped to the viewport whose layout actually renders it. The keyboard hint is wide-layout
+# markup — SummaryCard returns a different tree below the wide breakpoint — so the phone pass is graded
+# against the summary copy a reader sees there instead of a node that does not exist at that width.
+# `-`, not `:-`: an explicitly empty A11Y_AUDIT_TARGETS means "demand nothing", which is how the tests
+# run the gate against a fixture with no required surface. With `:-` the empty string fell through to the
+# default and every one of those runs inherited the repo targets instead.
+# Anchored by copy, not by class: e06 is paid to recolour these surfaces, and a class-string anchor would
+# stop grading them on exactly the day the contrast work lands. See BUG-2026-12-01T16-15-00Z.
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways'
+TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
 # operator-tunable — the same knob feed-audit.sh documents.
 A11Y_AUDIT_TIMEOUT="${A11Y_AUDIT_TIMEOUT:-10}"
@@ -64,6 +84,7 @@ scan_viewport() {
   local width="${spec%x*}" height="${spec#*x}"
   A11Y_AUDIT_RESOLVER="${ROOT}/scripts/lib/headless-browser.mjs" \
   A11Y_PAGE_SOURCE="$PAGE_SOURCE" \
+  A11Y_CONTRAST_SRC="$CONTRAST_SRC" \
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \
@@ -71,16 +92,24 @@ scan_viewport() {
   A11Y_AUDIT_HEIGHT="$height" \
   A11Y_AUDIT_RULES="$A11Y_AUDIT_RULES" \
   A11Y_AUDIT_TARGETS="$TARGETS" \
+  A11Y_AUDIT_BASELINE="$A11Y_AUDIT_BASELINE" \
+  A11Y_AUDIT_PASS_REPORT="$A11Y_AUDIT_PASS_REPORT" \
     node "${ROOT}/scripts/lib/a11y-audit-run.mjs"
 }
 
 overall=0
 index=0
+# Counted, not remembered. The word "clean" must not be available to a run that carried waivers, or the
+# shell and the page driver are two verdicts again — the same contradiction that let an unmeasured
+# flagship hint sit behind a run that printed "clean".
+carried=0
 for spec in $VIEWPORTS; do
   index=$((index + 1))
   port=$((PORT_BASE + index))
-  rc=0
-  scan_viewport "$spec" "$port" || rc=$?
+  viewport_out="$(scan_viewport "$spec" "$port")" && rc=0 || rc=$?
+  printf '%s\n' "$viewport_out"
+  run_carried="$(printf '%s\n' "$viewport_out" | grep -c 'no unwaived WCAG AA findings' || true)"
+  carried=$((carried + run_carried))
   # A viewport that graded nothing outranks one that found something: with no measurement there is no
   # verdict to report either way.
   if [[ "$rc" -eq 1 ]]; then
@@ -89,17 +118,20 @@ for spec in $VIEWPORTS; do
   elif [[ "$rc" -ne 0 && "$overall" -ne 1 ]]; then
     EXIT_CODE=2
     overall=2
-  else
+  elif [[ "$overall" -ne 1 ]]; then
     EXIT_CODE=0
   fi
 done
 
-if [[ "$overall" -eq 0 ]]; then
-  echo "a11y: clean — no WCAG AA findings across ${index} viewport(s): ${VIEWPORTS}"
+if [[ "$overall" -eq 1 ]]; then
+  echo "a11y: harness failure — the run did not produce a verdict for every viewport" >&2
 elif [[ "$overall" -eq 2 ]]; then
   echo "a11y: findings present across ${index} viewport(s): ${VIEWPORTS}"
+elif [[ "$carried" -gt 0 ]]; then
+  echo "a11y: no unwaived findings across ${index} viewport(s): ${VIEWPORTS} — ${carried} viewport run(s)" \
+    "reported findings carried by the baseline, each named above with its owner"
 else
-  echo "a11y: harness failure — the run did not produce a verdict for every viewport" >&2
+  echo "a11y: clean — no WCAG AA findings across ${index} viewport(s): ${VIEWPORTS}"
 fi
 
 exit "$EXIT_CODE"

@@ -1,6 +1,6 @@
 story_id: e05s02
 title: The gate's findings each name an owner, and CI cannot be talked out of running it
-status: planned
+status: done
 bcps: 1
 spec: e05s02-ci-baseline-owners.md
 epic: e05
@@ -34,8 +34,15 @@ tasks:
       SummaryCard.tsx:507 / owner e06 via obligation 2; nine color-contrast incomplete on gradient
       grounds / owner e06, recorded as unresolved-by-tool rather than passing; target-size passing at
       37 and 52 nodes under obligation 8, so e06 inherits a measurement instead of an assumption.
+      Written as the gate reads it: one markdown table parsed by scripts/lib/a11y-baseline.mjs, so the
+      record and the waiver list cannot drift into two documents that disagree. Rows are keyed by rule
+      id, SC, viewport and route; a row whose Measured cell carries ratios waives those ratios only.
     verify: "test -f specs/verifications/A11Y_BASELINE.md && grep -q '1.4.4' specs/verifications/A11Y_BASELINE.md && grep -q 'meta-viewport' specs/verifications/A11Y_BASELINE.md"
-    status: planned
+    status: done
+    evidence:
+      - "four rows, each with source line, viewport and owner: meta-viewport/1.4.4/both/index.html:97/e06 (obligation 11); color-contrast/1.4.3/1280x800/3.02:1 ink #8c9790 on #ffffff/SummaryCard.tsx:507/e06 (obligation 2); nested-interactive/4.1.2/both/RiffleMediaViewer.tsx:989/e07 (obligation 6); aria-required-children/1.3.1/390x844/TopicCardFooter.tsx:85/e08 (obligation 5)"
+      - "planning-run numbers were wrong and the record uses measured ones: target-size passes 50 nodes at 390x844 and 58-63 at 1280x800, not 37/52, because the drive phase now mounts slides the plan never reached"
+      - "the nine gradient-ground incomplete rows no longer exist: 458b6b1 grades them from pixels, so the record lists measured ratios instead of an unresolved count (9 graded mobile, 12 desktop)"
     risk: P3
     security: none
   - id: 2
@@ -45,8 +52,15 @@ tasks:
       guarantees a Chromium build, and add a11y:audit to the npm run check chain beside deploy:check.
       Exit 1 must be treated as red, never green: a job that passes because the browser never started
       is the e04 post-deploy-smoke failure this initiative keeps meeting.
+      The CI step serves the app from a DATA_DIR seeded only from the repo snapshot, so the audited page
+      is what a fresh clone renders rather than an empty state, and re-exits with the gate's own code.
     verify: "grep -q 'a11y:audit' .github/workflows/ci.yml && grep -q 'a11y:audit' package.json"
-    status: planned
+    status: done
+    evidence:
+      - "run locally against the CI step's exact script (snapshot DATA_DIR, :3000): gate exit 0, both viewports reporting carried findings — the step is verified, not assumed"
+      - "npm run check now ends with a11y:audit; measured exit 0 with the gate naming 3 and 4 carried findings per viewport"
+      - "the step re-exits with the gate code (rc>2 is normalised to 1); tests/a11yGate.test.ts pins that `|| true` may never wrap the gate"
+      - "the shell can no longer print \"clean\" for a run that carried waivers: a green summary now reads \"no unwaived findings ... carried by the baseline\""
     risk: P2
     security: none
   - id: 3
@@ -55,11 +69,43 @@ tasks:
       waiver widened from one route to a project-wide suppression, the gate must exit non-zero.
       Without this, the baseline is a way to hide the gate rather than a way to keep it honest.
       Mirrors the case tests/feedAuditGate.test.ts:511 pins for the legibility gate.
+      Extended past the two named cases because rule-level keying alone left acceptance 3 unproven: a row
+      that waives `color-contrast` by rule id would also waive any worse violation added later.
     verify: "grep -qE 'baseline|ignoreRules|suppress' tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
-    status: planned
+    status: done
+    evidence:
+      - "seven baseline cases green: waived finding stays printed and off the verdict; emptied baseline is red; project-wide suppression waives nothing; a waiver cannot travel between routes or viewports; a row whose finding is gone is reported stale; a row waiving 3.02:1 does not cover a node measured at 1.6:1 while the recorded ratio does; the shipped record parses with every row route-scoped and owned"
+      - "the ratio case is the proof for acceptance 3: an introduced contrast violation the record does not name exits 2 and prints \"finding NOT waived\""
     evidence:
       - "planning run at HEAD: 390x844 -> 1 violation (meta-viewport, SC 1.4.4) + 9 color-contrast incomplete; 1280x800 advanced to the summary slide -> 2 violations (color-contrast 3.02:1, meta-viewport); target-size passes 37 and 52 nodes"
       - "the SC 1.4.4 finding had no owning obligation or epic; recorded as ADR-0001 obligation 11 and mapped to e06 in SCOPE_LATEST.yaml and the e06 capsule, per BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md"
+    risk: P2
+    security: none
+  - id: 4
+    description: >-
+      Close BUG-2026-12-01T16-00-00Z: grade the phone, not just the desktop. Three defects kept
+      below-the-fold surfaces unmeasured at 390x844 — the drive pressed ArrowRight, which the vertical snap
+      column does not answer; the flagship target was a single global selector demanded at every viewport
+      although SummaryCard renders that markup only in its wide branch; and a required surface that was never
+      measured still exited 0. Fixing the first two exposed a third defect (BUG-2026-12-01T20-00-00Z): the
+      oracle's two screenshots straddled an animation, so fading copy and the skeleton sweep were reported as
+      glyph ink.
+    verify: "DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
+    status: done
+    evidence:
+      - "drive traverses every axis that reports travel, chosen by pressing and watching what moved: live
+        390x844 now prints 'drove the column downward 6 press(es)' where it printed 'the deck did not move'"
+      - "targets are viewport-scoped (label@WxH=selector); the phone surface is named mobile-summary@390x844
+        and measures #5b6b61 on #f7f5ee at 5.17:1, AA clean with no waiver"
+      - "fail-closed: a promised surface that is missing exits 1 with 'no node on this page matched its
+        selector', and one that exists but never came on screen says so in different words — the ghost
+        selector case pins the first half, tests/fixtures/a11yGate.fold.html the second"
+      - "tests/fixtures/a11yGate.keyDrivenColumn.html proves the lazy tail of a vertical column is driven into
+        view and graded (exit 2 on its 3.02:1)"
+      - "the oracle settles the page before it shoots: measured ink equals declared ink (#10231a, #5b6b61)
+        across two consecutive runs, where mid-fade it reported 4.19:1 for text that settles at 5.17:1"
+      - "live app exits 0 at both viewports with the baseline carrying 3 (mobile) and 4 (desktop) findings;
+        full suite 554 tests, 0 fail"
     risk: P2
     security: none
 verify: "test -f specs/verifications/A11Y_BASELINE.md && grep -q 'a11y:audit' .github/workflows/ci.yml && grep -q 'a11y:audit' package.json"
