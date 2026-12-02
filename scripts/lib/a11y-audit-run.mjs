@@ -25,6 +25,7 @@ import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
 import { driveFeed } from "./a11y-drive.mjs";
 import { createInstrument, mergePasses, mergeViolations, openPage } from "./a11y-instrument.mjs";
+import { contrastViolation, collectContrastTargets, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
 const vp = process.env.A11Y_AUDIT_WIDTH + "x" + process.env.A11Y_AUDIT_HEIGHT;
 
@@ -56,45 +57,11 @@ const loadResolver = async () => {
   return import(pathToFileURL(resolver).href);
 };
 
-// A named surface the reader meets at any point in the run has been met. Prefer the driven row's selector
-// when both snapshots saw it — the driven state is the one the reader ends in — but a slide that
-// virtualises out on the way there was still measured, and saying otherwise would be a false alarm.
-const seenSelectors = (rows) => {
-  const byLabel = new Map();
-  for (const row of rows) if (row.seen && !byLabel.has(row.label)) byLabel.set(row.label, row.selector);
-  return [...byLabel.values()];
-};
-
-const splitList = (value) => (value || "").split(",").map((s) => s.trim()).filter(Boolean);
-
-// A target is declared `label=selector`, or `label@390x844=selector` when the surface only exists at one
-// size. The keyboard hint behind the flagship contrast promise is wide-layout markup — SummaryCard returns
-// a different tree on a phone — so one cross-viewport selector asked the mobile run to grade a node the
-// product never renders there.
-const parseTargetSpecs = (specs, viewport) => {
-  const parsed = [];
-  for (const spec of specs) {
-    const eq = spec.indexOf("=");
-    if (eq < 1) continue;
-    const head = spec.slice(0, eq);
-    const at = head.indexOf("@");
-    const label = at < 1 ? head : head.slice(0, at);
-    const scope = at < 1 ? "" : head.slice(at + 1);
-    if (scope && scope !== viewport) continue;
-    const value = spec.slice(eq + 1).trim();
-    if (!label || !value) continue;
-    // `text:` addresses the surface by its copy. A class anchor is a handle e06 is paid to repaint, and
-    // when it does, the gate quietly stops grading the surface it exists to protect.
-    parsed.push(value.indexOf("text:") === 0
-      ? { label, selector: null, copy: value.slice(5).trim() }
-      : { label, selector: value });
-  }
-  return parsed;
-};
-
 // Rules whose pass counts the report names, as opposed to only the rules that failed. `target-size` is here
 // because ADR-0001 obligation 8 says the product's targets pass "on an unenforced convention": the record
 // has to say how many were measured, or e06 inherits the assumption instead of the number.
+const splitList = (value) => (value || "").split(",").map((v) => v.trim()).filter(Boolean);
+
 const PASS_REPORT = splitList(process.env.A11Y_AUDIT_PASS_REPORT || "target-size");
 
 // One reporter per viewport, holding the facts every line is qualified by: which viewport was scanned,
@@ -224,6 +191,54 @@ const reportRequiredSurfaces = (targetSpecs, landingTargets, drivenTargets) => {
   return ungraded;
 };
 
+// Every node this instrument measured says so, pass or fail, with its number. A run that goes quiet when
+// the number is good is indistinguishable from a run that never took the number, which is how a 3.02:1
+// flagship hint sat behind a green gate for a whole release cycle.
+const reportMeasuredContrast = (contrast) => {
+  for (const row of [].concat(contrast.graded, contrast.violations)) {
+    report.say("contrast graded from pixels" +
+      (row.source === "named-target" ? " for a named surface" : " where axe could not resolve a ground") +
+      ": " + row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
+      row.ink + " on ground " + row.ground);
+  }
+};
+
+// The drive is the part of this run the reader never sees, so the report names the axis, the number of
+// presses, why it stopped, and whether any slide was graded mid-traversal. "none" is not the name of an
+// input axis; say that nothing was driven rather than printing the sentinel as if it were a key.
+const reportDrive = (drive) => {
+  if (!drive.drove) {
+    report.say((drive.axis === "none" ? "nothing was driven on this page" : drive.axis + " not driven") +
+      ": " + drive.reason + "; lazy-mounted cards beyond the first were not graded");
+    return;
+  }
+  report.say("drove the " + drive.axis +
+    (drive.axis === "column" ? " downward" : "") + " " + drive.presses + " press(es) — " +
+    drive.stoppedBecause + (drive.dismissedOnboarding ? ", after dismissing onboarding" : "") +
+    (drive.snapshots ? " — graded " + drive.snapshots + " slide(s) mid-traversal"
+      : " — graded at the ends of the traversal only"));
+};
+
+const gradePage = async (instrument, mod, cdp, targetSpecs) => {
+  const scans = await scanPagePair(instrument, (snapshot, resolveTargets) =>
+    driveFeed(mod, cdp, targetSpecs, snapshot, resolveTargets), targetSpecs);
+  if (scans === null) return null;
+  const { landing, landingTargets, drive, driven, drivenTargets } = scans;
+  const verdict = {
+    violations: mergeViolations(landing.violations, driven && driven.violations),
+    incomplete: (driven && driven.incomplete) || landing.incomplete,
+    // The two scans see different slides, so a rule's coverage is the best each scan managed, not the last.
+    passes: mergePasses(landing.passes, driven && driven.passes),
+  };
+  // Prefer the driven snapshot for on-screen anchors: the reader reached that state by using the app, so
+  // it is the state the flagship surface exists to serve. Landing still counts for a viewport with no deck.
+  const targets = collectContrastTargets(landing, driven, landingTargets, drivenTargets);
+  const contrast = await instrument.gradeContrast([...targets.wanted.values()], targets.onScreen);
+  if (contrast.violations.length > 0) verdict.violations.push(contrastViolation(contrast.violations));
+  reportMeasuredContrast(contrast);
+  return { verdict, contrast, drive, landingTargets, drivenTargets };
+};
+
 const main = async () => {
   const mod = await loadResolver();
   let launched = null;
@@ -236,59 +251,11 @@ const main = async () => {
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
     const targetSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);
-    const scans = await scanPagePair(instrument, (snapshot, resolveTargets) =>
-      driveFeed(mod, cdp, targetSpecs, snapshot, resolveTargets), targetSpecs);
-    if (scans === null) return;
-    const { landing, landingTargets, drive, driven, drivenTargets } = scans;
-
-    const verdict = {
-      violations: mergeViolations(landing.violations, driven && driven.violations),
-      incomplete: (driven && driven.incomplete) || landing.incomplete,
-      // The two scans see different slides, so a rule's coverage is the best each scan managed, not the last.
-      passes: mergePasses(landing.passes, driven && driven.passes),
-    };
-
-    // The oracle grades the union of nodes axe declined in either scan, deduped by selector, plus every
-    // named surface that is actually on screen. That second list is not redundant with the first: axe
-    // silently omits off-viewport text and text whose colour it cannot parse, so the flagship hint can sit
-    // in none of its buckets while remaining the most important thing this gate is supposed to measure.
-    const wanted = new Map();
-    for (const node of [].concat(landing.unresolvedContrast || [], (driven && driven.unresolvedContrast) || [])) {
-      if (node.target && !wanted.has(node.target)) wanted.set(node.target, node);
-    }
-    // Prefer the driven snapshot: the reader reached that state by using the app, so it is the state the
-    // flagship surface exists to serve. The landing snapshot still counts for a viewport with no deck.
-    const onScreen = seenSelectors([].concat(landingTargets || [], drivenTargets || []));
-    const contrast = await instrument.gradeContrast([...wanted.values()], onScreen);
-
-    if (contrast.violations.length > 0) {
-      verdict.violations.push({
-        id: "color-contrast",
-        impact: "serious",
-        help: "Text must meet minimum contrast against the background actually painted behind it",
-        nodes: contrast.violations.map((row) => ({
-          target: row.target,
-          detail: "measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1) — ink " + row.ink +
-            " on ground " + row.ground + " across " + row.inkPixels + " glyph pixel(s); " +
-            (row.source === "named-target"
-              ? "the gate measures named surfaces from pixels whatever axe reported"
-              : "axe could not resolve this background"),
-        })),
-      });
-    }
-
-    // Every node this instrument measured says so, pass or fail, with its number. A run that goes quiet
-    // when the number is good is indistinguishable from a run that never took the number, which is how a
-    // 3.02:1 flagship hint sat behind a green gate for a whole release cycle.
-    for (const row of [].concat(contrast.graded, contrast.violations)) {
-      report.say("contrast graded from pixels" +
-        (row.source === "named-target" ? " for a named surface" : " where axe could not resolve a ground") +
-        ": " + row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
-        row.ink + " on ground " + row.ground);
-    }
+    const graded = await gradePage(instrument, mod, cdp, targetSpecs);
+    if (graded === null) return;
+    const { verdict, contrast, drive } = graded;
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
-    const ungraded = reportRequiredSurfaces(targetSpecs, landingTargets, drivenTargets);
-
+    const ungraded = reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);
     let status = report.verdict({
       violations: verdict.violations,
       incomplete: verdict.incomplete,
@@ -296,28 +263,13 @@ const main = async () => {
       unresolved: contrast.unresolved,
       oracleRan: contrast.graded.length + contrast.violations.length + contrast.unresolved.length > 0,
     });
-
-    if (!drive.drove) {
-      // "none" is not the name of an input axis; say that nothing was driven at all rather than printing
-      // the sentinel as if it were a key the reader could have pressed.
-      report.say((drive.axis === "none" ? "nothing was driven on this page" : drive.axis + " not driven") +
-        ": " + drive.reason + "; lazy-mounted cards beyond the first were not graded");
-    } else {
-      report.say("drove the " + drive.axis +
-        (drive.axis === "column" ? " downward" : "") + " " + drive.presses + " press(es) — " +
-        drive.stoppedBecause + (drive.dismissedOnboarding ? ", after dismissing onboarding" : "") +
-        // Grading mid-traversal is the only way a virtualised slide gets measured at all, so a run that did
-        // it says so; a run that graded only from the ends of the traversal says that too.
-        (drive.snapshots ? " — graded " + drive.snapshots + " slide(s) mid-traversal" : " — graded at the ends of the traversal only"));
-    }
-
+    reportDrive(drive);
     // A surface the run promised to grade and did not makes the run incomplete, not clean.
     if (status === 0 && ungraded > 0) {
       report.say("" + ungraded + " required surface(s) went ungraded; this run judged nothing" +
         " about them, so it cannot report clean");
       status = 1;
     }
-
     process.exitCode = status;
   } catch (err) {
     harnessFail(String((err && err.message) || err));
@@ -326,5 +278,4 @@ const main = async () => {
     if (launched) { try { mod.killChrome(launched); } catch { /* already gone */ } }
   }
 };
-
 await main();

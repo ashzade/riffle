@@ -1,0 +1,80 @@
+// Unit tests for the pure half of the a11y gate: target declarations and violation shaping. These run in
+// milliseconds with no browser, which is the only reason they exist as a separate file — the same
+// behaviours used to be reachable only by booting Chromium and driving a real deck.
+// story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z.md
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  collectContrastTargets,
+  contrastViolation,
+  parseTargetSpecs,
+  seenSelectors,
+} from '../scripts/lib/a11y-surface.mjs';
+
+// The pure half of the gate, tested without a browser. These four functions used to live inside the page
+// driver, so every one of these behaviours — including the copy anchor that BUG-2026-12-01T16-15-00Z is
+// about — could only be proved by booting Chromium and driving a real deck.
+
+test('a declared target carries the viewport it was scoped to, or none', () => {
+  const specs = parseTargetSpecs(
+    ['wide@1280x800=text:flip cards', 'both=[data-testid="card_deck_container"]', 'malformed', 'x@=y'],
+    '1280x800',
+  );
+  assert.equal(specs.length, 2, 'a spec with no value, and one scoped to another viewport, are both dropped');
+  assert.deepEqual(specs[0], { label: 'wide', selector: null, copy: 'flip cards' });
+  assert.deepEqual(specs[1], { label: 'both', selector: '[data-testid="card_deck_container"]' });
+});
+
+test('the same declaration resolves differently by viewport, because the markup does', () => {
+  // The flagship hint is wide-layout JSX: SummaryCard returns a different tree on a phone. An unscoped
+  // anchor made the mobile run grade a node the product never renders there and report it absent.
+  const phone = parseTargetSpecs(['flagship-hint@1280x800=text:flip cards'], '390x844');
+  assert.deepEqual(phone, [], 'a 1280x800 target must not be demanded of a phone run');
+  assert.equal(parseTargetSpecs(['flagship-hint@1280x800=text:flip cards'], '1280x800').length, 1);
+});
+
+test('a copy anchor is addressed by words, so recolouring the surface cannot hide it', () => {
+  // BUG-2026-12-01T16-15-00Z: the flagship target used to be `.tracking-[0.06em].text-[11px].text-[#5B6B61]`.
+  // e06 obligation 2 exists to repaint that class, and the gate would have reported the surface absent on
+  // the commit that fixed the defect it was there to catch.
+  const [target] = parseTargetSpecs(['flagship-hint=.card_hint_copy'], '1280x800');
+  assert.equal(target.selector, '.card_hint_copy', 'without the text: prefix the value stays a selector');
+  const [anchored] = parseTargetSpecs(['flagship-hint=text:flip cards'], '1280x800');
+  assert.equal(anchored.copy, 'flip cards');
+  assert.equal(anchored.selector, null, 'a copy anchor has no class-string handle to go stale');
+});
+
+test('a surface seen on either snapshot counts as met', () => {
+  // The deck virtualises: a slide the drive passed through can be unmounted by the final snapshot, and
+  // reporting that as never-graded would be a false alarm about the run, not about the page.
+  const selectors = seenSelectors([
+    { label: 'landing-only', selector: '.a', seen: true },
+    { label: 'passed-through', selector: '.b', seen: true },
+    { label: 'never', selector: '.c', seen: false },
+  ]);
+  assert.deepEqual(selectors, ['.a', '.b']);
+});
+
+test('contrast targets are deduped across the two scans', () => {
+  const { wanted } = collectContrastTargets(
+    { unresolvedContrast: [{ target: '.x' }, { target: '.y' }] },
+    { unresolvedContrast: [{ target: '.x' }] },
+    [],
+    [],
+  );
+  assert.deepEqual([...wanted.keys()], ['.x', '.y'], 'one node graded twice is one finding');
+});
+
+test('a measured node becomes a violation that keeps its own floor', () => {
+  // The floor travels with the ratio: a 3:1 non-text obligation and a 4.5:1 text obligation are different
+  // WCAG success criteria, and the baseline row waives the number it recorded, not the rule id.
+  const violation = contrastViolation([
+    { target: '.chip', ratio: 1.5, floor: 4.5, ink: '#ffffff', ground: '#d3d3d4', inkPixels: 126, source: 'axe-incomplete' },
+    { target: '.hint', ratio: 3.02, floor: 3, ink: '#5b6b61', ground: '#f7f5ee', inkPixels: 40, source: 'named-target' },
+  ]);
+  assert.equal(violation.id, 'color-contrast');
+  assert.match(violation.nodes[0].detail, /measured 1\.50:1 \(floor 4\.5:1\)/);
+  assert.match(violation.nodes[0].detail, /axe could not resolve this background/);
+  assert.match(violation.nodes[1].detail, /named surfaces from pixels/);
+});

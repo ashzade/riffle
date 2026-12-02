@@ -1,0 +1,75 @@
+// The pure half of the a11y gate: what a declared surface *is*, and what a measured node *means*.
+//
+// Neither function touches a browser, the environment, or the report, which is the whole reason they live
+// apart from the run. Target declarations and contrast violations used to be shaped inside the page
+// driver, so the only way to test "a copy anchor resolves at one viewport and not another" or "the floor a
+// ratio is judged against" was to boot Chromium and drive a deck.
+//
+// story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z.md (copy anchors) and
+// specs/verifications/A11Y_BASELINE.md for the shape the baseline parser reads back.
+
+// A target is declared `label=selector`, or `label@390x844=selector` when the surface only exists at one
+// size. The keyboard hint behind the flagship contrast promise is wide-layout markup — SummaryCard returns
+// a different tree on a phone — so one cross-viewport selector asked the mobile run to grade a node the
+// product never renders there.
+export const parseTargetSpecs = (specs, viewport) => {
+  const parsed = [];
+  for (const spec of specs) {
+    const eq = spec.indexOf("=");
+    if (eq < 1) continue;
+    const head = spec.slice(0, eq);
+    const at = head.indexOf("@");
+    const label = at < 1 ? head : head.slice(0, at);
+    const scope = at < 1 ? "" : head.slice(at + 1);
+    // `label@=selector` is a declaration that lost its viewport. Reading it as unscoped would grade the
+    // surface at every size, which is the opposite of what the author asked for.
+    if (at > 0 && !scope) continue;
+    if (scope && scope !== viewport) continue;
+    const value = spec.slice(eq + 1).trim();
+    if (!label || !value) continue;
+    // `text:` addresses the surface by its copy. A class anchor is a handle e06 is paid to repaint, and
+    // when it does, the gate quietly stops grading the surface it exists to protect.
+    parsed.push(value.indexOf("text:") === 0
+      ? { label, selector: null, copy: value.slice(5).trim() }
+      : { label, selector: value });
+  }
+  return parsed;
+};
+
+// A named surface the reader meets at any point in the run has been met. Prefer the driven row's selector
+// when both snapshots saw it — the driven state is the one the reader ends in — but a slide that
+// virtualises out on the way there was still measured, and saying otherwise would be a false alarm.
+export const seenSelectors = (rows) => {
+  const byLabel = new Map();
+  for (const row of rows) if (row.seen && !byLabel.has(row.label)) byLabel.set(row.label, row.selector);
+  return [...byLabel.values()];
+};
+
+// The union of what the two instruments declined to judge, deduped by selector. axe omits off-viewport
+// text and colours it cannot parse, so a named flagship surface can sit in none of its buckets while
+// remaining the most important thing this gate is paid to measure; the named list is therefore merged in
+// rather than treated as redundant with axe's.
+export const collectContrastTargets = (landing, driven, landingTargets, drivenTargets) => {
+  const wanted = new Map();
+  for (const node of [].concat(landing.unresolvedContrast || [], (driven && driven.unresolvedContrast) || [])) {
+    if (node.target && !wanted.has(node.target)) wanted.set(node.target, node);
+  }
+  return { wanted, onScreen: seenSelectors([].concat(landingTargets || [], drivenTargets || [])) };
+};
+
+// One measured node becomes one axe-shaped violation, in the shape the report and the baseline parser
+// already understand. The floor travels with the number because a 3:1 non-text surface and a 4.5:1 text
+// surface are different obligations, and a waiver that records only the rule would cover both.
+export const contrastViolation = (rows) => ({
+  id: "color-contrast",
+  impact: "serious",
+  help: "Text must meet minimum contrast against the background actually painted behind it",
+  nodes: rows.map((row) => ({
+    target: row.target,
+    detail: "measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1) — ink " + row.ink +
+      " on ground " + row.ground + " across " + row.inkPixels + " glyph pixel(s); " +
+      (row.source === "named-target"
+        ? "the gate measures named surfaces from pixels whatever axe reported"
+        : "axe could not resolve this background"),
+  })),
+});
