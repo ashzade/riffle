@@ -229,3 +229,53 @@ mobile_fix:
     asked, so every phone measurement is taken on a truncated viewport. It is not a coverage problem — the
     column is now traversed to its end regardless — and it belongs to the shared headless harness, so it is
     named here instead of being quietly absorbed.
+
+mobile_fix_reverified:
+  verified_at: '2026-12-02T01:40:00Z'
+  supersedes: mobile_fix
+  bugs_closed: ['2026-12-01T16-00-00Z', '2026-12-01T16-15-00Z']
+  why_the_first_close_out_was_wrong: >-
+    mobile_fix recorded 390x844 as driven, but it was driven on a viewport the page still believed was a
+    desktop: Emulation.setDeviceMetricsOverride alone leaves the UA and maxTouchPoints untouched, and the app
+    switches layout on CSS media queries. The 6-press "column downward" traversal that closed
+    BUG-2026-12-01T16-00-00Z was the desktop page rendered narrow, and the axis the phone actually answers
+    was never pressed.
+  defects:
+    - "emulation was metrics-only; the phone branch of the app never rendered, so every 'mobile' measurement
+      in mobile_fix was taken on desktop markup"
+    - "the drive declared one axis and gave up when that axis did not move; the app's own arrow handler
+      swallows arrow keys at phone width, so the column there answers swipes only"
+    - "the drive's scroll probe read document.scrollingElement, which reports no overflow when html is
+      overflow:hidden and an inner div owns the scroll, and it began wherever axe had parked the page
+      instead of where a reader begins"
+    - "slide changes were detected by container identity; the virtualiser keeps one .overflow-x-auto across
+      a swipe, so a deck that moved was reported undriven"
+    - "a single landing pass cannot see a virtualised slide that unmounts after passing, so coverage
+      regressed as soon as early-stop was added; the scan now runs mid-traversal as well as at the ends"
+    - "targets were anchored by Tailwind colour class, so e06 obligation 2 repainting the hint would have
+      removed the surface the gate exists to protect (BUG-2026-12-01T16-15-00Z)"
+  fixes:
+    device_metrics: "setTouchEmulationEnabled + mobile UA override + metrics, so innerWidth matches the
+      request and the phone branch renders"
+    axis_selection: "driveAxis measures which gesture travels the page and falls back to touch swipes; the
+      report names the axis it settled on, or 'nothing was driven' when neither moved it"
+    focus_oracle: "the deck probe reads the active card's index from document.activeElement, which is what
+      the app exposes as 'which card am I on'"
+    mid_traversal_scans: "MAX_MID_SCANS=3 full axe+oracle scans taken during the walk, not only at its ends"
+    copy_anchors: "label@WxH=text:<copy> resolves the reader-visible words to a tagged node, and a copy that
+      matches nothing says so in words the operator can act on"
+  evidence:
+    live_app_390x844: "drove the deck+column 58 press(es); mobile-summary on screen and graded from pixels
+      at 5.17:1 on ground #f7f5ee; 3 findings carried; exit 0"
+    live_app_1280x800: "drove the deck+column 66 press(es), graded 2 slide(s) mid-traversal; flagship-hint
+      on screen at 3.02:1, waived by its e06 row; exit 0"
+    fail_closed: "a page that answers neither gesture exits 1 with 'nothing was driven on this page'; a
+      copy anchor that matches nothing names the copy and refuses to report clean"
+  gates:
+    gate_suite: "tests/a11yGate.test.ts — 25 pass, 0 fail"
+    full_suite: "npm test — 555 tests, 551 pass, 0 fail, 4 skipped"
+    typecheck: "npm run typecheck — 0"
+    lint: "npm run lint — 0 errors, 49 pre-existing warnings"
+  still_open: >-
+    The flagship hint measures 3.02:1 and needs >= 4.5:1. That is e06 obligation 2, deliberately not folded
+    into this story; specs/verifications/A11Y_BASELINE.md carries the row with its owner until then.
