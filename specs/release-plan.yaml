@@ -151,8 +151,8 @@ epics:
   - id: e05
     initiative: i02-accessibility-conformance
     title: Accessibility Conformance Gate
-    capsule_dir: epics/e05-accessibility-conformance-gate
-    file: epics/e05-accessibility-conformance-gate/epic.yaml
+    capsule_dir: epics/archive/e05-accessibility-conformance-gate
+    file: epics/archive/e05-accessibility-conformance-gate/epic.yaml
     wsjf: 4.0
     bcps: 3
     inputs: { business_value: 4, time_criticality: 3, risk_reduction: 5, job_size: 3 }

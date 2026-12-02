@@ -5,7 +5,7 @@
 // driver, so the only way to test "a copy anchor resolves at one viewport and not another" or "the floor a
 // ratio is judged against" was to boot Chromium and drive a deck.
 //
-// story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z.md (copy anchors) and
+// story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z__the-flagship-target-is-a-class-string-e06-is-paid-to-change.md (copy anchors) and
 // specs/verifications/A11Y_BASELINE.md for the shape the baseline parser reads back.
 
 // A target is declared `label=selector`, or `label@390x844=selector` when the surface only exists at one

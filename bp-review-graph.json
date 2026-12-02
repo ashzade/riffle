@@ -1,0 +1,19 @@
+{
+  "objective": "Run read-only Impeccable UI/UX review and architecture/spec review over the files the parent session lists, and return verdicts the parent acts on.",
+  "library": { "sources": ["project"] },
+  "authority": {
+    "allowFilesystemRead": true
+  },
+  "steps": [
+    {
+      "id": "ui-critique",
+      "agent": { "ref": "project:ui-design-critic" },
+      "task": "Review scope: {{CHANGED_FILES}}. Read PRODUCT.md and DESIGN.md, then critique only those files for WCAG 2.2 AA at the 390x844 viewport, rendered contrast, hierarchy, spacing, and Impeccable anti-patterns. Return VERDICT: PASS, VERDICT: NEEDS_POLISH with file:line fixes, or VERDICT: BLOCKED if the scope placeholder was not substituted — an unscoped review is not a review. Read-only: never run a command or edit a file."
+    },
+    {
+      "id": "spec-audit",
+      "agent": { "ref": "project:bp-architect-critic" },
+      "task": "Review scope: {{CHANGED_FILES}}. Audit only those files against CONVENTIONS.md, AGENTS.md, and specs/state.yaml: scope creep beyond the active story, dead code, defensive-code gaps (timeout, retry, graceful degradation), changes without a regression test that fails without them, and any gate that can no longer fail. Return VERDICT: APPROVED or VERDICT: REJECTED with numbered fixes. Read-only: never run a command or edit a file."
+    }
+  ]
+}

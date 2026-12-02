@@ -15,7 +15,7 @@ GOLDEN_GATES=(
   "g09-yaml-roundtrip:bash scripts/golden-g09-yaml-roundtrip.sh:false"
   "g10-trace-anti-vacuity:bash scripts/golden-g10-trace-anti-vacuity.sh:-- vendored from bigpowers: its premise is absent here; see BUG-2026-11-30T15-00-00Z |dep=specs/verifications/fixtures/trace-vacuous"
   "g11-gitignore-venv:bash scripts/golden-g11-gitignore-venv.sh:false"
-  # Planning SoT consistency (BUG-2026-07-26-planning-sot-drift): live epic
+  # Planning SoT consistency (specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md): live epic
   # shards, execution-status.yaml and release-plan.yaml must agree. Self-test
   # first so a vacuous gate is caught before its verdict is trusted.
   "g12-status-selftest:bash scripts/golden-g12-status-consistency.sh --self-test:false"

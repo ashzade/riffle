@@ -1,7 +1,7 @@
 // Unit tests for the pure half of the a11y gate: target declarations and violation shaping. These run in
 // milliseconds with no browser, which is the only reason they exist as a separate file — the same
 // behaviours used to be reachable only by booting Chromium and driving a real deck.
-// story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z.md
+// story: e05s02 — see specs/bugs/BUG-2026-12-01T16-15-00Z__the-flagship-target-is-a-class-string-e06-is-paid-to-change.md
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

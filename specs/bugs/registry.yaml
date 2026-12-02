@@ -136,7 +136,7 @@ bugs:
   priority: P2
   scope: 'general'
   summary: 'the status seeder deleted the keys it did not own'
-  status: 'fixed — tests/executionStatusSeeder.test.ts (fails on the prior implementation, 2 of 3)'
+  status: 'REOPENED 2026-12-02 — the top-level fix holds; the same defect recurs one level down, at per-story keys (see Recurrence)'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-11-29T21-40-00Z__status-seeder-deleted-keys-it-did-not-own.md
 - bug_id: '2026-11-29T23-05-00Z'
@@ -328,6 +328,33 @@ bugs:
   status: 'fixed — completeness is read from the `stories:` block and scoped to the capsules own epic id'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md
+- bug_id: '2026-12-02T14-05-00Z'
+  date: '2026-12-02'
+  severity: medium
+  priority: P2
+  scope: '`bp-plan-graph.json`, `bp-review-graph.json`, `.pi/agents/*.md`, `AGENTS.md`'
+  summary: 'AGENTS.md mandated two graphs, and neither could load'
+  status: 'fixed — both graphs rewritten to the tool schema and pinned by `tests/agentGraphSchema.test.ts`'
+  story: 'found'
+  file: specs/bugs/BUG-2026-12-02T14-05-00Z__agents-md-mandated-graphs-that-could-not-load.md
+- bug_id: '2026-12-02T14-10-00Z'
+  date: '2026-12-02'
+  severity: high
+  priority: P1
+  scope: '`pi-multiagent` 0.9.8 `extensions/multiagent/src/child-launch.ts` → `getPiInvocation()`; consequence for `AGENTS.md`, `bp-plan-graph.json`, `bp-review-graph.json`'
+  summary: 'agent_team children re-exec the parents entry point, so pi-web launches no child'
+  status: 'open — root cause proven; the defect is in the installed package, not this repository'
+  story: 'found'
+  file: specs/bugs/BUG-2026-12-02T14-10-00Z__agent-team-children-re-exec-the-parent-entry-point.md
+- bug_id: '2026-12-02T14-45-00Z'
+  date: '2026-12-02'
+  severity: medium
+  priority: P2
+  scope: '`scripts/land-branch.sh` (capsule archive step), `specs/release-plan.yaml`, `scripts/golden-g12-status-consistency.sh`'
+  summary: 'landing a capsule drifts the planning SoT, and the drift gate points at a record that does not exist'
+  status: 'fixed — e05s row repointed and G-12s dangling citation made resolvable; the land step still cannot repoint the index itself'
+  story: 'found'
+  file: specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md
 - bug_id: '2026-12-02T18-00-00Z-a-white-chip-on-a-translucent-wash-measured-1501-over-a-video-frame'
   date: '2026-12-02'
   severity: high
