@@ -1,0 +1,197 @@
+// story: e05s02
+//
+// The instruments, and the page reads they produce.
+//
+// `a11y-audit-run.mjs` is choreography: open a viewport, drive it the way a reader does, grade what the
+// reader reached, say what came back. Everything that puts code into a browser lives here instead, so the
+// driver reads as the sequence it performs rather than as a list of `Runtime.evaluate` calls.
+//
+// Two instruments, because one is not enough. axe-core runs rules over the accessibility tree and cannot
+// take a colour difference across a gradient, so text painted on one lands in its `incomplete` bucket —
+// which the gate used to print and discard. The pixel oracle grades exactly that text, from pixels.
+//
+// Both are installed *after* navigation and their presence is then verified: `window.axe` and the oracle do
+// not survive `Page.navigate`, so an installer that runs before it leaves every page grading nothing. A
+// harness failure is reported through `fail`, which the driver wires to its own exit code — losing an
+// instrument is not a clean run, it is an unmeasured one.
+import fs from "node:fs";
+import { pathToFileURL } from "node:url";
+import { VIEW_STATE } from "./a11y-page-programs.mjs";
+
+const splitList = (value) => (value || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+// One browser per viewport. Two concurrently open tabs is what made feed-audit.sh exit 1 with a harness
+// error that read like a verdict, so each viewport gets its own process and its own target.
+// One browser per viewport. Two concurrently open tabs is what made feed-audit.sh exit 1 with a harness
+// error that read like a verdict, so each viewport gets its own process and its own target.
+// A browser we did not launch is a browser we cannot name. `openPageTarget` polls the port for *any*
+// DevTools endpoint, so a Chromium left on it by a run that was killed mid-flight answers first and this
+// viewport is graded inside someone else's window. That is not a slow run, it is a wrong one: the report
+// would call whatever the stale browser was showing `1280x800`, at whatever size it happened to be.
+const assertPortFree = async (port) => {
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/json/version`, { signal: AbortSignal.timeout(1500) });
+    if (res.ok) throw new Error(`a browser we did not launch is already answering on CDP port ${port}`);
+  } catch (err) {
+    if (err && /did not launch/.test(String(err.message))) throw err;
+    /* nothing listening — the port is ours */
+  }
+};
+
+export const openPage = async (mod, port, width, height) => {
+  await assertPortFree(port);
+  const launched = mod.launchHeadlessChrome(port, { width, height });
+  const cdp = mod.makeCdp(await mod.openPageTarget(port));
+  await cdp.ready;
+  await cdp.send("Page.enable");
+  // `--window-size` is the OS window, not the viewport: headless hands back 500x644 for a request of
+  // 390x844, which is neither the phone the gate claims to grade nor anything a reader holds. Device
+  // metrics are the override that actually changes `innerWidth`, `matchMedia`, and the layout the reader
+  // gets, so the viewport is set here and then verified below.
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width, height, deviceScaleFactor: 1, mobile: width < 1024,
+  });
+  await cdp.send("Page.navigate", { url: process.env.A11Y_AUDIT_URL });
+  await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "page load");
+  // Prove the window is the size the report is about to claim. A DevTools endpoint on the requested port
+  // can belong to a browser this run did not launch — a previous run killed mid-flight leaves one behind —
+  // and then `openPageTarget` attaches to *that* window and every number below is labelled with the wrong
+  // viewport. Checking the inner size costs one round-trip and rules the whole class out.
+  const box = await mod.evaluate(cdp, "JSON.stringify([window.innerWidth, window.innerHeight])");
+  const [wide, high] = JSON.parse(String(box) || "[0,0]");
+  if (wide !== width || high !== height) {
+    mod.killChrome(launched);
+    throw new Error(`asked for a ${width}x${height} viewport and the browser reports ${wide}x${high}; ` +
+      "another Chromium is answering on CDP port " + port);
+  }
+  return { launched, cdp };
+};
+
+export const createInstrument = ({ mod, cdp, fail }) => {
+  // axe is injected AFTER navigation, and its presence is then verified. window.axe does not survive
+  // Page.navigate, so an injector that runs before it leaves every page grading nothing.
+  const installAxe = async (axePath) => {
+    if (axePath && fs.existsSync(axePath)) {
+      await mod.evaluate(cdp, fs.readFileSync(axePath, "utf8"), 120000);
+    }
+    return mod.evaluate(cdp, "typeof window.axe !== \"undefined\" && typeof window.axe.run === \"function\"");
+  };
+
+  // The pixel oracle's page half, installed once per navigation like axe. Losing it silently would put the
+  // gate back to grading gradient-grounded text by not grading it, which is the defect this closes.
+  const installOracle = async () => {
+    const source = process.env.A11Y_CONTRAST_SRC || "";
+    if (!source || !fs.existsSync(source)) {
+      fail("A11Y_CONTRAST_SRC is unset or missing; contrast axe cannot resolve would go unmeasured");
+      return false;
+    }
+    const installed = await mod.evaluate(cdp, fs.readFileSync(source, "utf8"), 30000);
+    if (installed !== true) {
+      fail("the contrast oracle did not install in the page");
+      return false;
+    }
+    return true;
+  };
+
+  // The deck is fetched, not rendered: on a warm local server it mounts ~2.7s after `readyState`. Waiting
+  // for it — rather than sleeping a guessed amount — is what keeps a cold server from being graded as an
+  // empty page. A page with no deck pays the timeout once and moves on.
+  const waitForDeck = async () => {
+    const timeout = Number(process.env.A11Y_AUDIT_DECK_TIMEOUT || 8000);
+    try {
+      await mod.waitForPage(cdp, "Boolean([].slice.call(document.querySelectorAll('*')).find((e) => e.classList && e.classList.contains('snap-x')))", timeout, "deck");
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const readTargets = async (targets) => {
+    const rows = [];
+    for (const { label, selector } of targets) {
+      const state = await mod.evaluate(cdp, `${VIEW_STATE}(${JSON.stringify(selector)})`).catch(() => "error");
+      // Carry the selector so the pixel oracle can grade this same node without re-parsing the spec.
+      rows.push({ label, selector, state, seen: state === "visible" });
+    }
+    return rows;
+  };
+
+  // Returns the verdict, or null when the run graded nothing. The two nulls are distinguished above, in
+  // the order they can happen, because "axe absent" and "axe returned nothing" need different fixes.
+  const gradePage = async () => {
+    if (!(await installAxe(process.env.A11Y_AXE_SRC || ""))) {
+      fail("axe global absent after navigation; the page was never graded");
+      return null;
+    }
+    // Rules arrive as data on a page global, so the buckets live in exactly one place.
+    const rules = JSON.stringify(splitList(process.env.A11Y_AUDIT_RULES));
+    await mod.evaluate(cdp, "window.__A11Y_RULES__ = " + rules);
+    const verdict = await mod.evaluate(cdp, fs.readFileSync(process.env.A11Y_PAGE_SOURCE, "utf8"), 180000);
+    if (!verdict || verdict.ok !== true) {
+      fail("the page-world audit returned no verdict (" + (verdict && verdict.reason) + ")");
+      return null;
+    }
+    return verdict;
+  };
+
+  const gradeContrast = async (nodes, namedSelectors) => {
+    const oracle = await import(pathToFileURL(
+      process.env.A11Y_CONTRAST_MODULE || new URL("./a11y-contrast.mjs", import.meta.url).pathname
+    ).href);
+    const results = await oracle.measureUnresolvedContrast(mod, cdp, nodes);
+    // Then the surfaces the gate was told to protect, measured whether or not axe had an opinion about them.
+    // A named target axe already handed over as undecidable is not measured twice; a named target axe filed
+    // in no bucket at all is precisely the case this exists to catch.
+    // Named surfaces are measured unconditionally, even when axe reported the same element in its own
+    // violations. That is deliberate: axe's number comes from a colour model it assembled from computed
+    // styles, this one comes from the pixels, and on the live feed they are the only independent check on each
+    // other. When the two disagree, the disagreement is the finding.
+    const done = new Set(results.map((r) => r.target));
+    for (const selector of namedSelectors) {
+      if (done.has(selector)) continue;
+      done.add(selector);
+      results.push(await oracle.measureTarget(mod, cdp, selector));
+    }
+    const violations = [];
+    const unresolved = [];
+    const graded = [];
+    for (const row of results) {
+      if (row.absent) continue;
+      if (typeof row.ratio === "number") {
+        if (row.ratio < row.floor) violations.push(row);
+        else graded.push(row);
+      } else {
+        unresolved.push(row);
+      }
+    }
+    return { violations, unresolved, graded };
+  };
+
+  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast };
+};
+
+// The two scans see different slides: a violation is the union (the same node graded twice is one finding),
+// and a rule's coverage is the best either scan managed, not the last.
+  export const mergeViolations = (a, b) => {
+    const byId = new Map();
+    for (const rule of [].concat(a || [], b || [])) {
+      if (!byId.has(rule.id)) {
+        byId.set(rule.id, { id: rule.id, impact: rule.impact, help: rule.help, nodes: (rule.nodes || []).slice() });
+        continue;
+      }
+      const merged = byId.get(rule.id);
+      const seen = new Set(merged.nodes.map((n) => n.target));
+      for (const node of rule.nodes || []) {
+        if (!seen.has(node.target)) merged.nodes.push(node);
+      }
+    }
+    return [...byId.values()];
+  };
+
+  export const mergePasses = (a, b) => {
+    const byId = new Map();
+    for (const rule of [].concat(a || [], b || [])) {
+      byId.set(rule.id, Math.max(byId.get(rule.id) || 0, rule.nodes || 0));
+    }
+    return [...byId.entries()].map(([id, nodes]) => ({ id, nodes }));
+  };

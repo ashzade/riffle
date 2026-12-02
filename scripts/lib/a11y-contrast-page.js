@@ -39,8 +39,18 @@
   // by an order of magnitude (core pixel 115/104/111 against a white card).
   const MIN_INK_DELTA = 12;
 
+  // Per-channel Chebyshev distance. Anti-aliasing blends ink toward the ground, so this bound only ever
+  // *excludes* candidates: a pixel too far from the element's declared colour is not this text's ink.
+  const INK_DECLARED_MAX = 48;
+  const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
+  const parseColor = (value) => {
+    const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(String(value || ''));
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  };
+
   // restore() must put back exactly what was there, including an empty inline value.
   const hidden = new Map();
+  const declared = new Map();
 
   const find = (target) => {
     try {
@@ -137,16 +147,32 @@
       return find(target) !== null;
     },
 
+    // What the element says its ink is, before anything is hidden. `currentColor` and inherited colours
+    // resolve here the way the painter resolved them, which is why this reads computed style rather than
+    // the class list.
+    declaredColor(target) {
+      const el = find(target);
+      return el ? parseColor(getComputedStyle(el).color) : null;
+    },
+
     // `behavior: "instant"` matters: the deck carries `scroll-smooth`, so the default animated scroll
     // would still be in flight when the gate took the screenshot and the box would not match the pixels.
     show(target) {
       const el = find(target);
       if (!el) return null;
+      // Read here, not in hide(): the ink shot is taken after show() and before hide(), and grade() runs
+      // after restore() has already put the element back. This is the only point at which the element is
+      // settled, painted, and still carrying the colour it declares.
+      declared.set(target, parseColor(getComputedStyle(el).color));
       settle();
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       return box(el);
     },
 
+    // The declared colour is captured before the hide, because it answers the one question a pixel diff
+    // cannot ask itself: which changed pixels belong to *this* text. Without it, a box whose area also
+    // holds motion — a card entering, a shimmer sweeping a placeholder — yields a largest-delta pair taken
+    // from that motion, and the gate reports a ratio it never measured.
     hide(target) {
       const el = find(target);
       if (!el) return false;
@@ -166,8 +192,13 @@
     },
 
     async grade(job) {
+      const want0 = declared.get(job.target) || null;
+      declared.delete(job.target);
       const ink = await decode(job.ink);
       const ground = await decode(job.ground);
+      // When the caller knows the colour the element declares, a pixel that changed *and* matches it is
+      // the text: present in the first shot, removed in the second.
+      const want = want0;
       if (ink.width !== ground.width) return { reason: 'the two screenshots differ in width' };
 
       // Screenshots come back at device pixel ratio; the node's box is in CSS pixels.
@@ -189,16 +220,24 @@
             Math.abs(ink.data[i + 1] - ground.data[i + 1]) +
             Math.abs(ink.data[i + 2] - ground.data[i + 2]);
           if (delta <= MIN_INK_DELTA) continue;
-          inkPixels += 1;
           const a = [ink.data[i], ink.data[i + 1], ink.data[i + 2]];
           const b = [ground.data[i], ground.data[i + 1], ground.data[i + 2]];
+          // `a` carries the ink, `b` is the same pixel with the ink removed.
+          if (want && far(a, want) > INK_DECLARED_MAX) continue;
+          inkPixels += 1;
           const distance = Math.abs(lum(a) - lum(b));
           if (!core || distance > core.distance) core = { distance, ink: a, ground: b };
         }
       }
 
       if (sampled === 0) return { reason: 'the node has no area on screen' };
-      if (!core) return { reason: 'no pixel differed from its own ground; there is no ink to measure' };
+      if (!core) {
+        return {
+          reason: want
+            ? 'nothing in the box changed to the colour this element declares, so the pair did not isolate this text'
+            : 'no pixel differed from its own ground; there is no ink to measure',
+        };
+      }
 
       const la = lum(core.ink);
       const lb = lum(core.ground);

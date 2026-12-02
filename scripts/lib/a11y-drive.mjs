@@ -1,0 +1,188 @@
+// story: e05s02
+//
+// Moving the feed the way a reader does, before anything is graded.
+//
+// The audit used to press ArrowRight and take whatever the page gave. That was wrong twice over: the
+// summary slide — which holds the surface ADR-0001 promises to grade — mounts lazily, so on a page that
+// never moved it never existed; and at phone width ArrowRight is not how the feed advances at all. The
+// drive phase exists so the gate cannot report "clean" about the half of the feed it never reached.
+//
+// Two properties of the app shape this file:
+//
+//   - The deck *virtualises*. TopicRow mounts one slide either side of the active index, so `scrollWidth`
+//     is three slides wide no matter how far the reader is in. The only honest stop signal is the app
+//     refusing to move, because its own handler clamps at the last card — hence "two stalls in a row",
+//     never a slide count.
+//   - The phone layout is not the desktop layout turned narrow. TopicRow renders a vertical snap column
+//     there, so ArrowDown steps the cards. A gate that presses one key and stops when its target happens
+//     to be visible grades one screen of a ten-screen feed.
+//
+// Keys are dispatched through CDP `Input.dispatchKeyEvent`, so the page receives trusted input and its own
+// keydown handler runs exactly as it does for a reader. A synthetic `new KeyboardEvent(...)` was the
+// tempting shortcut and is deliberately not used: the drive phase must fail loudly when it stops matching
+// how the app is really operated, and a fabricated event would keep "working" against a handler that had
+// moved on.
+//
+// Everything it does is reported, including the failures — `drove`, `axis`, `presses`, `stoppedBecause`,
+// `reason` — because "the deck did not move" is a fact the run has to print rather than swallow.
+import { COLUMN_PROBE, DECK_PROBE, FOCUS_AXIS, REVEAL } from "./a11y-page-programs.mjs";
+
+const pressKey = async (cdp, key, keyCode) => {
+  const base = { key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
+  // keyDown + char + keyUp, the three events Chrome emits for one press of a non-character key. The
+  // `char` record carries no `text` field on purpose: filling it in for ArrowRight would type the literal
+  // string "ArrowRight" into whatever the reader happens to have focused.
+  await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "keyDown" }, base));
+  await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "char" }, base));
+  await cdp.send("Input.dispatchKeyEvent", Object.assign({ type: "keyUp" }, base));
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Opt-in (`A11Y_AUDIT_TRACE=1`) because the trace is how a red drive gets diagnosed without re-running it
+// under a debugger: which axis stalled at which offset, on a page whose scroll height changes as it mounts.
+const report = (message) => {
+  if (process.env.A11Y_AUDIT_TRACE) process.stderr.write("a11y trace: " + message + "\n");
+};
+
+// Best-effort by design: a surface that cannot be revealed is reported as such by the caller, which is a
+// fact about the run, not a reason to abandon it.
+const revealIntoView = async (mod, cdp, selector) =>
+  await mod.evaluate(cdp, `${REVEAL}(${JSON.stringify(selector)})`).catch(() => 'error');
+
+// The feed opens on the intro row, whose key handler swallows ArrowRight until the reader leaves it — so
+// a drive phase that pressed straight into it reported "the deck did not move", against a deck that moves
+// perfectly well. The affordance is matched on its visible text rather than a class: IntroCard renders a
+// plain <button> with no stable hook, and a guessed `.start-exploring-btn` matched nothing at all. Text
+// is what the reader is actually given, and the pattern is operator-configurable so a copy change is a
+// one-line flag rather than a code edit.
+const dismissOnboarding = async (mod, cdp) => {
+  const pattern = JSON.stringify(process.env.A11Y_AUDIT_DISMISS_TEXT || "start exploring");
+  const clicked = await mod.evaluate(
+    cdp,
+    "(() => { const want = " + pattern + ".toLowerCase();" +
+    "const b = [].slice.call(document.querySelectorAll('button')).find((x) => (x.textContent || '').toLowerCase().includes(want));" +
+    "if (!b) return false; b.click(); return true; })()",
+  );
+  // Leaving the intro row scrolls the feed to topic zero, and that scroll is animated; pressing keys
+  // through the transition lands on the row the app has already stopped considering active.
+  if (clicked === true) await sleep(Number(process.env.A11Y_AUDIT_DISMISS_SETTLE_MS || 1500));
+  return clicked === true;
+};
+
+// Drive the app the way a reader moves through it, on every axis the page actually offers.
+//
+// Two things make this more than "press right until the scrollbar ends". The deck virtualises — TopicRow
+// mounts one slide either side of the active index — so `scrollWidth` is three slides wide no matter how far
+// in the reader is: the only honest stop signal is the app refusing to move, because its own handler clamps
+// at the last card. And the phone layout is not the desktop layout turned narrow: TopicRow renders a vertical
+// snap column there, so ArrowDown is what steps the cards. A gate that presses one key and stops when its
+// target happens to be visible grades one screen of a ten-screen feed and reports the rest as clean.
+const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
+  const maxPresses = Number(process.env.A11Y_AUDIT_MAX_PRESSES || 40);
+  // Start from where a reader starts. The landing scan runs axe first, and axe scrolls the document to reach
+  // what it grades; driving from wherever it left the page meant a run that reported "the column did not
+  // move" at the bottom of a feed with forty topics still above it.
+  await mod.evaluate(cdp, "(() => { const sc = document.scrollingElement || document.documentElement;" +
+    " sc.scrollTop = 0; window.scrollTo(0, 0); return 1; })()").catch(() => 0);
+  const focused = await mod.evaluate(cdp, `${FOCUS_AXIS}(${JSON.stringify(axis)})`).catch(() => false);
+  await sleep(200);
+  const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
+  const probe = axis === "deck" ? DECK_PROBE : COLUMN_PROBE + "()";
+  const key = axis === "deck" ? ["ArrowRight", 39] : ["ArrowDown", 40];
+  const read = () => mod.evaluate(cdp, probe).catch(() => null);
+  const offsetOf = (t) => (t ? (axis === "deck" ? t.scrollLeft : t.scrollTop) : 0);
+
+  const first = await read();
+  if (!first || first.max <= 0) return { axis, drove: false, presses: 0, stoppedBecause: "no travel" };
+  if (focused !== true) {
+    return { axis, drove: false, presses: 0, stoppedBecause: "its scroller would not take focus" };
+  }
+  let last = offsetOf(first);
+  // The deck virtualises: mounting a fresh slide can hand the scroll back to offset 0 mid-traversal, so the
+  // distance *travelled* is the peak offset, not where the last press happened to leave it. A run that
+  // graded six screens and came back to the start is a driven run.
+  let peak = last;
+  let presses = 0;
+  let stalled = 0;
+  let stoppedBecause = "the press budget ran out";
+  while (presses < maxPresses) {
+    // No reveal here. Scrolling a named surface into view before every press pinned the phone column at its
+    // bottom on the very first iteration, so the drive read "the column stopped advancing" against a feed
+    // with forty topics above it. The traversal itself mounts the lazy cards; named surfaces get their scroll
+    // into view once the axis has been exhausted, in the landing pass below.
+    await pressKey(cdp, key[0], key[1]);
+    presses += 1;
+    await sleep(settleMs);
+    const now = await read();
+    if (!now) { stoppedBecause = axis + " left the DOM"; break; }
+    // The carousel smooth-scrolls, so a read taken straight after a key can still see the old offset. One
+    // non-move is a race; two in a row is the app saying there is nothing further to go to.
+    if (offsetOf(now) <= last) {
+      stalled += 1;
+      if (stalled >= 2) { stoppedBecause = "the " + axis + " stopped advancing"; break; }
+    } else {
+      stalled = 0;
+    }
+    last = offsetOf(now);
+    peak = Math.max(peak, last);
+    // A named surface can be mounted only for the couple of slides around the active index, so the state
+    // worth grading may exist for two presses out of sixty. The callback is the caller's chance to snapshot
+    // while the surface is still there. It does not end the traversal: stopping where the last named surface
+    // happened to appear would leave every lazy card after it ungraded and still report a driven run.
+    if (onProgress) await onProgress().catch(() => false);
+    if (process.env.A11Y_AUDIT_TRACE) {
+      report("press " + presses + " " + axis + " offset=" + offsetOf(now) + "/" + now.max);
+    }
+  }
+  return { axis, drove: peak > offsetOf(first), presses, stoppedBecause };
+};
+
+// The axes a page offers, in the order the reader meets them: the deck sideways, the feed column
+// downward. Each is driven to exhaustion rather than until a target appears, because the drive exists for
+// coverage — one named surface becoming visible says nothing about the cards the reader still has to pass.
+export const driveFeed = async (mod, cdp, targetSpecs, onProgress) => {
+  const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
+  const deck = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
+  const column = await mod.evaluate(cdp, COLUMN_PROBE + "()").catch(() => null);
+  const dismissed = await dismissOnboarding(mod, cdp);
+  const axes = [];
+  if (deck && deck.max > 0) axes.push("deck");
+  if (column && column.max > 0) axes.push("column");
+  if (!axes.length) {
+    return {
+      drove: false, axis: deck || column ? "deck" : "none", presses: 0, dismissedOnboarding: dismissed,
+      reason: !deck && !column
+        ? "no swipe deck or scrollable column on the page"
+        : "neither the deck nor the column reported travel",
+    };
+  }
+
+  const runs = [];
+  let snapshots = 0;
+  const progress = onProgress ? async () => {
+    if (await onProgress().catch(() => false)) snapshots += 1;
+  } : null;
+  for (const axis of axes) runs.push(await driveAxis(mod, cdp, axis, targetSpecs, progress));
+
+  // Landing pass: the traversal leaves the page at its last card, so give every named surface one more
+  // scroll into view and let the caller grade it where it lives.
+  for (const { selector } of targetSpecs) await revealIntoView(mod, cdp, selector);
+  await sleep(settleMs);
+
+  const drove = runs.some((r) => r.drove);
+  const moved = runs.filter((r) => r.drove);
+  return {
+    drove,
+    axis: moved.length ? moved.map((r) => r.axis).join("+") : axes[0],
+    axes,
+    presses: runs.reduce((n, r) => n + r.presses, 0),
+    stoppedBecause: runs.map((r) => r.axis + ": " + r.stoppedBecause).join(", "),
+    snapshots,
+    dismissedOnboarding: dismissed,
+    // The per-axis stop reasons are the diagnosis: "the column did not move" is true both when the app
+    // ignores the key and when the gate never put the key where the column could hear it.
+    reason: drove ? "" : "the " + axes.join(" and the ") +
+      " did not move for the reader's keys (" + runs.map((r) => r.axis + ": " + r.stoppedBecause).join(", ") + ")",
+  };
+};

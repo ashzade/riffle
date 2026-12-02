@@ -85,7 +85,7 @@ export const measureUnresolvedContrast = async (mod, cdp, nodes) => {
 
     let graded = null;
     try {
-      graded = await call(mod, cdp, 'grade', { ink, ground, rect });
+      graded = await call(mod, cdp, 'grade', { ink, ground, rect, target: node.target });
     } catch (err) {
       results.push(fail(node, `pixel comparison failed: ${err.message || err}`));
       continue;
