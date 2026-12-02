@@ -691,13 +691,13 @@
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 200,
+          "line": 216,
           "confidence": "high",
           "method": "explicit_tag"
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 372,
+          "line": 388,
           "confidence": "high",
           "method": "explicit_tag"
         },

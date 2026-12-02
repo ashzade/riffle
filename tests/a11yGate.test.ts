@@ -79,6 +79,22 @@ test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   assert.match(script, /EXIT_CODE=0/, 'the clean arm must be able to produce 0');
   assert.match(script, /EXIT_CODE=1/, 'the harness arm must be able to produce 1');
   assert.match(script, /EXIT_CODE=2/, 'the findings arm must be able to produce 2');
+  // e05s01#3's contract is that this wrapper *reuses* the shared harness instead of launching Chromium
+  // itself. The launch moved into scripts/lib/headless-browser.mjs, so the wrapper now names the entry
+  // point only in a precondition — and that precondition is load-bearing: without it a renamed export
+  // surfaces as an import error deep in the runner rather than this gate's own exit 1.
+  assert.match(
+    script,
+    /export function launchHeadlessChrome/,
+    'the wrapper must verify the harness entry point it launches through, or the harness-failure arm cannot reach a broken harness',
+  );
+  // One declaration of the harness path: the precondition and the resolver must not be free to drift apart
+  // and check/launch different files.
+  assert.match(
+    script,
+    /A11Y_AUDIT_RESOLVER="\$HARNESS"/,
+    'the resolver handed to the runner must be the path this wrapper already checked',
+  );
   // ADR-0001 names the conformance level; a gate that graded AAA would fail the surface for reasons the
   // project did not accept, and a gate that graded only A would pass the eleven listed obligations.
   assert.match(script, /wcag2a/, 'the gate must run the WCAG 2 A bucket');

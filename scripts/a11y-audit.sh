@@ -22,6 +22,9 @@ BASE_URL="${A11Y_AUDIT_URL:-http://localhost:3000/feed}"
 PORT_BASE="${A11Y_AUDIT_CDP_PORT:-9334}"
 AXE_SRC="${A11Y_AXE_SRC:-${ROOT}/node_modules/axe-core/axe.min.js}"
 PAGE_SOURCE="${ROOT}/scripts/lib/a11y-axe-page.js"
+# The shared browser harness. Declared once: the precondition below and scan_viewport's resolver both
+# read it, so the gate cannot check one path and launch another.
+HARNESS="${ROOT}/scripts/lib/headless-browser.mjs"
 # The contrast oracle ships as a pair: the pixel work runs in the page, the screenshot choreography runs
 # here. axe cannot resolve a gradient ground and files that text under `incomplete`, so without this the
 # gate would grade nothing about the flagship hint's readability and still exit 0.
@@ -76,13 +79,24 @@ if [[ ! -f "$PAGE_SOURCE" ]]; then
   exit "$EXIT_CODE"
 fi
 
+# The browser launch lives in the shared harness, which scan_viewport hands to the runner by path. The
+# entry point the runner calls must still be there: if it is renamed or removed, the audit dies inside
+# a11y-audit-run.mjs on an import error and this gate's "harness failure" arrives as a stack trace. So
+# it is checked here, beside the other preconditions this wrapper owns — see e05s01#3, whose contract is
+# that a11y-audit.sh reuses the harness rather than launching Chromium itself.
+if [[ ! -f "$HARNESS" ]] || ! grep -qE 'export function launchHeadlessChrome\(' "$HARNESS"; then
+  echo "a11y: ${HARNESS} does not export launchHeadlessChrome; this gate cannot launch a browser." >&2
+  EXIT_CODE=1
+  exit "$EXIT_CODE"
+fi
+
 # One browser discovery for the repo. The path travels in the environment, never inside the evaluated
 # source: interpolating it (import '${ROOT}/...') would put an unchecked string into JS code, where a
 # checkout path containing a quote would have been syntax — or code — rather than a filename.
 scan_viewport() {
   local spec="$1" port="$2"
   local width="${spec%x*}" height="${spec#*x}"
-  A11Y_AUDIT_RESOLVER="${ROOT}/scripts/lib/headless-browser.mjs" \
+  A11Y_AUDIT_RESOLVER="$HARNESS" \
   A11Y_PAGE_SOURCE="$PAGE_SOURCE" \
   A11Y_CONTRAST_SRC="$CONTRAST_SRC" \
   A11Y_AXE_SRC="$AXE_SRC" \

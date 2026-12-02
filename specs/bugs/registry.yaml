@@ -391,6 +391,15 @@ bugs:
   status: 'fixed — both advisories overridden out of the shipped graph; the gate is green again'
   story: 'found'
   file: specs/bugs/BUG-2026-12-02T16-33-00Z__the-shipped-tree-carried-a-critical-advisory-again.md
+- bug_id: '2026-12-02T16-40-00Z'
+  date: '2026-12-02'
+  severity: medium
+  priority: P2
+  scope: '`scripts/a11y-audit.sh`, `scripts/lib/headless-browser.mjs`'
+  summary: 'the audit wrapper checked every precondition except the browser it launches'
+  status: 'fixed — the wrapper verifies the harness entry point before scanning, and declares the harness path once'
+  story: 'e05s01'
+  file: specs/bugs/BUG-2026-12-02T16-40-00Z__the-audit-wrapper-preflighted-everything-except-its-harness.md
 - bug_id: '2026-12-02T18-00-00Z-a-white-chip-on-a-translucent-wash-measured-1501-over-a-video-frame'
   date: '2026-12-02'
   severity: high
