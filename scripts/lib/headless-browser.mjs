@@ -130,7 +130,10 @@ function installReapHandlersOnce() {
     process.on(signal, () => {
       reapAll();
       // Restore the default disposition and re-raise, so the exit status still names the signal
-      // that arrived rather than looking like a clean exit.
+      // that arrived rather than looking like a clean exit. This removes *every* listener for the
+      // signal, not just ours: another handler in the same process (a test runner's own SIGINT
+      // shutdown, say) is stripped before it can run. That is the price of re-raising here, and it
+      // is the correct trade for a harness whose one job is to release a browser.
       process.removeAllListeners(signal);
       process.kill(process.pid, signal);
     });
@@ -170,8 +173,10 @@ export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}
   const handle = { child, profile, executable: chrome };
   installReapHandlersOnce();
   launched.add(handle);
-  // A Chromium that died on its own must not be reaped again: by the time the process exits, its pid
-  // may have been recycled and signalling it would hit an unrelated process group.
+  // A Chromium that died on its own should not be reaped again: once the pid is gone it can be recycled,
+  // and signalling it would hit an unrelated process group. The prune runs on the child's `exit` event, so
+  // it needs the event loop; the residual window is a child that dies while the loop is blocked *and* whose
+  // pid is recycled before the loop resumes — vanishingly small, and `killChrome` swallows ESRCH either way.
   child.once('exit', () => launched.delete(handle));
   return handle;
 }
