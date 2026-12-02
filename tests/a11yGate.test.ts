@@ -740,17 +740,22 @@ test('the shipped baseline parses, stays route-scoped, and owns every row', () =
   const body = fs.readFileSync(shipped, 'utf-8');
   assert.match(body, /1\.4\.4/, 'the baseline must record the SC 1.4.4 finding the planning run found');
   assert.match(body, /meta-viewport/, 'the baseline must record the meta-viewport rule id');
-  assert.match(body, /1\.4\.3/, 'the baseline must record the SC 1.4.3 contrast finding');
+  // SC 1.4.3 is recorded in prose, not as a waiver: both contrast findings the record used to carry are
+  // fixed (the flagship hint's /70 wash and the muted-video chip), and the rows left when the gate printed
+  // the stale-row warning for each. If contrast breaks again the row comes back with an owner.
+  assert.match(body, /1\.4\.3/, 'the baseline must record the SC 1.4.3 contrast history');
+  assert.doesNotMatch(
+    body,
+    /^\| \d+ \| `color-contrast`/m,
+    'no contrast finding is waived any more; a row here means a violation came back and was waived instead of fixed',
+  );
 
   const parsed = parseBaseline(body);
   assert.deepEqual(parsed.problems, [], 'every row in the shipped record must be readable by the gate');
 
-  // The rule ids the live gate reports. Counted against a snapshot-seeded server; if the gate starts
+  // The rule ids the live gate reports as *findings* against a snapshot-seeded server. If the gate starts
   // reporting one this list does not name, this fails and the record gets a row with a named owner.
-  // `color-contrast` is here twice over in spirit: the flagship hint it used to waive is fixed (the run now
-  // prints a stale-row warning for it), and the drive bought a finding it had never reached — the
-  // muted-video chip's white text on a translucent wash, 1.50:1.
-  const live = ['aria-required-children', 'color-contrast', 'meta-viewport', 'nested-interactive', 'target-size'];
+  const live = ['aria-required-children', 'meta-viewport', 'nested-interactive', 'target-size'];
   const rows = parsed.rows;
   assert.ok(rows.length >= live.length, `the record has ${rows.length} rows; the gate reports ${live.length} rule ids`);
   for (const rule of live) {
