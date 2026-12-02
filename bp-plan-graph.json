@@ -1,0 +1,21 @@
+{
+  "objective": "Survey project context and audit the next vertical-slice plan before the parent session implements it. Output is evidence for the parent; the parent writes all code and runs all commands.",
+  "library": { "sources": ["project"] },
+  "authority": {
+    "allowFilesystemRead": true
+  },
+  "limits": { "concurrency": 1, "timeoutSecondsPerStep": 1800 },
+  "steps": [
+    {
+      "id": "plan-slice",
+      "agent": { "ref": "project:bp-planner" },
+      "task": "Read specs/state.yaml and follow handoff.next_skill, then read the active epic capsule under specs/epics/. Produce exactly one vertical slice: [BCP N] tasks, each with acceptance criteria and file-level targets. Cite the path of every file you rely on; if a path you expected does not exist, say so rather than inventing it, because a citation is a claim. Read-only: do not modify anything and do not propose commands to run."
+    },
+    {
+      "id": "arch-critique",
+      "agent": { "ref": "project:bp-architect-critic" },
+      "needs": ["plan-slice"],
+      "task": "Audit the plan above against the bigpowers hard gates, specs/adr/ADR-0001-accessibility-posture.md, and the minimal-footprint rules in AGENTS.md. Look for scope creep beyond one vertical slice, hidden coupling, unverifiable acceptance criteria, and citations to files that do not exist. Return VERDICT: APPROVED or VERDICT: REJECTED followed by a numbered list of mandatory fixes. Read-only: do not modify anything and do not propose commands to run."
+    }
+  ]
+}

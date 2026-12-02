@@ -7,6 +7,9 @@ Read CONVENTIONS.md before any GitHub or git operation.
 ## Development Workflow
 - Always follow the `bigpowers` methodology for planning, coding, debugging, and verification in this repository.
 - Before starting any task or after an interruption, read `specs/state.yaml` and load the matching `bigpowers` skill (such as `survey-context`, `plan-work`, or the skill listed in `handoff.next_skill`).
+- Use `agent_team` (`/skill:pi-multiagent`) for read-only planning, architecture critique, and Impeccable UI/UX design reviews (`bp-planner`, `bp-architect-critic`, `ui-design-critic`), then execute code changes, tests, and `scripts/land-branch.sh` in the parent session.
+- Scope every run to ONE story (`eNNsNN`) at a time and stop after landing.
+
 
 ## Front-End & UI Design Quality
 - When creating or modifying any front-end, UI, layout, or styling code, load the `impeccable` skill and respect `PRODUCT.md` and `DESIGN.md` if present.
@@ -90,11 +93,8 @@ A sourcing pipeline (fetch → Gemini curation → deck pool in Postgres/`data/`
 - Validate env at boot; never log secrets or full auth tokens.
 - Never use `any` on public API types.
 
-- Detached `agent_team` children cannot review or mutate under this harness: the pi-sessions permission
-  routing asks a UI confirmation that unattended children deny (`Unattended extension UI request
-  denied: confirm.`), so grant children read-only tools and run commands in the parent. Subagents also
-  inherit the parent model; a local Ollama model that never emits a final turn makes `request-review`
-  unrunnable (see `specs/verifications/REVIEW-2026-11-30-closeout-dual-blind.md`).
+- Detached `agent_team` graphs are read-only by design and are the required path for planning and critique: `bp-plan-graph.json` (planner → architect critic) and `bp-review-graph.json` (impeccable `ui-design-critic` + architect critic, run in parallel). Children get `read, grep, find, ls` only — never bash, never edit/write — so every file change, test run, and `scripts/land-branch.sh` stays in the parent. `tests/agentGraphSchema.test.ts` pins both files to the tool's schema: a hand-edit the tool would reject fails `npm test` instead of costing a launch attempt.
+- **A graph only launches when the parent session is the `pi` CLI** (`pi`, i.e. `~/.pi/agent/bin/pi`). `agent_team` builds the child command from the parent's own entry script, so under `pi-web` the child becomes `node …/pi-web --mode rpc …`, which dies at spawn with `Unknown option '--mode'` and the step reports `Subagent closed before agent_end.` See `specs/bugs/BUG-2026-12-02T14-10-00Z__agent-team-children-re-exec-the-parent-entry-point.md`. If `PI_WEB_HOSTNAME` is set, do the planning/critique pass in-parent and say why; do not promise a graph run.
 
 ## Never
 
