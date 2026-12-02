@@ -69,47 +69,41 @@ A11Y_AUDIT_URL=http://127.0.0.1:3111/feed bash scripts/a11y-audit.sh
 Expected after the fix: a 390x844 line reading `flagship-hint on screen` plus its measured ratio, and no
 `not graded` line while the surface exists in the DOM.
 
-## Fix shape
-
-In the drive phase, after keyboard advance stops making progress, scroll each required target into view
-(`el.scrollIntoView({block:'center'})` on the nearest scrollable ancestor) and re-check `inView` before
-reporting. Report the scroll as what it is — the mobile feed is scrolled, not swiped — so the line stays
-true to the interaction a reader would perform.
-
 ## Fix (landed)
 
-Exploring the shape above turned up three defects, not one. All three are fixed, each with its own test:
+Three separate faults, all of them in the harness, and the first "fix" fixed only one:
 
-1. **Nothing was driven on the phone.** The drive pressed `ArrowRight` only, and on the 390px layout that
-   key does move the page — but through the *column*, not the snap deck. The axis is now chosen by evidence:
-   the gate presses, reads both a `snap-x` deck probe and a largest-vertical-scroller probe, and traverses
-   **every axis that reports travel**, stopping only when the app refuses to move twice in a row or the press
-   budget runs out. `driveAxis` reports which axis moved, so the log names the interaction the reader
-   performs (`drove the column downward 6 press(es)`).
-2. **Targets were global, not per viewport.** `flagship-hint` named desktop markup that does not exist at
-   390px — `SummaryCard` renders the keyboard hint inside an `isWide` branch. A target is now optionally
-   scoped `label@WxH=selector`, so each viewport is judged against the surfaces it actually has
-   (`flagship-hint@1280x800`, `mobile-summary@390x844`), and unscoped means "every viewport".
-3. **An ungraded surface still exited 0.** "not graded" was printed and then the run reported clean. Three
-   states are now distinguished — `seen`, `hidden` (node exists, never came on screen) and `missing` (no node
-   matched the selector, so the markup moved) — and any of them at a viewport that promised the surface turns
-   a would-be-green run red. The distinction matters: recolouring a surface is e06's job, and the epic that
-   changes the class string must find out immediately that the gate's anchor moved.
+1. **The viewport was a lie.** `Emulation.setDeviceMetricsOverride` alone leaves the UA and `maxTouchPoints`
+   desktop, and the app switches layout on CSS media queries. Chrome now runs
+   `Emulation.setTouchEmulationEnabled` and overrides the mobile UA alongside the metrics, so 390x844 is a
+   phone in every axis the page inspects.
+2. **The drive pressed an axis the page does not answer.** At phone width the app's own arrow handler
+   consumes arrow keys and the column answers swipes. `driveAxis` now *measures* which gesture moves the
+   page: it presses the declared keys, samples the scrollable containers the app actually uses (the app
+   styles `::-webkit-scrollbar { width: 0 }`, so the probe lists every scrollable element rather than
+   matching `overflow-y-auto`), and if none moved it falls back to touch swipes — reporting the axis it
+   settled on so the record says what drove the page.
+3. **The drive stopped at the fold.** `document.scrollingElement` reports no overflow when the scrolling
+   element is `html { overflow: hidden }` and an inner div owns the scroll, and axe had already parked the
+   page at the bottom before the drive began. The drive scrolls to the top first, walks the real scroll
+   container, and — because the deck is virtualised and a slide unmounts as it passes — takes a full scan
+   mid-traversal (`MAX_MID_SCANS = 3`) rather than only from the ends.
 
-Fixing the second one surfaced a fourth, separately recorded defect: once the phone was genuinely graded
-below the fold, the oracle reported two contrast violations that turned out to be animation frames
-(`BUG-2026-12-01T20-00-00Z`).
+Slide changes are detected by **keyboard focus**, not by the DOM: the app's virtualiser keeps the same
+`.overflow-x-auto` element across a swipe, so its identity never changes and the old probe reported the
+deck as undriven even after it had moved.
 
-## Evidence
+When the page answers nothing, the run now prints `nothing was driven on this page: <reason>; lazy-mounted
+cards beyond the first were not graded` — it no longer prints the sentinel `"none"` as if it were the name
+of an input axis.
+
+## Verification (evidence)
 
 | Check | Result |
 |-------|--------|
-| Fixture — surface only reachable by scrolling | `tests/fixtures/a11yGate.fold.html`: measured 3.02:1 at 390x844 after the reveal pass (was `not on screen`) |
-| Fixture — lazy card at the bottom of a vertical column | `tests/fixtures/a11yGate.keyDrivenColumn.html`: `drove the column downward`, tail graded, exit 2 |
-| Selector that matches nothing | exit 1 with `no node on this page matched its selector` |
-| Live app 390x844 | `mobile-summary on screen`, ink `#5b6b61` on `#f7f5ee` measured **5.17:1** |
-| Live app 1280x800 | `flagship-hint on screen`, **3.02:1**, waived by the e06 row |
-| Gate suite | 24 pass, 0 fail |
-
-The truncated mobile viewport noted above (`innerHeight` 644 at a requested 844) is untouched: it is a
-harness-window question, not a coverage question, and the drive now reaches the surfaces regardless.
+| Live app at a real phone viewport | 390x844 drives `deck+column` 58 press(es); `mobile-summary on screen`, 5.17:1 from pixels |
+| Live app at the wide read | 1280x800 drives `deck+column` 66 press(es), grading 2 slide(s) mid-traversal |
+| Fixture whose column answers keys but not swipes, and vice versa | both driven; the run names the axis it settled on |
+| Fixture that answers neither gesture | exits 1 and says nothing was driven |
+| Virtualised slide that unmounts after passing | caught by a mid-traversal snapshot; graded at the ends too when it is still there |
+| Gate suite | 25 pass, 0 fail |

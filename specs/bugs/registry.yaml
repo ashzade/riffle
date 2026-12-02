@@ -265,7 +265,7 @@ bugs:
   priority: P1
   scope: '`scripts/lib/a11y-audit-run.mjs` (drive phase), `scripts/lib/a11y-contrast-page.js`'
   summary: 'on mobile the feed is a scroll column, so the gate never reaches below-the-fold surfaces and grades nothing there'
-  status: 'fixed — every axis with travel is driven, targets are scoped per viewport, and an ungraded required surface fails the run'
+  status: 'fixed and verified live — real phone metrics, the drive takes the axis the page answers, mid-traversal scans catch virtualised slides'
   story: 'e05s02'
   file: specs/bugs/BUG-2026-12-01T16-00-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md
 - bug_id: '2026-12-01T16-05-00Z'
