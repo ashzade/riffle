@@ -276,6 +276,23 @@ mobile_fix_reverified:
     full_suite: "npm test — 555 tests, 551 pass, 0 fail, 4 skipped"
     typecheck: "npm run typecheck — 0"
     lint: "npm run lint — 0 errors, 49 pre-existing warnings"
+  round_5_contrast:
+    note: >-
+      With both flagship surfaces finally graded, the finding #817 was about stopped being someone else's:
+      the gate's own numbers said the hint was 3.02:1 and needed 4.5:1. Two product edits followed, each
+      proved by the gate rather than by eye. SummaryCard's hint dropped its /70 wash and measures 5.17:1 at
+      1280x800 and 5.10:1 at 390x844 against the card ground sampled from its own pixels. The muted-video
+      chip -- Tap to unmute -- was white on bg-black/70 over a light video frame, 1.50:1, a violation no
+      instrument had ever reached because the phone pass drove nothing and axe cannot resolve a ground
+      behind translucency; both chips now paint bg-[#10231A], the DESIGN.md ink.
+    stale_row_evidence: >-
+      Each fix was confirmed by the gate printing 'stale baseline row: color-contrast on /feed was not
+      reported this run; the finding it waives is gone, so delete the row', and the row was then deleted. A
+      waiver that outlives its defect reports a clean run as though it were still broken, which is the same
+      lie in the other direction.
+    live_app: "bash scripts/a11y-audit.sh -- exit 0: 390x844 mobile-summary on screen, 1280x800
+      flagship-hint on screen, no unwaived WCAG AA findings, no unwaived findings across 2 viewport(s)"
   still_open: >-
-    The flagship hint measures 3.02:1 and needs >= 4.5:1. That is e06 obligation 2, deliberately not folded
-    into this story; specs/verifications/A11Y_BASELINE.md carries the row with its owner until then.
+    Nothing in #817. The e06 baseline carries three rows for defects this story did not own and did not
+    touch: meta-viewport zoom lock, nested-interactive on the video play surface, and aria-required-children
+    on the tablist. target-size on the slide dots is new coverage, not a regression.

@@ -42,6 +42,11 @@
   // Per-channel Chebyshev distance. Anti-aliasing blends ink toward the ground, so this bound only ever
   // *excludes* candidates: a pixel too far from the element's declared colour is not this text's ink.
   const INK_DECLARED_MAX = 48;
+
+  // Share of a box's pixels that may change without being the declared ink. Glyph anti-aliasing blends
+  // toward the ground, and a partially occluded box can contribute a few, so this is a ceiling on
+  // churn rather than a claim about coverage.
+  const OFF_INK_MAX_SHARE = 0.5;
   const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
   const parseColor = (value) => {
     const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(String(value || ''));
@@ -211,6 +216,11 @@
       let core = null;
       let inkPixels = 0;
       let sampled = 0;
+      // Pixels that changed but are not this element's declared colour. Text is a minority of its own box,
+      // so when a large share of the box changes to something else the page moved between the two shots —
+      // a neighbour slide sliding into the box, media painting in — and the pair no longer isolates ink.
+      // Silently skipping those pixels is what let a media-grey background be reported as this text's ground.
+      let offInk = 0;
       for (let y = y0; y < y1; y++) {
         for (let x = x0; x < x1; x++) {
           const i = (y * ink.width + x) * 4;
@@ -223,7 +233,7 @@
           const a = [ink.data[i], ink.data[i + 1], ink.data[i + 2]];
           const b = [ground.data[i], ground.data[i + 1], ground.data[i + 2]];
           // `a` carries the ink, `b` is the same pixel with the ink removed.
-          if (want && far(a, want) > INK_DECLARED_MAX) continue;
+          if (want && far(a, want) > INK_DECLARED_MAX) { offInk += 1; continue; }
           inkPixels += 1;
           const distance = Math.abs(lum(a) - lum(b));
           if (!core || distance > core.distance) core = { distance, ink: a, ground: b };
@@ -231,6 +241,12 @@
       }
 
       if (sampled === 0) return { reason: 'the node has no area on screen' };
+      if (want && sampled > 0 && offInk / sampled > OFF_INK_MAX_SHARE) {
+        return {
+          reason: Math.round((offInk / sampled) * 100) + '% of the box changed to a colour other than the ink' +
+            ' this element declares, so the page moved between the two shots',
+        };
+      }
       if (!core) {
         return {
           reason: want

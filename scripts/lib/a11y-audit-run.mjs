@@ -136,6 +136,10 @@ const scanPagePair = async (instrument, runDrive, targetSpecs) => {
   const snapshot = async () => {
     const seen = await instrument.readTargets(targetSpecs);
     if (!seen.length || !seen.every((r) => r.seen)) return false;
+    // Cheap check first, expensive wait second. The deck smooth-scrolls, so a snapshot taken mid-glide
+    // photographs the neighbour slide through the box the oracle is about to diff: its two shots disagree
+    // about which page they saw, and the result is an accusation against a pixel that was never ink.
+    if (!(await instrument.isAtRest())) return false;
     const scan = await instrument.gradePage();
     if (scan === null) return false;
     remember(scan);

@@ -16,6 +16,7 @@
 // instrument is not a clean run, it is an unmeasured one.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
+import { atRest } from "./a11y-drive.mjs";
 import { ANCHOR_BY_TEXT, VIEW_STATE } from "./a11y-page-programs.mjs";
 
 const splitList = (value) => (value || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -179,7 +180,12 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     return { violations, unresolved, graded };
   };
 
-  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast };
+  // A scan is only honest on a page that has stopped moving: the feed's deck smooth-scrolls, and a snapshot
+  // taken mid-glide photographs the neighbour slide through the box the contrast oracle is about to diff.
+  // The instrument owns the transport, so the wait is exposed here rather than reaching for `mod`/`cdp`.
+  const isAtRest = async () => atRest(mod, cdp);
+
+  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest };
 };
 
 // The two scans see different slides: a violation is the union (the same node graded twice is one finding),

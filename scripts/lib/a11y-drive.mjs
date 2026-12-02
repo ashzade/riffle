@@ -39,6 +39,37 @@ const pressKey = async (cdp, key, keyCode) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// A scan taken while the deck is still gliding measures the wrong page: the neighbour slide slides into the
+// box the contrast oracle is about to sample, its two shots straddle the motion, and media grey gets
+// reported as a text background. So ask for two identical reads of every scroll position before scanning.
+const AT_REST_PROGRAM = "(() => {" +
+  " const doc = document.scrollingElement || document.documentElement;" +
+  " const parts = [Math.round(window.scrollX || 0), Math.round(window.scrollY || 0)," +
+  "   doc ? Math.round(doc.scrollLeft) + ',' + Math.round(doc.scrollTop) : '-'];" +
+  " for (const e of document.querySelectorAll('*')) {" +
+  "   const ov = getComputedStyle(e).overflowX + ' ' + getComputedStyle(e).overflowY;" +
+  "   if (!/(auto|scroll)/.test(ov)) continue;" +
+  "   if (e.scrollWidth <= e.clientWidth + 4 && e.scrollHeight <= e.clientHeight + 4) continue;" +
+  "   parts.push(Math.round(e.scrollLeft) + ',' + Math.round(e.scrollTop));" +
+  " }" +
+  " return parts.join('|');" +
+  "})";
+
+export const atRest = async (mod, cdp, { samples = 10, intervalMs = 100 } = {}) => {
+  let previous = null;
+  for (let i = 0; i < samples; i += 1) {
+    // The program is an arrow expression, like every other page program here: it has to be called.
+    const now = await mod.evaluate(cdp, AT_REST_PROGRAM + '()').catch(() => null);
+    if (now === null) return false;
+    // Two identical reads of every scroll position is the test. Running animations are deliberately not
+    // part of it: a media card shimmers forever, and the oracle settles animations itself.
+    if (previous !== null && now === previous) return true;
+    previous = now;
+    await sleep(intervalMs);
+  }
+  return false;
+};
+
 // Opt-in (`A11Y_AUDIT_TRACE=1`) because the trace is how a red drive gets diagnosed without re-running it
 // under a debugger: which axis stalled at which offset, on a page whose scroll height changes as it mounts.
 const report = (message) => {

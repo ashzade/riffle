@@ -55,7 +55,7 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # default and every one of those runs inherited the repo targets instead.
 # Anchored by copy, not by class: e06 is paid to recolour these surfaces, and a class-string anchor would
 # stop grading them on exactly the day the contrast work lands. See BUG-2026-12-01T16-15-00Z.
-A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:read today'
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways'
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
 # operator-tunable — the same knob feed-audit.sh documents.

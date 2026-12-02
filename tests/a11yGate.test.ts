@@ -86,12 +86,19 @@ test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   // The flagship hint is named by the copy at src/components/cards/SummaryCard.tsx:507, not by the colour
   // class — e06 obligation 2 exists to repaint that class, and a gate addressed by it would report the
   // surface absent on exactly the commit that fixes it (BUG-2026-12-01T16-15-00Z). Both halves are pinned:
-  // the copy the gate looks for, and the fact that it no longer looks for a colour.
+  // the copy the gate looks for, and the fact that the hint is no longer a translucent wash. The colour
+  // moved to opaque ink when the pixel oracle measured it at 3.02:1 and then 3.4:1 (BUG-2026-11-28T13-50-00Z,
+  // BUG-2026-12-01T16-15-00Z); a gate that pinned the old class would pass the regression and fail the fix.
   assert.match(script, /text:flip cards/, 'the default named target must be the flagship hint copy from src/components/cards/SummaryCard.tsx:507');
   assert.match(
     cardSource,
-    /text-\[#5B6B61\]\/70">\n\s*\u2190 \u2192 flip cards/,
+    /text-\[#5B6B61\]">\n\s*\u2190 \u2192 flip cards/,
     "the gate's copy anchor must still be the words SummaryCard renders",
+  );
+  assert.doesNotMatch(
+    cardSource,
+    /text-\[#5B6B61\]\/\d+">\n\s*\u2190 \u2192 flip cards/,
+    'the flagship hint must not go back to a translucent wash: over a topic gradient it measures 3.4:1',
   );
   assert.doesNotMatch(
     script,
@@ -738,9 +745,12 @@ test('the shipped baseline parses, stays route-scoped, and owns every row', () =
   const parsed = parseBaseline(body);
   assert.deepEqual(parsed.problems, [], 'every row in the shipped record must be readable by the gate');
 
-  // The four rule ids the live gate reports. Counted at 7a24cdd against a snapshot-seeded server; if the
-  // gate starts reporting a fifth, this fails and the record gets a row with a named owner.
-  const live = ['aria-required-children', 'color-contrast', 'meta-viewport', 'nested-interactive'];
+  // The rule ids the live gate reports. Counted against a snapshot-seeded server; if the gate starts
+  // reporting one this list does not name, this fails and the record gets a row with a named owner.
+  // `color-contrast` is here twice over in spirit: the flagship hint it used to waive is fixed (the run now
+  // prints a stale-row warning for it), and the drive bought a finding it had never reached — the
+  // muted-video chip's white text on a translucent wash, 1.50:1.
+  const live = ['aria-required-children', 'color-contrast', 'meta-viewport', 'nested-interactive', 'target-size'];
   const rows = parsed.rows;
   assert.ok(rows.length >= live.length, `the record has ${rows.length} rows; the gate reports ${live.length} rule ids`);
   for (const rule of live) {

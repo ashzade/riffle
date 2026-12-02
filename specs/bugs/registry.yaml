@@ -253,47 +253,44 @@ bugs:
   priority: P1
   scope: '`scripts/a11y-audit.sh`, `scripts/lib/a11y-axe-page.js`; affects ADR-0001 obligation 1 (body text 4.5:1) and e05s02s baseline'
   summary: 'the a11y gate cannot grade contrast on the live feed, so a green run would not prove AA'
-  status: 'fixed — contrast measured from pixels by background subtraction, the deck driven to the summary slide, ungradeable contrast exits 1; the live flagship hint now measures 3.02:1 and the gate exits 2'
+  status: 'fixed — measured from pixels on the live app; the 3.02:1 flagship finding is now carried by'
   story: 'e05s01'
-  fixed_by: 'e05s02'
-  fixed_on: '2026-12-03'
-  commits: ['7348d79 tests and fixtures', '84a3428 pixel oracle and drive phase', '458b6b1 named-surface grading']
   file: specs/bugs/BUG-2026-12-01T15-40-00Z__a11y-gate-cannot-grade-contrast-on-the-live-feed.md
 - bug_id: '2026-12-01T16-00-00Z'
   date: '2026-12-01'
   severity: high
   priority: P1
-  scope: '`scripts/lib/a11y-audit-run.mjs` (drive phase), `scripts/lib/a11y-contrast-page.js`'
-  summary: 'on mobile the feed is a scroll column, so the gate never reaches below-the-fold surfaces and grades nothing there'
-  status: 'fixed and verified live — real phone metrics, the drive takes the axis the page answers, mid-traversal scans catch virtualised slides'
+  scope: '`scripts/lib/a11y-audit-run.mjs` (drive phase, required-surface check), `scripts/lib/a11y-contrast-page.js`'
+  summary: 'the gate never grades below-the-fold surfaces on mobile'
+  status: 'fixed — the drive phase now moves the axis the page answers, targets are scoped per viewport, and a surface promised but not graded fails the run'
   story: 'e05s02'
   file: specs/bugs/BUG-2026-12-01T16-00-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md
 - bug_id: '2026-12-01T16-05-00Z'
   date: '2026-12-01'
   severity: low
   priority: P3
-  scope: '`scripts/validate-doctrine.sh` (vendored manual helper)'
-  summary: 'validate-doctrine.sh dies with exit 1 and no failure line when skills/ is empty'
-  status: 'open — ls-glob under set -euo pipefail aborts the script; fix belongs to the vendored package'
+  scope: '`scripts/validate-doctrine.sh` (vendored `bp-manual-utility` helper, run by hand)'
+  summary: 'validate-doctrine.sh aborts on an empty skills/ directory'
+  status: 'open — found while looking for a green run to compare e05s02 against'
   story: 'none'
   file: specs/bugs/BUG-2026-12-01T16-05-00Z__validate-doctrine-aborts-on-an-empty-skills-directory.md
 - bug_id: '2026-12-01T16-10-00Z'
   date: '2026-12-01'
   severity: medium
   priority: P2
-  scope: '`scripts/golden-g10-trace-anti-vacuity.sh`, `specs/verifications/fixtures/trace-vacuous/`'
-  summary: 'the only trace guard that proves the engine fails closed has no fixture and has never run'
-  status: 'open — exits 1 with "fixture not found" at main and on this branch; needs a 0-story release-plan fixture'
-  story: 'e04s03'
+  scope: '`scripts/golden-g10-trace-anti-vacuity.sh`, missing `specs/verifications/fixtures/trace-vacuous/`'
+  summary: 'the trace anti-vacuity golden has no fixture, so it cannot run'
+  status: 'open — found by verify-work for e05s02, reproduced identically at `main`'
+  story: 'found'
   file: specs/bugs/BUG-2026-12-01T16-10-00Z__the-trace-anti-vacuity-golden-has-no-fixture-so-it-cannot-run.md
 - bug_id: '2026-12-01T16-15-00Z'
   date: '2026-12-01'
   severity: medium
   priority: P2
-  scope: '`scripts/a11y-audit.sh`, `scripts/lib/a11y-audit-run.mjs` (named-surface targets)'
-  summary: 'the flagship contrast target is addressed by the colour class e06 exists to change, so fixing contrast un-anchors the gate'
-  status: 'fixed — A11Y_AUDIT_TARGETS accepts text:<copy> anchors, both defaults are anchored by copy, and a missing anchor names the copy that went away'
-  story: 'e05s02'
+  scope: '`scripts/a11y-audit.sh:50` (`A11Y_AUDIT_TARGETS`), `scripts/lib/a11y-audit-run.mjs` (named-surface grading)'
+  summary: 'the flagship target is a class string that e06 is paid to change'
+  status: 'fixed — targets accept `text:<copy>` and both defaults are anchored by copy'
+  story: 'found'
   file: specs/bugs/BUG-2026-12-01T16-15-00Z__the-flagship-target-is-a-class-string-e06-is-paid-to-change.md
 - bug_id: '2026-12-01T18-00-00Z'
   date: '2026-12-01'
@@ -313,6 +310,15 @@ bugs:
   status: 'fixed — trailers merged into one block, story lists split with effort divided evenly, both directions asserted'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-01T19-00-00Z__land-put-caller-trailers-in-a-second-block-and-the-ledger-folded-multi-story-ids.md
+- bug_id: '2026-12-01T20-00-00Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`scripts/lib/a11y-contrast-page.js` (two-shot measurement), `scripts/lib/a11y-contrast.mjs` (choreography)'
+  summary: 'the contrast oracle measured an animation frame and called it ink'
+  status: 'fixed — the page is brought to a settled frame before either shot; both directions asserted by `tests/fixtures/a11yGate.animatedGround.html`'
+  story: 'e05s02'
+  file: specs/bugs/BUG-2026-12-01T20-00-00Z__the-contrast-oracle-measured-an-animation-frame-as-ink.md
 - bug_id: '2026-12-02T00-00-00Z'
   date: '2026-12-02'
   severity: high
@@ -322,6 +328,15 @@ bugs:
   status: 'fixed — completeness is read from the `stories:` block and scoped to the capsules own epic id'
   story: 'e04s03'
   file: specs/bugs/BUG-2026-12-02T00-00-00Z__land-archived-a-backlog-epic-from-a-prose-citation.md
+- bug_id: '2026-12-02T18-00-00Z-a-white-chip-on-a-translucent-wash-measured-1501-over-a-video-frame'
+  date: '2026-12-02'
+  severity: high
+  priority: P1
+  scope: '`src/components/media/RiffleMediaViewer.tsx` (the "Tap to unmute" chip, the retry chip)'
+  summary: 'BUG-2026-12-02T18-00-00Z — the muted-video chip put white text on a translucent wash'
+  status: 'fixed — both chips paint the DESIGN.md ink instead of a wash over the frame'
+  story: 'found'
+  file: specs/bugs/BUG-2026-12-02T18-00-00Z-a-white-chip-on-a-translucent-wash-measured-1501-over-a-video-frame.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2
@@ -330,12 +345,3 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
-- bug_id: '2026-12-01T20-00-00Z'
-  date: '2026-12-01'
-  severity: high
-  priority: P1
-  scope: '`scripts/lib/a11y-contrast-page.js` (two-shot measurement), `scripts/lib/a11y-contrast.mjs`'
-  summary: 'the contrast oracle measured an animation frame and reported its gradient stop as glyph ink'
-  status: 'fixed — the page is settled to a stable frame before either shot; ink asserted equal to the declared colour'
-  story: 'e05s02'
-  file: specs/bugs/BUG-2026-12-01T20-00-00Z__the-contrast-oracle-measured-an-animation-frame-as-ink.md

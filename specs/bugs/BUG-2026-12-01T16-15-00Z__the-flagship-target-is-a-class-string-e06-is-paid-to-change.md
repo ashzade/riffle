@@ -6,7 +6,6 @@
 **Scope:** `scripts/a11y-audit.sh:50` (`A11Y_AUDIT_TARGETS`), `scripts/lib/a11y-audit-run.mjs` (named-surface grading)
 **Status:** fixed — targets accept `text:<copy>` and both defaults are anchored by copy
 **Fixed:** 2026-12-02
- open — demonstrated during verify-work for e05s02 by editing the very colour the target names
 **Story:** found during e05s02; the fix belongs to e05 (the gate), the trigger is e06 (the palette)
 **Anchors:** `specs/verifications/A11Y_BASELINE.md`, `specs/adr/ADR-0001-accessibility-posture.md`
 
