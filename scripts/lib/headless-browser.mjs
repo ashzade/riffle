@@ -101,6 +101,46 @@ export function findChrome() {
 }
 
 /**
+ * The browsers this process launched, and the handlers that release them.
+ *
+ * `killChrome` only runs when a harness reaches its own teardown. A gate that kills the harness
+ * instead — `run-story-verify.sh` enforces a per-directive budget with `timeout`, and CI cancels a
+ * red run the same way — leaves Chromium alive holding its CDP port, because it was spawned
+ * `detached: true` and so sits in its own process group. The next harness to ask for that port then
+ * finds "a browser we did not launch is already answering on CDP port NNNN" and refuses to grade it,
+ * which is the correct refusal: it cannot prove the browser is the fixture's. One leaked run
+ * therefore turns every later a11y gate red until someone hunts the PID by hand.
+ *
+ * The browser is the harness's resource, so the harness releases it on every way a harness can end.
+ * Handlers are installed once: re-installing per launch would stack one listener per browser.
+ */
+const launched = new Set();
+let reapHandlersInstalled = false;
+
+function reapAll() {
+  for (const handle of launched) killChrome(handle);
+  launched.clear();
+}
+
+function installReapHandlersOnce() {
+  if (reapHandlersInstalled) return;
+  reapHandlersInstalled = true;
+  process.on('exit', reapAll);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+    process.on(signal, () => {
+      reapAll();
+      // Restore the default disposition and re-raise, so the exit status still names the signal
+      // that arrived rather than looking like a clean exit. This removes *every* listener for the
+      // signal, not just ours: another handler in the same process (a test runner's own SIGINT
+      // shutdown, say) is stripped before it can run. That is the price of re-raising here, and it
+      // is the correct trade for a harness whose one job is to release a browser.
+      process.removeAllListeners(signal);
+      process.kill(process.pid, signal);
+    });
+  }
+}
+
+/**
  * Launch headless Chromium and return the child plus its profile directory.
  *
  * Every flag uses the `--name=value` form: Chrome parses a space-separated value
@@ -130,7 +170,15 @@ export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}
     ],
     { stdio: 'ignore', detached: true },
   );
-  return { child, profile, executable: chrome };
+  const handle = { child, profile, executable: chrome };
+  installReapHandlersOnce();
+  launched.add(handle);
+  // A Chromium that died on its own should not be reaped again: once the pid is gone it can be recycled,
+  // and signalling it would hit an unrelated process group. The prune runs on the child's `exit` event, so
+  // it needs the event loop; the residual window is a child that dies while the loop is blocked *and* whose
+  // pid is recycled before the loop resumes — vanishingly small, and `killChrome` swallows ESRCH either way.
+  child.once('exit', () => launched.delete(handle));
+  return handle;
 }
 
 /** Kill a detached Chromium process group and drop its temp profile. */
