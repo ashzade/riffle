@@ -102,6 +102,9 @@ test('the report names every viewport it scanned', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9593',
+      // A control fixture is a page, not the app: it promises no named surface, so the
+      // fail-closed rule for a missing flagship does not apply here.
+      A11Y_AUDIT_TARGETS: '',
     });
     assert.equal(status, 0, `expected exit 0 for the control fixture, got ${status}:\n${out}`);
     assert.match(out, /390x844 — clean/, 'the phone viewport must appear in the report');
@@ -120,17 +123,20 @@ test('a target this viewport does not put on screen is reported so, and not grad
   if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
   const srv = await fixtureServer('a11yGate.wideOnlyHint.html');
   try {
-    const { out } = await runGate({
+    const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9592',
       A11Y_AUDIT_TARGETS: 'flagship-hint=p[class*="text-[#5B6B61]/70"]',
     });
     assert.match(
       out,
-      /390x844 — flagship-hint not on screen \(not graded\)/,
+      /390x844 — required surface not graded: flagship-hint — no node on this page matched its selector/,
       `the narrow viewport must say the hint was never there:\n${out}`,
     );
     assert.match(out, /1280x800 — flagship-hint on screen/, 'the wide viewport must say it graded the hint');
+    // A surface promised at every viewport and absent at one is a red run, not a clean narrow pass. A
+    // flagship that genuinely only exists on desktop is scoped `label@1280x800=` instead.
+    assert.equal(status, 1, `an ungraded required surface cannot report clean:\n${out}`);
   } finally {
     srv.close();
   }
@@ -163,6 +169,9 @@ test('the gate exits 0 for a page it cannot criticise', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9595',
+      // A control fixture is a page, not the app: it promises no named surface, so the
+      // fail-closed rule for a missing flagship does not apply here.
+      A11Y_AUDIT_TARGETS: '',
     });
     assert.equal(status, 0, `expected exit 0 (clean) for the control fixture, got ${status}:\n${out}`);
     assert.match(out, /clean — no WCAG AA findings/, 'a clean scan must say so in the words the contract uses');
@@ -190,6 +199,7 @@ test('a gradient ground is graded, not skipped: faint ink exits 2 with the measu
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9591',
+      A11Y_AUDIT_TARGETS: '',
     });
     assert.equal(
       status,
@@ -220,6 +230,7 @@ test('a gradient ground is graded, not failed by reflex: readable ink exits 0 wi
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9590',
+      A11Y_AUDIT_TARGETS: '',
     });
     assert.equal(status, 0, `expected exit 0 for AA-passing ink on a gradient, got ${status}:\n${out}`);
     const ratio = /\b([0-9]+\.?[0-9]*)\s*:\s*1/.exec(out);
@@ -296,6 +307,8 @@ test('the named flagship surface is measured from its own pixels, not only by ax
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9587',
+      // These fixtures stand in for pages, not for the app, so they demand no named surface: the gate's
+      // fail-closed rule treats a promised-and-missing surface as red, and that is tested on its own.
       A11Y_AUDIT_TARGETS: 'flagship-hint=p.hint',
     });
     assert.equal(
@@ -420,6 +433,157 @@ test('an emptied baseline does not read as clean', async (t) => {
     });
     assert.equal(status, 2, `the same page with no waiver row must be red, got ${status}:\n${out}`);
     assert.match(out, /findings present/, 'the finding must still be reported, not swallowed');
+  } finally {
+    srv.close();
+  }
+});
+
+test('a surface the reader reaches by scrolling is graded, not reported as absent', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.fold.html');
+  const empty = writeBaseline('no-rows.md', [
+    '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+    '|------|---------|----------|----------|--------|-------|-------|',
+    '',
+  ].join('\n'));
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'fold-hint=[data-testid="fold-hint"]',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    // The whole point of the mobile pass: a node the reader must scroll to is not "not on screen". It is
+    // the flagship hint at 390x844, and at that size it is the only place the promise is checked.
+    assert.match(out, /graded from pixels for a named surface: \[data-testid="fold-hint"\]/,
+      `a below-the-fold surface must be graded:\n${out}`);
+    assert.doesNotMatch(out, /fold-hint not on screen/, `scrolling must have put the surface on screen:\n${out}`);
+    // And grading it must be able to fail the build: 3.02:1 on white is under the floor, and nothing here waives it.
+    assert.equal(status, 2, `the below-the-fold violation must be red:\n${out}`);
+    assert.match(out, /2\.7|3\.0|3\.02:1/, `the measured ratio should be reported:\n${out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('an animated layer under the ink is frozen, so the pair of shots measures glyphs', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.animatedGround.html');
+  const empty = writeBaseline('anim-rows.md', [
+    '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+    '|------|---------|----------|----------|--------|-------|-------|',
+    '',
+  ].join('\n'));
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.animatedGround.html`,
+      A11Y_AUDIT_CDP_PORT: '9603',
+      A11Y_AUDIT_VIEWPORTS: '1280x800',
+      A11Y_AUDIT_TARGETS:
+        'moving-hint@1280x800=[data-testid="moving-ground-hint"],arriving-hint@1280x800=[data-testid="arriving-hint"]',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    // The ink is declared #10231A. Any other number in the report is the sweep's own colour being read as
+    // text, which happens when the two screenshots straddle two phases of an animation.
+    const inks = [...out.matchAll(/ink (#\w+) on ground/g)].map((m) => m[1]);
+    assert.ok(inks.length >= 2, `both named surfaces must be measured:\n${out}`);
+    assert.ok(inks.includes('#10231a'), `the sweep was read as the glyphs:\n${out}`);
+    // 4.6:1 for the settled ink; the 12% frame measures ~1.1:1 and would be filed as a violation.
+    assert.ok(inks.includes('#5b6b61'), `the fading copy was measured mid-transition, not settled:\n${out}`);
+    assert.equal(status, 0, `readable ink must pass:\n${out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('the mobile column is driven downward, so its below-the-fold tail is graded', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.keyDrivenColumn.html');
+  const empty = writeBaseline('no-rows.md', [
+    '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+    '|------|---------|----------|----------|--------|-------|-------|',
+    '',
+  ].join('\n'));
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.keyDrivenColumn.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'column-tail@390x844=[data-testid="column-tail"]',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    // On a phone the topic column is the surface: cards stack vertically in an `overflow-y-scroll snap-y`
+    // scroller and ArrowDown is the reader's key. Driving only ArrowRight graded the first screen and
+    // reported the rest of the feed as though it had been seen.
+    assert.match(out, /drove the column downward/, `the report must say the column was driven:\n${out}`);
+    assert.match(out, /graded from pixels for a named surface/, `the below-the-fold tail must be measured:\n${out}`);
+    assert.equal(status, 2, `the tail's 3.02:1 must be a finding:\n${out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('a required surface the gate cannot grade fails a clean run instead of passing it', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  // A page the gate grades clean, so the only reason left to be red is the promise it could not keep.
+  const srv = await fixtureServer('a11yGate.clean.html');
+  const empty = writeBaseline('no-rows.md', [
+    '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+    '|------|---------|----------|----------|--------|-------|-------|',
+    '',
+  ].join('\n'));
+  try {
+    const control = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.clean.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    assert.equal(control.status, 0, `the fixture must be clean before a target is demanded of it:\n${control.out}`);
+
+    const missing = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.clean.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'ghost-hint=p[data-testid="no-such-surface"]',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    assert.match(
+      missing.out,
+      /ghost-hint — no node on this page matched its selector/,
+      `the report must name the cause, not just the absence:\n${missing.out}`,
+    );
+    // "no unwaived findings" over a page where the graded surface never appeared is a safety check that
+    // has stopped checking. Exit 2 would mean findings, so the distinct code is the point: nothing about
+    // this surface was judged against the standard.
+    assert.equal(missing.status, 1, `an ungradeable required surface must not exit clean:\n${missing.out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('a target is demanded only at the viewport whose layout renders it', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.fold.html');
+  const empty = writeBaseline('no-rows.md', [
+    '| Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |',
+    '|------|---------|----------|----------|--------|-------|-------|',
+    '',
+  ].join('\n'));
+  try {
+    const scoped = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
+      A11Y_AUDIT_CDP_PORT: '9602',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'ghost-hint@1280x800=p[data-testid="no-such-surface"],live-hint@390x844=[data-testid="fold-hint"]',
+      A11Y_AUDIT_BASELINE: empty,
+    });
+    // The keyboard hint is wide-layout markup. Demanding it at a phone width would fail every mobile run
+    // for a reason that has nothing to do with accessibility, which is how a gate gets muted.
+    assert.doesNotMatch(scoped.out, /ghost-hint/, `a target scoped elsewhere must not be demanded:\n${scoped.out}`);
+    assert.match(scoped.out, /graded from pixels for a named surface/, `the in-scope target must be graded:\n${scoped.out}`);
   } finally {
     srv.close();
   }

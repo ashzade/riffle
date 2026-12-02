@@ -161,18 +161,14 @@ defects_found_and_fixed_during_verify:
 gaps:
   closed: false
   open:
-    - id: BUG-2026-12-01T16-00-00Z
-      summary: "at 390x844 the feed is a scroll column, so below-the-fold surfaces — including the flagship
-        hint — are never graded on the primary form factor"
-      why_open: "different mechanism from this story (a scroll pass in the drive phase, not a baseline row);
-        filed with the probe output that proves it. The run reports 'not on screen (not graded)', which is
-        honest, and the baseline deliberately carries no waiver for it."
-      status: "next task on this branch"
     - id: BUG-2026-12-01T16-15-00Z
       summary: "the flagship target is addressed by the colour class e06 is paid to change, so fixing
-        contrast un-anchors the gate and it reports 'not on screen' for a visible surface"
-      why_open: "shown live during this verification; the fix is a text-anchored target form plus a clearer
-        report line, which is gate work, not baseline work"
+        contrast un-anchors the gate and the surface goes ungraded"
+      why_open: "half-closed. The report now says which half broke — 'no node on this page matched its
+        selector' when the markup moved, versus 'exists but never came on screen' when the run failed to
+        reach it — and an ungraded required surface is red instead of green. The remaining half is a
+        text-anchored target form (match the copy, not the class), which is gate work for the story that
+        lands e06's palette."
     - id: BUG-2026-12-01T16-10-00Z
       summary: "golden-g10-trace-anti-vacuity.sh has no fixture and has never run, so the only guard proving
         the trace engine fails closed on an empty map is unarmed"
@@ -188,3 +184,48 @@ gaps:
     the exit codes used `echo "$(basename $b) -> EXIT $?"`, where the command substitution runs before
     $? is expanded — it reported 0 for a run that exited 2. The disarm cases were re-measured with the
     code captured into a variable first. Any earlier "exit 0" from a loop of that shape is not evidence.
+
+# Follow-up run — the mobile coverage gap this verification filed as its first gap.
+#
+# Recorded here rather than in a second file because it is the same story's acceptance 5 ("the gate names
+# every viewport it scanned, and a viewport that could not be graded is reported as such") being held to
+# what it actually promises: naming the miss is the floor, not the goal.
+mobile_fix:
+  verified_at: '2026-12-01T19:30:00Z'
+  bugs_closed: ['2026-12-01T16-00-00Z', '2026-12-01T20-00-00Z']
+  defects:
+    - "drive pressed ArrowRight only; the phone answers ArrowDown through a vertical snap column, so 16
+      presses changed nothing and the run graded the first screen of a ten-screen feed"
+    - "targets were global, so a desktop-only selector was demanded at 390px where SummaryCard does not
+      render it at all (the isWide branch returns different markup)"
+    - "a required surface that was never measured still exited 0; 'not graded' printed and the run reported
+      clean"
+    - "the contrast oracle's two shots straddled an animation, so fading copy was measured at 12% opacity
+      (4.19:1 against a 4.5 floor) and the loading skeleton's shimmer sweep was read as glyph ink
+      (#e7e9e0 — a gradient stop, not a colour any glyph is painted with)"
+  evidence:
+    fixtures:
+      fold: "tests/fixtures/a11yGate.fold.html — surface only reachable by scrolling; measured 3.02:1 at
+        390x844 after the reveal pass, where it was previously 'not on screen'"
+      column: "tests/fixtures/a11yGate.keyDrivenColumn.html — lazy card at the bottom of a vertical column;
+        the gate reports 'drove the column downward' and exits 2 on its 3.02:1 ink"
+      animated: "tests/fixtures/a11yGate.animatedGround.html — a sweep crossing the box plus copy that
+        fades in; asserts measured ink equals declared ink, run twice with identical ratios"
+    fail_closed:
+      missing_selector: "exit 1 — 'no node on this page matched its selector; the markup it names has moved'"
+      hidden_node: "reported as 'exists but never came on screen', distinct from a moved selector"
+    live_app_390x844: "drove the column downward 6 press(es); mobile-summary on screen; ink #5b6b61 on
+      ground #f7f5ee measured 5.17:1 (AA pass, no waiver needed); 3 findings carried by the baseline;
+      exit 0"
+    live_app_1280x800: "drove the deck+column 75 press(es); flagship-hint on screen at 3.02:1, waived by
+      the e06 row; exit 0"
+  gates:
+    gate_suite: "tests/a11yGate.test.ts — 24 pass, 0 fail"
+    full_suite: "npm test — 554 tests, 550 pass, 0 fail"
+    typecheck: "npm run typecheck — 0"
+    lint: "npm run lint — 0 errors, 49 pre-existing warnings, none in files this branch touches"
+  not_fixed: >-
+    innerHeight is 644 at a requested 844 on the mobile viewport: the harness window is 200px shorter than
+    asked, so every phone measurement is taken on a truncated viewport. It is not a coverage problem — the
+    column is now traversed to its end regardless — and it belongs to the shared headless harness, so it is
+    named here instead of being quietly absorbed.

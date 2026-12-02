@@ -47,7 +47,14 @@ A11Y_AUDIT_PASS_REPORT="${A11Y_AUDIT_PASS_REPORT:-target-size}"
 # The record of findings the gate already makes, each with an owner. Overridable so a test can point
 # it at an emptied or deliberately disarmed baseline; a path that does not exist waives nothing.
 A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BASELINE.md}"
-TARGETS="${A11Y_AUDIT_TARGETS:-flagship-hint=p[class*=\"text-[#5B6B61]/70\"]}"
+# Each target is scoped to the viewport whose layout actually renders it. The keyboard hint is wide-layout
+# markup — SummaryCard returns a different tree below the wide breakpoint — so the phone pass is graded
+# against the summary copy a reader sees there instead of a node that does not exist at that width.
+# `-`, not `:-`: an explicitly empty A11Y_AUDIT_TARGETS means "demand nothing", which is how the tests
+# run the gate against a fixture with no required surface. With `:-` the empty string fell through to the
+# default and every one of those runs inherited the repo targets instead.
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=p[class*="text-[#5B6B61]/70"],mobile-summary@390x844=p[class*="text-[#5B6B61]"].font-sans'
+TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
 # operator-tunable — the same knob feed-audit.sh documents.
 A11Y_AUDIT_TIMEOUT="${A11Y_AUDIT_TIMEOUT:-10}"

@@ -265,7 +265,7 @@ bugs:
   priority: P1
   scope: '`scripts/lib/a11y-audit-run.mjs` (drive phase), `scripts/lib/a11y-contrast-page.js`'
   summary: 'on mobile the feed is a scroll column, so the gate never reaches below-the-fold surfaces and grades nothing there'
-  status: 'open — reported by the e05s02 live run as "flagship-hint not on screen (not graded)"; the fix is a scroll pass in the drive phase'
+  status: 'fixed — every axis with travel is driven, targets are scoped per viewport, and an ungraded required surface fails the run'
   story: 'e05s02'
   file: specs/bugs/BUG-2026-12-01T16-00-00Z__the-gate-never-grades-below-the-fold-surfaces-on-mobile.md
 - bug_id: '2026-12-01T16-05-00Z'
@@ -330,3 +330,12 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-01T20-00-00Z'
+  date: '2026-12-01'
+  severity: high
+  priority: P1
+  scope: '`scripts/lib/a11y-contrast-page.js` (two-shot measurement), `scripts/lib/a11y-contrast.mjs`'
+  summary: 'the contrast oracle measured an animation frame and reported its gradient stop as glyph ink'
+  status: 'fixed — the page is settled to a stable frame before either shot; ink asserted equal to the declared colour'
+  story: 'e05s02'
+  file: specs/bugs/BUG-2026-12-01T20-00-00Z__the-contrast-oracle-measured-an-animation-frame-as-ink.md

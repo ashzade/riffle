@@ -4,7 +4,7 @@
 **Severity:** high
 **Priority:** P1
 **Scope:** `scripts/lib/a11y-audit-run.mjs` (drive phase, required-surface check), `scripts/lib/a11y-contrast-page.js`
-**Status:** open — found while wiring the baseline in e05s02, one commit before it would have been hidden by a waiver
+**Status:** fixed — the drive phase now moves the axis the page answers, targets are scoped per viewport, and a surface promised but not graded fails the run
 **Story:** e05s02 (found), fix belongs to the gate (e05) — the surface it fails to grade is e06's obligation 2
 **Anchors:** `specs/adr/ADR-0001-accessibility-posture.md`, `specs/verifications/A11Y_BASELINE.md`
 
@@ -75,3 +75,41 @@ In the drive phase, after keyboard advance stops making progress, scroll each re
 (`el.scrollIntoView({block:'center'})` on the nearest scrollable ancestor) and re-check `inView` before
 reporting. Report the scroll as what it is — the mobile feed is scrolled, not swiped — so the line stays
 true to the interaction a reader would perform.
+
+## Fix (landed)
+
+Exploring the shape above turned up three defects, not one. All three are fixed, each with its own test:
+
+1. **Nothing was driven on the phone.** The drive pressed `ArrowRight` only, and on the 390px layout that
+   key does move the page — but through the *column*, not the snap deck. The axis is now chosen by evidence:
+   the gate presses, reads both a `snap-x` deck probe and a largest-vertical-scroller probe, and traverses
+   **every axis that reports travel**, stopping only when the app refuses to move twice in a row or the press
+   budget runs out. `driveAxis` reports which axis moved, so the log names the interaction the reader
+   performs (`drove the column downward 6 press(es)`).
+2. **Targets were global, not per viewport.** `flagship-hint` named desktop markup that does not exist at
+   390px — `SummaryCard` renders the keyboard hint inside an `isWide` branch. A target is now optionally
+   scoped `label@WxH=selector`, so each viewport is judged against the surfaces it actually has
+   (`flagship-hint@1280x800`, `mobile-summary@390x844`), and unscoped means "every viewport".
+3. **An ungraded surface still exited 0.** "not graded" was printed and then the run reported clean. Three
+   states are now distinguished — `seen`, `hidden` (node exists, never came on screen) and `missing` (no node
+   matched the selector, so the markup moved) — and any of them at a viewport that promised the surface turns
+   a would-be-green run red. The distinction matters: recolouring a surface is e06's job, and the epic that
+   changes the class string must find out immediately that the gate's anchor moved.
+
+Fixing the second one surfaced a fourth, separately recorded defect: once the phone was genuinely graded
+below the fold, the oracle reported two contrast violations that turned out to be animation frames
+(`BUG-2026-12-01T20-00-00Z`).
+
+## Evidence
+
+| Check | Result |
+|-------|--------|
+| Fixture — surface only reachable by scrolling | `tests/fixtures/a11yGate.fold.html`: measured 3.02:1 at 390x844 after the reveal pass (was `not on screen`) |
+| Fixture — lazy card at the bottom of a vertical column | `tests/fixtures/a11yGate.keyDrivenColumn.html`: `drove the column downward`, tail graded, exit 2 |
+| Selector that matches nothing | exit 1 with `no node on this page matched its selector` |
+| Live app 390x844 | `mobile-summary on screen`, ink `#5b6b61` on `#f7f5ee` measured **5.17:1** |
+| Live app 1280x800 | `flagship-hint on screen`, **3.02:1**, waived by the e06 row |
+| Gate suite | 24 pass, 0 fail |
+
+The truncated mobile viewport noted above (`innerHeight` 644 at a requested 844) is untouched: it is a
+harness-window question, not a coverage question, and the drive now reaches the surfaces regardless.

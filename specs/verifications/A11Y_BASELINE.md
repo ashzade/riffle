@@ -16,10 +16,12 @@ test that fails if the waiver quietly becomes a project-wide suppression
 | Instrument | axe-core **4.14.1** (`node_modules/axe-core/axe.min.js`, injected after navigation) plus the pixel contrast oracle in `scripts/lib/a11y-contrast-page.js`. Rules are selected by the `wcag2a`, `wcag2aa` and `wcag22aa` tags — AA, which is what ADR-0001 commits to. |
 | Target | Both viewports the layout contract ships: **390x844** (phone-first swipe deck) and **1280x800** (the wide read). One browser per viewport, because two tabs on one CDP port is what made `feed-audit.sh` exit 1 with an error that looked like a verdict. |
 | Route | `/feed`. Waivers are scoped to the route they were measured on; the Route column is not decorative and a `*` in it waives nothing. |
-| Drive | Every viewport is driven with real `ArrowRight` key events before it is graded, because the summary slide — which holds the flagship keyboard hint — is mounted lazily. Landing-page-only grading is what let `BUG-2026-12-01T15-40-00Z` sit behind a green gate. |
+| Drive | Every viewport is driven with **real key events** before it is graded, on whichever axis the page answers: `ArrowRight` steps the desktop deck, `ArrowDown` steps the phone's vertical snap column. The gate picks the axis by pressing and watching what moves, then traverses every axis that reports travel, and stops only when the app refuses to move twice in a row — the deck virtualises, so `scrollWidth` is not a distance. Landing-page-only grading is what let `BUG-2026-12-01T15-40-00Z` sit behind a green gate; pressing one key on a phone layout is what let `BUG-2026-12-01T16-00-00Z` do the same. |
+| Surfaces | Two named surfaces are graded from pixels on every run, in addition to whatever axe files: `flagship-hint@1280x800` (the keyboard hint in `SummaryCard`'s wide branch) and `mobile-summary@390x844` (the phone column's summary copy). Targets are viewport-scoped because the markup is — the hint does not exist below 1024px. A surface promised for a viewport and not measured **fails the run**, with the reason split in two: `no node matched its selector` means the markup moved, `exists but never came on screen` means the run failed to reach it. |
+| Frames | The oracle shoots a pair of screenshots around one mutation, so it settles the page first: finite animations and transitions are finished, infinite ones paused. Measuring a fade at 12% opacity reported text as a 4.19:1 violation (`BUG-2026-12-01T20-00-00Z`). |
 | Exit code with this baseline applied | **0** — the four findings below are carried by named owners; one new finding, or one row whose route widens, is red. |
 | Commit under test | `7a24cdd`, against a `tsx server.ts` whose `DATA_DIR` was seeded only from the repo snapshot (74 cards), which is the same starting state CI will have. |
-| Date | 2026-12-03 |
+| Date | 2026-12-01 |
 
 ## Waived findings
 

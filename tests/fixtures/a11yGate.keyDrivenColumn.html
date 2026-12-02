@@ -1,0 +1,94 @@
+<!doctype html>
+<!--
+  story: BUG-2026-12-01T16-00-00Z — the gate graded nothing below the fold on a phone.
+
+  The mobile feed is not the desktop deck turned narrow. src/components/TopicRow.tsx renders a vertical
+  snap scroller (`overflow-y-scroll snap-y`) there: the cards of one topic stack down a column ~11 screens
+  tall, and ArrowDown — not ArrowRight — is what the reader presses. A drive phase that only ever presses
+  right stops on "the deck did not move" and grades the first screen of a phone feed, which is the exact
+  defect this fixture exists to keep: the copy at the bottom of the column carries a contrast failure and
+  is mounted lazily, so nothing reaches it without driving.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — column driven down by key events</title>
+    <style>
+      html,
+      body,
+      main {
+        margin: 0;
+        height: 100%;
+        background: #ffffff;
+      }
+      /* The app's chain: a flex column whose scroller is `flex-1 min-h-0 overflow-y-scroll`. Without
+         min-height:0 the scroller grows to fit its cards and never scrolls, which is how this fixture
+         first passed while proving nothing. */
+      main {
+        display: flex;
+        flex-direction: column;
+      }
+      .column {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+        overflow-y: scroll;
+        scroll-snap-type: y mandatory;
+      }
+      .card {
+        flex: 0 0 100%;
+        height: 100%;
+        scroll-snap-align: start;
+        padding: 24px;
+        box-sizing: border-box;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 style="margin:0;flex:0 0 auto">Column fixture</h1>
+      <div class="column snap-y" tabindex="0" aria-label="Topic column">
+        <section class="card"><p style="color: #111111; font-size: 16px">Card one.</p></section>
+      </div>
+    </main>
+    <script>
+      var TOTAL = 6;
+      var column = document.querySelector('.column');
+      var active = 0;
+
+      // One card either side of the active index, as TopicRow mounts them.
+      function render() {
+        column.innerHTML = '';
+        for (var i = 0; i < TOTAL; i++) {
+          if (Math.abs(i - active) > 1) continue;
+          var s = document.createElement('section');
+          s.className = 'card';
+          s.id = 'card-' + i;
+          if (i === TOTAL - 1) {
+            // The tail of the column, and the only failing surface in the fixture: 3.02:1 on white.
+            s.innerHTML =
+              '<p style="color:#8c9790;font-size:11px" data-testid="column-tail">Keep reading below the fold.</p>';
+          } else {
+            s.innerHTML =
+              '<p style="color:#111111;font-size:16px">Card ' + (i + 1) + '.</p>';
+          }
+          column.appendChild(s);
+        }
+      }
+
+      // The reader moves down with ArrowDown; the column itself is the scroller.
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          active = Math.min(TOTAL - 1, active + 1);
+          render();
+          column.scrollTop = active * column.clientHeight;
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>

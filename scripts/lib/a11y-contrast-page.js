@@ -99,6 +99,37 @@
     return { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width };
   };
 
+  // Bring the page to a frame that will not move between the two shots.
+  //
+  // The oracle's whole method is a pair of screenshots around one mutation, so any other change between
+  // them is indistinguishable from the ink. Two live cases made this concrete: copy that fades in on
+  // arrival was sampled at ~12% opacity and reported as a 4.19:1 violation of text whose declared colour
+  // clears AA, and the loading slide's `.riffle-skeleton-shimmer` sweep painted a moving gradient inside
+  // the same box as the headline, which the sampler then read as glyph ink (#e7e9e0 is that gradient's own
+  // stop colour, not a colour any text was drawn with).
+  //
+  // Finite animations are finished — the measurement should describe the state the reader settles into,
+  // and WCAG contrast is about the ink, not the transition to it. Infinite ones have no end state, so they
+  // are frozen where they stand: the pair of shots then agrees with itself, which is all the method needs.
+  const settle = () => {
+    if (typeof document.getAnimations !== 'function') return 0;
+    let touched = 0;
+    for (const anim of document.getAnimations()) {
+      try {
+        const timing = anim.effect && typeof anim.effect.getComputedTiming === 'function'
+          ? anim.effect.getComputedTiming()
+          : null;
+        if (timing && timing.iterations === Infinity) anim.pause();
+        else anim.finish();
+        touched += 1;
+      } catch (err) {
+        // A timeline that cannot be finished (infinite with an undefined end) is left running; the delta
+        // test in grade() refuses to call moving pixels ink.
+      }
+    }
+    return touched;
+  };
+
   window.__A11Y_ORACLE__ = {
     // Distinguishes "this node is gone" from "this node cannot be measured". Virtualised slides unmount
     // between scans, and reporting one as unresolved would accuse the page of a defect it does not have.
@@ -111,6 +142,7 @@
     show(target) {
       const el = find(target);
       if (!el) return null;
+      settle();
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       return box(el);
     },

@@ -81,4 +81,31 @@ tasks:
       - "the SC 1.4.4 finding had no owning obligation or epic; recorded as ADR-0001 obligation 11 and mapped to e06 in SCOPE_LATEST.yaml and the e06 capsule, per BUG-2026-12-01T01-02-42Z__feed-pins-zoom-off-and-no-obligation-owns-it.md"
     risk: P2
     security: none
+  - id: 4
+    description: >-
+      Close BUG-2026-12-01T16-00-00Z: grade the phone, not just the desktop. Three defects kept
+      below-the-fold surfaces unmeasured at 390x844 — the drive pressed ArrowRight, which the vertical snap
+      column does not answer; the flagship target was a single global selector demanded at every viewport
+      although SummaryCard renders that markup only in its wide branch; and a required surface that was never
+      measured still exited 0. Fixing the first two exposed a third defect (BUG-2026-12-01T20-00-00Z): the
+      oracle's two screenshots straddled an animation, so fading copy and the skeleton sweep were reported as
+      glyph ink.
+    verify: "DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
+    status: done
+    evidence:
+      - "drive traverses every axis that reports travel, chosen by pressing and watching what moved: live
+        390x844 now prints 'drove the column downward 6 press(es)' where it printed 'the deck did not move'"
+      - "targets are viewport-scoped (label@WxH=selector); the phone surface is named mobile-summary@390x844
+        and measures #5b6b61 on #f7f5ee at 5.17:1, AA clean with no waiver"
+      - "fail-closed: a promised surface that is missing exits 1 with 'no node on this page matched its
+        selector', and one that exists but never came on screen says so in different words — the ghost
+        selector case pins the first half, tests/fixtures/a11yGate.fold.html the second"
+      - "tests/fixtures/a11yGate.keyDrivenColumn.html proves the lazy tail of a vertical column is driven into
+        view and graded (exit 2 on its 3.02:1)"
+      - "the oracle settles the page before it shoots: measured ink equals declared ink (#10231a, #5b6b61)
+        across two consecutive runs, where mid-fade it reported 4.19:1 for text that settles at 5.17:1"
+      - "live app exits 0 at both viewports with the baseline carrying 3 (mobile) and 4 (desktop) findings;
+        full suite 554 tests, 0 fail"
+    risk: P2
+    security: none
 verify: "test -f specs/verifications/A11Y_BASELINE.md && grep -q 'a11y:audit' .github/workflows/ci.yml && grep -q 'a11y:audit' package.json"

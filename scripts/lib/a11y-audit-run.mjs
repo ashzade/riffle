@@ -95,23 +95,75 @@ const installOracle = async (mod, cdp) => {
 // incomplete, not even passes. And a CDP screenshot contains only the viewport, so grading a node whose box
 // lies beyond it would sample pixels that were never captured. The stop condition and the pixel oracle both
 // take "the reader is looking at it" as the precondition for grading.
-const IN_VIEW = "((selector) => { const el = document.querySelector(selector); if (!el) return false;" +
+// Three answers, because "not graded" has two causes with opposite remedies: a selector that matches
+// nothing means the markup moved (an epic that recolours a surface rewrites its class), while a node that
+// exists but never came on screen means the run failed to reach it. Collapsing them sends the reader to
+// the wrong file.
+const VIEW_STATE = "((selector) => { const el = document.querySelector(selector); if (!el) return 'missing';" +
   " const r = el.getBoundingClientRect();" +
-  " if (r.width <= 0 || r.height <= 0) return false;" +
+  " if (r.width <= 0 || r.height <= 0) return 'hidden';" +
   " const vw = window.innerWidth || document.documentElement.clientWidth;" +
   " const vh = window.innerHeight || document.documentElement.clientHeight;" +
-  " return r.left >= 0 && r.top >= 0 && r.right <= vw && r.bottom <= vh; })";
+  " return (r.left >= 0 && r.top >= 0 && r.right <= vw && r.bottom <= vh) ? 'visible' : 'hidden'; })";
+
+// Scroll a node into the viewport, and say whether it got there. Driving the deck sideways is not enough:
+// on the phone the feed is a vertical column the reader scrolls inside #root, so at 390x844 the flagship
+// hint sits at y=880 in a slide as tall as the viewport and nothing here ever reaches it. scrollIntoView
+// alone was tried first and did not move the app's own scroller, so every scrollable ancestor is walked
+// explicitly and centred, which is the mechanism that provably works.
+const REVEAL = "((selector) => {" +
+  " const el = document.querySelector(selector); if (!el) return 'missing';" +
+  " try { el.scrollIntoView({ block: 'center' }); } catch (e) { /* older engines: the manual pass below still runs */ }" +
+  " const box = () => el.getBoundingClientRect();" +
+  " const scrollers = [];" +
+  " for (let n = el.parentElement; n; n = n.parentElement) {" +
+  "   const ov = getComputedStyle(n).overflowY;" +
+  "   if (/(auto|scroll)/.test(ov) && n.scrollHeight > n.clientHeight + 4) scrollers.push(n);" +
+  " }" +
+  " const doc = document.scrollingElement || document.documentElement;" +
+  " if (doc && doc.scrollHeight > doc.clientHeight + 4) scrollers.push(doc);" +
+  " for (const c of scrollers) {" +
+  "   const b = box();" +
+  "   const offset = b.height >= c.clientHeight ? 0 : Math.max(0, (c.clientHeight - b.height) / 2);" +
+  "   const top = (c === doc ? b.top + c.scrollTop : b.top - c.getBoundingClientRect().top + c.scrollTop);" +
+  "   c.scrollTop = Math.max(0, top - offset);" +
+  " }" +
+  " const r = box();" +
+  " const vw = window.innerWidth || document.documentElement.clientWidth;" +
+  " const vh = window.innerHeight || document.documentElement.clientHeight;" +
+  " return (r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= vh) ? 'visible' : 'hidden'; })";
+
+// Best-effort by design: a surface that cannot be revealed is reported as such by the caller, which is a
+// fact about the run, not a reason to abandon it.
+const revealIntoView = async (mod, cdp, selector) =>
+  await mod.evaluate(cdp, `${REVEAL}(${JSON.stringify(selector)})`).catch(() => 'error');
+
+// A target is declared `label=selector`, or `label@390x844=selector` when the surface only exists at one
+// size. The keyboard hint behind the flagship contrast promise is wide-layout markup — SummaryCard returns
+// a different tree on a phone — so one cross-viewport selector asked the mobile run to grade a node the
+// product never renders there.
+const parseTargetSpecs = (specs, viewport) => {
+  const parsed = [];
+  for (const spec of specs) {
+    const eq = spec.indexOf("=");
+    if (eq < 1) continue;
+    const head = spec.slice(0, eq);
+    const at = head.indexOf("@");
+    const label = at < 1 ? head : head.slice(0, at);
+    const scope = at < 1 ? "" : head.slice(at + 1);
+    if (scope && scope !== viewport) continue;
+    if (!label || !spec.slice(eq + 1).trim()) continue;
+    parsed.push({ label, selector: spec.slice(eq + 1).trim() });
+  }
+  return parsed;
+};
 
 const readTargets = async (mod, cdp, targets) => {
   const rows = [];
-  for (const spec of targets) {
-    const eq = spec.indexOf("=");
-    if (eq < 1) continue;
-    const label = spec.slice(0, eq);
-    const selector = spec.slice(eq + 1);
-    const seen = await mod.evaluate(cdp, `${IN_VIEW}(${JSON.stringify(selector)})`);
+  for (const { label, selector } of targets) {
+    const state = await mod.evaluate(cdp, `${VIEW_STATE}(${JSON.stringify(selector)})`).catch(() => "error");
     // Carry the selector so the pixel oracle can grade this same node without re-parsing the spec.
-    rows.push({ label, selector, seen: seen === true });
+    rows.push({ label, selector, state, seen: state === "visible" });
   }
   return rows;
 };
@@ -143,6 +195,21 @@ const DECK_PROBE = "(() => {" +
   "if (!deck) return null;" +
   "return { scrollLeft: Math.round(deck.scrollLeft), max: Math.round(deck.scrollWidth - deck.clientWidth) };" +
   "})()";
+
+// The phone feed is a vertical snap column (`overflow-y-scroll snap-y` on the topic row), roughly eleven
+// screens tall, and its cards mount lazily just like the desktop deck's slides. The largest vertically
+// scrollable element is the one the reader actually moves through.
+const COLUMN_PROBE = "(() => {" +
+  " const cands = [].slice.call(document.querySelectorAll('*')).filter((e) => {" +
+  "   const st = getComputedStyle(e);" +
+  "   return /(auto|scroll)/.test(st.overflowY) && e.scrollHeight - e.clientHeight > 4;" +
+  " });" +
+  " const doc = document.scrollingElement || document.documentElement;" +
+  " if (doc && doc.scrollHeight - doc.clientHeight > 4) cands.push(doc);" +
+  " if (!cands.length) return null;" +
+  " const c = cands.sort((a, b) => (b.scrollHeight - b.clientHeight) - (a.scrollHeight - a.clientHeight))[0];" +
+  " return { scrollTop: Math.round(c.scrollTop), max: Math.round(c.scrollHeight - c.clientHeight) };" +
+  "})";
 
 const pressKey = async (cdp, key, keyCode) => {
   const base = { key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode };
@@ -177,7 +244,8 @@ const dismissOnboarding = async (mod, cdp) => {
 };
 
 /**
- * Advance the deck to its end with real key events.
+ * Advance the deck to its end with real key events, scrolling each required surface into view first.
+ *
  *
  * Dispatched through CDP `Input.dispatchKeyEvent`, so the page receives trusted input and its own
  * keydown handler runs exactly as it does for a reader. A synthetic `new KeyboardEvent(...)` was the
@@ -189,57 +257,88 @@ const dismissOnboarding = async (mod, cdp) => {
  * report needs, because that is the difference between "graded the summary slide" and "assumed there
  * was nothing to reach".
  */
-const driveDeck = async (mod, cdp, targetSpecs) => {
+// Drive the app the way a reader moves through it, on every axis the page actually offers.
+//
+// Two things make this more than "press right until the scrollbar ends". The deck virtualises — TopicRow
+// mounts one slide either side of the active index — so `scrollWidth` is three slides wide no matter how far
+// in the reader is: the only honest stop signal is the app refusing to move, because its own handler clamps
+// at the last card. And the phone layout is not the desktop layout turned narrow: TopicRow renders a vertical
+// snap column there, so ArrowDown is what steps the cards. A gate that presses one key and stops when its
+// target happens to be visible grades one screen of a ten-screen feed and reports the rest as clean.
+const driveAxis = async (mod, cdp, axis, targetSpecs) => {
   const maxPresses = Number(process.env.A11Y_AUDIT_MAX_PRESSES || 40);
   const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
-  const deck = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
-  if (!deck) return { drove: false, presses: 0, reason: "no swipe deck on the page" };
-  if (deck.max <= 0) return { drove: false, presses: 0, reason: "the deck reported no horizontal travel" };
+  const probe = axis === "deck" ? DECK_PROBE : COLUMN_PROBE + "()";
+  const key = axis === "deck" ? ["ArrowRight", 39] : ["ArrowDown", 40];
+  const read = () => mod.evaluate(cdp, probe).catch(() => null);
+  const offsetOf = (t) => (t ? (axis === "deck" ? t.scrollLeft : t.scrollTop) : 0);
 
-  const dismissed = await dismissOnboarding(mod, cdp);
-  const start = await mod.evaluate(cdp, DECK_PROBE).catch(() => deck);
-
-  // The stop condition is not "scrollLeft reached scrollWidth". The deck virtualises — TopicRow mounts
-  // one slide either side of the active index — so its scrollWidth is three slides wide no matter how far
-  // in it is, and a loop bounded by it stops two slides in. The two signals that do mean something are
-  // the app refusing to move (its own handler clamps at the last slide, so the offset stops changing) and
-  // every surface the gate was told to grade now existing. Whichever comes first ends the drive.
+  const first = await read();
+  if (!first || first.max <= 0) return { axis, drove: false, presses: 0, stoppedBecause: "no travel" };
+  let last = offsetOf(first);
   let presses = 0;
   let stalled = 0;
-  let last = start.scrollLeft;
   let stoppedBecause = "the press budget ran out";
   while (presses < maxPresses) {
-    const rows = await readTargets(mod, cdp, targetSpecs);
-    if (rows.length > 0 && rows.every((r) => r.seen)) {
-      stoppedBecause = "every required surface was on screen";
-      break;
-    }
-    await pressKey(cdp, "ArrowRight", 39);
+    // Bring any named surface into view before the press. On a phone the card the gate is after is often
+    // already mounted but below the fold, and pressing only moves it further away.
+    for (const { selector } of targetSpecs) await revealIntoView(mod, cdp, selector);
+    await pressKey(cdp, key[0], key[1]);
     presses += 1;
     await sleep(settleMs);
-    const now = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
-    if (!now) { stoppedBecause = "the deck left the DOM"; break; }
-    // The carousel smooth-scrolls, so a read taken immediately after a key can still see the old offset.
-    // One non-move is a race; two in a row is the app telling us there is nothing further to go to.
-    if (now.scrollLeft <= last) {
+    const now = await read();
+    if (!now) { stoppedBecause = axis + " left the DOM"; break; }
+    // The carousel smooth-scrolls, so a read taken straight after a key can still see the old offset. One
+    // non-move is a race; two in a row is the app saying there is nothing further to go to.
+    if (offsetOf(now) <= last) {
       stalled += 1;
-      if (stalled >= 2) { stoppedBecause = "the deck stopped advancing"; break; }
+      if (stalled >= 2) { stoppedBecause = "the " + axis + " stopped advancing"; break; }
     } else {
       stalled = 0;
     }
-    last = now.scrollLeft;
+    last = offsetOf(now);
   }
+  return { axis, drove: last > offsetOf(first), presses, stoppedBecause };
+};
+
+const driveDeck = async (mod, cdp, targetSpecs) => {
+  const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);
+  const deck = await mod.evaluate(cdp, DECK_PROBE).catch(() => null);
+  const column = await mod.evaluate(cdp, COLUMN_PROBE + "()").catch(() => null);
+  const dismissed = await dismissOnboarding(mod, cdp);
+  const axes = [];
+  if (deck && deck.max > 0) axes.push("deck");
+  if (column && column.max > 0) axes.push("column");
+  if (!axes.length) {
+    return {
+      drove: false, axis: deck || column ? "deck" : "none", presses: 0, dismissedOnboarding: dismissed,
+      reason: !deck && !column
+        ? "no swipe deck or scrollable column on the page"
+        : "neither the deck nor the column reported travel",
+    };
+  }
+
+  const runs = [];
+  for (const axis of axes) runs.push(await driveAxis(mod, cdp, axis, targetSpecs));
+
+  // Landing pass: the traversal leaves the page at its last card, so give every named surface one more
+  // scroll into view and let the caller grade it where it lives.
+  for (const { selector } of targetSpecs) await revealIntoView(mod, cdp, selector);
+  await sleep(settleMs);
+
+  const drove = runs.some((r) => r.drove);
+  const moved = runs.filter((r) => r.drove);
   return {
-    drove: last > start.scrollLeft,
-    presses,
-    stoppedBecause,
+    drove,
+    axis: moved.length ? moved.map((r) => r.axis).join("+") : axes[0],
+    axes,
+    presses: runs.reduce((n, r) => n + r.presses, 0),
+    stoppedBecause: runs.map((r) => r.axis + ": " + r.stoppedBecause).join(", "),
     dismissedOnboarding: dismissed,
-    reason: last > start.scrollLeft ? "" : "the deck did not move for ArrowRight",
+    reason: drove ? "" : "the " + axes.join(" and the ") + " did not move for the reader's keys",
   };
 };
 
-// Two scans of one page: the shape the reader lands on, and the shape they reach by using it. Union by
-// selector, so a node reported in both is one finding, and the scan that saw it is not lost.
 const mergeViolations = (a, b) => {
   const byId = new Map();
   for (const rule of [].concat(a || [], b || [])) {
@@ -432,20 +531,24 @@ const main = async () => {
     await waitForDeck(mod, cdp);
     const landing = await gradePage(mod, cdp);
     if (landing === null) return;
-    const landingTargets = await readTargets(mod, cdp, splitList(process.env.A11Y_AUDIT_TARGETS));
+    const targetSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);
+    const landingTargets = await readTargets(mod, cdp, targetSpecs);
 
     // Scan 2: after driving. The summary slide mounts lazily, so this is the only way its text and its
     // contrast ever get measured at all.
-    const targetSpecs = splitList(process.env.A11Y_AUDIT_TARGETS);
     const drive = await driveDeck(mod, cdp, targetSpecs);
+    // Snapshot which surfaces are on screen the instant the drive stops, before anything else touches the
+    // page. axe runs for seconds and scrolls as it goes, and reading afterwards made the report contradict
+    // itself: the drive phase had stopped on "every required surface was on screen", and the very next line
+    // said the hint was not, because by then axe had scrolled it away.
+    const drivenTargets = await readTargets(mod, cdp, targetSpecs);
+    // Horizontal travel is not the only way the reader changes the page. Taking the second scan only when
+    // the deck moved meant a surface reached by scrolling — which is every below-the-fold surface on a
+    // phone — was revealed, graded by no scan, and reported as "not on screen".
+    const revealed = drivenTargets.some((r) => r.seen &&
+      !(landingTargets.find((l) => l.label === r.label) || {}).seen);
     let driven = null;
-    let drivenTargets = [];
-    if (drive.drove) {
-      // Snapshot which surfaces are on screen the instant the drive stops, before anything else touches the
-      // page. axe runs for seconds and scrolls as it goes, and reading afterwards made the report contradict
-      // itself: the drive phase had stopped on "every required surface was on screen", and the very next line
-      // said the hint was not, because by then axe had scrolled it away.
-      drivenTargets = await readTargets(mod, cdp, targetSpecs);
+    if (drive.drove || revealed) {
       driven = await gradePage(mod, cdp);
       if (driven === null) return;
     }
@@ -516,7 +619,24 @@ const main = async () => {
         " was not reported this run; the finding it waives is gone, so delete the row");
     }
 
-    const status = reportVerdict({
+    // Every surface this viewport promised to grade is accounted for before the verdict line, because a
+    // summary that says "clean" above "the surface was never graded" reads like the gate contradicts itself.
+    let ungraded = 0;
+    for (const { label, selector } of targetSpecs) {
+      const rows = [].concat(drivenTargets, landingTargets).filter((r) => r.label === label);
+      if (rows.some((r) => r.seen)) {
+        say("a11y: " + vp + " — " + label + " on screen");
+        continue;
+      }
+      ungraded += 1;
+      const why = rows.some((r) => r.state === "hidden")
+        ? "its node exists but never came on screen, even after driving and scrolling"
+        : "no node on this page matched its selector; the markup it names has moved";
+      say("a11y: " + vp + " — required surface not graded: " + label + " — " + why +
+        " (selector " + selector + ")");
+    }
+
+    let status = reportVerdict({
       violations: verdict.violations,
       incomplete: verdict.incomplete,
       passes: verdict.passes,
@@ -525,19 +645,19 @@ const main = async () => {
     });
 
     if (!drive.drove) {
-      say("a11y: " + vp + " — deck not driven: " + drive.reason + "; lazy-mounted slides beyond the first were not graded");
+      say("a11y: " + vp + " — " + drive.axis + " not driven: " + drive.reason +
+        "; lazy-mounted cards beyond the first were not graded");
     } else {
-      say("a11y: " + vp + " — drove the deck " + drive.presses + " press(es) — " + drive.stoppedBecause +
-        (drive.dismissedOnboarding ? ", after dismissing onboarding" : ""));
+      say("a11y: " + vp + " — drove the " + drive.axis +
+        (drive.axis === "column" ? " downward" : "") + " " + drive.presses + " press(es) — " +
+        drive.stoppedBecause + (drive.dismissedOnboarding ? ", after dismissing onboarding" : ""));
     }
 
-    for (const spec of targetSpecs) {
-      const eq = spec.indexOf("=");
-      if (eq < 1) continue;
-      const label = spec.slice(0, eq);
-      const seen = landingTargets.some((r) => r.label === label && r.seen) ||
-        drivenTargets.some((r) => r.label === label && r.seen);
-      say("a11y: " + vp + " — " + label + (seen ? " on screen" : " not on screen (not graded)"));
+    // A surface the run promised to grade and did not makes the run incomplete, not clean.
+    if (status === 0 && ungraded > 0) {
+      say("a11y: " + vp + " — " + ungraded + " required surface(s) went ungraded; this run judged nothing" +
+        " about them, so it cannot report clean");
+      status = 1;
     }
 
     process.exitCode = status;

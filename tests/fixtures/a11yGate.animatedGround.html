@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  story: BUG-2026-12-01T16-00-00Z — the pixel oracle is a two-shot measurement.
+
+  The oracle grades one DOM mutation that sits between two screenshots: capture, hide the glyphs, capture
+  again, and whatever differed is the ink. That is only sound if *nothing else* changed between the two
+  frames. The loading slide paints `.riffle-skeleton-shimmer` (src/index.css:125), a 1.4s infinite gradient
+  sweep, over the same box as the headline, so the two frames differ by the animation's phase and the oracle
+  attributed that difference to the text. On the live phone feed it reported the "Riffle" wordmark — declared
+  #10231A — as ink #e7e9e0 at 1.12:1, which is the shimmer's own base colour, not a colour any glyph was
+  ever painted with.
+
+  So the fixture pairs readable ink with an animated layer crossing its box. A gate that freezes animation
+  before it shoots measures #10231A on white and passes; a gate that shoots on a moving clock measures the
+  shimmer and reports a violation the reader never saw.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — ink over an animated layer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #ffffff;
+      }
+      .card {
+        position: relative;
+        padding: 32px;
+      }
+      /* The moving layer: same sweep the app's skeleton uses, fast enough that a two-shot measurement
+         straddles two different phases of it. */
+      .sweep {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, #e6e8df 0%, #f3f4ec 50%, #e6e8df 100%);
+        background-size: 200px 100%;
+        animation: sweep 0.28s linear infinite alternate;
+      }
+      @keyframes sweep {
+        from {
+          background-position: 0 0;
+        }
+        to {
+          background-position: 200px 0;
+        }
+      }
+      .hint {
+        position: relative;
+        z-index: 1;
+        color: #10231a;
+        font-size: 11px;
+      }
+      /* The failure the live phone feed showed: the copy arrives with a fade, and a measurement taken while
+         it is still translucent reads the blend of ink and paper as the ink. #5B6B61 at ~12% over #f7f5ee
+         is #e6e8df — which is what the oracle reported, at 1.13:1, for text whose declared colour is a
+         perfectly legible dark green. */
+      .arriving {
+        color: #5b6b61;
+        font-size: 11px;
+        animation: arrive 10s linear forwards;
+        opacity: 0.12;
+      }
+      @keyframes arrive {
+        from {
+          opacity: 0.12;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="sweep" aria-hidden="true"></div>
+      <p class="hint" data-testid="moving-ground-hint">Copy over an animated layer.</p>
+      <p class="arriving" data-testid="arriving-hint">Copy measured while it is still arriving.</p>
+    </main>
+  </body>
+</html>
