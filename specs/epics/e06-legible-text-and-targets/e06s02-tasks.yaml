@@ -1,6 +1,6 @@
 story_id: e06s02
 title: The gate measures the box a finger hits, and the slide dots clear it
-status: planned
+status: failing
 bcps: 3
 spec: e06s02-measured-hit-targets.md
 epic: e06

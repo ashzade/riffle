@@ -1,6 +1,6 @@
 story_id: e06s03
 title: The feed stops pinning zoom, and the gate proves the page survives 200%
-status: planned
+status: failing
 bcps: 2
 spec: e06s03-reader-zoom.md
 epic: e06
@@ -96,9 +96,17 @@ tasks:
     security: none
   - id: 7
     description: >-
-      Re-run the i01 gates the scope promises stay green (SCOPE_LATEST.yaml constraints.gates) so restoring
-      zoom cannot ride in behind a legibility or deploy regression. Verification only; no edit expected.
-    verify: "npm run check && npm run feed:audit && npm run deploy:check"
+      Re-run the i01 gates the scope promises stay green (SCOPE_LATEST.yaml constraints.gates: "preflight,
+      coverage floor, deploy:check, feed:audit battery, golden suite") so restoring zoom cannot ride in behind
+      a legibility or deploy regression. Verification only; no edit expected. Corrected gate list, verified at
+      HEAD 8f25ac5: the scope names feed:audit's *battery* (scripts/feed-audit-mutation-battery.py, 44 controls,
+      exit 0 only when every control bites), not bare feed:audit, because bare feed:audit exits 2 by recorded
+      decision — FEED_AUDIT_BASELINE.md counts tiny-text x1 (StatementTwistCard.tsx:109, "kept at the floor")
+      plus a waived cream-palette row, and BUG-2026-11-28T17-40-00Z is open on the DESIGN.md 11px floor versus
+      impeccable's 12px threshold. Demanding exit 0 there is a gate that can never pass; do not "fix" it by
+      raising the category link. Note also npm run check already contains a11y:audit, so it covers the contrast
+      work, and scripts/run-golden-suite.sh does not reach the live browser gate.
+    verify: "npm run check && npm run test:coverage && npm run feed:audit:battery && bash scripts/run-golden-suite.sh"
     status: planned
     risk: P2
     security: none

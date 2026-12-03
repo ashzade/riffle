@@ -1,6 +1,6 @@
 story_id: e06s01
 title: Muted text clears its own ground, and the gate can see the ground it cannot reach
-status: planned
+status: failing
 bcps: 3
 spec: e06s01-legible-grounds.md
 epic: e06
@@ -93,11 +93,15 @@ tasks:
     security: none
   - id: 6
     description: >-
-      Retire answered rows and add measured-passing rows to specs/verifications/A11Y_BASELINE.md: the
-      fallback contrast row once it clears, and the text-alpha worst case as a number. Scope the assertion to
-      table rows (^| pipes), not prose, because the same words appear in narrative above the tables and a
-      prose match makes a verify that can never fail.
-    verify: "bash -c '! awk \"/^## Waived findings/,/^## Measured and passing/\" specs/verifications/A11Y_BASELINE.md | grep -qE \"^\\|.*color-contrast\"'"
+      Record the two new measurements in specs/verifications/A11Y_BASELINE.md. Corrected premise, verified at
+      HEAD 8f25ac5: there is no waived color-contrast row left to retire — the baseline's own prose at :36 says
+      the flagship row "is gone" because SummaryCard.tsx:507 was fixed by e39b96c, and the only two
+      color-contrast rows live under "## Measured and passing" (:71, :72). So the graded obligation is
+      additive, not a deletion: the 390x844 measured row must name the surface it now covers, because a row
+      that says only "lowest 5.10:1" hides which ground was measured, and the text-alpha worst case must land
+      as a number. Scope both assertions to table rows (^| pipes) inside the Measured and passing range: the
+      words color-contrast also appear in narrative above the tables, and a prose match cannot fail.
+    verify: "bash -c 'awk \"/^## Measured and passing/,/^## What this file changes/\" specs/verifications/A11Y_BASELINE.md | grep -qiE \"^\\|.*color-contrast.*(fallback|unavailable)\" && awk \"/^## Measured and passing/,/^## What this file changes/\" specs/verifications/A11Y_BASELINE.md | grep -qiE \"^\\|.*(text alpha|alpha ramp)\"'"
     status: planned
     risk: P3
     security: none
