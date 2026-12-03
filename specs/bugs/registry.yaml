@@ -435,3 +435,21 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-03T00-55-58Z'
+  date: '2026-12-03'
+  severity: high
+  priority: P2
+  scope: '`scripts/test-trace-strict.sh`, `scripts/lib/trace-stories.py`, `scripts/land-branch.sh`'
+  summary: 'the trace freshness gate demands a provenance stamp that no commit carrying the artefacts can satisfy, and blames a land gate that never runs it'
+  status: 'open — reproduced on a clean tree at 8f25ac5; fix proposed (compare content modulo the stamp), not implemented'
+  story: 'closeout'
+  file: specs/bugs/BUG-2026-12-03T00-55-58Z__the-trace-freshness-gate-demands-a-stamp-that-no-commit-can-carry.md
+- bug_id: '2026-12-03T01-25-43Z'
+  date: '2026-12-03'
+  severity: high
+  priority: P2
+  scope: '`scripts/lib/headless-browser.mjs`'
+  summary: 'a Chromium orphaned by a SIGKILLed harness survives into the next run and turns later browser verifies red'
+  status: 'open — reproduced twice; the land of this branch aborted on it; #314 fixed only the same-process signal path'
+  story: 'closeout'
+  file: specs/bugs/BUG-2026-12-03T01-25-43Z__a-browser-orphaned-by-a-killed-run-poisons-every-later-browser-verify.md

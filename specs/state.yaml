@@ -145,7 +145,42 @@ active_epic_id: e06
 active_story_id: e06s01
 active_story: e06s01
 handoff:
-  next_skill: plan-work  # e06 is sliced (3 stories, 8 BCP) on docs/slice-e06-legible-text-and-targets, so scope-work is no longer the next step and the previous value here was doubly stale: SCOPE_LATEST.yaml already carries e06 in_scope with constraints and gates. Run plan-work for e06s01 first — it is the story that makes the other two gradeable. For the graph route: bp-plan-graph.json launches only under the pi CLI, and PI_WEB_HOSTNAME blocks it (specs/bugs/BUG-2026-12-02T14-10-00Z__agent-team-children-re-exec-the-parent-entry-point.md); planner and critic children also need a hard conclusion gate, because two of four children in this session spent their whole budget verifying and returned no verdict.
+  next_skill: fix-bug
+  plan_e06s01_done: >-
+    plan-work ran for e06s01 in-parent, not via agent_team: this session has one
+    model configured (a 2.75B local Qwen on 127.0.0.1:12345) and both children spent their whole
+    budget on heartbeats and returned no conclusion, which is the rule in AGENTS.md for doing the
+    pass in-parent and saying why. Output: 9 implementation steps with a runnable verify each in
+    specs/epics/e06-legible-text-and-targets/e06s01-legible-grounds.md. Two defects found by running
+    the ledger instead of trusting it: e06s01#6 asserted the retirement of a waived color-contrast
+    row that e01s02 had already deleted (born-green verify, now additive), and e06s03#7 demanded
+    `npm run feed:audit` exit 0, which can never happen because FEED_AUDIT_BASELINE.md keeps
+    tiny-text at the 11px floor by decision (BUG-2026-11-28T17-40-00Z open); the scope's gate is
+    feed:audit:battery. All 20 task verifies and 3 story verifies now exit 1 and pass bash -n.
+    CDP interception was verified against browser_protocol.json v1.3 rather than assumed: Fetch.enable
+    pauses a matched request until failRequest/continueRequest, so an unresolved pause hangs the page
+    load. Landing shape is fixed by npm run check embedding a11y:audit: tasks 4-7 of e06s01 must land
+    as one commit, while land-branch.sh only runs npm test and stays green throughout. Both halves of
+    that landing shape are now measured rather than inferred: the gate's pass/fail rules in the impeccable
+    CLI are 9 rules, none named target-size (which the shipped report emits, so it is graded elsewhere),
+    and nothing invokes scripts/test-trace-strict.sh or npm run a11y:audit from npm test — package.json's
+    verify is test:unit + test:db + test:storage, and scripts/a11y-audit.sh's only consumers are the
+    check script and docs. a11y:audit itself is green at HEAD, reporting target-size as measured and
+    passing (82 nodes at 1280x800), with 2 findings carried by the baseline.
+  gate_defects_2026_12_03: >-
+    Two gate defects surfaced while landing this plan, each filed with a repro and
+    neither fixed here because both are gate code and belong on a fix branch with a control that proves the
+    fix bites. BUG-2026-12-03T00-55-58Z: the strict trace gate compares committed artefacts with a fresh
+    render, and the render's stamp is the committer date of the last commit touching the trace inputs —
+    which for any input-changing land is that land itself, whose date was unknowable when the bytes were
+    rendered. The check is therefore unsatisfiable by exactly the commits that carry artefacts (clean-tree
+    repro on main: all three artefacts come back M, every diff two lines, and both lines are the stamp), and
+    its message blames a land-branch.sh refusal that does not exist. BUG-2026-12-03T01-25-43Z:
+    headless-browser.mjs reaps on exit/SIGINT/SIGTERM/SIGHUP only and keeps its browser registry in process
+    memory, so a SIGKILLed harness leaves a detached Chromium that answers the next run's CDP port — the
+    first land attempt for this branch aborted on tests/a11yGate.test.ts:856 until the stray was killed, and
+    the suite is green after. Fix the orphan reap before e06s01 tasks 3-7, because those tasks' evidence is
+    browser verifies and a stray browser can redden them for reasons unrelated to the code under test.
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
     and produced e05s01 (2 BCP, the gate itself) and e05s02 (1 BCP, baseline/owners/CI).
     e05 is the first i02 epic with a non-empty stories: list, so it is the first that
@@ -155,17 +190,18 @@ handoff:
     remaining four epics may still re-cost them.'
   slice_e06_done: 'slice-tasks ran for e06 on branch docs/slice-e06-legible-text-and-targets
     and produced three stories, 8 BCP: e06s01 legible-grounds (3), e06s02 measured-hit-targets
-    (3), e06s03 reader-zoom (2, the only intra-epic dependency in i02 — its 200% proof reuses
-    e06s02''s hit-area probe). Re-costing moved job_size 5 -> 8 and WSJF 2.0 -> 1.25 in both the
-    capsule and specs/release-plan.yaml, so i02 totals 31 BCP. Order within i02 is unchanged and
-    stays dependency-driven rather than strict WSJF: e09 scores 2.5 and still lists last because it
-    has nothing to grade until e05''s gate exists. Measuring the capsule before slicing disproved
-    three of its claims, which supersedes plan_release_i02 findings (1) and (2) below:
-    SummaryCard.tsx:507 already renders full-strength ink and measures 5.17:1 passing (the /70 went
-    in e39b96c); the nine-percent band was computed over a bg-white/75 ground painted on IntroCard,
-    not the summary card; and hit targets do not pass by construction — baseline row 4 records 10
-    nodes at 4.2x4.2px and the active dot measures 16x6px. Full write-up:
-    specs/bugs/BUG-2026-12-02T22-20-00Z__the-e06-capsule-asserted-a-fixed-defect-as-live-and-a-pass-that-was-failing.md.'
+    (3), e06s03 reader-zoom (2, the only intra-epic dependency in i02 — its 200% proof
+    reuses e06s02''s hit-area probe). Re-costing moved job_size 5 -> 8 and WSJF 2.0
+    -> 1.25 in both the capsule and specs/release-plan.yaml, so i02 totals 31 BCP.
+    Order within i02 is unchanged and stays dependency-driven rather than strict WSJF:
+    e09 scores 2.5 and still lists last because it has nothing to grade until e05''s
+    gate exists. Measuring the capsule before slicing disproved three of its claims,
+    which supersedes plan_release_i02 findings (1) and (2) below: SummaryCard.tsx:507
+    already renders full-strength ink and measures 5.17:1 passing (the /70 went in
+    e39b96c); the nine-percent band was computed over a bg-white/75 ground painted
+    on IntroCard, not the summary card; and hit targets do not pass by construction
+    — baseline row 4 records 10 nodes at 4.2x4.2px and the active dot measures 16x6px.
+    Full write-up: specs/bugs/BUG-2026-12-02T22-20-00Z__the-e06-capsule-asserted-a-fixed-defect-as-live-and-a-pass-that-was-failing.md.'
   measuring_exposed_a_planning_gap: 'The reason to measure before slicing, rather
     than trusting the capsules: the gate''s only AA violation at the shipped mobile
     viewport is meta-viewport (WCAG 1.4.4 Resize Text, from maximum-scale=1.0 at index.html:97),
@@ -182,17 +218,17 @@ handoff:
     original bug restored. Both are now verified in both directions.'
   spine_order_note: 'The planning spine is scope-work (1) -> slice-tasks (2) -> plan-work
     (3), and i02 ran it out of order: plan-work produced five epic capsules before
-    slice-tasks had sliced any stories, so four of the five still carry stories: [] — e05 was
-    sliced first, then e06 on 2026-12-02. This is deliberate
-    and safe rather than a mistake to undo — the capsules hold the verified evidence
-    (real anchors, cost drivers, exit criteria) that slice-tasks needs to slice into
-    countable stories, and nothing gates on story presence yet: G-12, validate-specs-yaml
-    and the full suite are green with empty stories. What it does mean is that no
-    i02 epic can pass trace-requirement or gate-trace until slice-tasks fills them
-    in, and that slice-tasks is expected to re-cost job_size, which will move these
-    WSJF ranks. i01 did exactly that: e03 went 5 -> 7 BCP and WSJF 2.6 -> 1.86 once
-    its stories were sliced (recorded at the e03 close note above). Treat the current
-    order as a hypothesis with evidence behind it, not a settled schedule.'
+    slice-tasks had sliced any stories, so four of the five still carry stories: []
+    — e05 was sliced first, then e06 on 2026-12-02. This is deliberate and safe rather
+    than a mistake to undo — the capsules hold the verified evidence (real anchors,
+    cost drivers, exit criteria) that slice-tasks needs to slice into countable stories,
+    and nothing gates on story presence yet: G-12, validate-specs-yaml and the full
+    suite are green with empty stories. What it does mean is that no i02 epic can
+    pass trace-requirement or gate-trace until slice-tasks fills them in, and that
+    slice-tasks is expected to re-cost job_size, which will move these WSJF ranks.
+    i01 did exactly that: e03 went 5 -> 7 BCP and WSJF 2.6 -> 1.86 once its stories
+    were sliced (recorded at the e03 close note above). Treat the current order as
+    a hypothesis with evidence behind it, not a settled schedule.'
   plan_release_i02: 'plan-release ran for i02 on branch plan/i02-accessibility-epics
     and produced five capsules (specs/epics/e05..e09) plus a two-initiative release
     index. WSJF order is e05 (4.0) > e09 (2.5) > e06 (2.0) > e07 (1.38) > e08 (1.0);
@@ -296,9 +332,55 @@ handoff:
     the snapshot. Those stories are status passing, and run-story-verify.sh skips
     passing, so the gate does not execute today — verified, not assumed. Editing the
     frozen ledger to fix a path would be the worse trade.'
-  next_skill_note: 'e05s02 is landed: squash e39b96c and capsule archive f7087c1 on main on 2026-12-02, with the story trailers the land script had been dropping. What it shipped: specs/verifications/A11Y_BASELINE.md is the record scripts/lib/a11y-baseline.mjs parses, four findings are waived by rule - viewport, route and, for contrast, the ratio actually measured - the gate runs in CI after the headless-browser step and inside npm run check, pinned by tests/a11yGate.test.ts. Closed: BUG-2026-12-01T15-40-00Z - contrast is graded from pixels and a surface the gate cannot measure exits 1 instead of reading as clean; the flagship hint is opaque ink at 5.17:1/5.10:1 and the muted-video chip that measured 1.50:1 is fixed, so the baseline carries no color-contrast row. Two things carry forward. BUG-2026-12-01T16-00-00Z: the gate still grades nothing below the fold at 390x844, where the feed is a scroll column the keyboard drive does not move, so the flagship hint is measured on desktop only. And the CI step has never executed on a runner - only its exact script, locally, against a snapshot-seeded DATA_DIR, which is evidence about the script and not about GitHub. BUG-2026-12-01T15-00-00Z stays live: scripts/record-cycle-time.sh deletes comments and reflows the files it writes. Do not reopen the CI flake; battery controls 42, 43 and 44 closed it.'
-  harness_graphs_2026_12_02: 'AGENTS.md was amended on 2026-12-02 to mandate agent_team graphs, and the mandate was false on three counts: bp-plan-graph.json did not exist (the file on disk was bp-lifecycle-graph.json); both graph files were rejected by the tool before any child launched (authority keys that do not exist, underscore step ids, workspace: refs, dependsOn, and no library.sources, so project: refs could not resolve); and two agents it named declared tools a read-only graph denies. Fixed on fix/agent-graph-read-only-graphs: the planning graph is renamed to the cited name and keeps its two read-only steps; bp-review-graph.json is rewritten to the same shape and carries a {{CHANGED_FILES}} placeholder, because a child with no shell cannot run git diff --name-only for itself and an unsubstituted scope must return VERDICT: BLOCKED rather than a review of whatever the agent guessed; bp-worker.md and bp-validator.md are deleted; ui-design-critic.md was truncated mid-sentence and is finished, with the impeccable split stated (the parent runs npx impeccable detect, the child reasons from the rule set). tests/agentGraphSchema.test.ts re-states the tool schema and the mandate and is mutation-checked against 12 ways to break it. What is NOT fixed here: agent_team children inherit the parent entry script, so under pi-web every child dies at spawn with error: unknown option --mode. Under the pi CLI the graphs are usable.'
-  planning_sot_drift_2026_12_02: 'Main was red on scripts/validate-specs-yaml.sh and scripts/golden-g12-status-consistency.sh: f7087c1 archived the e05 capsule and nothing repointed specs/release-plan.yaml. Reproducible cause: scripts/land-branch.sh contains no release-plan logic at all, so the archive move and the index are kept in sync by hand at the moment least likely to notice. Fixed here: e05 repointed to epics/archive/e05-accessibility-conformance-gate, both gates green, and G-12 --self-test still detects injected drift. Also fixed: five citations of BUG-2026-07-26-planning-sot-drift named a file that has never existed in any revision, which is why this drift class recurred - the gate explained itself, every reader fixed the row by hand, and nobody recorded the cause. They now point at specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md, which also records what stays open: the land script still cannot repoint the index, and must not be changed on a branch, because a squash land executes the copy of the script that lives on main, so the change would land inert and bite on the following land.'
+  next_skill_note: 'e05s02 is landed: squash e39b96c and capsule archive f7087c1 on
+    main on 2026-12-02, with the story trailers the land script had been dropping.
+    What it shipped: specs/verifications/A11Y_BASELINE.md is the record scripts/lib/a11y-baseline.mjs
+    parses, four findings are waived by rule - viewport, route and, for contrast,
+    the ratio actually measured - the gate runs in CI after the headless-browser step
+    and inside npm run check, pinned by tests/a11yGate.test.ts. Closed: BUG-2026-12-01T15-40-00Z
+    - contrast is graded from pixels and a surface the gate cannot measure exits 1
+    instead of reading as clean; the flagship hint is opaque ink at 5.17:1/5.10:1
+    and the muted-video chip that measured 1.50:1 is fixed, so the baseline carries
+    no color-contrast row. Two things carry forward. BUG-2026-12-01T16-00-00Z: the
+    gate still grades nothing below the fold at 390x844, where the feed is a scroll
+    column the keyboard drive does not move, so the flagship hint is measured on desktop
+    only. And the CI step has never executed on a runner - only its exact script,
+    locally, against a snapshot-seeded DATA_DIR, which is evidence about the script
+    and not about GitHub. BUG-2026-12-01T15-00-00Z stays live: scripts/record-cycle-time.sh
+    deletes comments and reflows the files it writes. Do not reopen the CI flake;
+    battery controls 42, 43 and 44 closed it.'
+  harness_graphs_2026_12_02: 'AGENTS.md was amended on 2026-12-02 to mandate agent_team
+    graphs, and the mandate was false on three counts: bp-plan-graph.json did not
+    exist (the file on disk was bp-lifecycle-graph.json); both graph files were rejected
+    by the tool before any child launched (authority keys that do not exist, underscore
+    step ids, workspace: refs, dependsOn, and no library.sources, so project: refs
+    could not resolve); and two agents it named declared tools a read-only graph denies.
+    Fixed on fix/agent-graph-read-only-graphs: the planning graph is renamed to the
+    cited name and keeps its two read-only steps; bp-review-graph.json is rewritten
+    to the same shape and carries a {{CHANGED_FILES}} placeholder, because a child
+    with no shell cannot run git diff --name-only for itself and an unsubstituted
+    scope must return VERDICT: BLOCKED rather than a review of whatever the agent
+    guessed; bp-worker.md and bp-validator.md are deleted; ui-design-critic.md was
+    truncated mid-sentence and is finished, with the impeccable split stated (the
+    parent runs npx impeccable detect, the child reasons from the rule set). tests/agentGraphSchema.test.ts
+    re-states the tool schema and the mandate and is mutation-checked against 12 ways
+    to break it. What is NOT fixed here: agent_team children inherit the parent entry
+    script, so under pi-web every child dies at spawn with error: unknown option --mode.
+    Under the pi CLI the graphs are usable.'
+  planning_sot_drift_2026_12_02: 'Main was red on scripts/validate-specs-yaml.sh and
+    scripts/golden-g12-status-consistency.sh: f7087c1 archived the e05 capsule and
+    nothing repointed specs/release-plan.yaml. Reproducible cause: scripts/land-branch.sh
+    contains no release-plan logic at all, so the archive move and the index are kept
+    in sync by hand at the moment least likely to notice. Fixed here: e05 repointed
+    to epics/archive/e05-accessibility-conformance-gate, both gates green, and G-12
+    --self-test still detects injected drift. Also fixed: five citations of BUG-2026-07-26-planning-sot-drift
+    named a file that has never existed in any revision, which is why this drift class
+    recurred - the gate explained itself, every reader fixed the row by hand, and
+    nobody recorded the cause. They now point at specs/bugs/BUG-2026-12-02T14-45-00Z__landing-a-capsule-drifts-the-planning-sot.md,
+    which also records what stays open: the land script still cannot repoint the index,
+    and must not be changed on a branch, because a squash land executes the copy of
+    the script that lives on main, so the change would land inert and bite on the
+    following land.'
   skill_timings:
     survey-context:
       calls: 1
@@ -372,6 +454,11 @@ metrics:
       total_seconds: 2383.0
       avg_seconds: 2383.0
       _start: '2026-12-01T16:23:54Z'
+    plan-work:
+      calls: 0
+      total_seconds: 0
+      avg_seconds: 0
+      _start: '2026-12-02T23:01:27Z'
 closeout:
   golden_suite: 'run-golden-suite.sh on main after BUG-2026-11-30T15-00-00Z and -15-10-00Z:
     36 pass, 37 skip, 0 fail — verdict PASS. The 37 skips are gates that assert bigpowers

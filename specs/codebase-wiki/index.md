@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-12-02T16:51:59+00:00
+generated_at: 2026-12-03T00:40:06+00:00
 total_concepts: 18
 ---
 

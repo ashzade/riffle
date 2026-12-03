@@ -73,16 +73,21 @@ the fallback the way it reaches everything else: through the browser, by failing
 
 ## Requirements
 
-- **R1.** Given the served feed at 390x844 with the media-unavailable fallback reached, then `npm run
+- **R1 [ADDED].** Given the served feed at 390x844 with the media-unavailable fallback reached, then `npm run
   a11y:audit` prints a measured ratio and the effective ground for `text:Media Unavailable`, and exits **2**
   while the ink fails. The criterion must be able to fail before the fix.
-- **R2.** Given the same surface after the ink change, then it measures ≥ 4.5:1 with the ground stated as a
+- **R2 [ADDED].** Given the same surface after the ink change, then it measures ≥ 4.5:1 with the ground stated as a
   painted colour, and the run exits 0.
-- **R3.** Given a run where the fallback never came on screen, then the gate exits non-zero with the "exists
-  but never came on screen" reason (`scripts/lib/a11y-surface.mjs`). A silently skipped target is not a pass.
-- **R4.** Given DESIGN.md, then it states a text-alpha ramp with a named worst case, and no text alpha below
-  the ramp floor remains in the reader surface.
-- **R5.** Given the already-fixed `SummaryCard.tsx:507`, then `flagship-hint@1280x800` still measures
+- **R3 [ADDED].** Given a run where the fallback never came on screen, then the gate exits non-zero with the "exists
+  but never came on screen" reason. Verified at HEAD `8f25ac5`: the string is produced by `reportRequiredSurfaces` in
+  `scripts/lib/a11y-audit-run.mjs:183`, and that function already returns the count the caller exits
+  non-zero on — R3 is about the *new* surface being registered, not about inventing the mechanism.
+- **R4 [MODIFIED].** DESIGN.md's alpha discipline.
+  - *Before:* alpha is declared for borders (`DESIGN.md:99`), shadows (`:100`), surfaces (`:168`, `:179`) and
+    one icon-button ground (`:192`). No rule states an alpha for text.
+  - *After:* a text-alpha ramp with a named measured floor, and no text alpha below the ramp floor remains in
+    the reader surface.
+- **R5 [ADDED].** Given the already-fixed `SummaryCard.tsx:507`, then `flagship-hint@1280x800` still measures
   ≥ 4.5:1 after the ramp lands. Regression guard, not new work.
 
 ## 17. Acceptance Criteria
@@ -93,8 +98,69 @@ the fold case. AC4 is R4. AC5 is R5.
 
 ## Implementation Steps
 
-See `e06s01-tasks.yaml`. Ordered so the measurement (task 3) precedes the fix (task 4), and the design rule
-(task 5) follows both, since a ramp floor derived before the measurement would be the capsule's error again.
+Ordered so the measurement (step 6) precedes the ink change (step 7) and the design rule (step 8) follows
+both: a ramp floor derived before the measurement would be the capsule's error again.
+
+1. Give `openPage` an interception arm. Add an optional `intercept` option to
+   `openPage(port, width, height, intercept)` in `scripts/lib/a11y-instrument.mjs`, enabled **before**
+   `Page.navigate`, and return the number of aborted requests on the page handle so a run that intercepted
+   nothing can say so instead of passing. Protocol facts, read from
+   `devtools-protocol/json/browser_protocol.json` (v1.3) rather than assumed: `Fetch.enable` takes
+   `patterns?: RequestPattern[]` and its description states *"A request will be paused until client calls
+   one of failRequest, fulfillRequest or continueRequest/continueWithAuth"* — so an unresolved pause hangs
+   the page load and `waitForPage(…, "page load")` would time out; `RequestPattern.urlPattern` accepts
+   `*`/`?` wildcards and omitting it means `*`, which is why the pattern must be narrow;
+   `Fetch.failRequest` requires `requestId` and `errorReason`, and `Network.ErrorReason` includes `Failed`.
+   The handler subscribes with the existing `cdp.on("Fetch.requestPaused", …)`, which `makeCdp` already
+   dispatches by method name.
+   → verify: `grep -q 'Fetch\.enable' scripts/lib/a11y-instrument.mjs && grep -q 'Fetch\.failRequest' scripts/lib/a11y-instrument.mjs`
+2. Put the arm behind one env switch, defaulting to off. `A11Y_AUDIT_FAIL_IMAGE_URLS` is a
+   comma-separated list of URL substrings, exported by `scripts/a11y-audit.sh` next to the other
+   `A11Y_AUDIT_*` knobs and read by `scripts/lib/a11y-audit-run.mjs`, which converts each entry into a
+   `*<entry>*` pattern with `resourceType: "Image"`. Scope is `/api/proxy-image` only — videos go to
+   `/api/proxy-video` (`RiffleMediaViewer.tsx:953`) and killing those would test the video branch, not the
+   image fallback. The report line prints the counter.
+   → verify: `grep -q 'A11Y_AUDIT_FAIL_IMAGE_URLS' scripts/a11y-audit.sh && grep -q 'A11Y_AUDIT_FAIL_IMAGE_URLS' scripts/lib/a11y-audit-run.mjs`
+3. Prove the arm changes what the page paints, with no dev server. Add
+   `tests/fixtures/a11yGate.imageFallback.html`: an `<img src="/api/proxy-image?url=x">` whose `onerror`
+   replaces it with text that reads `Media Unavailable`, run through the gate with
+   `A11Y_AUDIT_TARGETS='fallback@390x844=text:Media Unavailable'` and the switch on. The fixture proves the
+   mechanism — that aborting an image request reaches the DOM error path and the anchor then resolves —
+   before any of it depends on app data. Browser-backed, so it skips with a reason locally and fails under
+   CI, per the three rules at the top of `tests/a11yGate.test.ts`.
+   → verify: `test -f tests/fixtures/a11yGate.imageFallback.html && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts --test-name-pattern 'image interception'`
+4. Register the real surface. Append `media-fallback@390x844=text:Media Unavailable` to
+   `A11Y_DEFAULT_TARGETS` (`scripts/a11y-audit.sh:61`) and default `A11Y_AUDIT_FAIL_IMAGE_URLS` to
+   `proxy-image` for the phone viewport only, so the wide pass keeps loading its media. Anchored by copy
+   because the story is paid to recolour the node: a class-string anchor stops grading on the commit that
+   fixes the class (`BUG-2026-12-01T16-15-00Z`). The fallback renders **inline** in the card
+   (`StatementTwistCard.tsx:160`, `NarrativeHookCard.tsx:415`) — there is no viewer to open, so no new drive
+   gesture is needed.
+   → verify: `grep -q 'media-fallback@390x844=text:Media Unavailable' scripts/a11y-audit.sh`
+5. Make an unreachable fallback red, not skipped. `reportRequiredSurfaces` already exits non-zero and names
+   the reason, so what this step adds is the pin: a test that the *fallback* label specifically produces
+   `exists but never came on screen` when the switch is off and the arm is not enabled. Three distinct
+   reasons already exist in that function; the third is the one this story introduces a surface for.
+   → verify: `grep -q 'Media Unavailable' tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts --test-name-pattern 'fallback surface'`
+6. Measure, and record it in this file before changing colour. Run the gate against the served app at
+   390x844 and write down the `ink … on ground …` pair and ratio for both fallback nodes — the 11px label
+   (`RiffleMediaViewer.tsx:1312`) and the 12px sentence (`:1315`) — whose inherited ink is `#5B6B61` on the
+   container at `:1305`. This replaces the capsule's 4.34:1, computed as hex arithmetic over one gradient
+   stop while ignoring the two radial washes at `:1306` and the `bg-[#10231A]` frame at `:1234`.
+   → verify: `bash -c 'npm run a11y:audit >/tmp/e06s01.measure 2>&1; grep -q "media-fallback on screen" /tmp/e06s01.measure && grep -qE "measured [0-9.]+:1 \(floor 4.5:1\), ink" /tmp/e06s01.measure'`
+7. Change the muted ink against the measured ground, and record which option ADR-0001's open question took.
+   Scope stays on the fallback branch; the cream page ground remains waived
+   (`BUG-2026-11-27T22-20-00Z`, `SCOPE_LATEST.yaml` out_of_scope). The run must go from exit 2 to exit 0.
+   → verify: `bash -c 'npm run a11y:audit >/tmp/e06s01.audit 2>&1; rc=$?; grep -q "media-fallback on screen" /tmp/e06s01.audit && [ $rc -eq 0 ]'`
+8. Write the first text-alpha rule in `DESIGN.md`. Derive the floor from the step-6 measurement and the
+   inventory of 17 `text-[…]/NN` sites, separating ink on light grounds (`#5B6B61`, `#10231A`) from ink on the
+   dark video chrome (`#F7F5EE` ×11, `#CFE8D5` ×6) where the ground is not the card. Tailwind arbitrary values
+   are inert without the built stylesheet, so the rule is checked against the built app, never a bare fixture.
+   → verify: `grep -qiE 'text alpha|alpha ramp' DESIGN.md && grep -q '4.5:1' DESIGN.md`
+9. Retire answered rows and add measured-passing rows to `specs/verifications/A11Y_BASELINE.md`, then re-run
+   the i01 gates. Assert against table rows (`^|` + pipes), not prose: the same words appear in narrative
+   above the tables, and a prose match makes a verify that can never fail.
+   → verify: `bash -c '! awk "/^## Waived findings/,/^## Measured and passing/" specs/verifications/A11Y_BASELINE.md | grep -qE "^\|.*color-contrast"' && npm run check > /tmp/riffle-e06s01-check.log 2>&1
 
 ## Verification Script
 
@@ -108,7 +174,8 @@ which must exit 0 with the fallback surface measured, not merely named.
 
 ## Measurements
 
-Verified at HEAD `28adbf6` by direct file inspection (no browser run — that is task 3):
+Verified at HEAD `28adbf6` by direct file inspection, then re-checked and extended at HEAD `8f25ac5` during
+planning (no colour was measured here — that is step 6):
 
 | Fact | Value | Where |
 |------|-------|-------|
@@ -120,6 +187,13 @@ Verified at HEAD `28adbf6` by direct file inspection (no browser run — that is
 | Text-alpha sites in `src/` | **17** | grep `text-[…]/NN` across `src/**/*.tsx` |
 | Weakest text alphas | `/40` ×1, `/60` ×3, `/70` ×2 | `RiffleMediaViewer.tsx:962`; `:1102`, `:1150`, `App.tsx:1452`; `:963`, `App.tsx:1452` |
 | Ramp targets (light ink) | `#F7F5EE` ×11, `#CFE8D5` ×6 | full inventory in `e06s01-tasks.yaml` |
+| Media viewer mount shape | **inline per card** — no modal to open, so no new drive gesture | `StatementTwistCard.tsx:160`, `NarrativeHookCard.tsx:415` |
+| Image request path | same-origin `/api/proxy-image?url=` (videos: `/api/proxy-video`) | `src/utils/imageProxy.ts:19`, `server.ts:614` |
+| Interception semantics | `Fetch.enable` pauses each match *"until client calls one of failRequest, fulfillRequest or continueRequest"*; unresolved pause hangs the load | `devtools-protocol/json/browser_protocol.json` v1.3 |
+| Three target states already reported | on screen / hidden ("exists but never came on screen") / no-match | `scripts/lib/a11y-audit-run.mjs:174`, `:183` |
+| Waived `color-contrast` row | **already gone** — retired by e01s02; both rows sit under Measured and passing | `A11Y_BASELINE.md:36`, `:71`, `:72` |
+| `npm run check` composition | **includes `a11y:audit`** — so registering this surface turns the scope gate red until the ink clears | `package.json` (`check`) |
+| Land gate composition | `npm run compliance` does not exist, so `land-branch.sh` runs `npm test`; `a11yGate.test.ts` overrides `A11Y_AUDIT_TARGETS` in every case, so a new default target cannot break the land gate | `scripts/land-branch.sh:117-134`, `tests/a11yGate.test.ts:140` |
 
 ## Out of scope
 
@@ -129,9 +203,15 @@ Hit-target geometry (e06s02), reader zoom (e06s03), the cream page ground, colou
 ## Risks
 
 - **Interception may not drive `imageFailed` the way a real 404 does.** The fallback needs the `<img>` error
-  path (`:696`) or an empty `effectivePosterSrc` (`:414`). Task 1 must prove the flag flips; if aborting a
+  path (`:696`) or an empty `effectivePosterSrc` (`:414`). Step 3 proves the flag flips on a fixture before
+  step 6 trusts it on the app; if aborting a
   request leaves the viewer in a loading state, the story's premise is wrong and it stops rather than
   shipping a surface that measures nothing.
+- **Steps 4 through 7 cannot land apart.** `npm run check` already embeds `npm run a11y:audit`, so the moment
+  step 4 appends `media-fallback@390x844` to `A11Y_DEFAULT_TARGETS`, the scope gate fails on the ink this story
+  exists to fix, and it stays failed until step 7. The land gate is `npm test`, which pins `A11Y_AUDIT_TARGETS`
+  per fixture and therefore stays green throughout — the red window is real but invisible to
+  `land-branch.sh`. Land 4–7 as one commit so `main` never carries a failing `check`.
 - **The ramp rule touches surfaces this story does not measure.** Sixteen `#CFE8D5` sites are on dark video
   chrome, where a phone-viewport contrast measurement is not available. The rule is written for what was
   measured; unmeasured surfaces are recorded as remaining risk, not silently passed.
