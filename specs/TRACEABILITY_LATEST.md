@@ -1,16 +1,16 @@
 # Traceability Matrix
 
-**Generated:** 2026-12-03 01:38:33 UTC
+**Generated:** 2026-12-03 20:32:59 UTC
 **Total stories:** 18
-**Tagged stories:** 15
+**Tagged stories:** 16
 **Dark stories:** 0
 **Orphan tags:** 84
 **Stale tags:** 15
 
 ## Oracle Stats
 
-- **High** (explicit tag): 54
-- **Medium** (file heuristic): 15
+- **High** (explicit tag): 56
+- **Medium** (file heuristic): 16
 - **Low** (task reference): 30
 
 ## Story Coverage
@@ -28,12 +28,12 @@
 | e03s03 | The report affordance says what a tap actually does | e03 | 0 | 1.86 | done | 2 |
 | e04s01 | Post-deploy smoke reaches the live service | e04 | 0 | 1.29 | done | 7 |
 | e04s02 | Security review of the media proxy and auth routes | e04 | 0 | 1.29 | done | 3 |
-| e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | done | 17 |
+| e04s03 | Deploy image audit is a named CI gate | e04 | 0 | 1.29 | done | 18 |
 | e04s04 | Accessibility posture is a written decision | e04 | 0 | 1.29 | done | 4 |
 | e05s01 | The accessibility gate measures the rendered feed and can be | e05 | 0 | 4.0 | done | 9 |
 | e05s02 | The gate's findings each name an owner, and CI cannot be tal | e05 | 0 | 4.0 | done | 7 |
 | e06s01 | Muted text clears its own ground, and the gate can see the g | e06 | 0 | 1.25 | planned | 2 |
-| e06s02 | The gate measures the box a finger hits, and the slide dots  | e06 | 0 | 1.25 | planned | 2 |
+| e06s02 | The gate measures the box a finger hits, and the slide dots  | e06 | 0 | 1.25 | planned | 4 |
 | e06s03 | The feed stops pinning zoom, and the gate proves the page su | e06 | 0 | 1.25 | planned | 5 |
 
 ## Orphan Tags (tag in code, no matching story)
