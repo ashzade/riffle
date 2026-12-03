@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>a11y fixture — hit targets measured from the box a finger hits</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #ffffff; color: #10231a; }
+      /* Exactly the shape TopicCardFooter.tsx:65 uses: a visible 36px circle whose ::after is pulled out
+         4px per side, so the box a finger actually lands in is 44x44 while the element's own border box
+         stays 36x36. `content-box` on the pseudo is the Tailwind default for `after:`, and it is the part
+         nobody has measured: an absolutely positioned pseudo-element with `inset: -4px` is laid out
+         against the padding box, so a border shifts the union by the border width. */
+      .circle {
+        position: relative;
+        box-sizing: border-box;
+        width: 36px; height: 36px;
+        border: 1px solid rgba(16, 35, 26, 0.15);
+        border-radius: 9999px;
+        background: #ffffff;
+        display: inline-flex; align-items: center; justify-content: center;
+        font: 12px/1 monospace; color: #5b6b61;
+      }
+      .padded::after {
+        content: '';
+        position: absolute;
+        top: -4px; right: -4px; bottom: -4px; left: -4px;
+      }
+      /* The dot rows: 4.2x4.2px visible, no padding of any kind. Under 24px on both axes. */
+      .dot { width: 6px; height: 6px; border-radius: 9999px; background: #cfe8d5; border: 0; padding: 0; }
+      .dot-active { width: 16px; height: 6px; border-radius: 9999px; background: #1f7a4d; border: 0; padding: 0; }
+      .row { display: flex; align-items: center; gap: 6px; padding: 16px; }
+      /* A scrim over a control, which is what the media chrome is: RiffleMediaViewer.tsx:1244 paints
+         bg-[#10231A]/25 over the pane. If a point test answers with the scrim, a hit box measured with
+         elementFromPoint would report the overlay and never the button under it. */
+      .under-scrim { position: relative; }
+      .scrim { position: absolute; inset: 0; background: rgba(16, 35, 26, 0.25); }
+    </style>
+  </head>
+  <body>
+    <div class="row">
+      <button type="button" id="padded" class="circle padded" aria-label="Padded circle">P</button>
+      <button type="button" id="bare" class="circle" aria-label="Bare circle">B</button>
+    </div>
+    <div class="row" role="tablist" aria-label="Slides">
+      <button type="button" id="dot-active" class="dot-active" aria-label="Slide 1 of 3"></button>
+      <button type="button" id="dot" class="dot" aria-label="Slide 2 of 3"></button>
+      <button type="button" id="dot2" class="dot" aria-label="Slide 3 of 3"></button>
+    </div>
+    <div class="row under-scrim">
+      <button type="button" id="scrimmed" class="circle padded" aria-label="Circle under a scrim">S</button>
+      <div class="scrim" aria-hidden="true"></div>
+    </div>
+    <p id="note" style="padding: 0 16px; font-size: 11px; color: #5b6b61;">
+      Measured instrument fixture; the copy carries no contrast finding.
+    </p>
+  </body>
+</html>

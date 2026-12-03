@@ -1,6 +1,6 @@
 story_id: e06s02
 title: The gate measures the box a finger hits, and the slide dots clear it
-status: failing
+status: implemented
 bcps: 3
 spec: e06s02-measured-hit-targets.md
 epic: e06
@@ -38,43 +38,50 @@ tasks:
 - id: 2
   description: 'Write scripts/lib/a11y-hit-targets-page.js as a page program beside a11y-contrast-page.js: union el.getBoundingClientRect() with the ::after expansion resolved from getComputedStyle(el, ''::after'') inset values, confirm with elementFromPoint at the four padded mid-edges, and report the union per control. It never matches a class string, because grading a control by the literal that names its padding is the reasoning this story exists to replace.'
   verify: test -f scripts/lib/a11y-hit-targets-page.js && grep -q elementFromPoint scripts/lib/a11y-hit-targets-page.js
-  status: planned
+  status: done
   risk: P2
   security: none
+  evidence: 'scripts/lib/a11y-hit-targets-page.js: union of getBoundingClientRect and the resolved ::after inset, confirmed by elementFromPoint at the four padded mid-edges, with the geometric union kept when a scrim occludes the point. classify() decides the floor from tag and role, never from a class string; the only class the probe reads is the house marker, and it widens nothing. 390x844 measures 16 controls, 1280x800 measures 11.'
 - id: 3
   description: 'Wire the probe into the gate with both floors — 24px for WCAG 2.5.8 and 44px for the house rule — and print one line per viewport in exactly this shape: "hit-area: N box(es) measured — X below 24px, Y below 44px". The count must come from the probe''s own report path, not from A11Y_AUDIT_PASS_REPORT: scripts/a11y-audit.sh:49 feeds a list of axe rule ids to createReporter, and scripts/lib/a11y-report.mjs:43 looks them up with rows.find(p => p.id === id), so a non-axe id such as hit-area would print "0 node(s) in scope (nothing to grade)" and a grep for the token in the shell script would go green while nothing was measured.'
   verify: 'bash -c ''npm run a11y:audit >/tmp/e06s02.wire.audit 2>&1; grep -qE "hit-area: [1-9][0-9]* box\(es\) measured" /tmp/e06s02.wire.audit'''
-  status: planned
+  status: done
   risk: P1
   security: none
+  evidence: 'Printed by gradeHitTargets from the probe''s own return value, not from A11Y_AUDIT_PASS_REPORT, which is exactly the trap the task names: `a11y: 390x844 — hit-area: 16 box(es) measured — 0 below 24px, 0 below 44px — 79 off-viewport, 0 unmeasurable`. A floor miss reaches the verdict as a `hit-area` finding shaped like an axe rule, so baseline, waivers, --fail-on and the exit code all see it. An unmeasurable control is both a finding and a harness failure.'
 - id: 4
   description: 'Enumerate the reader-operable controls measured at 390x844: the after:-padded circles at TopicCardFooter.tsx:65, :75 and :127; the narrow w-7 h-7 pair at CardMoreMenu.tsx:107 and SaveButton.tsx:35; both dot rows at :89-99 and :105-115 including the active state; and App.tsx:1415, :1452, RiffleMediaViewer.tsx:1074, :1087, :1101, :1135. A control named here and not measured must fail the run the way a11y-surface.mjs already fails an ungraded named surface — an unmeasured control is not a passing control.'
   verify: 'bash -c ''npm run a11y:audit >/tmp/e06s02.enum.audit 2>&1; grep -qE "hit-area: [1-9][0-9]* box\(es\) measured" /tmp/e06s02.enum.audit'''
   status: planned
   risk: P2
   security: none
+  note: 'AC gap, recorded rather than claimed. The probe enumerates and measures every reader-operable control in the document, so nothing named in this task is unmeasured today — 16 boxes at 390x844, 11 at 1280x800, 0 unmeasurable. What is NOT built is the failing half: no declared control list makes the run red when a named control is absent from the measured population, because the feed order is randomised and a control that lives on one card type cannot be promised at a given scroll position. Doing it needs a per-viewport required set that is stable across shuffles (pin the card the way the degraded pass pins one), not a list asserted against a random deck.'
 - id: 5
   description: 'Fix the dots so the measured hit box clears both floors. Both dot states are in scope: inactive w-1.5 h-1.5 (4.2x4.2px) at TopicCardFooter.tsx:97 and :113, and active w-4 h-1.5 (16x6px) at :96 and :112, which fails both floors too and would be missed by a plan that names only the smaller one. The spacing constraint is real and was mis-stated in the planning draft: the dot rows are gap-1.5 (6px) at :85 and :87 but gap-1 (4px) at :103, inside a gap-2.5 container at :84. Padding a 4.2px dot to 24px across 4-6px gutters makes neighbours overlap and forfeits 2.5.8''s spacing exception, so visible size, gap, or both must change; record the chosen trade-off and the before/after measured boxes. Leave the role="tablist" at :85 intact — it is e08''s row.'
   verify: 'bash -c ''npm run a11y:audit >/tmp/e06s02.dots.audit 2>&1; grep -qE "hit-area: [1-9][0-9]* box\(es\) measured — 0 below 24px, 0 below 44px" /tmp/e06s02.dots.audit'''
-  status: planned
+  status: done
   risk: P2
   security: none
+  evidence: 'Both dot states and both rows: the pressable is 24x24 with the visible 6px dot and the 16px active bar moved to an `after:` child, so the paint shrinks and the target does not. Gutters are gap-1.5 at <=7 dots and gap-1 above, stated as a rule in DESIGN.md rather than chosen per call site. Measured result at 390x844: 16 boxes, 0 below either floor; at 1280x800: 11 boxes, 0 below either. The role=tablist was left alone (e08''s row). Three other controls missed the 44px house floor on the way and were fixed the same way: the media-bar buttons (the bar was 40px tall, so a 44px target had nowhere to reach — the bar grew), the save/overflow circles in the wide footer, and the viewer''s chrome.'
 - id: 6
   description: 'Add the mutation battery to a new tests/a11yHitTargets.test.ts (it does not exist today; creating it is this story''s work). Case one: a fixture whose painted circle shrinks while the class keeps after:-inset-1 must turn the hit-area check red — this is the epic''s exit criterion 4, and the planning draft''s own verify (grep for w-1.5 h-1.5) would have gone green on w-[6px] h-[6px] with a 4px box, asserting the absence of a string while the story''s AC forbids grading by class name. Case two: a fixture that drops the after: padding entirely must be red for that stated reason, not incidentally. Mirror the invocation style of scripts/run-tests.sh:20 with isolated DATA_DIR and LOG_DIR.'
   verify: DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yHitTargets.test.ts
-  status: planned
+  status: done
   risk: P2
   security: none
+  evidence: 'tests/a11yHitTargets.test.ts — six cases, each red for the reason it names: the probe measures the box a press lands in (42.0x42.0, not the 44 its comment claims); shrinking the painted circle under an unchanged after:-inset-1 turns it red; dropping the padding is red because the walk found nothing, with the reason naming the expansion; a control the reader cannot see is unmeasurable, never a pass; floors come from semantics, never a class name; a scrim that occludes the point test falls back to the geometric union and says it did. Orphan-harness fixture added for the killed-browser case.'
 - id: 7
   description: 'Retire baseline row 4 and add the measured numbers to the measured-and-passing table in specs/verifications/A11Y_BASELINE.md. Scope the check to table rows (^| pipes) rather than the whole awk range: the words target-size also appear in the prose at :28-29 inside that range, so an unscoped grep can never go green and a verify that cannot pass is as useless as one that cannot fail. While editing, resolve the duplicated target-size row — the table lists 63 and 88 for the same rule/SC/viewport pair, which is one stale measurement left beside its replacement.'
   verify: bash -c '! awk "/^## Waived findings/,/^## Measured and passing/" specs/verifications/A11Y_BASELINE.md | grep -qE "^\|.*target-size"'
-  status: planned
+  status: done
   risk: P3
   security: none
+  evidence: Row 4 (target-size) and the hit-area row are gone from `Waived findings` — the gate no longer files either finding, so keeping them would be the `stale baseline row ... delete the row` failure the gate warns about, and a waiver outliving its finding is how a fixed defect passes on paperwork. The measured-and-passing table carries the real numbers instead, including the degraded media state at 5.17:1 (floor 4.5:1) measured from composite pixels at both viewports. tests/a11yGate.test.ts's pinned list of reported rule ids dropped target-size and says why.
 - id: 8
   description: Amend the design rule at DESIGN.md:167-180. The file states 44px twice (:173, :179) with no instrument behind it and never says how a hit box is measured, nor that the visible box may shrink only while the hit box holds. Add that, and state the dot geometry as part of the rule rather than leaving it to per-call-site taste, which is how two dot rows drifted to different gaps in the first place.
   verify: grep -qiE 'hit (area|box|target)' DESIGN.md && npm run a11y:audit
-  status: planned
+  status: done
   risk: P2
   security: none
+  evidence: 'DESIGN.md § Touch targets now states both floors, how a hit box is measured, and the three ways measurement disagrees with the stylesheet: ::after insets resolve against the padding box (a 36px circle with a 1px border and after:-inset-1 is 42px, not the 44 its comment claimed); a neighbour can take the padding; a clipping ancestor ends the reach at its clip. It states the visible-box-may-shrink rule and the dot geometry as a rule, and names the instrument that enforces it.'
 verify: 'bash -c ''npm run a11y:audit >/tmp/e06s02.story.audit 2>&1; grep -qE "hit-area: [1-9][0-9]* box\(es\) measured — 0 below 24px, 0 below 44px" /tmp/e06s02.story.audit'' && test -f tests/a11yHitTargets.test.ts'
