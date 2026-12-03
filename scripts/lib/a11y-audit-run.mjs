@@ -25,7 +25,7 @@ import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
 import { driveFeed } from "./a11y-drive.mjs";
 import { createInstrument, mergePasses, mergeViolations, openPage } from "./a11y-instrument.mjs";
-import { contrastViolation, collectContrastTargets, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
+import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
 const vp = process.env.A11Y_AUDIT_WIDTH + "x" + process.env.A11Y_AUDIT_HEIGHT;
 
@@ -61,8 +61,13 @@ const interceptionPatterns = failImageSubstrings
 
 // The words matter: a run that graded nothing must never be described as clean, and the operator has
 // to learn which instrument went missing.
+let sawHarnessFailure = false;
 const harnessFail = (why) => {
   report.say("harness failure: " + why);
+  // A latch, not just an exit code. The end of the run assigns `process.exitCode = status` from the audit
+  // verdict, and without this a reported harness failure was silently overwritten with 0: the gate printed
+  // "harness failure" and exited clean.
+  sawHarnessFailure = true;
   process.exitCode = 1;
 };
 
@@ -261,7 +266,7 @@ const gradePage = async (instrument, mod, cdp, targetSpecs) => {
 // then the page is put back. Announced before any verdict, because a fallback reached by luck and a
 // fallback reached on purpose look identical in the report unless the run says what it killed — and the
 // counter is read here, after the lazy card mounted, not at navigation.
-const gradeDegradedPass = async (instrument, page, degradedSpecs) => {
+const gradeDegradedPass = async (mod, cdp, instrument, page, degradedSpecs, restoreUrl) => {
   if (degradedSpecs.length === 0) return { ungraded: 0, contrast: null };
   if (interceptionPatterns.length === 0) {
     for (const spec of degradedSpecs) {
@@ -272,17 +277,48 @@ const gradeDegradedPass = async (instrument, page, degradedSpecs) => {
   }
   await instrument.waitForDeck();
   const rows = await instrument.readTargets(degradedSpecs);
-  const onScreen = new Set(rows.filter((r) => r.seen).map((r) => r.selector));
-  const contrast = onScreen.size > 0 ? await instrument.gradeContrast([], onScreen) : null;
+  const seen = new Map(rows.filter((r) => r.seen).map((r) => [r.label, r]));
+  // Read, then drive. The fallback sits on a media card, and at 1280x800 the row the feed opens on is the
+  // intro card, so a pass that only looked where the page happened to open reported "exists but never came
+  // on screen" for a surface the reader reaches on the second press. The drive is what makes the claim about
+  // a whole feed rather than about one screenshot.
+  if (seen.size < degradedSpecs.length) {
+    const snapshot = async () => {
+      for (const r of await instrument.readTargets(degradedSpecs)) {
+        if (r.seen && !seen.has(r.label)) seen.set(r.label, r);
+      }
+      return seen.size === degradedSpecs.length;
+    };
+    await driveFeed(mod, cdp, degradedSpecs, snapshot, () => instrument.readTargets(degradedSpecs));
+  }
+  // Grade from whatever is mounted when the pass ends, plus anything still on screen from the traversal: a
+  // degraded card the drive passed through unmounts behind it, and pixels can only be diffed live.
+  for (const r of await instrument.readTargets(degradedSpecs)) {
+    if (r.seen) seen.set(r.label, r);
+  }
+  const measurable = [];
+  for (const row of seen.values()) {
+    const still = await instrument.readTargets([{ label: row.label, selector: row.selector, copy: row.copy }]);
+    if (still.some((r) => r.seen)) measurable.push(row.selector);
+  }
+  const contrast = measurable.length > 0 ? await instrument.gradeContrast([], new Set(measurable)) : null;
   report.say("image interception: " + page.intercepted + " aborted for " + interceptionPatterns.length +
     " pattern(s): " + failImageSubstrings.join(", "));
-  const ungraded = reportRequiredSurfaces(degradedSpecs, rows, []);
-  await instrument.reloadWithoutInterception();
+  const ungraded = reportRequiredSurfaces(degradedSpecs, rows, [...seen.values()]);
+  // Back to the page the operator named before anything else is graded: the degraded pass may have been
+  // pinned to one deep-linked card, and the ordinary pass must judge the feed, not that card.
+  if (restoreUrl) process.env.A11Y_AUDIT_URL = restoreUrl;
+  if (!(await instrument.reloadWithoutInterception())) {
+    harnessFail("the ordinary pass came back without axe or the contrast oracle; nothing after the degraded"
+      + " pass would be graded, so this run reports nothing");
+    return { ungraded: -1, contrast: null };
+  }
   return { ungraded, contrast };
 };
 
 const main = async () => {
   const mod = await loadResolver();
+  const feedUrl = process.env.A11Y_AUDIT_URL;
   let launched = null;
   let cdp = null;
   try {
@@ -292,6 +328,12 @@ const main = async () => {
     const allSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);
     const degradedSpecs = allSpecs.filter((s) => s.degraded);
     const targetSpecs = allSpecs.filter((s) => !s.degraded);
+    // Point the degraded pass at one card, the same way the summary hint is pinned. A feed whose order is
+    // randomised cannot be trusted to put an image card where a traversal will reach it: the same
+    // registration passed at 390x844 on one run and reported "1 required surface went ungraded" on the next.
+    // The ordinary pass goes back to the URL the operator asked for before it reloads.
+    const degradedUrl = degradedTargetUrl(process.env.A11Y_AUDIT_URL, process.env.A11Y_AUDIT_FALLBACK_CARD);
+    if (degradedSpecs.length > 0 && degradedUrl) process.env.A11Y_AUDIT_URL = degradedUrl;
     const page = await openPage(mod, Number(process.env.A11Y_AUDIT_CDP_PORT),
       Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT),
       degradedSpecs.length > 0 ? interceptionPatterns : []);
@@ -299,7 +341,7 @@ const main = async () => {
     cdp = page.cdp;
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
-    const degraded = await gradeDegradedPass(instrument, page, degradedSpecs);
+    const degraded = await gradeDegradedPass(mod, cdp, instrument, page, degradedSpecs, feedUrl);
     const graded = await gradePage(instrument, mod, cdp, targetSpecs);
     if (graded === null) return;
     const { verdict, contrast, drive } = graded;
@@ -321,7 +363,7 @@ const main = async () => {
         " about them, so it cannot report clean");
       status = 1;
     }
-    process.exitCode = status;
+    process.exitCode = sawHarnessFailure ? 1 : status;
   } catch (err) {
     harnessFail(String((err && err.message) || err));
   } finally {

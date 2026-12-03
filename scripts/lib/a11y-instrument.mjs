@@ -39,7 +39,11 @@ const assertPortFree = async (port) => {
   }
 };
 
-export const openPage = async (mod, port, width, height, intercept) => {
+// `blockSubstrings`: URLs the run silences with a 204 instead of killing. A degraded pass trips the app's own
+// failure reporting, and the server answers that by persisting the asset as broken and re-resolving the
+// card's media — so an audit that killed images would leave the *next* pass grading a feed no reader sees.
+// The gate observes; it does not get to change what it is grading.
+export const openPage = async (mod, port, width, height, intercept, blockSubstrings = []) => {
   await assertPortFree(port);
   const launched = mod.launchHeadlessChrome(port, { width, height });
   const cdp = mod.makeCdp(await mod.openPageTarget(port));
@@ -57,9 +61,16 @@ export const openPage = async (mod, port, width, height, intercept) => {
   const patterns = (intercept || []).filter((p) => p && p.urlPattern);
   const aborted = [];
   if (patterns.length > 0) {
+    const blocked = (url) => blockSubstrings.some((needle) => String(url || "").includes(needle));
     cdp.on("Fetch.requestPaused", (params) => {
+      const pausedUrl = params.request && params.request.url;
+      if (blocked(pausedUrl)) {
+        cdp.send("Fetch.fulfillRequest", { requestId: params.requestId, responseCode: 204, responseHeaders: [] })
+          .catch(() => { /* already resumed or the target is gone */ });
+        return;
+      }
       cdp.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" })
-        .then(() => { aborted.push(params.request && params.request.url); })
+        .then(() => { aborted.push(pausedUrl); })
         .catch(() => { /* already resumed or the target is gone: nothing left to fail */ });
     });
     await cdp.send("Fetch.enable", { patterns });
@@ -159,6 +170,7 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   // Returns the verdict, or null when the run graded nothing. The two nulls are distinguished above, in
   // the order they can happen, because "axe absent" and "axe returned nothing" need different fixes.
   const gradePage = async () => {
+    await ensureInstrumented();
     if (!(await installAxe(process.env.A11Y_AXE_SRC || ""))) {
       fail("axe global absent after navigation; the page was never graded");
       return null;
@@ -174,7 +186,20 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     return verdict;
   };
 
+  // Re-install on demand. The page can be replaced underneath a run — a dev server hot-reload from an edit
+  // in another window is the common one — and both instrumentation halves live in the document. Without
+  // this, the reload leaves the rest of the pass grading a page with no axe and no oracle, and every
+  // measurement comes back "could not locate the node": noise that reads like a page defect and buries the
+  // real finding.
+  const ensureInstrumented = async () => {
+    const present = await mod.evaluate(cdp,
+      "typeof window.axe !== 'undefined' && typeof window.__A11Y_ORACLE__ !== 'undefined'", 10000);
+    if (present === true) return true;
+    return (await installAxe(process.env.A11Y_AXE_SRC || "")) && (await installOracle());
+  };
+
   const gradeContrast = async (nodes, namedSelectors) => {
+    await ensureInstrumented();
     const oracle = await import(pathToFileURL(
       process.env.A11Y_CONTRAST_MODULE || new URL("./a11y-contrast.mjs", import.meta.url).pathname
     ).href);
@@ -215,12 +240,38 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   // Leave the degraded pass the way it was entered. Fetch.disable alone would leave the already-loaded page
   // with its killed media, so the ordinary pass would grade a feed pretending its posters failed. One
   // navigation with interception off puts every other surface back on the page the reader actually meets.
+  // Back to the page a reader gets — and put the instrumentation back. Both halves live in the document, so
+  // a reload without this leaves the *ordinary* pass grading an uninstrumented page: every axe rule reports
+  // no finding because axe is gone, and every pixel measurement fails to locate its node because the oracle
+  // is. That reads as a clean run, which is the worst way for a harness to break.
   const reloadWithoutInterception = async () => {
     await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
+    // Wait for the *new* document before installing anything. `waitForDeck` alone is not enough: the deck
+    // from the page being replaced is still on screen when navigation starts, so the install ran against the
+    // outgoing document and the fresh one came up with no axe and no oracle. Every contrast measurement then
+    // threw "could not locate the node" and the pass reported 2 unresolved nodes — which is a harness
+    // failure, but a harness failure that reads like a page problem.
+    const loaded = new Promise((resolve) => {
+      const on = (params) => {
+        if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+      };
+      cdp.on("Page.loadEventFired", on);
+      setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+    });
     await cdp.send("Page.navigate", { url: process.env.A11Y_AUDIT_URL });
+    await loaded;
+    await waitForDeck();
+    // Install, then prove it survived. A document still swapping underneath the evaluate loses whatever the
+    // previous line put in it, and a silently uninstrumented page is the failure mode this whole function
+    // exists to avoid: the pass would grade nothing and call the surface missing.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (await installAxe(process.env.A11Y_AXE_SRC || "") && (await installOracle())) return true;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    return false;
   };
 
-  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest,
+  return { installAxe, installOracle, ensureInstrumented, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest,
     reloadWithoutInterception };
 };
 

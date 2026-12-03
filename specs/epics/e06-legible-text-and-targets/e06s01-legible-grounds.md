@@ -162,6 +162,23 @@ both: a ramp floor derived before the measurement would be the capsule's error a
    above the tables, and a prose match makes a verify that can never fail.
    → verify: `bash -c '! awk "/^## Waived findings/,/^## Measured and passing/" specs/verifications/A11Y_BASELINE.md | grep -qE "^\|.*color-contrast"' && npm run check > /tmp/riffle-e06s01-check.log 2>&1
 
+## Verification Evidence
+
+Degraded ground under the fallback text (obligation 3), measured from painted pixels with image traffic killed at the
+protocol, on the deep-linked image card the degraded pass is pinned to:
+
+| Element | Ink | Painted ground | Measured | Floor |
+|---------|-----|----------------| -------- | ----- |
+| `Media Unavailable` (11px label) | `#5b6b61` | `#eaf0e7` | 4.87:1 | 4.5:1 |
+| `Reading the text instead.` (12px) | `#5b6b61` | `#e9f0e7` | 4.86:1 | 4.5:1 |
+
+Obligation 4 therefore changed no ink: the premise was a hex-arithmetic 4.34:1 that never described the painted
+ground, and the real numbers clear AA. The one genuinely sub-floor site in the ramp's band stays
+`RiffleMediaViewer.tsx:962` at 3.17:1, recorded with its owner rather than folded into this story.
+
+Closing the surface cost three harness bugs, all of them ways for a red gate to look green; the account is in
+`specs/bugs/BUG-2026-12-03T04-55-38Z__the-media-fallback-surface-the-gate-was-told-to-grade-never-mounts.md`.
+
 ## Verification Script
 
 Per-task `verify:` commands are in the tasks file. The story-level check is the gate itself:
@@ -215,3 +232,10 @@ Hit-target geometry (e06s02), reader zoom (e06s03), the cream page ground, colou
 - **The ramp rule touches surfaces this story does not measure.** Sixteen `#CFE8D5` sites are on dark video
   chrome, where a phone-viewport contrast measurement is not available. The rule is written for what was
   measured; unmeasured surfaces are recorded as remaining risk, not silently passed.
+
+## Status
+
+- landed: `tasks: 1, 2, 3, 4, 5, 6` — the degraded surface mounts, is driven to, and is graded from pixels at
+  both viewports; the ramp's bottom rung is set from measured composites
+- next: `e06s02` — measured hit targets (37 nodes under the 24x24 floor, worst 4.2x4.2px)
+- gate: `npm run a11y:audit -- --fail-on any` exits 0 with `media-fallback on screen` at 390x844 and 1280x800

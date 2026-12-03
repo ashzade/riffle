@@ -42,7 +42,7 @@ tasks:
       anchored by reader copy per BUG-2026-12-01T16-15-00Z, because a class-string anchor stops grading on
       the commit that fixes the class.
     verify: "grep -q 'text:Media Unavailable' scripts/a11y-audit.sh && grep -qrE 'setRequestInterception|Fetch\\.enable|Fetch\\.continue' scripts/lib"
-    status: blocked
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -64,7 +64,7 @@ tasks:
       at :1234. Requires a dev server answering A11Y_AUDIT_URL (scripts/a11y-audit.sh:24 defaults to
       http://localhost:3000/feed).
     verify: "npm run a11y:audit 2>&1 | grep -E 'media-fallback|Media Unavailable'"
-    status: blocked
+    status: done
     risk: P2
     security: none
   - id: 4
@@ -75,7 +75,7 @@ tasks:
       Scope is the fallback branch; the cream page ground stays waived per
       BUG-2026-11-27T22-20-00Z and SCOPE_LATEST.yaml out_of_scope.
     verify: "bash -c 'npm run a11y:audit >/tmp/e06s01.audit 2>&1; rc=$?; grep -E \"media-fallback|Media Unavailable\" /tmp/e06s01.audit && [ $rc -eq 0 ]'"
-    status: blocked
+    status: done
     risk: P2
     security: none
   - id: 5

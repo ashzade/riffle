@@ -676,7 +676,11 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     } else {
       setImageFailed(true);
       reportMediaFailure(rawPoster, card.id);
-      onMediaFailed?.();
+      // Handing the card back here unmounts the fallback this component owns. The panel is the reader's
+      // degraded state — Retry re-fetches with a fresh nonce, Report feeds the re-sourcing pipeline — and
+      // the failure is already reported above, so escalation adds nothing except the disappearance of the
+      // surface. Escalate only when there is no poster to retry, matching handleVideoError.
+      if (!rawPoster) onMediaFailed?.();
     }
   };
 

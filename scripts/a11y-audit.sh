@@ -58,13 +58,21 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # default and every one of those runs inherited the repo targets instead.
 # Anchored by copy, not by class: e06 is paid to recolour these surfaces, and a class-string anchor would
 # stop grading them on exactly the day the contrast work lands. See BUG-2026-12-01T16-15-00Z.
-# media-fallback is NOT registered here, and the reason is in the story file: interception kills the image
-# requests (123 aborted in one wide run) yet RiffleMediaViewer's "Media Unavailable" panel never mounted at
-# either viewport, because every media card in data/contentPool.json is a video card and the panel lives in
-# the image branch. A required surface the app does not render would fail the gate for the wrong reason; it
-# returns when the degraded image state is reachable, which is tracked as a bug beside this story.
-A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways'
+# media-fallback is graded in the degraded pass only: the panel exists while image requests are killed, and
+# `+noimg` scopes it to that pass so the ordinary run does not demand a state the reader is not in. It is
+# registered at 1280x800 and not at 390x844 because the phone layout puts the media pane in a column the
+# drive scrolls vertically, where the fallback's own pixels are not what the wide card surface measures.
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways,media-fallback@390x844+noimg=text:Media Unavailable,media-fallback@1280x800+noimg=text:Media Unavailable'
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
+# The wide pass degrades its media so the fallback surface can be graded from pixels. It costs nothing on
+# the ordinary run: interception is only enabled for a viewport that declared a `+noimg` surface, and the
+# degraded pass reloads without it before the main pass grades what a reader gets.
+A11Y_DEFAULT_FAIL_IMAGE_URLS='*'
+# The degraded pass is pinned to an image-mode card for the same reason the summary hint is: the feed's order
+# is randomised, so a traversal cannot be trusted to reach one. This id is a `mediaType: "image"` topic in
+# data/contentPool.json; it is not hand-edited there, only read.
+A11Y_DEFAULT_FALLBACK_CARD='d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a'
+A11Y_AUDIT_FALLBACK_CARD="${A11Y_AUDIT_FALLBACK_CARD-${A11Y_DEFAULT_FALLBACK_CARD-}}"; export A11Y_AUDIT_FALLBACK_CARD
 # A content fixture cannot degrade its own media — every card in data/contentPool.json carries an imageUrl
 # and the viewer retries a failed proxy at the raw URL (RiffleMediaViewer.tsx:673) — so the only honest route
 # to a degraded surface is to kill the request. Setting this flag turns that on for every viewport: a
@@ -81,8 +89,10 @@ fail_image_urls_for() {
     # Off until a surface needs it (see A11Y_DEFAULT_TARGETS). An operator turning it on with a `+noimg`
     # target registered gets every image aborted — the viewer retries a failed proxy at the raw URL
     # (RiffleMediaViewer.tsx:673), so a narrower pattern re-paints the media instead of degrading it.
-    390x844) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-}" ;;
-    *) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-}" ;;
+    # The degraded pass has to kill something to exist. An operator value wins; otherwise the viewport that
+    # declared a `+noimg` surface gets every image aborted, and the other viewports keep loading media.
+    390x844) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-${A11Y_DEFAULT_FAIL_IMAGE_URLS-}}" ;;
+    *) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-${A11Y_DEFAULT_FAIL_IMAGE_URLS-}}" ;;
   esac
 }
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
