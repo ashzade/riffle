@@ -41,6 +41,19 @@ const auditRoute = (() => {
 })();
 const baseline = loadBaseline(process.env.A11Y_AUDIT_BASELINE);
 
+// The media fallback is the one reader surface no drive gesture can reach, so it is reached by killing its
+// image request at the protocol. A11Y_AUDIT_FAIL_IMAGE_URLS is a comma-separated list of URL substrings,
+// each widened to a `*substring*` pattern, and off by default: an interception the operator did not ask for
+// would silently change what the page paints.
+//
+// Images only. Videos go to /api/proxy-video (RiffleMediaViewer.tsx:953), and aborting those would grade
+// the video branch rather than the fallback this surface is about.
+const failImageSubstrings = String(process.env.A11Y_AUDIT_FAIL_IMAGE_URLS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+const interceptionPatterns = failImageSubstrings.map((s) => ({ urlPattern: "*" + s + "*", resourceType: "Image" }));
+
 // The words matter: a run that graded nothing must never be described as clean, and the operator has
 // to learn which instrument went missing.
 const harnessFail = (why) => {
@@ -245,9 +258,15 @@ const main = async () => {
   let cdp = null;
   try {
     const page = await openPage(mod, Number(process.env.A11Y_AUDIT_CDP_PORT),
-      Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT));
+      Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT), interceptionPatterns);
     launched = page.launched;
     cdp = page.cdp;
+    // Announced before any verdict, because a fallback reached by luck and a fallback reached on purpose
+    // look identical in the report unless the run says what it killed.
+    if (interceptionPatterns.length > 0) {
+      report.say("image interception: " + page.intercepted + " aborted for " + interceptionPatterns.length +
+        " pattern(s): " + failImageSubstrings.join(", "));
+    }
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
     const targetSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);

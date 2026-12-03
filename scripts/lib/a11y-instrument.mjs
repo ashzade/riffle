@@ -39,12 +39,31 @@ const assertPortFree = async (port) => {
   }
 };
 
-export const openPage = async (mod, port, width, height) => {
+export const openPage = async (mod, port, width, height, intercept) => {
   await assertPortFree(port);
   const launched = mod.launchHeadlessChrome(port, { width, height });
   const cdp = mod.makeCdp(await mod.openPageTarget(port));
   await cdp.ready;
   await cdp.send("Page.enable");
+  // Request interception, for the one class of surface a drive cannot reach: the media fallback. Every card
+  // in data/contentPool.json carries an imageUrl, so the degraded state never happens on a fresh snapshot,
+  // and hand-editing that file is banned. Killing the image request at the protocol is the only way to
+  // grade the text the reader sees when media fails.
+  //
+  // Protocol facts read from devtools-protocol v1.3 rather than assumed: Fetch.enable pauses a matched
+  // request until the client calls failRequest/fulfillRequest/continueRequest, so a pattern that matches
+  // something nobody resolves hangs the page load; urlPattern takes */? wildcards and omitting it means
+  // "*", which is why an over-broad pattern would abort the document itself.
+  const patterns = (intercept || []).filter((p) => p && p.urlPattern);
+  const aborted = [];
+  if (patterns.length > 0) {
+    cdp.on("Fetch.requestPaused", (params) => {
+      cdp.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" })
+        .then(() => { aborted.push(params.request && params.request.url); })
+        .catch(() => { /* already resumed or the target is gone: nothing left to fail */ });
+    });
+    await cdp.send("Fetch.enable", { patterns });
+  }
   // `--window-size` is the OS window, not the viewport: headless hands back 500x644 for a request of
   // 390x844, which is neither the phone the gate claims to grade nor anything a reader holds. Device
   // metrics are the override that actually changes `innerWidth`, `matchMedia`, and the layout the reader
@@ -65,7 +84,9 @@ export const openPage = async (mod, port, width, height) => {
     throw new Error(`asked for a ${width}x${height} viewport and the browser reports ${wide}x${high}; ` +
       "another Chromium is answering on CDP port " + port);
   }
-  return { launched, cdp };
+  // Counted, not remembered: a run that intercepted nothing has not reached the fallback it claims to
+  // grade, and the counter is what tells "the mechanism is off" from "the mechanism worked".
+  return { launched, cdp, intercepted: aborted.length, abortedUrls: aborted.slice() };
 };
 
 export const createInstrument = ({ mod, cdp, fail }) => {

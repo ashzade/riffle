@@ -58,8 +58,19 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # default and every one of those runs inherited the repo targets instead.
 # Anchored by copy, not by class: e06 is paid to recolour these surfaces, and a class-string anchor would
 # stop grading them on exactly the day the contrast work lands. See BUG-2026-12-01T16-15-00Z.
-A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways'
+# media-fallback is the third graded ground and the reason interception exists: no card in
+# data/contentPool.json lacks an imageUrl, so the degraded state never occurs on its own at 390x844.
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways,media-fallback@390x844=text:Media Unavailable'
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
+# The switch is per-viewport and off unless this run asks for it: the wide pass must keep loading its media,
+# or the desktop surface stops describing what a reader actually gets. An explicitly empty value stays off
+# everywhere, which is how the fixture tests run the gate with nothing killed.
+fail_image_urls_for() {
+  case "$1" in
+    390x844) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-proxy-image}" ;;
+    *) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-}" ;;
+  esac
+}
 # A cold `tsx server.ts` + Vite boot answers slower than a dead port refuses, so the preflight wait is
 # operator-tunable — the same knob feed-audit.sh documents.
 A11Y_AUDIT_TIMEOUT="${A11Y_AUDIT_TIMEOUT:-10}"
@@ -102,6 +113,7 @@ scan_viewport() {
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \
+  A11Y_AUDIT_FAIL_IMAGE_URLS="$(fail_image_urls_for "$spec")" \
   A11Y_AUDIT_WIDTH="$width" \
   A11Y_AUDIT_HEIGHT="$height" \
   A11Y_AUDIT_RULES="$A11Y_AUDIT_RULES" \
