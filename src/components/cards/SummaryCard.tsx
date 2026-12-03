@@ -256,7 +256,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   const sourceLine = 'Key Takeaways';
   const renderSourceCategoryRow = (wide: boolean) => (
     <div className={`flex items-center justify-between shrink-0 mb-4 ${wide ? 'gap-3' : 'gap-2'}`}>
-      <div className="inline-flex items-baseline gap-1.5 min-w-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
+      // story: e06s02 — this row was `min-w-0` with the default flex-shrink, inside a justify-between row whose
+      //   other child is `shrink-0`. At 390x844 the wrapper measured 21px wide, the `truncate` link inside it
+      //   measured **0px**, and the heading "Key Takeaways" rendered as invisible ink: the gate could not find
+      //   the copy, and the reader could not have read it either. flex-shrink is the variable; 0 restores the
+      //   label to its measured 115px and leaves 181px between it and the save/more pair.
+      <div className="inline-flex items-baseline gap-1.5 min-w-0 shrink-0 font-mono font-medium uppercase tracking-[0.14em] text-[#5B6B61]">
         {sourceUrl ? (
           <a
             href={sourceUrl}
@@ -288,7 +293,10 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         {topic.disputeLabel && <DisputeLabel label={topic.disputeLabel} variant="bare" />}
       </div>
 
-      <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-1.5'}`}>
+              // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
+        //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
+        //    gap that lets two 28px circles each own 44px. 
+        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-4'}`}>
         <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
         <CardMoreMenu
           card={card}

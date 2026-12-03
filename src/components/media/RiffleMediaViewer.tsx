@@ -903,7 +903,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           e.stopPropagation();
           setShowAttributionSheet((prev) => !prev);
         }}
-        className={`${wideLayout ? 'w-11 h-11' : 'w-8 h-8'} rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`}
+        // story: e06s02 — the mobile size was 32px, which needed 6px of reach on every side and only had 4
+        // above: the pane's own edge answered there. 36px clears 44 with the 4px the corner can give.
+        className={`relative riffle-hit-44 ${wideLayout ? 'w-11 h-11' : 'w-9 h-9'} rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/25 text-white/95 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-md active:scale-90 focus-visible:outline-2 focus-visible:outline-white focus-visible:outline-offset-2`}
         title="Image licensing & attribution details"
         aria-label="Licensing details"
       >
@@ -1058,7 +1060,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             {isActive && videoStarted && isMuted && (
               <button
                 onClick={handleToggleMute}
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 relative riffle-hit-44-wide flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
               >
                 <VolumeX className="w-3.5 h-3.5" />
                 Tap to unmute
@@ -1070,12 +1072,17 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
           {/* Dedicated Media Control Bar below video: Forest Ink surface */}
           <div
-            className="w-full px-3 py-2 bg-[#10231A] flex items-center justify-between gap-2 border-t border-white/10 text-[#F7F5EE] shadow-sm z-20 shrink-0"
+            // story: e06s02 — gap-2 let the play/mute/fullscreen 44px boxes overlap each other; the row
+            // measures short on its own and is centred, so widening the gap costs the layout nothing.
+            // story: e06s02 — the bar was py-2 around a 24px control, i.e. 40px of surface, so a 44px target
+            // had nowhere to reach and the walk stopped at the bar's own edge. The bar is the constraint, not
+            // the buttons.
+            className="w-full px-3 py-2.5 bg-[#10231A] flex items-center justify-between gap-5 border-t border-white/10 text-[#F7F5EE] shadow-sm z-20 shrink-0"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={handleFrameTap}
-              className="p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
+              className="relative riffle-hit-44 p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
               title={isPlaying ? 'Pause' : 'Play'}
               aria-label={isPlaying ? 'Pause' : 'Play'}
             >
@@ -1088,7 +1095,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
             <button
               onClick={handleToggleMute}
-              className="p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
+              className="relative riffle-hit-44 p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
               title={isMuted ? 'Unmute video audio' : 'Mute video audio'}
               aria-label={isMuted ? 'Unmute' : 'Mute'}
             >
@@ -1136,7 +1143,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
             <button
               onClick={handleFullscreenToggle}
-              className="p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
+              className="relative riffle-hit-44 p-1 rounded hover:bg-white/15 active:scale-95 text-[#F7F5EE]/90 hover:text-[#F7F5EE] transition cursor-pointer shrink-0"
               title={isFullscreen ? 'Exit fullscreen' : 'Expand to native fullscreen'}
               aria-label="Fullscreen"
             >
@@ -1222,7 +1229,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           {embedReady && ytMuted && (
             <button
               onClick={handleYtUnmute}
-              className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+              className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 relative riffle-hit-44-wide flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
             >
               <VolumeX className="w-3.5 h-3.5" />
               Tap to unmute

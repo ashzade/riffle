@@ -12,6 +12,7 @@ import {
   parseTargetSpecs,
   seenSelectors,
 } from '../scripts/lib/a11y-surface.mjs';
+import { AUDIT_STATE_MUTATING_PATHS, stateMutatingPatterns } from '../scripts/lib/a11y-instrument.mjs';
 
 // The pure half of the gate, tested without a browser. These four functions used to live inside the page
 // driver, so every one of these behaviours — including the copy anchor that BUG-2026-12-01T16-15-00Z is
@@ -103,4 +104,21 @@ test('the degraded pass is pinned to one card, and only when a card is named', (
   // The pin must not inherit the feed's query string, or the deep link would carry a stale card id too.
   assert.equal(degradedTargetUrl('http://127.0.0.1:5/x/feed?t=other&c=3', id),
     `http://127.0.0.1:5/x/feed?t=${id}&c=0`);
+});
+
+test('the degraded pass cannot rewrite the feed it is grading', () => {
+  // Killing a poster makes the viewer report the failure, and the server answers that report by persisting
+  // the asset as broken and re-resolving the card. Measured before this guard: every `bash
+  // scripts/a11y-audit.sh` rewrote data/contentPool.json and data/mediaFailures.json, so the run after it
+  // graded a feed the previous run had edited — and the card the degraded pass pins could stop being the
+  // card it meant to measure, which is where the intermittent "required surface not graded" came from.
+  assert.ok(AUDIT_STATE_MUTATING_PATHS.includes('/api/media/failure'),
+    'the failure-reporting endpoint is the write the gate must not perform');
+  const types = new Set(stateMutatingPatterns().map((p) => p.resourceType));
+  // The image pattern the same pass installs cannot match this request; a fetch() POST is `Fetch` and an
+  // XMLHttpRequest is `XHR`, so both classes have to be paused or the guard never fires.
+  assert.deepEqual([...types].sort(), ['Fetch', 'XHR']);
+  for (const pattern of stateMutatingPatterns()) {
+    assert.ok(pattern.urlPattern.startsWith('*'), 'CDP urlPattern needs the leading wildcard to match a path');
+  }
 });

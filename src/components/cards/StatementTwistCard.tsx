@@ -124,7 +124,10 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
       </div>
 
       {topic && (
-        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-1.5'}`}>
+                // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
+        //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
+        //    gap that lets two 28px circles each own 44px. 
+        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-4'}`}>
           <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
           <CardMoreMenu
             card={card}

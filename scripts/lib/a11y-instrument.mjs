@@ -43,6 +43,30 @@ const assertPortFree = async (port) => {
 // failure reporting, and the server answers that by persisting the asset as broken and re-resolving the
 // card's media — so an audit that killed images would leave the *next* pass grading a feed no reader sees.
 // The gate observes; it does not get to change what it is grading.
+// Endpoints whose POST would change what the next audit pass grades. A degraded pass kills the poster, and
+// the viewer answers a failed proxied image by reporting it (RiffleMediaViewer.tsx:123 → POST
+// /api/media/failure); the server records the asset as broken, re-resolves the card, and persists the pool —
+// so an audit that let those requests through leaves the repository's data/*.json rewritten by the gate.
+// Measured before this guard: one `bash scripts/a11y-audit.sh` moved data/contentPool.json,
+// mediaFailures.json, feedDecisions.json, analytics.json, metrics.json and mediaIndex.json, because the drive
+// presses real controls on a real feed. That matters twice over: the next run measures a deck the last run
+// edited — the impression feed decisions reorder is the same ordering the next pass is served — and a
+// developer running the gate at a desk is writing analytics for a device nobody owns. The gate observes; it
+// does not get to change what it observes. These are silenced with a 204 rather than killed, so the
+// viewer's own degraded branch still runs: only the write to the server is prevented.
+export const AUDIT_STATE_MUTATING_PATHS = [
+  "/api/media/failure",
+  "/api/media/signal",
+  "/api/telemetry/event",
+  "/api/telemetry/batch",
+  "/api/metrics/event",
+  "/api/bookmarks",
+];
+// A `resourceType` narrows a paused pattern to one request class; a fetch() POST is `Fetch`, an XHR is
+// `XHR`, and neither is matched by the image pattern the degraded pass installs.
+export const stateMutatingPatterns = (paths = AUDIT_STATE_MUTATING_PATHS) =>
+  paths.flatMap((p) => [{ urlPattern: "*" + p, resourceType: "Fetch" }, { urlPattern: "*" + p, resourceType: "XHR" }]);
+
 export const openPage = async (mod, port, width, height, intercept, blockSubstrings = []) => {
   await assertPortFree(port);
   const launched = mod.launchHeadlessChrome(port, { width, height });
@@ -60,12 +84,26 @@ export const openPage = async (mod, port, width, height, intercept, blockSubstri
   // "*", which is why an over-broad pattern would abort the document itself.
   const patterns = (intercept || []).filter((p) => p && p.urlPattern);
   const aborted = [];
+  const silenced = [];
   if (patterns.length > 0) {
     const blocked = (url) => blockSubstrings.some((needle) => String(url || "").includes(needle));
     cdp.on("Fetch.requestPaused", (params) => {
       const pausedUrl = params.request && params.request.url;
-      if (blocked(pausedUrl)) {
+      // Only writes are silenced. `/api/bookmarks` is a GET the app needs to render its saved drawer, and a
+      // 204 there would change the page the gate is grading — the opposite of the point. `method` is read
+      // from the paused event rather than from a RequestPattern `methods` field, because the event carries it
+      // with no dependence on which CDP revision the browser speaks.
+      const method = String((params.request && params.request.method) || "").toUpperCase();
+      const writes = method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE";
+      if (blocked(pausedUrl) && writes) {
         cdp.send("Fetch.fulfillRequest", { requestId: params.requestId, responseCode: 204, responseHeaders: [] })
+          .then(() => { silenced.push(pausedUrl); })
+          .catch(() => { /* already resumed or the target is gone */ });
+        return;
+      }
+      if (blocked(pausedUrl)) {
+        // A read the operator asked to leave alone: let it through untouched.
+        cdp.send("Fetch.continueRequest", { requestId: params.requestId })
           .catch(() => { /* already resumed or the target is gone */ });
         return;
       }
@@ -102,6 +140,10 @@ export const openPage = async (mod, port, width, height, intercept, blockSubstri
   return {
     launched, cdp,
     get intercepted() { return aborted.length; },
+    // Counted for the same reason as `intercepted`: "the write never happened" and "the write was blocked"
+    // are different claims, and only the second one is a fact about this run.
+    get silenced() { return silenced.length; },
+    get silencedUrls() { return silenced.slice(); },
     get abortedUrls() { return aborted.slice(); },
   };
 };
@@ -127,6 +169,20 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     const installed = await mod.evaluate(cdp, fs.readFileSync(source, "utf8"), 30000);
     if (installed !== true) {
       fail("the contrast oracle did not install in the page");
+      return false;
+    }
+    // The hit-area probe rides the same install path as the oracle for one reason: both are graded after
+    // every navigation, and an instrument that survives the first load but not the reload grades nothing
+    // and reports a pass. e06s02 measures the box a finger hits; without a re-install the mobile pass —
+    // which reloads with interception off — would come back with an empty population.
+    const hitSource = process.env.A11Y_HIT_TARGETS_SRC || "";
+    if (!hitSource || !fs.existsSync(hitSource)) {
+      fail("A11Y_HIT_TARGETS_SRC is unset or missing; hit boxes would go unmeasured");
+      return false;
+    }
+    const hitInstalled = await mod.evaluate(cdp, fs.readFileSync(hitSource, "utf8"), 30000);
+    if (hitInstalled !== true) {
+      fail("the hit-area probe did not install in the page");
       return false;
     }
     return true;
@@ -192,8 +248,12 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   // measurement comes back "could not locate the node": noise that reads like a page defect and buries the
   // real finding.
   const ensureInstrumented = async () => {
+    // Three instruments, three presence checks. The hit-area probe is installed beside the oracle, so a
+    // document that came back with axe and the oracle but not the probe would grade contrast and report an
+    // empty hit-area population — "nothing to grade" read as "nothing failed".
     const present = await mod.evaluate(cdp,
-      "typeof window.axe !== 'undefined' && typeof window.__A11Y_ORACLE__ !== 'undefined'", 10000);
+      "typeof window.axe !== 'undefined' && typeof window.__A11Y_ORACLE__ !== 'undefined' &&" +
+      " typeof window.__A11Y_HIT_TARGETS__ !== 'undefined'", 10000);
     if (present === true) return true;
     return (await installAxe(process.env.A11Y_AXE_SRC || "")) && (await installOracle());
   };
@@ -271,8 +331,26 @@ export const createInstrument = ({ mod, cdp, fail }) => {
     return false;
   };
 
+  /*
+   * The hit-area probe's numbers, read from the page this instrument installed.
+   *
+   * It returns a distinguishable shape rather than throwing, because the caller must be able to tell "no
+   * control failed" from "no control was measured". The second is a harness failure; reading it as the first
+   * is precisely the bug e06s02 exists to close.
+   */
+  const hitTargets = () => {
+    const expression =
+      `typeof window.__A11Y_HIT_TARGETS__ === "undefined"` +
+      ` ? JSON.stringify({ skipped: "the probe is not installed" })` +
+      ` : (function () { try { return JSON.stringify({ report: window.__A11Y_HIT_TARGETS__.measure() }); }` +
+      ` catch (e) { return JSON.stringify({ error: String(e) }); } })()`;
+    return mod.evaluate(cdp, expression, 30000)
+      .then((raw) => (typeof raw === "string" ? JSON.parse(raw) : { skipped: "the probe returned no JSON" }))
+      .catch((err) => ({ skipped: "evaluation failed: " + (err && err.message ? err.message : String(err)) }));
+  };
+
   return { installAxe, installOracle, ensureInstrumented, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest,
-    reloadWithoutInterception };
+    reloadWithoutInterception, hitTargets };
 };
 
 // The two scans see different slides: a violation is the union (the same node graded twice is one finding),

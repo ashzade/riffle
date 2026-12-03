@@ -104,7 +104,7 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
         // V1 audit (UX §4): transparent 44×44 hit target on mobile (the
         // `after:` pseudo-element expands the tappable box 8px on every side
         // without inflating the visible 28px circle).
-        className={`${isWide ? 'w-11 h-11' : 'w-7 h-7'} relative after:content-[''] after:absolute after:-inset-2 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
+        className={`${isWide ? 'w-11 h-11' : 'w-7 h-7'} relative riffle-hit-44 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2 ${
           open
             ? 'border-[#1F7A4D] bg-[#CFE8D5]/70 text-[#1F7A4D]'
             : 'border-[#10231A]/15 bg-[#F7F5EE] text-[#5B6B61] hover:text-[#10231A] hover:border-[#1F7A4D]'

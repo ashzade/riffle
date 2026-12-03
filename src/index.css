@@ -147,6 +147,46 @@
   }
 }
 
+/* story: e06s02 — the hit box a finger lands in, sized from the centre.
+ *
+ * Two ways exist to widen a small control's target. The one the feed used — `after:-inset-1` — resolves its
+ * insets against the containing block's *padding* box, so a 1px border silently takes 2px off the result: a
+ * 36px circle with a 1px border and `-inset-1` reaches 42px, not the 44px its own comment claimed. These two
+ * are centred on the control and fixed in size, so the number here is the number a press gets whatever the
+ * visible box or its border happens to be.
+ *
+ * `z-index: 1` is not decoration. The media chrome paints scrims and vignettes as positioned siblings over
+ * the pane, and an unpositioned pseudo-element sits *under* them: the walk off the edge of a control then
+ * finds the scrim answering rather than the control, which is the correct verdict for a target that is
+ * covered and the wrong one for a target that is merely padded.
+ *
+ * The gate that enforces this measures pixels (scripts/lib/a11y-hit-targets-page.js), not this file.
+ */
+.riffle-hit-44::after,
+.riffle-hit-44-wide::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+}
+
+/* Squares: pills' and icon buttons' 44px floor, applied to the circle controls. */
+.riffle-hit-44::after {
+  width: 44px;
+  height: 44px;
+}
+
+/* Pills: the floor is a *minimum*, so a wide control keeps its full width and grows only in height. */
+.riffle-hit-44-wide::after {
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .riffle-skeleton-shimmer {
     animation: none;

@@ -360,7 +360,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             onClick={handleWikiClick}
             title={`Read “${categoryText}” on ${sourceLabel}`}
             aria-label={`Read the full source article on ${sourceLabel}`}
-            className={`group min-w-0 break-words font-sans font-normal leading-[1.35] text-[#3D4A42] hover:text-[#18623D] transition-colors cursor-pointer ${
+            // story: e06s02 — the source link's 17px line was the target. py-1 puts 25px of pressable box
+            // around the same text; 2.5.8's inline exemption does not cover it, because it sits alone in the
+            // row rather than inside a sentence, so it has to clear 24 on its own merits.
+            className={`group inline-flex items-center min-w-0 break-words py-1 font-sans font-normal leading-[1.35] text-[#3D4A42] hover:text-[#18623D] transition-colors cursor-pointer ${
               wide ? 'text-[13.5px]' : 'text-[12.5px]'
             }`}
           >
@@ -379,7 +382,10 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
       </div>
 
       {topic && (
-        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-1.5'}`}>
+                // story: e06s02 — the save/more pair's 44px hit boxes cannot coexist at a 6px gap: measured, the walk off
+        //    Save's right edge answered "More options", i.e. the two padded boxes overlapped. 16px is the least
+        //    gap that lets two 28px circles each own 44px. 
+        <div className={`flex items-center shrink-0 ml-auto ${wide ? 'gap-2' : 'gap-4'}`}>
           <SaveButton topicId={saveTopicId} saved={saved} onToggle={onToggleSave} size={wide ? 'wide' : 'compact'} />
           <CardMoreMenu
             card={card}

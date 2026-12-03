@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
 import { driveFeed } from "./a11y-drive.mjs";
-import { createInstrument, mergePasses, mergeViolations, openPage } from "./a11y-instrument.mjs";
+import { AUDIT_STATE_MUTATING_PATHS, createInstrument, mergePasses, mergeViolations, openPage, stateMutatingPatterns } from "./a11y-instrument.mjs";
 import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
 const vp = process.env.A11Y_AUDIT_WIDTH + "x" + process.env.A11Y_AUDIT_HEIGHT;
@@ -152,19 +152,83 @@ const scanPagePair = async (instrument, runDrive, targetSpecs) => {
   if (drive.drove || revealed || snapshots.length) {
     remember(await instrument.gradePage());
   }
-  if (!snapshots.length && !drive.drove && !revealed) return { landing, landingTargets, drive, driven: null, drivenTargets, snapshots };
+  // The hit boxes are measured whether or not the page moved. A control that never came into the contrast
+  // oracle's view still has a size, and an early return here would let the widest viewport report no
+  // hit-area line at all.
+  if (!snapshots.length && !drive.drove && !revealed) {
+    return { landing, landingTargets, drive, driven: null, drivenTargets, snapshots,
+      hitArea: await gradeHitTargets(instrument, null) };
+  }
   driven = snapshots.reduce((acc, scan) => (acc ? {
     violations: mergeViolations(acc.violations, scan.violations),
     passes: mergePasses(acc.passes, scan.passes),
     incomplete: acc.incomplete || scan.incomplete,
     unresolvedContrast: [].concat(acc.unresolvedContrast || [], scan.unresolvedContrast || []),
   } : scan), null);
-  if (snapshots.length && driven === null) return null;
-  return { landing, landingTargets, drive, driven, drivenTargets, snapshots };
+  if (snapshots.length && driven === null) return null; 
+  const hitArea = await gradeHitTargets(instrument, null);
+  return { landing, landingTargets, drive, driven, drivenTargets, snapshots, hitArea };
 };
 
-// Say what the record itself looks like, before the verdict line, so a green run cannot be read as "the
-// baseline is fine" when the baseline is missing, malformed, or holding rows that waive nothing.
+/*
+ * The hit-area probe, run on the page the contrast oracle just graded.
+ *
+ * The count must come from the probe itself and not from `A11Y_AUDIT_PASS_REPORT`: that env var feeds a list
+ * of *axe* rule ids to `createReporter`, whose lookup is `rows.find((p) => p.id === id)`
+ * (scripts/lib/a11y-report.mjs:43). A non-axe id like `hit-area` would print "0 node(s) in scope (nothing to
+ * grade)", and the story's verify — a shell `grep` for the token over the run's output — would go green on a
+ * run that measured nothing. A verify that cannot fail is as useless as one that cannot pass, so the probe
+ * prints its own numbers here, from its own return value.
+ */
+/*
+ * The measured hit boxes, shaped like an axe rule so they reach the verdict through the same door as every
+ * other finding: baseline comparison, waivers, `--fail-on`, and the exit code. A check that reports on its
+ * own channel is a check that gets overlooked, and this one exists precisely because the enforced floor had
+ * no instrument behind it.
+ */
+const hitAreaRule = (rows) => ({
+  id: "hit-area",
+  impact: "serious",
+  description: "Measured hit boxes below the floor that applies to each control.",
+  help: "WCAG 2.5.8 needs 24x24px; DESIGN.md puts pills and icon buttons on 44px. Both are measured from " +
+    "pixels — the border box plus however far a press keeps landing on the control.",
+  nodes: rows.map((r) => ({
+    target: r.label,
+    detail: r.status === "unmeasurable"
+      ? r.reason
+      : `measured ${r.hit.w}x${r.hit.h}px (visible ${Math.round(r.box.w)}x${Math.round(r.box.h)}, padding ` +
+        `walk +${r.expansion.left}/+${r.expansion.right}/+${r.expansion.top}/+${r.expansion.bottom})` +
+        (r.clippedBy ? ` — clipped by ${r.clippedBy.tag}${r.clippedBy.id ? "#" + r.clippedBy.id : ""}` : "") +
+        ` — floor ${r.floor || "none"}: ${r.floorWhy}`,
+  })),
+});
+
+const gradeHitTargets = async (instrument) => {
+  const res = await instrument.hitTargets();
+  if (res.skipped || !res.report) {
+    // An unmeasured population is reported as a harness failure, never as zero findings.
+    report.say(`hit-area: ${res.skipped || "no report"} — ${res.error || "the gate cannot tell you the hit box here"}`);
+    harnessFailure = true;
+    status = 1;
+    return;
+  }
+  const rep = res.report;
+  report.say(
+    `hit-area: ${rep.summary.measured} box(es) measured — ${rep.summary.belowWcag} below 24px, ` +
+      `${rep.summary.belowHouse} below 44px — ${rep.summary.offViewport} off-viewport, ` +
+      `${rep.summary.unmeasurable} unmeasurable`,
+  );
+  const short = rep.rows.filter((r) => r.belowFloor === true || r.status === "unmeasurable");
+  // Reported through the finding channel, not as a harness failure. The gate's job is to say which control
+  // misses which floor and by how much; a harness failure means we could not answer the question at all, and
+  // conflating the two is how a real miss gets quietly re-labelled "the check is broken" the first time it
+  // inconveniences someone. An unmeasurable control *is* both: it is a finding and it is named as such.
+  if (!short.length) return null;
+  const rule = hitAreaRule(short);
+  report.violation(rule);
+  return rule;
+};
+
 const reportBaselineState = (gradedRules) => {
   if (baseline.missing) {
     report.say("baseline named by A11Y_AUDIT_BASELINE does not exist: " + baseline.file +
@@ -217,9 +281,10 @@ const reportRequiredSurfaces = (targetSpecs, landingTargets, drivenTargets) => {
 // Every node this instrument measured says so, pass or fail, with its number. A run that goes quiet when
 // the number is good is indistinguishable from a run that never took the number, which is how a 3.02:1
 // flagship hint sat behind a green gate for a whole release cycle.
-const reportMeasuredContrast = (contrast) => {
+const reportMeasuredContrast = (contrast, when) => {
   for (const row of [].concat(contrast.graded, contrast.violations)) {
     report.say("contrast graded from pixels" +
+      (when ? " in the " + when : "") +
       (row.source === "named-target" ? " for a named surface" : " where axe could not resolve a ground") +
       ": " + row.target + " measured " + row.ratio.toFixed(2) + ":1 (floor " + row.floor + ":1), ink " +
       row.ink + " on ground " + row.ground);
@@ -246,7 +311,7 @@ const gradePage = async (instrument, mod, cdp, targetSpecs) => {
   const scans = await scanPagePair(instrument, (snapshot, resolveTargets) =>
     driveFeed(mod, cdp, targetSpecs, snapshot, resolveTargets), targetSpecs);
   if (scans === null) return null;
-  const { landing, landingTargets, drive, driven, drivenTargets } = scans;
+  const { landing, landingTargets, drive, driven, drivenTargets, hitArea } = scans;
   const verdict = {
     violations: mergeViolations(landing.violations, driven && driven.violations),
     incomplete: (driven && driven.incomplete) || landing.incomplete,
@@ -258,6 +323,9 @@ const gradePage = async (instrument, mod, cdp, targetSpecs) => {
   const targets = collectContrastTargets(landing, driven, landingTargets, drivenTargets);
   const contrast = await instrument.gradeContrast([...targets.wanted.values()], targets.onScreen);
   if (contrast.violations.length > 0) verdict.violations.push(contrastViolation(contrast.violations));
+  // Measured hit boxes join the same verdict as axe and the contrast oracle, so a floor miss fails the run
+  // through the normal path — baseline, waivers and all — instead of a side channel that can be ignored.
+  if (hitArea && hitArea.length > 0) verdict.violations.push(hitAreaRule(hitArea));
   reportMeasuredContrast(contrast);
   return { verdict, contrast, drive, landingTargets, drivenTargets };
 };
@@ -276,7 +344,18 @@ const gradeDegradedPass = async (mod, cdp, instrument, page, degradedSpecs, rest
     return { ungraded: degradedSpecs.length, contrast: null };
   }
   await instrument.waitForDeck();
-  const rows = await instrument.readTargets(degradedSpecs);
+  // The panel is a *reaction*: the poster request has to fail, the viewer has to retry at the raw URL, and
+  // that has to fail too. All of it happens after the deck mounts, so the first read of the page can land
+  // before there is anything to see. Waiting on the copy is bounded and cheap, and it is the difference
+  // between a pass that measures and a pass that reports a surface it never gave itself time to reach —
+  // which is what made this run fail one time in three with "no text on this page carried this copy".
+  let rows = await instrument.readTargets(degradedSpecs);
+  const waitMs = Number(process.env.A11Y_AUDIT_DEGRADED_WAIT_MS || 4000);
+  const deadline = Date.now() + waitMs;
+  while (Date.now() < deadline && !rows.some((r) => r.present)) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    rows = await instrument.readTargets(degradedSpecs);
+  }
   const seen = new Map(rows.filter((r) => r.seen).map((r) => [r.label, r]));
   // Read, then drive. The fallback sits on a media card, and at 1280x800 the row the feed opens on is the
   // intro card, so a pass that only looked where the page happened to open reported "exists but never came
@@ -302,8 +381,12 @@ const gradeDegradedPass = async (mod, cdp, instrument, page, degradedSpecs, rest
     if (still.some((r) => r.seen)) measurable.push(row.selector);
   }
   const contrast = measurable.length > 0 ? await instrument.gradeContrast([], new Set(measurable)) : null;
+  // Both counts are printed, because a degraded pass that killed images *and* let the failure report
+  // through would have mutated the feed it is grading, and the log is the only place that distinction
+  // survives the run.
   report.say("image interception: " + page.intercepted + " aborted for " + interceptionPatterns.length +
-    " pattern(s): " + failImageSubstrings.join(", "));
+    " pattern(s): " + failImageSubstrings.join(", ") +
+    " — " + page.silenced + " state-mutating request(s) silenced (" + AUDIT_STATE_MUTATING_PATHS.join(", ") + ")");
   const ungraded = reportRequiredSurfaces(degradedSpecs, rows, [...seen.values()]);
   // Back to the page the operator named before anything else is graded: the degraded pass may have been
   // pinned to one deep-linked card, and the ordinary pass must judge the feed, not that card.
@@ -334,9 +417,16 @@ const main = async () => {
     // The ordinary pass goes back to the URL the operator asked for before it reloads.
     const degradedUrl = degradedTargetUrl(process.env.A11Y_AUDIT_URL, process.env.A11Y_AUDIT_FALLBACK_CARD);
     if (degradedSpecs.length > 0 && degradedUrl) process.env.A11Y_AUDIT_URL = degradedUrl;
+    // The degraded pass kills images, which makes the viewer report the failure to a server that then
+    // rewrites the pool it is grading. Both halves are wired here: the request class is paused, and the
+    // paused URL is answered with a 204 instead of a failure, so the degraded branch runs locally while
+    // nothing reaches the store.
+    // Every pass is covered, not just the degraded one: the ordinary drive presses NEXT, SAVE and the media
+    // controls on a live feed, and each of those writes server-side state the next pass reads back.
     const page = await openPage(mod, Number(process.env.A11Y_AUDIT_CDP_PORT),
       Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT),
-      degradedSpecs.length > 0 ? interceptionPatterns : []);
+      (degradedSpecs.length > 0 ? interceptionPatterns : []).concat(stateMutatingPatterns()),
+      AUDIT_STATE_MUTATING_PATHS);
     launched = page.launched;
     cdp = page.cdp;
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
@@ -346,8 +436,12 @@ const main = async () => {
     if (graded === null) return;
     const { verdict, contrast, drive } = graded;
     verdict.violations = [].concat(verdict.violations, degraded.contrast ? degraded.contrast.violations : []);
+    // The degraded pass measures the fallback's text and button, and until now only its *failures* reached
+    // the report. A number that is printed only when it is bad is indistinguishable from a number that was
+    // never taken, which is the rule this whole reporter exists to enforce.
+    if (degraded.contrast) reportMeasuredContrast(degraded.contrast, "degraded media state");
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
-      const ungraded = degraded.ungraded +
+    const ungraded = degraded.ungraded +
       reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);
     let status = report.verdict({
       violations: verdict.violations,

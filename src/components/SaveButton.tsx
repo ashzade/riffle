@@ -32,7 +32,7 @@ export const SaveButton: React.FC<SaveButtonProps> = ({
   // Mirror CardMoreMenu's box + icon sizes exactly so the bookmark is always
   // the same size as the "…" button in the same layout. The `after:` box keeps
   // the transparent 44×44 mobile hit target in sync (V1 audit, UX §4).
-  const base = `${isWide ? 'w-11 h-11' : 'w-7 h-7'} relative after:content-[''] after:absolute after:-inset-2 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`;
+  const base = `${isWide ? 'w-11 h-11' : 'w-7 h-7'} relative riffle-hit-44 rounded-full border flex items-center justify-center transition-colors active:scale-90 cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2`;
   const iconClass = isWide ? 'w-4 h-4' : 'w-3.5 h-3.5';
   return (
     <button
