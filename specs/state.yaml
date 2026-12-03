@@ -145,8 +145,9 @@ active_epic_id: e06
 active_story_id: e06s01
 active_story: e06s01
 handoff:
-  next_skill: kickoff-branch
-  plan_e06s01_done: 'plan-work ran for e06s01 in-parent, not via agent_team: this session has one
+  next_skill: fix-bug
+  plan_e06s01_done: >-
+    plan-work ran for e06s01 in-parent, not via agent_team: this session has one
     model configured (a 2.75B local Qwen on 127.0.0.1:12345) and both children spent their whole
     budget on heartbeats and returned no conclusion, which is the rule in AGENTS.md for doing the
     pass in-parent and saying why. Output: 9 implementation steps with a runnable verify each in
@@ -154,12 +155,32 @@ handoff:
     the ledger instead of trusting it: e06s01#6 asserted the retirement of a waived color-contrast
     row that e01s02 had already deleted (born-green verify, now additive), and e06s03#7 demanded
     `npm run feed:audit` exit 0, which can never happen because FEED_AUDIT_BASELINE.md keeps
-    tiny-text at the 11px floor by decision (BUG-2026-11-28T17-40-00Z open); the scope''s gate is
+    tiny-text at the 11px floor by decision (BUG-2026-11-28T17-40-00Z open); the scope's gate is
     feed:audit:battery. All 20 task verifies and 3 story verifies now exit 1 and pass bash -n.
     CDP interception was verified against browser_protocol.json v1.3 rather than assumed: Fetch.enable
     pauses a matched request until failRequest/continueRequest, so an unresolved pause hangs the page
     load. Landing shape is fixed by npm run check embedding a11y:audit: tasks 4-7 of e06s01 must land
-    as one commit, while land-branch.sh only runs npm test and stays green throughout.'
+    as one commit, while land-branch.sh only runs npm test and stays green throughout. Both halves of
+    that landing shape are now measured rather than inferred: the gate's pass/fail rules in the impeccable
+    CLI are 9 rules, none named target-size (which the shipped report emits, so it is graded elsewhere),
+    and nothing invokes scripts/test-trace-strict.sh or npm run a11y:audit from npm test — package.json's
+    verify is test:unit + test:db + test:storage, and scripts/a11y-audit.sh's only consumers are the
+    check script and docs. a11y:audit itself is green at HEAD, reporting target-size as measured and
+    passing (82 nodes at 1280x800), with 2 findings carried by the baseline.
+  gate_defects_2026_12_03: >-
+    Two gate defects surfaced while landing this plan, each filed with a repro and
+    neither fixed here because both are gate code and belong on a fix branch with a control that proves the
+    fix bites. BUG-2026-12-03T00-55-58Z: the strict trace gate compares committed artefacts with a fresh
+    render, and the render's stamp is the committer date of the last commit touching the trace inputs —
+    which for any input-changing land is that land itself, whose date was unknowable when the bytes were
+    rendered. The check is therefore unsatisfiable by exactly the commits that carry artefacts (clean-tree
+    repro on main: all three artefacts come back M, every diff two lines, and both lines are the stamp), and
+    its message blames a land-branch.sh refusal that does not exist. BUG-2026-12-03T01-25-43Z:
+    headless-browser.mjs reaps on exit/SIGINT/SIGTERM/SIGHUP only and keeps its browser registry in process
+    memory, so a SIGKILLed harness leaves a detached Chromium that answers the next run's CDP port — the
+    first land attempt for this branch aborted on tests/a11yGate.test.ts:856 until the stray was killed, and
+    the suite is green after. Fix the orphan reap before e06s01 tasks 3-7, because those tasks' evidence is
+    browser verifies and a stray browser can redden them for reasons unrelated to the code under test.
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
     and produced e05s01 (2 BCP, the gate itself) and e05s02 (1 BCP, baseline/owners/CI).
     e05 is the first i02 epic with a non-empty stories: list, so it is the first that
