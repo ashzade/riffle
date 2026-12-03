@@ -65,6 +65,14 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # returns when the degraded image state is reachable, which is tracked as a bug beside this story.
 A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways'
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
+# A content fixture cannot degrade its own media — every card in data/contentPool.json carries an imageUrl
+# and the viewer retries a failed proxy at the raw URL (RiffleMediaViewer.tsx:673) — so the only honest route
+# to a degraded surface is to kill the request. Setting this flag turns that on for every viewport: a
+# degraded ground is then only ever measured on a page whose media really is gone.
+if [ "${A11Y_AUDIT_CONTENT_FIXTURES:-0}" = "1" ]; then
+  A11Y_AUDIT_FAIL_IMAGE_URLS="${A11Y_AUDIT_FAIL_IMAGE_URLS-*}"
+  export A11Y_AUDIT_FAIL_IMAGE_URLS
+fi
 # The switch is per-viewport and off unless this run asks for it: the wide pass must keep loading its media,
 # or the desktop surface stops describing what a reader actually gets. An explicitly empty value stays off
 # everywhere, which is how the fixture tests run the gate with nothing killed.

@@ -142,6 +142,30 @@ fact came from. The contrast between the two is the whole typographic identity.
   are also buried under an opaque card. All of it is measured, not remembered, in
   `specs/verifications/FEED_AUDIT_BASELINE.md`; none of it is an alternative floor.
 
+### Text alpha ramp
+
+Alpha on text is a colour, not an opacity setting: `text-[#CFE8D5]/60` over the video chrome *is* `#83998A`,
+and the ratio it paints is the only one that matters. The rule:
+
+- **Ink on the dark video chrome (`#10231A`): never below 60%.** `#F7F5EE` at 60% composites to `#9BA199`
+  and measures **6.23:1**; `#CFE8D5` at 60% composites to `#83998A` and measures **5.39:1**. Both clear the
+  4.5:1 floor that 11–12px label copy needs. At 50% they do not — 4.75:1 and 4.20:1 — so 50% is the last
+  step that fails, and 60% is the ramp's bottom rung rather than a taste call.
+- **Ink on a light ground is never diluted.** Secondary copy on the cream page is solid `#5B6B61` (moss),
+  and the alpha ramp does not apply to it. Moss at 11px over the paper ground measures **5.10:1**, the
+  lowest number the gate carries on a light ground today, and that measurement is what set this rule's
+  floor: any alpha applied to it would put a surface that already passes within 0.6 of failing.
+- **One site sits below the ramp, deliberately.** `RiffleMediaViewer.tsx:962` renders the reported-state
+  label at `#CFE8D5/40` — **3.17:1**, on a `disabled={mediaReported}` button. WCAG 1.4.3 exempts text
+  inside an inactive component, and this is the only place in the app that relies on the exemption. It is
+  recorded here rather than fixed so the exception stays visible instead of becoming a pattern.
+- **Which measured surface set the floor.** 60% is derived from the 11px video-chrome label at
+  `RiffleMediaViewer.tsx:1102` (`#F7F5EE/60`, 6.23:1) — the weakest *active* small ink in the app — not
+  from the disabled label above it. The gate measures grounds on the cream page (see
+  `scripts/lib/a11y-contrast-page.js`); the video chrome is composited in this section because the oracle
+  cannot isolate light ink over the near-black ground it paints, and the numbers here are computed from
+  the two declared colours at the declared alpha rather than sampled.
+
 ## Layout
 
 No grid: the feed is a vertical snap scroller (`snap-y snap-mandatory`) with one card per viewport,
