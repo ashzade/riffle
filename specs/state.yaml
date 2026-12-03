@@ -1,5 +1,6 @@
 workflow_mode: solo-git
-active_flow: build_epic
+active_flow: null
+bug_cycle: {}
 session:
   started: '2026-11-25T15:27:22Z'
   summary: 'Planning complete for all four epics (12 slices, 46 verify commands);
@@ -145,7 +146,7 @@ active_epic_id: e06
 active_story_id: e06s01
 active_story: e06s01
 handoff:
-  next_skill: fix-bug
+  next_skill: develop-tdd
   plan_e06s01_done: >-
     plan-work ran for e06s01 in-parent, not via agent_team: this session has one
     model configured (a 2.75B local Qwen on 127.0.0.1:12345) and both children spent their whole
@@ -177,10 +178,31 @@ handoff:
     repro on main: all three artefacts come back M, every diff two lines, and both lines are the stamp), and
     its message blames a land-branch.sh refusal that does not exist. BUG-2026-12-03T01-25-43Z:
     headless-browser.mjs reaps on exit/SIGINT/SIGTERM/SIGHUP only and keeps its browser registry in process
-    memory, so a SIGKILLed harness leaves a detached Chromium that answers the next run's CDP port — the
-    first land attempt for this branch aborted on tests/a11yGate.test.ts:856 until the stray was killed, and
-    the suite is green after. Fix the orphan reap before e06s01 tasks 3-7, because those tasks' evidence is
-    browser verifies and a stray browser can redden them for reasons unrelated to the code under test.
+    memory, so a SIGKILLed harness left a detached Chromium answering the next run's CDP port — the first land
+    attempt for this branch aborted on tests/a11yGate.test.ts:856 until the stray was killed. That reap is now
+    shipped (see fix_e06s01_browser_reap_done); the residual it documents is one hand kill per machine for
+    browsers orphaned before the change.
+  fix_e06s01_browser_reap_done: >-
+    fix-bug + validate-fix ran for BUG-2026-12-03T01-25-43Z in-parent (still one model configured, the 2.75B
+    that returns heartbeats instead of conclusions). Reclaiming an orphan needs a claim that outlives the
+    process, so launchHeadlessChrome writes { harnessPid, chromePid, profile } into its profile directory and
+    reapOrphanedBrowsers() — run at the top of every launch, and exported for execSync-driven gates, where a
+    handler can never fire — kills the browser group and drops directories whose harness is dead. Live owners
+    are left alone; a recorded pid is signalled only after ps proves it carries that profile's
+    --user-data-dir, because pids get recycled and the kill targets a process group.
+    Driven repro corrected two beliefs before the fix was written. (1) My first end-to-end attempt was vacuous:
+    the waiver case declares A11Y_AUDIT_CDP_PORT 9624 but scripts/a11y-audit.sh increments index before
+    computing the port, so viewport one binds 9625 — planting on the declared port proved nothing. Against an
+    orphan on the real port the case fails pre-fix (harness failure: a browser we did not launch is already
+    answering on CDP port 9625) and passes post-fix with the stray reaped. (2) The test's own teardown called
+    process.kill(-0, SIGKILL) — signal 0 means every process the caller may signal — and the run died by SIGKILL
+    with fail 0 reported, the silent-cancel shape run-tests.sh exists to catch; killChrome now refuses a pid
+    that is not an integer above 1. Mutation checks then proved the controls bite: removing the live-owner guard
+    reddens the concurrency case, and signalling without the ownership proof reddened the recycled-pid case only
+    after a settle window was added, because an unreaped zombie still answers kill(pid,0) as alive.
+    Evidence: tests/headlessBrowserReap.test.ts 3/3; full suite 569 tests / 565 pass / 0 fail / 4 skip, guard
+    exit 0; typecheck clean; lint 0 errors (49 warnings, unchanged); a11y:audit green with and without the new
+    export.
   slice_e05_done: 'slice-tasks ran for e05 on branch docs/slice-e05-accessibility-gate
     and produced e05s01 (2 BCP, the gate itself) and e05s02 (1 BCP, baseline/owners/CI).
     e05 is the first i02 epic with a non-empty stories: list, so it is the first that

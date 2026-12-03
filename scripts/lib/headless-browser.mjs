@@ -21,7 +21,7 @@
 /** Default ceiling for a single CDP request. Callers that evaluate long-running expressions pass their own. */
 export const CDP_REQUEST_TIMEOUT_MS = 30_000;
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -101,6 +101,92 @@ export function findChrome() {
 }
 
 /**
+ * The name every profile this library creates carries, and the claim written inside it. The prefix is
+ * the sweep's scope: nothing outside it is ever examined, so a developer's own browser is untouchable.
+ */
+const PROFILE_PREFIX = 'riffle-cdp-profile-';
+const CLAIM_FILE = 'harness-claim.json';
+
+/** Does this pid exist at all? EPERM counts: the process is real, it just isn't ours. */
+function isAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return err?.code === 'EPERM';
+  }
+}
+
+/**
+ * Prove a pid is the Chromium launched for this profile, from its own command line.
+ *
+ * A claim records a pid, and pids are recycled: the number written when the harness launched the
+ * browser can name an unrelated live process by the time a later run reads it. `killChrome` signals a
+ * process *group*, so a stale claim aimed at a group leader would take down somebody else's work. The
+ * profile path appears in the browser's `--user-data-dir` argument, which is the one fact only that
+ * browser can satisfy.
+ */
+function isChromeOwningProfile(pid, profile) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    const args = execFileSync('ps', ['-o', 'args=', '-p', String(pid)], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    return args.includes(`--user-data-dir=${profile}`);
+  } catch {
+    // No `ps`, no such pid, or a pid we may not inspect: nothing is claimed, so nothing is signalled.
+    return false;
+  }
+}
+
+/**
+ * Release browsers orphaned by harnesses that died without reaping.
+ *
+ * A profile directory outlives its process, so ownership is recorded in the directory rather than in
+ * memory: `{ harnessPid, chromePid }`. A claim whose harness is gone describes an orphan, because no
+ * live process is left that could call `killChrome` for it. Claims without the file — written before
+ * this existed, or by a hand-launched browser — are left alone: an unowned directory proves nothing,
+ * and guessing here is how a sweep eats a running harness.
+ *
+ * Returns the profile directories reclaimed.
+ */
+export function reapOrphanedBrowsers({ tmpDir = os.tmpdir() } = {}) {
+  const reclaimed = [];
+  let entries;
+  try {
+    entries = fs.readdirSync(tmpDir);
+  } catch {
+    return reclaimed;
+  }
+  for (const entry of entries) {
+    if (!entry.startsWith(PROFILE_PREFIX)) continue;
+    const profile = path.join(tmpDir, entry);
+    let claim;
+    try {
+      claim = JSON.parse(fs.readFileSync(path.join(profile, CLAIM_FILE), 'utf8'));
+    } catch {
+      continue;
+    }
+    const harnessPid = Number(claim?.harnessPid);
+    if (!Number.isInteger(harnessPid) || harnessPid <= 0) continue;
+    if (isAlive(harnessPid)) continue; // a concurrent harness is using this one
+    const chromePid = Number(claim?.chromePid);
+    if (isChromeOwningProfile(chromePid, profile)) {
+      killChrome({ child: { pid: chromePid }, profile });
+    } else {
+      try {
+        fs.rmSync(profile, { recursive: true, force: true });
+      } catch {
+        /* already gone */
+      }
+    }
+    reclaimed.push(profile);
+  }
+  return reclaimed;
+}
+
+/**
  * The browsers this process launched, and the handlers that release them.
  *
  * `killChrome` only runs when a harness reaches its own teardown. A gate that kills the harness
@@ -109,7 +195,9 @@ export function findChrome() {
  * `detached: true` and so sits in its own process group. The next harness to ask for that port then
  * finds "a browser we did not launch is already answering on CDP port NNNN" and refuses to grade it,
  * which is the correct refusal: it cannot prove the browser is the fixture's. One leaked run
- * therefore turns every later a11y gate red until someone hunts the PID by hand.
+ * therefore turns every later a11y gate red until something reclaims it. The handlers cannot cover
+ * `SIGKILL`, which is not deliverable, so `reapOrphanedBrowsers` is the half of the release that can
+ * outlive a kill.
  *
  * The browser is the harness's resource, so the harness releases it on every way a harness can end.
  * Handlers are installed once: re-installing per launch would stack one listener per browser.
@@ -154,7 +242,10 @@ export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}
       'no Chromium browser found (set IMPECCABLE_BROWSER to a browser binary, or install Chrome)',
     );
   }
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-cdp-profile-'));
+  // Reclaim before claiming: an orphan left by a killed run holds the port this launch is about to ask
+  // for, and the consumer's own preflight refuses to grade a browser it did not launch.
+  reapOrphanedBrowsers();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), PROFILE_PREFIX));
   const child = spawn(
     chrome,
     [
@@ -171,6 +262,18 @@ export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}
     { stdio: 'ignore', detached: true },
   );
   const handle = { child, profile, executable: chrome };
+  try {
+    fs.writeFileSync(
+      path.join(profile, CLAIM_FILE),
+      JSON.stringify({ harnessPid: process.pid, chromePid: child.pid, profile }),
+    );
+  } catch (err) {
+    // Unclaimable means unreclaimable: a later run cannot tell this browser from a stranger's, so it
+    // would refuse the port forever. Say so where a gate log will show it.
+    process.stderr.write(
+      `headless-browser: cannot claim ${profile} (${err?.message}); an orphan here cannot be reaped\n`,
+    );
+  }
   installReapHandlersOnce();
   launched.add(handle);
   // A Chromium that died on its own should not be reaped again: once the pid is gone it can be recycled,
@@ -183,10 +286,17 @@ export function launchHeadlessChrome(cdpPort, { width = 390, height = 844 } = {}
 
 /** Kill a detached Chromium process group and drop its temp profile. */
 export function killChrome({ child, profile }) {
-  try {
-    process.kill(-child.pid, 'SIGKILL');
-  } catch {
-    /* already gone */
+  // A malformed handle must not become a broadcast: `process.kill(0)` and `process.kill(-0)` signal
+  // every process the caller may signal, which in a harness means the test run and its children. The
+  // first version of this module's reap path could have reached here with pid 0 from a claim file, and
+  // a test written against it died by SIGKILL with `fail 0` reported.
+  const pid = Number(child?.pid);
+  if (Number.isInteger(pid) && pid > 1) {
+    try {
+      process.kill(-pid, 'SIGKILL');
+    } catch {
+      /* already gone */
+    }
   }
   try {
     fs.rmSync(profile, { recursive: true, force: true });
