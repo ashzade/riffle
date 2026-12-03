@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>a11y fixture — the media fallback behind a failed image</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+      #root { height: 100vh; overflow-y: auto; }
+      /* The reader meets this on the card, inline: StatementTwistCard.tsx:160 and
+         NarrativeHookCard.tsx:415 render the fallback in the card itself, so there is no viewer to open
+         and no gesture to drive. Dark video chrome, light ink — #F7F5EE on #10231A measures 14.5:1, so
+         nothing in this fixture fails contrast and the only variable left is whether the fallback is
+         reached at all. */
+      .player { background: #10231a; padding: 16px; box-sizing: border-box; }
+      .fallback { color: #f7f5ee; font-size: 12px; line-height: 1.5; margin: 12px 0 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="player">
+        <img id="poster" src="/api/proxy-image?url=poster" width="320" height="180" alt="Topic illustration" />
+        <!-- Present in the DOM from the first paint and revealed only by the image's error path, which is
+             what makes the two failure reasons distinguishable. With interception off the node exists and
+             stays hidden, so the gate must say "exists but never came on screen"; with a class anchor that
+             resolved to nothing the report would blame markup that has not moved. -->
+        <p class="fallback" id="fallback" hidden>Media Unavailable</p>
+      </div>
+    </div>
+    <script>
+      // The app's own path: the poster is fetched through /api/proxy-image, and a failed response is what
+      // sets imageFailed (RiffleMediaViewer.tsx:232 via the img error handler at :696).
+      document.getElementById('poster').addEventListener('error', function () {
+        this.hidden = true;
+        document.getElementById('fallback').hidden = false;
+      });
+    </script>
+  </body>
+</html>

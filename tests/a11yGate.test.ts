@@ -54,12 +54,22 @@ async function runGate(env: Record<string, string> = {}): Promise<{ status: numb
   }
 }
 
-function fixtureServer(file: string): Promise<{ url: string; close: () => void }> {
+type FixtureRoute = { contentType: string; body: string; base64?: boolean };
+
+function fixtureServer(file: string, routes: Record<string, FixtureRoute> = {}): Promise<{ url: string; close: () => void }> {
   const html = fs.readFileSync(path.join(REPO, 'tests', 'fixtures', file), 'utf-8');
   return new Promise((resolve) => {
-    const server = http.createServer((_req, res) =>
-      res.writeHead(200, { 'content-type': 'text/html' }).end(html),
-    );
+    const server = http.createServer((req, res) => {
+      // Routed paths answer with real bytes, because an image that fails to *decode* would exercise the
+      // error path without any interception at all and make the control prove nothing.
+      const route = routes[String(req.url ?? '/').split('?')[0]];
+      if (route) {
+        res.writeHead(200, { 'content-type': route.contentType });
+        res.end(route.base64 ? Buffer.from(route.body, 'base64') : route.body);
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/html' }).end(html);
+    });
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       const port = typeof addr === 'object' && addr ? addr.port : 0;
@@ -917,4 +927,57 @@ test('a harness killed by a signal releases its CDP port', async (t) => {
     released,
     `a SIGTERM'd harness left Chromium on port ${port}; the next run will report "a browser we did not launch"`,
   );
+});
+
+// A 1x1 PNG, so the poster route answers with bytes a browser decodes successfully. Without interception the
+// image therefore *loads*, the fallback stays hidden, and the run has to say so.
+const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+test('image interception is what puts the media fallback on screen, and the gate counts it', async (t) => {
+  // e06s01 acceptance 1 and 3. Obligation 2 has never been graded on the media fallback because no run
+  // reaches it: all 106 cards in data/contentPool.json carry an imageUrl, so the degraded state does not
+  // occur on a fresh snapshot, and server/mediaFailureLog.ts exists to *repair* dead media rather than
+  // display it. CDP request interception is what reaches it without touching app code or hand-editing data/.
+  //
+  // Both directions are pinned, because a mechanism that is always "on" cannot be told apart from one that
+  // works. With the switch on: the abort counter is positive, the copy anchor resolves, and the surface is
+  // graded. With it off: the image loads, the fallback node exists but stays hidden, and the run must come
+  // back non-zero naming that reason — the third reason in reportRequiredSurfaces, and the one this story
+  // introduces a surface for. A silently skipped fallback would otherwise read as a pass forever.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.imageFallback.html', {
+    '/api/proxy-image': { contentType: 'image/png', body: ONE_PIXEL_PNG, base64: true },
+  });
+  const targets = 'fallback@390x844=text:Media Unavailable';
+  try {
+    const intercepted = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}`,
+      A11Y_AUDIT_CDP_PORT: '9660',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: targets,
+      A11Y_AUDIT_FAIL_IMAGE_URLS: 'proxy-image',
+    });
+    assert.match(intercepted.out, /image interception: 1 aborted/,
+      `the run must report the request it killed, not merely pass:\n${intercepted.out}`);
+    assert.match(intercepted.out, /fallback on screen/,
+      `an aborted image should render the fallback copy the anchor asks for:\n${intercepted.out}`);
+    assert.equal(intercepted.status, 0,
+      `the fixture's fallback ink clears AA, so a reached fallback must pass:\n${intercepted.out}`);
+
+    const untouched = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}`,
+      A11Y_AUDIT_CDP_PORT: '9664',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: targets,
+      A11Y_AUDIT_FAIL_IMAGE_URLS: '',
+    });
+    assert.notEqual(untouched.status, 0,
+      `a promised surface that never appeared cannot be a pass:\n${untouched.out}`);
+    assert.match(untouched.out, /its node exists but never came on screen/,
+      `the report must blame the unreached state, not the markup or the copy:\n${untouched.out}`);
+    assert.doesNotMatch(untouched.out, /image interception: [1-9]/,
+      `the switch defaults to off, so a run without it must kill nothing:\n${untouched.out}`);
+  } finally {
+    srv.close();
+  }
 });
