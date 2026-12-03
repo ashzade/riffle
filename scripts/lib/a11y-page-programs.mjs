@@ -146,8 +146,12 @@ export const ANCHOR_BY_TEXT = "((label, copy) => {" +
   "   .filter((e) => norm(e).indexOf(want) >= 0);" +
   " if (!hits.length) return null;" +
   " const el = hits.sort((a, b) => norm(a).length - norm(b).length)[0];" +
-  " [].slice.call(document.querySelectorAll('[data-a11y-anchor]'))" +
+  // Cleared by label, not wholesale: the attribute is what the rest of the run addresses, so wiping every
+  // `data-a11y-anchor` to tag the second copy anchor un-addresses the first. Its rows still read as on
+  // screen, while the pixel oracle can no longer find the node and skips its contrast in silence.
+  " const attr = \"[data-a11y-anchor='\" + label + \"']\";" +
+  " [].slice.call(document.querySelectorAll(attr))" +
   "   .forEach((n) => n.removeAttribute('data-a11y-anchor'));" +
   " el.setAttribute('data-a11y-anchor', label);" +
-  ' return "[data-a11y-anchor=\'" + label + "\']";' +
+  " return attr;" +
   "})";

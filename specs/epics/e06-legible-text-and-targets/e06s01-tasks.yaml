@@ -42,7 +42,7 @@ tasks:
       anchored by reader copy per BUG-2026-12-01T16-15-00Z, because a class-string anchor stops grading on
       the commit that fixes the class.
     verify: "grep -q 'text:Media Unavailable' scripts/a11y-audit.sh && grep -qrE 'setRequestInterception|Fetch\\.enable|Fetch\\.continue' scripts/lib"
-    status: planned
+    status: blocked
     risk: P2
     security: none
   - id: 2
@@ -52,7 +52,7 @@ tasks:
       three failure reasons the surface library already reports — copy changed, markup moved, never on screen
       — because the third is the one this story introduces.
     verify: "grep -q 'Media Unavailable' tests/a11yGate.test.ts && DATA_DIR=/tmp/riffle-test-a11y LOG_DIR=/tmp/riffle-test-a11y node --import tsx --test tests/a11yGate.test.ts"
-    status: planned
+    status: done
     risk: P2
     security: none
   - id: 3
@@ -64,7 +64,7 @@ tasks:
       at :1234. Requires a dev server answering A11Y_AUDIT_URL (scripts/a11y-audit.sh:24 defaults to
       http://localhost:3000/feed).
     verify: "npm run a11y:audit 2>&1 | grep -E 'media-fallback|Media Unavailable'"
-    status: planned
+    status: blocked
     risk: P2
     security: none
   - id: 4
@@ -75,7 +75,7 @@ tasks:
       Scope is the fallback branch; the cream page ground stays waived per
       BUG-2026-11-27T22-20-00Z and SCOPE_LATEST.yaml out_of_scope.
     verify: "bash -c 'npm run a11y:audit >/tmp/e06s01.audit 2>&1; rc=$?; grep -E \"media-fallback|Media Unavailable\" /tmp/e06s01.audit && [ $rc -eq 0 ]'"
-    status: planned
+    status: blocked
     risk: P2
     security: none
   - id: 5
@@ -88,7 +88,7 @@ tasks:
       ground is not the card. State which measured surface set the floor. Tailwind arbitrary values are inert
       without the built stylesheet, so the rule is checked against the built app, never a bare fixture.
     verify: "grep -qiE 'alpha ramp|text alpha' DESIGN.md && npm run a11y:audit"
-    status: planned
+    status: done
     risk: P2
     security: none
   - id: 6
@@ -102,7 +102,15 @@ tasks:
       as a number. Scope both assertions to table rows (^| pipes) inside the Measured and passing range: the
       words color-contrast also appear in narrative above the tables, and a prose match cannot fail.
     verify: "bash -c 'awk \"/^## Measured and passing/,/^## What this file changes/\" specs/verifications/A11Y_BASELINE.md | grep -qiE \"^\\|.*color-contrast.*(fallback|unavailable)\" && awk \"/^## Measured and passing/,/^## What this file changes/\" specs/verifications/A11Y_BASELINE.md | grep -qiE \"^\\|.*(text alpha|alpha ramp)\"'"
-    status: planned
+    status: done
     risk: P3
     security: none
 verify: "grep -q 'text:Media Unavailable' scripts/a11y-audit.sh && grep -qiE 'alpha ramp|text alpha' DESIGN.md"
+blocked_by:
+  - BUG-2026-12-03T04-55-38Z
+notes: >-
+  Tasks 1, 3 and 4 are blocked on that bug, not on the harness. The interception switch works — 37 aborted
+  at 390x844, 123 in one wide run, counted after the lazy cards mount, and proven end to end on the fixture
+  in tests/a11yGate.test.ts — but RiffleMediaViewer's "Media Unavailable" panel never mounts on the app, so
+  there is no surface to measure a ratio on. Registering it would fail the gate for the wrong reason.
+  Tasks 2, 5 and 6 are landed.

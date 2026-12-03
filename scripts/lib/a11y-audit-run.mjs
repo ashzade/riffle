@@ -41,6 +41,24 @@ const auditRoute = (() => {
 })();
 const baseline = loadBaseline(process.env.A11Y_AUDIT_BASELINE);
 
+// The media fallback is the one reader surface no drive gesture can reach, so it is reached by killing its
+// image request at the protocol. A11Y_AUDIT_FAIL_IMAGE_URLS is a comma-separated list of URL substrings,
+// each widened to a `*substring*` pattern, and off by default: an interception the operator did not ask for
+// would silently change what the page paints.
+//
+// Images only — `resourceType: "Image"` is what keeps the document, the fonts, and the JS chunk out of
+// reach whatever the operator writes, so a bare `*` is safe here and is taken as the whole pattern rather
+// than `**`. It is also what the state actually requires: the viewer answers a failed proxied poster with
+// one retry at the raw URL (RiffleMediaViewer.tsx:673), so a pattern narrow enough to miss that retry
+// re-paints the media and the fallback never mounts. Videos are untouched: they go to /api/proxy-video
+// (RiffleMediaViewer.tsx:953), and aborting those grades the video branch, not this fallback.
+const failImageSubstrings = String(process.env.A11Y_AUDIT_FAIL_IMAGE_URLS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+const interceptionPatterns = failImageSubstrings
+  .map((s) => ({ urlPattern: s === "*" ? "*" : "*" + s + "*", resourceType: "Image" }));
+
 // The words matter: a run that graded nothing must never be described as clean, and the operator has
 // to learn which instrument went missing.
 const harnessFail = (why) => {
@@ -239,28 +257,61 @@ const gradePage = async (instrument, mod, cdp, targetSpecs) => {
   return { verdict, contrast, drive, landingTargets, drivenTargets };
 };
 
+// The degraded pass: the one surface class no gesture reaches, graded while the poster request is killed,
+// then the page is put back. Announced before any verdict, because a fallback reached by luck and a
+// fallback reached on purpose look identical in the report unless the run says what it killed — and the
+// counter is read here, after the lazy card mounted, not at navigation.
+const gradeDegradedPass = async (instrument, page, degradedSpecs) => {
+  if (degradedSpecs.length === 0) return { ungraded: 0, contrast: null };
+  if (interceptionPatterns.length === 0) {
+    for (const spec of degradedSpecs) {
+      report.say("required surface not graded: " + spec.label + " — it exists only while image requests are" +
+        " killed, and this run did not enable interception (A11Y_AUDIT_FAIL_IMAGE_URLS is empty)");
+    }
+    return { ungraded: degradedSpecs.length, contrast: null };
+  }
+  await instrument.waitForDeck();
+  const rows = await instrument.readTargets(degradedSpecs);
+  const onScreen = new Set(rows.filter((r) => r.seen).map((r) => r.selector));
+  const contrast = onScreen.size > 0 ? await instrument.gradeContrast([], onScreen) : null;
+  report.say("image interception: " + page.intercepted + " aborted for " + interceptionPatterns.length +
+    " pattern(s): " + failImageSubstrings.join(", "));
+  const ungraded = reportRequiredSurfaces(degradedSpecs, rows, []);
+  await instrument.reloadWithoutInterception();
+  return { ungraded, contrast };
+};
+
 const main = async () => {
   const mod = await loadResolver();
   let launched = null;
   let cdp = null;
   try {
+    // Split before the browser launches: interception is only worth enabling for a viewport that actually
+    // declared a surface behind it, and enabling it for the whole run is what made the phone pass stop
+    // advancing the deck — killing a poster changes the page every other surface is graded on.
+    const allSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);
+    const degradedSpecs = allSpecs.filter((s) => s.degraded);
+    const targetSpecs = allSpecs.filter((s) => !s.degraded);
     const page = await openPage(mod, Number(process.env.A11Y_AUDIT_CDP_PORT),
-      Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT));
+      Number(process.env.A11Y_AUDIT_WIDTH), Number(process.env.A11Y_AUDIT_HEIGHT),
+      degradedSpecs.length > 0 ? interceptionPatterns : []);
     launched = page.launched;
     cdp = page.cdp;
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
-    const targetSpecs = parseTargetSpecs(splitList(process.env.A11Y_AUDIT_TARGETS), vp);
+    const degraded = await gradeDegradedPass(instrument, page, degradedSpecs);
     const graded = await gradePage(instrument, mod, cdp, targetSpecs);
     if (graded === null) return;
     const { verdict, contrast, drive } = graded;
+    verdict.violations = [].concat(verdict.violations, degraded.contrast ? degraded.contrast.violations : []);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
-    const ungraded = reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);
+      const ungraded = degraded.ungraded +
+      reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);
     let status = report.verdict({
       violations: verdict.violations,
       incomplete: verdict.incomplete,
       passes: verdict.passes,
-      unresolved: contrast.unresolved,
+      unresolved: [].concat(contrast.unresolved, degraded.contrast ? degraded.contrast.unresolved : []),
       oracleRan: contrast.graded.length + contrast.violations.length + contrast.unresolved.length > 0,
     });
     reportDrive(drive);

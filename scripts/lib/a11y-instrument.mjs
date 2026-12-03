@@ -39,12 +39,31 @@ const assertPortFree = async (port) => {
   }
 };
 
-export const openPage = async (mod, port, width, height) => {
+export const openPage = async (mod, port, width, height, intercept) => {
   await assertPortFree(port);
   const launched = mod.launchHeadlessChrome(port, { width, height });
   const cdp = mod.makeCdp(await mod.openPageTarget(port));
   await cdp.ready;
   await cdp.send("Page.enable");
+  // Request interception, for the one class of surface a drive cannot reach: the media fallback. Every card
+  // in data/contentPool.json carries an imageUrl, so the degraded state never happens on a fresh snapshot,
+  // and hand-editing that file is banned. Killing the image request at the protocol is the only way to
+  // grade the text the reader sees when media fails.
+  //
+  // Protocol facts read from devtools-protocol v1.3 rather than assumed: Fetch.enable pauses a matched
+  // request until the client calls failRequest/fulfillRequest/continueRequest, so a pattern that matches
+  // something nobody resolves hangs the page load; urlPattern takes */? wildcards and omitting it means
+  // "*", which is why an over-broad pattern would abort the document itself.
+  const patterns = (intercept || []).filter((p) => p && p.urlPattern);
+  const aborted = [];
+  if (patterns.length > 0) {
+    cdp.on("Fetch.requestPaused", (params) => {
+      cdp.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" })
+        .then(() => { aborted.push(params.request && params.request.url); })
+        .catch(() => { /* already resumed or the target is gone: nothing left to fail */ });
+    });
+    await cdp.send("Fetch.enable", { patterns });
+  }
   // `--window-size` is the OS window, not the viewport: headless hands back 500x644 for a request of
   // 390x844, which is neither the phone the gate claims to grade nor anything a reader holds. Device
   // metrics are the override that actually changes `innerWidth`, `matchMedia`, and the layout the reader
@@ -65,7 +84,15 @@ export const openPage = async (mod, port, width, height) => {
     throw new Error(`asked for a ${width}x${height} viewport and the browser reports ${wide}x${high}; ` +
       "another Chromium is answering on CDP port " + port);
   }
-  return { launched, cdp };
+  // Counted, not remembered: a run that intercepted nothing has not reached the fallback it claims to
+  // grade, and the counter is what tells "the mechanism is off" from "the mechanism worked". Read through
+  // getters — the array grows after this object is handed back, so a snapshot would freeze the count at
+  // whatever the page had aborted by launch time, which is nothing.
+  return {
+    launched, cdp,
+    get intercepted() { return aborted.length; },
+    get abortedUrls() { return aborted.slice(); },
+  };
 };
 
 export const createInstrument = ({ mod, cdp, fail }) => {
@@ -185,7 +212,16 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   // The instrument owns the transport, so the wait is exposed here rather than reaching for `mod`/`cdp`.
   const isAtRest = async () => atRest(mod, cdp);
 
-  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest };
+  // Leave the degraded pass the way it was entered. Fetch.disable alone would leave the already-loaded page
+  // with its killed media, so the ordinary pass would grade a feed pretending its posters failed. One
+  // navigation with interception off puts every other surface back on the page the reader actually meets.
+  const reloadWithoutInterception = async () => {
+    await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
+    await cdp.send("Page.navigate", { url: process.env.A11Y_AUDIT_URL });
+  };
+
+  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest,
+    reloadWithoutInterception };
 };
 
 // The two scans see different slides: a violation is the union (the same node graded twice is one finding),

@@ -54,12 +54,22 @@ async function runGate(env: Record<string, string> = {}): Promise<{ status: numb
   }
 }
 
-function fixtureServer(file: string): Promise<{ url: string; close: () => void }> {
+type FixtureRoute = { contentType: string; body: string; base64?: boolean };
+
+function fixtureServer(file: string, routes: Record<string, FixtureRoute> = {}): Promise<{ url: string; close: () => void }> {
   const html = fs.readFileSync(path.join(REPO, 'tests', 'fixtures', file), 'utf-8');
   return new Promise((resolve) => {
-    const server = http.createServer((_req, res) =>
-      res.writeHead(200, { 'content-type': 'text/html' }).end(html),
-    );
+    const server = http.createServer((req, res) => {
+      // Routed paths answer with real bytes, because an image that fails to *decode* would exercise the
+      // error path without any interception at all and make the control prove nothing.
+      const route = routes[String(req.url ?? '/').split('?')[0]];
+      if (route) {
+        res.writeHead(200, { 'content-type': route.contentType });
+        res.end(route.base64 ? Buffer.from(route.body, 'base64') : route.body);
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'text/html' }).end(html);
+    });
     server.listen(0, '127.0.0.1', () => {
       const addr = server.address();
       const port = typeof addr === 'object' && addr ? addr.port : 0;
@@ -917,4 +927,101 @@ test('a harness killed by a signal releases its CDP port', async (t) => {
     released,
     `a SIGTERM'd harness left Chromium on port ${port}; the next run will report "a browser we did not launch"`,
   );
+});
+
+// A 1x1 PNG, so the poster route answers with bytes a browser decodes successfully. Without interception the
+// image therefore *loads*, the fallback stays hidden, and the run has to say so.
+const ONE_PIXEL_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
+
+test('image interception is what puts the media fallback on screen, and the gate counts it', async (t) => {
+  // e06s01 acceptance 1 and 3. Obligation 2 has never been graded on the media fallback because no run
+  // reaches it: all 106 cards in data/contentPool.json carry an imageUrl, so the degraded state does not
+  // occur on a fresh snapshot, and server/mediaFailureLog.ts exists to *repair* dead media rather than
+  // display it. CDP request interception is what reaches it without touching app code or hand-editing data/.
+  //
+  // Both directions are pinned, because a mechanism that is always "on" cannot be told apart from one that
+  // works. With the switch on: the abort counter is positive, the copy anchor resolves, and the surface is
+  // graded. With it off: the image loads, the fallback node exists but stays hidden, and the run must come
+  // back non-zero naming that reason — the third reason in reportRequiredSurfaces, and the one this story
+  // introduces a surface for. A silently skipped fallback would otherwise read as a pass forever.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.imageFallback.html', {
+    '/api/proxy-image': { contentType: 'image/png', body: ONE_PIXEL_PNG, base64: true },
+  });
+  // `+noimg` puts the surface in the degraded pass. Without it, killing images for one surface changes the
+  // page every other surface is graded on: on the live app the intercepted pass stopped advancing the deck
+  // and mobile-summary — a surface protected since e05 — went ungraded.
+  const targets = 'fallback@390x844+noimg=text:Media Unavailable,caption@390x844=text:Poster for this topic';
+  try {
+    const intercepted = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}`,
+      A11Y_AUDIT_CDP_PORT: '9660',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: targets,
+      A11Y_AUDIT_FAIL_IMAGE_URLS: 'proxy-image',
+    });
+    assert.match(intercepted.out, /image interception: 1 aborted/,
+      `the counter is the run's total, so it must be read after the lazy request, not at navigation:\n${intercepted.out}`);
+    assert.match(intercepted.out, /caption on screen/,
+      `the ordinary surface is still graded while a degraded pass exists:\n${intercepted.out}`);
+    assert.match(intercepted.out, /fallback on screen/,
+      `an aborted image should render the fallback copy the anchor asks for:\n${intercepted.out}`);
+    assert.equal(intercepted.status, 0,
+      `the fixture's fallback ink clears AA, so a reached fallback must pass:\n${intercepted.out}`);
+
+    const untouched = await runGate({
+      A11Y_AUDIT_URL: `${srv.url}`,
+      A11Y_AUDIT_CDP_PORT: '9664',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: targets,
+      A11Y_AUDIT_FAIL_IMAGE_URLS: '',
+    });
+    assert.notEqual(untouched.status, 0,
+      `a surface that only exists behind interception cannot be promised and skipped:\n${untouched.out}`);
+    assert.match(untouched.out, /required surface not graded: fallback[^\n]*did not enable interception/,
+      `the report must name the switch the operator forgot, not blame the markup:\n${untouched.out}`);
+    assert.match(untouched.out, /caption on screen/,
+      `the switch being off must not stop the ordinary pass grading its own surface:\n${untouched.out}`);
+    assert.doesNotMatch(untouched.out, /image interception: [1-9]/,
+      `a run without the switch must kill nothing:\n${untouched.out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+test('two copy-anchored surfaces in one viewport are both graded', async (t) => {
+  // ANCHOR_BY_TEXT tags the element it matched with `data-a11y-anchor="<label>"` and clears every existing
+  // `data-a11y-anchor` first, which makes the attribute a single slot: resolving the second copy anchor in
+  // the same viewport wipes the tag the first one is addressed by, and the gate then reports the first
+  // surface as copy that "no text on this page carried". This is not hypothetical — registering
+  // media-fallback@390x844 next to mobile-summary@390x844 did exactly that on the live app, and the run
+  // that proved it is in specs/epics/e06-legible-text-and-targets/e06s01-legible-grounds.md.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.imageFallback.html', {
+    '/api/proxy-image': { contentType: 'image/png', body: ONE_PIXEL_PNG, base64: true },
+  });
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9684',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      // Two surfaces whose copy is on screen for the whole run: this test is about two anchors living in
+      // one viewport, not about reaching a state no gesture reaches, so it stays out of the degraded pass.
+      A11Y_AUDIT_TARGETS: 'byline@390x844=text:Image credit,caption@390x844=text:Poster for this topic',
+    });
+    assert.match(out, /byline on screen/, `the first copy anchor must survive the second:\n${out}`);
+    assert.match(out, /caption on screen/, `the second copy anchor must resolve:\n${out}`);
+    // Presence is not the whole ask. Each named surface must be *measured*, and a cleared tag makes the
+    // oracle report the node as absent, which the runner skips without a word: the run would look clean
+    // while grading the contrast of exactly one of the two surfaces it promised.
+    assert.match(out, /named surface: \[data-a11y-anchor='byline'\] measured/,
+      `the first surface's ink must be measured, not skipped:\n${out}`);
+    assert.match(out, /named surface: \[data-a11y-anchor='caption'\] measured/,
+      `the second surface's ink must be measured, not skipped:\n${out}`);
+    assert.doesNotMatch(out, /required surface not graded/,
+      `neither promised surface may be reported missing:\n${out}`);
+    assert.equal(status, 0, `both surfaces are on screen and clear AA:\n${out}`);
+  } finally {
+    srv.close();
+  }
 });

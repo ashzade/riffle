@@ -68,9 +68,11 @@ they are what the gate reports when a rule ran clean.
 |------|---------|----------|----------|------------|
 | `target-size` | 2.5.8 | 390x844 | 63 nodes met the 24px threshold | 8 |
 | `target-size` | 2.5.8 | 1280x800 | 70 nodes met the 24px threshold | 8 |
-| `color-contrast` | 1.4.3 | 390x844 | nodes graded from painted pixels, lowest 5.10:1 on moss ink over the card ground | 2 |
+| `color-contrast` | 1.4.3 | 390x844 | nodes graded from painted pixels, lowest 5.10:1 — moss `#5B6B61` label ink over the paper/card ground (`.tracking-[0.04em]`), with `#10231A` body over `#FDFCFB` at 16.04:1. Covers `mobile-summary` only: the media fallback is **not graded** at this viewport (BUG-2026-12-03T04-55-38Z) | 2 |
 | `color-contrast` | 1.4.3 | 1280x800 | nodes graded from painted pixels, lowest 5.17:1 — the flagship hint, after its `/70` dilution was removed | 2 |
 | `target-size` | 2.5.8 | 390x844 | 88 nodes met the 24px threshold | 8 |
+| `color-contrast` | 1.4.3 | 390x844 `+noimg` | the degraded pass aborted 37 image requests and the fallback copy never mounted: every media card in `data/contentPool.json` is a video card, so the image-mode panel is unmounted at both viewports. The pass is wired and blind — BUG-2026-12-03T04-55-38Z | 2 |
+| text alpha ramp | 1.4.3 | computed | weakest active small ink on the dark chrome: `#F7F5EE/60` → 6.23:1; the ramp floor is 60%, and one disabled label at `/40` (3.17:1) relies on the inactive-component exemption — see DESIGN.md § Text alpha ramp | 2 |
 
 The gradient rows are the difference between this gate and the one e05s01 shipped. ADR-0001 obligation 2 is
 about grounds, and `SummaryCard`'s hero text sits on `linear-gradient(180deg,#CFE8D5,#CFE2F4)`: axe cannot

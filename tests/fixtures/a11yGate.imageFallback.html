@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>a11y fixture — the media fallback behind a failed image</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #ffffff; }
+      #root { height: 100vh; overflow-y: auto; }
+      /* Mid-grey ink on the page ground, which is the pair the pixel oracle demonstrably isolates: the
+         declared-ink window (a11y-contrast-page.js:44, max-channel 48) only accepts pixels that are still
+         near the declared colour, so the pair needs glyph strokes thick enough to fully cover a device
+         pixel: 16px/700 does, and the run measures 5.58:1 against a 4.5:1 floor. Light 12px ink on dark
+         video chrome does not isolate this way, and grading *that* pair is what step 6 goes to find out on
+         the real app. This fixture's only job is to make the fallback reachable. */
+      .player { background: #ffffff; padding: 16px; box-sizing: border-box; }
+      .fallback { color: #5b6b61; font-size: 16px; font-weight: 700; line-height: 1.5; margin: 12px 0 0; }
+      .caption { color: #5b6b61; font-size: 12px; margin: 8px 0 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="player">
+        <!-- Sibling copy on purpose. ANCHOR_BY_TEXT (a11y-page-programs.mjs:145-148) picks the shortest
+             element whose text contains the copy, and textContent includes descendants: with the fallback
+             paragraph as the only text in its container, the wrapper ties with it and document order picks
+             the WRAPPER. The gate then hides the wrapper's inherited colour — which paints nothing, because
+             the paragraph declares its own — and reports the pair as unisolable. A card with one line of
+             copy is exactly that case, so the fixture carries a second line, like the real cards do. -->
+        <p id="byline">Image credit: Riffle</p>
+  <img id="poster" width="320" height="180" alt="Topic illustration" />
+        <p class="caption">Poster for this topic</p>
+        <!-- Present in the DOM from the first paint and revealed only by the image's error path, which is
+             what makes the two failure reasons distinguishable. With interception off the node exists and
+             stays hidden, so the gate must say "exists but never came on screen"; with a class anchor that
+             resolved to nothing the report would blame markup that has not moved. -->
+        <p class="fallback" id="fallback" hidden>Media Unavailable</p>
+      </div>
+    </div>
+    <script>
+      // Mounted lazily, like the app's cards: the feed requests its poster after first paint, so a counter
+      // read when the page finishes navigating has not seen the request yet.
+      setTimeout(function () {
+        document.getElementById('poster').src = '/api/proxy-image?url=poster';
+      }, 400);
+      // The app's own path: the poster is fetched through /api/proxy-image, and a failed response is what
+      // sets imageFailed (RiffleMediaViewer.tsx:1307 via the img error handler at :1297).
+      document.getElementById('poster').addEventListener('error', function () {
+        this.hidden = true;
+        document.getElementById('fallback').hidden = false;
+      });
+    </script>
+  </body>
+</html>
