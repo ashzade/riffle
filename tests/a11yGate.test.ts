@@ -981,3 +981,39 @@ test('image interception is what puts the media fallback on screen, and the gate
     srv.close();
   }
 });
+
+test('two copy-anchored surfaces in one viewport are both graded', async (t) => {
+  // ANCHOR_BY_TEXT tags the element it matched with `data-a11y-anchor="<label>"` and clears every existing
+  // `data-a11y-anchor` first, which makes the attribute a single slot: resolving the second copy anchor in
+  // the same viewport wipes the tag the first one is addressed by, and the gate then reports the first
+  // surface as copy that "no text on this page carried". This is not hypothetical — registering
+  // media-fallback@390x844 next to mobile-summary@390x844 did exactly that on the live app, and the run
+  // that proved it is in specs/epics/e06-legible-text-and-targets/e06s01-legible-grounds.md.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.imageFallback.html', {
+    '/api/proxy-image': { contentType: 'image/png', body: ONE_PIXEL_PNG, base64: true },
+  });
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9684',
+      A11Y_AUDIT_VIEWPORTS: '390x844',
+      A11Y_AUDIT_TARGETS: 'fallback@390x844=text:Media Unavailable,caption@390x844=text:Poster for this topic',
+      A11Y_AUDIT_FAIL_IMAGE_URLS: 'proxy-image',
+    });
+    assert.match(out, /fallback on screen/, `the first copy anchor must survive the second:\n${out}`);
+    assert.match(out, /caption on screen/, `the second copy anchor must resolve:\n${out}`);
+    // Presence is not the whole ask. Each named surface must be *measured*, and a cleared tag makes the
+    // oracle report the node as absent, which the runner skips without a word: the run would look clean
+    // while grading the contrast of exactly one of the two surfaces it promised.
+    assert.match(out, /named surface: \[data-a11y-anchor='fallback'\] measured/,
+      `the first surface's ink must be measured, not skipped:\n${out}`);
+    assert.match(out, /named surface: \[data-a11y-anchor='caption'\] measured/,
+      `the second surface's ink must be measured, not skipped:\n${out}`);
+    assert.doesNotMatch(out, /required surface not graded/,
+      `neither promised surface may be reported missing:\n${out}`);
+    assert.equal(status, 0, `both surfaces are on screen and clear AA:\n${out}`);
+  } finally {
+    srv.close();
+  }
+});

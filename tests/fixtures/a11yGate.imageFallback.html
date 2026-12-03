@@ -27,7 +27,7 @@
              the WRAPPER. The gate then hides the wrapper's inherited colour — which paints nothing, because
              the paragraph declares its own — and reports the pair as unisolable. A card with one line of
              copy is exactly that case, so the fixture carries a second line, like the real cards do. -->
-        <img id="poster" src="/api/proxy-image?url=poster" width="320" height="180" alt="Topic illustration" />
+        <img id="poster" width="320" height="180" alt="Topic illustration" />
         <p class="caption">Poster for this topic</p>
         <!-- Present in the DOM from the first paint and revealed only by the image's error path, which is
              what makes the two failure reasons distinguishable. With interception off the node exists and
@@ -37,8 +37,13 @@
       </div>
     </div>
     <script>
+      // Mounted lazily, like the app's cards: the feed requests its poster after first paint, so a counter
+      // read when the page finishes navigating has not seen the request yet.
+      setTimeout(function () {
+        document.getElementById('poster').src = '/api/proxy-image?url=poster';
+      }, 400);
       // The app's own path: the poster is fetched through /api/proxy-image, and a failed response is what
-      // sets imageFailed (RiffleMediaViewer.tsx:232 via the img error handler at :696).
+      // sets imageFailed (RiffleMediaViewer.tsx:1307 via the img error handler at :1297).
       document.getElementById('poster').addEventListener('error', function () {
         this.hidden = true;
         document.getElementById('fallback').hidden = false;
