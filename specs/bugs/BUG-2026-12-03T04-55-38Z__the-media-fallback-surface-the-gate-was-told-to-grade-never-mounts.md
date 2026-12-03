@@ -3,7 +3,7 @@
 **Date:** 2026-12-03
 **Severity:** medium
 **Priority:** P2
-**Status:** open
+**Status:** fixed — the panel mounts, the gate drives to it and grades it from pixels
 **Scope:** `src/components/media/RiffleMediaViewer.tsx` (image-mode fallback), graded by `scripts/a11y-audit.sh`
 **Story:** e06s01
 **anchors:** `src/components/media/RiffleMediaViewer.tsx:673` (`handlePosterError`), `:1247` (`!isActive`), `:1257` (`!imageFailed && effectivePosterSrc ? <img> : panel`), `:1306-1315` (the panel and its copy), `scripts/lib/a11y-instrument.mjs` (`openPage` interception), `scripts/a11y-audit.sh` (`A11Y_DEFAULT_TARGETS`, `fail_image_urls_for`)
@@ -60,7 +60,43 @@ No card in `data/contentPool.json` lacks an `imageUrl`, so no poster fails on it
 does fail, the card is swapped to its text-only form by `handleMediaFailed` (`NarrativeHookCard.tsx:225-242`)
 before the panel in `RiffleMediaViewer.tsx:1306` gets a chance to be the state the reader sees.
 
-## Root cause (as far as the evidence reaches)
+## Root cause (confirmed) and fix
+
+`RiffleMediaViewer.handlePosterError` armed its own fallback and handed the card back in the same statement:
+`setImageFailed(true)` mounts "Media Unavailable", `onMediaFailed?.()` sets `mediaFailed` on the card, and
+`NarrativeHookCard.tsx:179` drops the viewer from the tree as soon as that flag is set. The parent wins the commit, so
+the image branch — panel included — unmounts. Reproduced at `?t=<Voynich>&c=0` with interception on: the article flips
+`media -> text` and the DOM holds zero `<img>` elements. `handleVideoError` already had the right rule (escalate only
+when this component has nothing left to show); the poster path was missing the guard.
+
+Fix: `if (!rawPoster) onMediaFailed?.();`. Telemetry still goes out via `reportMediaFailure`, Retry and Report stay
+reachable, and the card is handed back only when there is genuinely no poster to retry.
+
+Verification, in the order that makes it worth believing:
+
+- Gate demand `media-fallback@<vp>+noimg=text:Media Unavailable`, real feed, `--fail-on any`: before the fix "no text
+  on this page carried this copy"; after it, `media-fallback on screen` at 390x844 and 1280x800, twice running, exit 0.
+- Measured from the pixels the gate itself uses: `Media Unavailable` 11px `#5b6b61` on painted ground `#eaf0e7` =
+  **4.87:1** (floor 4.5:1); `Reading the text instead.` 12px on `#e9f0e7` = **4.86:1**. Both clear AA, so the story's
+  step 4 (darken the muted ink) has nothing to darken.
+
+Three harness bugs surfaced on the way, each of which could have made a red gate look green:
+
+- `openPage(mod, port, w, h, ["*"])` silently intercepted nothing: patterns are filtered on `p.urlPattern`, so a bare
+  string is dropped. A "degraded" spike built that way grades a page with every image intact. The signature now takes
+  pattern objects, and the runner builds them.
+- `reloadWithoutInterception()` navigated without re-installing axe or the oracle, and `installAxe()` with no path only
+  *checks* for axe instead of injecting it. An uninstrumented page grades nothing and reports a pass. The reload now
+  waits for the new document, installs, verifies, and retries; a page still uninstrumented after three attempts is a
+  named harness failure.
+- `process.exitCode = status` at the end of the run overwrote the code a reported harness failure had set — the gate
+  printed "harness failure" and exited 0. `harnessFail` latches now.
+
+And one thing the audit must not do: killing images trips the app's own `/api/media/failure` reporting, and the server
+answers by persisting the asset as broken and re-resolving the card. The gate was changing the feed it was about to
+grade, which surfaced as a stale baseline row moments later. The degraded pass silences that endpoint with a 204.
+
+## Superseded analysis (kept: it is how the surface was misdiagnosed)
 
 Two candidate mechanisms, both app-side, and the gate cannot tell them apart from outside:
 

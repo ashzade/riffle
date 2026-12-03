@@ -80,3 +80,12 @@ export const contrastViolation = (rows) => ({
         : "axe could not resolve this background"),
   })),
 });
+
+// The degraded pass needs one card it can trust to be in image mode, because the feed's order is randomised and a
+// traversal cannot be counted on to reach one. `feed?t=<cardId>&c=0` is the app's own deep link (src/App.tsx:87).
+// Returns null when no card is named, so an operator who has not pinned one keeps the traversal behaviour.
+export const degradedTargetUrl = (feed, cardId) => {
+  if (!cardId) return null;
+  const base = String(feed).replace(/feed.*$/, "");
+  return base + "feed?t=" + encodeURIComponent(cardId) + "&c=0";
+};

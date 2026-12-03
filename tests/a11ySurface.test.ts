@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import {
   collectContrastTargets,
   contrastViolation,
+  degradedTargetUrl,
   parseTargetSpecs,
   seenSelectors,
 } from '../scripts/lib/a11y-surface.mjs';
@@ -92,4 +93,14 @@ test('a measured node becomes a violation that keeps its own floor', () => {
   assert.match(violation.nodes[0].detail, /measured 1\.50:1 \(floor 4\.5:1\)/);
   assert.match(violation.nodes[0].detail, /axe could not resolve this background/);
   assert.match(violation.nodes[1].detail, /named surfaces from pixels/);
+});
+
+test('the degraded pass is pinned to one card, and only when a card is named', () => {
+  const id = 'd20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a';
+  assert.equal(degradedTargetUrl('http://127.0.0.1:5/x/feed', id), `http://127.0.0.1:5/x/feed?t=${id}&c=0`);
+  // No card named, no pin: the traversal behaviour is what an operator who has not pinned one should get.
+  assert.equal(degradedTargetUrl('http://127.0.0.1:5/x/feed', ''), null);
+  // The pin must not inherit the feed's query string, or the deep link would carry a stale card id too.
+  assert.equal(degradedTargetUrl('http://127.0.0.1:5/x/feed?t=other&c=3', id),
+    `http://127.0.0.1:5/x/feed?t=${id}&c=0`);
 });
