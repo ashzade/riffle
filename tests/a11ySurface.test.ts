@@ -22,8 +22,23 @@ test('a declared target carries the viewport it was scoped to, or none', () => {
     '1280x800',
   );
   assert.equal(specs.length, 2, 'a spec with no value, and one scoped to another viewport, are both dropped');
-  assert.deepEqual(specs[0], { label: 'wide', selector: null, copy: 'flip cards' });
-  assert.deepEqual(specs[1], { label: 'both', selector: '[data-testid="card_deck_container"]' });
+  assert.deepEqual(specs[0], { label: 'wide', selector: null, copy: 'flip cards', degraded: false });
+  assert.deepEqual(specs[1], { label: 'both', selector: '[data-testid="card_deck_container"]', degraded: false });
+});
+
+test('a `+noimg` scope puts the surface in the pass where images are killed', () => {
+  // The degraded pass is the only place the media fallback exists, and it is the only pass where killing
+  // requests is honest: an intercepted run changes the deck every ordinary surface is graded on.
+  const [row] = parseTargetSpecs(['media-fallback@390x844+noimg=text:Media Unavailable'], '390x844');
+  assert.equal(row.label, 'media-fallback', 'the token is not part of the label');
+  assert.equal(row.degraded, true);
+  assert.equal(parseTargetSpecs(['x@390x844=text:a'], '390x844')[0].degraded, false,
+    'no token means the ordinary pass');
+  // A token nobody implemented is a typo, and grading it in the ordinary pass would report a surface
+  // absent from a page that was never supposed to show it.
+  assert.deepEqual(parseTargetSpecs(['x@390x844+weird=text:a'], '390x844'), []);
+  assert.deepEqual(parseTargetSpecs(['x@1280x800+noimg=text:a'], '390x844'), [],
+    'the viewport still has to match');
 });
 
 test('the same declaration resolves differently by viewport, because the markup does', () => {

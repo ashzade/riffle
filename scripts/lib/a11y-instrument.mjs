@@ -85,8 +85,14 @@ export const openPage = async (mod, port, width, height, intercept) => {
       "another Chromium is answering on CDP port " + port);
   }
   // Counted, not remembered: a run that intercepted nothing has not reached the fallback it claims to
-  // grade, and the counter is what tells "the mechanism is off" from "the mechanism worked".
-  return { launched, cdp, intercepted: aborted.length, abortedUrls: aborted.slice() };
+  // grade, and the counter is what tells "the mechanism is off" from "the mechanism worked". Read through
+  // getters — the array grows after this object is handed back, so a snapshot would freeze the count at
+  // whatever the page had aborted by launch time, which is nothing.
+  return {
+    launched, cdp,
+    get intercepted() { return aborted.length; },
+    get abortedUrls() { return aborted.slice(); },
+  };
 };
 
 export const createInstrument = ({ mod, cdp, fail }) => {
@@ -206,7 +212,16 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   // The instrument owns the transport, so the wait is exposed here rather than reaching for `mod`/`cdp`.
   const isAtRest = async () => atRest(mod, cdp);
 
-  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest };
+  // Leave the degraded pass the way it was entered. Fetch.disable alone would leave the already-loaded page
+  // with its killed media, so the ordinary pass would grade a feed pretending its posters failed. One
+  // navigation with interception off puts every other surface back on the page the reader actually meets.
+  const reloadWithoutInterception = async () => {
+    await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
+    await cdp.send("Page.navigate", { url: process.env.A11Y_AUDIT_URL });
+  };
+
+  return { installAxe, installOracle, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest,
+    reloadWithoutInterception };
 };
 
 // The two scans see different slides: a violation is the union (the same node graded twice is one finding),

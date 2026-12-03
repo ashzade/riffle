@@ -20,7 +20,14 @@ export const parseTargetSpecs = (specs, viewport) => {
     const head = spec.slice(0, eq);
     const at = head.indexOf("@");
     const label = at < 1 ? head : head.slice(0, at);
-    const scope = at < 1 ? "" : head.slice(at + 1);
+    const fullScope = at < 1 ? "" : head.slice(at + 1);
+    // `+noimg` is the pass, not the size: the surface is only reachable while image interception is on, so
+    // it is graded in that pass alone and the ordinary pass does not look for it. Keeping it in the scope
+    // means one declaration carries both facts.
+    const plus = fullScope.indexOf("+");
+    const scope = plus < 0 ? fullScope : fullScope.slice(0, plus);
+    const degraded = plus >= 0 && fullScope.slice(plus + 1) === "noimg";
+    if (plus >= 0 && !degraded) continue;   // an unknown pass token is a typo, and guessing would hide it
     // `label@=selector` is a declaration that lost its viewport. Reading it as unscoped would grade the
     // surface at every size, which is the opposite of what the author asked for.
     if (at > 0 && !scope) continue;
@@ -30,8 +37,8 @@ export const parseTargetSpecs = (specs, viewport) => {
     // `text:` addresses the surface by its copy. A class anchor is a handle e06 is paid to repaint, and
     // when it does, the gate quietly stops grading the surface it exists to protect.
     parsed.push(value.indexOf("text:") === 0
-      ? { label, selector: null, copy: value.slice(5).trim() }
-      : { label, selector: value });
+      ? { label, selector: null, copy: value.slice(5).trim(), degraded }
+      : { label, selector: value, degraded });
   }
   return parsed;
 };

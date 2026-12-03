@@ -58,16 +58,22 @@ A11Y_AUDIT_BASELINE="${A11Y_AUDIT_BASELINE:-${ROOT}/specs/verifications/A11Y_BAS
 # default and every one of those runs inherited the repo targets instead.
 # Anchored by copy, not by class: e06 is paid to recolour these surfaces, and a class-string anchor would
 # stop grading them on exactly the day the contrast work lands. See BUG-2026-12-01T16-15-00Z.
-# media-fallback is the third graded ground and the reason interception exists: no card in
-# data/contentPool.json lacks an imageUrl, so the degraded state never occurs on its own at 390x844.
-A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways,media-fallback@390x844=text:Media Unavailable'
+# media-fallback is NOT registered here, and the reason is in the story file: interception kills the image
+# requests (123 aborted in one wide run) yet RiffleMediaViewer's "Media Unavailable" panel never mounted at
+# either viewport, because every media card in data/contentPool.json is a video card and the panel lives in
+# the image branch. A required surface the app does not render would fail the gate for the wrong reason; it
+# returns when the degraded image state is reachable, which is tracked as a bug beside this story.
+A11Y_DEFAULT_TARGETS='flagship-hint@1280x800=text:flip cards,mobile-summary@390x844=text:Key Takeaways'
 TARGETS="${A11Y_AUDIT_TARGETS-$A11Y_DEFAULT_TARGETS}"
 # The switch is per-viewport and off unless this run asks for it: the wide pass must keep loading its media,
 # or the desktop surface stops describing what a reader actually gets. An explicitly empty value stays off
 # everywhere, which is how the fixture tests run the gate with nothing killed.
 fail_image_urls_for() {
   case "$1" in
-    390x844) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-proxy-image}" ;;
+    # Off until a surface needs it (see A11Y_DEFAULT_TARGETS). An operator turning it on with a `+noimg`
+    # target registered gets every image aborted — the viewer retries a failed proxy at the raw URL
+    # (RiffleMediaViewer.tsx:673), so a narrower pattern re-paints the media instead of degrading it.
+    390x844) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-}" ;;
     *) printf '%s' "${A11Y_AUDIT_FAIL_IMAGE_URLS-}" ;;
   esac
 }

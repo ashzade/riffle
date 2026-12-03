@@ -948,7 +948,10 @@ test('image interception is what puts the media fallback on screen, and the gate
   const srv = await fixtureServer('a11yGate.imageFallback.html', {
     '/api/proxy-image': { contentType: 'image/png', body: ONE_PIXEL_PNG, base64: true },
   });
-  const targets = 'fallback@390x844=text:Media Unavailable';
+  // `+noimg` puts the surface in the degraded pass. Without it, killing images for one surface changes the
+  // page every other surface is graded on: on the live app the intercepted pass stopped advancing the deck
+  // and mobile-summary — a surface protected since e05 — went ungraded.
+  const targets = 'fallback@390x844+noimg=text:Media Unavailable,caption@390x844=text:Poster for this topic';
   try {
     const intercepted = await runGate({
       A11Y_AUDIT_URL: `${srv.url}`,
@@ -958,7 +961,9 @@ test('image interception is what puts the media fallback on screen, and the gate
       A11Y_AUDIT_FAIL_IMAGE_URLS: 'proxy-image',
     });
     assert.match(intercepted.out, /image interception: 1 aborted/,
-      `the run must report the request it killed, not merely pass:\n${intercepted.out}`);
+      `the counter is the run's total, so it must be read after the lazy request, not at navigation:\n${intercepted.out}`);
+    assert.match(intercepted.out, /caption on screen/,
+      `the ordinary surface is still graded while a degraded pass exists:\n${intercepted.out}`);
     assert.match(intercepted.out, /fallback on screen/,
       `an aborted image should render the fallback copy the anchor asks for:\n${intercepted.out}`);
     assert.equal(intercepted.status, 0,
@@ -972,11 +977,13 @@ test('image interception is what puts the media fallback on screen, and the gate
       A11Y_AUDIT_FAIL_IMAGE_URLS: '',
     });
     assert.notEqual(untouched.status, 0,
-      `a promised surface that never appeared cannot be a pass:\n${untouched.out}`);
-    assert.match(untouched.out, /its node exists but never came on screen/,
-      `the report must blame the unreached state, not the markup or the copy:\n${untouched.out}`);
+      `a surface that only exists behind interception cannot be promised and skipped:\n${untouched.out}`);
+    assert.match(untouched.out, /required surface not graded: fallback[^\n]*did not enable interception/,
+      `the report must name the switch the operator forgot, not blame the markup:\n${untouched.out}`);
+    assert.match(untouched.out, /caption on screen/,
+      `the switch being off must not stop the ordinary pass grading its own surface:\n${untouched.out}`);
     assert.doesNotMatch(untouched.out, /image interception: [1-9]/,
-      `the switch defaults to off, so a run without it must kill nothing:\n${untouched.out}`);
+      `a run without the switch must kill nothing:\n${untouched.out}`);
   } finally {
     srv.close();
   }
@@ -998,15 +1005,16 @@ test('two copy-anchored surfaces in one viewport are both graded', async (t) => 
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9684',
       A11Y_AUDIT_VIEWPORTS: '390x844',
-      A11Y_AUDIT_TARGETS: 'fallback@390x844=text:Media Unavailable,caption@390x844=text:Poster for this topic',
-      A11Y_AUDIT_FAIL_IMAGE_URLS: 'proxy-image',
+      // Two surfaces whose copy is on screen for the whole run: this test is about two anchors living in
+      // one viewport, not about reaching a state no gesture reaches, so it stays out of the degraded pass.
+      A11Y_AUDIT_TARGETS: 'byline@390x844=text:Image credit,caption@390x844=text:Poster for this topic',
     });
-    assert.match(out, /fallback on screen/, `the first copy anchor must survive the second:\n${out}`);
+    assert.match(out, /byline on screen/, `the first copy anchor must survive the second:\n${out}`);
     assert.match(out, /caption on screen/, `the second copy anchor must resolve:\n${out}`);
     // Presence is not the whole ask. Each named surface must be *measured*, and a cleared tag makes the
     // oracle report the node as absent, which the runner skips without a word: the run would look clean
     // while grading the contrast of exactly one of the two surfaces it promised.
-    assert.match(out, /named surface: \[data-a11y-anchor='fallback'\] measured/,
+    assert.match(out, /named surface: \[data-a11y-anchor='byline'\] measured/,
       `the first surface's ink must be measured, not skipped:\n${out}`);
     assert.match(out, /named surface: \[data-a11y-anchor='caption'\] measured/,
       `the second surface's ink must be measured, not skipped:\n${out}`);
