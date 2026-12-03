@@ -91,6 +91,18 @@ Compare **content modulo the provenance stamp**, and keep idempotence as the clo
 - Keep `_generated_at()` as it is. Its derivation is correct and its docstring documents exactly why; the
   defect is in what the checker compares it against, not in the stamp.
 
+## Post-landing confirmation
+
+The gate re-produced itself on the land of the branch that filed it. `1f2e401` touched
+`specs/epics`, so it became the last input commit and the engine now demands `01:38:33 UTC` — its
+own committer date — while the artefacts inside it carry `00:40:06`, the date of the commit that
+rendered them. Same single FAIL, same three `M` artefacts, two lines each.
+
+Between filing this record and fixing it, `main` is kept green by regeneration-only lands: the
+artefacts are re-rendered (which stamps them with the last *input* commit, unchanged by an
+outputs-only land) and committed. That is the interim measure, not the remedy — it converges for one
+commit and re-drifts on the next land that touches the SoT, which is why this record exists.
+
 ## Out of scope here
 
 Do not "fix" this by committing the regenerated artefacts on every land. That converges for one commit and
