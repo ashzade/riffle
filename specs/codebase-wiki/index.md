@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-12-03T01:38:33+00:00
+generated_at: 2026-12-03T20:32:59+00:00
 total_concepts: 18
 ---
 
@@ -21,10 +21,10 @@ Auto-generated OKF bundle from trace-stories.sh.
 | [e03s03](./e03s03.md) | The report affordance says what a tap actually does | high | 2 |
 | [e04s01](./e04s01.md) | Post-deploy smoke reaches the live service | high | 7 |
 | [e04s02](./e04s02.md) | Security review of the media proxy and auth routes | high | 3 |
-| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 17 |
+| [e04s03](./e04s03.md) | Deploy image audit is a named CI gate | high | 18 |
 | [e04s04](./e04s04.md) | Accessibility posture is a written decision | high | 4 |
 | [e05s01](./e05s01.md) | The accessibility gate measures the rendered feed and can be | high | 9 |
 | [e05s02](./e05s02.md) | The gate's findings each name an owner, and CI cannot be tal | high | 7 |
 | [e06s01](./e06s01.md) | Muted text clears its own ground, and the gate can see the g | medium | 2 |
-| [e06s02](./e06s02.md) | The gate measures the box a finger hits, and the slide dots  | low | 2 |
+| [e06s02](./e06s02.md) | The gate measures the box a finger hits, and the slide dots  | high | 4 |
 | [e06s03](./e06s03.md) | The feed stops pinning zoom, and the gate proves the page su | medium | 5 |

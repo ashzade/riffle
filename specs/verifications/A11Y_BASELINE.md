@@ -17,18 +17,19 @@ test that fails if the waiver quietly becomes a project-wide suppression
 | Target | Both viewports the layout contract ships: **390x844** (phone-first swipe deck) and **1280x800** (the wide read). One browser per viewport, because two tabs on one CDP port is what made `feed-audit.sh` exit 1 with an error that looked like a verdict. |
 | Route | `/feed`. Waivers are scoped to the route they were measured on; the Route column is not decorative and a `*` in it waives nothing. |
 | Drive | Every viewport is driven with **real input events** on whichever gesture the page answers, after the phone viewport became a real phone (`BUG-2026-12-01T16-00-00Z`: metrics emulation alone left a desktop UA and zero touch points, so the app rendered its wide branch at 390px). The gate presses the declared keys, watches which scroll containers move — the app hides its scrollbars and puts the scroll on an inner `div`, so `document.scrollingElement` is not the answer — and falls back to touch swipes where keys are swallowed. Slide changes are read from **keyboard focus**, because the deck virtualiser keeps one container element across a swipe. Traversal takes full scans mid-drive (`MAX_MID_SCANS=3`) as well as at the ends, since a slide unmounts once it has passed. Landing-page-only grading is what let `BUG-2026-12-01T15-40-00Z` sit behind a green gate. |
-| Surfaces | Two named surfaces are graded from pixels on every run, in addition to whatever axe files: `flagship-hint@1280x800=text:flip cards` (the keyboard hint in `SummaryCard`'s wide branch) and `mobile-summary@390x844=text:Key Takeaways` (the phone summary card's source row). Both are anchored by the **copy the reader sees**, not by a colour class: e06 is paid to repaint these surfaces, and a class-string anchor would have stopped grading the hint on the commit that fixed it (`BUG-2026-12-01T16-15-00Z`). Targets are viewport-scoped because the markup is — the hint does not exist below 1024px. A surface promised for a viewport and not measured **fails the run**, with the reason split in three: `no text carried this copy` means the words changed, `no node matched its selector` means the markup moved, `exists but never came on screen` means the run failed to reach it. |
+| Surfaces | Every named surface is graded from painted pixels on every run. Four are declared: `flagship-hint@1280x800=text:flip cards`, `mobile-summary@390x844=text:Key Takeaways`, and `media-fallback` in the image-killed pass at **both** viewports (`+noimg`). Anchors are the **copy the reader sees**, never a colour class: e06 is paid to repaint these surfaces, and a class-string anchor would have stopped grading the hint on the commit that fixed it (`BUG-2026-12-01T16-15-00Z`). Targets are viewport-scoped because the markup is. A surface promised for a viewport and not measured **fails the run**, with the reason split in three: `no text carried this copy` (the words changed), `no node matched its selector` (the markup moved), `exists but never came on screen` (the run failed to reach it). |
 | Frames | The oracle shoots a pair of screenshots around one mutation, so it settles the page first: finite animations and transitions are finished, infinite ones paused. Measuring a fade at 12% opacity reported text as a 4.19:1 violation (`BUG-2026-12-01T20-00-00Z`). |
+| Side effects | The gate **observes; it does not edit.** Its image interception makes the viewer report a media failure, and the server answers that report by persisting the asset as broken and re-resolving the card; the drive's presses do the same through telemetry, metrics, bookmarks and media signals. Measured before the guard: one `bash scripts/a11y-audit.sh` rewrote `data/contentPool.json`, `mediaFailures.json`, `feedDecisions.json`, `analytics.json`, `metrics.json`, `mediaIndex.json` and `userSignals.json`. So the next run measured a deck the last run had edited — `feedDecisions.json` feeds the very ordering the next pass is served — and a developer running the gate at a desk wrote analytics for a device nobody owns. The six write endpoints are answered `204` at the protocol in every pass (`stateMutatingPatterns` in `scripts/lib/a11y-instrument.mjs`, method-checked so the `GET` half of `/api/bookmarks` still works); `a11y: ... state-mutating request(s) silenced` prints the count, and a run that silenced none has stopped guarding. |
 | Exit code with this baseline applied | **0** — the four findings below are carried by named owners; one new finding, one stale row, or one row whose route widens, is red. |
 | Commit under test | `7a24cdd`, against a `tsx server.ts` whose `DATA_DIR` was seeded only from the repo snapshot (74 cards), which is the same starting state CI will have. |
 | Date | 2026-12-01 |
 
 ## Waived findings
 
-Four rule/surface pairs. Three are pre-existing defects owned by another epic, and one (`target-size`) is
-new *coverage* the drive bought rather than a regression. Changing `index.html:97` or
-`src/components/TopicCardFooter.tsx:93` belongs to e06; deleting a row when its owner lands is how this
-table stays a record rather than a dump.
+Three rule/surface pairs, all pre-existing defects owned by another epic. A fourth — `target-size` at
+390x844, the slide dots — was deleted when e06s02 landed: the dots now measure 24x24 in the driven pass and
+nothing about them is waived any more. Deleting a row when its owner lands is how this table stays a record
+rather than a dump, and the instrument that proved the fix is the one described under "Measured hit boxes".
 
 The flagship hint's contrast row is **gone**, because the finding it waived was fixed: `SummaryCard.tsx:507`
 read `text-[#5B6B61]/70`, a translucent wash over whatever gradient the topic painted behind it, and now
@@ -46,11 +47,6 @@ the row`.
 | 1 | `meta-viewport` | 1.4.4 | any | `maximum-scale=1.0, user-scalable=no` | `index.html:97` | /feed | e06 (obligation 11) |
 | 2 | `nested-interactive` | 4.1.2 | any | 1 node — `div[aria-label="Play video"]` has focusable descendants | `src/components/media/RiffleMediaViewer.tsx:989` | /feed | e07 (obligation 6) |
 | 3 | `aria-required-children` | 1.3.1 | 390x844 | 3 nodes — `[role="tablist"]` with no `role="tab"` children | `src/components/TopicCardFooter.tsx:85` | /feed | e08 (obligation 5) |
-| 4 | `target-size` | 2.5.8 | 390x844 | 10 nodes — slide-dot buttons render `w-1.5 h-1.5` and measure 4.2px × 4.2px | `src/components/TopicCardFooter.tsx:93`, `:109` | /feed | e06 (obligation 8) |
-
-Row 4 is new coverage, not a regression: the slide dots only exist on cards the drive reaches, and until
-this branch the phone pass drove nothing. The same rule passes 88 nodes at that viewport in the same run,
-so the row records a specific control, not a broken surface.
 
 Row 3 is the one mapping that is judgement rather than quotation. Obligation 6 is written about the three
 overlays' focus containment and names `RiffleMediaViewer.tsx:1358`; it does not mention a `role="button"`
@@ -66,12 +62,12 @@ they are what the gate reports when a rule ran clean.
 
 | Rule | WCAG SC | Viewport | Measured | Obligation |
 |------|---------|----------|----------|------------|
-| `target-size` | 2.5.8 | 390x844 | 63 nodes met the 24px threshold | 8 |
-| `target-size` | 2.5.8 | 1280x800 | 70 nodes met the 24px threshold | 8 |
-| `color-contrast` | 1.4.3 | 390x844 | nodes graded from painted pixels, lowest 5.10:1 — moss `#5B6B61` label ink over the paper/card ground (`.tracking-[0.04em]`), with `#10231A` body over `#FDFCFB` at 16.04:1. Covers `mobile-summary` only: the media fallback is **not graded** at this viewport (BUG-2026-12-03T04-55-38Z) | 2 |
+| `color-contrast` | 1.4.3 | 390x844 | nodes graded from painted pixels, 6 of them, lowest **5.10:1** — moss `#5B6B61` label ink over the paper/card ground (`.tracking-[0.04em]`), with `#10231A` body over `#FDFCFB` at 16.04:1. The media fallback is graded at this viewport too, in the `+noimg` pass — see the row below | 2 |
 | `color-contrast` | 1.4.3 | 1280x800 | nodes graded from painted pixels, lowest 5.17:1 — the flagship hint, after its `/70` dilution was removed | 2 |
-| `target-size` | 2.5.8 | 390x844 | 88 nodes met the 24px threshold | 8 |
-| `color-contrast` | 1.4.3 | 390x844 `+noimg` | the degraded pass aborted 37 image requests and the fallback copy never mounted: every media card in `data/contentPool.json` is a video card, so the image-mode panel is unmounted at both viewports. The pass is wired and blind — BUG-2026-12-03T04-55-38Z | 2 |
+| `target-size` | 2.5.8 | 390x844 / 1280x800 | axe found no node below 24px in the driven pass. Its node count is **not** recorded here: axe reads the border box and ignores a control's `::after`, so it cannot see a padded target at all, and the same rule reported 63, 70, 77, 83 and 90 nodes across five runs of the same page. The number the epic is graded against is the measured one below | 8 |
+| hit boxes measured | 2.5.8 | 390x844 | 16 controls — **0 below 24px, 0 below 44px, 0 unmeasurable** — of 95 pressable elements on the page; the other 79 are off the audited fold | 8 |
+| hit boxes measured | 2.5.8 | 1280x800 | 11 controls — **0 below 24px, 0 below 44px, 0 unmeasurable** — of 77; 66 off the audited fold | 8 |
+| `color-contrast` | 1.4.3 | 390x844 `+noimg`, 1280x800 `+noimg` | the degraded media state, measured from composite pixels on every run: the fallback's caption **5.17:1** (floor 4.5:1), moss `#5B6B61` on the `bg-surface/90` overlay `RiffleMediaViewer.tsx:1055`. SummaryCard's own dark degraded panel is the same copy over `#1A1814`; its pale ink is `#F7F5EE/70` → `#8B967F`, **5.41:1**, computed in DESIGN.md § Text alpha ramp because the anchor resolves the viewer's overlay first | 2 |
 | text alpha ramp | 1.4.3 | computed | weakest active small ink on the dark chrome: `#F7F5EE/60` → 6.23:1; the ramp floor is 60%, and one disabled label at `/40` (3.17:1) relies on the inactive-component exemption — see DESIGN.md § Text alpha ramp | 2 |
 
 The gradient rows are the difference between this gate and the one e05s01 shipped. ADR-0001 obligation 2 is
@@ -80,11 +76,32 @@ take a colour difference across a gradient, filed all nine nodes as `incomplete`
 that list and discarded it, which made a green run mean "no opinion". The oracle samples the two pixels —
 text visible, text hidden — and diffs them, so those nodes now have ratios.
 
-The planning run recorded **37 and 52** passing target-size nodes; the driven run reports **88** at the
-phone viewport alone.
-The gap is the drive phase, which did not exist at planning time: pressing through the deck mounts the
-slides whose controls the rule then counts. Both numbers are correct for their method; the larger pair is
-the one that describes what a reader reaches.
+### Measured hit boxes
+
+axe's `target-size` reads `getBoundingClientRect()`. It does not resolve `::after`, so a control whose padding
+comes from a pseudo-element — every circle in `TopicCardFooter`, the media chrome's `after:` targets — is
+graded by its border box, and a control that clears 24px there is invisible to the 44px floor DESIGN.md
+asserts. e06s02 replaced the trust with a probe: it walks outward from the border box in half-pixel steps and
+stops where the page stops answering on the control's behalf, which is the box a press actually lands in.
+
+Two properties of that measurement belong in the record because both were assumed wrongly during planning:
+
+- **A border is subtracted from a pseudo-element's reach.** `::after` resolves its insets against the padding
+  box, so `after:-inset-1` on a 1px-bordered 36px circle reaches 3px past the border box, not 4: a 42px target
+  where the source comment claimed 44. The comment at `TopicCardFooter.tsx:63` said otherwise until this
+  branch; the probe is what corrected it.
+- **A neighbour that paints over the padding takes the press.** The same 42px circle lost 11px of reach where
+  a sibling's opaque background covered it, and `clip-path` on an ancestor cut reach without clipping the
+  border box at all. Both are reported on the finding line, because "the padding is not there" and "the
+  padding is covered" need different fixes.
+
+The floors are chosen from semantics — ARIA `role` first, then `aria-controls`/`aria-expanded`, then `role`
+attributes, then the element's own pointer region, then whether it is inside a `[role="tablist"]` — and never
+from a class name. That ordering is the reason the two dot rows could be graded at all: both live one element
+below the `role="tablist"` that makes them tabs, and a `closest('[role=tablist] > *')` test graded them as
+44px pills, which would have failed the run for the wrong reason. Controls that clear the floor they are
+graded against produce no line; controls below it produce a finding that fails the run through the baseline,
+the waivers, and the exit code like any other rule.
 
 ## What this file changes about the verdict
 

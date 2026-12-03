@@ -30,6 +30,8 @@ HARNESS="${ROOT}/scripts/lib/headless-browser.mjs"
 # gate would grade nothing about the flagship hint's readability and still exit 0.
 CONTRAST_SRC="${ROOT}/scripts/lib/a11y-contrast-page.js"
 [[ -f "$CONTRAST_SRC" ]] || { echo "a11y: missing ${CONTRAST_SRC}; the contrast oracle is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+HIT_TARGETS_SRC="${ROOT}/scripts/lib/a11y-hit-targets-page.js"
+[[ -f "$HIT_TARGETS_SRC" ]] || { echo "a11y: missing ${HIT_TARGETS_SRC}; the hit-area probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 # The WCAG generations to grade, as axe *tag* names — ADR-0001 names the level, and axe selects rules by
 # the tags they carry. They are applied in the page world (scripts/lib/a11y-axe-page.js) because that is
 # where axe.run reads them; this default is injected as data, so one declaration governs both.
@@ -134,6 +136,7 @@ scan_viewport() {
   A11Y_AUDIT_RESOLVER="$HARNESS" \
   A11Y_PAGE_SOURCE="$PAGE_SOURCE" \
   A11Y_CONTRAST_SRC="$CONTRAST_SRC" \
+  A11Y_HIT_TARGETS_SRC="$HIT_TARGETS_SRC" \
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \

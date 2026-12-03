@@ -203,6 +203,41 @@ Fully-rounded pills for anything tappable; 18–28px radii for surfaces; hairlin
 - **Icon button:** 44px circle on paper at 95% alpha with a forest-ink hairline; hover moves the
   border to riffle-green.
 
+### Touch targets
+Two floors, both measured, neither decorative:
+
+- **24x24px** is WCAG 2.5.8 and applies to every operable control.
+- **44px** is the house floor and applies to **pills and icon buttons** — the controls a reader taps
+  one-handed on a phone. It is a minimum, so a wide pill keeps its width and grows in height.
+
+**How a hit box is measured.** The border box, plus however far a press keeps landing on the control.
+The outward walk stops where the page answers on the control's behalf: where a neighbouring element's
+pointer region takes the press. A press that lands on a box's own padding counts. That is the whole
+rule — no CSS arithmetic, no class-name reasoning — and it disagrees with the stylesheet in three ways
+worth knowing:
+
+- **`::after` insets resolve against the padding box, not the border box.** A 36px circle with a 1px
+  border and `after:-inset-1` reaches 3px past its edge, so it is a 42px target, not the 44px its
+  comment claims. Padding a control to a size is not the same as declaring that size.
+- **A neighbour can take the padding.** Two 44px boxes whose gutters are smaller than their overlap
+  each measure short of the floor, and moving the gap is the fix, not enlarging the box.
+- **A clipping ancestor ends the reach at its clip.** The row's own overflow cut a 44px control's reach
+  to 0px on the clipped side in `tests/fixtures/a11yHitTargets.afterPadding.html`'s sibling spike, without
+  moving its border box by a pixel. A control whose visual design leans on a row edge is a control whose
+  hit box stops at that edge.
+
+**A visible box may shrink only while the hit box holds.** Where the design wants a smaller mark, the
+target stays on the control and the paint moves to a child: slide dots are 24x24 pressable with a
+`w-1.5 h-1.5` span carrying the visible 6px dot and the active `w-4 h-1.5` bar, scale and opacity both
+on the paint so a faded neighbour is still a 24px target. Do not shrink the button to shrink the dot.
+
+**Dot geometry is the rule, not per-call-site taste.** Both dot rows press at 24px, so the gutters are
+`gap-1.5` (6px) at ≤7 dots and `gap-1` (4px) above; they drifted apart once already when each call site
+chose for itself. `role="tablist"` stays as it is — it is e08's row, not this rule's.
+
+The instrument is `scripts/lib/a11y-hit-targets-page.js`, run by the a11y gate at both viewports; a
+control below the floor it is graded against fails the run the way any other finding does.
+
 ### Chips
 - **Style:** pill, `{colors.mint}` ground, forest-ink mono text at 12px. 12px rather than the 11px
   floor because the detector classifies these as body copy; see `specs/verifications/FEED_AUDIT_BASELINE.md`.
@@ -229,6 +264,8 @@ Fully-rounded pills for anything tappable; 18–28px radii for surfaces; hairlin
 - **Do** tint shadows with forest-ink. A black shadow on this paper looks grey and dead.
 - **Do** put hover on a real colour change, not on opacity alone — opacity-only hover is invisible on
   touch, which is most of the audience.
+- **Do** size the *pressable* element, not the painted one. `riffle-hit-44` on a control whose glyph
+  stays small is the intended shape; a small button with a big icon is a 24px target wearing a costume.
 
 ### Don't:
 - **Don't** introduce a new warm colour for meaning. Dispute ochre is the one, and it is a report,
