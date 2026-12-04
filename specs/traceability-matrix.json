@@ -795,7 +795,7 @@
       "epic_title": "Legible Text and Targets",
       "bcp": 0,
       "wsjf": 1.25,
-      "status": "in_progress",
+      "status": "done",
       "links": [
         {
           "file": "tests/a11yZoom.test.ts",
@@ -944,9 +944,10 @@
       "e04s03",
       "e04s04",
       "e05s01",
-      "e05s02"
+      "e05s02",
+      "e06s03"
     ],
-    "stale_count": 15,
+    "stale_count": 16,
     "oracle_stats": {
       "high": 57,
       "medium": 16,

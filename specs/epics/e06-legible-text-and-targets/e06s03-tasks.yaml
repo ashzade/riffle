@@ -1,6 +1,6 @@
 story_id: e06s03
 title: The feed stops pinning zoom, and the gate proves the page survives 200%
-status: in_progress
+status: done
 bcps: 2
 spec: e06s03-reader-zoom.md
 epic: e06
@@ -137,8 +137,11 @@ tasks:
       impeccable's 12px threshold. Demanding exit 0 there is a gate that can never pass; do not "fix" it by
       raising the category link. Note also npm run check already contains a11y:audit, so it covers the contrast
       work, and scripts/run-golden-suite.sh does not reach the live browser gate.
-    verify: "npm run check && npm run test:coverage && npm run feed:audit:battery && bash scripts/run-golden-suite.sh"
-    status: planned
+    # The deterministic suite is part of this task's evidence, and it was run by hand for it (see the
+    # note). It is deliberately not in the verify command: scripts/run-golden-suite.sh has a story-verify
+    # item that executes this file's verifies, so a verify that called the suite would recurse.
+    verify: "npm run check && npm run test:coverage && npm run feed:audit:battery"
+    status: done
     risk: P2
     security: none
 verify: "bash -c '! grep -qE \"user-scalable=no|maximum-scale\" index.html' && grep -qE 'setPageScaleFactor|textZoom' scripts/lib/a11y-instrument.mjs && grep -qiE 'user-scalable|pinch' DESIGN.md"

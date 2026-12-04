@@ -27,7 +27,7 @@ stories:
   - id: e06s03
     title: The feed stops pinning zoom, and the gate proves the page survives 200%
     bcps: 2
-    status: in_progress
+    status: done
     delta: MODIFIED
     spec: e06s03-reader-zoom.md
     tasks: e06s03-tasks.yaml

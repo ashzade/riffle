@@ -23,7 +23,7 @@ development_status:
   e06: in_progress
   e06s01: done
   e06s02: in_progress
-  e06s03: in_progress
+  e06s03: done
   e07: backlog
   e08: backlog
   e09: backlog
@@ -249,7 +249,7 @@ stories:
     risk_max: P1
     security_max: none
   e06s03:
-    status: in_progress
+    status: done
     title: The feed stops pinning zoom, and the gate proves the page survives 200%
     bcps: 2
     epic: e06
