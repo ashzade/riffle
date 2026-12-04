@@ -103,6 +103,7 @@ test('a page that suppresses reader zoom turns the run red, twice over', async (
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9711',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       // Nothing named here exists in the fixture, so the run cannot satisfy a surface target and quietly
       // pass because of it; the only findings are the ones this page really has.
@@ -131,6 +132,7 @@ test('the page that permits zoom is measured at 200%, and the line is the shape 
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9721',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: ' ',
       A11Y_AUDIT_BASELINE: emptyBaseline('open'),
