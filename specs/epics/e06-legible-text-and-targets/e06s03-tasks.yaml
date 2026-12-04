@@ -140,6 +140,9 @@ tasks:
     # The deterministic suite is part of this task's evidence, and it was run by hand for it (see the
     # note). It is deliberately not in the verify command: scripts/run-golden-suite.sh has a story-verify
     # item that executes this file's verifies, so a verify that called the suite would recurse.
+    # This chain measures ~770s, so it needs the aggregate tier in scripts/lib/story-verify-budget.sh.
+    # Under the 120s unit budget it could only ever fail: the classifier matched script names, and this
+    # command names none of them. tests/storyVerifyBudget.test.ts pins the pairing.
     verify: "npm run check && npm run test:coverage && npm run feed:audit:battery"
     status: done
     risk: P2
