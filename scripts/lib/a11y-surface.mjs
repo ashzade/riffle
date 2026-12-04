@@ -43,6 +43,28 @@ export const parseTargetSpecs = (specs, viewport) => {
   return parsed;
 };
 
+// story: e06s02 task 4 — the declared control set. Entries are exact hit-area probe labels, optionally
+// scoped `name@WxH`. There is no `=` value: a control is addressed by the label the probe reads off the
+// page, because a class or tag anchor is exactly the stale handle BUG-2026-12-01T16-15-00Z exists to
+// prevent. The arrow glyphs differ per viewport ("Skip to the next topic" vs "Skip to the next topic
+// (↓)"), so one cross-viewport declaration would demand a label the product never renders at the other
+// size — the same reason targets carry viewport scopes.
+export const parseRequiredControls = (specs, viewport) => {
+  const parsed = [];
+  for (const spec of specs) {
+    const at = spec.indexOf("@");
+    const label = at < 0 ? spec : spec.slice(0, at);
+    const scope = at < 0 ? "" : spec.slice(at + 1);
+    // `name@` and `@WxH` are declarations that lost their name or their viewport. Reading either as
+    // unscoped would demand the control everywhere, which is the opposite of what the author asked for.
+    if (at > 0 && !scope) continue;
+    if (scope && scope !== viewport) continue;
+    if (!label) continue;
+    parsed.push({ label });
+  }
+  return parsed;
+};
+
 // A named surface the reader meets at any point in the run has been met. Prefer the driven row's selector
 // when both snapshots saw it — the driven state is the one the reader ends in — but a slide that
 // virtualises out on the way there was still measured, and saying otherwise would be a false alarm.

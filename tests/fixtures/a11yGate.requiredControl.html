@@ -1,0 +1,23 @@
+<!doctype html>
+<!--
+  story: e06s02 task 4 — the required-control check's surface.
+
+  One button whose accessible name the declared control set promises. The gate deep-links to the pinned
+  card (`feed?t=<cardId>&c=0`); this fixture server answers every path with this document, so the deep
+  link is inert and the button is simply *the control the declaration names*. The pair of gate tests —
+  one declaring the exact label, one declaring a near miss — is what makes "the control was measured"
+  a claim that can be wrong: an exact-substring or lenient match would pass the near miss too.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — required control</title>
+  </head>
+  <body>
+    <main>
+      <h1>Required control fixture</h1>
+      <button type="button" style="color: #111111; background: #ffffff; font-size: 14px; min-height: 44px; min-width: 44px; padding: 12px 20px">Save this topic</button>
+    </main>
+  </body>
+</html>

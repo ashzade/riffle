@@ -145,6 +145,7 @@ test('the report names every viewport it scanned', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9520',
+      A11Y_REQUIRED_CONTROLS: '',
       // A control fixture is a page, not the app: it promises no named surface, so the
       // fail-closed rule for a missing flagship does not apply here.
       A11Y_AUDIT_TARGETS: '',
@@ -169,6 +170,7 @@ test('a target this viewport does not put on screen is reported so, and not grad
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9524',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: 'flagship-hint=p[class*="text-[#5B6B61]/70"]',
     });
     assert.match(
@@ -194,6 +196,7 @@ test('the gate exits 2 and names color-contrast for a fixture with a known AA vi
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9528',
+      A11Y_REQUIRED_CONTROLS: '',
     });
     assert.equal(status, 2, `expected exit 2 (findings present) for the violation fixture, got ${status}:\n${out}`);
     assert.match(out, /findings present/, 'the run must report findings, not a harness failure');
@@ -212,6 +215,7 @@ test('the gate exits 0 for a page it cannot criticise', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9532',
+      A11Y_REQUIRED_CONTROLS: '',
       // A control fixture is a page, not the app: it promises no named surface, so the
       // fail-closed rule for a missing flagship does not apply here.
       A11Y_AUDIT_TARGETS: '',
@@ -242,6 +246,7 @@ test('a gradient ground is graded, not skipped: faint ink exits 2 with the measu
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9536',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: '',
     });
     assert.equal(
@@ -273,6 +278,7 @@ test('a gradient ground is graded, not failed by reflex: readable ink exits 0 wi
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9540',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: '',
     });
     assert.equal(status, 0, `expected exit 0 for AA-passing ink on a gradient, got ${status}:\n${out}`);
@@ -298,6 +304,7 @@ test('contrast no instrument can grade is a harness failure, never a clean run',
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9544',
+      A11Y_REQUIRED_CONTROLS: '',
     });
     assert.equal(
       status,
@@ -322,6 +329,7 @@ test('the gate drives the deck to the summary slide before it grades', async (t)
     const { out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9548',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_TARGETS: 'flagship-hint=p[class*="text-[#5B6B61]/70"]',
     });
     assert.match(
@@ -350,6 +358,7 @@ test('the named flagship surface is measured from its own pixels, not only by ax
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9552',
+      A11Y_REQUIRED_CONTROLS: '',
       // These fixtures stand in for pages, not for the app, so they demand no named surface: the gate's
       // fail-closed rule treats a promised-and-missing surface as red, and that is tested on its own.
       A11Y_AUDIT_TARGETS: 'flagship-hint=p.hint',
@@ -385,6 +394,7 @@ test('the gate exits 1 and never reports clean when the axe global is absent', a
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9556',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AXE_SRC: path.join(REPO, 'tests', 'fixtures', 'a11y-gate-axe-deliberately-absent.js'),
     });
     assert.equal(status, 1, `a missing measurement instrument must be a harness failure, got ${status}:\n${out}`);
@@ -427,6 +437,7 @@ test('a finding the baseline waives stays visible in the report and off the verd
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9560',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('covered.md', waivedRow('/feed')),
@@ -451,6 +462,7 @@ test('a finding the baseline waives stays visible in the report and off the verd
     const styled = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9564',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('inline-code.md', codeRow),
@@ -470,6 +482,7 @@ test('an emptied baseline does not read as clean', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9568',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('empty.md', '# A11Y baseline\n\nNo rows yet.\n'),
@@ -493,6 +506,7 @@ test('a surface the reader reaches by scrolling is graded, not reported as absen
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
       A11Y_AUDIT_CDP_PORT: '9572',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: 'fold-hint=[data-testid="fold-hint"]',
       A11Y_AUDIT_BASELINE: empty,
@@ -522,6 +536,7 @@ test('an animated layer under the ink is frozen, so the pair of shots measures g
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.animatedGround.html`,
       A11Y_AUDIT_CDP_PORT: '9576',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '1280x800',
       A11Y_AUDIT_TARGETS:
         'moving-hint@1280x800=[data-testid="moving-ground-hint"],arriving-hint@1280x800=[data-testid="arriving-hint"]',
@@ -552,6 +567,7 @@ test('the mobile column is driven downward, so its below-the-fold tail is graded
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.keyDrivenColumn.html`,
       A11Y_AUDIT_CDP_PORT: '9580',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: 'column-tail@390x844=[data-testid="column-tail"]',
       A11Y_AUDIT_BASELINE: empty,
@@ -580,6 +596,7 @@ test('a required surface the gate cannot grade fails a clean run instead of pass
     const control = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.clean.html`,
       A11Y_AUDIT_CDP_PORT: '9584',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: empty,
@@ -589,6 +606,7 @@ test('a required surface the gate cannot grade fails a clean run instead of pass
     const missing = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.clean.html`,
       A11Y_AUDIT_CDP_PORT: '9588',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: 'ghost-hint=p[data-testid="no-such-surface"]',
       A11Y_AUDIT_BASELINE: empty,
@@ -622,6 +640,7 @@ test('a surface anchored by copy is graded after the class it used to name is re
     const byCopy = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
       A11Y_AUDIT_CDP_PORT: '9592',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: 'fold-hint=text:flip cards',
       A11Y_AUDIT_BASELINE: empty,
@@ -640,6 +659,7 @@ test('a surface anchored by copy is graded after the class it used to name is re
     const byMovedCopy = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
       A11Y_AUDIT_CDP_PORT: '9596',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: 'fold-hint=text:swipe for the full story',
       A11Y_AUDIT_BASELINE: empty,
@@ -669,6 +689,7 @@ test('a target is demanded only at the viewport whose layout renders it', async 
     const scoped = await runGate({
       A11Y_AUDIT_URL: `${srv.url}a11yGate.fold.html`,
       A11Y_AUDIT_CDP_PORT: '9600',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: 'ghost-hint@1280x800=p[data-testid="no-such-surface"],live-hint@390x844=[data-testid="fold-hint"]',
       A11Y_AUDIT_BASELINE: empty,
@@ -689,6 +710,7 @@ test('a project-wide suppression waives nothing', async (t) => {
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9604',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('wild.md', waivedRow('*')),
@@ -714,6 +736,7 @@ test('a waiver cannot travel between routes or between viewports', async (t) => 
     const otherRoute = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9608',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('other-route.md', waivedRow('/saved')),
@@ -723,6 +746,7 @@ test('a waiver cannot travel between routes or between viewports', async (t) => 
     const otherViewport = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9612',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('other-vp.md', waivedRow('/feed', '1280x800')),
@@ -744,6 +768,7 @@ test('a baseline row whose finding has gone is reported as stale', async (t) => 
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9616',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('stale.md', waivedRow('/feed')),
@@ -855,6 +880,7 @@ test('a contrast waiver covers the ratio it records, not every future violation'
     const flagship = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9620',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('flagship-ratio.md', ratioRow('3.02')),
@@ -875,6 +901,7 @@ test('a contrast waiver covers the ratio it records, not every future violation'
     const exact = await runGate({
       A11Y_AUDIT_URL: `${srv.url}feed`,
       A11Y_AUDIT_CDP_PORT: '9624',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '480x320',
       A11Y_AUDIT_TARGETS: '',
       A11Y_AUDIT_BASELINE: writeBaseline('exact-ratio.md', ratioRow(VIOLATION_RATIO)),
@@ -972,6 +999,7 @@ test('image interception is what puts the media fallback on screen, and the gate
     const intercepted = await runGate({
       A11Y_AUDIT_URL: `${srv.url}`,
       A11Y_AUDIT_CDP_PORT: '9660',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: targets,
       A11Y_AUDIT_FAIL_IMAGE_URLS: 'proxy-image',
@@ -988,6 +1016,7 @@ test('image interception is what puts the media fallback on screen, and the gate
     const untouched = await runGate({
       A11Y_AUDIT_URL: `${srv.url}`,
       A11Y_AUDIT_CDP_PORT: '9664',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       A11Y_AUDIT_TARGETS: targets,
       A11Y_AUDIT_FAIL_IMAGE_URLS: '',
@@ -1020,6 +1049,7 @@ test('two copy-anchored surfaces in one viewport are both graded', async (t) => 
     const { status, out } = await runGate({
       A11Y_AUDIT_URL: srv.url,
       A11Y_AUDIT_CDP_PORT: '9684',
+      A11Y_REQUIRED_CONTROLS: '',
       A11Y_AUDIT_VIEWPORTS: '390x844',
       // Two surfaces whose copy is on screen for the whole run: this test is about two anchors living in
       // one viewport, not about reaching a state no gesture reaches, so it stays out of the degraded pass.
@@ -1037,6 +1067,80 @@ test('two copy-anchored surfaces in one viewport are both graded', async (t) => 
     assert.doesNotMatch(out, /required surface not graded/,
       `neither promised surface may be reported missing:\n${out}`);
     assert.equal(status, 0, `both surfaces are on screen and clear AA:\n${out}`);
+  } finally {
+    srv.close();
+  }
+});
+
+// story: e06s02 task 4 — the frozen control set. The declared controls are promised on the *pinned*
+// card, so the check deep-links to it, reads the hit-area probe, and demands an exact-label row for
+// every declaration. The fixture server answers the deep link with the fixture document, so the button
+// is simply the control the declaration names.
+test('a declared control the pinned page carries is measured, and the run says so', async (t) => {
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.requiredControl.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9540',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_REQUIRED_CONTROLS: 'Save this topic',
+      A11Y_AUDIT_FALLBACK_CARD: 'fixture-card',
+      // The fixture has no deck to wait for; one second bounds the wait instead of the 8s default.
+      A11Y_AUDIT_DECK_TIMEOUT: '1000',
+    });
+    assert.equal(status, 0, `expected exit 0 for a control the page carries, got ${status}:\n${out}`);
+    assert.match(out, /Save this topic measured/, 'the report must name the control it measured');
+    assert.match(out, /required controls: 1 declared, 1 present/,
+      'the summary count is the line the story verify greps');
+  } finally {
+    srv.close();
+  }
+});
+
+test('a control one character off its label fails the run — the match is exact', async (t) => {
+  // The near miss is the whole point: a substring or fuzzy match would pass `Save this topics` against
+  // a page carrying `Save this topic`, and the frozen set would promise controls no one verified.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.requiredControl.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9544',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_REQUIRED_CONTROLS: 'Save this topics',
+      A11Y_AUDIT_FALLBACK_CARD: 'fixture-card',
+      A11Y_AUDIT_DECK_TIMEOUT: '1000',
+    });
+    assert.equal(status, 1, `a control that is not there cannot report clean:\n${out}`);
+    assert.match(out, /required control not measured: Save this topics/,
+      `the run must name the control it could not measure:\n${out}`);
+    assert.doesNotMatch(out, /Save this topic measured/,
+      'the near miss must not be reported as the control it resembles');
+  } finally {
+    srv.close();
+  }
+});
+
+test('controls declared with no card pinned fail loudly instead of checking a random deck', async (t) => {
+  // The control set is frozen against one pinned card. Checking it against whatever deck the feed
+  // happens to serve would make the promise random, so a declaration without a pinned card is a
+  // harness failure, never a quiet skip.
+  if (!requireBrowser(t, 'the a11y gate needs a Chromium build')) return;
+  const srv = await fixtureServer('a11yGate.requiredControl.html');
+  try {
+    const { status, out } = await runGate({
+      A11Y_AUDIT_URL: srv.url,
+      A11Y_AUDIT_CDP_PORT: '9548',
+      A11Y_AUDIT_TARGETS: '',
+      A11Y_REQUIRED_CONTROLS: 'Save this topic',
+      // Explicit empty overrides the script's default pinned card.
+      A11Y_AUDIT_FALLBACK_CARD: '',
+      A11Y_AUDIT_DECK_TIMEOUT: '1000',
+    });
+    assert.equal(status, 1, `a declaration with no pinned card is a harness failure:\n${out}`);
+    assert.match(out, /A11Y_REQUIRED_CONTROLS/,
+      `the failure must name the declaration that cannot be honoured:\n${out}`);
   } finally {
     srv.close();
   }

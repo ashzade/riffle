@@ -9,6 +9,7 @@ import {
   collectContrastTargets,
   contrastViolation,
   degradedTargetUrl,
+  parseRequiredControls,
   parseTargetSpecs,
   seenSelectors,
 } from '../scripts/lib/a11y-surface.mjs';
@@ -121,4 +122,28 @@ test('the degraded pass cannot rewrite the feed it is grading', () => {
   for (const pattern of stateMutatingPatterns()) {
     assert.ok(pattern.urlPattern.startsWith('*'), 'CDP urlPattern needs the leading wildcard to match a path');
   }
+});
+
+// story: e06s02 task 4 — the declared control set is a frozen promise about the pinned card page,
+// parsed here so the browser-backed tests only have to prove the wiring. Entries are exact probe
+// labels, optionally scoped `name@WxH` — the arrow glyphs differ per viewport ("Skip to the next
+// topic" vs "Skip to the next topic (↓)"), so one cross-viewport declaration would demand a label
+// the product never renders at the other size.
+test('a declared control is demanded at every viewport it is not scoped away from', () => {
+  const both = parseRequiredControls(['Save this topic on this device'], '390x844');
+  assert.deepEqual(both, [{ label: 'Save this topic on this device' }]);
+  assert.deepEqual(parseRequiredControls(['Save this topic on this device'], '1280x800'), both,
+    'an unscoped control is promised at both audited viewports');
+  const arrows = ['Skip to the next topic@390x844', 'Skip to the next topic (↓)@1280x800'];
+  assert.deepEqual(parseRequiredControls(arrows, '390x844'), [{ label: 'Skip to the next topic' }],
+    'the phone glyph is demanded of the phone run');
+  assert.deepEqual(parseRequiredControls(arrows, '1280x800'), [{ label: 'Skip to the next topic (↓)' }],
+    'the wide glyph is demanded of the wide run');
+});
+
+test('a malformed control declaration is dropped, never guessed', () => {
+  // A scope that lost its viewport or its name would demand the control everywhere or nowhere — the
+  // opposite of the promise — so the entry is dropped the way parseTargetSpecs drops `label@=value`.
+  assert.deepEqual(parseRequiredControls(['', '@390x844', 'Save@hello', 'Save@'], '390x844'), []);
+  assert.deepEqual(parseRequiredControls([], '390x844'), [], 'an explicit empty declaration demands nothing');
 });

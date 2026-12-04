@@ -75,6 +75,13 @@ A11Y_DEFAULT_FAIL_IMAGE_URLS='*'
 # data/contentPool.json; it is not hand-edited there, only read.
 A11Y_DEFAULT_FALLBACK_CARD='d20bc931ea12bac18584ea318b50836c8034585f1583ec1baafb46922e217f9a'
 A11Y_AUDIT_FALLBACK_CARD="${A11Y_AUDIT_FALLBACK_CARD-${A11Y_DEFAULT_FALLBACK_CARD-}}"; export A11Y_AUDIT_FALLBACK_CARD
+# story: e06s02 task 4 — the frozen control set. Comma-separated exact hit-area probe labels, measured
+# on the pinned card above (A11Y_DEFAULT_FALLBACK_CARD) at both audited viewports; `name@WxH` scopes an
+# entry to one size, which the arrow glyphs need ("Skip to the next topic" vs "... (↓)"). These controls
+# are promised on every future landing of this story: an explicit empty value opts out, which is how the
+# fixture tests run the gate against pages that are not the app (same pattern as A11Y_AUDIT_TARGETS).
+A11Y_DEFAULT_REQUIRED_CONTROLS='View full uncropped image: The Voynich Manuscript,Licensing details,Read the full source article on Wiki,Save this topic on this device,More options,Saved topics,Skip to the next topic@390x844,Advance to next slide@390x844,Slide 1 of 8@390x844,Slide 2 of 8@390x844,Slide 3 of 8@390x844,Slide 4 of 8@390x844,Slide 5 of 8@390x844,Skip to the next topic (↓)@1280x800,Advance to next slide (→)@1280x800'
+A11Y_REQUIRED_CONTROLS="${A11Y_REQUIRED_CONTROLS-$A11Y_DEFAULT_REQUIRED_CONTROLS}"; export A11Y_REQUIRED_CONTROLS
 # A content fixture cannot degrade its own media — every card in data/contentPool.json carries an imageUrl
 # and the viewer retries a failed proxy at the raw URL (RiffleMediaViewer.tsx:673) — so the only honest route
 # to a degraded surface is to kill the request. Setting this flag turns that on for every viewport: a
@@ -145,6 +152,7 @@ scan_viewport() {
   A11Y_AUDIT_HEIGHT="$height" \
   A11Y_AUDIT_RULES="$A11Y_AUDIT_RULES" \
   A11Y_AUDIT_TARGETS="$TARGETS" \
+  A11Y_REQUIRED_CONTROLS="$A11Y_REQUIRED_CONTROLS" \
   A11Y_AUDIT_BASELINE="$A11Y_AUDIT_BASELINE" \
   A11Y_AUDIT_PASS_REPORT="$A11Y_AUDIT_PASS_REPORT" \
     node "${ROOT}/scripts/lib/a11y-audit-run.mjs"

@@ -25,7 +25,7 @@ import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
 import { driveFeed } from "./a11y-drive.mjs";
 import { AUDIT_STATE_MUTATING_PATHS, ZOOM_SCALE_FACTOR, createInstrument, textGrowth, mergePasses, mergeViolations, openPage, stateMutatingPatterns } from "./a11y-instrument.mjs";
-import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
+import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseRequiredControls, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
 const vp = process.env.A11Y_AUDIT_WIDTH + "x" + process.env.A11Y_AUDIT_HEIGHT;
 
@@ -542,6 +542,77 @@ const gradeDegradedPass = async (mod, cdp, instrument, page, degradedSpecs, rest
   return { ungraded, contrast };
 };
 
+// story: e06s02 task 4 — the frozen control set. The declared controls are promised on the *pinned*
+// card, so this pass deep-links to it, reads the hit-area probe, and demands an exact-label measured row
+// for every declaration. Exact, because the set was frozen from measured labels: a substring match would
+// pass a near miss, and the promise would then cover controls nobody verified. Returns the number of
+// controls that went unmeasured (folded into the ungraded count, so a miss exits 1 through the normal
+// path), or -1 when the run must stop rather than report.
+const checkRequiredControls = async (mod, cdp, instrument) => {
+  const specs = parseRequiredControls(splitList(process.env.A11Y_REQUIRED_CONTROLS), vp);
+  if (specs.length === 0) return 0;
+  const feedUrl = process.env.A11Y_AUDIT_URL;
+  const pinnedUrl = degradedTargetUrl(feedUrl, process.env.A11Y_AUDIT_FALLBACK_CARD);
+  // The control set is frozen against one pinned card. Checking it against whatever deck the feed
+  // happens to serve would make the promise random, so a declaration without a pinned card is a
+  // harness failure, never a quiet skip.
+  if (!pinnedUrl) {
+    harnessFail("A11Y_REQUIRED_CONTROLS is declared but no card is pinned (A11Y_AUDIT_FALLBACK_CARD is empty); "
+      + "the controls are promised on one pinned card, and a random deck cannot prove them");
+    return -1;
+  }
+  process.env.A11Y_AUDIT_URL = pinnedUrl;
+  await cdp.send("Page.navigate", { url: pinnedUrl });
+  await mod.waitForPage(cdp, "document.readyState === \"complete\"", 30000, "pinned card");
+  await instrument.waitForDeck();
+  // A raw Page.navigate replaces the document, and with it the installed probe. ensureInstrumented is
+  // the same prove-and-reinstall path every other pass rides, so the hit-area probe is there to read.
+  await instrument.ensureInstrumented();
+  const res = await instrument.hitTargets();
+  if (res.skipped || !res.report) {
+    harnessFail("required controls: the hit-area probe could not run on the pinned card — "
+      + (res.error || res.skipped || "no report"));
+    return -1;
+  }
+  const rowsOf = (r) => (r && r.report && r.report.rows) || [];
+  const missingNow = () => specs.filter((s) => !rowsOf(hit).some((r) => r.label === s.label && r.status === "measured"));
+  let hit = res;
+  // The pinned card's media pane mounts as its media loads, so the first probe read can land before the
+  // image control exists — measured with and without a settle, the population differs. Poll until every
+  // declared label is measured or the deadline passes, the same bounded shape the degraded pass uses:
+  // a label that never appears still fails through the normal missing path, and the deadline makes the
+  // wait a number instead of a guess at how long a phone takes.
+  const waitMs = Number(process.env.A11Y_AUDIT_REQUIRED_WAIT_MS || 8000);
+  const deadline = Date.now() + waitMs;
+  while (Date.now() < deadline && missingNow().length > 0) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    hit = await instrument.hitTargets();
+  }
+  const missing = missingNow();
+  for (const spec of specs) {
+    if (missing.includes(spec)) {
+      report.say("required control not measured: " + spec.label +
+        " — no probe row with this exact label on the pinned card page");
+    } else {
+      report.say(spec.label + " measured");
+    }
+  }
+  // The present summary is the line the story verify greps, and it is printed only when every declared
+  // control was measured: a summary that counts a miss as present is the shape a lying arm reports.
+  report.say("required controls: " + specs.length + " declared, " +
+    (missing.length === 0 ? specs.length + " present" : missing.length + " not measured") + " at " + vp);
+  // Back to the feed the operator named before anything else is graded — the pinned card is not the
+  // surface the ordinary pass exists to judge. The reload reinstalls every instrument, so the graded
+  // pass that follows is not grading a bare document.
+  process.env.A11Y_AUDIT_URL = feedUrl;
+  if (!(await instrument.reloadWithoutInterception())) {
+    harnessFail("the run came back from the pinned card without axe or the contrast oracle; nothing after "
+      + "the required-control pass would be graded, so this run reports nothing");
+    return -1;
+  }
+  return missing.length;
+};
+
 const main = async () => {
   const mod = await loadResolver();
   const feedUrl = process.env.A11Y_AUDIT_URL;
@@ -575,6 +646,10 @@ const main = async () => {
     const instrument = createInstrument({ mod, cdp, fail: harnessFail });
     if (!(await instrument.installOracle())) return;
     const degraded = await gradeDegradedPass(mod, cdp, instrument, page, degradedSpecs, feedUrl);
+    // The frozen control set is judged on the pinned card before the ordinary pass, which puts the feed
+    // back; a control that went unmeasured joins the ungraded count and exits 1 through the normal path.
+    const requiredMissing = await checkRequiredControls(mod, cdp, instrument);
+    if (requiredMissing < 0) return;
     const graded = await gradePage(instrument, mod, cdp, targetSpecs);
     if (graded === null) return;
     const { verdict, contrast, drive } = graded;
@@ -590,7 +665,7 @@ const main = async () => {
     const zoom = await gradeZoom(instrument, mod, cdp);
     if (zoom) verdict.violations.push(zoom);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
-    const ungraded = degraded.ungraded +
+    const ungraded = degraded.ungraded + (requiredMissing > 0 ? requiredMissing : 0) +
       reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);
     let status = report.verdict({
       violations: verdict.violations,
