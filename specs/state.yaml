@@ -41,22 +41,20 @@ active_epic_id: e06
 active_story_id: e06s03
 active_story: e06s03
 handoff:
-  next_skill: build-epic
-  active_story: e06s03
-  why: 'e06s03 is implemented: the two scaling suppressions are gone from index.html, the a11y gate now
-    renders each viewport at 200% and measures the page it gets, and DESIGN.md carries the rule. Measured on
-    the served feed — 390x844 text 145.86px vs 72.93px at 100% (2.00x), 1280x800 211.13px vs 105.56px
-    (2.00x), overflow 0.0px, the drive''s own travel probe still moving, and 13 and 11 controls measured over
-    the zoomed page with 0 below either hit floor. The baseline''s meta-viewport row is deleted because the
-    finding it waived is gone, and the gate proved that by calling the row stale before it was removed. Two
-    things are deliberately not claimed. (1) The arm verifies that the scale was taken
-    (visualViewport.scale >= 1.9999) rather than that a reader pinch works, because CDP page scale and a
-    finger are different inputs to the same layout; the doubling and the floors are the part under test.
-    (2) travel and the floors are graded only where the 100% pass had a deck to drive and controls to
-    measure (zoomContext), so a fixture with neither reads `n/a` instead of a false accusation — on the feed
-    both clauses are live. e06s02 task 4 remains the open half of this epic: a declared control set that
-    turns the run red when a named control is missing from the measured population, blocked on pinning card
-    identity the way the degraded pass pins one.'
+  next_skill: plan-work
+  active_story: e06s02
+  why: 'e06s03 is landed (7180e42): the two scaling suppressions are gone from index.html, the a11y gate
+    renders each viewport at 200% and measures the page it gets — on the feed just now both viewports came
+    back at exactly 2.00x with overflow 0.0px, travel ok and hit floors held (the pixel figures themselves
+    move with whichever card the randomised feed served, which is why the assertion is the ratio) — and
+    DESIGN.md carries the rule with the measurement that produced it. One story is open in this
+    epic and it is one task, not a refactor: e06s02#4, a declared control set that turns the run red when a
+    named control is absent from the measured population. The blocker is stated in that task''s note and it
+    is the same one the degraded pass already solved — the feed order is randomised, so a control that lives
+    on one card type cannot be promised at a fixed scroll position unless the audit pins the card that
+    carries it. That is a planning question (which controls are named, and how is the card carrying them
+    chosen) rather than a measurement question, which is why the next skill is plan-work and not
+    develop-tdd.'
 epic_cycle:
   epic: e01
   story: e01s01

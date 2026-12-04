@@ -1,6 +1,6 @@
 # Traceability Matrix
 
-**Generated:** 2026-12-04 05:31:12 UTC
+**Generated:** 2026-12-04 07:02:31 UTC
 **Total stories:** 18
 **Tagged stories:** 17
 **Dark stories:** 0
@@ -9,7 +9,7 @@
 
 ## Oracle Stats
 
-- **High** (explicit tag): 57
+- **High** (explicit tag): 59
 - **Medium** (file heuristic): 16
 - **Low** (task reference): 30
 
@@ -34,7 +34,7 @@
 | e05s02 | The gate's findings each name an owner, and CI cannot be tal | e05 | 0 | 4.0 | done | 7 |
 | e06s01 | Muted text clears its own ground, and the gate can see the g | e06 | 0 | 1.25 | done | 2 |
 | e06s02 | The gate measures the box a finger hits, and the slide dots  | e06 | 0 | 1.25 | in_progress | 4 |
-| e06s03 | The feed stops pinning zoom, and the gate proves the page su | e06 | 0 | 1.25 | done | 6 |
+| e06s03 | The feed stops pinning zoom, and the gate proves the page su | e06 | 0 | 1.25 | done | 8 |
 
 ## Orphan Tags (tag in code, no matching story)
 

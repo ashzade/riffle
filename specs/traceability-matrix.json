@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T05:31:12+00:00",
+  "generated_at": "2026-12-04T07:02:31+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -798,7 +798,19 @@
       "status": "done",
       "links": [
         {
+          "file": "scripts/lib/story-verify-budget.sh",
+          "line": 2,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
           "file": "tests/a11yZoom.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/storyVerifyBudget.test.ts",
           "line": 1,
           "confidence": "high",
           "method": "explicit_tag"
@@ -834,7 +846,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 6
+      "link_count": 8
     }
   ],
   "summary": {
@@ -949,7 +961,7 @@
     ],
     "stale_count": 16,
     "oracle_stats": {
-      "high": 57,
+      "high": 59,
       "medium": 16,
       "low": 30
     }

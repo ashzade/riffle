@@ -235,7 +235,12 @@ const hitAreaRule = (rows) => ({
 // one, and a page whose controls are all off-screen at 100% is not evidence that zoom moved them. On the
 // served feed both are present, so both clauses are live there — which is the only place they matter.
 const zoomContext = () => ({
-  hadTravelAxis: !!(currentGraded && currentGraded.drive && currentGraded.drive.drove),
+  // The axes the page *offers*, not the axes the 100% pass happened to move. `drive.drove` is a verdict
+  // about a traversal that can fail for reasons that have nothing to do with zoom — and keying the 200%
+  // clause on it let an unrelated hiccup make the clause disappear. What may legitimately be absent is a
+  // travel surface, which `axes` reports whether or not it moved.
+  hadTravelAxis: !!(currentGraded && currentGraded.drive &&
+    Array.isArray(currentGraded.drive.axes) && currentGraded.drive.axes.length > 0),
   hadHitPopulation: hitMeasured > 0,
 });
 

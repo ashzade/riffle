@@ -136,7 +136,10 @@ test('the page that permits zoom is measured at 200%, and the line is the shape 
       A11Y_AUDIT_BASELINE: emptyBaseline('open'),
     });
     // A check that only ever fails is not a check. This is the same page minus the suppression, and the arm
-    // scaled it, drove it, and graded the hit floors at the enlarged scale.
+    // scaled it, drove it, and graded the hit floors at the enlarged scale. `travel` is graded from the
+    // axes the page offers, not from whether the 100% traversal happened to move them: a fixture whose
+    // column is one screenful tall is not evidence that zoom killed travel, and a fixture with a scrollable
+    // column that stops moving under scale is.
     assert.match(
       out,
       /zoom: 200% — text [0-9.]+px vs [0-9.]+px at 100%, travel ok, hit-area floors held/,
