@@ -43,18 +43,20 @@ active_story: e06s03
 handoff:
   next_skill: plan-work
   active_story: e06s02
-  why: 'e06s03 is landed (7180e42): the two scaling suppressions are gone from index.html, the a11y gate
-    renders each viewport at 200% and measures the page it gets — on the feed just now both viewports came
-    back at exactly 2.00x with overflow 0.0px, travel ok and hit floors held (the pixel figures themselves
-    move with whichever card the randomised feed served, which is why the assertion is the ratio) — and
-    DESIGN.md carries the rule with the measurement that produced it. One story is open in this
-    epic and it is one task, not a refactor: e06s02#4, a declared control set that turns the run red when a
-    named control is absent from the measured population. The blocker is stated in that task''s note and it
-    is the same one the degraded pass already solved — the feed order is randomised, so a control that lives
-    on one card type cannot be promised at a fixed scroll position unless the audit pins the card that
-    carries it. That is a planning question (which controls are named, and how is the card carrying them
-    chosen) rather than a measurement question, which is why the next skill is plan-work and not
-    develop-tdd.'
+  why: 'e06s03 is closed: 7180e42 removed the two scaling suppressions from index.html, taught the a11y
+    gate to render each viewport at 200% and measure the page it gets, and put the rule in DESIGN.md with
+    the measurement behind it; b055ff3 then fixed the two gates that story exposed — zoom travel is graded
+    from the axes a page *offers* rather than from whether the 100% traversal happened to move them (an
+    unrelated drive hiccup could delete the 200% verdict), and story-verify now gives an aggregate chain
+    like check && test:coverage && feed:audit:battery a budget that covers ~770s instead of killing it at
+    the 120s unit tier. Both were found by runs, not by reading: each passed standalone and failed under
+    the parallel suite, which is the signature of a gate coupled to the wrong signal. One story is open in
+    this epic and it is one task, not a refactor: e06s02#4, a declared control set that turns the run red
+    when a named control is absent from the measured population. Its blocker is the one the degraded pass
+    already solved — the feed order is randomised, so a control that lives on one card type cannot be
+    promised at a fixed scroll position unless the audit pins the card that carries it. That is a planning
+    question (which controls are named, and how is the card carrying them chosen) rather than a measurement
+    question, which is why the next skill is plan-work and not develop-tdd.'
 epic_cycle:
   epic: e01
   story: e01s01
