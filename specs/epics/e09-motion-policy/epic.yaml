@@ -8,8 +8,18 @@ wsjf_inputs:
   risk_reduction: 4
   job_size: 4
 total_bcps: 4
-status: backlog
-stories: []
+status: planned
+stories:
+  - id: e09s01
+    title: One seam owns reduced motion, and the reader path consults it
+    bcps: 3
+    delta: MODIFIED
+    tasks: e09s01-tasks.yaml
+  - id: e09s02
+    title: The gate sees movement the reader cannot ask for, and can be failed on purpose
+    bcps: 1
+    delta: ADDED
+    tasks: e09s02-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 maps_to_obligations: [3]
 about: >-
@@ -82,4 +92,16 @@ exit_criteria:
     and no unguarded animate-[...] utility remains in the reader path.
   - With reduced motion enabled, no surface in the reader path animates — asserted against the
     rendered page, not inspected in source.
-next_skill: slice-tasks
+slice_note: >-
+  slice-tasks 2026-12-05 on docs/slice-e09-motion-policy (main 1645ac0). Two vertical
+  stories cut, 4 BCP total, matching the re-cost. e09s01 (3 BCP) creates the seam and
+  routes every consumer — the user-visible half (drawer entrances stop moving).
+  e09s02 (1 BCP) is the rendered-page proof, scoped by the sequencing note to computed
+  animation-name/transition-property inspection under CDP Emulation.setEmulatedMedia,
+  never frame sampling. Two corrections found by measuring at HEAD: the guard block
+  drifted from index.css:150 to :189, and a third unguarded animated surface exists —
+  App.tsx:1357 animate-spin (deep-link loader), folded into e09s01 task 3. Also
+  confirmed dead: .animate-soft-bounce and .bg-fade-in have zero src/ usages and are
+  removed by e09s01 task 4. The dependency on e05 is satisfied: e05 is archived and
+  both its stories are done, and the a11y-audit gate e09s02 extends is green on main.
+next_skill: plan-work

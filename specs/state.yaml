@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: docs/slice-e06-legible-text-and-targets
-  head: 28adbf6
+  branch: docs/slice-e09-motion-policy
+  head: 1645ac0
 release:
   epic: e04
   story: e04s04
@@ -146,26 +146,23 @@ active_epic_id: e09
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: slice-tasks
-  active_story: null
-  why: 'e06 is closed: e06s02 landed its build in 00c2df4 (the declared-control check
-    A11Y_DEFAULT_REQUIRED_CONTROLS wired through a11y-audit.sh with the exact-label
-    matching rule the plan-work critic pinned, negative-proved by a one-character
-    near-miss that turns the run red, exit 1) and this commit closes the ledger —
-    task 4 done with its frozen-set evidence, story and epic done in the capsule,
-    capsule archived, release-plan repointed to archive/, execution-status flipped
-    (e06 and e06s02 done, tasks_passing 7 -> 8). The e06 exit criteria all hold:
-    text clears its measured ground, hit areas are measured from rendered boxes,
-    zoom is not suppressed, and the gate can be failed on purpose. With e06 done
-    the backlog is e09 Motion Policy (WSJF 2.5), e07 Keyboard Parity (1.38), and
-    e08 Feed Structure (1.0) — so the recommendation is slice-tasks on e09, the
-    highest-ranked remaining epic, and the next skill is slice-tasks. Its capsule
-    already carries that handoff and the re-costing note: the draft''s motion seam
-    was a false citation, so the seam must be created across six call sites, callable
-    from JS and declarable in CSS, including the two drawer entrances that carry no
-    motion-reduce variant. The previous handoff (plan-work → develop-tdd for e06s02#4)
-    is consumed: its four critic fixes were applied, the slice built, and the build
-    landed in 00c2df4.'
+  next_skill: plan-work
+  active_story: e09s01
+  why: 'e09 is sliced on docs/slice-e09-motion-policy (main 1645ac0): two vertical
+    stories, 4 BCP total, cost unchanged. e09s01 (3 BCP, 5 tasks) creates the seam at
+    src/hooks/useReducedMotion.ts and routes all consumers — the two raw matchMedia
+    reads in FeedContainer (:302, :479, keeping the synchronous-close constraint), the
+    six motion-reduce: variants, and the three unguarded surfaces. e09s02 (1 BCP, 3
+    tasks) is the rendered-page gate: a motion-page.js probe under CDP
+    Emulation.setEmulatedMedia, wired into a11y-audit.sh, computed styles only — no
+    frame sampling, per the capsule sequencing note. Three premise corrections were
+    measured at HEAD and recorded in the capsule and tasks: the index.css guard block
+    drifted :150 -> :189; a third unguarded surface exists beyond the two drawer
+    entrances (App.tsx:1357 animate-spin, deep-link loader); and .animate-soft-bounce
+    /.bg-fade-in are dead CSS with zero src/ usages, removed by e09s01 task 4. The
+    e05 dependency is satisfied (archived, both stories done, a11y-audit green on
+    main). Next: plan-work on e09s01, the story that ships the user-visible value —
+    the drawer entrances stop moving for a reader with the preference set.'
 epic_cycle:
   epic: e01
   story: e01s01

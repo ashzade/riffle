@@ -1,0 +1,74 @@
+story_id: e09s02
+title: The gate sees movement the reader cannot ask for, and can be failed on purpose
+status: backlog
+bcps: 1
+epic: e09
+delta: ADDED
+risk: P2
+depends_on: [e09s01]
+why: >-
+  Exit criterion 3 of the epic is "With reduced motion enabled, no surface in the
+  reader path animates — asserted against the rendered page, not inspected in source."
+  e09s01 removes the mechanisms; nothing yet proves the rendered page obeys. The
+  instrument exists to be extended rather than built: scripts/a11y-audit.sh already
+  launches a real Chromium through scripts/lib/headless-browser.mjs, already grades
+  probes beside axe (contrast, hit-area), and e06s02 proved the wiring pattern — a
+  probe-shaped finding that reaches the verdict, the baseline, and the exit code. What
+  is new is the emulation: CDP Emulation.setEmulatedMedia with prefers-reduced-motion
+  set to reduce, which no current script calls (grep finds no emulate/setEmulatedMedia
+  anywhere in scripts/). The sequencing note in the capsule binds this story's scope:
+  computed animation-name/transition-property inspection under emulated reduce, NOT
+  frame sampling; a story that needs frames is mis-scoped and splits out.
+acceptance:
+  - Given the audit gate run with reduced motion emulated, Then it inspects every
+    animated surface in the reader path by computed style and reports one line in the
+    established shape — “motion · N surface(s) inspected · X animating under reduce”.
+  - Given e09s01's seam in place, Then the run is green with the count greater than
+    zero — a gate that measured nothing exits 1 the way every e05/e06 gate does.
+  - Given a fixture that re-adds an unguarded animation, Then the run is red naming
+    the surface — proven by mutation, not asserted in prose.
+  - Given the emulation itself fails to apply, Then the run fails as a harness failure
+    (exit 1), never as a vacuous pass.
+tasks:
+  - id: 1
+    description: >-
+      Write scripts/lib/motion-page.js as a page program beside a11y-contrast-page.js
+      and a11y-hit-targets-page.js: enumerate every element in the reader path whose
+      computed animation-name is not none or whose transition-property is not none,
+      report each with its label chain (the hit-target probe's label() convention), and
+      return the inspected count. No frame sampling — computed styles only, per the
+      epic's sequencing note.
+    verify: >-
+      bash -c 'test -f scripts/lib/motion-page.js && grep -q "getComputedStyle"
+      scripts/lib/motion-page.js && ! grep -q "requestAnimationFrame"
+      scripts/lib/motion-page.js'
+    status: backlog
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Wire the probe into scripts/a11y-audit.sh under CDP Emulation.setEmulatedMedia
+      (name: prefers-reduced-motion, value: reduce) for the motion pass, reusing
+      scan_viewport's resolver so the gate cannot check one browser path and launch
+      another. Print the graded line from the probe's own return value, never from
+      A11Y_AUDIT_PASS_REPORT — the e06s02 task 3 trap applies verbatim: a non-axe id
+      fed through the axe reporter prints "0 node(s) in scope" and exits 0 while
+      nothing was measured. If the emulation cannot be confirmed applied (re-read the
+      media state in-page before grading), the run fails as harness failure, exit 1.
+    verify: >-
+      bash -c 'npm run a11y:audit >/tmp/e09s02.wire.audit 2>&1; grep -qE "motion: [1-9][0-9]* surface\(s\) inspected" /tmp/e09s02.wire.audit'
+    status: backlog
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Prove the gate bites: a fixture (or an intercepted response, reusing the
+      a11y-instrument.mjs interception pattern from e06s01) that injects one animated
+      element with no seam class turns the motion pass red naming that element, and a
+      run with the emulation stripped fails as harness failure. Record both mutation
+      results in this task's evidence, per the e01s01 negative-test discipline.
+    verify: >-
+      bash -c 'test -f tests/fixtures/motionUnguarded.html && grep -q "animation" tests/fixtures/motionUnguarded.html'
+    status: backlog
+    risk: P2
+    security: none
