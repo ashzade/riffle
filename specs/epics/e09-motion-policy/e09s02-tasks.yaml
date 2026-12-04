@@ -1,6 +1,7 @@
 story_id: e09s02
+spec: e09s02-motion-gate.md
 title: The gate sees movement the reader cannot ask for, and can be failed on purpose
-status: backlog
+status: todo
 bcps: 1
 epic: e09
 delta: ADDED
@@ -43,7 +44,7 @@ tasks:
       bash -c 'test -f scripts/lib/motion-page.js && grep -q "getComputedStyle"
       scripts/lib/motion-page.js && ! grep -q "requestAnimationFrame"
       scripts/lib/motion-page.js'
-    status: backlog
+    status: failing
     risk: P2
     security: none
   - id: 2
@@ -64,7 +65,7 @@ tasks:
       inspected"; the acceptance bullet above writes it with middle dots only because
       a colon-space inside an unquoted YAML scalar breaks the parse. The grep is the
       contract.
-    status: backlog
+    status: failing
     risk: P2
     security: none
   - id: 3
@@ -84,6 +85,6 @@ tasks:
       tests/fixtures/motionUnguarded.html && { A11Y_MOTION_MUTATION=1 npm run
       a11y:audit >/tmp/e09s02.mutation.audit 2>&1; rc=$?; test $rc -ne 0 && grep -qi
       "motion" /tmp/e09s02.mutation.audit; }'
-    status: backlog
+    status: failing
     risk: P2
     security: none
