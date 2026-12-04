@@ -1,6 +1,6 @@
 story_id: e06s01
 title: Muted text clears its own ground, and the gate can see the ground it cannot reach
-status: failing
+status: done
 bcps: 3
 spec: e06s01-legible-grounds.md
 epic: e06

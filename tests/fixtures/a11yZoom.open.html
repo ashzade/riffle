@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  story: e06s03
+
+  The same page with the suppression removed — the pair the criterion needs. `a11yZoom.suppressed.html`
+  proves a pinned viewport turns the run red; this one proves the zoom arm actually scales a page that
+  permits it, and prints the measurement. A check that only ever fails is not a check.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>Zoom open</title>
+    <style>
+      body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1a1814; background: #fdfcfb; }
+      /* A scrollable column, so the run's travel probe has the thing it looks for. Without one the
+         zoom verdict reads 'travel lost', which is true of a static page and useless as a fixture. */
+      main { padding: 24px; overflow-y: auto; height: 100dvh; }
+      p { margin: 0 0 12px; }
+      a { color: #12452f; }
+      /* Sticky, because the hit-area probe runs after the drive has scrolled the column: a control that
+         the traversal left off-screen is not measured, and the fixture would report no population at all
+         (the same reason the app's chrome is fixed). */
+      .chrome { position: sticky; top: 0; background: #fdfcfb; padding-bottom: 8px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Reader surface</h1>
+      <p>Copy long enough for the zoom arm to have something to measure when it scales this page to 200%.</p>
+      <div class="chrome">
+        <a href="#more">A control</a> the hit-area probe can find, so a run over this fixture reports both
+        the suppression and the geometry rather than dying on an empty population.
+        <button id="more" type="button" aria-label="Do the thing" style="min-width:44px;min-height:44px">ok</button>
+      </div>
+      <p>Paragraph 1 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 2 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 3 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 4 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 5 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 6 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 7 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 8 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 9 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 10 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 11 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 12 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 13 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 14 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 15 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 16 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 17 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 18 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 19 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 20 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 21 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 22 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 23 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 24 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+      <p>Paragraph 25 of the column, short enough for the contrast oracle to isolate and tall enough that the feed has somewhere to travel.</p>
+    </main>
+  </body>
+</html>

@@ -765,8 +765,17 @@ test('the shipped baseline parses, stays route-scoped, and owns every row', () =
   const shipped = path.join(REPO, 'specs', 'verifications', 'A11Y_BASELINE.md');
   assert.ok(fs.existsSync(shipped), 'e05s02 ships specs/verifications/A11Y_BASELINE.md');
   const body = fs.readFileSync(shipped, 'utf-8');
-  assert.match(body, /1\.4\.4/, 'the baseline must record the SC 1.4.4 finding the planning run found');
-  assert.match(body, /meta-viewport/, 'the baseline must record the meta-viewport rule id');
+  assert.match(body, /1\.4\.4/, 'the baseline must record the SC 1.4.4 history the planning run found');
+  // e06s03 removed `maximum-scale` / `user-scalable=no`, so axe stopped reporting `meta-viewport`, so the
+  // gate printed `stale baseline row: meta-viewport ... delete the row`, so the waiver went away. It must
+  // not come back as a row: a scaling suppression is a defect to fix, and SC 1.4.4 is now graded by the
+  // zoom arm's measurement (below), not by a permission to ship the suppression.
+  assert.doesNotMatch(
+    body,
+    /^\| \d+ \| `meta-viewport`/m,
+    'no waiver row may suppress reader zoom; the record keeps 1.4.4 as a measured-and-passing row instead',
+  );
+  assert.match(body, /setPageScaleFactor/, 'the 200% measurement and the primitive behind it are recorded');
   // SC 1.4.3 is recorded in prose, not as a waiver: both contrast findings the record used to carry are
   // fixed (the flagship hint's /70 wash and the muted-video chip), and the rows left when the gate printed
   // the stale-row warning for each. If contrast breaks again the row comes back with an owner.
@@ -789,7 +798,7 @@ test('the shipped baseline parses, stays route-scoped, and owns every row', () =
   // ... delete the row` — because a waiver outliving its finding is how a fixed defect starts passing by
   // paperwork again. The 44px floor this epic added is enforced by `hit-area`, whose findings are graded
   // from pixels and have no waiver row: the two floors are green on the served feed at both viewports.
-  const live = ['aria-required-children', 'meta-viewport', 'nested-interactive'];
+  const live = ['aria-required-children', 'nested-interactive'];
   const rows = parsed.rows;
   assert.ok(rows.length >= live.length, `the record has ${rows.length} rows; the gate reports ${live.length} rule ids`);
   for (const rule of live) {

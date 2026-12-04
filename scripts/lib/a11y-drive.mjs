@@ -76,6 +76,35 @@ const report = (message) => {
   if (process.env.A11Y_AUDIT_TRACE) process.stderr.write("a11y trace: " + message + "\n");
 };
 
+// Put the page back where a reader meets it, on *both* scroll shapes. The old reset touched only
+// `document.scrollingElement`, which is the wrong node whenever the feed scrolls inside a styled container —
+// the shape a fixture has, and the shape any `overflow-y: auto` column has. Scrolling one node and resetting
+// the other left the surface parked at the end of the traversal, so the next pass measured ink and controls
+// that were off-screen: the hit-area pass reported `0 box(es) measured — 2 off-viewport` over a page whose
+// controls were plainly on it, which is the same class of lie as grading invisible text.
+export const RESET_SCROLL = `(() => {
+  const isScrollable = (el) => {
+    if (!el) return false;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+    const oy = cs.overflowY, ox = cs.overflowX;
+    const scrollY = el.scrollHeight - el.clientHeight, scrollX = el.scrollWidth - el.clientWidth;
+    const canY = (oy === 'auto' || oy === 'scroll' || oy === 'overlay') && scrollY > 1;
+    const canX = (ox === 'auto' || ox === 'scroll' || ox === 'overlay') && scrollX > 1;
+    return canY || canX;
+  };
+  const scrolling = document.scrollingElement || document.documentElement;
+  if (scrolling) { scrolling.scrollTop = 0; scrolling.scrollLeft = 0; }
+  window.scrollTo(0, 0);
+  const cands = document.querySelectorAll('main, section, div, ul');
+  for (const el of cands) {
+    if (el === scrolling || !isScrollable(el)) continue;
+    el.scrollTop = 0; el.scrollLeft = 0;
+    return 1;
+  }
+  return 1;
+})()`;
+
 // Best-effort by design: a surface that cannot be revealed is reported as such by the caller, which is a
 // fact about the run, not a reason to abandon it.
 const revealIntoView = async (mod, cdp, selector) =>
@@ -114,8 +143,7 @@ const driveAxis = async (mod, cdp, axis, targetSpecs, onProgress) => {
   // Start from where a reader starts. The landing scan runs axe first, and axe scrolls the document to reach
   // what it grades; driving from wherever it left the page meant a run that reported "the column did not
   // move" at the bottom of a feed with forty topics still above it.
-  await mod.evaluate(cdp, "(() => { const sc = document.scrollingElement || document.documentElement;" +
-    " sc.scrollTop = 0; window.scrollTo(0, 0); return 1; })()").catch(() => 0);
+  await mod.evaluate(cdp, RESET_SCROLL).catch(() => 0);
   const focused = await mod.evaluate(cdp, `${FOCUS_AXIS}(${JSON.stringify(axis)})`).catch(() => false);
   await sleep(200);
   const settleMs = Number(process.env.A11Y_AUDIT_SETTLE_MS || 260);

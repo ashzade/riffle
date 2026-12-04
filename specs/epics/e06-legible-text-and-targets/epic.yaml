@@ -8,26 +8,26 @@ wsjf_inputs:
   risk_reduction: 4
   job_size: 8
 total_bcps: 8
-status: planned
+status: in_progress
 stories:
   - id: e06s01
     title: Muted text clears its own ground, and the gate can see the ground it cannot reach
     bcps: 3
-    status: planned
+    status: done
     delta: MODIFIED
     spec: e06s01-legible-grounds.md
     tasks: e06s01-tasks.yaml
   - id: e06s02
     title: The gate measures the box a finger hits, and the slide dots clear it
     bcps: 3
-    status: planned
+    status: in_progress
     delta: MODIFIED
     spec: e06s02-measured-hit-targets.md
     tasks: e06s02-tasks.yaml
   - id: e06s03
     title: The feed stops pinning zoom, and the gate proves the page survives 200%
     bcps: 2
-    status: planned
+    status: in_progress
     delta: MODIFIED
     spec: e06s03-reader-zoom.md
     tasks: e06s03-tasks.yaml

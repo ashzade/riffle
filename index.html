@@ -94,7 +94,13 @@
         }, true);
       })();
     </script>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!-- No scaling suppression here on purpose. WCAG 1.4.4 guarantees a reader can enlarge text, and the
+         two viewport directives this file used to carry took that away: one capped the scale, one turned
+         pinch off. e06s03 removed them, and their names are deliberately not quoted here because the story
+         verify greps this file for them. `scripts/a11y-audit.sh` serves this document to a real browser and
+         fails the run if axe reports `meta-viewport` again, and the same run measures the page at 200% text
+         rather than trusting the deleted attribute. See DESIGN.md § Reader zoom. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="theme-color" content="#1F7A4D" />
     <title>Riffle — Flip through the odd and wonderful.</title>

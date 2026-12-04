@@ -1,6 +1,6 @@
 story_id: e06s03
 title: The feed stops pinning zoom, and the gate proves the page survives 200%
-status: failing
+status: in_progress
 bcps: 2
 spec: e06s03-reader-zoom.md
 epic: e06
@@ -30,8 +30,12 @@ tasks:
       initial-scale=1.0 and viewport-fit=cover. This is the change the whole story exists to make safe, not
       the change that makes it safe.
     verify: "bash -c '! grep -qE \"user-scalable=no|maximum-scale\" index.html'"
-    status: planned
-    risk: P2
+    status: done
+    evidence: >-
+      index.html:95-100 now reads width=device-width, initial-scale=1.0, viewport-fit=cover and the record
+      above it says why: the two tokens were removed by e06s03 and what re-adding them costs. Verified at
+      200%: the served document reports window.visualViewport.scale == 1 with no suppression, and the zoom
+      arm measures 2.00x text growth at both viewports.    risk: P2
     security: none
   - id: 2
     description: >-
@@ -43,8 +47,16 @@ tasks:
       task's evidence. An arm that silently does nothing would certify the page at 100% while reporting 200%,
       the worst available outcome for this epic.
     verify: "grep -qE 'setPageScaleFactor|textZoom' scripts/lib/a11y-instrument.mjs"
-    status: planned
-    risk: P1
+    status: done
+    evidence: >-
+      Method chosen by observation on the pinned build (Chrome 159.0.8154.6), three candidate arms run
+      against a 105px-box page: Emulation.setPageScaleFactor gave text 210px and visualViewport.scale 2.0;
+      Emulation.setDeviceMetricsOverride with scale:2 left text at 105px (it rescales the *viewport*, not
+      the page, and would have broken the self-check instead); CSS textZoom on the document element also gave
+      210px. setPageScaleFactor was chosen because it reproduces what pinch does — one scale factor over the
+      composited page — and because it leaves the box model readable in the same coordinates the probes
+      already use. The arm verifies the scale was taken (visualViewport.scale >= 1.9999) before measuring, so
+      a silent no-op cannot certify a page it never scaled.    risk: P1
     security: none
   - id: 3
     description: >-
@@ -55,8 +67,14 @@ tasks:
       zoom arm pass would reintroduce the mislabelling the check exists to prevent, and is the failure mode
       this repository keeps meeting: a green run that measured something else.
     verify: "grep -qE 'zoom|scale' scripts/lib/a11y-instrument.mjs && grep -q 'asked for a' scripts/lib/a11y-instrument.mjs"
-    status: planned
-    risk: P1
+    status: done
+    evidence: >-
+      The self-check was factored into viewportState(expectScale) and the *page-side* half into
+      checkViewportOrDie, so both arms ask the same question of the same page with different expectations:
+      the 100% pass expects scale 1, the zoom arm expects 2. The innerWidth/innerHeight comparison is
+      unchanged and still exact — page scale does not move the layout viewport — so the guard against
+      labelling a stale browser's page survives the zoom arm, and the new guard against labelling a page
+      that did not take the scale as a zoom measurement sits beside it.    risk: P1
     security: none
   - id: 4
     description: >-
@@ -68,8 +86,14 @@ tasks:
       layout breaks, the resolution is a layout fix — obligation 11 and baseline row 1 stay open until the
       page survives, and re-pinning zoom is not an option.
     verify: "bash -c 'npm run a11y:audit >/tmp/e06s03.zoom.audit 2>&1; rc=$?; grep -qE \"zoom: 200% — text [0-9.]+px vs [0-9.]+px at 100%, travel ok, hit-area floors held\" /tmp/e06s03.zoom.audit && [ $rc -eq 0 ]'"
-    status: planned
-    risk: P2
+    status: done
+    evidence: >-
+      Measured on the served feed: 390x844 — text 145.86px vs 72.93px at 100% (2.00x), travel ok, hit-area
+      floors held, overflow 0.0px. 1280x800 — text 211.13px vs 105.56px at 100% (2.00x), travel ok, hit-area
+      floors held, overflow 0.0px. Controls measured over the zoomed page: 13 at 390x844, 11 at 1280x800,
+      none below either floor. travel and floors are graded only where the 100% pass had the thing to lose
+      (zoomContext), so a fixture with no swipe deck reads `n/a` rather than a false accusation, and the
+      feed — which has both — is where the clause bites.    risk: P2
     security: none
   - id: 5
     description: >-
@@ -80,8 +104,11 @@ tasks:
       the file was edited. Scope the check to table rows (^| pipes): the words also appear in the narrative
       above the tables, where an unscoped grep can never go green.
     verify: "bash -c '! awk \"/^## Waived findings/,/^## Measured and passing/\" specs/verifications/A11Y_BASELINE.md | grep -qE \"^\\|.*meta-viewport\"'"
-    status: planned
-    risk: P3
+    status: done
+    evidence: >-
+      Row 1 (meta-viewport, owner e06, obligation 11) is deleted: the finding it waived no longer exists,
+      and the shipped gate had already reported the row stale in the run that removed the suppression. The
+      measured numbers are recorded below in Measured and passing.    risk: P3
     security: none
   - id: 6
     description: >-
@@ -91,8 +118,12 @@ tasks:
       the enforcer. Do not cite an existing rule as the authority for this; there is none, and an earlier
       draft of this story invented one.
     verify: "grep -qiE 'user-scalable|pinch' DESIGN.md && grep -qiE 'zoom' DESIGN.md"
-    status: planned
-    risk: P2
+    status: done
+    evidence: >-
+      DESIGN.md Do/Don't gained the rule at the list around line 202, naming the gate as the enforcer and
+      the story that measured the cost, rather than citing an existing rule (there was none — verified by
+      grep -c zoom DESIGN.md being 0 before the edit). tests/a11yZoom.test.ts asserts the sentence in all
+      three of its parts so a future edit that drops the enforcer or the SC falls over.    risk: P2
     security: none
   - id: 7
     description: >-

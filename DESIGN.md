@@ -238,6 +238,33 @@ chose for itself. `role="tablist"` stays as it is — it is e08's row, not this 
 The instrument is `scripts/lib/a11y-hit-targets-page.js`, run by the a11y gate at both viewports; a
 control below the floor it is graded against fails the run the way any other finding does.
 
+### Reader zoom
+The reader surface **never suppresses user scaling**. No `maximum-scale`, no `user-scalable=no`, on any
+viewport meta, ever — those two attributes are how a design takes away the one accommodation WCAG 1.4.4
+guarantees, and a card deck whose whole job is legible text is the worst place in the product to do it.
+
+What the design accepts instead: at **200% zoom the layout must not overflow its viewport and the controls
+must keep their hit floors.** That is the contract, and it is graded, not hoped for — `npm run a11y:audit`
+renders the served feed at each viewport, applies `Emulation.setPageScaleFactor(2)`, and prints one line:
+
+```
+zoom: 200% — text 145.86px vs 72.93px at 100% (2.00x), travel ok, hit-area floors held, overflow 0.0px
+```
+
+Two design consequences follow, and both are why this rule has its own section rather than a bullet:
+
+- **Measure zoom in device pixels.** Page scale is a composited magnifier: it does not relayout, so a text
+  box reports 72.93px of CSS at 100% *and* at 200%. Only `cssHeight × visualViewport.scale` doubles (145.86px,
+  measured). Any assertion written against `getBoundingClientRect()` alone would pass on a page the reader
+  could not enlarge — which is a greener light, not a smaller target.
+- **Nothing may depend on the viewport staying 390 CSS px wide.** A reader at 200% has 195 CSS px of layout
+  viewport on a phone, so a control sized in fixed CSS px keeps its size and loses its room. Flow, snap and
+  the hit floors are what hold; a hand-placed pixel offset is not.
+
+The travel half of that line is the design's, not the harness's: the snap column and the swipe deck must both
+still move under zoom, because enlarged text the reader cannot scroll past is the same dead end as text too
+small to read.
+
 ### Chips
 - **Style:** pill, `{colors.mint}` ground, forest-ink mono text at 12px. 12px rather than the 11px
   floor because the detector classifies these as body copy; see `specs/verifications/FEED_AUDIT_BASELINE.md`.
@@ -272,6 +299,9 @@ control below the floor it is graded against fails the run the way any other fin
   not a brand accent.
 - **Don't** add a fourth category tint without a story that needs it. Three tints plus white are the
   fan.
+- **Don't** add `maximum-scale` or `user-scalable=no` to the viewport meta. `npm run a11y:audit` reports
+  `meta-viewport` when a reader cannot enlarge text, and the 200% zoom arm reports whether the page survives
+  being enlarged. See § Reader zoom.
 - **Don't** reach for `#F7F5EE` as a neutral default in new surfaces; it is contested and carried by
   a scoped detector waiver owned by `BUG-2026-11-27T22-20-00Z`. A ratchet in
   `tests/feedAuditGate.test.ts` fails if a new file adopts it.

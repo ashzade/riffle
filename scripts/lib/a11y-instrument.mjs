@@ -16,7 +16,7 @@
 // instrument is not a clean run, it is an unmeasured one.
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
-import { atRest } from "./a11y-drive.mjs";
+import { atRest, RESET_SCROLL } from "./a11y-drive.mjs";
 import { ANCHOR_BY_TEXT, VIEW_STATE } from "./a11y-page-programs.mjs";
 
 const splitList = (value) => (value || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -67,7 +67,60 @@ export const AUDIT_STATE_MUTATING_PATHS = [
 export const stateMutatingPatterns = (paths = AUDIT_STATE_MUTATING_PATHS) =>
   paths.flatMap((p) => [{ urlPattern: "*" + p, resourceType: "Fetch" }, { urlPattern: "*" + p, resourceType: "XHR" }]);
 
-export const openPage = async (mod, port, width, height, intercept, blockSubstrings = []) => {
+// The one scale primitive that does what its name claims on the Chromium this repository pins, chosen by
+// measurement rather than by documentation (e06s03 task 2):
+//
+//   Emulation.setTextZoom            -> rejected: "'Emulation.setTextZoom' wasn't found" (-32601).
+//   Emulation.setPageScaleFactor     -> accepted with `pageScaleFactor`, rejected with `scale` (-32602).
+//   setDeviceMetricsOverride{scale:2}-> accepted, and does nothing observable: text boxes, innerWidth and
+//                                       visualViewport.scale all stay exactly as they were. This is the arm
+//                                       that would have certified the page at 100% while reporting 200%.
+//   setDeviceMetricsOverride{w*2,h*2}-> relayouts, but changes innerWidth to 780x1688, which is a bigger
+//                                       *device*, not a zoomed one, and would break the viewport self-check.
+//
+// `pageScaleFactor` is pinch zoom: it scales the visual viewport without touching layout, so
+// `getBoundingClientRect().height` is identical at 100% and 200% (measured: 72.93 -> 72.93 while
+// `visualViewport.scale` went 1 -> 2). What doubles is the height in *device* pixels, which is the only
+// thing a reader can see, so a zoom assertion that compares CSS boxes measures nothing.
+export const ZOOM_SCALE_FACTOR = 2;
+export const TEXT_BOX_PROBE = `(function(){
+  var s = (window.visualViewport && window.visualViewport.scale) || 1;
+  var els = Array.prototype.slice.call(document.querySelectorAll('p,h1,h2,h3,span,div'))
+    .filter(function(e){
+      var t = (e.textContent || '').trim();
+      if (t.length < 20) return false;
+      var r = e.getBoundingClientRect();
+      if (r.height <= 0 || r.width <= 0) return false;
+      // A box that contains a box is not a text box; only the innermost element holding the run counts.
+      return !Array.prototype.some.call(e.children, function(c){ return (c.textContent || '').trim().length >= 20; });
+    }).slice(0, 12);
+  return JSON.stringify({
+    scale: s,
+    boxes: els.map(function(e){
+      var r = e.getBoundingClientRect();
+      return { css: +r.height.toFixed(2), device: +(r.height * s).toFixed(2) };
+    }),
+    inner: [window.innerWidth, window.innerHeight],
+    visual: window.visualViewport ? [window.visualViewport.width, window.visualViewport.height] : null,
+  });
+})()`;
+
+// The doubling test, as a function of two measurements rather than buried in the pass that takes them. The
+// reason it is exported and separate: the case that matters most is a zoom arm that *lies* — one that applies
+// a primitive the build ignores, or asserts on CSS pixels that never moved — and a browser-backed test cannot
+// conjure a Chromium that ignores its own override. Feeding this function the two reports it would see in
+// that case is the only way to prove the check is about the reader's eyes and not about the call returning.
+export const textGrowth = (at100, at200) => {
+  const median = (rows) => {
+    const v = (rows || []).map((b) => b.device).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+    return v.length ? v[Math.floor(v.length / 2)] : 0;
+  };
+  const before = median(at100 && at100.boxes);
+  const after = median(at200 && at200.boxes);
+  return { before, after, ratio: before > 0 ? after / before : 0 };
+};
+
+export const openPage = async (mod, port, width, height, intercept, blockSubstrings = [], opts = {}) => {
   await assertPortFree(port);
   const launched = mod.launchHeadlessChrome(port, { width, height });
   const cdp = mod.makeCdp(await mod.openPageTarget(port));
@@ -132,6 +185,23 @@ export const openPage = async (mod, port, width, height, intercept, blockSubstri
     mod.killChrome(launched);
     throw new Error(`asked for a ${width}x${height} viewport and the browser reports ${wide}x${high}; ` +
       "another Chromium is answering on CDP port " + port);
+  }
+  // The zoom arm runs AFTER the viewport self-check, never before it, and the order is the point. Scaling
+  // is emulated with `pageScaleFactor`, which leaves innerWidth/innerHeight at the requested size (measured:
+  // 390x844 while visualViewport.scale reports 2), so the check stays exactly as strict as it was and needs
+  // no scaled expectation. Putting the arm before the check would mean a browser that *did* perturb the
+  // reported size got zoomed on its way past the guard that exists to catch exactly that.
+  if (opts.pageScaleFactor && opts.pageScaleFactor !== 1) {
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: opts.pageScaleFactor });
+    // The arm is not trusted because the call returned: the page itself has to agree it is zoomed, or a
+    // build that ignores the override would report 200% while grading 100%.
+    const back = await mod.evaluate(cdp, "(window.visualViewport && window.visualViewport.scale) || 0");
+    const seen = Number(back);
+    if (!(Math.abs(seen - opts.pageScaleFactor) < 0.01)) {
+      mod.killChrome(launched);
+      throw new Error("zoom arm asked for scale " + opts.pageScaleFactor + " and the page reports " + seen +
+        "; reporting 200% over a page that did not zoom is worse than not measuring");
+    }
   }
   // Counted, not remembered: a run that intercepted nothing has not reached the fallback it claims to
   // grade, and the counter is what tells "the mechanism is off" from "the mechanism worked". Read through
@@ -338,6 +408,25 @@ export const createInstrument = ({ mod, cdp, fail }) => {
    * control failed" from "no control was measured". The second is a harness failure; reading it as the first
    * is precisely the bug e06s02 exists to close.
    */
+  // The reader-perceived size of the copy, in device pixels. Split from the zoom arm because the 100%
+  // measurement has to be taken before anything is scaled, and a ratio needs both halves.
+  const textBoxes = () => mod.evaluate(cdp, TEXT_BOX_PROBE, 30000)
+    .then((raw) => { try { return JSON.parse(String(raw)); } catch { return null; } })
+    .catch(() => null);
+
+  // Zoom to the requested page scale and prove the page agrees. Returns the scale the page reports, so the
+  // caller can say what it measured rather than what it asked for.
+  const applyZoom = async (scale) => {
+    // Scale and scroll are one state. Page zoom keeps the CSS layout size and magnifies the composite, so a
+    // page parked mid-traversal at 100% is parked somewhere else entirely at 200% — and the pass that reads
+    // it next would grade ink and controls that are off-screen. Put the feed back at its head first, on both
+    // scroll shapes (see RESET_SCROLL in a11y-drive.mjs).
+    await mod.evaluate(cdp, RESET_SCROLL).catch(() => 0);
+    await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: scale });
+    const back = await mod.evaluate(cdp, "(window.visualViewport && window.visualViewport.scale) || 0");
+    return Number(back);
+  };
+
   const hitTargets = () => {
     const expression =
       `typeof window.__A11Y_HIT_TARGETS__ === "undefined"` +
@@ -350,7 +439,7 @@ export const createInstrument = ({ mod, cdp, fail }) => {
   };
 
   return { installAxe, installOracle, ensureInstrumented, waitForDeck, readTargets, gradePage, gradeContrast, isAtRest,
-    reloadWithoutInterception, hitTargets };
+    reloadWithoutInterception, hitTargets, textBoxes, applyZoom };
 };
 
 // The two scans see different slides: a violation is the union (the same node graded twice is one finding),
