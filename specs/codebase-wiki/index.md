@@ -1,6 +1,6 @@
 ---
 type: Index
-generated_at: 2026-12-03T20:32:59+00:00
+generated_at: 2026-12-04T05:31:12+00:00
 total_concepts: 18
 ---
 
@@ -27,4 +27,4 @@ Auto-generated OKF bundle from trace-stories.sh.
 | [e05s02](./e05s02.md) | The gate's findings each name an owner, and CI cannot be tal | high | 7 |
 | [e06s01](./e06s01.md) | Muted text clears its own ground, and the gate can see the g | medium | 2 |
 | [e06s02](./e06s02.md) | The gate measures the box a finger hits, and the slide dots  | high | 4 |
-| [e06s03](./e06s03.md) | The feed stops pinning zoom, and the gate proves the page su | medium | 5 |
+| [e06s03](./e06s03.md) | The feed stops pinning zoom, and the gate proves the page su | high | 6 |

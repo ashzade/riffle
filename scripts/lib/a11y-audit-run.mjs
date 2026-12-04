@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
 import { driveFeed } from "./a11y-drive.mjs";
-import { AUDIT_STATE_MUTATING_PATHS, createInstrument, mergePasses, mergeViolations, openPage, stateMutatingPatterns } from "./a11y-instrument.mjs";
+import { AUDIT_STATE_MUTATING_PATHS, ZOOM_SCALE_FACTOR, createInstrument, textGrowth, mergePasses, mergeViolations, openPage, stateMutatingPatterns } from "./a11y-instrument.mjs";
 import { contrastViolation, collectContrastTargets, degradedTargetUrl, parseTargetSpecs, seenSelectors } from "./a11y-surface.mjs";
 
 const vp = process.env.A11Y_AUDIT_WIDTH + "x" + process.env.A11Y_AUDIT_HEIGHT;
@@ -156,8 +156,8 @@ const scanPagePair = async (instrument, runDrive, targetSpecs) => {
   // oracle's view still has a size, and an early return here would let the widest viewport report no
   // hit-area line at all.
   if (!snapshots.length && !drive.drove && !revealed) {
-    return { landing, landingTargets, drive, driven: null, drivenTargets, snapshots,
-      hitArea: await gradeHitTargets(instrument, null) };
+    const hitArea = await gradeHitTargets(instrument, null);
+    return { landing, landingTargets, drive, driven: null, drivenTargets, snapshots, hitArea };
   }
   driven = snapshots.reduce((acc, scan) => (acc ? {
     violations: mergeViolations(acc.violations, scan.violations),
@@ -167,7 +167,9 @@ const scanPagePair = async (instrument, runDrive, targetSpecs) => {
   } : scan), null);
   if (snapshots.length && driven === null) return null; 
   const hitArea = await gradeHitTargets(instrument, null);
-  return { landing, landingTargets, drive, driven, drivenTargets, snapshots, hitArea };
+  // Read after the probe ran: the early return above also calls gradeHitTargets, and a value captured at
+  // function entry would be the previous viewport's.
+  return { landing, landingTargets, drive, driven, drivenTargets, snapshots, hitArea, hitMeasured };
 };
 
 /*
@@ -186,6 +188,22 @@ const scanPagePair = async (instrument, runDrive, targetSpecs) => {
  * own channel is a check that gets overlooked, and this one exists precisely because the enforced floor had
  * no instrument behind it.
  */
+// Shaped like an axe rule for the same reason hit-area is: it reaches the verdict, the baseline and the exit
+// code through the one channel the report already honours, rather than a prose line somebody can read past.
+const zoomRule = (reasons, m) => ({
+  id: "zoom-200",
+  impact: "serious",
+  description: "The page is not usable at 200% reader zoom.",
+  help: "Removing the scaling suppression is only half of SC 1.4.4: text has to actually double in the " +
+    "reader's eyes, the feed still has to travel, and controls still have to clear the hit floors.",
+  nodes: reasons.map((why) => ({
+    target: "zoom 200%",
+    detail: why + ` — measured text ${m.after}px vs ${m.before}px at 100% (${m.ratio.toFixed(2)}x), ` +
+      `overflow ${m.overflow === null ? "unknown" : m.overflow + "px"}, travel ${m.travels ? "ok" : "lost"}, ` +
+      "hit floors " + (m.floorsHeld ? "held" : "missed"),
+  })),
+});
+
 const hitAreaRule = (rows) => ({
   id: "hit-area",
   impact: "serious",
@@ -203,13 +221,130 @@ const hitAreaRule = (rows) => ({
   })),
 });
 
+// The zoom arm. WCAG 1.4.4 is satisfied by deleting two attributes; whether the page is still *usable* at
+// 200% is a different question, and nothing but a measurement answers it.
+//
+// What is measured is the height of real text boxes in *device* pixels, because `Emulation.setPageScaleFactor`
+// is pinch zoom: it scales the composited page without relayouting, so the CSS `getBoundingClientRect()` a
+// stylesheet sees is byte-identical at 100% and 200% (measured: 72.93px → 72.93px, while
+// `visualViewport.scale` went 1 → 2). Asserting on the CSS box would certify a page that never grew, which
+// is the failure mode this story names as its most dangerous outcome. Device pixels are what the reader
+// actually sees.
+// What the 100% pass saw, so the zoom arm can tell "zoom broke this" from "this page never had it".
+// The zoom verdict is about a *change*: a fixture with no swipe deck is not evidence that zoom destroyed
+// one, and a page whose controls are all off-screen at 100% is not evidence that zoom moved them. On the
+// served feed both are present, so both clauses are live there — which is the only place they matter.
+const zoomContext = () => ({
+  hadTravelAxis: !!(currentGraded && currentGraded.drive && currentGraded.drive.drove),
+  hadHitPopulation: hitMeasured > 0,
+});
+
+const gradeZoom = async (instrument, mod, cdp) => {
+  const context = zoomContext();
+  const at100 = await instrument.textBoxes();
+  if (!at100 || !at100.boxes || at100.boxes.length === 0) {
+    // An instrument that read nothing cannot report a doubling, so this is a harness failure and not a
+    // finding: a page we could not measure must never arrive as "0 violations".
+    harnessFail("zoom: no text box measured at 100%, so the 200% pass had nothing to compare against");
+    return;
+  }
+  const seen = await instrument.applyZoom(ZOOM_SCALE_FACTOR);
+  if (!(Math.abs(seen - ZOOM_SCALE_FACTOR) < 0.01)) {
+    harnessFail("zoom: asked the page for scale " + ZOOM_SCALE_FACTOR + " and it reports " + seen +
+      "; the run would have graded 100% and reported 200%");
+    return;
+  }
+  const at200 = await instrument.textBoxes();
+  if (!at200 || !at200.boxes || at200.boxes.length === 0) {
+    harnessFail("zoom: the page reported no text box after scaling — the zoomed state was never measured");
+    return;
+  }
+  // Median rather than mean or first: the population is whatever copy is on screen, and a single tall
+  // heading would otherwise move the number without anything having changed.
+  const growth = textGrowth(at100, at200);
+  const { before, after, ratio } = growth;
+  const doubled = ratio >= ZOOM_SCALE_FACTOR - 0.1;
+
+  // Enlarged text that the layout cannot hold shows up as the document growing wider than the viewport.
+  // Measured after the scale, because a snap column that reflows to fit at 100% can overflow at 200%.
+  const overflowRaw = await mod.evaluate(cdp,
+    "JSON.stringify([document.documentElement.scrollWidth, window.innerWidth])").catch(() => null);
+  let overflow = null;
+  try {
+    const [sw, iw] = JSON.parse(String(overflowRaw));
+    overflow = sw - iw;
+  } catch { overflow = null; }
+
+  // The drive's own probe, not a re-implementation: if the snap column stops travelling under zoom, a
+  // reader with enlarged text cannot swipe through the feed.
+  const presses = process.env.A11Y_AUDIT_MAX_PRESSES;
+  process.env.A11Y_AUDIT_MAX_PRESSES = "3";
+  const travel = await driveFeed(mod, cdp, [], null, async () => []).catch(() => null);
+  if (presses === undefined) delete process.env.A11Y_AUDIT_MAX_PRESSES;
+  else process.env.A11Y_AUDIT_MAX_PRESSES = presses;
+  // Only an axis that existed at 100% can be *lost* at 200%. A fixture page with no deck and no column has
+  // never travelled, so failing it here would grade the fixture's shape instead of the zoom, and the real
+  // feed would be the only page this clause ever spoke to. Same for the floors: controls that were already
+  // off-viewport at 100% are not evidence that zoom moved them.
+  const hadTravel = !!context.hadTravelAxis;
+  const hadControls = !!context.hadHitPopulation;
+  const travels = !hadTravel || !!(travel && travel.drove);
+
+  // e06s02's probe, run again over the zoomed page: a control that cleared both floors at 100% must still
+  // be there and still be pressable at 200%.
+  const hit = await instrument.hitTargets();
+  const floorsHeld = !hadControls || !!(hit.report && hit.report.summary.measured > 0 &&
+    hit.report.summary.belowWcag === 0 && hit.report.summary.belowHouse === 0);
+
+  const reasons = [];
+  if (!doubled) reasons.push("text grew " + ratio.toFixed(2) + "x, not the 2x the arm claims");
+  if (overflow !== null && overflow > 1) reasons.push("the page overflows its viewport by " + overflow + "px at 200%");
+  if (hadTravel && !travels) reasons.push("the feed stopped travelling under zoom" +
+    (travel && travel.reason ? " (" + travel.reason + ")" : ""));
+  if (hadControls && !floorsHeld) {
+    reasons.push(hit.skipped ? "the hit-area probe could not run over the zoomed page: " + hit.skipped
+      : "a control missed a floor at 200%");
+  }
+  // The first four fields are the shape e06s03's story verify greps, so they stay adjacent and in order;
+  // everything after them is detail. A line whose wording drifts makes that grep assert nothing.
+  report.say(
+    "zoom: " + (ZOOM_SCALE_FACTOR * 100) + "% — text " + after.toFixed(2) + "px vs " + before.toFixed(2) +
+      "px at 100%, travel " + (hadTravel ? (travels ? "ok" : "lost") : "n/a") + ", hit-area floors " +
+      (hadControls ? (floorsHeld ? "held" : "missed") : "n/a") +
+      " (" + ratio.toFixed(2) + "x" + (overflow === null ? "" : ", overflow " + overflow.toFixed(1) + "px") + ")" +
+      (reasons.length ? " — " + reasons.join("; ") : ""),
+  );
+  if (reasons.length) {
+    // A finding the report carries, not a harness complaint: the gate measured the zoomed page correctly and
+    // the page is broken. Same channel as hit-area, so baseline, waivers and --fail-on all see it.
+    const rule = zoomRule(reasons, { before, after, ratio, overflow, travels, floorsHeld });
+    report.violation(rule);
+    await instrument.applyZoom(1);
+    return rule;
+  }
+  // Leave the page as the run found it. A later pass that inherits scale 2 would measure a zoomed page
+  // while calling it 100%.
+  await instrument.applyZoom(1);
+  // The rule or nothing: the caller pushes this straight into the violations list, so returning the
+  // measurements here would put a non-rule object in front of the reporter.
+  return reasons.length ? zoomRule(reasons, { before, after, ratio, overflow, travels, floorsHeld }) : null;
+};
+
+// How many controls the hit-area probe measured on this viewport's 100% pass. Module scope because the
+// zoom arm reads it after gradePage returned, and a value passed through five call sites would be a
+// parameter nobody else uses. Reset per viewport by gradeHitTargets itself, which is the only writer.
+let hitMeasured = 0;
+
+// What the 100% pass produced for this viewport, read by the zoom arm. Same reason as `hitMeasured`: the
+// arm runs after `gradePage`, and threading a value through four call sites to reach one reader is how a
+// later edit forgets to pass it.
+let currentGraded = null;
+
 const gradeHitTargets = async (instrument) => {
   const res = await instrument.hitTargets();
   if (res.skipped || !res.report) {
     // An unmeasured population is reported as a harness failure, never as zero findings.
-    report.say(`hit-area: ${res.skipped || "no report"} — ${res.error || "the gate cannot tell you the hit box here"}`);
-    harnessFailure = true;
-    status = 1;
+    harnessFail(`hit-area: ${res.skipped || "no report"} — ${res.error || "the gate cannot tell you the hit box here"}`);
     return;
   }
   const rep = res.report;
@@ -218,6 +353,9 @@ const gradeHitTargets = async (instrument) => {
       `${rep.summary.belowHouse} below 44px — ${rep.summary.offViewport} off-viewport, ` +
       `${rep.summary.unmeasurable} unmeasurable`,
   );
+  // Recorded for the zoom arm: "0 below 24px" over an empty population is not a held floor, and the arm
+  // needs to know whether the 100% pass had controls to lose. See zoomContext.
+  hitMeasured = rep.summary.measured;
   const short = rep.rows.filter((r) => r.belowFloor === true || r.status === "unmeasurable");
   // Reported through the finding channel, not as a harness failure. The gate's job is to say which control
   // misses which floor and by how much; a harness failure means we could not answer the question at all, and
@@ -327,7 +465,7 @@ const gradePage = async (instrument, mod, cdp, targetSpecs) => {
   // through the normal path — baseline, waivers and all — instead of a side channel that can be ignored.
   if (hitArea && hitArea.length > 0) verdict.violations.push(hitAreaRule(hitArea));
   reportMeasuredContrast(contrast);
-  return { verdict, contrast, drive, landingTargets, drivenTargets };
+  return { verdict, contrast, drive, hitArea, hitMeasured, landingTargets, drivenTargets };
 };
 
 // The degraded pass: the one surface class no gesture reaches, graded while the poster request is killed,
@@ -440,6 +578,12 @@ const main = async () => {
     // the report. A number that is printed only when it is bad is indistinguishable from a number that was
     // never taken, which is the rule this whole reporter exists to enforce.
     if (degraded.contrast) reportMeasuredContrast(degraded.contrast, "degraded media state");
+    // Zoom runs last: it scales the composited page and drives the feed again, so anything graded after it
+    // would be measured over a page a reader had pinched. Its finding joins the same verdict list, which is
+    // what makes the baseline row's disappearance a fact the gate reports rather than an edit.
+    currentGraded = graded;
+    const zoom = await gradeZoom(instrument, mod, cdp);
+    if (zoom) verdict.violations.push(zoom);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
     const ungraded = degraded.ungraded +
       reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);

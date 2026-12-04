@@ -42,18 +42,34 @@ whatever frame happens to be underneath. The gate proved both fixes the same way
 baseline row: color-contrast on /feed was not reported this run; the finding it waives is gone, so delete
 the row`.
 
+A row that used to sit at the top of this table is gone, and the gate is what said so. `meta-viewport` (SC
+1.4.4, owner e06 obligation 11) waived `index.html:97`'s `maximum-scale=1.0, user-scalable=no`. Removing the
+two suppressions made the finding stop being reported, and the run then printed `stale baseline row:
+meta-viewport on /feed was not reported this run; the finding it waives is gone, so delete the row` — the
+row was retired because the defect left, not because the file was edited. What replaced the waiver is a
+measurement: the gate now renders the page at 200% and reports what it measures there, recorded below.
+
 | # | Rule | WCAG SC | Viewport | Measured | Source | Route | Owner |
 |---|------|---------|----------|----------|--------|-------|-------|
-| 1 | `meta-viewport` | 1.4.4 | any | `maximum-scale=1.0, user-scalable=no` | `index.html:97` | /feed | e06 (obligation 11) |
-| 2 | `nested-interactive` | 4.1.2 | any | 1 node — `div[aria-label="Play video"]` has focusable descendants | `src/components/media/RiffleMediaViewer.tsx:989` | /feed | e07 (obligation 6) |
-| 3 | `aria-required-children` | 1.3.1 | 390x844 | 3 nodes — `[role="tablist"]` with no `role="tab"` children | `src/components/TopicCardFooter.tsx:85` | /feed | e08 (obligation 5) |
+| 1 | `nested-interactive` | 4.1.2 | any | 1 node — `div[aria-label="Play video"]` has focusable descendants | `src/components/media/RiffleMediaViewer.tsx:989` | /feed | e07 (obligation 6) |
+| 2 | `aria-required-children` | 1.3.1 | 390x844 | 3 nodes — `[role="tablist"]` with no `role="tab"` children | `src/components/TopicCardFooter.tsx:85` | /feed | e08 (obligation 5) |
 
-Row 3 is the one mapping that is judgement rather than quotation. Obligation 6 is written about the three
+Row 2 is the one mapping that is judgement rather than quotation. Obligation 6 is written about the three
 overlays' focus containment and names `RiffleMediaViewer.tsx:1358`; it does not mention a `role="button"`
 that contains focusable children. It is still the closest obligation, because it is the one about whether
 these overlays are operable by keyboard at all, and `nested-interactive` is the same defect seen from the
 ARIA side. If e07 decides otherwise, the fix is to widen obligation 6's wording in the ADR, not to leave
 the row unowned — which is the mistake this table exists to prevent.
+
+Row 1 stays scoped `any`, and the reason is a measurement, not a preference. e06s03's runs saw the video
+card's focusable descendants at `1280x800` on some runs and at `390x844` on others, because which slide the
+served deck lands on depends on the shuffle the server hands back. Scoping the row to the desktop viewport
+turns the narrow pass red the day the video card is served there — which is the same finding, waived at one
+size and counted at the other. The consequence is the opposite noise: a run in which no video card is served
+at a viewport prints `stale baseline row: nested-interactive … was not reported this run`. That warning is
+informational — it exits 0 — and it is the honest reading: the card was not on the deck, not that e07 fixed
+it. When the row goes stale on *every* viewport in a row, that is the moment to delete it, and the gate says
+so.
 
 ## Measured and passing
 
@@ -68,6 +84,7 @@ they are what the gate reports when a rule ran clean.
 | hit boxes measured | 2.5.8 | 390x844 | 16 controls — **0 below 24px, 0 below 44px, 0 unmeasurable** — of 95 pressable elements on the page; the other 79 are off the audited fold | 8 |
 | hit boxes measured | 2.5.8 | 1280x800 | 11 controls — **0 below 24px, 0 below 44px, 0 unmeasurable** — of 77; 66 off the audited fold | 8 |
 | `color-contrast` | 1.4.3 | 390x844 `+noimg`, 1280x800 `+noimg` | the degraded media state, measured from composite pixels on every run: the fallback's caption **5.17:1** (floor 4.5:1), moss `#5B6B61` on the `bg-surface/90` overlay `RiffleMediaViewer.tsx:1055`. SummaryCard's own dark degraded panel is the same copy over `#1A1814`; its pale ink is `#F7F5EE/70` → `#8B967F`, **5.41:1**, computed in DESIGN.md § Text alpha ramp because the anchor resolves the viewer's overlay first | 2 |
+| `meta-viewport` / zoom | 1.4.4 | 390x844, 1280x800 | the page is rendered at 200% by `Emulation.setPageScaleFactor` and measured in **device** pixels, because pinch zoom does not relayout: text boxes come back **145.86px vs 72.93px** at 390x844 and **211.13px vs 105.56px** at 1280x800 — exactly 2.00x both — with `scrollWidth − innerWidth = 0`, the drive's own travel probe still moving, and 13 and 11 controls measured over the zoomed page with 0 below either floor. Text is measured in device pixels on purpose: the CSS-computed height is unchanged by page scale, and an arm that read CSS px would print `72.93px vs 72.93px` and call that 200% | 11 |
 | text alpha ramp | 1.4.3 | computed | weakest active small ink on the dark chrome: `#F7F5EE/60` → 6.23:1; the ramp floor is 60%, and one disabled label at `/40` (3.17:1) relies on the inactive-component exemption — see DESIGN.md § Text alpha ramp | 2 |
 
 The gradient rows are the difference between this gate and the one e05s01 shipped. ADR-0001 obligation 2 is

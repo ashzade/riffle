@@ -38,13 +38,25 @@ release:
     and is corrected in six places, including the overview that still claimed device-local suppression. Three defects are logged rather than absorbed: Reported asserts a global write the client never checks (BUG-2026-11-27T17-02-00Z), the disclosure rides a title attribute no touch browser surfaces (BUG-2026-11-27T17-03-00Z), and the attribution fixture slept instead of waiting (BUG-2026-11-27T17-40-00Z) — the last is what turned the land gate red on a suite this branch never touched, reproduced by deleting the render the sleep stands in for, and fixed here by polling. Verdict PASS in specs/verifications/e03s03-verify.yaml (22 phases, terminal verdict 2026-11-27T17:51:15Z); review exchange in specs/verifications/AUDIT-e03-e03s03.md. Coverage 83.68% lines against the 80% floor; deploy:check green; epic release gate PASS.'
   capsule_archived: 'true — all three e03 stories are done, so the capsule moved to specs/epics/archive/e03-media-robustness-trust and specs/release-plan.yaml points at the archived path. Epic status is released. One MED finding survives on purpose: e03s01-tasks.yaml leaves its tasks at the done status while plan-work 4b mandates the failing/passing ledger, and run-story-verify.sh gates only on done, so ledger stories are skipped by a gate that reports success. That collision is logged as BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded shipped ledger.'
 active_epic_id: e06
-active_story_id: e06s01
-active_story: e06s01
+active_story_id: e06s03
+active_story: e06s03
 handoff:
-  next_skill: plan-work
+  next_skill: build-epic
   active_story: e06s03
-  why: 'e06s02 is implemented and its story verify passes: the gate measures the box a press actually lands in at both viewports (16 controls at 390x844, 11 at 1280x800) and reports 0 below 24px and 0 below 44px, so obligation 8''s two floors are instruments rather than prose. Two things are deliberately not claimed. Task 4''s failing half — a declared control set that turns the run red when a named control is absent from the measured population — is unbuilt, and the reason is in the task note: the feed order is randomised, so a control that lives on one card type cannot be promised at a fixed scroll position without pinning the card the way the degraded pass now pins one. And the audit was found, this session, to be rewriting the deck it grades: its image interception makes the viewer report a media failure, the server persists that as a broken asset and re-resolves the card, and the drive''s presses do the same through telemetry, metrics, bookmarks and media signals. Seven data files moved
-    on every run, including the feedDecisions ordering the next pass reads back. That is fixed here (writes are paused and answered 204 in every pass, three full audits now leave every data file byte-identical) and it is what was making media-fallback fail one run in three. Next: e06s03, zoom and reflow — the meta-viewport row in the baseline is e06 obligation 11 and belongs to that story, not this one.'
+  why: 'e06s03 is implemented: the two scaling suppressions are gone from index.html, the a11y gate now
+    renders each viewport at 200% and measures the page it gets, and DESIGN.md carries the rule. Measured on
+    the served feed — 390x844 text 145.86px vs 72.93px at 100% (2.00x), 1280x800 211.13px vs 105.56px
+    (2.00x), overflow 0.0px, the drive''s own travel probe still moving, and 13 and 11 controls measured over
+    the zoomed page with 0 below either hit floor. The baseline''s meta-viewport row is deleted because the
+    finding it waived is gone, and the gate proved that by calling the row stale before it was removed. Two
+    things are deliberately not claimed. (1) The arm verifies that the scale was taken
+    (visualViewport.scale >= 1.9999) rather than that a reader pinch works, because CDP page scale and a
+    finger are different inputs to the same layout; the doubling and the floors are the part under test.
+    (2) travel and the floors are graded only where the 100% pass had a deck to drive and controls to
+    measure (zoomContext), so a fixture with neither reads `n/a` instead of a false accusation — on the feed
+    both clauses are live. e06s02 task 4 remains the open half of this epic: a declared control set that
+    turns the run red when a named control is missing from the measured population, blocked on pinning card
+    identity the way the degraded pass pins one.'
 epic_cycle:
   epic: e01
   story: e01s01

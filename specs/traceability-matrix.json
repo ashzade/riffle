@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T20:32:59+00:00",
+  "generated_at": "2026-12-04T05:31:12+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -735,7 +735,7 @@
       "epic_title": "Legible Text and Targets",
       "bcp": 0,
       "wsjf": 1.25,
-      "status": "planned",
+      "status": "done",
       "links": [
         {
           "file": "tests/fixtures/a11yGate.animatedGround.html",
@@ -759,7 +759,7 @@
       "epic_title": "Legible Text and Targets",
       "bcp": 0,
       "wsjf": 1.25,
-      "status": "planned",
+      "status": "in_progress",
       "links": [
         {
           "file": "scripts/lib/a11y-hit-targets-page.js",
@@ -795,8 +795,14 @@
       "epic_title": "Legible Text and Targets",
       "bcp": 0,
       "wsjf": 1.25,
-      "status": "planned",
+      "status": "done",
       "links": [
+        {
+          "file": "tests/a11yZoom.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "tests/feedAuditGate.test.ts",
           "line": 0,
@@ -828,12 +834,12 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 5
+      "link_count": 6
     }
   ],
   "summary": {
     "total_stories": 18,
-    "tagged_stories": 16,
+    "tagged_stories": 17,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -938,11 +944,12 @@
       "e04s03",
       "e04s04",
       "e05s01",
-      "e05s02"
+      "e05s02",
+      "e06s03"
     ],
-    "stale_count": 15,
+    "stale_count": 16,
     "oracle_stats": {
-      "high": 56,
+      "high": 57,
       "medium": 16,
       "low": 30
     }
