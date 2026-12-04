@@ -205,8 +205,12 @@ test('the zoom report states the measurement it made, in the shape the story ver
   const run = fs.readFileSync(path.join(REPO, 'scripts', 'lib', 'a11y-audit-run.mjs'), 'utf-8');
   assert.match(run, /"zoom: " \+ \(ZOOM_SCALE_FACTOR \* 100\)/, 'the line is emitted by the run, not just by this test');
   // And the exact grep the story verify runs, taken from e06s03-tasks.yaml rather than restated from memory.
-  const story = fs.readFileSync(
-    path.join(REPO, 'specs', 'epics', 'e06-legible-text-and-targets', 'e06s03-tasks.yaml'), 'utf-8');
+  // The e06 capsule lands in specs/epics/archive/ with its epic, so read from either location.
+  const storyPath = [
+    path.join(REPO, 'specs', 'epics', 'e06-legible-text-and-targets', 'e06s03-tasks.yaml'),
+    path.join(REPO, 'specs', 'epics', 'archive', 'e06-legible-text-and-targets', 'e06s03-tasks.yaml'),
+  ].find((p) => fs.existsSync(p));
+  const story = fs.readFileSync(storyPath!, 'utf-8');
   assert.match(story, /zoom: 200% — text \[0-9\.\]\+px vs \[0-9\.\]\+px at 100%, travel ok/,
     'the pinned shape above must be the shape the story asks for');
   // Pin the words the story greps and that they are chosen by measurement — not the exact conditional. The

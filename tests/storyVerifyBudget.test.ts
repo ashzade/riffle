@@ -9,12 +9,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = path.join(REPO_ROOT, 'scripts', 'lib', 'story-verify-budget.sh');
+
+// A completed epic's capsule moves to specs/epics/archive/ when it lands; the pin below
+// must keep resolving after that move, so read from whichever location holds the file
+// (same live-or-archived rule as scripts/lib/trace-stories.py).
+const readCapsule = (...rel: string[]): string => {
+  const live = path.join(REPO_ROOT, 'specs', 'epics', ...rel);
+  const archived = path.join(REPO_ROOT, 'specs', 'epics', 'archive', ...rel);
+  return readFileSync(existsSync(live) ? live : archived, 'utf8');
+};
 
 /** Ask the real classifier what budget a verify command gets, in the real shell. */
 const budgetFor = (command: string): number => {
@@ -28,10 +37,7 @@ const budgetFor = (command: string): number => {
 
 test('a verify that runs the aggregate gates gets a budget that covers the chain', () => {
   // e06s03#7 verbatim, read from the capsule so the pairing is checked and not remembered.
-  const capsule = readFileSync(
-    path.join(REPO_ROOT, 'specs', 'epics', 'e06-legible-text-and-targets', 'e06s03-tasks.yaml'),
-    'utf8',
-  );
+  const capsule = readCapsule('e06-legible-text-and-targets', 'e06s03-tasks.yaml');
   const verify = capsule.match(/^\s*verify: "npm run check[^\n]*"/m)?.[0];
   assert.ok(verify, 'the capsule no longer declares an aggregate `npm run check` verify');
   const command = verify.slice(verify.indexOf('"') + 1, verify.lastIndexOf('"'));

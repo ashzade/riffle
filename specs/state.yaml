@@ -142,42 +142,30 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e06
-active_story_id: e06s02
-active_story: e06s02
+active_epic_id: e09
+active_story_id: null
+active_story: null
 handoff:
-  next_skill: develop-tdd
-  active_story: e06s02
-  why: 'plan-work for e06s02#4 ran as the mandated detached graph (project:bp-planner
-    → project:bp-architect-critic, read-only) and the critic returned VERDICT: REJECTED
-    with four mandatory fixes; all four are now applied parent-side, so the slice plan
-    is accepted and the next skill is develop-tdd, starting at BCP 1. The fixes, in
-    order: (1) the declaration-to-label matching rule is pinned — exact case-sensitive
-    string equality between the declared name and the probe label() output (aria-label,
-    then title, then alt, then innerText or value trimmed and sliced to 40 chars, then
-    lowercase tagName; no case folding, no substring; the declaration names the label,
-    never an attribute or class), presence means a row with that exact label exists
-    with status measured or off-viewport, unmeasurable or absent fails the run, and
-    BCP 3 must prove a near-miss name one character off turns the run red; the rule
-    and the BCP sequence are recorded in the task-4 note of e06s02-tasks.yaml for BCP
-    1 to freeze against. (2) The bug_cycle entry was stale — BUG-2026-12-03T04-55-38Z
-    is fixed and landed (428505b and 9b31f09 are in main, the record reads Status:
-    fixed), so the cycle is cleared per fix-bug step 5 and BCP 2 builds against the
-    post-fix a11y-instrument.mjs signatures already on main (interception patterns as
-    objects, reloadWithoutInterception, latched harnessFail); there is no phantom rebase
-    to defer to. (3) The plan-consistency gate ran on the e06 capsule before any codegen
-    — CRITICAL=0 HIGH=0, exit 0 — the three MED findings are the recorded ledger-status
-    collision (planned/done against the vendored helper expected failing/passing, the
-    BUG-2026-11-27T14-08-58Z class), and task 4 stays non-passing per plan-work 4b until
-    its own verify exits 0. (4) active_story_id and active_story moved from e06s03 to
-    e06s02, which the disk settles: e06s03 is all-done and closed (7180e42 and b055ff3
-    landed), and e06s02#4 is the sole planned task in the epic. The slice is three BCPs:
-    measure what the pinned card (A11Y_DEFAULT_FALLBACK_CARD via feed?t=<cardId>&c=0,
-    reusing degradedTargetUrl) actually mounts at both viewports and freeze the declared
-    set from measured rows; wire A11Y_REQUIRED_CONTROLS through the pure half and the
-    pinned pass reusing the reportRequiredSurfaces failure shape so an absent control
-    cannot report clean; then mutation-prove the check and replace task 4 verify, currently
-    byte-identical to task 3 and unable to fail.'
+  next_skill: slice-tasks
+  active_story: null
+  why: 'e06 is closed: e06s02 landed its build in 00c2df4 (the declared-control check
+    A11Y_DEFAULT_REQUIRED_CONTROLS wired through a11y-audit.sh with the exact-label
+    matching rule the plan-work critic pinned, negative-proved by a one-character
+    near-miss that turns the run red, exit 1) and this commit closes the ledger —
+    task 4 done with its frozen-set evidence, story and epic done in the capsule,
+    capsule archived, release-plan repointed to archive/, execution-status flipped
+    (e06 and e06s02 done, tasks_passing 7 -> 8). The e06 exit criteria all hold:
+    text clears its measured ground, hit areas are measured from rendered boxes,
+    zoom is not suppressed, and the gate can be failed on purpose. With e06 done
+    the backlog is e09 Motion Policy (WSJF 2.5), e07 Keyboard Parity (1.38), and
+    e08 Feed Structure (1.0) — so the recommendation is slice-tasks on e09, the
+    highest-ranked remaining epic, and the next skill is slice-tasks. Its capsule
+    already carries that handoff and the re-costing note: the draft''s motion seam
+    was a false citation, so the seam must be created across six call sites, callable
+    from JS and declarable in CSS, including the two drawer entrances that carry no
+    motion-reduce variant. The previous handoff (plan-work → develop-tdd for e06s02#4)
+    is consumed: its four critic fixes were applied, the slice built, and the build
+    landed in 00c2df4.'
 epic_cycle:
   epic: e01
   story: e01s01

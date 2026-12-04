@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T07:02:31+00:00",
+  "generated_at": "2026-12-04T18:41:57+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -697,13 +697,13 @@
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 226,
+          "line": 230,
           "confidence": "high",
           "method": "explicit_tag"
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 398,
+          "line": 408,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -744,7 +744,7 @@
           "method": "file_heuristic"
         },
         {
-          "file": "specs/epics/e06-legible-text-and-targets/e06s01-tasks.yaml",
+          "file": "specs/epics/archive/e06-legible-text-and-targets/e06s01-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -759,11 +759,23 @@
       "epic_title": "Legible Text and Targets",
       "bcp": 0,
       "wsjf": 1.25,
-      "status": "in_progress",
+      "status": "done",
       "links": [
+        {
+          "file": "scripts/a11y-audit.sh",
+          "line": 78,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
         {
           "file": "scripts/lib/a11y-hit-targets-page.js",
           "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/a11yGate.test.ts",
+          "line": 1075,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -774,19 +786,25 @@
           "method": "explicit_tag"
         },
         {
-          "file": "specs/epics/e06-legible-text-and-targets/e06s03-tasks.yaml",
+          "file": "tests/a11ySurface.test.ts",
+          "line": 127,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/archive/e06-legible-text-and-targets/e06s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         },
         {
-          "file": "specs/epics/e06-legible-text-and-targets/e06s02-tasks.yaml",
+          "file": "specs/epics/archive/e06-legible-text-and-targets/e06s02-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
         }
       ],
-      "link_count": 4
+      "link_count": 7
     },
     {
       "id": "e06s03",
@@ -840,7 +858,7 @@
           "method": "file_heuristic"
         },
         {
-          "file": "specs/epics/e06-legible-text-and-targets/e06s03-tasks.yaml",
+          "file": "specs/epics/archive/e06-legible-text-and-targets/e06s03-tasks.yaml",
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
@@ -957,11 +975,12 @@
       "e04s04",
       "e05s01",
       "e05s02",
+      "e06s02",
       "e06s03"
     ],
-    "stale_count": 16,
+    "stale_count": 17,
     "oracle_stats": {
-      "high": 59,
+      "high": 62,
       "medium": 16,
       "low": 30
     }

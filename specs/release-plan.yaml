@@ -196,8 +196,8 @@ epics:
   - id: e06
     initiative: i02-accessibility-conformance
     title: Legible Text and Targets
-    capsule_dir: epics/e06-legible-text-and-targets
-    file: epics/e06-legible-text-and-targets/epic.yaml
+    capsule_dir: epics/archive/e06-legible-text-and-targets
+    file: epics/archive/e06-legible-text-and-targets/epic.yaml
     wsjf: 1.25
     bcps: 8
     inputs: { business_value: 4, time_criticality: 2, risk_reduction: 4, job_size: 8 }

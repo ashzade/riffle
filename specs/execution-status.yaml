@@ -20,9 +20,9 @@ development_status:
   e05: planned
   e05s01: done
   e05s02: done
-  e06: in_progress
+  e06: done
   e06s01: done
-  e06s02: in_progress
+  e06s02: done
   e06s03: done
   e07: backlog
   e08: backlog
@@ -59,7 +59,7 @@ epics:
     wsjf: 4.0
     total_bcps: 3
   e06:
-    status: in_progress
+    status: done
     title: Legible Text and Targets
     wsjf: 1.25
     total_bcps: 8
@@ -241,12 +241,12 @@ stories:
     risk_max: P2
     security_max: none
   e06s02:
-    status: in_progress
+    status: done
     title: 'The gate measures the box a finger hits, and the slide dots clear it'
     bcps: 3
     epic: e06
     tasks_total: 8
-    tasks_passing: 7
+    tasks_passing: 8
     tasks_failing: 0
     risk_max: P1
     security_max: none
