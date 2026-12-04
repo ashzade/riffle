@@ -23,10 +23,11 @@ acceptance:
   - Given the audit gate run with reduced motion emulated, Then it inspects every
     animated surface in the reader path by computed style and reports one line in the
     established shape — “motion · N surface(s) inspected · X animating under reduce”.
-  - Given e09s01's seam in place, Then the run is green with the count greater than
-    zero — a gate that measured nothing exits 1 the way every e05/e06 gate does.
+  - Given e09s01's seam in place, Then the run is green (exit 0) with the inspected
+    count greater than zero — a gate that measured nothing exits 1 the way every
+    e05/e06 gate does.
   - Given a fixture that re-adds an unguarded animation, Then the run is red naming
-    the surface — proven by mutation, not asserted in prose.
+    the surface — proven by mutation, executed in the verify, not asserted in prose.
   - Given the emulation itself fails to apply, Then the run fails as a harness failure
     (exit 1), never as a vacuous pass.
 tasks:
@@ -56,19 +57,33 @@ tasks:
       nothing was measured. If the emulation cannot be confirmed applied (re-read the
       media state in-page before grading), the run fails as harness failure, exit 1.
     verify: >-
-      bash -c 'npm run a11y:audit >/tmp/e09s02.wire.audit 2>&1; grep -qE "motion: [1-9][0-9]* surface\(s\) inspected" /tmp/e09s02.wire.audit'
+      bash -c 'npm run a11y:audit >/tmp/e09s02.wire.audit 2>&1 && grep -qE
+      "motion: [1-9][0-9]* surface\(s\) inspected" /tmp/e09s02.wire.audit'
+    note: >-
+      The graded line the verify greps is the colon form "motion: N surface(s)
+      inspected"; the acceptance bullet above writes it with middle dots only because
+      a colon-space inside an unquoted YAML scalar breaks the parse. The grep is the
+      contract.
     status: backlog
     risk: P2
     security: none
   - id: 3
     description: >-
-      Prove the gate bites: a fixture (or an intercepted response, reusing the
-      a11y-instrument.mjs interception pattern from e06s01) that injects one animated
-      element with no seam class turns the motion pass red naming that element, and a
-      run with the emulation stripped fails as harness failure. Record both mutation
-      results in this task's evidence, per the e01s01 negative-test discipline.
+      Prove the gate bites, and prove it in the verify: build the mutation fixture
+      tests/fixtures/motionUnguarded.html (one animated element with no convention
+      class, or reuse the a11y-instrument.mjs interception pattern from e06s01 to
+      inject it into the served page), then run the audit against it and assert the
+      run exits non-zero naming that surface; and run it with the emulation stripped
+      and assert exit 1 (harness failure), never 0. Record both mutation results in
+      this task's evidence, per the e01s01 negative-test discipline. The mutation run
+      is invoked through A11Y_MOTION_MUTATION=1, an env var this story adds to
+      a11y-audit.sh so the fixture (or interception) replaces the served page for the
+      motion pass only.
     verify: >-
-      bash -c 'test -f tests/fixtures/motionUnguarded.html && grep -q "animation" tests/fixtures/motionUnguarded.html'
+      bash -c 'test -f tests/fixtures/motionUnguarded.html && grep -q "animation"
+      tests/fixtures/motionUnguarded.html && { A11Y_MOTION_MUTATION=1 npm run
+      a11y:audit >/tmp/e09s02.mutation.audit 2>&1; rc=$?; test $rc -ne 0 && grep -qi
+      "motion" /tmp/e09s02.mutation.audit; }'
     status: backlog
     risk: P2
     security: none

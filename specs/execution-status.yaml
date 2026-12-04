@@ -17,7 +17,7 @@ development_status:
   e04s02: done
   e04s03: done
   e04s04: done
-  e05: planned
+  e05: done
   e05s01: done
   e05s02: done
   e06: done
@@ -54,7 +54,7 @@ epics:
     wsjf: 1.29
     total_bcps: 7
   e05:
-    status: planned
+    status: done
     title: Accessibility Conformance Gate
     wsjf: 4.0
     total_bcps: 3
@@ -78,26 +78,6 @@ epics:
     title: Motion Policy
     wsjf: 2.5
     total_bcps: 4
-  e09s01:
-    status: backlog
-    title: One seam owns reduced motion, and the reader path consults it
-    bcps: 3
-    epic: e09
-    tasks_total: 5
-    tasks_passing: 0
-    tasks_failing: 0
-    risk_max: P2
-    security_max: none
-  e09s02:
-    status: backlog
-    title: The gate sees movement the reader cannot ask for, and can be failed on purpose
-    bcps: 1
-    epic: e09
-    tasks_total: 3
-    tasks_passing: 0
-    tasks_failing: 0
-    risk_max: P2
-    security_max: none
 
 stories:
   e01s01:
@@ -280,6 +260,27 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
+  e09s01:
+    status: backlog
+    title: One seam owns reduced motion, and the reader path consults it
+    bcps: 3
+    epic: e09
+    tasks_total: 5
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e09s02:
+    status: backlog
+    title: The gate sees movement the reader cannot ask for, and can be failed on purpose
+    bcps: 1
+    epic: e09
+    tasks_total: 3
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+
 
 gate_trace:
   story: e01s01

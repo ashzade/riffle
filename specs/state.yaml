@@ -29,7 +29,7 @@ session:
 git:
   kind: git
   branch: docs/slice-e09-motion-policy
-  head: 1645ac0
+  head: 9ec9e53
 release:
   epic: e04
   story: e04s04
@@ -157,9 +157,15 @@ handoff:
     Emulation.setEmulatedMedia, wired into a11y-audit.sh, computed styles only — no
     frame sampling, per the capsule sequencing note. Three premise corrections were
     measured at HEAD and recorded in the capsule and tasks: the index.css guard block
-    drifted :150 -> :189; a third unguarded surface exists beyond the two drawer
-    entrances (App.tsx:1357 animate-spin, deep-link loader); and .animate-soft-bounce
-    /.bg-fade-in are dead CSS with zero src/ usages, removed by e09s01 task 4. The
+    drifted :150 -> :190; the unguarded-surface count is nine, not two — the two drawer
+    entrances plus seven bare animate-spin loaders (App.tsx, SummaryCard, TopicCardFooter,
+    WideCardFooterControls, CardMoreMenu, CardOverflowMenu); and .animate-soft-bounce
+    /.bg-fade-in are dead CSS with zero src/ usages, removed by e09s01 task 4. A
+    detached bp-architect-critic pass (agent_team run r1) returned NOT READY with five
+    mandatory findings — a ; -joined verify that could not fail, the spinner-count
+    gap, an unverified synchronous-close constraint, a vacuous mutation verify, and a
+    mismatched graded-line format — all five fixed in the task files before this
+    handoff. The
     e05 dependency is satisfied (archived, both stories done, a11y-audit green on
     main). Next: plan-work on e09s01, the story that ships the user-visible value —
     the drawer entrances stop moving for a reader with the preference set.'

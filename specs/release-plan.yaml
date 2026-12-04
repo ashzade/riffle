@@ -195,13 +195,18 @@ epics:
       who cannot see an animation is a smaller harm than a reader who cannot read a label.
     slice_note: >-
       slice-tasks 2026-12-05 cut e09s01 (3 BCP, the seam plus every consumer routed
-      through it — user-visible: the two drawer entrances stop moving under reduce)
-      and e09s02 (1 BCP, the rendered-page proof via CDP Emulation.setEmulatedMedia
-      and computed-style inspection, never frame sampling). Cost stayed at 4 BCP and
-      the rank at 2.5. Two HEAD corrections: the guard block drifted from index.css:150
-      to :189, and a third unguarded surface — App.tsx:1357 animate-spin, the deep-link
-      loader — joins e09s01. Dead CSS (.animate-soft-bounce, .bg-fade-in, zero usages)
-      is removed in the same story. e05, the dependency, is archived and done.
+      through it — user-visible: the drawer entrances stop moving and the loaders stop
+      spinning under reduce) and e09s02 (1 BCP, the rendered-page proof via CDP
+      Emulation.setEmulatedMedia and computed-style inspection, never frame sampling).
+      Cost stayed at 4 BCP and the rank at 2.5. HEAD corrections, refined by the
+      detached bp-architect-critic pass (run r1, NOT READY, five mandatory findings all
+      applied): the guard block drifted from index.css:150 to :190; the unguarded
+      surface count is nine, not two — the two drawer entrances plus seven bare
+      animate-spin loaders across App.tsx, SummaryCard.tsx, TopicCardFooter.tsx,
+      WideCardFooterControls.tsx, CardMoreMenu.tsx, CardOverflowMenu.tsx; and
+      .animate-soft-bounce/.bg-fade-in are dead CSS removed in the same story. The
+      critic also caught a ; -joined verify that could not fail and a vacuous mutation
+      verify — both fixed in the task files. e05, the dependency, is archived and done.
   - id: e06
     initiative: i02-accessibility-conformance
     title: Legible Text and Targets
