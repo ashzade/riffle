@@ -124,6 +124,7 @@ interface FeedContainerProps {
  * editable target never drive the deck. Exported for tests/deckKeyboardInput.test.ts;
  * the keydown handler's typing guard consults it once, before every branch.
  */
+// eslint-disable-next-line react-refresh/only-export-components -- e07s01 pins the predicate here; HMR cost is one file
 export function shouldHandleDeckNavKey(
   event: { repeat: boolean; isComposing: boolean },
   targetTag: string,
