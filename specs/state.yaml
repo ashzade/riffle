@@ -146,30 +146,21 @@ active_epic_id: e07
 active_story_id: e07s02
 active_story: e07s02
 handoff:
-  next_skill: develop-tdd
+  next_skill: release-branch
   active_story: e07s02
-  why: 'kickoff-branch done for e07s02 (Overlays keep the focus they claim, and
-    hand it back): branch feat/e07s02-focus-containment off main 10beef9 (post
-    e07s01 land), story lock acquired in specs/agent-locks.yaml. Baseline: the
-    land script''s pre-land verification ran the full stack green on this exact
-    main tree minutes ago (compliance OK, tests 606/0, lint baseline) — cited
-    instead of re-running the 13-minute suite on an identical tree. Spec:
-    specs/epics/e07-keyboard-parity/e07s02-focus-containment.md — seam
-    src/hooks/useFocusTrap.ts (repo''s only focus-containment seam, e09
-    useReducedMotion pattern), applied to three aria-modal overlays (help
-    overlay FeedContainer.tsx:942, SavedDrawer:39, viewer modal
-    RiffleMediaViewer.tsx:1369), navigator overlay-open routing (no deck
-    movement while an overlay is open), and menu restore-on-activation for
-    CardMoreMenu/CardOverflowMenu. Exported pure focus-cycling predicate per
-    R-section 6 (e07s01 predicate pattern). tasks.yaml: e07s02-tasks.yaml, all
-    status: todo — flip only after verify exits 0 during develop-tdd.
-    Premise corrections verified at HEAD are in the spec (anchor drift for the
-    viewer; SavedDrawer :28 is focus-on-open, not restore). e07s01 landed
-    36d8f30 with Story trailer; folds 84da989; lock released 10beef9. Note:
-    check-stale-locks still warns on e03s03 (landed story, lock never released)
-    and e04s02 (other agent''s branch) — pre-existing, warning-only; consider
-    folding a lock-release into this story''s first commit. Next: develop-tdd
-    for e07s02.'
+  why: 'develop-tdd done for e07s02 (Overlays keep the focus they claim, and
+    hand it back): all 4 tasks passing on feat/e07s02-focus-containment. Seam
+    src/hooks/useFocusTrap.ts (RED b7498f5 / GREEN ec3ab8b predicate, then hook
+    body) applied to the three aria-modal overlays (help overlay, SavedDrawer,
+    viewer image modal) with deferred container getters and initialFocus /
+    restoreFocusTo options; the seam also owns a live-trap registry
+    (acquireFocusTrap / isAnyOverlayTrapped) and FeedContainer''s deck handler
+    stands still while any overlay is trapped — help branch untouched.
+    CardMoreMenu / CardOverflowMenu return focus to the trigger on menuitem
+    activation. Negative discipline proven: removing the drawer trap, dropping
+    inert, or dropping the modal restore each fails tests/focusContainment.test.ts
+    (17 pass/1 fail vs 18/0 restored). Full suite 628 tests / 624 pass / 0 fail;
+    lint exit 0; typecheck clean. Next: release-branch for e07s02.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -212,9 +203,9 @@ metrics:
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
     develop-tdd:
-      calls: 4
-      total_seconds: 14785.0
-      avg_seconds: 3696.25
+      calls: 5
+      total_seconds: 16979.0
+      avg_seconds: 3395.8
     plan-work:
       calls: 2
       total_seconds: 6694.0

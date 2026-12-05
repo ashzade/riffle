@@ -26,7 +26,7 @@ development_status:
   e06s03: done
   e07: backlog
   e07s01: todo
-  e07s02: todo
+  e07s02: in_progress
   e07s03: todo
   e08: backlog
   e09: done
@@ -296,7 +296,7 @@ stories:
     risk_max: P2
     security_max: none
   e07s02:
-    status: todo
+    status: in_progress
     title: 'Overlays keep the focus they claim, and hand it back'
     bcps: 4
     epic: e07

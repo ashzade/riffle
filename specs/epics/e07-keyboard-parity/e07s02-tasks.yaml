@@ -128,6 +128,6 @@ tasks:
     verify: >-
       bash -c 'npm test >/tmp/e07s02.tests.log 2>&1 && grep -qE "fail 0"
       /tmp/e07s02.tests.log && npm run lint'
-    status: todo
+    status: passing
     risk: P2
     security: none
