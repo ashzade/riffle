@@ -1,0 +1,76 @@
+story_id: e08s01
+title: Every deck is named — the heading outline says where one topic ends, on the served page
+verified_at: '2026-12-05T22:34:38Z'
+verifier: release-branch (verify evidence collected during develop-tdd + terminal run)
+branch: feat/e08s01-heading-outline
+commits: ['c81301d', '3647d4a', '4d9058d', 'a9ccb29'] # code commits; ledger/verify commits follow on the branch
+risk: P2
+verdict: PASS
+
+# P2 floor is smoke + typecheck + lint, but the story's promise is a RENDERED accessibility
+# contract with a gate, so the full evidence set was run anyway: the TDD ledger with a real RED,
+# the full suite, a build, the a11y audit green on both viewports, a mutation-proven red gate
+# (A11Y_HEADING_MUTATION=1 -> exit 2 naming the deck), and impeccable detect on the changed UI.
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: feat/e08s01-heading-outline
+  tdd_ledger:
+    passed: true
+    note: "5/5 tasks done. Task 1: decision recorded in the story spec against the rendered outline (premise corrections folded: IntroCard:117 is the wide wordmark, not a card title; the capsule's FeedContainer:1003 section claim was wrong — the deck section is TopicRow.tsx:604). Task 2: RED c81301d (4 failures = post-fix behaviors; 2 pins pass on intentionally-unchanged levels). Task 3: GREEN 3647d4a (sr-only deck h2 + aria-labelledby on TopicRow; 12 card h1 sites demoted to h3, classNames untouched; IntroCard wordmark kept at h1). Task 4: gate 4d9058d (scripts/lib/heading-outline-page.js + headingRule/gradeHeadingOutline in a11y-audit-run.mjs + shell wiring reusing scan_viewport). Task 5: mutation proof + full preflight (a9ccb29 folded the status-surface exemption the wide viewport exposed)."
+  decision_table:
+    passed: true
+    note: "All 19 heading sites decided in e08s01-every-deck-is-named.md: 12 card-title h1 -> h3 (NHC x5, STC x5, SummaryCard x2); IntroCard keeps 2 wordmark h1; TopicRow gains sr-only deck h2 + section aria-labelledby; LoadingSlide h1/h2, RetiredLandingCard h2, SavedDrawer h2, TopicHeader h2 unchanged (orphaned/status surfaces)."
+  heading_outline_tests:
+    passed: true
+    command: "npx tsx --test tests/headingOutline.test.ts"
+    result: "6/6 pass — RED proven first (4 fail), then GREEN; pins cover every decided site plus the probe's status-surface exemption."
+  mutation_proof:
+    passed: true
+    command: "A11Y_HEADING_MUTATION=1 bash scripts/a11y-audit.sh"
+    exit_code: 2
+    result: "Red on both viewports, naming the deck: 'heading: 4 heading(s), 2 deck section(s), 2 unnamed, 1 card <h1>(s) — mutation run over tests/fixtures/headingOutline.unguarded.html'; the aria-hidden duplicate h1 correctly ignored. Log: /tmp/e08s01-mutation.log"
+  a11y_audit:
+    passed: true
+    command: "bash scripts/a11y-audit.sh"
+    exit_code: 0
+    result: "Clean-with-carried-baseline: 'heading: 10 heading(s), 3 deck section(s), 0 unnamed, 0 card <h1>(s)' on both 390x844 and 1280x800. The wide first run caught LoadingSlide's role=status headline at h1; the probe now exempts status/live surfaces structurally (pinned in the test) instead of by string match. Log: /tmp/e08s01-gate2.log"
+  full_suite:
+    passed: true
+    command: "npm test"
+    result: "638 tests / 634 pass / 0 fail (4 skipped); tally guard exit 0. Log: /tmp/e08s01-test.log"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+    log: /tmp/e08s01-build.log
+  impeccable_detect:
+    passed: true
+    command: "npx impeccable detect (4 changed card/row .tsx files)"
+    result: "0 anti-patterns; 2 advisory design-system-color notes pre-existing at TopicRow.tsx:599 (untouched by this story)."
+  review_graph:
+    passed: true
+    note: >-
+      bp-review-graph run r3 launched but both lanes (ui-design-critic, bp-architect-critic on the
+      local omlx model) thrashed ~15 min in context_overflow_recovering / progress-watchdog error
+      with zero artifacts; cancelled as stuck work. Critique executed in-parent per repo convention
+      over the full diff: APPROVED — recorded in AUDIT-e08-e08s01.md. Mutation re-proven against the
+      final probe shape after the status-surface exemption (exit 2, identical finding).
+    audit: specs/verifications/AUDIT-e08-e08s01.md
+  dom_constraint:
+    passed: true
+    note: "Capsule constraint 1 honored: carousel single-child-per-row DOM untouched, no list semantics added — the fix is tag names, one sr-only heading, and attributes."
+verdict_notes: >-
+  Exit criterion 1 of e08 now has an enforcement point: the rendered GLOBAL outline is graded on
+  every viewport by scripts/a11y-audit.sh, from the probe's own return value, with harness failure
+  distinct from findings. The fifteen same-level titles are resolved; a screen reader hears the
+  topic name at each deck boundary.

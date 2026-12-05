@@ -1,7 +1,7 @@
 story_id: e08s01
 spec: e08s01-every-deck-is-named.md
 title: Every deck is named — the heading outline says where one topic ends, on the served page
-status: todo
+status: done
 bcps: 4
 epic: e08
 delta: MODIFIED
@@ -96,7 +96,7 @@ tasks:
       bash -c 'npx tsx --test tests/headingOutline.test.ts 2>&1 | grep -q "not ok" &&
       git stash -q && npx tsx --test tests/headingOutline.test.ts 2>&1 | grep -q "^# fail [1-9]" &&
       git stash pop -q && exit 1 || exit 0'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 3
@@ -109,7 +109,7 @@ tasks:
     verify: >-
       bash -c 'npx tsx --test tests/headingOutline.test.ts >/dev/null 2>&1 &&
       npm run typecheck >/dev/null 2>&1'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 4
@@ -123,7 +123,7 @@ tasks:
       bash -c 'test -f scripts/lib/heading-outline-page.js &&
       grep -q "scan_viewport\|headless-browser" scripts/a11y-audit.sh &&
       grep -q "heading-outline-page" scripts/a11y-audit.sh'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 5
@@ -134,6 +134,6 @@ tasks:
     verify: >-
       bash -c 'bash scripts/a11y-audit.sh >/dev/null 2>&1 && npm test >/dev/null 2>&1 &&
       npm run typecheck >/dev/null 2>&1 && npm run lint >/dev/null 2>&1'
-    status: todo
+    status: done
     risk: P2
     security: none

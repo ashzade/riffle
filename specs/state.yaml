@@ -146,9 +146,16 @@ active_epic_id: e08
 active_story_id: null
 active_story: e08s01
 handoff:
-  next_skill: develop-tdd
+  next_skill: release-branch
   active_story: e08s01
-  why: 'e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out chores
+  why: 'e08s01 built and verified on feat/e08s01-heading-outline: RED c81301d / GREEN 3647d4a,
+    gate 4d9058d + probe fix a9ccb29. Full preflight green (634/0 tests, typecheck, lint,
+    build); a11y:audit exit 0 with the heading pass clean on both viewports; mutation-proven
+    red (exit 2) twice, incl. after the status-surface exemption. Review graph r3 stalled
+    (context overflow on the local model) and was cancelled; critique done in-parent,
+    APPROVED in AUDIT-e08-e08s01.md. Verify record: specs/verifications/e08s01-verify.yaml.
+    Next: land via scripts/land-branch.sh, then e08s02 (kickoff-branch). Prior context: e07
+    landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out chores
     3e396be on chore/e07-closeout-state — fold rides the next push). e08 sliced via
     agent_team graph r2 (critic REJECTED the first cut, 3 structural fixes folded);
     e08 planned via plan-work: all three story specs .md written, capsule passes plan-consistency-check.sh
