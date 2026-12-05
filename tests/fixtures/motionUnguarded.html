@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- story: e09s02 — the mutation fixture. One animated element, no `riffle-motion` convention class, no
+     reduce media block: under emulated `prefers-reduced-motion: reduce` its computed animation-name
+     survives, so the motion pass must name this surface and the run must go red. Used only through
+     A11Y_MOTION_MUTATION=1, which replaces the served page for the motion pass only; the fixture-driven
+     gate tests never serve it. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>motion mutation fixture</title>
+  <style>
+    @keyframes riffle-unguarded-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .unguarded-spinner {
+      width: 32px;
+      height: 32px;
+      margin: 40px;
+      border: 3px solid #8a8a8a;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: riffle-unguarded-spin 1s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="unguarded-spinner" role="img" aria-label="Unguarded spinner (motion mutation fixture)"></div>
+</body>
+</html>
