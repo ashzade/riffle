@@ -4,7 +4,7 @@ import { NarrativeHookCard } from './cards/NarrativeHookCard';
 import { StatementTwistCard } from './cards/StatementTwistCard';
 import { SummaryCard } from './cards/SummaryCard';
 import { TopicCardFooter } from './TopicCardFooter';
-import { telemetryQueue, shouldRecordDeckOpen, DeckOpenTrigger } from '../services/telemetryService';
+import { telemetryQueue, shouldRecordDeckOpen, deckOpenTriggerForAdvance, DeckOpenTrigger } from '../services/telemetryService';
 import { sendMetricEvent } from '../services/feedService';
 import { buildTopicDeck } from '../utils/topicDeck';
 import { subscribeToSuppressionChanges, getSuppressionVersion, ReplacementMedia } from '../services/mediaSuppression';
@@ -82,7 +82,7 @@ interface TopicRowProps {
   /** Register horizontal next/prev keyboard navigation handlers for the active topic */
   onRegisterHorizontalNav?: (
     topicId: string,
-    nav: { next: () => void; prev: () => void } | null
+    nav: { next: (origin?: 'keyboard') => void; prev: () => void } | null
   ) => void;
 }
 
@@ -517,7 +517,7 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     [slides, canonicalCardId, topic.id, scrollToCard]
   );
 
-  const handleFooterNextFact = useCallback(() => {
+  const handleFooterNextFact = useCallback((origin?: 'keyboard') => {
     const idx = activeFactIndexRef.current;
     if (idx >= slides.length - 1) return;
     buttonTriggeredScrollAtRef.current = Date.now();
@@ -528,9 +528,14 @@ export const TopicRow: React.FC<TopicRowProps> = ({
     }
     const nextIdx = idx + 1;
     scrollToCard(nextIdx);
-    // Keyboard ArrowRight routes through this handler too (FeedContainer's
-    // horizontal nav map), so 'button' covers both non-swipe advance paths.
-    reportDeepDiveProgress(nextIdx, 'button');
+    // e07s03: keyboard ArrowRight routes through this handler with origin
+    // 'keyboard' (FeedContainer's nav-map dispatch), so the deck-open record
+    // names the modality instead of hiding it behind 'button'. DCR consequence
+    // for the metric owner: DCR rises when keyboard parity ships — the rise is
+    // the modality becoming countable, not a behavior change; the first
+    // post-ship measurement is the baseline. Pointer taps hand a React event
+    // (never 'keyboard') and keep 'button'.
+    reportDeepDiveProgress(nextIdx, deckOpenTriggerForAdvance(origin));
   }, [slides, canonicalCardId, topic.id, scrollToCard, reportDeepDiveProgress]);
 
   useEffect(() => {

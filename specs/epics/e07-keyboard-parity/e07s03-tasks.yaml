@@ -90,7 +90,7 @@ tasks:
       && npm run typecheck && DATA_DIR=/tmp/riffle-test-data
       LOG_DIR=/tmp/riffle-test-logs node --import tsx --test
       tests/diveDeeperDcr.test.ts'
-    status: todo
+    status: passing
     risk: P2
     security: none
   - id: 2
@@ -111,7 +111,7 @@ tasks:
       bash -c 'test -f tests/deckOpenModality.test.ts && npm run typecheck &&
       DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import
       tsx --test tests/deckOpenModality.test.ts'
-    status: todo
+    status: passing
     risk: P2
     security: none
   - id: 3
@@ -122,6 +122,6 @@ tasks:
     verify: >-
       bash -c 'npm test >/tmp/e07s03.tests.log 2>&1 && grep -qE "fail 0"
       /tmp/e07s03.tests.log && npm run lint'
-    status: todo
+    status: passing
     risk: P2
     security: none
