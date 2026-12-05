@@ -445,6 +445,24 @@ bugs:
   status: 'resolved'
   story: 'e06s01'
   file: specs/bugs/BUG-2026-12-03T01-25-43Z__a-browser-orphaned-by-a-killed-run-poisons-every-later-browser-verify.md
+- bug_id: '2026-12-03T04-55-38Z'
+  date: '2026-12-03'
+  severity: medium
+  priority: P2
+  scope: '`src/components/media/RiffleMediaViewer.tsx` (image-mode fallback), graded by `scripts/a11y-audit.sh`'
+  summary: 'the media-fallback surface the gate was told to grade never mounts'
+  status: 'fixed — the panel mounts, the gate drives to it and grades it from pixels'
+  story: 'e06s01'
+  file: specs/bugs/BUG-2026-12-03T04-55-38Z__the-media-fallback-surface-the-gate-was-told-to-grade-never-mounts.md
+- bug_id: '2026-12-05T07-21-23Z'
+  date: '2026-12-05'
+  severity: medium
+  priority: P2
+  scope: '`scripts/lib/a11y-contrast.mjs` (the oracle choreography), surfaced by `tests/a11yGate.test.ts`'
+  summary: 'the two-shot contrast capture can race the settle it brackets'
+  status: 'fixed — `capture` waits for a committed frame before each screenshot; 6/6 induced-load runs and 31/31 of `a11yGate.test.ts` under load, green'
+  story: 'e05s02'
+  file: specs/bugs/BUG-2026-12-05T07-21-23Z__the-two-shot-contrast-capture-can-race-the-settle-it-brackets.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

@@ -5,7 +5,12 @@
 // A screenshot is a Chrome DevTools Protocol call, and the pixel arithmetic has to happen inside the page
 // where a canvas can decode one, so neither half can do the job alone. This module owns the sequence:
 //
-//   show → screenshot → hide → screenshot → restore → grade
+//   show → frame → screenshot → hide → frame → screenshot → restore → grade
+//
+// The frame waits are not ceremony: captureScreenshot grabs the last *committed* surface, and a mutation
+// the shot exists to describe (settle()'s finish(), hide()'s colour swap) is main-thread state until the
+// compositor commits a frame for it. Under load that commit lags and the shot describes the pre-mutation
+// frame — BUG-2026-12-05T07-21-23Z measured a fade at ~98% opacity that way.
 //
 // The two captures bracket exactly one DOM mutation, so the second image is the first with the glyph
 // pixels removed and nothing else changed. That pairing *is* the measurement: whatever painted behind the
@@ -25,7 +30,16 @@
 const call = (mod, cdp, method, arg) =>
   mod.evaluate(cdp, `window.__A11Y_ORACLE__.${method}(${JSON.stringify(arg)})`, 60_000);
 
-const capture = async (cdp) => (await cdp.send('Page.captureScreenshot', { format: 'png' })).data;
+// Two rAFs: the first fires before the next frame's paint, the second after one full frame has been
+// committed — so whatever the mutation just settled into is on the surface the shot will capture. A page
+// that never paints fails loudly through the evaluate ceiling and the unresolved shape, never silently.
+const frame = (mod, cdp) =>
+  mod.evaluate(cdp, 'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))', 10_000);
+
+const capture = async (mod, cdp) => {
+  await frame(mod, cdp);
+  return (await cdp.send('Page.captureScreenshot', { format: 'png' })).data;
+};
 
 const fail = (node, reason) => ({ ...node, absent: false, unresolved: true, reason });
 
@@ -69,12 +83,12 @@ export const measureUnresolvedContrast = async (mod, cdp, nodes) => {
     let ink = null;
     let ground = null;
     try {
-      ink = await capture(cdp);
+      ink = await capture(mod, cdp);
       if (!(await call(mod, cdp, 'hide', node.target))) {
         results.push(fail(node, 'the node disappeared before its ground could be captured'));
         continue;
       }
-      ground = await capture(cdp);
+      ground = await capture(mod, cdp);
     } catch (err) {
       results.push(fail(node, `screenshot failed: ${err.message || err}`));
       continue;
