@@ -1,0 +1,121 @@
+story_id: e07s01
+title: Held keys, IME composition, and contenteditable regions stop moving the deck
+verified_at: '2026-07-29T04:46:00Z'
+verifier: verify-work
+branch: feat/e07s01-deck-key-guard
+commits: ['db8efe6', 'b9af12a', '99dd669', '21003d1', '9e535c7', 'f506dfa', 'da7f24a', '037530d']
+# Note (reviewer r1, Finding 5): HEAD is docs-only past 037530d — the verify/audit
+# evidence commits (c26e1fb, 1cde626) and the review follow-up land after the
+# terminal verdict run, which graded the code at 037530d.
+risk: P2
+verdict: PASS
+
+# verify-work scales to P2 (smoke + typecheck + lint). The story's promise is real
+# key behavior, so the full P1 phases were run anyway: contract tests, the full
+# suite, blind spots, the completeness critic, the adversarial gate, and a
+# headless-Chromium keyboard probe — every acceptance case was observable in a
+# real browser, which is where the one gap was found (see gaps).
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: feat/e07s01-deck-key-guard
+  preflight:
+    passed: true
+    command: "npm run typecheck && npm run lint && npm test"
+    note: "Green at kickoff baseline and again as the terminal verdict below. No PR is open (solo-git flow), so `gh pr checks` is not applicable."
+  verify_command_validation:
+    passed: true
+    note: "Both task verifies exit 0 (run in develop-tdd); no pattern mismatch."
+    tasks:
+      - { id: 1, exit: 0 }
+      - { id: 2, exit: 0 }
+  smoke:
+    passed: true
+    note: "Cold start: dev server booted from scratch, GET / served the app shell, HTTP 200."
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+    note: "49 warnings — the repo baseline; 0 errors; the scoped eslint-disable for the pinned predicate export keeps the count flat."
+  tests:
+    passed: true
+    command: "npm test"
+    actual: "606 pass / 0 fail across 62 files"
+    story_contract: "tests/deckKeyboardInput.test.ts — 8/8 pass"
+    negative_test_discipline: >-
+      All five predicate mutations bite (repeat, isComposing, contenteditable,
+      three legacy tags), each proven to fail its own assertion in place, then
+      restored. A sixth mutation (dropping the handler's predicate call) fails
+      the wiring anchor.
+  terminal_verdict:
+    command: "npm run typecheck && npm run lint && npm test && npm run build"
+    exit_code: 0
+    captured_at: "2026-07-29T04:46:00Z"
+    output: /tmp/e07s01-verdict.log
+    note: "Single contiguous run on the final tree (after gap-closure commit 037530d) — 606/0, lint 49 warnings baseline, build clean. Do not merge output from other attempts."
+  quality_gates:
+    blind_spots:
+      passed: true
+      command: "bash scripts/check-blind-spots.sh"
+      actual: "36 findings — 0 HIGH, 19 MEDIUM, 17 LOW (all pre-existing)"
+    adversarial:
+      passed: true
+      command: "bash scripts/verify-adversarial.sh"
+      actual: PASS
+      evidence: specs/verifications/ADVERSARIAL_LATEST.yaml
+    completeness_critic:
+      passed: true
+      command: "bash scripts/lib/completeness-critic.sh"
+      actual: "BLOCKER=0 WARNING=1 FILLED=1 — the warning is e07s01 not yet in traceability-matrix.json (indexed by trace-requirement, not a verify gate)"
+  browser_probe:
+    passed: true
+    note: >-
+      Headless Chromium (CDP, scripts/lib/headless-browser.mjs) against the dev
+      server, 11 feed rows mounted. Synthetic KeyboardEvents; dispatchEvent()
+      returns false iff a handler called preventDefault(). Evidence: a plain
+      ArrowDown is consumed and scrolls the feed (0→644px); a plain ArrowRight
+      is consumed by the deck dispatch; a held (repeat) keydown, an
+      isComposing keydown, and an ArrowDown fired from a focused
+      contenteditable region are all NOT consumed and scroll nothing — the
+      contenteditable key is not swallowed.
+    results:
+      - { probe: plain ArrowDown, consumed: true, scrolled: true }
+      - { probe: "held ArrowDown (repeat:true)", consumed: false, scrolled: false }
+      - { probe: "composing ArrowDown (isComposing:true)", consumed: false, scrolled: false }
+      - { probe: "ArrowDown in contenteditable", consumed: false, scrolled: false }
+      - { probe: plain ArrowRight, consumed: true, scrolled: false }
+  manual:
+    steps:
+      - step: "Hold ArrowRight on a card"
+        expected: "Deck advances exactly one slide per physical press"
+        actual: "repeat keydowns reach the guard and return before deck dispatch (browser probe + contract test)"
+        passed: true
+      - step: "Compose with an IME while the feed is open"
+        expected: "Keys during composition move nothing"
+        actual: "isComposing keydowns return before every branch (browser probe + contract test)"
+        passed: true
+      - step: "Type in a contenteditable region"
+        expected: "Keys are not swallowed and do not move the deck"
+        actual: "Editable targets return before deck dispatch without preventDefault (browser probe + contract test)"
+        passed: true
+  gaps:
+    closed: true
+    log:
+      - >-
+        GAP (found by browser evidence): the handler computed targetTag by
+        tagName alone, so a real contenteditable div reports 'div' and the
+        predicate's 'contenteditable' clause could never bite in a browser —
+        AC3 was unreachable despite unit tests passing. Closed via a RED/GREEN
+        pair (da7f24a → 037530d): the handler now normalizes
+        isContentEditable targets to 'contenteditable' before consulting the
+        predicate, pinned by a new contract assertion. Full re-verified
+        afterward (terminal verdict above).

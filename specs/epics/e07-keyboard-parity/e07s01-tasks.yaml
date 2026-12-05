@@ -1,7 +1,7 @@
 story_id: e07s01
 spec: e07s01-deck-key-guard.md
 title: Held keys and IME composition stop driving the deck
-status: todo
+status: done
 bcps: 2
 epic: e07
 delta: MODIFIED
@@ -84,7 +84,7 @@ tasks:
       src/components/FeedContainer.tsx && npm run typecheck &&
       DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import
       tsx --test tests/deckKeyboardInput.test.ts'
-    status: todo
+    status: passing
     risk: P2
     security: none
   - id: 2
@@ -97,6 +97,6 @@ tasks:
     verify: >-
       bash -c 'npm test >/tmp/e07s01.tests.log 2>&1 && grep -qE "fail 0"
       /tmp/e07s01.tests.log && npm run lint'
-    status: todo
+    status: passing
     risk: P2
     security: none
