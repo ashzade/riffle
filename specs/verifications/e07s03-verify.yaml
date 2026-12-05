@@ -1,0 +1,70 @@
+story_id: e07s03
+title: Deck-open telemetry names the input modality, and the DCR consequence is decided
+verified_at: '2026-12-05T20:15:00Z'
+verifier: release-branch (verify evidence collected during develop-tdd + terminal run)
+branch: feat/e07s03-deck-open-modality
+commits: ['7cc8001', 'e95c25d', '45b533c', '96f4039', '231420d', '8a49fc7']
+risk: P2
+verdict: PASS
+
+# Same scaling as e07s01/e07s02: P2 floor is smoke + typecheck + lint, but the
+# story's promise is metric semantics with a live sink, so the full P1 phases
+# were run anyway: the renegotiated contract with mutation-proven falsifiability,
+# the full suite, a build, and a headless-Chromium probe against the running
+# server's telemetry intake — the keyboard path observed recording DECK_OPENED
+# in the server-side funnel for the first time.
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: feat/e07s03-deck-open-modality
+  tdd_ledger:
+    passed: true
+    note: "3/3 tasks passing. Task 1: RED e95c25d (renegotiated contract) / GREEN 45b533c (enum + gate) — same semantic change, renegotiated together per the epic constraint. Task 2: RED 96f4039 (modality routing) / GREEN 231420d (routing + pure seam). Task 3: full suite + lint green (8a49fc7 ledger)."
+  contract_tests:
+    passed: true
+    command: "DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/diveDeeperDcr.test.ts && ... --test tests/deckOpenModality.test.ts"
+    result: "diveDeeperDcr 6/6 pass (renegotiated: keyboard counts, four original values keep the 2026-11-25 meaning); deckOpenModality 4/4 pass."
+  negative_discipline:
+    passed: true
+    note: "Each falsification run on the working tree then restored (git checkout): (1) nav.next('keyboard') reverted to nav.next() -> deckOpenModality 3 pass/1 fail; (2) shouldRecordDeckOpen gate reverted to swipe-only -> diveDeeperDcr 5 pass/1 fail. Restored tree green."
+  full_suite:
+    passed: true
+    command: "npm test"
+    result: "632 tests / 628 pass / 0 fail (4 skipped); exit 0. Log: /tmp/e07s03.tests.log"
+  lint:
+    passed: true
+    command: "npm run lint"
+    result: "exit 0; 49 warnings, 0 errors — identical warning count to the e07s02 land baseline."
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+    log: /tmp/e07s03-build.log
+  smoke:
+    passed: true
+    note: "Cold start: npm run dev (tsx server.ts, LOG_DIR=/tmp/e07s03-logs) booted, served :3000, /api/telemetry/metrics answered."
+  a11y_audit:
+    passed: true
+    command: "npm run a11y:audit"
+    exit_code: 0
+    note: "Spec verification step 5 — no unwaived findings across 2 viewports; the story changes no contrast or geometry."
+  headless_modality_probe:
+    passed: true
+    note: "playwright-core driving the cached chromium headless shell, mobile viewport 390x844, against the dev server's real telemetry intake. 2/2 checks."
+    probe_script: /tmp/e07s03-probe/probe.mjs
+    checks:
+      - "keyboard-only deck advance (6x ArrowRight, no pointer) records a DECK_OPENED server-side: funnel.deckOpened 33 -> 34"
+      - "reloads without deck navigation do not add deck opens (34 -> 34)"
+      - "onboarding dismissed via the 'Start exploring' button before the keypresses"
+gaps: []
+acceptance_coverage:
+  - "AC1 (enum + gate semantics): 'keyboard' joins DeckOpenTrigger, shouldRecordDeckOpen('keyboard') true, four original values unchanged — renegotiated test 6/6 + mutation (2) falsifiable."
+  - "AC2 (keyboard advance records 'keyboard'; others keep theirs): probe observes the keyboard path lighting the funnel; pure seam deckOpenTriggerForAdvance + source pins cover the routing; pointer-button/report/restore/'swipe' semantics pinned by the renegotiated test."
+  - "AC3 (pinned test renegotiated in the same change, decision reference in a test comment): e95c25d + 45b533c carry the 2026-12-05 e07s03 revision note in both the test comment and the service doc comment."
+  - "AC4 (DCR consequence documented): the note lives in the story, the service doc comment, the routing comment in TopicRow (source-pinned by deckOpenModality), and the renegotiated test comment."
+  - "AC5 (R4 + epic constraint): deckOpenModality.test.ts pins the nav-map path; single-registration pin + unchanged handleFooterPrevFact/handleFooterSelectCardIndex + full suite (deck navigation tests) cover pointer/programmatic paths."
