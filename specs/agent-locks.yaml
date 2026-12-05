@@ -1,10 +1,14 @@
 locks:
 - locked_at: '2026-11-27T14:21:58Z'
   locked_by: pi-main-session
-  note: e03 Phase 3 — the report affordance must state the global consequence; one
-    shared disclosure constant.
+  note: "e03 Phase 3 \u2014 the report affordance must state the global consequence;\
+    \ one shared disclosure constant."
   story_id: e03s03
 - agent: claude
   branch: sec/e04s02-threat-model
   locked_at: '2026-11-29T03:30:00Z'
   story_id: e04s02
+- story_id: e07s01
+  locked_by: pi-main-session
+  locked_at: '2026-12-05T14:21:40Z'
+  files_touched: []
