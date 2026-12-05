@@ -178,15 +178,22 @@ export interface ClientQueuedEvent {
 }
 
 /**
- * How the reader moved past the hook slide (e02s02). Only a swipe counts as
- * opening the deck: the next-arrow button, the media-report advance and a
- * programmatic restore move the carousel *for* the reader instead of being a
- * depth choice *by* them. Decision (ii), 2026-11-25.
+ * How the reader moved past the hook slide (e02s02). Only a deliberate act
+ * counts as opening the deck: the next-arrow button, the media-report advance
+ * and a programmatic restore move the carousel *for* the reader instead of
+ * being a depth choice *by* them. Decision (ii), 2026-11-25.
+ *
+ * Revised 2026-12-05 (e07s03): 'keyboard' joins and counts — a keypress the
+ * reader initiated is a deliberate act, the same class as a swipe, and the
+ * 2026-11-25 exclusion rationale does not apply to it. Counting it makes
+ * keyboard-versus-pointer deck-open rates comparable (ADR-0001 obligation 9).
+ * DCR consequence: DCR rises when keyboard parity ships — attributable to the
+ * modality becoming countable, not to a behavior change.
  */
-export type DeckOpenTrigger = 'swipe' | 'button' | 'report' | 'restore';
+export type DeckOpenTrigger = 'swipe' | 'button' | 'report' | 'restore' | 'keyboard';
 
 export function shouldRecordDeckOpen(trigger: DeckOpenTrigger): boolean {
-  return trigger === 'swipe';
+  return trigger === 'swipe' || trigger === 'keyboard';
 }
 
 /** story: e02s01 — input for the footer tap that is the moment DCR measures. */
