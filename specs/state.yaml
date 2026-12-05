@@ -149,16 +149,17 @@ handoff:
   next_skill: kickoff-branch
   active_story: e09s02
   why: 'develop-tdd done for e09s01 on feat/e09s01-motion-seam (4 commits: two RED/GREEN
-    pairs). The seam exists at src/hooks/useReducedMotion.ts (query + predicate + hook +
-    convention class); FeedContainer routes both reads through prefersReducedMotion() with the
-    synchronous close preserved; all six motion-reduce variants, nine animate-spin loaders, two
-    drawer entrances and the save toast carry the riffle-motion convention; the index.css reduce
-    block owns the CSS half; dead softBounce/bgFadeIn CSS deleted. Evidence: motionSeam.test.ts
-    6/6, motionPolicy.test.ts 5/5 with four defect-injection proofs, full npm test 602 run /
-    598 pass / 0 fail / 4 skip, typecheck+lint clean, build green, a11y:audit exit 0. The
-    FEED_AUDIT_BASELINE citations were re-pinned to the shifted index.css lines. Next: land this
-    branch via GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh, then kickoff-branch for e09s02
-    (the rendered-page gate) off fresh main.'
+    pairs). The seam exists at src/hooks/useReducedMotion.ts (query + predicate +
+    hook + convention class); FeedContainer routes both reads through prefersReducedMotion()
+    with the synchronous close preserved; all six motion-reduce variants, nine animate-spin
+    loaders, two drawer entrances and the save toast carry the riffle-motion convention;
+    the index.css reduce block owns the CSS half; dead softBounce/bgFadeIn CSS deleted.
+    Evidence: motionSeam.test.ts 6/6, motionPolicy.test.ts 5/5 with four defect-injection
+    proofs, full npm test 602 run / 598 pass / 0 fail / 4 skip, typecheck+lint clean,
+    build green, a11y:audit exit 0. The FEED_AUDIT_BASELINE citations were re-pinned
+    to the shifted index.css lines. Next: land this branch via GIT_BIGPOWERS_LAND=1
+    bash scripts/land-branch.sh, then kickoff-branch for e09s02 (the rendered-page
+    gate) off fresh main.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -201,10 +202,9 @@ metrics:
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
     develop-tdd:
-      calls: 1
-      total_seconds: 2383.0
-      avg_seconds: 2383.0
-      _start: '2026-12-05T00:16:16Z'
+      calls: 2
+      total_seconds: 8134.0
+      avg_seconds: 4067.0
     plan-work:
       calls: 1
       total_seconds: 5789.0
