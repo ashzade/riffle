@@ -96,7 +96,7 @@ tasks:
       grep -q "useFocusTrap" src/components/SavedDrawer.tsx &&
       grep -q "useFocusTrap" src/components/media/RiffleMediaViewer.tsx &&
       npm run typecheck'
-    status: todo
+    status: passing
     risk: P2
     security: none
   - id: 3
