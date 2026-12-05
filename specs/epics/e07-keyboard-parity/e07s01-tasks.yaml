@@ -1,4 +1,5 @@
 story_id: e07s01
+spec: e07s01-deck-key-guard.md
 title: Held keys and IME composition stop driving the deck
 status: todo
 bcps: 2

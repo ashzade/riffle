@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: docs/slice-e07-keyboard-parity
-  head: ab2dc6a
+  branch: docs/plan-e07-keyboard-parity
+  head: e9fe996
 release:
   epic: e04
   story: e04s04
@@ -146,36 +146,28 @@ active_epic_id: e07
 active_story_id: e07s01
 active_story: e07s01
 handoff:
-  next_skill: plan-work
+  next_skill: kickoff-branch
   active_story: e07s01
-  why: 'slice-tasks done on docs/slice-e07-keyboard-parity off main 39c3be1. The
-    planning graph (bp-plan-graph.json, planner -> architect critic) FAILED in this
-    environment: the planner step hit its 1800s budget — the pinned local model
-    (ollama/Qwen4-35B-A3B-Sushi-STQ-4bpw) could not finish its verification pass in
-    time, the critic step was blocked, and the run terminalized failed. Planning ran
-    in-parent per the documented fallback; the critique half ran through the Agent
-    tool (bp-architect-critic). The critic returned REJECTED with 7 mandatory fixes —
-    all verified against source and applied before landing: a phantom second keydown
-    handler in the planning draft was wrong (FeedContainer.tsx is 1005 lines with ONE
-    handler, :642-722, deck dispatch :672-693 — the epic''s :647/:649 anchors were
-    essentially right); vacuous greps in e07s03 were replaced (a stray ''keyboard'' at
-    telemetryService.ts:513 made grep -q "keyboard" pass at HEAD — task verifies now
-    require the enum line and a new tests/deckOpenModality.test.ts, both proven to
-    fail at HEAD); e07s02 task 2 verify now requires per-file useFocusTrap greps;
-    drifted anchors re-verified throughout (poster :1277-1278, modal dialog :1369,
-    help dialog :942, viewer keydown :1296); the scrub-slider keyboard gap got an
-    epic-level out_of_scope disposition; e07s03 now depends_on e07s02 (both edit the
-    keyboard-decision path); SavedDrawer :28 documented as focus-on-open, not
-    restoration. Capsule: three stories — e07s01 input model (2 BCP), e07s02 focus
-    containment (4 BCP), e07s03 telemetry modality (2 BCP) = 8, matching total_bcps;
-    epic stories filled, execution-status seeded (todo), G-12 PASS, validate-specs-yaml
-    OK. The DCR decision is recorded in e07s03 before code per the epic constraint:
-    ''keyboard'' joins DeckOpenTrigger and counts as a deck open; DCR rises when
-    keyboard parity ships — a modality-visibility effect, not a behavior change. The
-    stale git block (docs/slice-e09-motion-policy/9ec9e53) is finally corrected here.
-    Next: plan-work for e07s01 — write the story .md in countable-story-format; the
-    tasks.yaml files are already written and gated, so plan-work refines rather than
-    invents.'
+  why: 'plan-work done on docs/plan-e07-keyboard-parity off main 942ce18 (the branch-fold
+    merge — 52 squash-landed branch refs were folded into main losslessly before this
+    run). Three story specs written in countable-story-format following the e09s01
+    precedent: e07s01-deck-key-guard.md (R1 exported predicate shouldHandleDeckNavKey
+    + R2 typing-guard routing), e07s02-focus-containment.md (R1-R5: useFocusTrap seam,
+    three aria-modal overlays, navigator overlay routing, menu activation restore,
+    contract test), e07s03-deck-open-modality.md (R1-R4: keyboard joins DeckOpenTrigger
+    and counts, modality routing, renegotiated diveDeeperDcr test, deckOpenModality
+    test). spec: field wired into all three tasks.yaml (e09 convention, line 2).
+    plan-consistency-check: PASS (CRITICAL=0 HIGH=0 MED=0); validate-specs-yaml OK.
+    Specs inherit the critic-verified slice content; anchors re-verified at current
+    main before writing (handler :642-722, typing guard :645-647, deck dispatch
+    :672-693, listener :721). MODIFIED requirements carry before/after per the
+    plan-work gate. The DCR decision stays recorded in e07s03 before code per the
+    epic constraint: keyboard joins DeckOpenTrigger and counts as a deck open; DCR
+    rises when keyboard parity ships — a modality-visibility effect, not a behavior
+    change. Tasks remain status: todo per the e45s06 ledger — flipped to passing only
+    after verify exits 0 during develop-tdd. Next: kickoff-branch for e07s01 (fresh
+    branch off main), then develop-tdd; e07s02 after s01 lands, e07s03 after s02
+    (depends_on chain).'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -222,10 +214,9 @@ metrics:
       total_seconds: 13387.0
       avg_seconds: 4462.333333333333
     plan-work:
-      calls: 1
-      total_seconds: 5789.0
-      avg_seconds: 5789.0
-      _start: '2026-12-04T23:44:08Z'
+      calls: 2
+      total_seconds: 6694.0
+      avg_seconds: 3347.0
     survey-context:
       calls: 1
       total_seconds: 483.0

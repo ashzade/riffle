@@ -1,4 +1,5 @@
 story_id: e07s03
+spec: e07s03-deck-open-modality.md
 title: Deck-open telemetry names the input modality, and the DCR consequence is decided
 status: todo
 bcps: 2
