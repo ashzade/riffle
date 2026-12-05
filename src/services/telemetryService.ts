@@ -196,6 +196,19 @@ export function shouldRecordDeckOpen(trigger: DeckOpenTrigger): boolean {
   return trigger === 'swipe' || trigger === 'keyboard';
 }
 
+/**
+ * e07s03: names the deck-open trigger for a footer-next advance given its
+ * origin. FeedContainer's keyboard dispatch passes 'keyboard' through the nav
+ * map; every other caller (pointer footer taps — which hand the handler a
+ * React event — or nothing) keeps 'button', the 2026-11-25 meaning.
+ * DCR consequence: keyboard advances now count, so DCR rises once parity
+ * ships — the rise is the modality becoming countable, not a behavior change,
+ * and the first post-ship measurement is the baseline.
+ */
+export function deckOpenTriggerForAdvance(origin?: 'keyboard'): DeckOpenTrigger {
+  return origin === 'keyboard' ? 'keyboard' : 'button';
+}
+
 /** story: e02s01 — input for the footer tap that is the moment DCR measures. */
 export interface DepthConversionInput {
   cardId: string;

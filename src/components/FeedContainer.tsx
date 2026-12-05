@@ -219,10 +219,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const onHelpOpenedRef = useRef(onHelpOpened);
   const onVerticalNavigationRef = useRef(onVerticalNavigation);
   const topicsLengthRef = useRef(topics.length);
-  const horizontalNavMapRef = useRef<Map<string, { next: () => void; prev: () => void }>>(new Map());
+  const horizontalNavMapRef = useRef<Map<string, { next: (origin?: 'keyboard') => void; prev: () => void }>>(new Map());
 
   const registerHorizontalNav = useCallback(
-    (topicId: string, nav: { next: () => void; prev: () => void } | null) => {
+    (topicId: string, nav: { next: (origin?: 'keyboard') => void; prev: () => void } | null) => {
       if (nav) {
         horizontalNavMapRef.current.set(topicId, nav);
       } else {
@@ -715,7 +715,9 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           const nav = activeT ? horizontalNavMapRef.current.get(activeT.id) : undefined;
           if (nav) {
             e.preventDefault();
-            nav.next();
+            // e07s03: name the modality so the deck-open record sees the
+            // keyboard path (DCR consequence documented at TopicRow's routing).
+            nav.next('keyboard');
           }
         }
         return;
