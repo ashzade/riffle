@@ -143,28 +143,22 @@ release:
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
 active_epic_id: e07
-active_story_id: e07s02
+active_story_id: e07s03
 active_story: e07s03
 handoff:
-  next_skill: develop-tdd
+  next_skill: release-branch
   active_story: e07s03
-  why: 'kickoff-branch done for e07s03 (Deck-open telemetry names the input modality,
-    and the DCR consequence is decided): branch feat/e07s03-deck-open-modality off
-    main (land commit b242305 + merge -s ours fold of the squashed e07s02 branch;
-    the fold commit is local-only and will ride the next land''s push). Story lock
-    acquired in specs/agent-locks.yaml; e07s02 lock released and execution-status
-    closed out in this commit (the post-land state chore the guard would not let us
-    commit on main directly — folded into the kickoff per the e03s03 note). Baseline:
-    land-branch.sh''s pre-land verification ran the full stack green on this exact
-    main tree minutes ago (tests 628/624 pass/0 fail, lint exit 0) — cited instead
-    of re-running the 13-minute suite on an identical tree. Spec: specs/epics/e07-keyboard-parity/e07s03-deck-open-modality.md
-    — DeckOpenTrigger gains a keyboard value and shouldRecordDeckOpen is renegotiated
-    against tests/diveDeeperDcr.test.ts (which pins the current four-value contract
-    and must be consciously renegotiated, not edited to match). depends_on e07s02
-    satisfied (landed b242305). e07s02 evidence: specs/verifications/e07s02-verify.yaml
-    (PASS, 15/15 headless probe) + AUDIT-e07-e07s02.md (PASS). Note: check-stale-locks
-    still warns on e03s03 and e04s02 — pre-existing, warning-only. Next: develop-tdd
-    for e07s03.'
+  why: 'develop-tdd + verify done for e07s03 (Deck-open telemetry names the input
+    modality): all 3 tasks passing — contract renegotiated in the same change as
+    the enum (RED e95c25d -> GREEN 45b533c), routing via deckOpenTriggerForAdvance
+    through the nav map (RED 96f4039 -> GREEN 231420d), full suite 632/628/0 fail,
+    lint 0 errors (49 warnings, baseline), typecheck + build green, a11y:audit exit 0.
+    Evidence: specs/verifications/e07s03-verify.yaml (PASS, probe 2/2 — keyboard-only
+    advance moved the server funnel deckOpened 33->34, the first observation of the
+    keyboard path lighting the metric) + AUDIT-e07-e07s03.md (PASS). Mutations
+    falsifiable both ways, tree restored. Next: release-branch — land via
+    scripts/land-branch.sh with GIT_BIGPOWERS_LAND=1, then fold + branch delete +
+    lock release + state chore as the e07s02 land did.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -206,9 +200,9 @@ metrics:
       total_seconds: 6362.0
       avg_seconds: 6362.0
     develop-tdd:
-      calls: 5
-      total_seconds: 16979.0
-      avg_seconds: 3395.8
+      calls: 6
+      total_seconds: 18436.0
+      avg_seconds: 3072.6666666666665
     plan-work:
       calls: 2
       total_seconds: 6694.0

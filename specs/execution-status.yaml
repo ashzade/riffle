@@ -306,12 +306,12 @@ stories:
     risk_max: P2
     security_max: none
   e07s03:
-    status: in_progress
+    status: built
     title: 'Deck-open telemetry names the input modality, and the DCR consequence is decided'
     bcps: 2
     epic: e07
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none
