@@ -8,25 +8,25 @@ wsjf_inputs:
   risk_reduction: 5
   job_size: 8
 total_bcps: 8
-status: backlog
+status: done
 stories:
   - id: e07s01
     title: Held keys and IME composition stop driving the deck
     bcps: 2
     delta: MODIFIED
-    status: todo
+    status: done
     tasks: e07s01-tasks.yaml
   - id: e07s02
     title: Overlays keep the focus they claim, and hand it back
     bcps: 4
     delta: MODIFIED
-    status: todo
+    status: done
     tasks: e07s02-tasks.yaml
   - id: e07s03
     title: Deck-open telemetry names the input modality, and the DCR consequence is decided
     bcps: 2
     delta: MODIFIED
-    status: todo
+    status: done
     tasks: e07s03-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 maps_to_obligations: [4, 5, 6, 9]

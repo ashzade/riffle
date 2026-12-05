@@ -1,0 +1,136 @@
+story_id: e08s01
+title: Every deck is named — the heading outline says where one topic ends, on the served page
+status: todo
+bcps: 4
+epic: e08
+delta: MODIFIED
+risk: P2
+depends_on: []
+why: >-
+  Exit criterion 1 of the epic: "The served deck screen exposes a heading outline
+  in which a deck boundary is audible, and the fifteen same-level titles are
+  resolved; asserted on the rendered page." This story carries the criterion
+  end-to-end (structure + gate), exactly as e08s02 carries exit criterion 2
+  inside itself — the critic of run r2 rejected a standalone probe story (old
+  e08s04) because a gate asserting a sibling's unfinished work is not
+  independently demonstrable. The current outline is flat AND inverted: fifteen
+  card <h1>s with no deck-level heading between siblings, while the topic
+  header sits at <h2> above them. Zero aria-labelledby hits exist in src/. The
+  fix is a naming job (capsule constraint 1), not a DOM restructure: one
+  deck-level heading per topic row, card titles demoted beneath it, the deck
+  section named. The rendered-page gate uses the proven e09s02 pattern —
+  probe → graded line from the probe's own return value → mutation-proven red →
+  harness failure, never a vacuous pass — and reuses a11y-audit.sh's
+  scan_viewport resolver so the gate cannot check one browser path and launch
+  another.
+decision_before_code: >-
+  Settled in plan-work against the rendered outline, not guessed here:
+  (a) row-level h1 vs promoting TopicHeader's h2 to the deck-level heading;
+  (b) the target heading level for the fifteen card-title sites beneath it.
+  The critic's fix 3 binds the decision to the full tree: the target outline
+  must cover ALL 15 h1 sites and ALL 4 h2 sites, including the non-deck
+  headings — LoadingSlide.tsx:110, RetiredLandingCard.tsx:39,
+  SavedDrawer.tsx:89, TopicHeader.tsx:42 — and the probe must assert the
+  global outline, not merely deck regions. A probe that never looks at the
+  non-deck headings is the vacuous-pass shape this repo has been burned by
+  (e03s03's note-matcher).
+premise_corrections:
+  - >-
+    The capsule's heading line numbers have drifted (e07's edits shifted them
+    +3 to +9). Actual at slice time: StatementTwistCard.tsx:188 :227 :245
+    :309 :337; NarrativeHookCard.tsx:454 :507 :533 :600 :636;
+    SummaryCard.tsx:483 :532; IntroCard.tsx:117 :290 (exact);
+    LoadingSlide.tsx:110 (exact). Counts confirmed: exactly 15 h1, 4 h2, 0
+    h3/h4 in src/; the only non-heading hit is a URL-parse comment at
+    src/utils/mediaIdentity.ts:190.
+  - >-
+    The capsule's "<section> at FeedContainer.tsx:1003" claim is wrong in the
+    current tree: the only <section in that file is :1043 (TopicRowPlaceholder,
+    aria-hidden="true"). The per-deck section is TopicRow.tsx:604, unlabelled.
+  - >-
+    h2 drift: SavedDrawer.tsx is :89, not :71. TopicHeader.tsx:42,
+    RetiredLandingCard.tsx:39, LoadingSlide.tsx:199 are exact.
+acceptance:
+  - Given the served feed, Then the heading list shows one deck-level heading
+    per topic row with card titles beneath it; no two sibling decks present as
+    a flat run of same-level titles; the TopicHeader h2 inversion is resolved.
+  - Given the target outline decision, Then it names where every one of the 15
+    h1 sites and every one of the 4 h2 sites lands, including the non-deck
+    headings (LoadingSlide, RetiredLandingCard, SavedDrawer).
+  - Given TopicRow.tsx's deck section, Then it carries an accessible name
+    derived from the topic's display name, and grep -rn "aria-labelledby" src/
+    is no longer 0 hits.
+  - Given scripts/lib/heading-outline-page.js as a page program beside
+    a11y-contrast-page.js/motion-page.js, Then it asserts the GLOBAL outline on
+    the served page and npm run a11y:audit prints a graded line in the
+    established shape, graded from the probe's own return value — never through
+    the axe reporter (e09s02 task 2's trap).
+  - Given a fixture that re-adds a card h1 or strips a deck section's name,
+    Then the run is red naming the deck — proven by mutation inside the verify.
+  - Given the probe fails to load the page, Then the run exits 1 as harness
+    failure, never a vacuous pass.
+  - The carousel's single-child-per-row DOM is untouched; no list semantics
+    added (capsule constraint 1, honored verbatim).
+tasks:
+  - id: 1
+    description: >-
+      Write the target-outline decision: for each of the 19 heading sites
+      (15 h1 + 4 h2) name the heading level it holds after the fix, and settle
+      row-level h1 vs TopicHeader promotion against the rendered outline of the
+      served feed. Record the decision in the story spec written during
+      plan-work.
+    verify: >-
+      bash -c 'grep -q "e08s01" specs/epics/e08-feed-structure-and-alternatives/e08s01-*.md &&
+      grep -c "h1\|h2" specs/epics/e08-feed-structure-and-alternatives/e08s01-*.md | grep -qv "^0$"'
+    status: todo
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      RED: tests/headingOutline.test.ts asserts the post-fix tree — no card
+      variant renders an h1, the deck section in TopicRow carries
+      aria-labelledby, and the global outline decision holds for all 19 sites
+      (negative-test discipline per e01s01/e09s01).
+    verify: >-
+      bash -c 'npx tsx --test tests/headingOutline.test.ts 2>&1 | grep -q "not ok" &&
+      git stash -q && npx tsx --test tests/headingOutline.test.ts 2>&1 | grep -q "^# fail [1-9]" &&
+      git stash pop -q && exit 1 || exit 0'
+    status: todo
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      GREEN: implement the naming fix across TopicRow.tsx (section name +
+      deck-level heading), the five card files' h1 sites, and TopicHeader.tsx
+      level alignment — per the task-1 decision, no DOM restructure.
+    verify: >-
+      bash -c 'npx tsx --test tests/headingOutline.test.ts >/dev/null 2>&1 &&
+      npm run typecheck >/dev/null 2>&1'
+    status: todo
+    risk: P2
+    security: none
+  - id: 4
+    description: >-
+      Gate: write scripts/lib/heading-outline-page.js asserting the global
+      rendered outline (every deck region named; the flat run resolved;
+      non-deck headings at their decided levels) and wire it into
+      scripts/a11y-audit.sh reusing scan_viewport; graded line from the probe's
+      own return value; harness failure exits 1.
+    verify: >-
+      bash -c 'test -f scripts/lib/heading-outline-page.js &&
+      grep -q "scan_viewport\|headless-browser" scripts/a11y-audit.sh &&
+      grep -q "heading-outline-page" scripts/a11y-audit.sh'
+    status: todo
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Mutation-prove the gate red: a fixture that re-adds a card h1 or strips
+      the deck section name must turn npm run a11y:audit red naming the deck;
+      restore and confirm green. Run full preflight.
+    verify: >-
+      bash -c 'bash scripts/a11y-audit.sh >/dev/null 2>&1 && npm test >/dev/null 2>&1 &&
+      npm run typecheck >/dev/null 2>&1 && npm run lint >/dev/null 2>&1'
+    status: todo
+    risk: P2
+    security: none

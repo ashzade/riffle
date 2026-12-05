@@ -1,0 +1,87 @@
+story_id: e08s03
+title: Every image answers for itself — a written decorative-or-content decision per <img> surface
+status: todo
+bcps: 2
+epic: e08
+delta: MODIFIED
+risk: P2
+depends_on: []
+why: >-
+  Exit criterion 3 of the epic and ADR-0001 obligations 7 and 10 — obligation 10
+  read correctly as the decorative-declaration decision (the capsule's
+  animation_boundary block mislabels it as reduced motion; reduced motion is
+  ADR item 3 and already shipped in e09). Four <img> surfaces exist in
+  RiffleMediaViewer.tsx with two decorative and two card.title alt states.
+  The planner's material finding: card.mediaCaption already exists and ships
+  unused by any component — declared src/types/index.ts:37, populated from
+  Wikipedia (wikipediaService.ts:143 :286 :449), delivered through
+  feedService.ts:211 :419, with dozens of real seed captions — so
+  mediaCaption ?? card.title is a live honest-description ladder that needs
+  ZERO upstream metadata edits (capsule constraint 4 honored).
+decision_before_code: >-
+  The decision record (specs/adr/ADR-000X-media-text-alternatives.md, number
+  picked by the parent at plan-work) writes one decorative-or-content decision
+  with a reason per surface: video poster (:1040) decorative — transient
+  pre-first-frame, pointer-events-none, real video follows; YouTube poster
+  (:1187) decorative — behind the live iframe; subject image (:1281) content —
+  mediaCaption || card.title, AND its aria-label (:1291) must name the same
+  description (it currently silently overrides alt); full-image modal (:1407)
+  content — mediaCaption || card.title.
+premise_corrections:
+  - >-
+    All four capsule alt line numbers drifted 18-24 lines. Actual at slice
+    time: RiffleMediaViewer.tsx :1040-1042 (alt="" + aria-hidden),
+    :1187-1189 (alt="" + aria-hidden), :1281-1284 (alt={card.title},
+    role="button" :1289, tabIndex={0} :1290, aria-label override :1291),
+    :1407-1409 (alt={card.title}).
+  - >-
+    The subject image's aria-label currently overrides its alt for assistive
+    tech — the decision record must cover both attributes on that one element.
+acceptance:
+  - Given the decision record, Then each of the four surfaces has a written
+    decorative-or-content decision with a reason, the record states the
+    mediaCaption ?? card.title ladder, and explains why mediaCaption requires
+    no upstream metadata change.
+  - Given the viewer, Then both content sites render card.mediaCaption ||
+    card.title and the subject image's aria-label names the same description —
+    no attribute silently overriding the decided one.
+  - Given a contract test, Then it fails if any of the four sites changes its
+    alt/aria-hidden contract or if a fifth <img> appears in src/ without a
+    decision — the policy cannot rot silently. The fifth-img guard reuses the
+    established hardcoded-copy-guard pattern (minimal-footprint rule 4), not a
+    new mechanism.
+tasks:
+  - id: 1
+    description: >-
+      Write the decision record specs/adr/ADR-000X-media-text-alternatives.md
+      (parent picks the number): one decorative-or-content decision with a
+      reason per surface, the mediaCaption ?? card.title ladder, the
+      aria-label reconciliation, and the obligation-7/10 mapping.
+    verify: >-
+      bash -c 'ls specs/adr/ | grep -qi "media" && grep -qi "decorative" specs/adr/*media*.md &&
+      grep -q "mediaCaption" specs/adr/*media*.md'
+    status: todo
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      RED then GREEN: tests/mediaAltPolicy.test.ts pins the four-site contract
+      (alt/aria-hidden/aria-label per the decision record, fifth-img guard via
+      the established pattern); implement card.mediaCaption || card.title at
+      both content sites and reconcile the subject image's aria-label.
+    verify: >-
+      bash -c 'npx tsx --test tests/mediaAltPolicy.test.ts >/dev/null 2>&1 &&
+      grep -q "mediaCaption || card.title" src/components/media/RiffleMediaViewer.tsx &&
+      npm run typecheck >/dev/null 2>&1'
+    status: todo
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Full preflight green after the change (typecheck, lint, test).
+    verify: >-
+      bash -c 'npm run typecheck >/dev/null 2>&1 && npm run lint >/dev/null 2>&1 &&
+      npm test >/dev/null 2>&1'
+    status: todo
+    risk: P2
+    security: none

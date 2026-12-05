@@ -8,8 +8,26 @@ wsjf_inputs:
   risk_reduction: 4
   job_size: 8
 total_bcps: 8
-status: backlog
-stories: []
+status: active
+stories:
+  - id: e08s01
+    title: 'Every deck is named — the heading outline says where one topic ends, on the served page'
+    bcps: 4
+    delta: MODIFIED
+    status: todo
+    tasks: e08s01-tasks.yaml
+  - id: e08s02
+    title: "No swipe-only surface — the reader's pointer-free route is asserted, not assumed"
+    bcps: 2
+    delta: ADDED
+    status: todo
+    tasks: e08s02-tasks.yaml
+  - id: e08s03
+    title: 'Every image answers for itself — a written decorative-or-content decision per <img> surface'
+    bcps: 2
+    delta: MODIFIED
+    status: todo
+    tasks: e08s03-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 maps_to_obligations: [5, 7, 10]
 about: >-
@@ -97,4 +115,4 @@ exit_criteria:
     fifteen same-level titles are resolved; asserted on the rendered page.
   - Every swipe-only surface is operable without the wheel and without a touch gesture.
   - Each of the four `<img>` surfaces has a written decorative-or-content decision with a reason.
-next_skill: slice-tasks
+next_skill: plan-work

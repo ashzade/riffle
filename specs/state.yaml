@@ -142,24 +142,27 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e07
+active_epic_id: e08
 active_story_id: null
-active_story: e07s03
+active_story: e08s01
 handoff:
-  next_skill: kickoff-branch
-  active_story: e08s01
-  why: 'e07 landed complete: e07s01 + e07s02 (b242305), e07s03 (d99469f, fold of
-    ce16d06 via merge -s ours — fold rides the next push). e07s03 evidence:
-    specs/verifications/e07s03-verify.yaml (PASS, probe 2/2 — keyboard-only advance
-    moved the server funnel deckOpened 33->34) + AUDIT-e07-e07s03.md (PASS); full
-    suite 632/628/0 fail; a11y:audit exit 0; lock released; execution-status e07
-    rolled to done (the rollup rows were stale — e07/e07s01 said backlog/todo while
-    the stories had landed). DCR note for the metric owner: the first post-e07s03
-    measurement is the new baseline — keyboard opens are now counted, so DCR rises
-    without a behavior change. NOTE: e08''s capsule has stories: [] — the next task
-    is slice-tasks for e08 (Feed Structure and Alternatives), not a coding kickoff;
-    story capsules must exist before kickoff-branch. Two post-land chores ride this
-    commit per the e03s03 fold-into-kickoff precedent.'
+  next_skill: plan-work
+  active_story: null
+  why: 'e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out
+    chores 3e396be on chore/e07-closeout-state — fold rides the next push). e08
+    sliced via agent_team graph r2 (bp-planner → bp-architect-critic): critic
+    REJECTED the first cut with 3 structural fixes, all folded into the
+    committed capsules — (1) standalone probe story e08s04 dissolved into
+    e08s01, re-cut 4+2+2 BCP (sum still 8, release-plan bcps: 8 unchanged);
+    (2) e08s02 escape hatch bounded: zero behavior change by default,
+    over-budget remediation exits via change-request; (3) e08s01 outline must
+    target ALL 15 h1 + 4 h2 sites (incl. LoadingSlide/RetiredLandingCard/
+    SavedDrawer) and the probe must assert the global outline. Every critic
+    spot-check passed; capsule anchor drift recorded in premise_corrections.
+    Next: plan-work for e08s01 (story spec .md + the task-1 outline decision);
+    story spec .md files do not exist yet. Status ledgers aligned (e07
+    epic.yaml + execution-status detail rows rolled to done; e08 rows seeded
+    todo).'
 epic_cycle:
   epic: e01
   story: e01s01
