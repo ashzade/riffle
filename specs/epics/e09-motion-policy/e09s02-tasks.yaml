@@ -1,7 +1,7 @@
 story_id: e09s02
 spec: e09s02-motion-gate.md
 title: The gate sees movement the reader cannot ask for, and can be failed on purpose
-status: todo
+status: done
 bcps: 1
 epic: e09
 delta: ADDED
@@ -44,9 +44,16 @@ tasks:
       bash -c 'test -f scripts/lib/motion-page.js && grep -q "getComputedStyle"
       scripts/lib/motion-page.js && ! grep -q "requestAnimationFrame"
       scripts/lib/motion-page.js'
-    status: failing
+    status: done
     risk: P2
     security: none
+    evidence: >-
+      scripts/lib/motion-page.js written as a page program beside the contrast and
+      hit-area probes: one pass over document.body reading getComputedStyle per
+      element, returning { inspected, animating, findings } with the hit-target
+      label() convention. Verify green (exit 0): file exists, getComputedStyle
+      present, requestAnimationFrame absent — the literal grep is part of the
+      contract, so the header comment does not contain the token either.
   - id: 2
     description: >-
       Wire the probe into scripts/a11y-audit.sh under CDP Emulation.setEmulatedMedia
@@ -65,9 +72,26 @@ tasks:
       inspected"; the acceptance bullet above writes it with middle dots only because
       a colon-space inside an unquoted YAML scalar breaks the parse. The grep is the
       contract.
-    status: failing
+    status: done
     risk: P2
     security: none
+    evidence: >-
+      Wiring: MOTION_SRC/MOTION_FIXTURE declared and pre-checked in a11y-audit.sh
+      beside HIT_TARGETS_SRC; four env vars added to scan_viewport (A11Y_MOTION_SRC,
+      A11Y_MOTION_FIXTURE, A11Y_MOTION_MUTATION default 0, A11Y_MOTION_PROBE default
+      1); gradeMotion() in a11y-audit-run.mjs runs after gradeZoom (it reloads the
+      page, so no pinch survives and no pass is graded on it afterwards). The graded
+      line comes from the probe's own return value — "motion: N surface(s) inspected,
+      X animating under reduce" — never from A11Y_AUDIT_PASS_REPORT. Emulation is
+      confirmed in-page via matchMedia before grading; zero-inspected surfaces is a
+      harness failure, never a pass; findings join verdict.violations through
+      motionRule (serious, same channel as hit-area). The fixture-driven gate tests
+      opt out with A11Y_MOTION_PROBE=0 in their runGate helpers — static fixtures
+      have no reader path. npm run a11y:audit exit 0 against the live reader path,
+      with "motion: 378 surface(s) inspected, 0 animating under reduce" (390x844)
+      and "motion: 481 surface(s) inspected, 0 animating under reduce" (1280x800)
+      in /tmp/e09s02.wire.audit; the verify grep matches. npm test still green:
+      602 tests, 0 fail.
   - id: 3
     description: >-
       Prove the gate bites, and prove it in the verify: build the mutation fixture
@@ -85,6 +109,17 @@ tasks:
       tests/fixtures/motionUnguarded.html && { A11Y_MOTION_MUTATION=1 npm run
       a11y:audit >/tmp/e09s02.mutation.audit 2>&1; rc=$?; test $rc -ne 0 && grep -qi
       "motion" /tmp/e09s02.mutation.audit; }'
-    status: failing
+    status: done
     risk: P2
     security: none
+    evidence: >-
+      Mutation run (A11Y_MOTION_MUTATION=1 npm run a11y:audit,
+      /tmp/e09s02.mutation.audit): exit 2, "motion: 1 surface(s) inspected, 1
+      animating under reduce — mutation run over tests/fixtures/motionUnguarded.html",
+      and the finding names the surface: "Unguarded spinner (motion mutation
+      fixture) — <div> animates under reduce — animation-name: riffle-unguarded-spin",
+      in both viewports. Emulation-stripped run (scratch copy of the runner with the
+      setEmulatedMedia call removed, driven with the same env scan_viewport passes,
+      /tmp/e09s02.r5.audit): exit 1 with "harness failure: motion: the page still
+      reports prefers-reduced-motion is not reduce after Emulation.setEmulatedMedia"
+      — never a vacuous pass. Scratch runner deleted after the run.

@@ -86,7 +86,7 @@ async function runGate(env: Record<string, string>): Promise<{ status: number; o
       cwd: REPO,
       timeout: 240_000,
       maxBuffer: 8 * 1024 * 1024,
-      env: { ...process.env, ...env },
+      env: { ...process.env, A11Y_MOTION_PROBE: '0', ...env },
     });
     return { status: 0, out: `${stdout}${stderr}` };
   } catch (err) {

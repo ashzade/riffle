@@ -146,19 +146,20 @@ active_epic_id: e09
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: kickoff-branch
-  active_story: e09s02
-  why: 'develop-tdd done for e09s01 on feat/e09s01-motion-seam (4 commits: two RED/GREEN
-    pairs). The seam exists at src/hooks/useReducedMotion.ts (query + predicate + hook +
-    convention class); FeedContainer routes both reads through prefersReducedMotion() with the
-    synchronous close preserved; all six motion-reduce variants, nine animate-spin loaders, two
-    drawer entrances and the save toast carry the riffle-motion convention; the index.css reduce
-    block owns the CSS half; dead softBounce/bgFadeIn CSS deleted. Evidence: motionSeam.test.ts
-    6/6, motionPolicy.test.ts 5/5 with four defect-injection proofs, full npm test 602 run /
-    598 pass / 0 fail / 4 skip, typecheck+lint clean, build green, a11y:audit exit 0. The
-    FEED_AUDIT_BASELINE citations were re-pinned to the shifted index.css lines. Next: land this
-    branch via GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh, then kickoff-branch for e09s02
-    (the rendered-page gate) off fresh main.'
+  next_skill: survey-context
+  active_story: null
+  why: 'e09s02 done on feat/e09s02-motion-gate — all 3 tasks green in the e45s06
+    ledger, landing via land-branch.sh. The motion pass grades the rendered page
+    under CDP-emulated prefers-reduced-motion: reduce — 378 surfaces inspected at
+    390x844, 481 at 1280x800, 0 animating; the mutation fixture (A11Y_MOTION_MUTATION=1)
+    reddens the run (exit 2) naming the unguarded surface in both viewports; the
+    emulation-stripped run exits 1 as harness failure, never a vacuous pass.
+    Epic e09 is complete — both stories done, all three exit criteria met. G-12
+    PASS after flipping epic.yaml status to done (the seeder had dropped the story
+    keys from development_status; they now carry e09/e09s01/e09s02: done). Preflight
+    green at land. Remaining i02 work: e07-keyboard-parity and e08-feed-structure-and-alternatives,
+    both backlog; e09-motion-policy stays un-archived until the release ceremony.
+    Next session: survey-context to pick the next story.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -201,10 +202,9 @@ metrics:
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
     develop-tdd:
-      calls: 1
-      total_seconds: 2383.0
-      avg_seconds: 2383.0
-      _start: '2026-12-05T00:16:16Z'
+      calls: 3
+      total_seconds: 13387.0
+      avg_seconds: 4462.333333333333
     plan-work:
       calls: 1
       total_seconds: 5789.0
