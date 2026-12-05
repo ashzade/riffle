@@ -601,7 +601,16 @@ export const TopicRow: React.FC<TopicRowProps> = ({
       : transitionStyle;
 
   return (
-    <section className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE]">
+    <section
+      aria-labelledby={`deck-heading-${topic.id}`}
+      className="relative w-full h-full max-h-full snap-start shrink-0 overflow-hidden bg-[#F7F5EE]"
+    >
+      {/* Deck boundary: the one named heading a screen-reader user hears when
+          the swipe crosses into the next topic (story e08.1). Visually hidden;
+          the section's aria-labelledby resolves to it. */}
+      <h2 id={`deck-heading-${topic.id}`} className="sr-only">
+        {topic.displayName}
+      </h2>
       <div
         className={`w-full h-full flex flex-col justify-between ${
           isWide && !activeSlideIsMediaMode ? '' : 'bg-[#F7F5EE]'

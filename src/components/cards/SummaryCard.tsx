@@ -480,12 +480,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
 
           <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar flex flex-col gap-5">
             <div className="flex flex-col gap-5 my-auto shrink-0">
-            <h1
+            <h3
               className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[clamp(2.25rem,3.4vw,3.4rem)] text-balance break-words [overflow-wrap:anywhere]"
               title={topic.displayName}
             >
               {topic.displayName}
-            </h1>
+            </h3>
             <div className="flex flex-col gap-5 select-text">
               {takeawaysList(true)}
               {keepReadingBlock}
@@ -529,12 +529,12 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
         <div className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 sm:px-7 pt-5 sm:pt-6 pb-2 flex flex-col">
           {renderSourceCategoryRow(false)}
 
-          <h1
+          <h3
             className="mb-4 shrink-0 font-display font-semibold text-[#10231A] leading-[1.12] text-[26px] sm:text-[30px] tracking-[-0.01em] text-balance select-text"
             title={topic.displayName}
           >
             {topic.displayName}
-          </h1>
+          </h3>
 
           <div className="mb-5 select-text">{takeawaysList(false)}</div>
           <div className="flex flex-col gap-3 mb-5">{keepReadingBlock}</div>

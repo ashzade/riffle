@@ -451,12 +451,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                 </p>
               )}
 
-              <h1
+              <h3
                 className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
                 title={topicTitle}
               >
                 {topicTitle}
-              </h1>
+              </h3>
 
               <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
                 {displayExtract}
@@ -504,12 +504,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                       {kicker}
                     </p>
                   )}
-                  <h1
+                  <h3
                     className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]"
                     title={topicTitle}
                   >
                     {topicTitle}
-                  </h1>
+                  </h3>
                 </div>
 
                 {/* Right Column: Body + Action Row */}
@@ -530,12 +530,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
                     {kicker}
                   </p>
                 )}
-                <h1
+                <h3
                   className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
                   title={topicTitle}
                 >
                   {topicTitle}
-                </h1>
+                </h3>
 
                 <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                   {displayExtract}
@@ -597,12 +597,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {renderSourceCategoryRow(false)}
 
             {/* Zone 2: Topic Title */}
-            <h1
+            <h3
               className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
               title={topicTitle}
             >
               {topicTitle}
-            </h1>
+            </h3>
 
             {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
             {dislikeReasonBlock}
@@ -633,12 +633,12 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
           {renderSourceCategoryRow(false)}
 
           {/* Zone 2: Topic Title */}
-          <h1
+          <h3
             className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.08] text-2xl sm:text-[28px] tracking-tight text-balance"
             title={topicTitle}
           >
             {topicTitle}
-          </h1>
+          </h3>
 
           {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
           {dislikeReasonBlock}
