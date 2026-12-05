@@ -658,7 +658,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   // Keyboard navigation for vertical movement, horizontal deep dive, and Help shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const targetTag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() || '';
+      // A contenteditable region reports tagName 'div' — normalize it so the
+      // predicate's contenteditable clause can bite (e07s01 AC3).
+      const targetEl = e.target as HTMLElement | null;
+      const targetTag = targetEl?.isContentEditable
+        ? 'contenteditable'
+        : (targetEl?.tagName?.toLowerCase() || '');
       // e07s01: one decision for all keys — held keys (repeat), in-flight IME
       // compositions, and editable targets return before every branch: help,
       // deck dispatch, and vertical movement alike.
