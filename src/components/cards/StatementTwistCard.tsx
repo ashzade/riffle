@@ -185,12 +185,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               {renderSourceCategoryRow(true)}
 
               <div className="flex flex-col gap-5 my-auto shrink-0 min-w-0">
-              <h1
+              <h3
                 className="font-display font-semibold text-[#10231A] leading-[1.05] tracking-[-0.02em] text-[40px] xl:text-[clamp(2.5rem,3.6vw,3.5rem)] text-balance"
                 title={topicTitle}
               >
                 {topicTitle}
-              </h1>
+              </h3>
 
               <p className="font-sans font-normal text-[19px] xl:text-[22px] leading-[1.6] text-[#10231A] max-w-[540px] select-text break-words">
                 {cleanText}
@@ -224,12 +224,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             {isDesktop ? (
               <div className="grid grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] gap-12 items-start">
                 <div className="flex flex-col gap-4 min-w-0">
-                  <h1
+                  <h3
                     className="font-display font-semibold text-[#10231A] leading-[1.04] tracking-[-0.025em] text-[clamp(2.25rem,3.6vw,3.75rem)] text-balance break-words [overflow-wrap:anywhere]"
                     title={topicTitle}
                   >
                     {topicTitle}
-                  </h1>
+                  </h3>
                 </div>
 
                 <div className="flex flex-col justify-center gap-7 min-w-0">
@@ -242,12 +242,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
               </div>
             ) : (
               <div className="flex flex-col gap-6">
-                <h1
+                <h3
                   className="font-display font-semibold text-[#10231A] leading-[1.03] tracking-[-0.025em] text-[52px] text-balance"
                   title={topicTitle}
                 >
                   {topicTitle}
-                </h1>
+                </h3>
 
                 <p className="font-sans font-normal text-[21px] leading-[1.6] text-[#10231A] select-text break-words w-full">
                   {cleanText}
@@ -306,12 +306,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             {renderSourceCategoryRow(false)}
 
             {/* Zone 2: Topic Title */}
-            <h1
+            <h3
               className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.1] text-xl sm:text-2xl tracking-tight line-clamp-2 text-balance"
               title={topicTitle}
             >
               {topicTitle}
-            </h1>
+            </h3>
 
             {contentNoteLine && <div className="mb-1.5 shrink-0">{contentNoteLine}</div>}
 
@@ -334,12 +334,12 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           {renderSourceCategoryRow(false)}
 
           {/* Zone 2: Topic Title */}
-          <h1
+          <h3
             className="mb-2.5 shrink-0 font-display font-semibold text-[#10231A] leading-[1.12] text-xl sm:text-2xl tracking-tight text-balance"
             title={topicTitle}
           >
             {topicTitle}
-          </h1>
+          </h3>
 
           <hr className="border-0 border-t border-[#10231A]/10 my-4 sm:my-5 shrink-0" />
 

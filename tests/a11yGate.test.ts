@@ -47,7 +47,7 @@ async function runGate(env: Record<string, string> = {}): Promise<{ status: numb
       // The motion pass (e09s02) needs a live reader path to measure; these tests serve static fixtures
       // that have none, and a pass that measured nothing correctly exits 1. They grade the a11y rules,
       // not motion, so they opt out explicitly. A per-test env can still override this.
-      env: { ...process.env, A11Y_MOTION_PROBE: '0', ...env },
+      env: { ...process.env, A11Y_MOTION_PROBE: '0', A11Y_HEADING_PROBE: '0', ...env },
     });
     return { status: 0, out: `${stdout}${stderr}` };
   } catch (err) {

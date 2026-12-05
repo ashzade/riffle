@@ -29,7 +29,7 @@ development_status:
   e07s02: done
   e07s03: done
   e08: todo
-  e08s01: todo
+  e08s01: done
   e08s02: todo
   e08s03: todo
   e09: done
@@ -319,12 +319,12 @@ stories:
     risk_max: P2
     security_max: none
   e08s01:
-    status: todo
+    status: done
     title: 'Every deck is named — the heading outline says where one topic ends, on the served page'
     bcps: 4
     epic: e08
     tasks_total: 5
-    tasks_passing: 0
+    tasks_passing: 5
     tasks_failing: 0
     risk_max: P2
     security_max: none

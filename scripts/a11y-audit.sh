@@ -37,6 +37,13 @@ HIT_TARGETS_SRC="${ROOT}/scripts/lib/a11y-hit-targets-page.js"
 # the gate bites by replacing the served page for the motion pass only (A11Y_MOTION_MUTATION=1).
 MOTION_SRC="${ROOT}/scripts/lib/motion-page.js"
 [[ -f "$MOTION_SRC" ]] || { echo "a11y: missing ${MOTION_SRC}; the motion probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+# e08s01 — the heading pass grades the rendered global outline: every deck section names itself, and
+# the only <h1> on the feed surface is the wordmark. The mutation fixture proves the gate bites by
+# grading a pre-fix-shaped page for this pass only (A11Y_HEADING_MUTATION=1).
+HEADING_SRC="${ROOT}/scripts/lib/heading-outline-page.js"
+[[ -f "$HEADING_SRC" ]] || { echo "a11y: missing ${HEADING_SRC}; the heading-outline probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+HEADING_FIXTURE="${ROOT}/tests/fixtures/headingOutline.unguarded.html"
+[[ -f "$HEADING_FIXTURE" ]] || { echo "a11y: missing ${HEADING_FIXTURE}; the mutation proof is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 MOTION_FIXTURE="${ROOT}/tests/fixtures/motionUnguarded.html"
 [[ -f "$MOTION_FIXTURE" ]] || { echo "a11y: missing ${MOTION_FIXTURE}; the mutation proof is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 # The WCAG generations to grade, as axe *tag* names — ADR-0001 names the level, and axe selects rules by
@@ -155,6 +162,10 @@ scan_viewport() {
   A11Y_MOTION_FIXTURE="$MOTION_FIXTURE" \
   A11Y_MOTION_MUTATION="${A11Y_MOTION_MUTATION:-0}" \
   A11Y_MOTION_PROBE="${A11Y_MOTION_PROBE:-1}" \
+  A11Y_HEADING_SRC="$HEADING_SRC" \
+  A11Y_HEADING_FIXTURE="$HEADING_FIXTURE" \
+  A11Y_HEADING_MUTATION="${A11Y_HEADING_MUTATION:-0}" \
+  A11Y_HEADING_PROBE="${A11Y_HEADING_PROBE:-1}" \
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \
