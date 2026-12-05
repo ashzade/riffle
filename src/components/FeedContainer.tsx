@@ -9,6 +9,7 @@ import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
 import { chapterFooterState, type TopicChapterState } from '../utils/chapterPromise';
 import { isChapterExtensionCard } from '../utils/topicDeck';
+import { prefersReducedMotion } from '../hooks/useReducedMotion';
 
 // Row layout inside the vertical snap container when showIntroRow is true:
 //   children[0]                 → IntroCard (onboarding)
@@ -297,9 +298,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const closeHelp = useCallback(() => {
     if (!helpOverlayOpenRef.current) return;
     setHelpOverlayEntered(false);
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = prefersReducedMotion();
     if (reducedMotion) {
       setHelpOverlayOpen(false);
     } else {
@@ -474,9 +473,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         onActiveTopicChangeRef.current(topics[targetTopicIndex]);
       }
 
-      const reducedMotion =
-        typeof window !== 'undefined' &&
-        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const reducedMotion = prefersReducedMotion();
       if (!reducedMotion) {
         setLoaderTransition({ targetIndex: targetTopicIndex, animating: false });
       }
@@ -945,7 +942,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="How Riffle works"
-          className="absolute inset-0 z-50 overflow-hidden bg-[#F7F5EE] motion-reduce:transition-none transition-[transform,opacity] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+          className="absolute inset-0 z-50 overflow-hidden bg-[#F7F5EE] riffle-motion transition-[transform,opacity] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
           style={{
             transform: helpOverlayEntered ? 'translateX(0)' : 'translateX(-100%)',
             opacity: helpOverlayEntered ? 1 : 0.6,

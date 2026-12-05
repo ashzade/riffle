@@ -146,7 +146,7 @@ export const TopicCardFooter: React.FC<TopicCardFooterProps> = ({
             title={hasNext ? 'Advance to next slide' : 'Finished topic — jump to next topic'}
           >
             {isLoadingNextTopic && !hasNext ? (
-              <div className="w-3.5 h-3.5 rounded-full border-2 border-[#F7F5EE] border-t-transparent animate-spin shrink-0" />
+              <div className="w-3.5 h-3.5 rounded-full border-2 border-[#F7F5EE] border-t-transparent animate-spin riffle-motion shrink-0" />
             ) : hasNext ? (
               <>
                 <span>Next</span>

@@ -52,7 +52,7 @@ export const WideNextButton: React.FC<WideNextButtonProps> = ({
       title={hasNext ? 'Advance to next slide (→)' : 'Finished topic — jump to next topic (↓)'}
     >
       {isLoadingNextTopic && !hasNext ? (
-        <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin shrink-0" />
+        <span className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin riffle-motion shrink-0" />
       ) : hasNext ? (
         <>
           <span>Next</span>

@@ -124,7 +124,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
               className="w-full h-[6px] rounded-[3px] bg-[#DDE4D8] overflow-hidden"
             >
               <div
-                className={`h-full w-full rounded-[3px] origin-left transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+                className={`h-full w-full rounded-[3px] origin-left transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   showErrorState ? 'bg-[#5B6B61]/45' : 'bg-[#3E7B52]'
                 }`}
                 style={{ transform: `scaleX(${progress})` }}
