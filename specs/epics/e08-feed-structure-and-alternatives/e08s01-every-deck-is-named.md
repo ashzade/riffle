@@ -61,7 +61,7 @@ Why not the alternatives:
 h1  Riffle                     IntroCard:290 wordmark — stays h1; the one page-level title
   h2  <topic display name>     NEW sr-only deck heading, one per TopicRow section,
                                id="deck-heading-<topic.id>"; section gets aria-labelledby → it
-    h3  <card title>           the 13 card-title h1 sites demoted to h3 (windowed duplicates
+    h3  <card title>           the 12 card-title h1 sites demoted to h3 (windowed duplicates
                                land here too — sibling noise within one NAMED deck, no longer a
                                same-level flat run of top-level titles)
 ```
@@ -71,7 +71,7 @@ h1  Riffle                     IntroCard:290 wordmark — stays h1; the one page
 | Site | Now | After | Why |
 |---|---|---|---|
 | IntroCard.tsx:290 | h1 | **h1 (stays)** | wordmark = the one global page title |
-| IntroCard.tsx:117 | h1 | **h3** | card hook title |
+| IntroCard.tsx:117 | h1 | **h1 (stays)** | dev-time premise correction: the wordmark's WIDE-layout variant, mutually exclusive with :290 — IntroCard renders no topic title at all |
 | NarrativeHookCard.tsx:454,507,533,600,636 | h1 ×5 | **h3 ×5** | card titles |
 | StatementTwistCard.tsx:188,227,245,309,337 | h1 ×5 | **h3 ×5** | card titles |
 | SummaryCard.tsx:483,532 | h1 ×2 | **h3 ×2** | card titles |
@@ -81,9 +81,14 @@ h1  Riffle                     IntroCard:290 wordmark — stays h1; the one page
 | RetiredLandingCard.tsx:39 | h2 | **h2 (stays)** | sub-heading; the feed surface's wordmark h1 is the page level |
 | SavedDrawer.tsx:89 | h2 | **h2 (stays)** | drawer region title |
 
-Net: 15 h1 sites → 2 (wordmark + loading title, mutually exclusive surfaces); 13 → h3; 1 new
+Net: 15 h1 sites → 3 (wordmark ×2 mutually-exclusive layouts + loading title); 12 → h3; 1 new
 sr-only h2 per deck row; 4 h2 sites unchanged (one orphaned). No h1 is re-created; no heading
 level jumps.
+
+Dev-time correction (e08s01, develop): the slice-time table classified IntroCard:117 as a card
+hook title; at develop it reads `Riffle` — the wide-layout wordmark, mutually exclusive with
+:290 by layout branch. IntroCard renders no `topic.displayName`, so it has zero card-title
+sites. Card-title demotions are therefore 12, not 13; wordmark sites kept are 2, not 1.
 
 **Probe shape (task 4):** the rendered-page gate asserts the GLOBAL outline, per the critic's fix 3:
 every visible (non-aria-hidden) deck section resolves `aria-labelledby` to an element carrying the
@@ -100,6 +105,7 @@ Premise corrections carried from the slice (verified at HEAD):
 - Rendered, a topic title appears TWICE per deck row (active + windowed adjacent card); the
   source grep counts 15 static sites but the runtime duplicate is a separate duplication axis
   the demotion resolves as a side effect (both land as h3 siblings inside the named deck).
+- IntroCard:117 is the wide-layout wordmark, not a card title (dev-time correction above).
 
 ## 5. Zoom-out (module purpose, callers, contracts)
 
