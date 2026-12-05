@@ -117,6 +117,21 @@ interface FeedContainerProps {
   isFirstVisit?: boolean;
 }
 
+/**
+ * Story e07s01 (specs/epics/e07-keyboard-parity/e07s01-deck-key-guard.md):
+ * the navigator's deck-key decision as one pure predicate, so a held key
+ * (e.repeat), an in-flight IME composition (e.isComposing), or a focused
+ * editable target never drive the deck. Exported for tests/deckKeyboardInput.test.ts;
+ * the keydown handler's typing guard consults it once, before every branch.
+ */
+export function shouldHandleDeckNavKey(
+  event: { repeat: boolean; isComposing: boolean },
+  targetTag: string,
+): boolean {
+  if (event.repeat || event.isComposing) return false;
+  return !['input', 'textarea', 'select', 'contenteditable'].includes(targetTag);
+}
+
 export const FeedContainer: React.FC<FeedContainerProps> = ({
   topics,
   savedCardIds,
@@ -643,7 +658,10 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const targetTag = (e.target as HTMLElement | null)?.tagName?.toLowerCase() || '';
-      if (['input', 'textarea', 'select'].includes(targetTag)) {
+      // e07s01: one decision for all keys — held keys (repeat), in-flight IME
+      // compositions, and editable targets return before every branch: help,
+      // deck dispatch, and vertical movement alike.
+      if (!shouldHandleDeckNavKey(e, targetTag)) {
         return;
       }
 
