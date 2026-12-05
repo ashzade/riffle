@@ -78,6 +78,18 @@ test('R2: the typing guard routes through shouldHandleDeckNavKey', () => {
   );
 });
 
+test('R2/AC3: the handler maps isContentEditable targets to the contenteditable tag', () => {
+  // A real contenteditable region reports tagName 'div' — the predicate's
+  // 'contenteditable' entry only bites if the handler normalizes the target
+  // first. Found as a verify-work gap: the tagName-only computation made the
+  // AC3 clause unreachable in a real browser.
+  assert.match(
+    FEED_CONTAINER_SRC,
+    /isContentEditable\s*\?\s*'contenteditable'/,
+    'the handler must map editable targets before consulting the predicate',
+  );
+});
+
 test('AC4: the help-overlay branch of the keydown handler is unchanged', () => {
   // Anchor on the handler's own branch (openHelp's early-return guard also
   // reads helpOverlayOpenRef, so a bare indexOf would pin the wrong site).
