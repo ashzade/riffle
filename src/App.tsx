@@ -148,6 +148,8 @@ export default function App() {
     })
   );
   const visitRecordedRef = useRef(false);
+  // e07s02: the saved-drawer trigger — the drawer's focus-restore target.
+  const savedDrawerTriggerRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (visitRecordedRef.current) return;
     visitRecordedRef.current = true;
@@ -1408,6 +1410,7 @@ export default function App() {
             </button>
           )}
           <button
+            ref={savedDrawerTriggerRef}
             type="button"
             onClick={() => setSavedDrawerOpen(true)}
             aria-label={`Saved topics${savedCardIds.size > 0 ? ` (${savedCardIds.size})` : ''}`}
@@ -1433,6 +1436,7 @@ export default function App() {
         entries={savedDrawerEntries}
         onJump={(topicId, title) => void handleJumpToSavedTopic(topicId, title)}
         onRemove={(topicId) => handleSaveToggle(topicId)}
+        restoreFocusTo={() => savedDrawerTriggerRef.current}
       />
 
       {/* V1 first-save disclosure (docs/v2/phase_5 task 2): one-time,

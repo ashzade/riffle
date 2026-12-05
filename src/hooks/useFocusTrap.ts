@@ -32,25 +32,37 @@ export interface FocusTrapOptions {
   /** The overlay is open and the trap governs focus. */
   active: boolean;
   /**
+   * The element(s) behind the overlay, named at activation time (deferred to
+   * a getter because overlays portal to document.body and their background —
+   * typically the app root — is not a prop). Inert while active: not
+   * focusable, not pointable, hidden from the a11y tree.
+   */
+  getBackground: () => HTMLElement | null;
+  /**
    * Where focus returns on deactivation. Defaults to the element focused at
-   * activation (the help overlay's opener is a keypress, so "last focused"
-   * is the honest target); overlays with a named opener (drawer trigger,
-   * viewer poster) pass it here instead.
+   * activation (the help overlay's opener is a keypress, so the last-focused
+   * element is the honest target); overlays with a named opener (drawer
+   * trigger, viewer poster) pass it here instead.
    */
   restoreFocusTo?: () => HTMLElement | null;
+  /**
+   * Where focus lands on activation. Defaults to the first focusable inside
+   * the container; overlays whose first DOM focusable is not the right
+   * landing spot (the drawer's invisible scrim) point it at the honest one.
+   */
+  initialFocus?: () => HTMLElement | null;
 }
 
 /**
  * Keep focus inside `containerRef` while active: move focus in on activation,
- * cycle Tab/Shift+Tab within the container, set `inert` on `backgroundRef`
- * (not focusable, not pointable, hidden from the a11y tree), and restore focus
- * to the opener on deactivation. Existing close paths (Escape handlers, scrim,
- * close button) keep closing — this seam only adds containment around them.
+ * cycle Tab/Shift+Tab within the container, set `inert` on the named
+ * background, and restore focus to the opener on deactivation. Existing close
+ * paths (Escape handlers, scrim, close button) keep closing — this seam only
+ * adds containment around them.
  */
 export function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
-  backgroundRef: RefObject<HTMLElement | null>,
-  { active, restoreFocusTo }: FocusTrapOptions,
+  { active, getBackground, restoreFocusTo, initialFocus }: FocusTrapOptions,
 ): void {
   useEffect(() => {
     if (!active) return;
@@ -64,12 +76,14 @@ export function useFocusTrap(
     // that case only, and undo it on deactivation.
     const focusables = (): HTMLElement[] =>
       Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-    const managedTabindex = !container.hasAttribute('tabindex') && !container.matches('button, a[href], input, select, textarea');
+    const managedTabindex =
+      !container.hasAttribute('tabindex') &&
+      !container.matches('button, a[href], input, select, textarea');
     if (managedTabindex) container.setAttribute('tabindex', '-1');
-    const first = focusables()[0];
-    (first ?? container).focus();
+    const landing = initialFocus?.() ?? focusables()[0] ?? container;
+    landing.focus();
 
-    const background = backgroundRef.current;
+    const background = getBackground();
     if (background) background.inert = true;
 
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -85,14 +99,16 @@ export function useFocusTrap(
 
     return () => {
       container.removeEventListener('keydown', onKeyDown);
+      // Release inert BEFORE restoring focus: the drawer's restore target
+      // (its trigger in the top chrome) lives inside the inert background.
       if (background) background.inert = false;
       if (managedTabindex) container.removeAttribute('tabindex');
       const target = restoreFocusTo?.() ?? opener;
       target?.focus();
     };
-    // restoreFocusTo is intentionally not a dependency: consumers may pass an
-    // inline callback, and re-running the trap on every render would churn
-    // focus mid-overlay.
+    // The option callbacks are intentionally not dependencies: consumers may
+    // pass inline closures, and re-running the trap on every render would
+    // churn focus mid-overlay.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, containerRef, backgroundRef]);
+  }, [active, containerRef]);
 }
