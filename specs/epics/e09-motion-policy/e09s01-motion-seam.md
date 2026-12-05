@@ -158,5 +158,10 @@ separate cleanup decision).
 
 ## Status
 
-- planned: tasks 1–6 drafted, all `status: failing` pending execution (e45s06 ledger)
+- executed: tasks 1–5 complete, all `status: passing` in the e45s06 ledger; the seam, consumer
+  routing, convention conversion, CSS block, and the mutation-proofed contract test all landed
+  on `feat/e09s01-motion-seam` (4 commits: RED/GREEN pairs)
+- evidence: `tests/motionSeam.test.ts` 6/6, `tests/motionPolicy.test.ts` 5/5 with four injected
+  defects each proven to fail the suite, full `npm test` 602 run / 598 pass / 0 fail / 4 skip,
+  typecheck + lint clean, `npm run build` green, `a11y:audit` exit 0
 - next: `e09s02` — the rendered-page gate, depends on this story
