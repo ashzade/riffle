@@ -74,7 +74,7 @@ epics:
     wsjf: 1.0
     total_bcps: 8
   e09:
-    status: planned
+    status: in_progress
     title: Motion Policy
     wsjf: 2.5
     total_bcps: 4
@@ -261,12 +261,12 @@ stories:
     risk_max: P2
     security_max: none
   e09s01:
-    status: backlog
+    status: done
     title: One seam owns reduced motion, and the reader path consults it
     bcps: 3
     epic: e09
     tasks_total: 5
-    tasks_passing: 0
+    tasks_passing: 5
     tasks_failing: 0
     risk_max: P2
     security_max: none

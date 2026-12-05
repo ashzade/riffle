@@ -238,7 +238,7 @@ export const CardOverflowMenu: React.FC<CardOverflowMenuProps> = ({
             >
               <span>{shareBusy ? 'Preparing…' : shareDone ? 'Shared' : 'Share'}</span>
               {shareBusy ? (
-                <Loader2 className="w-4 h-4 animate-spin text-[#5B6B61] shrink-0" />
+                <Loader2 className="w-4 h-4 animate-spin riffle-motion text-[#5B6B61] shrink-0" />
               ) : shareDone ? (
                 <Check className="w-4 h-4 text-[#1F7A4D] shrink-0" />
               ) : null}

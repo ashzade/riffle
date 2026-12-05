@@ -8,7 +8,7 @@ wsjf_inputs:
   risk_reduction: 4
   job_size: 4
 total_bcps: 4
-status: planned
+status: in_progress
 stories:
   - id: e09s01
     title: One seam owns reduced motion, and the reader path consults it

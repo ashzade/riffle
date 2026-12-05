@@ -914,7 +914,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
       {showAttributionSheet && (
         <div
-          className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-[#10231A]/95 backdrop-blur-lg border border-[#CFE8D5]/20 text-[#F7F5EE] shadow-2xl z-50 text-left animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 top-9 w-64 max-w-[85vw] p-3 rounded-xl bg-[#10231A]/95 backdrop-blur-lg border border-[#CFE8D5]/20 text-[#F7F5EE] shadow-2xl z-50 text-left"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-white/10">
@@ -1043,7 +1043,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 shimmer sweep signals progress until playback begins. */}
             {isActive && (isBuffering || !videoStarted) && (
               <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
-                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/18 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
+                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/18 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] riffle-motion" />
               </div>
             )}
 
@@ -1221,7 +1221,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               never a spinner over the art. */}
           {isActive && !embedReady && (
             <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden">
-              <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/18 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
+              <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/18 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] riffle-motion" />
             </div>
           )}
 
@@ -1257,8 +1257,8 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {!isActive ? null : !imageLoaded && !imageFailed && effectivePosterSrc && (
               <div className="absolute inset-0 bg-[#0C1A14] overflow-hidden z-20 flex flex-col items-center justify-center gap-3">
-                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] motion-reduce:animate-none" />
-                <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin motion-reduce:animate-none" />
+                <div aria-hidden="true" className="absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-[#CFE8D5]/12 to-transparent animate-[riffle-media-shimmer_1.7s_ease-in-out_infinite] riffle-motion" />
+                <div className="relative w-8 h-8 rounded-full border-2 border-[#CFE8D5]/50 border-t-[#CFE8D5] animate-spin riffle-motion" />
                 <span className="relative text-[12px] font-mono font-medium uppercase tracking-[0.14em] text-[#CFE8D5]">
                   Loading image…
                 </span>

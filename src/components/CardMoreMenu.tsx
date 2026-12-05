@@ -127,7 +127,7 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
             className="w-full flex items-center gap-2.5 px-3 py-2 min-h-11 rounded-xl text-left text-[13px] font-sans font-medium text-[#10231A] hover:bg-[#F5F4EF] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-[#1F7A4D]"
           >
             {busy ? (
-              <Loader2 className="w-4 h-4 text-[#5B6B61] animate-spin shrink-0" />
+              <Loader2 className="w-4 h-4 text-[#5B6B61] animate-spin riffle-motion shrink-0" />
             ) : (
               <Share2 className="w-4 h-4 text-[#5B6B61] shrink-0" />
             )}

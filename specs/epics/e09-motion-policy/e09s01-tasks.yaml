@@ -81,7 +81,7 @@ tasks:
       bash -c 'test -f src/hooks/useReducedMotion.ts && grep -q "prefers-reduced-motion"
       src/hooks/useReducedMotion.ts && grep -q "prefersReducedMotion"
       src/hooks/useReducedMotion.ts && node --import tsx --test tests/motionSeam.test.ts'
-    status: failing
+    status: passing
     risk: P2
     security: none
   - id: 2
@@ -95,7 +95,7 @@ tasks:
     verify: >-
       bash -c 'grep -q "prefersReducedMotion" src/components/FeedContainer.tsx && !
       grep -q "matchMedia?.(.prefers-reduced-motion" src/components/FeedContainer.tsx'
-    status: failing
+    status: passing
     risk: P2
     security: none
   - id: 3
@@ -116,7 +116,7 @@ tasks:
       "animate-\[riffle-drawer" src/components/SavedDrawer.tsx src/App.tsx && { !
       grep -rn "animate-" src/components src/App.tsx | grep -v "riffle-motion" |
       grep -q .; }'
-    status: failing
+    status: passing
     risk: P2
     security: none
   - id: 4
@@ -130,7 +130,7 @@ tasks:
       after tasks 1-3.
     verify: >-
       bash -c '[ "$(grep -rl "prefers-reduced-motion" src | wc -l | tr -d " ")" = "2" ]'
-    status: failing
+    status: passing
     risk: P2
     security: none
   - id: 5
@@ -146,6 +146,6 @@ tasks:
       negative-test discipline).
     verify: >-
       bash -c 'node --import tsx --test tests/motionPolicy.test.ts'
-    status: failing
+    status: passing
     risk: P2
     security: none

@@ -46,7 +46,7 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries
       />
 
       {/* Panel: bottom sheet on mobile, right slide-over on desktop */}
-      <div className="absolute bottom-0 inset-x-0 md:inset-x-auto md:right-0 md:top-0 h-[72dvh] md:h-full md:w-[420px] bg-[#F7F5EE] border-t md:border-t-0 md:border-l border-[#10231A]/10 rounded-t-[28px] md:rounded-none shadow-[0_-16px_60px_rgba(16,35,26,0.25)] flex flex-col animate-[riffle-drawer-up_260ms_cubic-bezier(0.22,1,0.36,1)] md:animate-[riffle-drawer-left_260ms_cubic-bezier(0.22,1,0.36,1)]">
+      <div className="absolute bottom-0 inset-x-0 md:inset-x-auto md:right-0 md:top-0 h-[72dvh] md:h-full md:w-[420px] bg-[#F7F5EE] border-t md:border-t-0 md:border-l border-[#10231A]/10 rounded-t-[28px] md:rounded-none shadow-[0_-16px_60px_rgba(16,35,26,0.25)] flex flex-col riffle-drawer-enter riffle-motion">
         {/* Header */}
         <div className="shrink-0 px-6 pt-5 pb-5 border-b border-[#10231A]/10">
           {/* Eyebrow + close */}

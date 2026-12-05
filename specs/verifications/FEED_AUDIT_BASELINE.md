@@ -31,7 +31,7 @@ fix, measured four times.
 | # | Rule | Offending string | Source | e01 story |
 |---|------|------------------|--------|-----------|
 | 1 | `tiny-text` | 11px uppercase mono category link, `text-[11px]` | `src/components/cards/StatementTwistCard.tsx:109` | **kept at the floor** — see Resolutions |
-| 2 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:20` and `src/index.css:35`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+| 2 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:35` and `src/index.css:50`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
 
 ## Resolutions
 
@@ -228,8 +228,8 @@ names no test in its suite. All 30 bite:
 | 15 | phantom spec path added to `DESIGN.md` | the phantom-path test |
 | 16 | cream hex added to a 21st source file | the ratchet test |
 | 17 | cream reached by `var(--paper)` indirection in a new file | the ratchet test |
-| 18 | `src/index.css:20` moved past end of file | the citation-range test, plus the content test |
-| 19 | `src/index.css:20` moved to a blank line (in range, wrong place) | the content test |
+| 18 | `src/index.css:35` moved past end of file | the citation-range test, plus the content test |
+| 19 | `src/index.css:35` moved to a blank line (in range, wrong place) | the content test |
 | 20 | a component citation moved to line 2 | the content test |
 | 21 | a new file painting the surface with `className="bg-paper"` | the ratchet test |
 | 22 | a value-bearing citation moved one line away (239 → 240) | the content test |

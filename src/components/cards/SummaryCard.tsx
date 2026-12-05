@@ -129,7 +129,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       {keepReadingLoading ? (
         <>
           <span
-            className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin"
+            className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin riffle-motion"
             aria-hidden
           />
           Loading chapter…
@@ -179,7 +179,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       </span>
       {isLoadingNextTopic ? (
         <span
-          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin shrink-0"
+          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin riffle-motion shrink-0"
           aria-hidden
         />
       ) : (
@@ -205,7 +205,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       </span>
       {isLoadingNextTopic ? (
         <span
-          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin shrink-0"
+          className="w-3.5 h-3.5 rounded-full border-[1.5px] border-[#5B6B61]/30 border-t-[#10231A] animate-spin riffle-motion shrink-0"
           aria-hidden
         />
       ) : (
@@ -419,7 +419,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
       </span>
       {isLoadingNextTopic ? (
         <span
-          className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin shrink-0"
+          className="w-4 h-4 rounded-full border-[1.5px] border-[#F7F5EE]/40 border-t-[#F7F5EE] animate-spin riffle-motion shrink-0"
           aria-hidden
         />
       ) : (

@@ -1354,7 +1354,7 @@ export default function App() {
       {deepLinkLoading ? (
         <div className={`${frameClassName} flex items-center justify-center`}>
           <div className="flex flex-col items-center gap-3 text-[#5B6B61]">
-            <div className="w-8 h-8 border-2 border-[#CFE8D5] border-t-[#1F7A4D] rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-[#CFE8D5] border-t-[#1F7A4D] rounded-full animate-spin riffle-motion" />
             <span className="text-[12px] font-mono font-medium uppercase tracking-[0.14em]">Loading…</span>
           </div>
         </div>
@@ -1442,7 +1442,7 @@ export default function App() {
           role="status"
           className="fixed bottom-5 inset-x-0 z-[90] flex justify-center px-4 pointer-events-none"
         >
-          <div className="pointer-events-auto flex items-center gap-3 bg-[#10231A] text-[#F7F5EE] rounded-full pl-4 pr-2 py-2 shadow-[0_10px_30px_rgba(16,35,26,0.35)] animate-[riffle-drawer-up_240ms_cubic-bezier(0.22,1,0.36,1)] max-w-[440px]">
+          <div className="pointer-events-auto flex items-center gap-3 bg-[#10231A] text-[#F7F5EE] rounded-full pl-4 pr-2 py-2 shadow-[0_10px_30px_rgba(16,35,26,0.35)] riffle-toast-enter riffle-motion max-w-[440px]">
             <Bookmark className="w-4 h-4 text-[#C6F04A] fill-current shrink-0" />
             <span className="text-[13px] leading-snug">
               Saved on this device only — no account required.

@@ -147,22 +147,18 @@ active_story_id: null
 active_story: null
 handoff:
   next_skill: kickoff-branch
-  active_story: e09s01
-  why: 'plan-work on e09s01 is done on docs/slice-e09-motion-policy: both story specs
-    exist (e09s01-motion-seam.md, e09s02-motion-gate.md), the tasks.yaml files carry
-    spec: pointers and the e45s06 failing ledger (all 8 tasks status: failing, top
-    levels todo), and scripts/lib/plan-consistency-check.sh passes with CRITICAL=0
-    HIGH=0 MED=0, G-12 PASS, validate-specs-yaml OK. e09s01 is 6 steps: create the
-    seam at src/hooks/useReducedMotion.ts (+ motionSeam.test.ts), route the two
-    FeedContainer reads through prefersReducedMotion() keeping the synchronous-close
-    constraint, convert all six motion-reduce: variants, two drawer entrances, and
-    seven animate-spin loaders to the riffle-motion convention, extend the index.css
-    :190 guard block and delete the dead CSS, pin it all in motionPolicy.test.ts
-    (four assertions, each proven by scratch-copy mutation), then preflight + build
-    (Tailwind arbitrary values are inert unbuilt — the e05s01 caveat). Slopcheck:
-    the unused motion/framer-motion dependency is tagged [SLOP] for this story; the
-    seam is hand-written, no new packages. Next: kickoff-branch for e09s01 (a fresh
-    feature branch off main once this docs branch lands), then develop-tdd.'
+  active_story: e09s02
+  why: 'develop-tdd done for e09s01 on feat/e09s01-motion-seam (4 commits: two RED/GREEN
+    pairs). The seam exists at src/hooks/useReducedMotion.ts (query + predicate + hook +
+    convention class); FeedContainer routes both reads through prefersReducedMotion() with the
+    synchronous close preserved; all six motion-reduce variants, nine animate-spin loaders, two
+    drawer entrances and the save toast carry the riffle-motion convention; the index.css reduce
+    block owns the CSS half; dead softBounce/bgFadeIn CSS deleted. Evidence: motionSeam.test.ts
+    6/6, motionPolicy.test.ts 5/5 with four defect-injection proofs, full npm test 602 run /
+    598 pass / 0 fail / 4 skip, typecheck+lint clean, build green, a11y:audit exit 0. The
+    FEED_AUDIT_BASELINE citations were re-pinned to the shifted index.css lines. Next: land this
+    branch via GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh, then kickoff-branch for e09s02
+    (the rendered-page gate) off fresh main.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -208,7 +204,7 @@ metrics:
       calls: 1
       total_seconds: 2383.0
       avg_seconds: 2383.0
-      _start: '2026-12-03T02:45:47Z'
+      _start: '2026-12-05T00:16:16Z'
     plan-work:
       calls: 1
       total_seconds: 5789.0
