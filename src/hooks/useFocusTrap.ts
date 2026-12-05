@@ -8,6 +8,8 @@
  * graded without a DOM.
  */
 
+import { useEffect, type RefObject } from 'react';
+
 /**
  * Pure focus-cycling decision: where Tab (backwards=false) or Shift+Tab
  * (backwards=true) goes among `count` focusables when the currently focused
@@ -21,4 +23,76 @@ export function nextFocusIndex(currentIndex: number, count: number, backwards: b
   if (count <= 0) return -1;
   if (currentIndex < 0) return backwards ? count - 1 : 0;
   return backwards ? (currentIndex - 1 + count) % count : (currentIndex + 1) % count;
+}
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export interface FocusTrapOptions {
+  /** The overlay is open and the trap governs focus. */
+  active: boolean;
+  /**
+   * Where focus returns on deactivation. Defaults to the element focused at
+   * activation (the help overlay's opener is a keypress, so "last focused"
+   * is the honest target); overlays with a named opener (drawer trigger,
+   * viewer poster) pass it here instead.
+   */
+  restoreFocusTo?: () => HTMLElement | null;
+}
+
+/**
+ * Keep focus inside `containerRef` while active: move focus in on activation,
+ * cycle Tab/Shift+Tab within the container, set `inert` on `backgroundRef`
+ * (not focusable, not pointable, hidden from the a11y tree), and restore focus
+ * to the opener on deactivation. Existing close paths (Escape handlers, scrim,
+ * close button) keep closing — this seam only adds containment around them.
+ */
+export function useFocusTrap(
+  containerRef: RefObject<HTMLElement | null>,
+  backgroundRef: RefObject<HTMLElement | null>,
+  { active, restoreFocusTo }: FocusTrapOptions,
+): void {
+  useEffect(() => {
+    if (!active) return;
+    const container = containerRef.current;
+    if (!container) return;
+
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    // Move focus into the overlay. A container with no focusables still needs
+    // somewhere to hold focus so Tab cannot escape — manage tabindex=-1 for
+    // that case only, and undo it on deactivation.
+    const focusables = (): HTMLElement[] =>
+      Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
+    const managedTabindex = !container.hasAttribute('tabindex') && !container.matches('button, a[href], input, select, textarea');
+    if (managedTabindex) container.setAttribute('tabindex', '-1');
+    const first = focusables()[0];
+    (first ?? container).focus();
+
+    const background = backgroundRef.current;
+    if (background) background.inert = true;
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Tab') return;
+      const list = focusables();
+      const activeEl = document.activeElement;
+      const currentIndex = activeEl instanceof HTMLElement ? list.indexOf(activeEl) : -1;
+      const next = nextFocusIndex(currentIndex, list.length, event.shiftKey);
+      event.preventDefault();
+      (next >= 0 ? list[next] : container).focus();
+    };
+    container.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      container.removeEventListener('keydown', onKeyDown);
+      if (background) background.inert = false;
+      if (managedTabindex) container.removeAttribute('tabindex');
+      const target = restoreFocusTo?.() ?? opener;
+      target?.focus();
+    };
+    // restoreFocusTo is intentionally not a dependency: consumers may pass an
+    // inline callback, and re-running the trap on every render would churn
+    // focus mid-overlay.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, containerRef, backgroundRef]);
 }
