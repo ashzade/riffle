@@ -146,58 +146,32 @@ active_epic_id: e07
 active_story_id: e07s01
 active_story: e07s01
 handoff:
-  next_skill: audit-code
+  next_skill: release-branch
   active_story: e07s01
-  why: 'verify-work done for e07s01 on feat/e07s01-deck-key-guard: PASS. Evidence
-    in specs/verifications/e07s01-verify.yaml. P2 gates green (cold-start smoke
-    HTTP 200, build/typecheck/lint exit 0) plus the full P1 phases anyway: suite
-    606/62 files 0 fail, blind spots 0 HIGH, adversarial PASS, completeness critic
-    BLOCKER=0. Browser probe (headless Chromium CDP): plain ArrowDown/ArrowRight
-    consumed and drive the deck; repeat, isComposing, and contenteditable keydowns
-    unconsumed and scroll nothing. One gap found and closed: the handler computed
-    targetTag by tagName alone so the predicate contenteditable clause was
-    unreachable in a real browser (AC3) — RED da7f24a / GREEN 037530d map
-    isContentEditable targets to the contenteditable tag, pinned by an 8th
-    contract assertion. Terminal verdict: npm run typecheck && npm run lint &&
-    npm test && npm run build exit 0, single contiguous run on the final tree.
-    Next: audit-code for e07s01, then release-branch/land (solo-git land-branch.sh).
-    Uncommitted at handoff time: specs/blind-spots.json, ADVERSARIAL_LATEST.yaml,
-    e07s01-verify.yaml — fold into the audit-code or land commit. Prior context:
-    develop-tdd done 2026-12-05 for e07s01: RED
-    99dd669 (tests/deckKeyboardInput.test.ts, 7 assertions — 6 fail at RED, AC4 passes
-    at HEAD by design as the help-branch invariant pin), GREEN 21003d1 (export shouldHandleDeckNavKey(event,
-    targetTag) in FeedContainer.tsx — false on repeat, isComposing, or input/textarea/select/contenteditable
-    — and the window keydown typing guard routes through it once before every branch),
-    plus 9e535c7 scoping an eslint-disable for the react-refresh warning the pinned
-    export triggers (lint back to the 49-warning baseline, 0 errors). Negative-test
-    discipline: 5 in-place mutations (drop repeat check, drop composing check, drop
-    contenteditable tag, drop input tag, revert guard wiring) — each failed exactly
-    the expected assertions (M3 failed 2, the rest 1), all restored, baseline 7/7
-    green with empty diff. Task 1 verify exit 0 (typecheck + story test); task 2 verify
-    exit 0 (suite 609/605 pass/0 fail/4 skip — 7 new contract assertions, lint 0 errors).
-    Ledger: task 1 flipping to passing now; task 2 flips at land after the final verify-work
-    run. Manual AC checks (hold an arrow key, IME composition, contenteditable focus)
-    are the user''s step in verify-work — the dev server is the only runtime evidence
-    left. Next: verify-work for e07s01, then release-branch/land. plan-work context:
-    plan-work done on docs/plan-e07-keyboard-parity off main 942ce18 (the branch-fold
-    merge — 52 squash-landed branch refs were folded into main losslessly before this
-    run). Three story specs written in countable-story-format following the e09s01
-    precedent: e07s01-deck-key-guard.md (R1 exported predicate shouldHandleDeckNavKey
-    + R2 typing-guard routing), e07s02-focus-containment.md (R1-R5: useFocusTrap seam,
-    three aria-modal overlays, navigator overlay routing, menu activation restore,
-    contract test), e07s03-deck-open-modality.md (R1-R4: keyboard joins DeckOpenTrigger
-    and counts, modality routing, renegotiated diveDeeperDcr test, deckOpenModality
-    test). spec: field wired into all three tasks.yaml (e09 convention, line 2). plan-consistency-check:
-    PASS (CRITICAL=0 HIGH=0 MED=0); validate-specs-yaml OK. Specs inherit the critic-verified
-    slice content; anchors re-verified at current main before writing (handler :642-722,
-    typing guard :645-647, deck dispatch :672-693, listener :721). MODIFIED requirements
-    carry before/after per the plan-work gate. The DCR decision stays recorded in
-    e07s03 before code per the epic constraint: keyboard joins DeckOpenTrigger and
-    counts as a deck open; DCR rises when keyboard parity ships — a modality-visibility
-    effect, not a behavior change. Tasks remain status: todo per the e45s06 ledger
-    — flipped to passing only after verify exits 0 during develop-tdd. Next: kickoff-branch
-    for e07s01 (fresh branch off main), then develop-tdd; e07s02 after s01 lands,
-    e07s03 after s02 (depends_on chain).'
+  why: 'e07s01 implementation COMPLETE and reviewed on feat/e07s01-deck-key-guard
+    (10 commits, HEAD b6e59b3). Chain: kickoff → develop-tdd (RED 99dd669 / GREEN
+    21003d1, predicate shouldHandleDeckNavKey + handler routing) → gap closure
+    (da7f24a/037530d contenteditable target mapping, found by the headless-browser
+    probe) → verify-work PASS (specs/verifications/e07s01-verify.yaml; terminal
+    verdict exit 0 at 037530d: 606/0, lint 49-warn baseline, build clean) →
+    audit-code PASS (AUDIT-e07-e07s01.md) → request-review via agent_team r1:
+    APPROVE-WITH-NITS, zero blockers. Respond-review: Finding 1 fixed (b6e59b3 —
+    guard-before-help-branch ordering assertion in the contract test, mutation-
+    proven: a reorder fails exactly that assertion, restored clean); Finding 2
+    (variable-name-sensitive doesNotMatch) documented as no-action, presence pins
+    are primary; Finding 5 fixed (verify yaml notes HEAD is docs-only past the
+    verdict). Post-review preflight re-run: typecheck+lint+test+build exit 0,
+    606/0. Reviewer INFO findings confirmed correct: guard placement before the
+    help branch is right (first physical keydown has repeat=false; composition
+    requires an editable target which the old guard already excluded); no target
+    escapes both normalizations; no other listener dispatches deck keys. Ledger:
+    tasks 1+2 passing, story status: done, execution-status e07s01 done 2/2.
+    Pre-existing (not this story): check-stale-locks warns on e03s03 (193h, landed
+    story, lock never released) and e04s02 (156h, other agent''s branch) — warning
+    only, exit 0; consider releasing e03s03''s lock during e07s02 kickoff. Next:
+    release-branch — solo-git land with the repo''s scripts/land-branch.sh
+    (GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh feat/e07s01-deck-key-guard),
+    which also releases the e07s01 agent-lock; then kickoff-branch for e07s02.'
 epic_cycle:
   epic: e01
   story: e01s01

@@ -286,12 +286,12 @@ stories:
     risk_max: P2
     security_max: none
   e07s01:
-    status: todo
+    status: done
     title: 'Held keys and IME composition stop driving the deck'
     bcps: 2
     epic: e07
     tasks_total: 2
-    tasks_passing: 0
+    tasks_passing: 2
     tasks_failing: 0
     risk_max: P2
     security_max: none
