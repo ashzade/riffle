@@ -78,7 +78,7 @@ tasks:
     verify: >-
       bash -c 'test -f src/hooks/useFocusTrap.ts && grep -q "inert"
       src/hooks/useFocusTrap.ts && npm run typecheck'
-    status: todo
+    status: passing
     risk: P2
     security: none
   - id: 2
