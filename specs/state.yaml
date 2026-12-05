@@ -146,38 +146,44 @@ active_epic_id: e07
 active_story_id: e07s01
 active_story: e07s01
 handoff:
-  next_skill: develop-tdd
+  next_skill: verify-work
   active_story: e07s01
-  why: 'kickoff-branch done 2026-12-05: e07s01 story lock acquired and committed
-    (db8efe6 on feat/e07s01-deck-key-guard, cut off main 6588c07 — the fold of the
-    plan branch). Preflight green on main before the branch: typecheck clean, lint
-    0 errors / 49 pre-existing warnings, tests 602 run / 598 pass / 0 fail / 4 skip.
-    One transient red on the first suite run — a11yZoom colliding with an orphaned
-    Chromium on CDP 9712 (the known detached-spawn failure mode documented in
-    scripts/lib/headless-browser.mjs:194); the orphan was gone within minutes, the
-    test passed 5/5 in isolation, and the full re-run was 602/598/0 — not
-    reproducible, no bug filed. Next: develop-tdd on e07s01 (R1 predicate
-    shouldHandleDeckNavKey + R2 typing-guard routing, per the story spec).
-    plan-work context: plan-work done on docs/plan-e07-keyboard-parity off main 942ce18 (the branch-fold
-    merge — 52 squash-landed branch refs were folded into main losslessly before this
-    run). Three story specs written in countable-story-format following the e09s01
-    precedent: e07s01-deck-key-guard.md (R1 exported predicate shouldHandleDeckNavKey
-    + R2 typing-guard routing), e07s02-focus-containment.md (R1-R5: useFocusTrap seam,
-    three aria-modal overlays, navigator overlay routing, menu activation restore,
-    contract test), e07s03-deck-open-modality.md (R1-R4: keyboard joins DeckOpenTrigger
-    and counts, modality routing, renegotiated diveDeeperDcr test, deckOpenModality
-    test). spec: field wired into all three tasks.yaml (e09 convention, line 2).
-    plan-consistency-check: PASS (CRITICAL=0 HIGH=0 MED=0); validate-specs-yaml OK.
-    Specs inherit the critic-verified slice content; anchors re-verified at current
-    main before writing (handler :642-722, typing guard :645-647, deck dispatch
-    :672-693, listener :721). MODIFIED requirements carry before/after per the
-    plan-work gate. The DCR decision stays recorded in e07s03 before code per the
-    epic constraint: keyboard joins DeckOpenTrigger and counts as a deck open; DCR
-    rises when keyboard parity ships — a modality-visibility effect, not a behavior
-    change. Tasks remain status: todo per the e45s06 ledger — flipped to passing only
-    after verify exits 0 during develop-tdd. Next: kickoff-branch for e07s01 (fresh
-    branch off main), then develop-tdd; e07s02 after s01 lands, e07s03 after s02
-    (depends_on chain).'
+  why: 'develop-tdd done 2026-12-05 for e07s01 on feat/e07s01-deck-key-guard:
+    RED 99dd669 (tests/deckKeyboardInput.test.ts, 7 assertions — 6 fail at RED,
+    AC4 passes at HEAD by design as the help-branch invariant pin), GREEN 21003d1
+    (export shouldHandleDeckNavKey(event, targetTag) in FeedContainer.tsx — false
+    on repeat, isComposing, or input/textarea/select/contenteditable — and the
+    window keydown typing guard routes through it once before every branch), plus
+    9e535c7 scoping an eslint-disable for the react-refresh warning the pinned
+    export triggers (lint back to the 49-warning baseline, 0 errors). Negative-test
+    discipline: 5 in-place mutations (drop repeat check, drop composing check,
+    drop contenteditable tag, drop input tag, revert guard wiring) — each failed
+    exactly the expected assertions (M3 failed 2, the rest 1), all restored,
+    baseline 7/7 green with empty diff. Task 1 verify exit 0 (typecheck + story
+    test); task 2 verify exit 0 (suite 609/605 pass/0 fail/4 skip — 7 new contract
+    assertions, lint 0 errors). Ledger: task 1 flipping to passing now; task 2
+    flips at land after the final verify-work run. Manual AC checks (hold an
+    arrow key, IME composition, contenteditable focus) are the user''s step in
+    verify-work — the dev server is the only runtime evidence left. Next:
+    verify-work for e07s01, then release-branch/land. plan-work context: plan-work done on docs/plan-e07-keyboard-parity
+    off main 942ce18 (the branch-fold merge — 52 squash-landed branch refs were folded
+    into main losslessly before this run). Three story specs written in countable-story-format
+    following the e09s01 precedent: e07s01-deck-key-guard.md (R1 exported predicate
+    shouldHandleDeckNavKey + R2 typing-guard routing), e07s02-focus-containment.md
+    (R1-R5: useFocusTrap seam, three aria-modal overlays, navigator overlay routing,
+    menu activation restore, contract test), e07s03-deck-open-modality.md (R1-R4:
+    keyboard joins DeckOpenTrigger and counts, modality routing, renegotiated diveDeeperDcr
+    test, deckOpenModality test). spec: field wired into all three tasks.yaml (e09
+    convention, line 2). plan-consistency-check: PASS (CRITICAL=0 HIGH=0 MED=0); validate-specs-yaml
+    OK. Specs inherit the critic-verified slice content; anchors re-verified at current
+    main before writing (handler :642-722, typing guard :645-647, deck dispatch :672-693,
+    listener :721). MODIFIED requirements carry before/after per the plan-work gate.
+    The DCR decision stays recorded in e07s03 before code per the epic constraint:
+    keyboard joins DeckOpenTrigger and counts as a deck open; DCR rises when keyboard
+    parity ships — a modality-visibility effect, not a behavior change. Tasks remain
+    status: todo per the e45s06 ledger — flipped to passing only after verify exits
+    0 during develop-tdd. Next: kickoff-branch for e07s01 (fresh branch off main),
+    then develop-tdd; e07s02 after s01 lands, e07s03 after s02 (depends_on chain).'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -220,9 +226,9 @@ metrics:
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
     develop-tdd:
-      calls: 3
-      total_seconds: 13387.0
-      avg_seconds: 4462.333333333333
+      calls: 4
+      total_seconds: 14785.0
+      avg_seconds: 3696.25
     plan-work:
       calls: 2
       total_seconds: 6694.0
