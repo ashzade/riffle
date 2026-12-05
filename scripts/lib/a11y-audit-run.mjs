@@ -20,6 +20,7 @@
 //
 // Both additions carry the same rule as the rest of the file: what could not be measured is announced,
 // never folded into a pass.
+import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 import { loadBaseline, staleWaivers } from "./a11y-baseline.mjs";
 import { createReporter } from "./a11y-report.mjs";
@@ -221,6 +222,25 @@ const hitAreaRule = (rows) => ({
   })),
 });
 
+// e09s02's motion arm. Epic e09's exit criterion is that no surface in the reader path animates under
+// reduced motion — asserted against the rendered page, not inspected in source. The probe measures the
+// claim; a finding here means a computed animation-name survived the seam while the page was emulating
+// `prefers-reduced-motion: reduce`, which is motion the reader cannot ask for. Same channel as hit-area:
+// baseline, waivers and the exit code all see it.
+const motionRule = (findings) => ({
+  id: "motion-reduce",
+  impact: "serious",
+  description: "A reader-path surface still animates under reduced motion.",
+  help: "Every reader-path animation belongs to the `riffle-motion` seam (e09s01), whose reduce block " +
+    "zeroes animation and transition; a computed animation-name that survives the seam is motion a " +
+    "reader with reduced motion enabled still gets.",
+  nodes: findings.map((f) => ({
+    target: f.label,
+    detail: `<${f.tag}> animates under reduce — animation-name: ${f.animationName}; ` +
+      `transition-property: ${f.transitionProperty}`,
+  })),
+});
+
 // The zoom arm. WCAG 1.4.4 is satisfied by deleting two attributes; whether the page is still *usable* at
 // 200% is a different question, and nothing but a measurement answers it.
 //
@@ -333,6 +353,96 @@ const gradeZoom = async (instrument, mod, cdp) => {
   // The rule or nothing: the caller pushes this straight into the violations list, so returning the
   // measurements here would put a non-rule object in front of the reporter.
   return reasons.length ? zoomRule(reasons, { before, after, ratio, overflow, travels, floorsHeld }) : null;
+};
+
+// e09s02 — the motion pass. The seam (e09s01) is a claim about source; this grades the claim against the
+// rendered page: emulate `prefers-reduced-motion: reduce`, load the reader path, and measure every
+// surface's computed animation-name/transition-property with the motion probe. The graded line comes
+// from the probe's own return value, never from the pass report — a non-axe id fed through the axe
+// reporter prints "0 node(s) in scope" and exits 0 while nothing was measured.
+//
+// The three arms of failure are deliberately different:
+//   - the emulation did not apply, or the probe measured nothing -> harness failure, exit 1. A run that
+//     could not measure is not a pass, and "0 animating" over an empty population is the lie this whole
+//     reporter exists to prevent.
+//   - surfaces animate under reduce -> a finding in the hit-area channel: the gate measured correctly
+//     and the page is broken.
+const gradeMotion = async (mod, cdp, instrument, feedUrl) => {
+  // The fixture-driven gate tests run this same script against static fixtures that have no reader path;
+  // the motion pass would measure nothing there and (correctly) call that a harness failure. They opt out
+  // explicitly; a real audit never sets this, and the shell defaults it on.
+  if (process.env.A11Y_MOTION_PROBE === "0") return null;
+  const src = process.env.A11Y_MOTION_SRC || "";
+  if (!src || !fs.existsSync(src)) {
+    harnessFail("A11Y_MOTION_SRC is unset or missing; the rendered page would go unmeasured under reduce");
+    return null;
+  }
+  const mutation = process.env.A11Y_MOTION_MUTATION === "1";
+  let url = feedUrl;
+  if (mutation) {
+    // A11Y_MOTION_MUTATION=1 replaces the served page for the motion pass only: the other passes still
+    // grade the real app, and this pass grades the mutation fixture instead, so the gate's bite is proven
+    // by executing the audit, not by prose.
+    const fixture = process.env.A11Y_MOTION_FIXTURE || "";
+    if (!fixture || !fs.existsSync(fixture)) {
+      harnessFail("A11Y_MOTION_MUTATION=1 but the mutation fixture is missing or unnamed (" + (fixture || "unset")
+        + "); the gate cannot prove it bites against a page that does not exist");
+      return null;
+    }
+    url = pathToFileURL(fixture).href;
+  }
+  await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  // Interception off before navigating, for the same reason reloadWithoutInterception disables it first:
+  // a paused Fetch domain would stall the navigation the pass exists to grade.
+  await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
+  const loaded = new Promise((resolve) => {
+    const on = (params) => {
+      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+    };
+    cdp.on("Page.loadEventFired", on);
+    setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+  });
+  await cdp.send("Page.navigate", { url });
+  if (!(await loaded)) {
+    harnessFail("motion: the page never finished loading under emulated reduced motion");
+    return null;
+  }
+  // The reader path has to be mounted before the probe reads it. Bounded, and allowed to return false:
+  // the zero-inspected check below is the real guard, and a deck that never mounted must not fail as a
+  // different error than a page the probe cannot see.
+  if (!mutation) await instrument.waitForDeck();
+  // Re-read the media state in-page before grading. Emulation applies per target, and a silent no-op
+  // here would grade the ordinary page and call it the reduced one — the vacuous pass this story exists
+  // to prevent. If the emulation did not take, the run fails as a harness failure, never as 0.
+  const reduced = await mod.evaluate(cdp, "matchMedia('(prefers-reduced-motion: reduce)').matches").catch(() => false);
+  if (reduced !== true) {
+    harnessFail("motion: the page still reports prefers-reduced-motion is not reduce after " +
+      "Emulation.setEmulatedMedia — grading now would certify a page that was never measured under reduce");
+    return null;
+  }
+  const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
+  if (installed !== true) {
+    harnessFail("motion: the probe did not install in the page — nothing was measured under reduce");
+    return null;
+  }
+  const measured = await mod.evaluate(cdp, "window.__A11Y_MOTION__.measure()");
+  const inspected = Number(measured && measured.inspected) || 0;
+  const animating = Number(measured && measured.animating) || 0;
+  // The graded line, from the probe's own return value. The shape is a contract: the story verify greps
+  // `motion: N surface(s) inspected`, and a number printed only when it is bad is a number that was
+  // never taken.
+  report.say("motion: " + inspected + " surface(s) inspected, " + animating + " animating under reduce" +
+    (mutation ? " — mutation run over " + process.env.A11Y_MOTION_FIXTURE : ""));
+  if (inspected === 0) {
+    // Zero inspected surfaces means the reader path never mounted or the probe is blind. Either way this
+    // run has no motion evidence to stand on, and "0 animating" over an empty population is not a pass.
+    harnessFail("motion: the probe measured no surfaces under reduce; a gate that measured nothing exits 1");
+    return null;
+  }
+  if (animating === 0) return null;
+  const rule = motionRule(measured.findings || []);
+  report.violation(rule);
+  return rule;
 };
 
 // How many controls the hit-area probe measured on this viewport's 100% pass. Module scope because the
@@ -658,12 +768,19 @@ const main = async () => {
     // the report. A number that is printed only when it is bad is indistinguishable from a number that was
     // never taken, which is the rule this whole reporter exists to enforce.
     if (degraded.contrast) reportMeasuredContrast(degraded.contrast, "degraded media state");
-    // Zoom runs last: it scales the composited page and drives the feed again, so anything graded after it
-    // would be measured over a page a reader had pinched. Its finding joins the same verdict list, which is
-    // what makes the baseline row's disappearance a fact the gate reports rather than an edit.
+    // Zoom runs last among the passes over the driven page: it scales the composited page and drives the
+    // feed again, so anything graded after it would be measured over a page a reader had pinched. Its
+    // finding joins the same verdict list, which is what makes the baseline row's disappearance a fact the
+    // gate reports rather than an edit.
     currentGraded = graded;
     const zoom = await gradeZoom(instrument, mod, cdp);
     if (zoom) verdict.violations.push(zoom);
+    // e09s02 — the motion pass grades the rendered page under emulated reduced motion. It runs after zoom
+    // because it reloads the page: the fresh document under emulation is the surface the pass exists to
+    // judge, no pinch survives the reload, and no pass is graded on it afterwards. Its finding joins the
+    // same verdict list, so the gate's bite reaches the baseline and the exit code like every other rule.
+    const motion = await gradeMotion(mod, cdp, instrument, feedUrl);
+    if (motion) verdict.violations.push(motion);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
     const ungraded = degraded.ungraded + (requiredMissing > 0 ? requiredMissing : 0) +
       reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);

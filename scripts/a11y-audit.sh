@@ -32,6 +32,13 @@ CONTRAST_SRC="${ROOT}/scripts/lib/a11y-contrast-page.js"
 [[ -f "$CONTRAST_SRC" ]] || { echo "a11y: missing ${CONTRAST_SRC}; the contrast oracle is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 HIT_TARGETS_SRC="${ROOT}/scripts/lib/a11y-hit-targets-page.js"
 [[ -f "$HIT_TARGETS_SRC" ]] || { echo "a11y: missing ${HIT_TARGETS_SRC}; the hit-area probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+# e09s02 — the motion pass grades the rendered page under emulated `prefers-reduced-motion: reduce`.
+# The probe ships as a page program beside the oracle and the hit-area probe; the mutation fixture proves
+# the gate bites by replacing the served page for the motion pass only (A11Y_MOTION_MUTATION=1).
+MOTION_SRC="${ROOT}/scripts/lib/motion-page.js"
+[[ -f "$MOTION_SRC" ]] || { echo "a11y: missing ${MOTION_SRC}; the motion probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+MOTION_FIXTURE="${ROOT}/tests/fixtures/motionUnguarded.html"
+[[ -f "$MOTION_FIXTURE" ]] || { echo "a11y: missing ${MOTION_FIXTURE}; the mutation proof is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 # The WCAG generations to grade, as axe *tag* names — ADR-0001 names the level, and axe selects rules by
 # the tags they carry. They are applied in the page world (scripts/lib/a11y-axe-page.js) because that is
 # where axe.run reads them; this default is injected as data, so one declaration governs both.
@@ -144,6 +151,10 @@ scan_viewport() {
   A11Y_PAGE_SOURCE="$PAGE_SOURCE" \
   A11Y_CONTRAST_SRC="$CONTRAST_SRC" \
   A11Y_HIT_TARGETS_SRC="$HIT_TARGETS_SRC" \
+  A11Y_MOTION_SRC="$MOTION_SRC" \
+  A11Y_MOTION_FIXTURE="$MOTION_FIXTURE" \
+  A11Y_MOTION_MUTATION="${A11Y_MOTION_MUTATION:-0}" \
+  A11Y_MOTION_PROBE="${A11Y_MOTION_PROBE:-1}" \
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \
