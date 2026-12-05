@@ -1,0 +1,126 @@
+story_id: e07s03
+title: Deck-open telemetry names the input modality, and the DCR consequence is decided
+status: todo
+bcps: 2
+epic: e07
+delta: MODIFIED
+risk: P2
+depends_on: [e07s02]
+why: >-
+  Verified at HEAD (main 39c3be1). Deck-open telemetry cannot see the keyboard
+  path: DeckOpenTrigger (src/services/telemetryService.ts:186) is 'swipe' |
+  'button' | 'report' | 'restore', and shouldRecordDeckOpen (:188-190) returns
+  trigger === 'swipe' only — the 2026-11-25 decision (decision (ii), recorded in
+  the doc comment at :180-185) excluded the next-arrow, the media-report advance
+  and a programmatic restore because they "move the carousel *for* the reader
+  instead of being a depth choice *by* them". Keyboard ArrowRight routes through
+  handleFooterNextFact (TopicRow.tsx:531-534, source comment: "'button' covers
+  both non-swipe advance paths") into reportDeepDiveProgress(nextIdx, 'button')
+  (:340-350, gated by shouldRecordDeckOpen before telemetryQueue.recordDeckOpened).
+  So a reader who advances the deck entirely by keyboard is invisible to DCR.
+  tests/diveDeeperDcr.test.ts pins the four-value contract and will fail on the
+  change — correctly: it is the thing that must be consciously renegotiated, not
+  edited to match whatever the implementation lands on. depends_on e07s02 for
+  sequencing, not logic: both stories edit the keyboard-decision path (s02 adds
+  the overlay routing guard, this story the modality routing), and a call-site
+  routing change touches the same :672-693 region — serializing keeps the two
+  edits from contending. Recommended order s01 → s02 → s03.
+decision_before_code: >-
+  Per the epic constraint, the DCR meaning is decided here, before code.
+  'keyboard' joins DeckOpenTrigger and shouldRecordDeckOpen('keyboard') returns
+  TRUE. Rationale: the 2026-11-25 exclusion rationale — the app moves the
+  carousel *for* the reader — does not apply to a keypress the reader initiated;
+  it is a deliberate act, the same class as a swipe. Counting it is also what
+  makes ADR-0001 obligation 9's stated purpose ("disprove equivalence with data")
+  achievable: keyboard-versus-pointer deck-open rates become comparable. The
+  alternative (treat keyboard like the button) leaves the keyboard path invisible
+  as a choice, which the epic records as unmetting obligation 9. DCR consequence,
+  documented: DCR rises when keyboard parity ships — the rise is attributable to
+  the modality becoming countable, not to a behavior change. The story and the
+  renegotiated test carry this note so the metric owner is not surprised, and the
+  pinned test is renegotiated in the same commit as the enum change, with the
+  decision reference in a test comment.
+premise_corrections:
+  - >-
+    The epic cites shouldRecordDeckOpen at telemetryService.ts:189 and the
+    decision comment at :179-184; at HEAD the function is at :188-190 and the
+    decision doc comment at :180-185, with the DeckOpenTrigger type at :186.
+    One-to-two line drift; the semantics the epic describes are unchanged.
+  - >-
+    The epic's TopicRow anchor :531-532 (the "'button' covers both non-swipe
+    advance paths" comment) is verified at :531-533; the reportDeepDiveProgress
+    call is at :534, the callback definition at :340, and the nav-map
+    registration (onRegisterHorizontalNav) at :538-540.
+  - >-
+    The epic's existing_state places the feed navigator at FeedContainer.tsx:647;
+    at HEAD the single window keydown handler spans :642-722 and the deck
+    dispatch sits at :672-693 inside it — there is no second navigator effect
+    (FeedContainer.tsx is 1005 lines). (Same correction as e07s01; recorded once
+    more here for per-capsule traceability.)
+acceptance:
+  - Given the enum, Then 'keyboard' is a DeckOpenTrigger value;
+    shouldRecordDeckOpen('keyboard') is true; 'swipe' stays true; 'button',
+    'report', 'restore' stay false — the 2026-11-25 semantics for the existing
+    four values are unchanged.
+  - Given a keyboard deck advance, Then the deck-open record names the modality
+    'keyboard'; a pointer-button advance still names 'button'; a swipe still
+    names 'swipe'.
+  - Given tests/diveDeeperDcr.test.ts, Then it is renegotiated in the same change
+    as the enum (not edited to match a later implementation), with the decision
+    reference (2026-12-05, this story) in a test comment, and the suite is green.
+  - Given the DCR consequence, Then it is documented in the story and the test —
+    DCR rises when keyboard parity ships; the rise is attributable to modality
+    becoming countable, not to a behavior change.
+  - Given the touch paths, Then pointer and programmatic advancement are
+    unchanged (the epic constraint — TopicRow's next/prev are shared by pointer,
+    keyboard and programmatic restore — the fix must not regress them).
+tasks:
+  - id: 1
+    description: >-
+      Enum and contract, renegotiated together: 'keyboard' joins DeckOpenTrigger;
+      shouldRecordDeckOpen accepts it; tests/diveDeeperDcr.test.ts is renegotiated
+      in the same commit — keyboard trigger counts as a deck open, the four
+      original values keep their meaning, and the decision reference (2026-12-05,
+      e07s03) plus the DCR-consequence note land in a test comment. The 2026-11-25
+      decision comment at telemetryService.ts:180-185 is updated to record the
+      revision.
+    verify: >-
+      bash -c 'grep -qE "DeckOpenTrigger = .*keyboard" src/services/telemetryService.ts
+      && npm run typecheck && DATA_DIR=/tmp/riffle-test-data
+      LOG_DIR=/tmp/riffle-test-logs node --import tsx --test
+      tests/diveDeeperDcr.test.ts'
+    status: todo
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Route the modality: the keyboard advance path carries 'keyboard' through
+      the nav map into reportDeepDiveProgress, so the deck-open record names the
+      modality. The mechanism — nav-map signature change, callback parameter, or
+      ref channel — is the execution session's choice; the contract is that the
+      keyboard path records 'keyboard' and the pointer-button, report, restore
+      and swipe paths keep theirs. The routing is untested at HEAD
+      (tests/diveDeeperDcr.test.ts tests the service, not the nav-map path), so
+      this task ships tests/deckOpenModality.test.ts pinning that a keyboard
+      advance records 'keyboard' and the other modalities keep theirs — shape
+      per the e09 source-level contract pattern plus whatever pure seam the
+      execution extracts. A code comment next to the routing records the DCR
+      consequence for the metric owner.
+    verify: >-
+      bash -c 'test -f tests/deckOpenModality.test.ts && npm run typecheck &&
+      DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import
+      tsx --test tests/deckOpenModality.test.ts'
+    status: todo
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Full suite green with the metric semantics changed: every deck-open record
+      names its modality, the pinned test reflects the renegotiated contract, and
+      no touch-path regression. npm test, npm run lint, npm run typecheck green.
+    verify: >-
+      bash -c 'npm test >/tmp/e07s03.tests.log 2>&1 && grep -qE "fail 0"
+      /tmp/e07s03.tests.log && npm run lint'
+    status: todo
+    risk: P2
+    security: none

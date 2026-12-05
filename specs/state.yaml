@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: docs/slice-e09-motion-policy
-  head: 9ec9e53
+  branch: docs/slice-e07-keyboard-parity
+  head: ab2dc6a
 release:
   epic: e04
   story: e04s04
@@ -142,25 +142,40 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e09
-active_story_id: null
-active_story: null
+active_epic_id: e07
+active_story_id: e07s01
+active_story: e07s01
 handoff:
-  next_skill: survey-context
-  active_story: null
-  why: 'e09s02 done on feat/e09s02-motion-gate — all 3 tasks green in the e45s06
-    ledger, landing via land-branch.sh. The motion pass grades the rendered page
-    under CDP-emulated prefers-reduced-motion: reduce — 378 surfaces inspected at
-    390x844, 481 at 1280x800, 0 animating; the mutation fixture (A11Y_MOTION_MUTATION=1)
-    reddens the run (exit 2) naming the unguarded surface in both viewports; the
-    emulation-stripped run exits 1 as harness failure, never a vacuous pass.
-    Epic e09 is complete — both stories done, all three exit criteria met. G-12
-    PASS after flipping epic.yaml status to done (the seeder had dropped the story
-    keys from development_status; they now carry e09/e09s01/e09s02: done). Preflight
-    green at land. Remaining i02 work: e07-keyboard-parity and e08-feed-structure-and-alternatives,
-    both backlog. The land step auto-archived the e09 capsule (now specs/epics/archive/e09-motion-policy)
-    and release-plan.yaml was repointed to the archived path (395e4fa), so G-12 and
-    validate-specs-yaml are green. Next session: survey-context to pick the next story.'
+  next_skill: plan-work
+  active_story: e07s01
+  why: 'slice-tasks done on docs/slice-e07-keyboard-parity off main 39c3be1. The
+    planning graph (bp-plan-graph.json, planner -> architect critic) FAILED in this
+    environment: the planner step hit its 1800s budget — the pinned local model
+    (ollama/Qwen4-35B-A3B-Sushi-STQ-4bpw) could not finish its verification pass in
+    time, the critic step was blocked, and the run terminalized failed. Planning ran
+    in-parent per the documented fallback; the critique half ran through the Agent
+    tool (bp-architect-critic). The critic returned REJECTED with 7 mandatory fixes —
+    all verified against source and applied before landing: a phantom second keydown
+    handler in the planning draft was wrong (FeedContainer.tsx is 1005 lines with ONE
+    handler, :642-722, deck dispatch :672-693 — the epic''s :647/:649 anchors were
+    essentially right); vacuous greps in e07s03 were replaced (a stray ''keyboard'' at
+    telemetryService.ts:513 made grep -q "keyboard" pass at HEAD — task verifies now
+    require the enum line and a new tests/deckOpenModality.test.ts, both proven to
+    fail at HEAD); e07s02 task 2 verify now requires per-file useFocusTrap greps;
+    drifted anchors re-verified throughout (poster :1277-1278, modal dialog :1369,
+    help dialog :942, viewer keydown :1296); the scrub-slider keyboard gap got an
+    epic-level out_of_scope disposition; e07s03 now depends_on e07s02 (both edit the
+    keyboard-decision path); SavedDrawer :28 documented as focus-on-open, not
+    restoration. Capsule: three stories — e07s01 input model (2 BCP), e07s02 focus
+    containment (4 BCP), e07s03 telemetry modality (2 BCP) = 8, matching total_bcps;
+    epic stories filled, execution-status seeded (todo), G-12 PASS, validate-specs-yaml
+    OK. The DCR decision is recorded in e07s03 before code per the epic constraint:
+    ''keyboard'' joins DeckOpenTrigger and counts as a deck open; DCR rises when
+    keyboard parity ships — a modality-visibility effect, not a behavior change. The
+    stale git block (docs/slice-e09-motion-policy/9ec9e53) is finally corrected here.
+    Next: plan-work for e07s01 — write the story .md in countable-story-format; the
+    tasks.yaml files are already written and gated, so plan-work refines rather than
+    invents.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -211,6 +226,15 @@ metrics:
       total_seconds: 5789.0
       avg_seconds: 5789.0
       _start: '2026-12-04T23:44:08Z'
+    survey-context:
+      calls: 1
+      total_seconds: 483.0
+      avg_seconds: 483.0
+    slice-tasks:
+      calls: 0
+      total_seconds: 0
+      avg_seconds: 0
+      _start: '2026-12-05T05:18:23Z'
 closeout:
   golden_suite: 'run-golden-suite.sh on main after BUG-2026-11-30T15-00-00Z and -15-10-00Z:
     36 pass, 37 skip, 0 fail — verdict PASS. The 37 skips are gates that assert bigpowers

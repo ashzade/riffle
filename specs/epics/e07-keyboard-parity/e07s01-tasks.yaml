@@ -1,0 +1,101 @@
+story_id: e07s01
+title: Held keys and IME composition stop driving the deck
+status: todo
+bcps: 2
+epic: e07
+delta: MODIFIED
+risk: P2
+depends_on: []
+why: >-
+  Verified at HEAD (main 39c3be1). The horizontal navigator — the window-level
+  keydown handler at src/components/FeedContainer.tsx:642-722 (listener attached
+  at :721), the file's only keydown listener, carrying both the vertical/help
+  keys and the ArrowLeft/ArrowRight deck dispatch (:672-693, nav.next()/nav.prev()
+  into the registered topic nav map) — carries three input-model defects, all
+  recorded in the epic's input_model block and all confirmed in source:
+  (1) no e.repeat guard, so holding ArrowRight advances the deck as fast as the
+  OS repeats the key, queueing advances past the topic-advance loader; (2) no
+  e.isComposing guard, so an IME composition session leaks into navigation and
+  the deck moves mid-composition; (3) the typing guard at :645-647 lists
+  ['input','textarea','select'] by tagName only, missing contenteditable. The
+  guard returns before every branch, so the repeat and composing defects are
+  live in the deck dispatch too; the shared predicate guards the one handler's
+  decision once. This story ships the value on its own: a reader holding an
+  arrow key or composing in an IME stops moving the deck by accident.
+premise_corrections:
+  - >-
+    The epic's input_model anchors (FeedContainer.tsx:647/:649) are essentially
+    right: the single window keydown handler spans :642-722, the typing guard is
+    at :645-647 (the epic's :649 anchor lands on the help-overlay branch,
+    :649-656), and the deck-moving dispatch is in the same handler at :672-693.
+    FeedContainer.tsx is 1005 lines with exactly one keydown listener (:721) —
+    there is no second navigator effect. (An earlier planning draft for this
+    capsule claimed one at :1118-1144; that was an error, corrected here and in
+    the epic's input_model block.)
+  - >-
+    The input_model note warns the guard must not be widened "into swallowing the
+    keys the media viewer's scrub sliders legitimately need." Verified: the scrub
+    slider (RiffleMediaViewer.tsx:1127, role="slider" div) has no keyboard path
+    at HEAD — no tabIndex, no keydown handler — and is the repo's only
+    role="slider". The contenteditable widening cannot reach it (a div is not an
+    editable target), and the slider's own keyboard operability is out of scope
+    for this epic: no exit criterion names it. Recorded so the constraint is not
+    mistaken for a present behavior to preserve.
+  - >-
+    The epic's existing_state claim that "Save, share and the drawer ... operate
+    by pointer alone" does not hold at HEAD: SaveButton.tsx:38-51 is a native
+    <button>, the share trigger and its menu items are native buttons
+    (CardMoreMenu.tsx role="menuitem" buttons; CardOverflowMenu.tsx:232-249), and
+    the drawer trigger is a native button that focuses its close button on open
+    (SavedDrawer.tsx:28). Exit criterion 1 is already met for those controls via
+    Tab+Enter; the real gaps route to e07s02 (focus restoration on close) and
+    this story (deck advance under repeat/composition).
+acceptance:
+  - Given a held ArrowRight or ArrowLeft (OS auto-repeat), Then the deck advances
+    exactly one slide per physical press — repeat keydowns after the first are
+    ignored.
+  - Given an IME composition in progress (isComposing=true), Then no key moves
+    the deck and the composition completes undisturbed.
+  - Given a focused contenteditable region, Then its keys are not swallowed by
+    the navigator and do not move the deck; the existing input/textarea/select
+    guard behavior is unchanged.
+  - Given the help overlay open, Then the existing helpOverlayOpenRef branch is
+    unchanged (Escape/ArrowLeft still close help; nothing else moves).
+  - Given a contract test, Then it fails on a re-introduced repeat leak, a
+    composing leak, or a contenteditable gap — the guard cannot silently regress.
+tasks:
+  - id: 1
+    description: >-
+      Extract the deck-key decision into one exported pure predicate —
+      shouldHandleDeckNavKey(event, targetTag): false when event.repeat, when
+      event.isComposing, or when targetTag is
+      input/textarea/select/contenteditable; true otherwise. Wire it into the
+      one handler's typing guard (:645-647), which already returns before every
+      branch — including the deck dispatch (:672-693) — so the decision is made
+      once for all keys; the help-overlay branch, nav dispatch, and loader skip
+      stay as they are. Ship it with tests/deckKeyboardInput.test.ts
+      covering every acceptance case against the predicate, each assertion proven
+      to fail by re-introducing its defect on a scratch copy (e01s01
+      negative-test discipline).
+    verify: >-
+      bash -c 'test -f tests/deckKeyboardInput.test.ts && grep -q "isComposing"
+      src/components/FeedContainer.tsx && grep -q "contenteditable"
+      src/components/FeedContainer.tsx && npm run typecheck &&
+      DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import
+      tsx --test tests/deckKeyboardInput.test.ts'
+    status: todo
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Full suite green with the guard in place: no behavioral regression on the
+      touch paths the same handlers serve (the epic constraint — TopicRow's
+      next/prev are shared by pointer, keyboard and programmatic restore; this
+      story adds guards, it does not reroute). npm test, npm run lint, npm run
+      typecheck all green.
+    verify: >-
+      bash -c 'npm test >/tmp/e07s01.tests.log 2>&1 && grep -qE "fail 0"
+      /tmp/e07s01.tests.log && npm run lint'
+    status: todo
+    risk: P2
+    security: none

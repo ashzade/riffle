@@ -9,7 +9,25 @@ wsjf_inputs:
   job_size: 8
 total_bcps: 8
 status: backlog
-stories: []
+stories:
+  - id: e07s01
+    title: Held keys and IME composition stop driving the deck
+    bcps: 2
+    delta: MODIFIED
+    status: todo
+    tasks: e07s01-tasks.yaml
+  - id: e07s02
+    title: Overlays keep the focus they claim, and hand it back
+    bcps: 4
+    delta: MODIFIED
+    status: todo
+    tasks: e07s02-tasks.yaml
+  - id: e07s03
+    title: Deck-open telemetry names the input modality, and the DCR consequence is decided
+    bcps: 2
+    delta: MODIFIED
+    status: todo
+    tasks: e07s03-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 maps_to_obligations: [4, 5, 6, 9]
 about: >-
@@ -21,11 +39,14 @@ existing_state: >-
   Verified at HEAD. Four keyboard handlers exist in scope: the feed navigator
   (`src/components/FeedContainer.tsx:647`), the more-menu (`src/components/CardMoreMenu.tsx:60`),
   the card overflow menu (`src/components/CardOverflowMenu.tsx:46`), and the media viewer
-  (`src/components/media/RiffleMediaViewer.tsx:398`, `:1285`). Save, share and the drawer are reachable
-  by `Tab` but operate by pointer alone.
+  (`src/components/media/RiffleMediaViewer.tsx:398`, `:1296`). Save, share and the drawer are
+  reachable by `Tab` and are native controls (SaveButton.tsx:38; CardMoreMenu menuitem buttons;
+  the drawer trigger at App.tsx:1412) — the keyboard gap is focus restoration on overlay close,
+  not operability (re-verified 2026-12-05 at slice time).
 input_model: >-
   The navigator tests `e.key` but never `e.repeat` and never `e.isComposing`, and its typing
-  guard at `FeedContainer.tsx:649` lists `['input','textarea','select']` by `tagName` only. Two
+  guard at `FeedContainer.tsx:645-647` (the one keydown handler spans :642-722, deck dispatch
+  :672-693) lists `['input','textarea','select']` by `tagName` only. Two
   consequences, both real: holding `ArrowRight` drives the deck as fast as the OS repeats the
   key, and a composition session leaks into navigation — `isComposing` is a property of the event
   and IME confirmation keys arrive with `key` values that the current guard does not exclude.
@@ -33,15 +54,22 @@ input_model: >-
   it must not be widened into swallowing the keys the media viewer's scrub sliders legitimately
   need.
 focus_containment: >-
-  Three overlays declare `role="dialog"` / `aria-modal="true"` (`FeedContainer.tsx:945`,
-  `SavedDrawer.tsx:39`, `RiffleMediaViewer.tsx:1358`) and two restore focus to their trigger on
-  close (`SavedDrawer.tsx:28`, `CardOverflowMenu.tsx:122`), but no component implements a focus
-  trap and nothing sets `inert` on the background — a repo-wide grep for `inert|focusTrap|trapFocus`
-  over `src/` returns 0 hits, and the only explicit `tabIndex` in scope is
-  `RiffleMediaViewer.tsx:1267`. So `aria-modal` is currently a promise nothing keeps: 2.4.3 Focus
+  Three overlays declare `role="dialog"` / `aria-modal="true"` (`FeedContainer.tsx:942`,
+  `SavedDrawer.tsx:39`, `RiffleMediaViewer.tsx:1369`) and exactly one restores focus to its
+  trigger on close (`CardOverflowMenu.tsx:122`; `SavedDrawer.tsx:28` is focus-on-open, not
+  restoration), but no component implements a focus trap and nothing sets `inert` on the
+  background — a repo-wide grep for `inert|focusTrap|trapFocus` over `src/` returns 0 hits, and
+  the only explicit `tabIndex` in scope is `RiffleMediaViewer.tsx:1278`. So `aria-modal` is currently a promise nothing keeps: 2.4.3 Focus
   Order and 2.1.2 Keyboard cannot be claimed for those overlays as they stand. Because `aria-modal`
   is already present and wrong, e07 must not simply add it elsewhere; the honest options are a real
   trap plus background `inert`, or removing a claim the code does not make.
+out_of_scope: >-
+  The media scrub slider (`src/components/media/RiffleMediaViewer.tsx:1127`, `role="slider"`)
+  has click-to-seek but no keyboard path — no tabIndex, no key handler — so the about's "every
+  action a pointer can perform, the keyboard can perform" is not yet true for it. Disposition
+  (2026-12-05, slice time): out of scope for e07 — no exit criterion names it, and keyboard
+  seek is a behavior addition, not parity in an existing keyboard surface.
+  `scripts/a11y-audit.sh` does not check slider keyboard operability; revisit if an audit flags it.
 telemetry_is_a_metric_change: >-
   This is the part of the epic most likely to be underestimated, and the ADR does not flag it.
   Deck-open telemetry today cannot see the keyboard path at all: keyboard `ArrowRight` routes
@@ -96,4 +124,4 @@ exit_criteria:
     control that opened it.
   - Holding an arrow key advances exactly one slide; an IME composition does not move the deck.
   - Deck-open telemetry names input modality, and the DCR consequence is documented.
-next_skill: slice-tasks
+next_skill: plan-work

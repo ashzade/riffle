@@ -25,6 +25,9 @@ development_status:
   e06s02: done
   e06s03: done
   e07: backlog
+  e07s01: todo
+  e07s02: todo
+  e07s03: todo
   e08: backlog
   e09: done
   e09s01: done
@@ -279,6 +282,36 @@ stories:
     epic: e09
     tasks_total: 3
     tasks_passing: 3
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e07s01:
+    status: todo
+    title: 'Held keys and IME composition stop driving the deck'
+    bcps: 2
+    epic: e07
+    tasks_total: 2
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e07s02:
+    status: todo
+    title: 'Overlays keep the focus they claim, and hand it back'
+    bcps: 4
+    epic: e07
+    tasks_total: 4
+    tasks_passing: 0
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e07s03:
+    status: todo
+    title: 'Deck-open telemetry names the input modality, and the DCR consequence is decided'
+    bcps: 2
+    epic: e07
+    tasks_total: 3
+    tasks_passing: 0
     tasks_failing: 0
     risk_max: P2
     security_max: none
