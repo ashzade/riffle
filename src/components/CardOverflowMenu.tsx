@@ -170,7 +170,11 @@ export const CardOverflowMenu: React.FC<CardOverflowMenuProps> = ({
       }
       setShareDone(true);
       setTimeout(() => setShareDone(false), 2000);
+      // e07s02: activating an item returns focus to the trigger (the menu
+      // unmounts its portal; focus would otherwise fall to <body>). Escape
+      // already did this; item activation was the missing path.
       setOpen(false);
+      triggerRef.current?.focus();
     } catch (err) {
       console.warn('[Share] Story card share failed:', err);
     } finally {
@@ -197,6 +201,7 @@ export const CardOverflowMenu: React.FC<CardOverflowMenuProps> = ({
       persistFeedbackVote(effectiveCardId, next);
     }
     setOpen(false);
+    triggerRef.current?.focus();
   };
 
   const isWide = size === 'wide';

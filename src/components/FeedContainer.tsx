@@ -10,7 +10,7 @@ import { getFeedConfig } from '../config/feedConfig';
 import { chapterFooterState, type TopicChapterState } from '../utils/chapterPromise';
 import { isChapterExtensionCard } from '../utils/topicDeck';
 import { prefersReducedMotion } from '../hooks/useReducedMotion';
-import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useFocusTrap, isAnyOverlayTrapped } from '../hooks/useFocusTrap';
 
 // Row layout inside the vertical snap container when showIntroRow is true:
 //   children[0]                 → IntroCard (onboarding)
@@ -688,6 +688,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         }
         return;
       }
+
+      // e07s02: while any other aria-modal overlay holds the focus trap (the
+      // Saved drawer, the viewer image modal) the deck stands still — Tab is
+      // contained by the trap, and these keys must not swipe the deck out
+      // from under it. The help branch above is untouched.
+      if (isAnyOverlayTrapped()) return;
 
       const cfg = getFeedConfig();
       if (e.key === '?' || e.key === 'h' || e.key === 'H') {

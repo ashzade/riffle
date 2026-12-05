@@ -28,6 +28,32 @@ export function nextFocusIndex(currentIndex: number, count: number, backwards: b
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/**
+ * Live-trap registry — the routing side of containment. While any aria-modal
+ * overlay holds the trap, the deck must not advance (e07s02 AC1: ArrowRight
+ * must not swipe the deck out from under the drawer). The consumers live in
+ * different components (help overlay in FeedContainer, drawer in App, image
+ * modal inside the viewer), so the seam itself keeps the record instead of
+ * plumbing a boolean through three prop chains.
+ */
+let activeTrapCount = 0;
+
+/** Claim a trap slot; the returned function releases it (idempotent-safe). */
+export function acquireFocusTrap(): () => void {
+  activeTrapCount += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    activeTrapCount -= 1;
+  };
+}
+
+/** True while at least one overlay holds the focus trap. */
+export function isAnyOverlayTrapped(): boolean {
+  return activeTrapCount > 0;
+}
+
 export interface FocusTrapOptions {
   /** The overlay is open and the trap governs focus. */
   active: boolean;
@@ -70,6 +96,7 @@ export function useFocusTrap(
     if (!container) return;
 
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const releaseTrap = acquireFocusTrap();
 
     // Move focus into the overlay. A container with no focusables still needs
     // somewhere to hold focus so Tab cannot escape — manage tabindex=-1 for
@@ -98,6 +125,7 @@ export function useFocusTrap(
     container.addEventListener('keydown', onKeyDown);
 
     return () => {
+      releaseTrap();
       container.removeEventListener('keydown', onKeyDown);
       // Release inert BEFORE restoring focus: the drawer's restore target
       // (its trigger in the top chrome) lives inside the inert background.

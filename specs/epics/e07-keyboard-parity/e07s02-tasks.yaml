@@ -115,7 +115,7 @@ tasks:
       bash -c 'test -f tests/focusContainment.test.ts && DATA_DIR=/tmp/riffle-test-data
       LOG_DIR=/tmp/riffle-test-logs node --import tsx --test
       tests/focusContainment.test.ts'
-    status: todo
+    status: passing
     risk: P2
     security: none
   - id: 4
