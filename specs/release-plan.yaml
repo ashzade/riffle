@@ -172,8 +172,8 @@ epics:
   - id: e09
     initiative: i02-accessibility-conformance
     title: Motion Policy
-    capsule_dir: epics/e09-motion-policy
-    file: epics/e09-motion-policy/epic.yaml
+    capsule_dir: epics/archive/e09-motion-policy
+    file: epics/archive/e09-motion-policy/epic.yaml
     wsjf: 2.5
     bcps: 4
     inputs: { business_value: 4, time_criticality: 2, risk_reduction: 4, job_size: 4 }
