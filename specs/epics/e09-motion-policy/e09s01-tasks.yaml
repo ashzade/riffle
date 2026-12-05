@@ -1,0 +1,151 @@
+story_id: e09s01
+spec: e09s01-motion-seam.md
+title: One seam owns reduced motion, and the reader path consults it
+status: todo
+bcps: 3
+epic: e09
+delta: MODIFIED
+risk: P2
+depends_on: []
+why: >-
+  Verified at HEAD on docs/slice-e09-motion-policy (main 1645ac0). The seam does not
+  exist: no src/theme/tokens/motion.ts, no useReducedMotion hook, nothing exporting
+  REDUCED_MOTION_QUERY. The preference is re-decided at three unrelated mechanisms —
+  raw window.matchMedia inlined twice in FeedContainer.tsx (:302 closeHelp, :479
+  topic-advance loader skip), Tailwind's motion-reduce variant in six places
+  (FeedContainer.tsx:948, LoadingSlide.tsx:127, RiffleMediaViewer.tsx:1046, :1224,
+  :1260, :1261), and the hand-maintained class list inside the @media block at
+  index.css:190 (moved from the capsule's :150 by e06's edits), which disables exactly
+  .riffle-skeleton-shimmer and .riffle-dot-pulse. Slicing found the unguarded-surface
+  count the capsule missed: NINE bare animate utilities in the reader path — the two
+  drawer entrances (SavedDrawer.tsx:49 with animate-[riffle-drawer-up_260ms_...] plus
+  md:animate-[riffle-drawer-left_...], and App.tsx:1445 animate-[riffle-drawer-up_
+  240ms_...]) and seven unguarded animate-spin loaders (App.tsx:1357 deep-link,
+  SummaryCard.tsx:132/:182/:208/:422, TopicCardFooter.tsx:149,
+  WideCardFooterControls.tsx:55, CardMoreMenu.tsx:130, CardOverflowMenu.tsx:241 — the
+  critic pass counted seven beyond the capsule's App.tsx:1357; the full grep is in
+  the capsule premise_corrections). RiffleMediaViewer.tsx:1261 is guarded and already
+  counted in the six. This story ships the value on its own: a reader with the OS
+  preference set stops seeing the drawer entrances move and the spinners stop
+  spinning, and the policy stops being re-decided per call site. The rendered-page
+  gate is e09s02.
+premise_corrections:
+  - >-
+    index.css anchor drifted: the guard block is at :190-199, not :150. The capsule's
+    other line numbers re-verified unchanged except App.tsx:1443 (drawer entrance),
+    which is at :1445.
+  - >-
+    The unguarded-surface count is nine, not two: beyond the two drawer entrances the
+    reader path carries seven bare animate-spin sites (App.tsx:1357; SummaryCard.tsx
+    :132, :182, :208, :422; TopicCardFooter.tsx:149; WideCardFooterControls.tsx:55;
+    CardMoreMenu.tsx:130; CardOverflowMenu.tsx:241). All nine join the story's scope —
+    the epic exit criterion "no surface in the reader path animates" is unsatisfiable
+    while any of them spins, and e09s02's probe would grade them.
+  - >-
+    index.css also carries two dead animation classes, .animate-soft-bounce (:85) and
+    .bg-fade-in (:99), with zero usages in src/ — confirmed by grep. Removing them is
+    in scope for the single-CSS-block task so the block does not guard corpses.
+  - >-
+    package.json declares a motion dependency (^12.23.24, framer-motion) with zero
+    imports in src/. The seam is hand-written and must NOT adopt it; the epic's
+    constraints block records this.
+acceptance:
+  - Given a fresh module, Then it exports the reduced-motion query, a non-hook
+    predicate, and a hook, and it is the only file in src/ outside the stylesheet that
+    names the media feature.
+  - Given the two FeedContainer JS reads, Then both resolve through the seam and a
+    reduced-motion close still happens synchronously (no setTimeout) — the constraint
+    the capsule records at :303 — and a test fails if the branch regresses to a timer.
+  - Given the six motion-reduce variants, all nine unguarded animate utilities, Then
+    each resolves through the seam's shared riffle-motion class convention instead of
+    its own mechanism, and grep finds no motion-reduce variant and no bare animate-
+    utility left in the reader path.
+  - Given the stylesheet, Then exactly one @media block for prefers-reduced-motion
+    (reduce) owns the CSS half, it covers every class the convention names, and the
+    two dead animation classes are gone.
+  - Given a contract test, Then it fails on a raw matchMedia re-introduction, a
+    re-added motion-reduce variant, an animate utility without the convention class,
+    or a reduced-motion close that regresses to a timer, so the seam cannot silently
+    rot back into multiple places.
+tasks:
+  - id: 1
+    description: >-
+      Create the seam at src/hooks/useReducedMotion.ts (the repo's hook convention is
+      src/hooks/, per useLayoutMode.ts): export REDUCED_MOTION_QUERY as the single
+      string, prefersReducedMotion() as an SSR-safe non-hook predicate for the two
+      timing call sites, useReducedMotion() for components, and the convention class
+      name the stylesheet block keys off (riffle-motion). Hand-written: the unused
+      motion/framer-motion dependency is NOT the seam. Ship it with
+      tests/motionSeam.test.ts covering the predicate against a stubbed matchMedia.
+    verify: >-
+      bash -c 'test -f src/hooks/useReducedMotion.ts && grep -q "prefers-reduced-motion"
+      src/hooks/useReducedMotion.ts && grep -q "prefersReducedMotion"
+      src/hooks/useReducedMotion.ts && node --import tsx --test tests/motionSeam.test.ts'
+    status: failing
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Route the two JS consumers through prefersReducedMotion(): FeedContainer.tsx:302
+      (closeHelp) and :479 (topic-advance loader skip). The behavioral constraint from
+      the capsule binds: under reduced motion the help overlay close must stay
+      synchronous — the seam may change where the answer comes from, not what the
+      branch does with it. The regression guard for this lands in task 5's contract
+      test.
+    verify: >-
+      bash -c 'grep -q "prefersReducedMotion" src/components/FeedContainer.tsx && !
+      grep -q "matchMedia?.(.prefers-reduced-motion" src/components/FeedContainer.tsx'
+    status: failing
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Route every presentation consumer through the riffle-motion convention: replace
+      the six motion-reduce variants (FeedContainer.tsx:948, LoadingSlide.tsx:127,
+      RiffleMediaViewer.tsx:1046, :1224, :1260, :1261); convert the two drawer
+      entrances (SavedDrawer.tsx:49, App.tsx:1445) from bare animate-[...] arbitrary
+      utilities to named classes carrying the convention; and put all seven unguarded
+      animate-spin loaders under the same convention (App.tsx:1357, SummaryCard.tsx
+      :132, :182, :208, :422, TopicCardFooter.tsx:149, WideCardFooterControls.tsx:55,
+      CardMoreMenu.tsx:130, CardOverflowMenu.tsx:241). This is the cross-file
+      convention change the capsule's why_the_seam_is_the_work block predicts — a
+      single CSS rule cannot reach arbitrary-value utilities unless every site adopts
+      the class.
+    verify: >-
+      bash -c '! grep -rq "motion-reduce:" src/components src/App.tsx && ! grep -rq
+      "animate-\[riffle-drawer" src/components/SavedDrawer.tsx src/App.tsx && { !
+      grep -rn "animate-" src/components src/App.tsx | grep -v "riffle-motion" |
+      grep -q .; }'
+    status: failing
+    risk: P2
+    security: none
+  - id: 4
+    description: >-
+      Make the stylesheet own the CSS half once: extend the @media block at
+      index.css:190 to disable every class the convention in task 3 names (drawer
+      entrances, spinners, shimmer, transitions), keep the existing
+      .riffle-skeleton-shimmer and .riffle-dot-pulse rules, and delete the dead
+      .animate-soft-bounce and .bg-fade-in classes with their keyframes (zero src/
+      usages, verified at slicing). No other file in src/ may name the media feature
+      after tasks 1-3.
+    verify: >-
+      bash -c '[ "$(grep -rl "prefers-reduced-motion" src | wc -l | tr -d " ")" = "2" ]'
+    status: failing
+    risk: P2
+    security: none
+  - id: 5
+    description: >-
+      Pin the convention with tests/motionPolicy.test.ts so npm test guards it: assert
+      no src/ file outside useReducedMotion.ts and index.css names
+      prefers-reduced-motion, no component uses the motion-reduce variant, every
+      animate utility in the reader path carries the convention class, and the
+      FeedContainer closeHelp reduced-motion branch calls the close directly with no
+      setTimeout (source-level assertion on FeedContainer.tsx, the shape the
+      synchronous-close constraint requires). Each assertion is proven to fail by
+      re-introducing its defect on a scratch copy before being restored (the e01s01
+      negative-test discipline).
+    verify: >-
+      bash -c 'node --import tsx --test tests/motionPolicy.test.ts'
+    status: failing
+    risk: P2
+    security: none

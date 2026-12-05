@@ -8,8 +8,18 @@ wsjf_inputs:
   risk_reduction: 4
   job_size: 4
 total_bcps: 4
-status: backlog
-stories: []
+status: planned
+stories:
+  - id: e09s01
+    title: One seam owns reduced motion, and the reader path consults it
+    bcps: 3
+    delta: MODIFIED
+    tasks: e09s01-tasks.yaml
+  - id: e09s02
+    title: The gate sees movement the reader cannot ask for, and can be failed on purpose
+    bcps: 1
+    delta: ADDED
+    tasks: e09s02-tasks.yaml
 scope_source: specs/product/SCOPE_LATEST.yaml
 maps_to_obligations: [3]
 about: >-
@@ -76,10 +86,31 @@ constraints:
   - >-
     The two JS call sites gate timing behaviour, not only visuals; routing them through the seam
     must preserve that a reduced-motion close happens synchronously.
+  - >-
+    The seam is hand-written. package.json carries a motion (framer-motion) dependency with zero
+    imports in src/; the seam must not adopt it.
 exit_criteria:
   - One seam expresses the preference, consumable from both CSS and JS.
   - All six current consumers and both drawer entrances resolve through it; no raw matchMedia call
     and no unguarded animate-[...] utility remains in the reader path.
   - With reduced motion enabled, no surface in the reader path animates — asserted against the
     rendered page, not inspected in source.
-next_skill: slice-tasks
+slice_note: >-
+  slice-tasks 2026-12-05 on docs/slice-e09-motion-policy (main 1645ac0). Two vertical
+  stories cut, 4 BCP total, matching the re-cost. e09s01 (3 BCP) creates the seam and
+  routes every consumer — the user-visible half (drawer entrances stop moving,
+  spinners stop spinning). e09s02 (1 BCP) is the rendered-page proof, scoped by the
+  sequencing note to computed animation-name/transition-property inspection under CDP
+  Emulation.setEmulatedMedia, never frame sampling. Corrections found by measuring at
+  HEAD, refined by the detached bp-architect-critic pass (run r1, verdict NOT READY,
+  five mandatory findings all applied): the guard block is at index.css:190 (drift from
+  the capsule's :150); the unguarded-surface count is NINE, not two — the two drawer
+  entrances plus seven bare animate-spin loaders (App.tsx:1357, SummaryCard.tsx
+  :132/:182/:208/:422, TopicCardFooter.tsx:149, WideCardFooterControls.tsx:55,
+  CardMoreMenu.tsx:130, CardOverflowMenu.tsx:241); and .animate-soft-bounce (:85) /
+  .bg-fade-in (:99) are dead CSS with zero src/ usages, removed by e09s01 task 4.
+  The critic also caught a gate that could not fail (a ; -joined verify whose first
+  grep could not reddening the run) and a vacuous mutation verify; both are fixed in
+  the task files. The dependency on e05 is satisfied: e05 is archived and both its
+  stories are done, and the a11y-audit gate e09s02 extends is green on main.
+next_skill: plan-work

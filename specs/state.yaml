@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: docs/slice-e06-legible-text-and-targets
-  head: 28adbf6
+  branch: docs/slice-e09-motion-policy
+  head: 9ec9e53
 release:
   epic: e04
   story: e04s04
@@ -146,26 +146,23 @@ active_epic_id: e09
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: slice-tasks
-  active_story: null
-  why: 'e06 is closed: e06s02 landed its build in 00c2df4 (the declared-control check
-    A11Y_DEFAULT_REQUIRED_CONTROLS wired through a11y-audit.sh with the exact-label
-    matching rule the plan-work critic pinned, negative-proved by a one-character
-    near-miss that turns the run red, exit 1) and this commit closes the ledger —
-    task 4 done with its frozen-set evidence, story and epic done in the capsule,
-    capsule archived, release-plan repointed to archive/, execution-status flipped
-    (e06 and e06s02 done, tasks_passing 7 -> 8). The e06 exit criteria all hold:
-    text clears its measured ground, hit areas are measured from rendered boxes,
-    zoom is not suppressed, and the gate can be failed on purpose. With e06 done
-    the backlog is e09 Motion Policy (WSJF 2.5), e07 Keyboard Parity (1.38), and
-    e08 Feed Structure (1.0) — so the recommendation is slice-tasks on e09, the
-    highest-ranked remaining epic, and the next skill is slice-tasks. Its capsule
-    already carries that handoff and the re-costing note: the draft''s motion seam
-    was a false citation, so the seam must be created across six call sites, callable
-    from JS and declarable in CSS, including the two drawer entrances that carry no
-    motion-reduce variant. The previous handoff (plan-work → develop-tdd for e06s02#4)
-    is consumed: its four critic fixes were applied, the slice built, and the build
-    landed in 00c2df4.'
+  next_skill: kickoff-branch
+  active_story: e09s01
+  why: 'plan-work on e09s01 is done on docs/slice-e09-motion-policy: both story specs
+    exist (e09s01-motion-seam.md, e09s02-motion-gate.md), the tasks.yaml files carry
+    spec: pointers and the e45s06 failing ledger (all 8 tasks status: failing, top
+    levels todo), and scripts/lib/plan-consistency-check.sh passes with CRITICAL=0
+    HIGH=0 MED=0, G-12 PASS, validate-specs-yaml OK. e09s01 is 6 steps: create the
+    seam at src/hooks/useReducedMotion.ts (+ motionSeam.test.ts), route the two
+    FeedContainer reads through prefersReducedMotion() keeping the synchronous-close
+    constraint, convert all six motion-reduce: variants, two drawer entrances, and
+    seven animate-spin loaders to the riffle-motion convention, extend the index.css
+    :190 guard block and delete the dead CSS, pin it all in motionPolicy.test.ts
+    (four assertions, each proven by scratch-copy mutation), then preflight + build
+    (Tailwind arbitrary values are inert unbuilt — the e05s01 caveat). Slopcheck:
+    the unused motion/framer-motion dependency is tagged [SLOP] for this story; the
+    seam is hand-written, no new packages. Next: kickoff-branch for e09s01 (a fresh
+    feature branch off main once this docs branch lands), then develop-tdd.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -216,7 +213,7 @@ metrics:
       calls: 1
       total_seconds: 5789.0
       avg_seconds: 5789.0
-      _start: '2026-12-04T15:40:32Z'
+      _start: '2026-12-04T23:44:08Z'
 closeout:
   golden_suite: 'run-golden-suite.sh on main after BUG-2026-11-30T15-00-00Z and -15-10-00Z:
     36 pass, 37 skip, 0 fail — verdict PASS. The 37 skips are gates that assert bigpowers
