@@ -158,8 +158,9 @@ handoff:
     PASS after flipping epic.yaml status to done (the seeder had dropped the story
     keys from development_status; they now carry e09/e09s01/e09s02: done). Preflight
     green at land. Remaining i02 work: e07-keyboard-parity and e08-feed-structure-and-alternatives,
-    both backlog; e09-motion-policy stays un-archived until the release ceremony.
-    Next session: survey-context to pick the next story.'
+    both backlog. The land step auto-archived the e09 capsule (now specs/epics/archive/e09-motion-policy)
+    and release-plan.yaml was repointed to the archived path (395e4fa), so G-12 and
+    validate-specs-yaml are green. Next session: survey-context to pick the next story.'
 epic_cycle:
   epic: e01
   story: e01s01
