@@ -148,19 +148,18 @@ active_story: e07s02
 handoff:
   next_skill: release-branch
   active_story: e07s02
-  why: 'develop-tdd done for e07s02 (Overlays keep the focus they claim, and
-    hand it back): all 4 tasks passing on feat/e07s02-focus-containment. Seam
-    src/hooks/useFocusTrap.ts (RED b7498f5 / GREEN ec3ab8b predicate, then hook
-    body) applied to the three aria-modal overlays (help overlay, SavedDrawer,
-    viewer image modal) with deferred container getters and initialFocus /
-    restoreFocusTo options; the seam also owns a live-trap registry
-    (acquireFocusTrap / isAnyOverlayTrapped) and FeedContainer''s deck handler
-    stands still while any overlay is trapped — help branch untouched.
-    CardMoreMenu / CardOverflowMenu return focus to the trigger on menuitem
-    activation. Negative discipline proven: removing the drawer trap, dropping
-    inert, or dropping the modal restore each fails tests/focusContainment.test.ts
-    (17 pass/1 fail vs 18/0 restored). Full suite 628 tests / 624 pass / 0 fail;
-    lint exit 0; typecheck clean. Next: release-branch for e07s02.'
+  why: 'develop-tdd done for e07s02 (Overlays keep the focus they claim, and hand
+    it back): all 4 tasks passing on feat/e07s02-focus-containment. Seam src/hooks/useFocusTrap.ts
+    (RED b7498f5 / GREEN ec3ab8b predicate, then hook body) applied to the three aria-modal
+    overlays (help overlay, SavedDrawer, viewer image modal) with deferred container
+    getters and initialFocus / restoreFocusTo options; the seam also owns a live-trap
+    registry (acquireFocusTrap / isAnyOverlayTrapped) and FeedContainer''s deck handler
+    stands still while any overlay is trapped — help branch untouched. CardMoreMenu
+    / CardOverflowMenu return focus to the trigger on menuitem activation. Negative
+    discipline proven: removing the drawer trap, dropping inert, or dropping the modal
+    restore each fails tests/focusContainment.test.ts (17 pass/1 fail vs 18/0 restored).
+    Full suite 628 tests / 624 pass / 0 fail; lint exit 0; typecheck clean. Next:
+    release-branch for e07s02.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -201,7 +200,7 @@ metrics:
       calls: 0
       total_seconds: 0
       avg_seconds: 0
-      _start: '2026-11-29T22:35:42Z'
+      _start: '2026-12-05T17:36:00Z'
     develop-tdd:
       calls: 5
       total_seconds: 16979.0
