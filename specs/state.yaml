@@ -146,20 +146,19 @@ active_epic_id: e08
 active_story_id: null
 active_story: e08s01
 handoff:
-  next_skill: kickoff-branch
+  next_skill: develop-tdd
   active_story: e08s01
   why: 'e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out chores
     3e396be on chore/e07-closeout-state — fold rides the next push). e08 sliced via
     agent_team graph r2 (critic REJECTED the first cut, 3 structural fixes folded);
-    e08 planned via plan-work: all three story specs .md written, capsule passes
-    plan-consistency-check.sh (CRITICAL=0 HIGH=0 MED=0). e08s01 task-1 outline
-    decision settled against a rendered-outline probe: TopicHeader is ORPHANED (never
-    rendered), so neither capsule option applies — new sr-only deck h2 per TopicRow
-    section + aria-labelledby, 13 card h1 sites demoted to h3, wordmark stays the one
-    h1; TopicHeader untouched. e08s03 decision pre-anchored: ADR-0002 per-surface
-    decorative-or-content with the mediaCaption ?? card.title ladder (mediaCaption
-    exists at types:37, ships unused). Next: kickoff-branch for e08s01, then
-    develop-tdd.'
+    e08 planned via plan-work: all three story specs .md written, capsule passes plan-consistency-check.sh
+    (CRITICAL=0 HIGH=0 MED=0). e08s01 task-1 outline decision settled against a rendered-outline
+    probe: TopicHeader is ORPHANED (never rendered), so neither capsule option applies
+    — new sr-only deck h2 per TopicRow section + aria-labelledby, 13 card h1 sites
+    demoted to h3, wordmark stays the one h1; TopicHeader untouched. e08s03 decision
+    pre-anchored: ADR-0002 per-surface decorative-or-content with the mediaCaption
+    ?? card.title ladder (mediaCaption exists at types:37, ships unused). Next: kickoff-branch
+    for e08s01, then develop-tdd.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -204,6 +203,7 @@ metrics:
       calls: 6
       total_seconds: 18436.0
       avg_seconds: 3072.6666666666665
+      _start: '2026-12-05T21:59:12Z'
     plan-work:
       calls: 2
       total_seconds: 6694.0
