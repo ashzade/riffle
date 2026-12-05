@@ -24,10 +24,10 @@ development_status:
   e06s01: done
   e06s02: done
   e06s03: done
-  e07: backlog
-  e07s01: todo
+  e07: done
+  e07s01: done
   e07s02: done
-  e07s03: in_progress
+  e07s03: done
   e08: backlog
   e09: done
   e09s01: done
@@ -306,7 +306,7 @@ stories:
     risk_max: P2
     security_max: none
   e07s03:
-    status: built
+    status: done
     title: 'Deck-open telemetry names the input modality, and the DCR consequence is decided'
     bcps: 2
     epic: e07
