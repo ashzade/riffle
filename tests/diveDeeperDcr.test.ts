@@ -91,12 +91,23 @@ test('e02s02: the deck-open payload advances the funnel stage and converts nothi
   assert.equal(funnelAfter.funnel.deeperKeepReading - funnelBefore.funnel.deeperKeepReading, 0);
 });
 
-test('e02s01: only a swipe past the hook counts as opening the deck', () => {
+test('e02s01/e07s03: a swipe or a keyboard advance counts as opening the deck', () => {
   // Decision (ii), 2026-11-25: a swipe is the deliberate act. The next-arrow
-  // button (TopicRow.tsx:519), the media-report advance (TopicRow.tsx:553) and
-  // programmatic restores are advances the app performs, not depth the reader
-  // chose, so they must not light up the stage.
+  // button (TopicRow.tsx footer), the media-report advance and programmatic
+  // restores are advances the app performs, not depth the reader chose, so they
+  // must not light up the stage.
+  // Revised 2026-12-05 (e07s03): 'keyboard' joins the vocabulary and counts.
+  // The 2026-11-25 exclusion rationale — the app moves the carousel *for* the
+  // reader — does not apply to a keypress the reader initiated: it is a
+  // deliberate act, the same class as a swipe. Counting it is what makes
+  // ADR-0001 obligation 9 ("disprove equivalence with data") achievable:
+  // keyboard-versus-pointer deck-open rates become comparable.
+  // DCR consequence: DCR rises when keyboard parity ships — the rise is
+  // attributable to the modality becoming countable, not to a behavior change.
+  // The first post-ship measurement is the baseline (no keyboard trend line
+  // exists before it).
   assert.equal(shouldRecordDeckOpen('swipe'), true);
+  assert.equal(shouldRecordDeckOpen('keyboard'), true, 'the 2026-12-05 revision: a reader-initiated keypress counts');
   assert.equal(shouldRecordDeckOpen('button'), false);
   assert.equal(shouldRecordDeckOpen('report'), false);
   assert.equal(shouldRecordDeckOpen('restore'), false);
