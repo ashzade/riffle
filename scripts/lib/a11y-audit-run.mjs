@@ -519,9 +519,12 @@ const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
   const measured = await mod.evaluate(cdp, "window.__HEADING_OUTLINE__.measure()");
   const sections = (measured && measured.sections) || [];
   const unnamed = sections.filter((s) => !s.named);
-  // The wordmark is the feed surface's one legitimate h1 (IntroCard, both layout variants); anything
-  // else at h1 is a card title the demotion failed to reach.
-  const cardH1s = ((measured && measured.h1s) || []).filter((t) => t !== "Riffle");
+  // The wordmark is the feed surface's one legitimate h1 (IntroCard, both layout variants), and a
+  // status-surface headline (LoadingSlide, role=status) is the loading state the decision table keeps;
+  // anything else at h1 is a card title the demotion failed to reach.
+  const cardH1s = ((measured && measured.h1s) || [])
+    .filter((h) => h && h.surface !== true && h.text !== "Riffle")
+    .map((h) => h.text);
   const inspected = Number(measured && measured.inspected) || 0;
   // The graded line, from the probe's own return value — the e09s02 contract: a number printed only
   // when it is bad is a number that was never taken.

@@ -114,6 +114,17 @@ test('non-deck headings hold their decided levels', () => {
   const loading = readSrc('src/components/LoadingSlide.tsx');
   assert.ok(loading.includes('<h1'), 'LoadingSlide keeps its surface <h1>');
   assert.ok(loading.includes('<h2'), 'LoadingSlide keeps its <h2> sub-heading');
+  // The gate grades this kept h1 as a surface state, not a card title — structurally, via the
+  // status/live-region exclusion in the probe. Pin both halves of that bargain.
+  assert.ok(
+    /role="status"/.test(loading),
+    'LoadingSlide keeps role="status" so the heading probe exempts its headline',
+  );
+  const probe = readSrc('scripts/lib/heading-outline-page.js');
+  assert.ok(
+    probe.includes('role="status"') && probe.includes('inStatusSurface'),
+    'the heading probe exempts h1s inside status/live surfaces from the card-title finding',
+  );
   const retired = readSrc('src/components/RetiredLandingCard.tsx');
   assert.ok(retired.includes('<h2'), 'RetiredLandingCard keeps its <h2>');
   const drawer = readSrc('src/components/SavedDrawer.tsx');
