@@ -197,10 +197,9 @@ epic_cycle:
 metrics:
   skill_timings:
     release-branch:
-      calls: 0
-      total_seconds: 0
-      avg_seconds: 0
-      _start: '2026-12-05T17:36:00Z'
+      calls: 1
+      total_seconds: 6362.0
+      avg_seconds: 6362.0
     develop-tdd:
       calls: 5
       total_seconds: 16979.0
