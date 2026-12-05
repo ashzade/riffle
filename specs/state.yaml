@@ -142,23 +142,24 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e07
-active_story_id: e07s03
-active_story: e07s03
+active_epic_id: e08
+active_story_id: null
+active_story: e08s01
 handoff:
-  next_skill: release-branch
-  active_story: e07s03
-  why: 'develop-tdd + verify done for e07s03 (Deck-open telemetry names the input
-    modality): all 3 tasks passing — contract renegotiated in the same change as
-    the enum (RED e95c25d -> GREEN 45b533c), routing via deckOpenTriggerForAdvance
-    through the nav map (RED 96f4039 -> GREEN 231420d), full suite 632/628/0 fail,
-    lint 0 errors (49 warnings, baseline), typecheck + build green, a11y:audit exit 0.
-    Evidence: specs/verifications/e07s03-verify.yaml (PASS, probe 2/2 — keyboard-only
-    advance moved the server funnel deckOpened 33->34, the first observation of the
-    keyboard path lighting the metric) + AUDIT-e07-e07s03.md (PASS). Mutations
-    falsifiable both ways, tree restored. Next: release-branch — land via
-    scripts/land-branch.sh with GIT_BIGPOWERS_LAND=1, then fold + branch delete +
-    lock release + state chore as the e07s02 land did.'
+  next_skill: kickoff-branch
+  active_story: e08s01
+  why: 'e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out chores
+    3e396be on chore/e07-closeout-state — fold rides the next push). e08 sliced via
+    agent_team graph r2 (critic REJECTED the first cut, 3 structural fixes folded);
+    e08 planned via plan-work: all three story specs .md written, capsule passes
+    plan-consistency-check.sh (CRITICAL=0 HIGH=0 MED=0). e08s01 task-1 outline
+    decision settled against a rendered-outline probe: TopicHeader is ORPHANED (never
+    rendered), so neither capsule option applies — new sr-only deck h2 per TopicRow
+    section + aria-labelledby, 13 card h1 sites demoted to h3, wordmark stays the one
+    h1; TopicHeader untouched. e08s03 decision pre-anchored: ADR-0002 per-surface
+    decorative-or-content with the mediaCaption ?? card.title ladder (mediaCaption
+    exists at types:37, ships unused). Next: kickoff-branch for e08s01, then
+    develop-tdd.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -207,6 +208,7 @@ metrics:
       calls: 2
       total_seconds: 6694.0
       avg_seconds: 3347.0
+      _start: '2026-12-05T21:15:21Z'
     survey-context:
       calls: 1
       total_seconds: 483.0

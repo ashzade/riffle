@@ -1,0 +1,90 @@
+story_id: e08s02
+spec: e08s02-no-swipe-only-surface.md
+title: No swipe-only surface — the reader's pointer-free route is asserted, not assumed
+status: todo
+bcps: 2
+epic: e08
+delta: ADDED
+risk: P2
+depends_on: []
+why: >-
+  Exit criterion 2 of the epic: "Every swipe-only surface is operable without
+  the wheel and without a touch gesture." The four surfaces are exactly the
+  capsule's inventory — FeedContainer container touch listeners
+  (:646-647, telemetry-only), the help overlay (:995-1009), the TopicRow
+  carousel (:486-487, scroller :634), the media dialog
+  (RiffleMediaViewer.tsx:1389-1391, inert by design with a visible close
+  button). The verified premise is that keyboard operability ALREADY exists
+  through the controls: footer prev/next buttons (TopicCardFooter.tsx:67,
+  tablist :85) routed through FeedContainer's arrow map (:712-758), Escape /
+  ArrowLeft for the help overlay, close buttons on the overlay and dialog. The
+  story ships its own probe as its exit evidence, so it is independently
+  demonstrable — the e09s02 pattern. The capsule's "1.4.9" is not a WCAG SC
+  number (no such criterion exists in 2.1/2.2); the criterion intended is
+  most plausibly 2.5.7 Dragging Movements (AA, WCAG 2.2). Story text and the
+  gate line name both so the claim is falsifiable against a real criterion.
+decision_before_code: >-
+  None expected. The scroller at TopicRow.tsx:634 stays unfocusable: the only
+  tabIndex in src/ is RiffleMediaViewer.tsx:1290, and the footer/arrow route
+  already satisfies the criterion — making the scroller focusable would
+  re-open e07's keyboard-routing decisions.
+scope_bound: >-
+  CRITIC FIX 2 (run r2): the default expectation is ZERO behavior change — this
+  is an assertion story. Any remediation that a red probe would demand and that
+  exceeds the story's 2-BCP budget leaves via change-request as a new story;
+  it is never absorbed silently (that escape hatch was rejected as scope creep
+  that could re-open e07 decisions).
+premise_corrections:
+  - >-
+    FeedContainer's container touch listeners are telemetry-only
+    (recordGestureError dead-end swipe detection); they do not navigate.
+  - >-
+    The help overlay is NOT swipe-only: pointer-drag close (:1013-1027), visible
+    close button (IntroCard.tsx:200 :366), and Escape/ArrowLeft
+    (FeedContainer.tsx:683-689) all exist.
+  - >-
+    The carousel scroller (TopicRow.tsx:634) is NOT focusable — native keyboard
+    panning is impossible today; operability rides the footer/arrow route.
+acceptance:
+  - Given scripts/lib/no-drag-page.js as a page program beside
+    a11y-contrast-page.js/motion-page.js, Then it enumerates the four
+    swipe/scroll surfaces on the served page and asserts each is operable
+    without wheel and without touch gesture (a focusable keyboard control exists
+    and is reachable for each), returning the inspected count.
+  - >-
+    Given npm run a11y:audit, Then a graded line in the established shape
+    ("no-drag: N surface(s) asserted operable") reaches the verdict and the
+    exit code, graded from the probe's own return value — never through the axe
+    reporter (e09s02 task 2's trap applies verbatim).
+  - Given a fixture that removes a surface's keyboard control (e.g. unregisters
+    the footer nav), Then the run is red naming the surface — proven by
+    mutation in the verify.
+  - >-
+    Default expectation: zero behavior change to the four surfaces (scope_bound
+    above).
+tasks:
+  - id: 1
+    description: >-
+      Write scripts/lib/no-drag-page.js: enumerate the four surfaces on the
+      served page, find the keyboard-operable route for each (footer prev/next
+      registration, overlay/dialog close controls, global arrow map), and return
+      { inspected, operable, findings }. No new focusability added.
+    verify: >-
+      bash -c 'test -f scripts/lib/no-drag-page.js &&
+      grep -q "inspect\|operable" scripts/lib/no-drag-page.js'
+    status: todo
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Wire the probe into scripts/a11y-audit.sh beside the motion pass reusing
+      scan_viewport; graded line from the probe's own return value; vacuous pass
+      (inspected 0 or load failure) exits 1. Mutation-prove red by removing a
+      surface's keyboard control in a fixture, then restore and confirm green.
+      Run full preflight.
+    verify: >-
+      bash -c 'bash scripts/a11y-audit.sh >/dev/null 2>&1 && npm test >/dev/null 2>&1 &&
+      npm run typecheck >/dev/null 2>&1 && npm run lint >/dev/null 2>&1'
+    status: todo
+    risk: P2
+    security: none
