@@ -1,0 +1,132 @@
+story_id: e07s02
+title: Overlays keep the focus they claim, and hand it back
+status: todo
+bcps: 4
+epic: e07
+delta: MODIFIED
+risk: P2
+depends_on: [e07s01]
+why: >-
+  Verified at HEAD (main 39c3be1). Three overlays declare role="dialog" /
+  aria-modal="true" — the help overlay (FeedContainer.tsx:942), SavedDrawer
+  (:39), and the viewer image modal (RiffleMediaViewer.tsx:1369) — and a
+  repo-wide grep for inert|focusTrap|trapFocus over src/ returns 0 hits, so
+  aria-modal is a promise nothing keeps. The concrete gaps: (1) no focus trap —
+  Tab cycles out of every overlay into the feed behind; (2) no background inert
+  — behind content stays focusable, pointable, and screen-reader reachable;
+  (3) focus restoration on close is missing where it matters — SavedDrawer
+  focuses its close button on open (:28) and Escape closes it, but focus never
+  returns to the trigger; the viewer modal's Escape handler (:397-407, window
+  capture) closes without restoring focus to the poster that opened it (poster:
+  role="button" tabIndex=0 at :1277-1278); the help overlay neither moves focus
+  in on open (it opens via ?/h keypress) nor restores on close; (4) input
+  routing — the navigator's guard (:645-647) knows only the help-overlay ref,
+  and the deck dispatch (:672-693) has no overlay-open check, so ArrowLeft/Right
+  while the drawer or image modal is open still advances the deck behind the
+  overlay (the modal's capture handler stops propagation only for Escape);
+  (5) CardMoreMenu loses focus when a menuitem is activated (menu unmounts, no
+  restore to trigger); CardOverflowMenu restores on Escape (:117-124) but not
+  after item activation. The trap is built once — a single hook, the repo's only
+  focus-containment seam, mirroring the e09 reduced-motion seam pattern — and
+  applied to all three overlays.
+premise_corrections:
+  - >-
+    The epic's focus_containment block cites "SavedDrawer.tsx:28" as a focus
+    restoration site; :28 is focus-on-open (closeRef.focus() when the drawer
+    opens). The drawer has no restore-on-close path, and CardOverflowMenu
+    restores only on Escape (:117-124), not after item activation — the drawer
+    and activation restore paths in this story are new.
+  - >-
+    The epic's existing_state claim that save/share/drawer "operate by pointer
+    alone" does not hold at HEAD (see e07s01 premise_corrections): all three are
+    native buttons, keyboard-operable via Tab+Enter. Exit criterion 1's
+    remaining gap is restoration on close, which lands here.
+  - >-
+    The epic's viewer anchors drifted (re-verified against the working tree):
+    the modal Escape handler is at :397-407 (epic cites :398), the poster
+    keydown at :1296 (epic cites :1285), the poster role/tabIndex at
+    :1277-1278 (epic cites :1267); the modal dialog is at :1369 (epic cites
+    :1358) and the help overlay dialog at :942 (epic cites :945). SavedDrawer
+    .tsx:39 is unchanged.
+acceptance:
+  - Given the drawer, help overlay, or image modal open, Then Tab/Shift+Tab
+    cycles only within the overlay — focus never reaches the feed behind — and
+    the background is inert (not focusable, not pointable, hidden from the a11y
+    tree).
+  - Given each overlay closing, Then focus returns to the control that opened
+    it — drawer to its trigger, image modal to the poster, help overlay to the
+    element focused before it opened (the opener is a keypress, so the target is
+    the last-focused element, captured at open), CardMoreMenu and
+    CardOverflowMenu to their trigger after a menuitem is activated.
+  - Given the drawer or image modal open, Then ArrowLeft/ArrowRight do not
+    advance the deck behind the overlay; the help-overlay branch is unchanged.
+  - Given the three aria-modal claims, Then each is now kept — the trap is one
+    hook applied to all three, with no per-overlay re-decision of containment.
+  - Given a contract test, Then it fails if the trap is removed from any
+    overlay, if inert is dropped, or if a close path regresses to losing focus.
+tasks:
+  - id: 1
+    description: >-
+      Build the seam at src/hooks/useFocusTrap.ts (the repo's hook convention,
+      per useLayoutMode.ts and the e09 useReducedMotion.ts): one hook that
+      (a) moves focus into its container on activation, (b) traps Tab/Shift+Tab
+      within it, (c) sets inert on a named background element while active, and
+      (d) restores focus to a supplied target element on deactivation. The
+      focus-cycling decision (next/prev focusable index within the container) is
+      an exported pure predicate so it is unit-testable without a DOM.
+    verify: >-
+      bash -c 'test -f src/hooks/useFocusTrap.ts && grep -q "inert"
+      src/hooks/useFocusTrap.ts && npm run typecheck'
+    status: todo
+    risk: P2
+    security: none
+  - id: 2
+    description: >-
+      Apply the seam to the three aria-modal overlays — help overlay
+      (FeedContainer.tsx:942), SavedDrawer (:39), viewer image modal
+      (RiffleMediaViewer.tsx:1369) — with each overlay's existing close path
+      (Escape handlers, scrim, close button) triggering deactivation and focus
+      restoration. The drawer's trigger lives in App.tsx (:1412, the saved-drawer
+      open control); the viewer modal's restore target is the poster element; the
+      help overlay's restore target is the last-focused element captured at open
+      (documented in a code comment — the opener is a keypress, not a control).
+    verify: >-
+      bash -c 'grep -q "useFocusTrap" src/components/FeedContainer.tsx &&
+      grep -q "useFocusTrap" src/components/SavedDrawer.tsx &&
+      grep -q "useFocusTrap" src/components/media/RiffleMediaViewer.tsx &&
+      npm run typecheck'
+    status: todo
+    risk: P2
+    security: none
+  - id: 3
+    description: >-
+      Close the routing gap and the menu focus gaps. The navigator's guard must
+      know when the drawer or image modal is open and skip deck navigation then
+      (extend the shouldHandleDeckNavKey predicate from e07s01 or the
+      helpOverlayOpenRef pattern — the mechanism is the execution session's
+      choice; the contract is: no deck movement while any overlay is open). The
+      drawer state lives in App and the viewer modal state in RiffleMediaViewer;
+      route the signal through the existing App-to-FeedContainer command/ref
+      channel or a callback prop the viewer already has. Then: CardMoreMenu and
+      CardOverflowMenu restore focus to their trigger when a menuitem is
+      activated (menu unmount), not only on Escape.
+    verify: >-
+      bash -c 'test -f tests/focusContainment.test.ts && DATA_DIR=/tmp/riffle-test-data
+      LOG_DIR=/tmp/riffle-test-logs node --import tsx --test
+      tests/focusContainment.test.ts'
+    status: todo
+    risk: P2
+    security: none
+  - id: 4
+    description: >-
+      Pin the seam with the contract test's negative discipline (e01s01): prove
+      each assertion fails by removing the seam from one overlay on a scratch
+      copy, and pin that useFocusTrap is the only focus-containment seam (one
+      hook, three consumers, no per-overlay trap re-implementation). Full suite
+      green.
+    verify: >-
+      bash -c 'npm test >/tmp/e07s02.tests.log 2>&1 && grep -qE "fail 0"
+      /tmp/e07s02.tests.log && npm run lint'
+    status: todo
+    risk: P2
+    security: none
