@@ -1,4 +1,5 @@
 story_id: e07s02
+spec: e07s02-focus-containment.md
 title: Overlays keep the focus they claim, and hand it back
 status: todo
 bcps: 4
