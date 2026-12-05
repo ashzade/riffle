@@ -143,35 +143,23 @@ release:
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
 active_epic_id: e07
-active_story_id: e07s01
-active_story: e07s01
+active_story_id: e07s02
+active_story: e07s02
 handoff:
   next_skill: release-branch
-  active_story: e07s01
-  why: 'e07s01 implementation COMPLETE and reviewed on feat/e07s01-deck-key-guard
-    (10 commits, HEAD b6e59b3). Chain: kickoff → develop-tdd (RED 99dd669 / GREEN
-    21003d1, predicate shouldHandleDeckNavKey + handler routing) → gap closure
-    (da7f24a/037530d contenteditable target mapping, found by the headless-browser
-    probe) → verify-work PASS (specs/verifications/e07s01-verify.yaml; terminal
-    verdict exit 0 at 037530d: 606/0, lint 49-warn baseline, build clean) →
-    audit-code PASS (AUDIT-e07-e07s01.md) → request-review via agent_team r1:
-    APPROVE-WITH-NITS, zero blockers. Respond-review: Finding 1 fixed (b6e59b3 —
-    guard-before-help-branch ordering assertion in the contract test, mutation-
-    proven: a reorder fails exactly that assertion, restored clean); Finding 2
-    (variable-name-sensitive doesNotMatch) documented as no-action, presence pins
-    are primary; Finding 5 fixed (verify yaml notes HEAD is docs-only past the
-    verdict). Post-review preflight re-run: typecheck+lint+test+build exit 0,
-    606/0. Reviewer INFO findings confirmed correct: guard placement before the
-    help branch is right (first physical keydown has repeat=false; composition
-    requires an editable target which the old guard already excluded); no target
-    escapes both normalizations; no other listener dispatches deck keys. Ledger:
-    tasks 1+2 passing, story status: done, execution-status e07s01 done 2/2.
-    Pre-existing (not this story): check-stale-locks warns on e03s03 (193h, landed
-    story, lock never released) and e04s02 (156h, other agent''s branch) — warning
-    only, exit 0; consider releasing e03s03''s lock during e07s02 kickoff. Next:
-    release-branch — solo-git land with the repo''s scripts/land-branch.sh
-    (GIT_BIGPOWERS_LAND=1 bash scripts/land-branch.sh feat/e07s01-deck-key-guard),
-    which also releases the e07s01 agent-lock; then kickoff-branch for e07s02.'
+  active_story: e07s02
+  why: 'develop-tdd done for e07s02 (Overlays keep the focus they claim, and hand
+    it back): all 4 tasks passing on feat/e07s02-focus-containment. Seam src/hooks/useFocusTrap.ts
+    (RED b7498f5 / GREEN ec3ab8b predicate, then hook body) applied to the three aria-modal
+    overlays (help overlay, SavedDrawer, viewer image modal) with deferred container
+    getters and initialFocus / restoreFocusTo options; the seam also owns a live-trap
+    registry (acquireFocusTrap / isAnyOverlayTrapped) and FeedContainer''s deck handler
+    stands still while any overlay is trapped — help branch untouched. CardMoreMenu
+    / CardOverflowMenu return focus to the trigger on menuitem activation. Negative
+    discipline proven: removing the drawer trap, dropping inert, or dropping the modal
+    restore each fails tests/focusContainment.test.ts (17 pass/1 fail vs 18/0 restored).
+    Full suite 628 tests / 624 pass / 0 fail; lint exit 0; typecheck clean. Next:
+    release-branch for e07s02.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -209,14 +197,13 @@ epic_cycle:
 metrics:
   skill_timings:
     release-branch:
-      calls: 0
-      total_seconds: 0
-      avg_seconds: 0
-      _start: '2026-11-29T22:35:42Z'
+      calls: 1
+      total_seconds: 6362.0
+      avg_seconds: 6362.0
     develop-tdd:
-      calls: 4
-      total_seconds: 14785.0
-      avg_seconds: 3696.25
+      calls: 5
+      total_seconds: 16979.0
+      avg_seconds: 3395.8
     plan-work:
       calls: 2
       total_seconds: 6694.0

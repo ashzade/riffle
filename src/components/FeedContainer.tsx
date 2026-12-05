@@ -10,6 +10,7 @@ import { getFeedConfig } from '../config/feedConfig';
 import { chapterFooterState, type TopicChapterState } from '../utils/chapterPromise';
 import { isChapterExtensionCard } from '../utils/topicDeck';
 import { prefersReducedMotion } from '../hooks/useReducedMotion';
+import { useFocusTrap, isAnyOverlayTrapped } from '../hooks/useFocusTrap';
 
 // Row layout inside the vertical snap container when showIntroRow is true:
 //   children[0]                 → IntroCard (onboarding)
@@ -191,6 +192,15 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   const [helpOverlayOpen, setHelpOverlayOpen] = useState(false);
   const [helpOverlayEntered, setHelpOverlayEntered] = useState(false);
   const helpOverlayOpenRef = useRef(false);
+  const helpOverlayRef = useRef<HTMLDivElement>(null);
+  // e07s02: the help overlay's aria-modal promise is kept by the one
+  // focus-containment seam. The opener is a keypress (?/h), so restore
+  // defaults to the last-focused element captured at open; the background is
+  // the deck scroller behind the full-height overlay.
+  useFocusTrap(helpOverlayRef, {
+    active: helpOverlayOpen,
+    getBackground: () => verticalContainerRef.current,
+  });
   const helpTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const helpPointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
 
@@ -679,6 +689,12 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
         return;
       }
 
+      // e07s02: while any other aria-modal overlay holds the focus trap (the
+      // Saved drawer, the viewer image modal) the deck stands still — Tab is
+      // contained by the trap, and these keys must not swipe the deck out
+      // from under it. The help branch above is untouched.
+      if (isAnyOverlayTrapped()) return;
+
       const cfg = getFeedConfig();
       if (e.key === '?' || e.key === 'h' || e.key === 'H') {
         if (cfg.flags.introCadenceAndHelpGesture) {
@@ -963,6 +979,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
       {/* Full-height on-demand Help overlay (Section 7): slides in from the left */}
       {helpOverlayOpen && (
         <div
+          ref={helpOverlayRef}
           role="dialog"
           aria-modal="true"
           aria-label="How Riffle works"

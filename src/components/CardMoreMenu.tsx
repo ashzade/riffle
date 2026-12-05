@@ -42,6 +42,13 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  // e07s02: activating a menu item closes the menu; focus returns to the
+  // trigger instead of falling to <body> when the item unmounts.
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = (): void => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
   const { vote, castVote } = useCardVote(cardId, {
     topicId: topic.id,
     feedPool,
@@ -58,7 +65,7 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') closeMenu();
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown);
@@ -69,7 +76,7 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
   }, [open]);
 
   const handleShare = async () => {
-    setOpen(false);
+    closeMenu();
     if (busy) return;
     setBusy(true);
     try {
@@ -95,6 +102,7 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
   return (
     <div ref={rootRef} className={`relative inline-flex shrink-0 ${className}`}>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
@@ -140,7 +148,7 @@ export const CardMoreMenu: React.FC<CardMoreMenuProps> = ({
             aria-pressed={downActive}
             onClick={() => {
               castVote('down');
-              setOpen(false);
+              closeMenu();
             }}
             className={`w-full flex items-center gap-2.5 px-3 py-2 min-h-11 rounded-xl text-left text-[13px] font-sans font-medium transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1F7A4D] ${
               downActive ? 'text-rose-700 bg-rose-50' : 'text-[#10231A] hover:bg-[#F5F4EF]'

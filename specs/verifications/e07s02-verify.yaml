@@ -1,0 +1,69 @@
+story_id: e07s02
+title: Overlays keep the focus they claim, and hand it back
+verified_at: '2026-12-05T18:30:00Z'
+verifier: release-branch (verify evidence collected during develop-tdd + terminal run)
+branch: feat/e07s02-focus-containment
+commits: ['047d4e9', 'b7498f5', 'ec3ab8b', '215e63f', '44d739b', '5d307b0', '48466ad', '5f91e46', 'd2d040f', '2860a12']
+risk: P2
+verdict: PASS
+
+# Same scaling as e07s01: P2 floor is smoke + typecheck + lint, but the story's
+# promise is real browser focus behavior, so the full P1 phases were run anyway:
+# contract tests with mutation-proven negative discipline, the full suite, a
+# build, and a headless-Chromium focus probe — every acceptance case observed
+# in a real browser.
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: feat/e07s02-focus-containment
+  tdd_ledger:
+    passed: true
+    note: "4/4 tasks passing. RED b7498f5 (predicate contract) / GREEN ec3ab8b; hook body 215e63f; overlay wiring 5d307b0; routing + menu gaps 5f91e46; negative-discipline pins d2d040f."
+  contract_tests:
+    passed: true
+    command: "DATA_DIR=/tmp/riffle-test-data LOG_DIR=/tmp/riffle-test-logs node --import tsx --test tests/focusContainment.test.ts"
+    result: "18/18 pass"
+  negative_discipline:
+    passed: true
+    note: "Each regression fails the contract test, proven on the working tree then restored (git checkout): (1) drawer trap call renamed -> 17 pass/1 fail; (2) both inert assignments dropped -> 17/1; (3) viewer restoreFocusTo dropped -> 17/1. Restored tree: 18/0."
+  full_suite:
+    passed: true
+    command: "npm test"
+    result: "628 tests / 624 pass / 0 fail (4 skipped); exit 0. Log: /tmp/e07s02.tests.log"
+  lint:
+    passed: true
+    command: "npm run lint"
+    result: "exit 0; warnings identical to baseline (5 react-hooks/exhaustive-deps)."
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+    log: /tmp/e07s02-build2.log
+  smoke:
+    passed: true
+    note: "Cold start: npm run dev (tsx server.ts) booted from scratch, served the app on :3000, boot logs green (content pool 94 cards, feed 485 topics)."
+  headless_focus_probe:
+    passed: true
+    note: "playwright-core driving the cached chromium headless shell against the dev server, mobile viewport 390x844. 15/15 checks."
+    probe_script: /tmp/e07s02-probe/probe.mjs
+    checks:
+      - "drawer: opens with aria-modal dialog; focus moves into the drawer"
+      - "drawer: Tab×12 never escapes the container"
+      - "drawer: #root is inert while open, released after close"
+      - "drawer: ArrowRight×2 does not change the deck behind the overlay"
+      - "drawer: Escape closes; focus returns to the 'Saved topics' trigger"
+      - "image modal: focus moves into the modal; Tab×8 never escapes"
+      - "image modal: Escape returns focus to the poster (img[aria-label='View full uncropped image: …'])"
+      - "help overlay: ? opens; focus moves in; Tab×8 contained; Escape closes"
+gaps: []
+acceptance_coverage:
+  - "AC1 (Tab contained + inert): probe cases drawer/modal/help + seam source pins."
+  - "AC2 (restore on close): probe observes drawer-to-trigger and modal-to-poster restores directly; the help overlay restores via the seam's last-focused capture (its opener is the '?' keypress, so there is no distinct trigger element to observe) — restore path pinned by the seam tests plus the drawer/modal probes."
+  - "AC3 (no deck movement behind drawer/modal): probe ArrowRight case + registry guard test + source pin (guard after untouched help branch)."
+  - "AC4 (one seam, three consumers): grep pins + 'no per-overlay Tab re-implementation' test."
+  - "AC5 (contract fails on regression): mutation battery above."

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { telemetryQueue } from '../../services/telemetryService';
 import { sendMediaSignal } from '../../services/mediaSignal';
@@ -225,6 +226,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   // Full-screen uncropped image modal state
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
+  const imageModalRef = useRef<HTMLDivElement>(null);
   const imagePointerDownRef = useRef<{ x: number; y: number } | null>(null);
 
   // Image loading / fallback state
@@ -272,6 +274,16 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     const sep = currentPosterSrc.includes('?') ? '&' : '?';
     return `${currentPosterSrc}${sep}retry=${retryNonce}`;
   }, [currentPosterSrc, retryNonce]);
+
+  // e07s02: the image modal portals to document.body, so the background is the
+  // whole app root; the restore target is the poster that opened it (role=
+  // "button" tabIndex=0). The first DOM focusable inside the modal is the
+  // close button, so the default focus-in landing is honest.
+  useFocusTrap(imageModalRef, {
+    active: isImageModalOpen && Boolean(effectivePosterSrc) && !imageFailed,
+    getBackground: () => document.getElementById('root'),
+    restoreFocusTo: () => imgRef.current,
+  });
 
   // Whether the card is in video mode — a dead poster must be reported from
   // the preload path there (the poster never mounts as an <img> that could
@@ -1366,6 +1378,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
+            ref={imageModalRef}
             role="dialog"
             aria-modal="true"
             aria-label={`Full image view: ${card.title}`}

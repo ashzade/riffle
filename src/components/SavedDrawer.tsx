@@ -1,6 +1,8 @@
 import React, { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Bookmark, X, Trash2, ArrowRight } from 'lucide-react';
 import { SavedTopicMeta } from '../services/bookmarkService';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface SavedDrawerProps {
   open: boolean;
@@ -9,6 +11,8 @@ interface SavedDrawerProps {
   entries: SavedTopicMeta[];
   onJump: (topicId: string, title: string) => void;
   onRemove: (topicId: string) => void;
+  /** e07s02: focus returns here on close — the saved-topics trigger in App. */
+  restoreFocusTo?: () => HTMLElement | null;
 }
 
 /**
@@ -20,12 +24,23 @@ interface SavedDrawerProps {
  * "Open deck" jump, and a trash button to remove it. The header keeps the
  * honest device-only disclosure visible at all times.
  */
-export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries, onJump, onRemove }) => {
+export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries, onJump, onRemove, restoreFocusTo }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  // e07s02: the drawer portals to document.body so the whole app root can go
+  // inert behind it (the drawer used to render inside <main>, where inerting
+  // the background would have swallowed the drawer itself). The honest
+  // landing spot is the visible close button, not the first DOM focusable —
+  // the invisible scrim button.
+  useFocusTrap(containerRef, {
+    active: open,
+    getBackground: () => document.getElementById('root'),
+    restoreFocusTo,
+    initialFocus: () => closeRef.current,
+  });
 
   useEffect(() => {
     if (!open) return;
-    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -35,8 +50,11 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Saved topics">
+  return createPortal(
+    <div
+      ref={containerRef}
+      className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Saved topics"
+    >
       {/* Scrim */}
       <button
         type="button"
@@ -130,6 +148,7 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
