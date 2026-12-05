@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: docs/plan-e07-keyboard-parity
-  head: e9fe996
+  branch: feat/e07s01-deck-key-guard
+  head: db8efe6
 release:
   epic: e04
   story: e04s04
@@ -146,9 +146,19 @@ active_epic_id: e07
 active_story_id: e07s01
 active_story: e07s01
 handoff:
-  next_skill: kickoff-branch
+  next_skill: develop-tdd
   active_story: e07s01
-  why: 'plan-work done on docs/plan-e07-keyboard-parity off main 942ce18 (the branch-fold
+  why: 'kickoff-branch done 2026-12-05: e07s01 story lock acquired and committed
+    (db8efe6 on feat/e07s01-deck-key-guard, cut off main 6588c07 — the fold of the
+    plan branch). Preflight green on main before the branch: typecheck clean, lint
+    0 errors / 49 pre-existing warnings, tests 602 run / 598 pass / 0 fail / 4 skip.
+    One transient red on the first suite run — a11yZoom colliding with an orphaned
+    Chromium on CDP 9712 (the known detached-spawn failure mode documented in
+    scripts/lib/headless-browser.mjs:194); the orphan was gone within minutes, the
+    test passed 5/5 in isolation, and the full re-run was 602/598/0 — not
+    reproducible, no bug filed. Next: develop-tdd on e07s01 (R1 predicate
+    shouldHandleDeckNavKey + R2 typing-guard routing, per the story spec).
+    plan-work context: plan-work done on docs/plan-e07-keyboard-parity off main 942ce18 (the branch-fold
     merge — 52 squash-landed branch refs were folded into main losslessly before this
     run). Three story specs written in countable-story-format following the e09s01
     precedent: e07s01-deck-key-guard.md (R1 exported predicate shouldHandleDeckNavKey
