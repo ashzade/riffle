@@ -445,6 +445,107 @@ const gradeMotion = async (mod, cdp, instrument, feedUrl) => {
   return rule;
 };
 
+// e08s01 — the heading-outline rule. Same channel as motion/hit-area: the gate measured correctly and
+// the page is broken, so the finding reaches the baseline, the waivers and the exit code.
+const headingRule = (unnamed, cardH1s) => ({
+  id: "heading-outline",
+  impact: "serious",
+  description: "The served heading outline has no audible deck boundary: a deck section is unnamed " +
+    "and/or a card title renders as an <h1>.",
+  help: "Every deck section must resolve aria-labelledby to its sr-only deck heading (e08s01), and " +
+    "card titles live at <h3> under it; a same-level run of <h1> titles is what left a screen-reader " +
+    "user unable to hear where one topic ends and the next begins.",
+  nodes: [].concat(
+    unnamed.map((s) => ({
+      target: s.labelledby ? "section[aria-labelledby=" + s.labelledby + "]" : "section",
+      detail: "deck section has no resolvable accessible name",
+    })),
+    cardH1s.map((t) => ({
+      target: "h1",
+      detail: "card title rendered as <h1>: " + (t || "(empty)"),
+    })),
+  ),
+});
+
+// e08s01 — the heading pass. The defect was rendered, not textual, so the gate grades the rendered
+// GLOBAL outline: every visible deck section names itself, and the only <h1> on the feed surface is the
+// Riffle wordmark. Same three arms as the motion pass: probe/install/load failure -> harness failure
+// (exit 1); a page the probe can see but cannot clear -> a finding (exit 2).
+const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
+  // The fixture-driven gate tests serve static fixtures; the heading pass would measure a document
+  // with no deck sections and (correctly) call that a harness failure. They grade the a11y rules, not
+  // the outline, so they opt out explicitly; a real audit never sets this, and the shell defaults it on.
+  if (process.env.A11Y_HEADING_PROBE === "0") return null;
+  const src = process.env.A11Y_HEADING_SRC || "";
+  if (!src || !fs.existsSync(src)) {
+    harnessFail("A11Y_HEADING_SRC is unset or missing; the rendered outline would go unmeasured");
+    return null;
+  }
+  const mutation = process.env.A11Y_HEADING_MUTATION === "1";
+  let url = feedUrl;
+  if (mutation) {
+    // A11Y_HEADING_MUTATION=1 grades the mutation fixture for this pass only: the gate's bite is proven
+    // by executing the audit, not by prose — the same proof shape as A11Y_MOTION_MUTATION.
+    const fixture = process.env.A11Y_HEADING_FIXTURE || "";
+    if (!fixture || !fs.existsSync(fixture)) {
+      harnessFail("A11Y_HEADING_MUTATION=1 but the mutation fixture is missing or unnamed (" +
+        (fixture || "unset") + "); the gate cannot prove it bites against a page that does not exist");
+      return null;
+    }
+    url = pathToFileURL(fixture).href;
+  }
+  // Interception off before navigating, for the same reason the motion pass does it: a paused Fetch
+  // domain would stall the navigation the pass exists to grade.
+  await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
+  const loaded = new Promise((resolve) => {
+    const on = (params) => {
+      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+    };
+    cdp.on("Page.loadEventFired", on);
+    setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+  });
+  await cdp.send("Page.navigate", { url });
+  if (!(await loaded)) {
+    harnessFail("heading: the page never finished loading; the outline was never measured");
+    return null;
+  }
+  // The deck has to be mounted before the probe reads it — the deck sections are the population.
+  if (!mutation) await instrument.waitForDeck();
+  const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
+  if (installed !== true) {
+    harnessFail("heading: the probe did not install in the page — nothing was measured");
+    return null;
+  }
+  const measured = await mod.evaluate(cdp, "window.__HEADING_OUTLINE__.measure()");
+  const sections = (measured && measured.sections) || [];
+  const unnamed = sections.filter((s) => !s.named);
+  // The wordmark is the feed surface's one legitimate h1 (IntroCard, both layout variants); anything
+  // else at h1 is a card title the demotion failed to reach.
+  const cardH1s = ((measured && measured.h1s) || []).filter((t) => t !== "Riffle");
+  const inspected = Number(measured && measured.inspected) || 0;
+  // The graded line, from the probe's own return value — the e09s02 contract: a number printed only
+  // when it is bad is a number that was never taken.
+  report.say("heading: " + ((measured && measured.headings && measured.headings.length) || 0) +
+    " heading(s), " + sections.length + " deck section(s), " + unnamed.length + " unnamed, " +
+    cardH1s.length + " card <h1>(s)" +
+    (mutation ? " — mutation run over " + process.env.A11Y_HEADING_FIXTURE : ""));
+  if (inspected === 0) {
+    harnessFail("heading: the probe measured no headings and no sections; a gate that measured " +
+      "nothing exits 1, never clean");
+    return null;
+  }
+  if (!mutation && sections.length === 0) {
+    // A served feed page always renders deck sections; zero means the reader path never mounted or the
+    // probe is blind. Same reasoning as the motion pass's zero-inspected arm.
+    harnessFail("heading: no deck section on the served page; the outline gate cannot call that clean");
+    return null;
+  }
+  if (unnamed.length === 0 && cardH1s.length === 0) return null;
+  const rule = headingRule(unnamed, cardH1s);
+  report.violation(rule);
+  return rule;
+};
+
 // How many controls the hit-area probe measured on this viewport's 100% pass. Module scope because the
 // zoom arm reads it after gradePage returned, and a value passed through five call sites would be a
 // parameter nobody else uses. Reset per viewport by gradeHitTargets itself, which is the only writer.
@@ -781,6 +882,12 @@ const main = async () => {
     // same verdict list, so the gate's bite reaches the baseline and the exit code like every other rule.
     const motion = await gradeMotion(mod, cdp, instrument, feedUrl);
     if (motion) verdict.violations.push(motion);
+    // e08s01 — the heading pass grades the rendered global outline on its own fresh navigation. It runs
+    // after motion because motion leaves `prefers-reduced-motion` emulated on the target and reloads
+    // the page; the heading pass reloads again and grades the outline, which reduced motion does not
+    // change. Its finding joins the same verdict list.
+    const heading = await gradeHeadingOutline(mod, cdp, instrument, feedUrl);
+    if (heading) verdict.violations.push(heading);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
     const ungraded = degraded.ungraded + (requiredMissing > 0 ? requiredMissing : 0) +
       reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);

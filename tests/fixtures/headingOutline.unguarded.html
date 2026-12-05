@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- story: e08s01 — mutation proof for the heading-outline pass, in the motionUnguarded.html mold.
+     This page is the PRE-FIX shape: a deck <section> with no accessible name and a card title still
+     rendered as <h1>. The gate proves it bites by running the audit with
+     A11Y_HEADING_MUTATION=1, which grades this fixture for the heading pass only; the
+     fixture-driven a11yGate tests opt out with A11Y_HEADING_PROBE=0, exactly as they do for motion.
+     A green run against this page would mean the pass is vacuous. -->
+<html lang="en">
+  <head><meta charset="utf-8" /><title>heading mutation fixture</title></head>
+  <body>
+    <h1>Riffle</h1>
+    <section class="deck-row">
+      <h3>Rhinogradentia</h3>
+    </section>
+    <section class="deck-row" aria-hidden="true">
+      <h1>hidden duplicate must be ignored</h1>
+    </section>
+    <section class="deck-row">
+      <h3>Seven Whistlers</h3>
+      <h1>Seven Whistlers</h1>
+    </section>
+  </body>
+</html>
