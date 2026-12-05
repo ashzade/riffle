@@ -154,3 +154,67 @@ test('menu item activation returns focus to the trigger', async () => {
     'CardMoreMenu must attach the ref its focus return needs',
   );
 });
+
+// ---- e07s02 task 4 / AC5: negative discipline pins. Each of these must FAIL
+// when the named regression lands — removing the trap from an overlay, dropping
+// inert, or regressing a close path to lose focus. Proven on a scratch copy
+// before commit.
+
+test('every aria-modal overlay is wired to the one seam — no overlay opts out', async () => {
+  const consumers: ReadonlyArray<readonly [string, string]> = [
+    ['src/components/FeedContainer.tsx', 'useFocusTrap(helpOverlayRef,'],
+    ['src/components/SavedDrawer.tsx', 'useFocusTrap(containerRef,'],
+    ['src/components/media/RiffleMediaViewer.tsx', 'useFocusTrap(imageModalRef,'],
+  ];
+  for (const [file, needle] of consumers) {
+    const src = await readSource(file);
+    assert.ok(
+      src.includes(needle),
+      `${file} must apply the useFocusTrap seam — aria-modal is a promise only the seam keeps`,
+    );
+  }
+});
+
+test('the seam is the only containment decision — no per-overlay trap re-implementation', async () => {
+  // A second home-grown trap (keydown Tab interception with wrap math) would
+  // fork the decision the pure predicate owns.
+  const offenders: string[] = [];
+  for (const file of [
+    'src/components/FeedContainer.tsx',
+    'src/components/SavedDrawer.tsx',
+    'src/components/media/RiffleMediaViewer.tsx',
+  ]) {
+    const src = await readSource(file);
+    if (/event\.key === 'Tab'|key === 'Tab'/.test(src)) offenders.push(file);
+  }
+  assert.deepEqual(offenders, [], `Tab-cycling must live in the seam, not in ${offenders.join(', ')}`);
+});
+
+test('inert stays on both sides of activation — background containment is not dropped', async () => {
+  const seam = await readSource('src/hooks/useFocusTrap.ts');
+  assert.ok(seam.includes('.inert = true'), 'activation must inert the background');
+  assert.ok(seam.includes('.inert = false'), 'deactivation must release inert before restoring focus');
+  // Release must precede restore: the drawer's trigger lives inside #root.
+  assert.ok(
+    seam.indexOf('.inert = false') < seam.indexOf('restoreFocusTo?.()'),
+    'inert release must happen before focus restoration',
+  );
+});
+
+test('close paths restore focus — drawer to its trigger, modal to its poster', async () => {
+  const drawer = await readSource('src/components/SavedDrawer.tsx');
+  assert.ok(
+    drawer.includes('restoreFocusTo'),
+    'the drawer must accept the restore target from App',
+  );
+  const app = await readSource('src/App.tsx');
+  assert.ok(
+    app.includes('restoreFocusTo={() => savedDrawerTriggerRef.current}'),
+    'App must wire the drawer restore target to the saved-topics trigger',
+  );
+  const viewer = await readSource('src/components/media/RiffleMediaViewer.tsx');
+  assert.ok(
+    viewer.includes('restoreFocusTo: () => imgRef.current'),
+    'the image modal must restore focus to the poster that opened it',
+  );
+});
