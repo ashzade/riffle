@@ -146,23 +146,20 @@ active_epic_id: e08
 active_story_id: null
 active_story: e08s01
 handoff:
-  next_skill: plan-work
-  active_story: null
-  why: 'e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out
-    chores 3e396be on chore/e07-closeout-state — fold rides the next push). e08
-    sliced via agent_team graph r2 (bp-planner → bp-architect-critic): critic
-    REJECTED the first cut with 3 structural fixes, all folded into the
-    committed capsules — (1) standalone probe story e08s04 dissolved into
-    e08s01, re-cut 4+2+2 BCP (sum still 8, release-plan bcps: 8 unchanged);
-    (2) e08s02 escape hatch bounded: zero behavior change by default,
-    over-budget remediation exits via change-request; (3) e08s01 outline must
-    target ALL 15 h1 + 4 h2 sites (incl. LoadingSlide/RetiredLandingCard/
-    SavedDrawer) and the probe must assert the global outline. Every critic
-    spot-check passed; capsule anchor drift recorded in premise_corrections.
-    Next: plan-work for e08s01 (story spec .md + the task-1 outline decision);
-    story spec .md files do not exist yet. Status ledgers aligned (e07
-    epic.yaml + execution-status detail rows rolled to done; e08 rows seeded
-    todo).'
+  next_skill: kickoff-branch
+  active_story: e08s01
+  why: 'e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out chores
+    3e396be on chore/e07-closeout-state — fold rides the next push). e08 sliced via
+    agent_team graph r2 (critic REJECTED the first cut, 3 structural fixes folded);
+    e08 planned via plan-work: all three story specs .md written, capsule passes
+    plan-consistency-check.sh (CRITICAL=0 HIGH=0 MED=0). e08s01 task-1 outline
+    decision settled against a rendered-outline probe: TopicHeader is ORPHANED (never
+    rendered), so neither capsule option applies — new sr-only deck h2 per TopicRow
+    section + aria-labelledby, 13 card h1 sites demoted to h3, wordmark stays the one
+    h1; TopicHeader untouched. e08s03 decision pre-anchored: ADR-0002 per-surface
+    decorative-or-content with the mediaCaption ?? card.title ladder (mediaCaption
+    exists at types:37, ships unused). Next: kickoff-branch for e08s01, then
+    develop-tdd.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -211,6 +208,7 @@ metrics:
       calls: 2
       total_seconds: 6694.0
       avg_seconds: 3347.0
+      _start: '2026-12-05T21:15:21Z'
     survey-context:
       calls: 1
       total_seconds: 483.0

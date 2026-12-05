@@ -1,4 +1,5 @@
 story_id: e08s01
+spec: e08s01-every-deck-is-named.md
 title: Every deck is named — the heading outline says where one topic ends, on the served page
 status: todo
 bcps: 4
@@ -82,7 +83,7 @@ tasks:
     verify: >-
       bash -c 'grep -q "e08s01" specs/epics/e08-feed-structure-and-alternatives/e08s01-*.md &&
       grep -c "h1\|h2" specs/epics/e08-feed-structure-and-alternatives/e08s01-*.md | grep -qv "^0$"'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -100,9 +101,11 @@ tasks:
     security: none
   - id: 3
     description: >-
-      GREEN: implement the naming fix across TopicRow.tsx (section name +
-      deck-level heading), the five card files' h1 sites, and TopicHeader.tsx
-      level alignment — per the task-1 decision, no DOM restructure.
+      GREEN: implement the naming fix per the task-1 decision — sr-only deck
+      h2 + aria-labelledby on the TopicRow.tsx:604 section, and the 13 card
+      h1 sites demoted to h3 (tag only, classNames untouched). TopicHeader
+      is NOT touched: the decision records it as orphaned (never rendered).
+      No DOM restructure.
     verify: >-
       bash -c 'npx tsx --test tests/headingOutline.test.ts >/dev/null 2>&1 &&
       npm run typecheck >/dev/null 2>&1'
