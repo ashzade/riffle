@@ -146,20 +146,20 @@ active_epic_id: e09
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: develop-tdd
-  active_story: e09s02
-  why: 'kickoff-branch done for e09s02 on feat/e09s02-motion-gate off main 96f4d75:
-    story lock acquired in specs/agent-locks.yaml, Preflight green (typecheck clean,
-    lint 0 errors / 49 pre-existing warnings, npm test 602 run / 598 pass / 0 fail
-    / 4 skip). The plan is e09s02-motion-gate.md — 3 tasks, all status: failing in
-    the e45s06 ledger. develop-tdd: (1) scripts/lib/motion-page.js page program,
-    computed styles only (getComputedStyle, no requestAnimationFrame); (2) wire into
-    a11y-audit.sh under CDP Emulation.setEmulatedMedia with in-page re-read of the
-    media state (harness failure exit 1 if not applied), graded line "motion: N
-    surface(s) inspected" from the probe return, never through the axe reporter;
-    (3) tests/fixtures/motionUnguarded.html mutation fixture behind A11Y_MOTION_MUTATION=1,
-    negative-tested both directions. Land via GIT_BIGPOWERS_LAND=1 bash
-    scripts/land-branch.sh.'
+  next_skill: survey-context
+  active_story: null
+  why: 'e09s02 done on feat/e09s02-motion-gate — all 3 tasks green in the e45s06
+    ledger, landing via land-branch.sh. The motion pass grades the rendered page
+    under CDP-emulated prefers-reduced-motion: reduce — 378 surfaces inspected at
+    390x844, 481 at 1280x800, 0 animating; the mutation fixture (A11Y_MOTION_MUTATION=1)
+    reddens the run (exit 2) naming the unguarded surface in both viewports; the
+    emulation-stripped run exits 1 as harness failure, never a vacuous pass.
+    Epic e09 is complete — both stories done, all three exit criteria met. G-12
+    PASS after flipping epic.yaml status to done (the seeder had dropped the story
+    keys from development_status; they now carry e09/e09s01/e09s02: done). Preflight
+    green at land. Remaining i02 work: e07-keyboard-parity and e08-feed-structure-and-alternatives,
+    both backlog; e09-motion-policy stays un-archived until the release ceremony.
+    Next session: survey-context to pick the next story.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -202,9 +202,9 @@ metrics:
       avg_seconds: 0
       _start: '2026-11-29T22:35:42Z'
     develop-tdd:
-      calls: 2
-      total_seconds: 8134.0
-      avg_seconds: 4067.0
+      calls: 3
+      total_seconds: 13387.0
+      avg_seconds: 4462.333333333333
     plan-work:
       calls: 1
       total_seconds: 5789.0

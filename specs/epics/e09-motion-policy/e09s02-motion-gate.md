@@ -110,5 +110,11 @@ path, and any change to the axe pass itself.
 
 ## Status
 
-- planned: tasks 1–3 drafted, all `status: failing` pending execution (e45s06 ledger)
-- blocked by: e09s01 (the seam must exist before the gate can grade it)
+- done: 2026-12-05 — all 3 tasks executed and green in the e45s06 ledger (evidence in
+  e09s02-tasks.yaml). The gate inspects 378 surfaces at 390x844 and 481 at 1280x800
+  under emulated reduce, 0 animating; the mutation fixture reddens the run (exit 2,
+  naming the unguarded surface in both viewports); the emulation-stripped run fails
+  as harness failure (exit 1), never as a vacuous pass. Exit criterion 3 of epic e09
+  — "no surface in the reader path animates under reduced motion, asserted against
+  the rendered page" — is now proven by the gate, not inspected in source.
+- blocked by: e09s01 (the seam must exist before the gate can grade it) — satisfied

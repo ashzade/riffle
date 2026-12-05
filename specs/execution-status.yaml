@@ -26,7 +26,9 @@ development_status:
   e06s03: done
   e07: backlog
   e08: backlog
-  e09: planned
+  e09: done
+  e09s01: done
+  e09s02: done
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -74,7 +76,7 @@ epics:
     wsjf: 1.0
     total_bcps: 8
   e09:
-    status: in_progress
+    status: done
     title: Motion Policy
     wsjf: 2.5
     total_bcps: 4
@@ -262,7 +264,7 @@ stories:
     security_max: none
   e09s01:
     status: done
-    title: One seam owns reduced motion, and the reader path consults it
+    title: 'One seam owns reduced motion, and the reader path consults it'
     bcps: 3
     epic: e09
     tasks_total: 5
@@ -271,16 +273,15 @@ stories:
     risk_max: P2
     security_max: none
   e09s02:
-    status: backlog
-    title: The gate sees movement the reader cannot ask for, and can be failed on purpose
+    status: done
+    title: 'The gate sees movement the reader cannot ask for, and can be failed on purpose'
     bcps: 1
     epic: e09
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none
-
 
 gate_trace:
   story: e01s01

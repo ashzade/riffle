@@ -8,8 +8,3 @@ locks:
   branch: sec/e04s02-threat-model
   locked_at: '2026-11-29T03:30:00Z'
   story_id: e04s02
-- locked_at: '2026-12-05T02:05:09Z'
-  locked_by: pi-main-session
-  story_id: e09s02
-  note: e09s02 rendered-page motion gate — CDP Emulation.setEmulatedMedia probe in
-    a11y-audit.sh
