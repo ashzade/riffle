@@ -4,6 +4,9 @@ verified_at: '2026-07-29T04:46:00Z'
 verifier: verify-work
 branch: feat/e07s01-deck-key-guard
 commits: ['db8efe6', 'b9af12a', '99dd669', '21003d1', '9e535c7', 'f506dfa', 'da7f24a', '037530d']
+# Note (reviewer r1, Finding 5): HEAD is docs-only past 037530d — the verify/audit
+# evidence commits (c26e1fb, 1cde626) and the review follow-up land after the
+# terminal verdict run, which graded the code at 037530d.
 risk: P2
 verdict: PASS
 

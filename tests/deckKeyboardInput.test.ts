@@ -76,6 +76,14 @@ test('R2: the typing guard routes through shouldHandleDeckNavKey', () => {
     /\['input',\s*'textarea',\s*'select'\]\.includes\(targetTag\)/,
     'the old tagName-only guard must be gone — the predicate replaces it, not shadows it',
   );
+  // Reviewer finding (r1, e07s01): presence pins alone would pass if the guard
+  // moved after the help branch. R2 says "once, before every branch" — pin the
+  // ordering too, so a reorder cannot sneak repeat/composing keys into
+  // closeHelp()/deck dispatch.
+  const guardAt = FEED_CONTAINER_SRC.indexOf('if (!shouldHandleDeckNavKey(');
+  const helpAt = FEED_CONTAINER_SRC.indexOf('if (helpOverlayOpenRef.current) {');
+  assert.ok(guardAt !== -1 && helpAt !== -1 && guardAt < helpAt,
+    'the guard must sit before the help-overlay branch, not after it');
 });
 
 test('R2/AC3: the handler maps isContentEditable targets to the contenteditable tag', () => {
