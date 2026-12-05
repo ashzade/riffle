@@ -144,22 +144,27 @@ release:
     shipped ledger.'
 active_epic_id: e07
 active_story_id: e07s02
-active_story: e07s02
+active_story: e07s03
 handoff:
-  next_skill: release-branch
-  active_story: e07s02
-  why: 'develop-tdd done for e07s02 (Overlays keep the focus they claim, and hand
-    it back): all 4 tasks passing on feat/e07s02-focus-containment. Seam src/hooks/useFocusTrap.ts
-    (RED b7498f5 / GREEN ec3ab8b predicate, then hook body) applied to the three aria-modal
-    overlays (help overlay, SavedDrawer, viewer image modal) with deferred container
-    getters and initialFocus / restoreFocusTo options; the seam also owns a live-trap
-    registry (acquireFocusTrap / isAnyOverlayTrapped) and FeedContainer''s deck handler
-    stands still while any overlay is trapped — help branch untouched. CardMoreMenu
-    / CardOverflowMenu return focus to the trigger on menuitem activation. Negative
-    discipline proven: removing the drawer trap, dropping inert, or dropping the modal
-    restore each fails tests/focusContainment.test.ts (17 pass/1 fail vs 18/0 restored).
-    Full suite 628 tests / 624 pass / 0 fail; lint exit 0; typecheck clean. Next:
-    release-branch for e07s02.'
+  next_skill: develop-tdd
+  active_story: e07s03
+  why: 'kickoff-branch done for e07s03 (Deck-open telemetry names the input modality,
+    and the DCR consequence is decided): branch feat/e07s03-deck-open-modality off
+    main (land commit b242305 + merge -s ours fold of the squashed e07s02 branch;
+    the fold commit is local-only and will ride the next land''s push). Story lock
+    acquired in specs/agent-locks.yaml; e07s02 lock released and execution-status
+    closed out in this commit (the post-land state chore the guard would not let us
+    commit on main directly — folded into the kickoff per the e03s03 note). Baseline:
+    land-branch.sh''s pre-land verification ran the full stack green on this exact
+    main tree minutes ago (tests 628/624 pass/0 fail, lint exit 0) — cited instead
+    of re-running the 13-minute suite on an identical tree. Spec: specs/epics/e07-keyboard-parity/e07s03-deck-open-modality.md
+    — DeckOpenTrigger gains a keyboard value and shouldRecordDeckOpen is renegotiated
+    against tests/diveDeeperDcr.test.ts (which pins the current four-value contract
+    and must be consciously renegotiated, not edited to match). depends_on e07s02
+    satisfied (landed b242305). e07s02 evidence: specs/verifications/e07s02-verify.yaml
+    (PASS, 15/15 headless probe) + AUDIT-e07-e07s02.md (PASS). Note: check-stale-locks
+    still warns on e03s03 and e04s02 — pre-existing, warning-only. Next: develop-tdd
+    for e07s03.'
 epic_cycle:
   epic: e01
   story: e01s01
@@ -221,6 +226,10 @@ metrics:
       calls: 1
       total_seconds: 1229.0
       avg_seconds: 1229.0
+    kickoff-branch:
+      calls: 1
+      total_seconds: 59.0
+      avg_seconds: 59.0
 closeout:
   golden_suite: 'run-golden-suite.sh on main after BUG-2026-11-30T15-00-00Z and -15-10-00Z:
     36 pass, 37 skip, 0 fail — verdict PASS. The 37 skips are gates that assert bigpowers
