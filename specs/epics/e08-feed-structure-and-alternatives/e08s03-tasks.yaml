@@ -1,7 +1,7 @@
 story_id: e08s03
 spec: e08s03-image-alternatives.md
 title: Every image answers for itself — a written decorative-or-content decision per <img> surface
-status: todo
+status: done
 bcps: 2
 epic: e08
 delta: MODIFIED
@@ -17,7 +17,7 @@ why: >-
   unused by any component — declared src/types/index.ts:37, populated from
   Wikipedia (wikipediaService.ts:143 :286 :449), delivered through
   feedService.ts:211 :419, with dozens of real seed captions — so
-  mediaCaption ?? card.title is a live honest-description ladder that needs
+  mediaCaption || card.title is a live honest-description ladder that needs
   ZERO upstream metadata edits (capsule constraint 4 honored).
 decision_before_code: >-
   The decision record (specs/adr/ADR-000X-media-text-alternatives.md, number
@@ -41,7 +41,7 @@ premise_corrections:
 acceptance:
   - Given the decision record, Then each of the four surfaces has a written
     decorative-or-content decision with a reason, the record states the
-    mediaCaption ?? card.title ladder, and explains why mediaCaption requires
+    mediaCaption || card.title ladder, and explains why mediaCaption requires
     no upstream metadata change.
   - Given the viewer, Then both content sites render card.mediaCaption ||
     card.title and the subject image's aria-label names the same description —
@@ -56,12 +56,12 @@ tasks:
     description: >-
       Write the decision record specs/adr/ADR-000X-media-text-alternatives.md
       (parent picks the number): one decorative-or-content decision with a
-      reason per surface, the mediaCaption ?? card.title ladder, the
+      reason per surface, the mediaCaption || card.title ladder, the
       aria-label reconciliation, and the obligation-7/10 mapping.
     verify: >-
       bash -c 'ls specs/adr/ | grep -qi "media" && grep -qi "decorative" specs/adr/*media*.md &&
       grep -q "mediaCaption" specs/adr/*media*.md'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -74,7 +74,7 @@ tasks:
       bash -c 'npx tsx --test tests/mediaAltPolicy.test.ts >/dev/null 2>&1 &&
       grep -q "mediaCaption || card.title" src/components/media/RiffleMediaViewer.tsx &&
       npm run typecheck >/dev/null 2>&1'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 3
@@ -83,6 +83,6 @@ tasks:
     verify: >-
       bash -c 'npm run typecheck >/dev/null 2>&1 && npm run lint >/dev/null 2>&1 &&
       npm test >/dev/null 2>&1'
-    status: todo
+    status: done
     risk: P2
     security: none
