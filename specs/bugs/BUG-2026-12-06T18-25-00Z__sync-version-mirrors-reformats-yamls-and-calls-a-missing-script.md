@@ -4,7 +4,7 @@
 **Severity:** medium
 **Priority:** P2
 **Scope:** `scripts/sync-version-mirrors.sh`, `scripts/yaml-tools.py`, `specs/state.yaml`, `specs/release-plan.yaml`
-**Status:** open — found while cutting the v1.1.0 tag manually; mirrors were synced by hand instead
+**Status:** fixed — `set_path` is now a line-oriented edit that preserves comments, quoting, and untouched bytes (top-level key insertion appends as text; deeper missing keys still round-trip). `sync-version-mirrors.sh` skips the missing `sync-skills.sh` with a warning instead of aborting. Pinned by `tests/yamlSetPreservesComments.test.ts` (RED reproduced both defects; GREEN after the fix) and G-09 still passes. Remaining sub-item: implement or delete the `sync-skills.sh` call for real derived-artifact regeneration.
 **Story:** found during the 1.1.0 release cut
 **Anchors:** `specs/release-plan.yaml` `release:` block, `specs/state.yaml` `release:` block
 

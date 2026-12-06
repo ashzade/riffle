@@ -28,6 +28,13 @@ $PYTHON "$REPO_ROOT/scripts/yaml-tools.py" set \
   "$REPO_ROOT/specs/state.yaml" release.last_tag "v$VERSION"
 
 # ── 2. Regenerate derived artifacts (reads already-bumped package.json) ─
-bash "$REPO_ROOT/scripts/sync-skills.sh"
+# BUG-2026-12-06T18-25-00Z: this repo never vendored scripts/sync-skills.sh, and
+# `set -euo pipefail` aborted the whole tag cut on the missing file. Skip with a
+# warning when it is absent; the YAML mirrors above are what this script owns.
+if [[ -f "$REPO_ROOT/scripts/sync-skills.sh" ]]; then
+  bash "$REPO_ROOT/scripts/sync-skills.sh"
+else
+  echo "sync-version-mirrors.sh: WARNING scripts/sync-skills.sh not present in this repo; skipping derived-artifact regeneration"
+fi
 
 echo "sync-version-mirrors.sh: done — all mirrors at $VERSION"

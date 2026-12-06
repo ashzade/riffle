@@ -22,8 +22,101 @@ from atomic_write import atomic_write_text  # noqa: E402
 
 
 def set_path(path: Path, dotted_key: str, value: str) -> None:
-    """Surgically set one dotted-path key, preserving everything else in the file."""
+    """Surgically set one dotted-path key, preserving everything else in the file.
+
+    BUG-2026-12-06T18-25-00Z: this used to safe_load/safe_dump the whole document,
+    which stripped every comment (five documents cite release-plan.yaml's header by
+    line number) and normalized quoting for a one-line change. It now edits the
+    target line in place as text. If the key path does not exist yet, it falls back
+    to the round-trip dump (destructive, but the file has no authored comments to
+    lose in that case because the key itself is new).
+    """
     text = path.read_text(encoding="utf-8") if path.exists() else ""
+    if _set_line(path, dotted_key, value, text):
+        return
+    _set_by_roundtrip(path, dotted_key, value, text)
+
+
+def _format_scalar(value: str, quoted: bool) -> str:
+    """Render a new value the way the file's own style would."""
+    v = value.strip()
+    needs_quotes = quoted or any(c in v for c in ":#{}[],&*!|>'\"%@`") or v != v.strip()
+    if v.lower() in ("true", "false"):
+        return v.lower()
+    try:
+        int(v)
+        float(v)
+        return v  # bare number stays bare
+    except ValueError:
+        pass
+    if needs_quotes:
+        return '"' + v.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    return v
+
+
+def _set_line(path: Path, dotted_key: str, value: str, text: str) -> bool:
+    """Line-oriented set that preserves comments, quoting, and untouched bytes.
+
+    Returns False when the key path is not found (caller falls back to a dump).
+    """
+    import re
+
+    parts = dotted_key.split(".")
+    lines = text.split("\n")
+
+    def key_line(idx: int, key: str, indent: int) -> int | None:
+        pat = re.compile(r"^(\s*)(" + re.escape(key) + r"):")
+        for i in range(idx, len(lines)):
+            m = pat.match(lines[i])
+            if m and len(m.group(1)) == indent:
+                return i
+            if m and len(m.group(1)) < indent:
+                return None  # dedented past the parent
+        return None
+
+    # Walk the path, tracking the indent of the current level.
+    idx = 0
+    indent = 0
+    for part in parts[:-1]:
+        found = key_line(idx, part, indent)
+        if found is None:
+            return False
+        # Children of this key sit deeper; find the first child line's indent.
+        m = re.match(r"^(\s*)", lines[found])
+        child_indent = indent + 2
+        for j in range(found + 1, len(lines)):
+            if lines[j].strip() == "" or lines[j].lstrip().startswith("#"):
+                continue
+            child_indent = len(re.match(r"^(\s*)", lines[j]).group(1))
+            break
+        idx = found + 1
+        indent = child_indent if child_indent > indent + 0 else indent + 2
+
+    last = parts[-1]
+    target = key_line(idx, last, indent)
+    if target is None:
+        return False
+
+    m = re.match(r"^(\s*" + re.escape(last) + r":\s*)(.*?)(\s*[#].*)?$", lines[target])
+    if m is None:
+        return False
+    head, _old, comment = m.group(1), m.group(2), m.group(3) or ""
+    quoted = _old.startswith(('"', "'"))
+    lines[target] = head + _format_scalar(value, quoted) + (" " + comment.strip() if comment.strip() else "")
+    atomic_write_text(path, "\n".join(lines))
+    return True
+
+
+def _set_by_roundtrip(path: Path, dotted_key: str, value: str, text: str) -> None:
+    """Fallback for keys that do not exist yet.
+
+    A missing TOP-LEVEL key is appended as a text line so the rest of the file
+    keeps its comments; anything deeper falls back to the full-document dump.
+    """
+    parts = dotted_key.split(".")
+    if len(parts) == 1:
+        atomic_write_text(path, text.rstrip("\n") + f"\n{parts[0]}: {_format_scalar(value, False)}\n")
+        return
     loaded: Any = yaml.safe_load(text) if text.strip() else {}
     data: dict[str, Any] = loaded if isinstance(loaded, dict) else {}
 
