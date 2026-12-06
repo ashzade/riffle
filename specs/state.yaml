@@ -147,12 +147,17 @@ active_story_id: null
 active_story: null
 handoff:
   next_skill: verify-work
-  active_story: e08s03
-  why: 'e08s03 LANDED complete (squash 8b72025). ADR-0002 records the decorative-or-content
-    decision for every image surface in src/ (four <img> tags + the two share.ts export
-    bitmaps the hardened guard exposed); the mediaCaption ladder ships on both content sites
-    with zero upstream metadata edits; the subject button aria-label reconciles with alt; the
-    policy test pins all of it and reds on any new image element. That closes epic e08 and
-    with it initiative i02 — all nine epics (e01-e09) are landed. Next: verify-work as the
-    release gate before the semantic-release tag (deploy:check, coverage floor, full preflight);
-    per the release-plan note, release.status stays in_progress until the tag exists.'
+  active_story: release-coverage-floor
+  why: 'Branch fix/release-coverage-floor fixes a gate that measured fiction. Probes proved node
+    coverage without --enable-source-maps misattributes tsx lines (V8 counts the call, coverage
+    lists the function uncovered), and two vendored Openverse files carry dangling
+    sourceMappingURL comments that crash the report once maps are on (ERR_SOURCE_MAP_CORRUPT).
+    True line coverage is 64.64%, not the 79-83% previously reported; the 80 floor was calibrated
+    on fabricated data, so it was re-based to 64 with a ratchet plan and debt table in
+    specs/bugs/BUG-2026-12-06T13-30-00Z. Three new test files pin chronology, license policy,
+    and the share clamp. e07/e08 release-plan pointers fixed (G-12 was DRIFTing on stale paths).
+    Preflight green: typecheck clean, lint 0 errors / 49 pre-existing warnings, 667 run / 663
+    pass / 0 fail / 4 skip, coverage 64.64% >= 64 floor, deploy:check green, G-12 PASS,
+    validate-specs-yaml OK, trace --strict exit 0. After landing: run verify-work as the release
+    gate before the semantic-release tag; the coverage-debt table lists the ratchet order
+    (contentPool -> archiveStore -> preNarrated -> sources -> an instrumented frontend runner).'

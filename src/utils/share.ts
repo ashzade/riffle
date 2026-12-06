@@ -47,7 +47,7 @@ function el(tag: string, css: string, text?: string): HTMLElement {
 }
 
 /** Clamps a takeaway for the fixed-size share canvas (word-boundary cut + ellipsis). */
-function clampForShare(text: string, maxChars = 110): string {
+export function clampForShare(text: string, maxChars = 110): string {
   const s = text.trim();
   if (s.length <= maxChars) return s;
   const cut = s.lastIndexOf(' ', maxChars);
