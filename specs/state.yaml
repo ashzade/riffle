@@ -35,7 +35,7 @@ release:
   story: e04s04
   branch: feat/e04s04-accessibility-adr
   date: '2026-11-29'
-  landed: pending — see handoff
+  landed: '96bf760 (2026-11-29)'
   workflow_mode: solo-git
   preflight: typecheck clean; lint 0 errors (49 pre-existing warnings, none in the
     new test); npm test and npm run test:coverage both exit 0 — 518 run / 514 pass

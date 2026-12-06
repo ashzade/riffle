@@ -54,12 +54,16 @@ Enriching captions for cards that lack them is a data-pipeline story (explicitly
 ## Consequences
 
 - `tests/mediaAltPolicy.test.ts` pins the four-site contract — each surface's alt/aria-hidden
-  shape — plus a fifth-`<img>` guard: any new `<img>` in `src/` fails the test until this ADR
-  gains a row for it. The guard forces the decision; it does not prescribe the answer.
+  shape — plus a fifth-`<img>` guard: any new `<img>` in `src/` fails the test. Clearing the
+  guard is two steps: record the decision here, then update the guard's expected count and
+  site list in the test. The guard forces the decision; it does not read this file, and it
+  does not prescribe the answer.
 - The subject-image button's accessible name keeps its action prefix and gains the caption ladder;
   axe's `button-name` and the e08s02 no-drag probe (which keys on `View full uncropped image`)
   are unaffected in shape.
 - Decorative surfaces stay `aria-hidden`: obligation 10's IntroCard reasoning, applied rather than
   re-invented.
 - Residual risk, accepted: a future decorative background image added as `<img>` trips the
-  guard's red — by design, with the test message naming the site so the decision is one row away.
+  guard's red — by design, with the test message naming the site so the decision is one ADR row
+  (and one guard-count update) away. The guard sees only literal `<img` tags in `src/**`;
+  `React.createElement('img', …)`, CSS backgrounds, and server-rendered HTML escape it.

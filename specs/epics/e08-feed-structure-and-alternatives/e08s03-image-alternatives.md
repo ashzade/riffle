@@ -18,7 +18,7 @@ exist in `RiffleMediaViewer.tsx`: two decorative, two with `card.title` alt.
 The planner's material finding: `card.mediaCaption` already exists and ships UNUSED by any
 component — declared `src/types/index.ts:37`, populated from Wikipedia
 (`wikipediaService.ts:143 :286 :449`), delivered through `feedService.ts:211 :419`, with dozens
-of real seed captions. So `mediaCaption ?? card.title` is a live honest-description ladder that
+of real seed captions. So `mediaCaption || card.title` is a live honest-description ladder that
 needs ZERO upstream metadata edits (capsule constraint 4 honored).
 
 ### Decision before code
@@ -71,7 +71,7 @@ aria-label names the same description; the four-site contract is pinned by
 ## 17. Acceptance Criteria
 
 1. ADR-0002 records one decorative-or-content decision with a reason for each of the four
-   surfaces, states the `mediaCaption ?? card.title` ladder, and explains why mediaCaption
+   surfaces, states the `mediaCaption || card.title` ladder, and explains why mediaCaption
    requires no upstream metadata change.
 2. Both content sites render `card.mediaCaption || card.title`; the subject image's aria-label
    names the same description.

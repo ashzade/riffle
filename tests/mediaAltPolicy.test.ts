@@ -81,7 +81,8 @@ test('no fifth <img> appears in src/ without a decision in ADR-0002', () => {
   }
   assert.equal(hits.length, 4,
     `expected exactly the four ADR-0002 surfaces in src/, found ${hits.length}: ${hits.join(', ')}. ` +
-    'A new <img> must first earn a row in specs/adr/ADR-0002-media-text-alternatives.md.');
+    'A new <img> must earn a row in specs/adr/ADR-0002-media-text-alternatives.md AND update this ' +
+    'guard\'s expected count/site list — the guard does not read the ADR.');
   assert.ok(hits.every((h) => h.startsWith('components/media/RiffleMediaViewer.tsx')),
     'the four pinned surfaces all live in the media viewer — an <img> elsewhere needs a decision row first');
 });
