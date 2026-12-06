@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: feat/e08s02-no-drag-surface
-  head: 6bf7101
+  branch: chore/e08s02-closeout-state
+  head: pending
 release:
   epic: e04
   story: e04s04
@@ -146,186 +146,14 @@ active_epic_id: e08
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: release-branch
-  active_story: e08s02
-  why: 'e08s02 VERIFIED on feat/e08s02-no-drag-surface (code f042010 + review fixes 6bf7101):
-    the no-drag pass asserts each swipe/scroll surface keeps a keyboard route on the served page —
-    deck footer controls, skip control, real ?/Escape round-trip, poster trigger — 6/6 surfaces
-    asserted on both viewports, exit 0; mutation-proven red (A11Y_NODRAG_MUTATION=1 -> exit 2
-    naming deck-carousel). Preflight green (640/0 tests; typecheck; lint at baseline). Review graph
-    r4 both lanes succeeded: ui-design-critic NEEDS_POLISH (P1 cross-viewport exit-code bug FIXED
-    + pinned, pre-existing since e39b96c), bp-architect-critic REJECTED-3-FLIXES all applied (call-site
-    pin, cockpit branch fix, AC3 evidence recorded). AUDIT-e08-e08s02.md + e08s02-verify.yaml.
-    Lock released. Next: release-branch to land feat/e08s02-no-drag-surface, then e08 close-out
-    (exit criteria 1+2 now both enforced; e08s03 remains if sliced).'''
-
-epic_cycle:
-  epic: e01
-  story: e01s01
-  step: 6
-  current_step: 6
-  completed_steps: 1,2,3,4,5,6
-  status: complete
-  story_bcps: 2
-  audit_result: pass
-  step_evidence:
-    '1': 'survey-context at resume: state.yaml read, e01s01 ledger present; branch
-      feat/e01s01-runnable-p1-gate re-established (guard blocks checkout on main)
-      and agent lock taken; baseline re-measured on main 993410d — the gate printed
-      "clean — no findings" with no server up'
-    '2': 'plan-work (corrections): e01s01-tasks.yaml now carries 5 tasks each with
-      a runnable verify, all executed with bash -c (exit 0 with the fixes in place);
-      six premise corrections recorded, three added after review — phantom e01s04,
-      project-wide ignore where the tool offers a scoped reasoned form, and exit 0
-      never asserted'
-    '3': 'no new branch: this story was already on feat/e01s01-runnable-p1-gate cut
-      from 993410d; the preflight added here replaces the no-op `curl ... || true`
-      landed in 1f11a90'
-    '4': 'develop-tdd: 11 tests in tests/feedAuditGate.test.ts covering exit 0 (new
-      clean-fixture control), exit 1 (hermetic browserless PATH, unreachable server,
-      non-feed page) and exit 2 (dirty fixture); every new assertion negative-tested
-      — 11 mutations listed in AUDIT-e01-e01s01.md, each producing exactly 1 failure,
-      then restored'
-    '5': 'verify-work: npm run feed:audit exits 2 with 5 counted findings and no cream-palette;
-      full preflight green (typecheck clean, lint 0 errors / 49 warnings, 478 tests
-      / 474 pass / 0 fail / 4 skipped); specs validator OK'
-    '6': 'request-review (agent_team run r2) then respond-review: 3 blockers accepted
-      and fixed, 4 minors accepted, 2 rejected with measured evidence; the waiver
-      carries a reason naming a real owner record, and every specs path and eNNsNN
-      id cited by DESIGN.md or the baseline is asserted to exist'
-metrics:
-  skill_timings:
-    release-branch:
-      calls: 1
-      total_seconds: 6362.0
-      avg_seconds: 6362.0
-    develop-tdd:
-      calls: 6
-      total_seconds: 18436.0
-      avg_seconds: 3072.6666666666665
-      _start: '2026-12-05T21:59:12Z'
-    plan-work:
-      calls: 2
-      total_seconds: 6694.0
-      avg_seconds: 3347.0
-      _start: '2026-12-05T21:15:21Z'
-    survey-context:
-      calls: 1
-      total_seconds: 483.0
-      avg_seconds: 483.0
-    slice-tasks:
-      calls: 0
-      total_seconds: 0
-      avg_seconds: 0
-      _start: '2026-12-05T05:18:23Z'
-    verify-work:
-      calls: 1
-      total_seconds: 1229.0
-      avg_seconds: 1229.0
-    kickoff-branch:
-      calls: 1
-      total_seconds: 59.0
-      avg_seconds: 59.0
-closeout:
-  golden_suite: 'run-golden-suite.sh on main after BUG-2026-11-30T15-00-00Z and -15-10-00Z:
-    36 pass, 37 skip, 0 fail — verdict PASS. The 37 skips are gates that assert bigpowers
-    package internals absent from this app; each carries its declared-absent reason
-    in the report. Land path is now the repo copy of scripts/land-branch.sh (BUG-2026-11-30T15-20-00Z):
-    the installed npx copies are upstream and drop trailers. One flake observed: the
-    land verify run once reported tests=518 pass=510 cancelled=4 and correctly refused
-    to land; a plain re-run was 514 pass, 0 cancelled. Not yet decided: 35 local branches,
-    15 of which have every commit already in main by patch id; deleting the rest is
-    a human call.'
-  date: '2026-11-29'
-  scope: 'Post-land closeout of e04, on chore/e04-closeout. Four defects found and
-    fixed, all of them gates that could not fail. (1) The land''s capsule archiver
-    scanned epic.yaml with `e[0-9]*s[0-9]*`, whose digit classes are both optional,
-    so it matched the bare string `es` in every capsule''s `stories:` key, read the
-    status of a story named `es`, and skipped archival silently — for every epic in
-    the repo''s history. Now `e[0-9]+s[0-9]+`, anchored status lookup, and an explicit
-    refusal to archive a capsule with zero stories. e04 is archived by hand, and the
-    repaired land then archived e01 too — the first capsule the archiver ever moved
-    on its own. Sixteen citations of the old e01 path across ten specs documents,
-    plus release-plan.yaml''s capsule_dir and file keys, are repointed in chore/e01-capsule-archive.
-    (2) is_executable_verify admitted only a leading letter or `[`, so every story
-    directive starting with the shell negation operator was reported as prose and
-    never executed. That had been hiding a real contradiction — e01s02 task 3 asserted
-    the live feed audit REPORTS `text-occlusion` while e01s03 asserts it is absent,
-    both stories marked done, suite green. (3) e01s02''s directives then failed honestly,
-    because FEED_AUDIT_BASELINE.md already records that the live audit exits 2 or
-    0 across consecutive runs of the same tree: a non-deterministic observation was
-    written as a gate. Both directives now assert what holds on every run plus where
-    the surviving finding lives, statically. (4) scripts/lib/ golden-suite-gates.sh
-    wrote report rows with unquoted free text (`error: script not found: scripts/x.sh`),
-    which is not parseable YAML, and tests/specYamlParses.test.ts scans every specs/**/*.yaml
-    — so any golden run turned `npm test` red. Values are quoted through a helper
-    now, and the parse guard ignores git-ignored generated artifacts (proven both
-    ways: a committed bad file still fails, a generated one does not). (5) The trace
-    engine read YAML keys as Tier-1 code tags: `story:` matched the `active_story:`
-    ledger key in this very file, so advancing that pointer deleted a story''s only
-    explicit link while every gate stayed green. Tags are now anchored at a comment
-    marker, and the stories that had been resting on key matches got real comment
-    tags — e04s02 in server/ssrfGuard.ts and its test header, e04s03 in scripts/deploy-check.mjs
-    and the CI step. All 13 stories now carry an explicit Tier-1 link.'
-  harnesses: 'scripts/test-land-capsule-archive.sh (red on HEAD: e07 not archived),
-    scripts/test-fail-open-detect.sh, scripts/test-trace-tag-precision.sh (red on
-    the old pattern: 3 assertions), scripts/test-golden-report-yaml.sh (red without
-    the quoting helper: 3 assertions). All four registered as gates in scripts/lib/golden-suite-gates.sh:
-    golden-report-yaml, land-capsule-archive, trace-tag-precision, fail-open-detect.
-    Two more since: scripts/test- record-cycle-time-append.sh (6 assertions, red on
-    HEAD: the ledger did not exist, did not parse, duplicated records, and its shape
-    broke both readers) registered as cycle-time-ledger; and the G-13 self-test, already
-    listed as a gate, which had never run on bash 3.2 and found 33 orphaned scripts
-    once it could. Three more from the delivery-evidence closeout: scripts/test- land-story-trailers.sh
-    (the squash land dropped every `Story:` trailer, so main''s history had nothing
-    for the ledger to attribute); scripts/test-sync-bugs-registry.sh (the registry
-    rebuilder parsed 0 of 22 reports and wrote the empty result over the registry,
-    exiting 0); and assertions (e) and (f) on scripts/test-golden-gate-runner.sh (ten
-    registry rows named scripts that were never vendored here; nine of them reported
-    SKIP and exit 0). All three registered as gates: land-story-trailers, bugs-registry-sync,
-    and the extended golden-gate-runner. The land fix then needed a fix of its own:
-    it gathered trailers with a prose-matching grep over concatenated bodies, which
-    wrote `Story: e04s03` twice onto main and would have filed any `Scope: …` sentence
-    as metadata. It now parses each commit''s trailer block with interpret-trailers,
-    restricts it to the five keys in use, and dedupes; the harness counts exact trailer
-    lines and was red on the code above. That same land also committed 22 derived
-    specs/bugs/*.okf.md bundles that the .gitignore rule it added in the same commit
-    says are generated output; they are untracked now. The reason the bad block reached
-    main at all is a second defect: a squash land executes the copy of land-branch.sh
-    in the working tree, which at that moment is the default branch copy, so the branch
-    fix never ran under its own code. The script now warns when the copy it is running
-    is newer than what main carries. The main land message was rewritten (96cf889)
-    and published with --force-with-lease; append on the landed HEAD now attributes
-    2 commits instead of refusing, and the e04s03 ledger row deliberately keeps its
-    branch-derived range because re-appending on main would re-date its lead. A third
-    defect came out of proving the second: record-cycle-time append resolved execution-status.yaml
-    from the repo root whatever --file said, so the ledger harness rewrote the tracked
-    execution-status.yaml on every gate run. The companion now follows --file or --exec-file
-    and is created if absent. Known gap left recorded, not normalised: execution-status
-    carries 1.7128 h / 65 min for e04s03 where the ledger carries 1.4728 h / 75 min,
-    and G-12 gates only status and counts, not metrics.'
-  bug: specs/bugs/BUG-2026-11-29T23-05-00Z__verification-gates-that-could-not-fail.md
-  bug_2: specs/bugs/BUG-2026-11-30T01-10-00Z__squash-land-dropped-story-trailers.md
-  unowned_gate: 'scripts/run-story-verify.sh and scripts/run-golden-suite.sh are invoked
-    by no automated caller. land-branch.sh''s run_verify_suite prefers package.json''s
-    `compliance` script (absent here), then falls through to `npm test`, which runs
-    scripts/run-tests.sh — node --test over tests/*.test.ts only. CI (".github/workflows/ci.yml")
-    runs lint, typecheck, test:coverage, deploy:check and build. So the story directives
-    that AGENTS.md and the epic capsules present as the acceptance contract, and the
-    66 golden gates, run only when a human or an agent remembers to call them. That
-    is why a story-verify that scanned 10 of 45 records survived several epics: no
-    pipeline ever compared its record count to the capsules on disk. Wiring them is
-    a decision, not a fix — `run-golden-suite.sh` is red today for reasons above,
-    so the honest first step is a CI job that runs "run-story-verify.sh" alone (24
-    PASS, 0 FAIL, 2.5 min) and fails on a record count that drops.'
-  known_open: 'Corrected: run-golden-suite.sh is NOT bash-3.2 noise and NOT "prune
-    the vendored gate list". First full run of the repaired suite: 34 pass, 37 skip,
-    2 fail. The 25 newly-skipped rows are gates that assert bigpowers package internals
-    absent from this app (targets.yaml, adapters/, install.sh, bin/, tests/security/*.cjs);
-    they now declare that dependency and skip with a reason (BUG-2026-11-30T15-00-00Z).
-    Two real defects the noise was hiding are fixed: G-16 could not run at all (heredoc-vs-$()
-    quote stripping) and G-12 self-test needed a live capsule. The last red was prod-dependency-audit
-    at 26 advisories: @grpc/grpc-js override to ^1.13.6 (firebase is browser-only
-    here, the gRPC transport is unreachable) and @sentry/node 8 -> 11 for the OpenTelemetry
-    line (BUG-2026-11-30T15-10-00Z). Still unwired: nothing calls run-golden-suite.sh
-    or run-story-verify.sh automatically — see unowned_gate.'
+  next_skill: kickoff-branch
+  active_story: e08s03
+  why: 'e08s02 LANDED complete: squash 52c951b on main, branch kept as folded evidence. Code
+    f042010 + review fixes 6bf7101: no-drag pass asserts every swipe/scroll surface keeps a
+    keyboard route (6/6 surfaces both viewports, exit 0; mutation-proven red exit 2 naming
+    deck-carousel). Review graph r4 both lanes succeeded and were acted on: ui-design-critic
+    P1 cross-viewport exit-code bug (pre-existing since e39b96c) FIXED + pinned, architect-critic
+    3 fixes applied (call-site pin, cockpit branch, AC3 evidence). Preflight green (640/0).
+    AUDIT-e08-e08s02.md + e08s02-verify.yaml on main. Epic exit criteria 1 (e08s01 heading
+    outline) and 2 (e08s02 no-swipe-only) are both enforced by scripts/a11y-audit.sh. Next:
+    kickoff-branch for e08s03 (image alternatives) — the last e08 story; epic close-out after.'
