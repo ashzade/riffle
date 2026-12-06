@@ -70,6 +70,9 @@ export async function generateStoryCardImage(
   ]);
 
   const host = document.createElement('div');
+  // ADR-0002 row 5: the export host is offscreen rasterization, never presented — hidden from AT
+  // so its transient <img> children cannot appear in the accessibility tree mid-export.
+  host.setAttribute('aria-hidden', 'true');
   host.style.cssText = `position:fixed;left:-10000px;top:0;width:${CARD_W}px;height:${CARD_H}px;overflow:hidden;background:#F7F5EE;`;
   document.body.appendChild(host);
 

@@ -3,8 +3,8 @@
 // The ADR is prose; this file is the part that can fail. It pins the four-site contract from
 // ADR-0002 (specs/adr/ADR-0002-media-text-alternatives.md) so the policy cannot rot silently:
 // each surface's alt/aria-hidden shape, the mediaCaption ladder on both content sites, the
-// subject image's aria-label reconciliation, and a fifth-<img> guard that forces a decision
-// on any new image element in src/ (the established hardcoded-copy-guard pattern).
+// subject image's aria-label reconciliation, and a guard that forces a decision on any new image
+// element in src/ (the established hardcoded-copy-guard pattern).
 //
 // Anchors are ADR-0002's 2431da6 line numbers; assertions are shape-based, not line-based.
 
@@ -43,6 +43,13 @@ test('the subject image aria-label names the same description as its alt', () =>
     'the subject button aria-label carries the action prefix AND the mediaCaption ladder — ' +
     'no attribute may silently override the decided description (ADR-0002 row 3)',
   );
+  // The label is a button's name only because the element is a button (ui-critique P2-1):
+  // drop role="button" and every assertion here stays green while the ADR row-3 claim rots.
+  const block = viewer.match(/<img[^>]*View full uncropped image[^>]*>/s)?.[0] ?? '';
+  assert.match(block, /role="button"/,
+    'the subject <img> keeps role="button" — its aria-label is only a button name with the role present');
+  assert.match(block, /tabIndex=\{0\}/,
+    'the subject <img> keeps tabIndex={0} — ADR-0002 row 3 is "the button that opens it"');
 });
 
 // ---------------------------------------------------------------------------
@@ -57,7 +64,7 @@ test('both poster surfaces keep the decorative contract: alt="" plus aria-hidden
 });
 
 // ---------------------------------------------------------------------------
-// The fifth-<img> guard: a new image element fails until ADR-0002 has a row for it.
+// The guard: a new image element (tag or createElement) fails until ADR-0002 has a row for it.
 // ---------------------------------------------------------------------------
 
 const listSourceFiles = (dir: string): string[] =>
@@ -65,10 +72,10 @@ const listSourceFiles = (dir: string): string[] =>
     const full = path.join(dir, entry);
     const st = statSync(full);
     if (st.isDirectory()) return listSourceFiles(full);
-    return /\.(ts|tsx)$/.test(entry) ? [full] : [];
+    return /\.(ts|tsx|js|jsx)$/.test(entry) ? [full] : [];
   });
 
-test('no fifth <img> appears in src/ without a decision in ADR-0002', () => {
+test("no image surface beyond ADR-0002's five pinned sites appears in src/", () => {
   const srcDir = fileURLToPath(new URL('src', repo));
   const hits: string[] = [];
   for (const file of listSourceFiles(srcDir)) {
@@ -78,11 +85,22 @@ test('no fifth <img> appears in src/ without a decision in ADR-0002', () => {
     for (const m of stripped.matchAll(/<img\b/g)) {
       hits.push(`${path.relative(srcDir, file)}@${stripped.slice(0, m.index).split('\n').length}`);
     }
+    // createElement('img') evades the tag scan (ui-critique P3-1) — same decision required.
+    for (const m of stripped.matchAll(/createElement\(\s*['"]img['"]/g)) {
+      hits.push(`${path.relative(srcDir, file)}@${stripped.slice(0, m.index).split('\n').length} (createElement)`);
+    }
   }
-  assert.equal(hits.length, 4,
-    `expected exactly the four ADR-0002 surfaces in src/, found ${hits.length}: ${hits.join(', ')}. ` +
-    'A new <img> must earn a row in specs/adr/ADR-0002-media-text-alternatives.md AND update this ' +
+  assert.equal(hits.length, 6,
+    `expected exactly the ADR-0002 surfaces in src/ (four <img> tags + two createElement('img') ` +
+    `export bitmaps), found ${hits.length}: ${hits.join(', ')}. ` +
+    'A new image surface must earn a row in specs/adr/ADR-0002-media-text-alternatives.md AND update this ' +
     'guard\'s expected count/site list — the guard does not read the ADR.');
-  assert.ok(hits.every((h) => h.startsWith('components/media/RiffleMediaViewer.tsx')),
-    'the four pinned surfaces all live in the media viewer — an <img> elsewhere needs a decision row first');
+  const tagHits = hits.filter((h) => !h.endsWith('(createElement)'));
+  const createHits = hits.filter((h) => h.endsWith('(createElement)'));
+  assert.equal(tagHits.length, 4, 'the four pinned <img> tags all live in RiffleMediaViewer.tsx');
+  assert.ok(tagHits.every((h) => h.startsWith('components/media/RiffleMediaViewer.tsx')),
+    'the four pinned <img> tags all live in the media viewer — an <img> elsewhere needs a decision row first');
+  assert.equal(createHits.length, 2, 'the two pinned createElement(\'img\') export bitmaps live in utils/share.ts (row 5)');
+  assert.ok(createHits.every((h) => h.startsWith('utils/share.ts')),
+    'createElement(\'img\') outside utils/share.ts needs a decision row first');
 });
