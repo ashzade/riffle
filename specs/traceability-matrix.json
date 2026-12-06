@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T18:41:57+00:00",
+  "generated_at": "2026-12-06T17:37:00+00:00",
   "matrix_version": "1.0",
   "stories": [
     {
@@ -36,6 +36,12 @@
           "method": "explicit_tag"
         },
         {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
           "file": "specs/epics/archive/e01-feed-design-completion/e01s01-tasks.yaml",
           "line": 0,
           "confidence": "low",
@@ -52,9 +58,33 @@
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
         }
       ],
-      "link_count": 7
+      "link_count": 12
     },
     {
       "id": "e01s02",
@@ -139,7 +169,7 @@
       "links": [
         {
           "file": "src/services/telemetryService.ts",
-          "line": 192,
+          "line": 212,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -175,7 +205,7 @@
       "links": [
         {
           "file": "src/services/telemetryService.ts",
-          "line": 229,
+          "line": 249,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -184,6 +214,12 @@
           "line": 1,
           "confidence": "high",
           "method": "explicit_tag"
+        },
+        {
+          "file": "tests/deckOpenModality.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
         },
         {
           "file": "specs/epics/archive/e02-depth-conversion-closure/e02s03-tasks.yaml",
@@ -198,7 +234,7 @@
           "method": "task_reference"
         }
       ],
-      "link_count": 4
+      "link_count": 5
     },
     {
       "id": "e02s03",
@@ -364,9 +400,15 @@
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
         }
       ],
-      "link_count": 2
+      "link_count": 3
     },
     {
       "id": "e04s01",
@@ -697,13 +739,13 @@
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 230,
+          "line": 241,
           "confidence": "high",
           "method": "explicit_tag"
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 408,
+          "line": 419,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -748,9 +790,15 @@
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
         }
       ],
-      "link_count": 2
+      "link_count": 3
     },
     {
       "id": "e06s02",
@@ -763,7 +811,7 @@
       "links": [
         {
           "file": "scripts/a11y-audit.sh",
-          "line": 78,
+          "line": 100,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -775,7 +823,7 @@
         },
         {
           "file": "tests/a11yGate.test.ts",
-          "line": 1075,
+          "line": 1086,
           "confidence": "high",
           "method": "explicit_tag"
         },
@@ -802,9 +850,15 @@
           "line": 0,
           "confidence": "low",
           "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
         }
       ],
-      "link_count": 7
+      "link_count": 8
     },
     {
       "id": "e06s03",
@@ -865,11 +919,287 @@
         }
       ],
       "link_count": 8
+    },
+    {
+      "id": "e07s01",
+      "title": "Held keys and IME composition stop driving the deck",
+      "epic_id": "e07",
+      "epic_title": "Keyboard Parity",
+      "bcp": 0,
+      "wsjf": 1.38,
+      "status": "done",
+      "links": [
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 3
+    },
+    {
+      "id": "e07s02",
+      "title": "Overlays keep the focus they claim, and hand it back",
+      "epic_id": "e07",
+      "epic_title": "Keyboard Parity",
+      "bcp": 0,
+      "wsjf": 1.38,
+      "status": "done",
+      "links": [
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 3
+    },
+    {
+      "id": "e07s03",
+      "title": "Deck-open telemetry names the input modality, and the DCR consequence is decided",
+      "epic_id": "e07",
+      "epic_title": "Keyboard Parity",
+      "bcp": 0,
+      "wsjf": 1.38,
+      "status": "done",
+      "links": [
+        {
+          "file": "tests/deckOpenModality.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/deckKeyboardInput.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/deckOpenFunnelOnly.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/archive/e07-keyboard-parity/e07s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 4
+    },
+    {
+      "id": "e08s01",
+      "title": "Every deck is named \u2014 the heading outline says where one topic ends, on the served page",
+      "epic_id": "e08",
+      "epic_title": "Feed Structure and Alternatives",
+      "bcp": 0,
+      "wsjf": 1.0,
+      "status": "done",
+      "links": [
+        {
+          "file": "scripts/lib/heading-outline-page.js",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/headingOutline.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "src/utils/topicDeck.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/fixtures/headingOutline.unguarded.html",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
+    },
+    {
+      "id": "e08s02",
+      "title": "No swipe-only surface \u2014 the reader's pointer-free route is asserted, not assumed",
+      "epic_id": "e08",
+      "epic_title": "Feed Structure and Alternatives",
+      "bcp": 0,
+      "wsjf": 1.0,
+      "status": "done",
+      "links": [
+        {
+          "file": "scripts/lib/no-drag-page.js",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "tests/noDragSurface.test.ts",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 4
+    },
+    {
+      "id": "e08s03",
+      "title": "Every image answers for itself \u2014 a written decorative-or-content decision per <img> surface",
+      "epic_id": "e08",
+      "epic_title": "Feed Structure and Alternatives",
+      "bcp": 0,
+      "wsjf": 1.0,
+      "status": "done",
+      "links": [
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s03-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 1
+    },
+    {
+      "id": "e09s01",
+      "title": "One seam owns reduced motion, and the reader path consults it",
+      "epic_id": "e09",
+      "epic_title": "Motion Policy",
+      "bcp": 0,
+      "wsjf": 2.5,
+      "status": "done",
+      "links": [
+        {
+          "file": "src/hooks/useReducedMotion.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "tests/motionSeam.test.ts",
+          "line": 0,
+          "confidence": "medium",
+          "method": "file_heuristic"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
+    },
+    {
+      "id": "e09s02",
+      "title": "The gate sees movement the reader cannot ask for, and can be failed on purpose",
+      "epic_id": "e09",
+      "epic_title": "Motion Policy",
+      "bcp": 0,
+      "wsjf": 2.5,
+      "status": "done",
+      "links": [
+        {
+          "file": "scripts/lib/motion-page.js",
+          "line": 1,
+          "confidence": "high",
+          "method": "explicit_tag"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        },
+        {
+          "file": "specs/epics/archive/e09-motion-policy/e09s01-tasks.yaml",
+          "line": 0,
+          "confidence": "low",
+          "method": "task_reference"
+        }
+      ],
+      "link_count": 5
     }
   ],
   "summary": {
-    "total_stories": 18,
-    "tagged_stories": 17,
+    "total_stories": 26,
+    "tagged_stories": 21,
     "dark_stories": [],
     "dark_count": 0,
     "orphan_tags": [
@@ -976,13 +1306,17 @@
       "e05s01",
       "e05s02",
       "e06s02",
-      "e06s03"
+      "e06s03",
+      "e07s03",
+      "e08s01",
+      "e08s02",
+      "e09s02"
     ],
-    "stale_count": 17,
+    "stale_count": 21,
     "oracle_stats": {
-      "high": 62,
-      "medium": 16,
-      "low": 30
+      "high": 68,
+      "medium": 23,
+      "low": 56
     }
   }
 }
