@@ -29,7 +29,7 @@ session:
 git:
   kind: git
   branch: feat/e08s03-image-alternatives
-  head: ce2ba33
+  head: 8b72025
 release:
   epic: e04
   story: e04s04
@@ -146,9 +146,13 @@ active_epic_id: e08
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: develop-tdd
+  next_skill: verify-work
   active_story: e08s03
-  why: 'e08s02 LANDED complete (squash 52c951b, close-out 3fbddea). e08s03 kickoff done: branch
-    feat/e08s03-image-alternatives cut from main at 3fbddea, lock acquired (ce2ba33), baseline
-    green (typecheck, lint, 644 run / 640 pass / 0 fail / 4 skip). Next: develop-tdd on the
-    e08s03 image-alternatives story.'
+  why: 'e08s03 LANDED complete (squash 8b72025). ADR-0002 records the decorative-or-content
+    decision for every image surface in src/ (four <img> tags + the two share.ts export
+    bitmaps the hardened guard exposed); the mediaCaption ladder ships on both content sites
+    with zero upstream metadata edits; the subject button aria-label reconciles with alt; the
+    policy test pins all of it and reds on any new image element. That closes epic e08 and
+    with it initiative i02 — all nine epics (e01-e09) are landed. Next: verify-work as the
+    release gate before the semantic-release tag (deploy:check, coverage floor, full preflight);
+    per the release-plan note, release.status stays in_progress until the tag exists.'

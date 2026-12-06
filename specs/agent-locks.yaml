@@ -8,7 +8,3 @@ locks:
   branch: sec/e04s02-threat-model
   locked_at: '2026-11-29T03:30:00Z'
   story_id: e04s02
-- files_touched: []
-  locked_at: '2026-12-06T01:48:53Z'
-  locked_by: 'agent: pi'
-  story_id: e08s03
