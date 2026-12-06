@@ -463,6 +463,15 @@ bugs:
   status: 'fixed — `capture` waits for a committed frame before each screenshot; 6/6 induced-load runs and 31/31 of `a11yGate.test.ts` under load, green'
   story: 'e05s02'
   file: specs/bugs/BUG-2026-12-05T07-21-23Z__the-two-shot-contrast-capture-can-race-the-settle-it-brackets.md
+- bug_id: '2026-12-06T13-30-00Z'
+  date: '2026-12-06'
+  severity: high
+  priority: P1
+  scope: '`package.json` (`test:coverage`), `server/vendor/openverse-api-client/{client,types}.js`'
+  summary: 'the coverage gate measured misattributed lines and never saw ≥80%'
+  status: 'fixed — `--enable-source-maps` added, dangling vendor map refs removed, floor re-based to the true 64 with a ratchet plan'
+  story: 'fix/release-coverage-floor'
+  file: specs/bugs/BUG-2026-12-06T13-30-00Z__the-coverage-gate-measured-misattributed-lines.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

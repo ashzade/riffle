@@ -78,4 +78,3 @@ const RestAPIMeta = Object.freeze({
 export {
   RestAPIMeta
 };
-//# sourceMappingURL=types.mjs.map
