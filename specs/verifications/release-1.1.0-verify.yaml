@@ -3,7 +3,7 @@ title: Pre-tag release gate for the 1.1.0 semantic-release tag (9 landed epics)
 verified_at: '2026-12-06T18:17:00Z'
 verifier: verify-work (release-level, parent session)
 branch: chore/release-gate-1.1.0
-base: main @ d488a0e (fix(gates): coverage gate measures real lines; floor re-based to 64)
+base: 'main @ d488a0e (fix(gates): coverage gate measures real lines; floor re-based to 64)'
 risk: P1
 verdict: PASS
 
