@@ -231,8 +231,8 @@ epics:
   - id: e07
     initiative: i02-accessibility-conformance
     title: Keyboard Parity
-    capsule_dir: epics/e07-keyboard-parity
-    file: epics/e07-keyboard-parity/epic.yaml
+    capsule_dir: epics/archive/e07-keyboard-parity
+    file: epics/archive/e07-keyboard-parity/epic.yaml
     wsjf: 1.38
     bcps: 8
     inputs: { business_value: 4, time_criticality: 2, risk_reduction: 5, job_size: 8 }
@@ -249,8 +249,8 @@ epics:
   - id: e08
     initiative: i02-accessibility-conformance
     title: Feed Structure and Alternatives
-    capsule_dir: epics/e08-feed-structure-and-alternatives
-    file: epics/e08-feed-structure-and-alternatives/epic.yaml
+    capsule_dir: epics/archive/e08-feed-structure-and-alternatives
+    file: epics/archive/e08-feed-structure-and-alternatives/epic.yaml
     wsjf: 1.0
     bcps: 8
     inputs: { business_value: 3, time_criticality: 1, risk_reduction: 4, job_size: 8 }
