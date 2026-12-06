@@ -28,10 +28,10 @@ development_status:
   e07s01: done
   e07s02: done
   e07s03: done
-  e08: todo
+  e08: done
   e08s01: done
-  e08s02: todo
-  e08s03: todo
+  e08s02: done
+  e08s03: done
   e09: done
   e09s01: done
   e09s02: done
@@ -329,22 +329,22 @@ stories:
     risk_max: P2
     security_max: none
   e08s02:
-    status: todo
+    status: done
     title: "No swipe-only surface — the reader's pointer-free route is asserted, not assumed"
     bcps: 2
     epic: e08
     tasks_total: 2
-    tasks_passing: 0
+    tasks_passing: 2
     tasks_failing: 0
     risk_max: P2
     security_max: none
   e08s03:
-    status: todo
+    status: done
     title: 'Every image answers for itself — a written decorative-or-content decision per <img> surface'
     bcps: 2
     epic: e08
     tasks_total: 3
-    tasks_passing: 0
+    tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
     security_max: none
