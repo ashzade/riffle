@@ -1,0 +1,93 @@
+story_id: release-1.1.0
+title: Pre-tag release gate for the 1.1.0 semantic-release tag (9 landed epics)
+verified_at: '2026-12-06T18:17:00Z'
+verifier: verify-work (release-level, parent session)
+branch: chore/release-gate-1.1.0
+base: 'main @ d488a0e (fix(gates): coverage gate measures real lines; floor re-based to 64)'
+risk: P1
+verdict: PASS
+
+# Release-level verify-work: the mechanical floors of the skill plus cold-start smoke.
+# Story-level verify evidence lives beside this file (eNNsYY-verify.yaml) — this bundle
+# is the tag gate, not a story gate.
+
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: chore/release-gate-1.1.0
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+    result: "vite build ok, 96-file server graph reachable"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+    result: "0 errors, 49 pre-existing warnings"
+  deploy_check:
+    passed: true
+    command: "npm run deploy:check"
+    exit_code: 0
+    result: "ok 96 files in the server graph, all reachable from a runtime dependency"
+  cold_start_smoke:
+    passed: true
+    note: "Fresh DATA_DIR/LOG_DIR under /tmp, node_modules/.cache cleared, server booted
+      from scratch on :34567 via npx tsx server.ts. /healthz 200 {status:ok},
+      /api/feed/health 200. Log: /tmp/smoke-server.log"
+  tests_and_coverage:
+    passed: true
+    command: "npm run test:coverage"
+    exit_code: 0
+    result: "667 tests, 663 pass, 0 fail, 4 skip, 0 cancelled; line coverage 64.65%
+      against the re-based 64 floor (corrected measurement, d488a0e).
+      Log: /tmp/release-gate-coverage.log"
+  terminal_verdict:
+    command: "npm run test:coverage"
+    exit_code: 0
+    captured_at: '2026-12-06T18:05:00Z'
+    note: "Single contiguous run — tally guard line: tests=667 pass=663 fail=0 skipped=4 cancelled=0"
+  a11y_audit:
+    passed: true
+    command: "npm run a11y:audit"
+    exit_code: 0
+    result: "no unwaived WCAG AA findings across 390x844 and 1280x800; baseline-carried
+      findings named with owners (nested-interactive, e07 obligation 6)"
+  g12_status_consistency:
+    passed: true
+    command: "bash scripts/golden-g12-status-consistency.sh"
+    result: "PASS planning SoT is consistent"
+  validate_specs_yaml:
+    passed: true
+    command: "bash scripts/validate-specs-yaml.sh"
+    result: "OK"
+  trace_strict:
+    passed: true
+    command: "bash scripts/trace-stories.sh --strict"
+    exit_code: 0
+    result: "strict traceability clean; matrix + wiki shards regenerated (committed alongside)"
+  blind_spots:
+    passed: true
+    command: "bash scripts/check-blind-spots.sh"
+    exit_code: 0
+    result: "no HIGH findings; MEDIUM double-tag notes on archived e06/e07/e08 task files
+      (story spans two episodes; informational, no gate impact)"
+  completeness_critic:
+    passed: true
+    command: "bash scripts/lib/completeness-critic.sh"
+    exit_code: 0
+    result: "BLOCKER=0 WARNING=1 FILLED=1 — 8 verification evidence bundles on disk"
+  security_scan:
+    passed: true
+    note: "No security-relevant diff at this gate: the branch only adds this evidence file,
+      the traceability regeneration, and state closeout. The coverage-floor landing
+      (d488a0e) touched test config and test files only; its security posture was reviewed
+      at land time."
+  gaps:
+    closed: true
+    note: "No gaps between promise and behavior found at the release level."
