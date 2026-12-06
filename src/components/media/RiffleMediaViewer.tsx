@@ -1282,13 +1282,13 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
                 key={effectivePosterSrc}
                 ref={imgRef}
                 src={effectivePosterSrc}
-                alt={card.title}
+                alt={card.mediaCaption || card.title}
                 loading={isActive ? 'eager' : 'lazy'}
                 decoding="async"
                 referrerPolicy="no-referrer"
                 role="button"
                 tabIndex={0}
-                aria-label={`View full uncropped image: ${card.title}`}
+                aria-label={`View full uncropped image: ${card.mediaCaption || card.title}`}
                 onPointerDown={(e) => {
                   imagePointerDownRef.current = { x: e.clientX, y: e.clientY };
                 }}
@@ -1406,7 +1406,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
             <img
               src={effectivePosterSrc}
-              alt={card.title}
+              alt={card.mediaCaption || card.title}
               referrerPolicy="no-referrer"
               className="max-w-full max-h-full w-auto h-auto object-contain rounded-lg shadow-2xl cursor-zoom-out"
             />
