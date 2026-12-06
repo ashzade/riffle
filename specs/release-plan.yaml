@@ -4,9 +4,9 @@
 # carries an explicit `initiative:`. Extending this file rather than rotating it keeps the four
 # archived i01 rows byte-identical; five other documents cite their line numbers.
 #
-# release.status stays `in_progress` honestly: all four i01 epics are done, but the repo has 0 tags
-# and package.json reads 1.0.0, so semantic-release has not cut 1.1.0. Do not flip this to
-# `released`. i02's five epics are scoped and unsliced, so they assert no version of their own.
+# release.status flipped to `released` on 2026-12-06: the repo now carries the v1.1.0 tag and
+# package.json reads 1.1.0 (manual cut — semantic-release is not installed, see the note under
+# `release:`). i02's five epics are scoped and unsliced, so they assert no version of their own.
 #
 # Epics are listed in WSJF order (highest score first) within their initiative; IDs stay stable per
 # specs/product/SCOPE_LATEST.yaml. No story status lives here — that is
@@ -19,12 +19,15 @@
 release:
   version: "1.1.0"
   codename: "Beta Polish"
-  status: in_progress
+  status: released
+  released_at: '2026-12-06'
+  tag: v1.1.0
   semantic_release: true
   bump_hint: minor
-  # version is a non-authoritative mirror. semantic-release decides the real tag
-  # at merge; read it with `gh release view`. As of 2026-11-25 the repo has no
-  # tags and package.json reads 1.0.0, so 1.1.0 is the expected next minor.
+  # version is a non-authoritative mirror of the tag. NOTE: semantic-release is referenced by
+  # scripts/sync-version-mirrors.sh but is NOT installed and no .releaserc.json exists, so
+  # v1.1.0 was cut manually on 2026-12-06 (package.json bumped, mirrors synced, tag pushed).
+  # If semantic-release is ever wired up, it will see existing tags and continue from there.
 initiative: i01-beta-polish
 # i01's success criteria are the frozen snapshot, not the live SCOPE_LATEST.yaml, which now describes
 # i02. This file was written against i01's copy, whose line numbers are cited by five other documents.

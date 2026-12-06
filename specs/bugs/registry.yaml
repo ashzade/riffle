@@ -469,9 +469,18 @@ bugs:
   priority: P1
   scope: '`package.json` (`test:coverage`), `server/vendor/openverse-api-client/{client,types}.js`'
   summary: 'the coverage gate measured misattributed lines and never saw ≥80%'
-  status: 'fixed — `--enable-source-maps` added, dangling vendor map refs removed, floor re-based to the true 64 with a ratchet plan'
-  story: 'fix/release-coverage-floor'
+  status: 'fixed — measurement corrected, floor re-based to the true value (64), debt recorded below'
+  story: 'fix'
   file: specs/bugs/BUG-2026-12-06T13-30-00Z__the-coverage-gate-measured-misattributed-lines.md
+- bug_id: '2026-12-06T18-25-00Z'
+  date: '2026-12-06'
+  severity: medium
+  priority: P2
+  scope: '`scripts/sync-version-mirrors.sh`, `scripts/yaml-tools.py`, `specs/state.yaml`, `specs/release-plan.yaml`'
+  summary: 'sync-version-mirrors.sh reformats the YAMLs wholesale and calls a missing sync-skills.sh'
+  status: 'open — found while cutting the v1.1.0 tag manually; mirrors were synced by hand instead'
+  story: 'found'
+  file: specs/bugs/BUG-2026-12-06T18-25-00Z__sync-version-mirrors-reformats-yamls-and-calls-a-missing-script.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

@@ -31,6 +31,11 @@ git:
   branch: feat/e08s03-image-alternatives
   head: 8b72025
 release:
+  last_tag: v1.1.0
+  tag_date: '2026-12-06'
+  tag_note: 'Manual cut — semantic-release is referenced by scripts/sync-version-mirrors.sh
+    but not installed and no .releaserc.json exists. package.json bumped to 1.1.0,
+    release-plan.yaml status flipped to released, tag v1.1.0 on main.'
   epic: e04
   story: e04s04
   branch: feat/e04s04-accessibility-adr
@@ -146,9 +151,19 @@ active_epic_id: e08
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: release-branch
-  active_story: release-1.1.0
-  why: 'verify-work release gate PASSED on chore/release-gate-1.1.0 for the 1.1.0 tag: build,
+  next_skill: null
+  active_story: null
+  why: 'Release 1.1.0 CUT on 2026-12-06. verify-work gate PASSED first (evidence:
+    specs/verifications/release-1.1.0-verify.yaml): build, typecheck, lint, deploy:check,
+    cold-start smoke, npm run test:coverage exit 0 (667/663/0/4, 64.65% >= 64 floor),
+    a11y clean, G-12 PASS, trace --strict 0, blind spots no HIGH, critic BLOCKER=0.
+    Tag v1.1.0 cut manually (semantic-release not installed — no .releaserc.json,
+    package not in dependencies); package.json bumped, mirrors synced by hand after
+    sync-version-mirrors.sh reformatted the YAMLs wholesale (its sync-skills.sh step
+    is also missing — worth a bug report). Coverage-debt ratchet order for the next
+    release: contentPool -> archiveStore -> preNarrated -> sources -> an instrumented
+    frontend runner (specs/bugs/BUG-2026-12-06T13-30-00Z). Original gate record:
+    verify-work PASSED on chore/release-gate-1.1.0: build,
     typecheck, lint (0 errors), deploy:check (96-file graph), cold-start smoke on a fresh
     DATA_DIR (/healthz + /api/feed/health 200), npm run test:coverage exit 0 (667 run / 663
     pass / 0 fail / 4 skip; 64.65% lines vs the re-based 64 floor), a11y audit clean (baseline-
