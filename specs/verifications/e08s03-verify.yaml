@@ -1,0 +1,96 @@
+story_id: e08s03
+title: Every image answers for itself — a written decorative-or-content decision per <img> surface
+verified_at: '2026-12-06T02:30:00Z'
+verifier: develop-tdd evidence collected in-session
+branch: feat/e08s03-image-alternatives
+commits: ['fc0978d', 'f8b915d', 'e956e45', 'bdb3179', '4b7277d'] # ADR, RED test, GREEN ladder, audit fix, review fixes
+risk: P2
+verdict: PASS
+
+# P2 floor is smoke + typecheck + lint, but the story's promise is a decision record plus an
+# enforced contract, so the full evidence set was run: the ADR task verify, a real RED
+# (ladder assertions failed against the pre-change viewer), the full suite, and the live a11y
+# audit green on both viewports with the no-drag probe still asserting every surface.
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: feat/e08s03-image-alternatives
+  tdd_ledger:
+    passed: true
+    note: "Tasks per e08s03-tasks.yaml: task 1 ADR-0002 written with the four-surface decision table
+      at 2431da6 anchors, the mediaCaption ladder, the aria-label reconciliation, and the
+      obligation-7/10 mapping (capsule's animation_boundary mislabel of obligation 10 corrected in
+      the Amends block); task 2 RED — tests/mediaAltPolicy.test.ts failed 2/4 against the pre-change
+      viewer (ladder 0/2 sites, aria-label missing) while the decorative + fifth-img guards were
+      already true; GREEN — the ladder implemented at both content sites; task 3 full preflight."
+  adr_verify:
+    passed: true
+    command: "bash -c 'ls specs/adr/ | grep -qi media && grep -qi decorative specs/adr/*media*.md && grep -q mediaCaption specs/adr/*media*.md'"
+    actual: specs/adr/ADR-0002-media-text-alternatives.md
+  policy_tests:
+    passed: true
+    command: "npx tsx --test tests/mediaAltPolicy.test.ts"
+    result: "4/4 pass. Pins: exactly two alt={card.mediaCaption || card.title} sites and no bare
+      alt={card.title} on any <img>; the subject button aria-label carries the action prefix AND
+      the ladder AND role=button + tabIndex={0} (ui-critique P2-1); both posters keep alt=\"\" +
+      aria-hidden; a comment-stripped scan of src/ (ts/tsx/js/jsx, <img> tags and
+      createElement('img')) fails on any image element beyond ADR-0002's five pinned sites."
+  mutation_proof:
+    passed: true
+    note: "Three deliberate mutations, each caught by exactly one pin: (1) subject ladder reverted to
+      alt={card.title} -> fail; (2) poster aria-hidden dropped -> fail; (3) fifth <img> added in
+      src/components/tmp -> fail. File restored, 4/4 green after."
+  review_audit_fix:
+    passed: true
+    note: "spec-audit (r5) REJECTED with one mandatory fix: the ADR/test claimed an ADR-row edit
+      clears the guard, but the guard does not read the ADR. Fixed in bdb3179 (both texts state the
+      real two-step mechanism; ?? -> || capsule wording; stale e04 release record synced to
+      96bf760)."
+  ladder_grep:
+    passed: true
+    command: "grep -q \"mediaCaption || card.title\" src/components/media/RiffleMediaViewer.tsx"
+  a11y_audit:
+    passed: true
+    command: "bash scripts/a11y-audit.sh"
+    exit_code: 0
+    result: "'no-drag: 6/6 surface(s) asserted operable' and heading outline clean on both 390x844
+      and 1280x800 with the reconciled aria-label. The no-drag probe keys on
+      'View full uncropped image' which the label keeps. Re-run after the share.ts host
+      aria-hidden (4b7277d): exit 0 both viewports. Logs: /tmp/e08s03-audit.log,
+      /tmp/e08s03-audit2.log"
+  full_suite:
+    passed: true
+    command: "npm test"
+    result: "648 tests / 644 pass / 0 fail / 4 skipped; tally guard exit 0. Log: /tmp/e08s03-preflight.log"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+  impeccable_detect:
+    passed: true
+    note: "Ran as part of the review graph (ui-design-critic lane); the change is two attribute
+      values and one aria-label — no layout or styling touched."
+  review_graph:
+    passed: true
+    note: >-
+      ui-critique lane: r5 died on an unsubstituted placeholder (parent error), r6 reran clean —
+      VERDICT PASS, Nielsen 37/40, zero P0/P1; P2-1/P2-2/P3-1/P3-3 applied in bdb3179+4b7277d,
+      P3-1's hardening exposed the two live share.ts export bitmaps (now ADR row 5), P3-4 (focus
+      outline contrast on light imagery) is pre-existing and recorded for backlog.
+      spec-audit lane: r5 REJECTED (mandatory guard-message fix) — fixed in bdb3179, its
+      verification of every ADR anchor and pipeline claim stands.
+      Outcome recorded in AUDIT-e08-e08s03.md.
+    audit: specs/verifications/AUDIT-e08-e08s03.md
+verdict_notes: >-
+  Epic exit criterion 3 is now an enforcement point: ADR-0002 records a falsifiable
+  decorative-or-content decision for every image surface in src/ — the four <img> tags plus the
+  two createElement('img') share-export bitmaps the hardened guard exposed — both content sites
+  render the mediaCaption ladder (zero upstream metadata edits — the column ships through the
+  pipeline and the seed pool already carries captions), the subject button's aria-label names the
+  same description as its alt so no attribute silently overrides the decided one, and any image
+  element beyond the pinned five fails the policy test until it earns a row in the ADR.

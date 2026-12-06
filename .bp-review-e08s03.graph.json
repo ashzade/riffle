@@ -1,0 +1,27 @@
+{
+  "objective": "Run read-only Impeccable UI/UX review and architecture/spec review over the story e08s03 diff (branch feat/e08s03-image-alternatives vs main): specs/adr/ADR-0002-media-text-alternatives.md, tests/mediaAltPolicy.test.ts, and the two content-site attribute changes in src/components/media/RiffleMediaViewer.tsx (alt={card.mediaCaption || card.title} on subject image ~:1285 and modal ~:1409, aria-label reconciliation on the subject button ~:1291). The ADR pins a decorative-or-content decision per <img> surface (ADR-0001 obligations 7+10). Review for: policy rot holes in the pin test, aria contract regressions (button accessible name, axe button-name), ADR factual accuracy against the source at HEAD, and whether the fifth-img guard can false-red or false-green. Return verdicts the parent acts on.",
+  "library": {
+    "sources": [
+      "project"
+    ]
+  },
+  "authority": {
+    "allowFilesystemRead": true
+  },
+  "steps": [
+    {
+      "id": "ui-critique",
+      "agent": {
+        "ref": "project:ui-design-critic"
+      },
+      "task": "Review scope: specs/adr/ADR-0002-media-text-alternatives.md, tests/mediaAltPolicy.test.ts, and the alt/aria-label changes in src/components/media/RiffleMediaViewer.tsx (subject img ~:1285, modal img ~:1409, subject button aria-label ~:1291) on branch feat/e08s03-image-alternatives (commits fc0978d, f8b915d, e956e45 vs main). Read PRODUCT.md and DESIGN.md, then critique only those files for WCAG 2.2 AA at the 390x844 viewport, rendered contrast, hierarchy, spacing, and Impeccable anti-patterns. Return VERDICT: PASS, VERDICT: NEEDS_POLISH with file:line fixes, or VERDICT: BLOCKED if the scope placeholder was not substituted \u2014 an unscoped review is not a review. Read-only: never run a command or edit a file."
+    },
+    {
+      "id": "spec-audit",
+      "agent": {
+        "ref": "project:bp-architect-critic"
+      },
+      "task": "Review scope: specs/adr/ADR-0002-media-text-alternatives.md, tests/mediaAltPolicy.test.ts, and the alt/aria-label changes in src/components/media/RiffleMediaViewer.tsx (subject img ~:1285, modal img ~:1409, subject button aria-label ~:1291) on branch feat/e08s03-image-alternatives (commits fc0978d, f8b915d, e956e45 vs main). Audit only those files against CONVENTIONS.md, AGENTS.md, and specs/state.yaml: scope creep beyond the active story, dead code, defensive-code gaps (timeout, retry, graceful degradation), changes without a regression test that fails without them, and any gate that can no longer fail. Return VERDICT: APPROVED or VERDICT: REJECTED with numbered fixes. Read-only: never run a command or edit a file."
+    }
+  ]
+}
