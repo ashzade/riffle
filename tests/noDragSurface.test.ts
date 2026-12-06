@@ -87,6 +87,11 @@ test('media dialog is entered by keyboard: the poster trigger is focusable with 
     'the poster activates with Enter/Space — the dialog is reachable without a pointer');
   assert.ok(/aria-label="Close full image"/.test(viewer),
     'the dialog itself carries a named close control');
+  // The probe treats "media cards present" as a poster OR the retry-fallback copy (r4 review P2): if
+  // this copy drifts, the media surface would silently stop being asserted on the served page.
+  assert.ok(/Retry loading the media/.test(viewer),
+    'the retry-fallback copy the probe keys on is pinned here — copy drift must fail this test, ' +
+    'not silently shrink the probe population');
 });
 
 // ---------------------------------------------------------------------------
@@ -99,6 +104,10 @@ test('the audit runner grades the no-drag pass from the probe return value, with
     'the graded line prints from the probe return value (the e09s02 contract)');
   assert.ok(run.includes('A11Y_NODRAG_PROBE'), 'fixture-driven gate tests can opt out explicitly');
   assert.ok(run.includes('A11Y_NODRAG_MUTATION'), 'the mutation proof runs through the audit itself');
+  // The helper being tested is not the gate: main() must actually call gradeNoDrag and push its
+  // verdict, or the pass silently disappears while every test above stays green (r4 audit fix 1).
+  assert.ok(/const noDrag = await gradeNoDrag\(/.test(run) && /noDrag.*violations\.push/.test(run),
+    'main() invokes gradeNoDrag and pushes its verdict — the call site itself is pinned');
   const sh = readSrc('scripts/a11y-audit.sh');
   assert.ok(sh.includes('A11Y_NODRAG_SRC'), 'the shell gate wires the probe source path');
   assert.ok(sh.includes('no-drag-page.js'), 'the shell gate pins the probe file as part of the gate');

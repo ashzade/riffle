@@ -213,7 +213,9 @@ for spec in $VIEWPORTS; do
   elif [[ "$rc" -ne 0 && "$overall" -ne 1 ]]; then
     EXIT_CODE=2
     overall=2
-  elif [[ "$overall" -ne 1 ]]; then
+  elif [[ "$overall" -eq 0 ]]; then
+    # Only an all-clean run is clean. A later clean viewport must not overwrite an earlier finding:
+    # the exit code has to agree with the banner the run prints (e08s02 review, P1).
     EXIT_CODE=0
   fi
 done

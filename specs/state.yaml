@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: feat/e07s01-deck-key-guard
-  head: db8efe6
+  branch: feat/e08s02-no-drag-surface
+  head: f042010
 release:
   epic: e04
   story: e04s04

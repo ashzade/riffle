@@ -44,9 +44,10 @@ async function runGate(env: Record<string, string> = {}): Promise<{ status: numb
       cwd: REPO,
       timeout: 240_000,
       maxBuffer: 8 * 1024 * 1024,
-      // The motion pass (e09s02) needs a live reader path to measure; these tests serve static fixtures
+      // The motion (e09s02), heading (e08s01), and no-drag (e08s02) passes need a live reader path
+      // to measure; these tests serve static fixtures
       // that have none, and a pass that measured nothing correctly exits 1. They grade the a11y rules,
-      // not motion, so they opt out explicitly. A per-test env can still override this.
+      // not those passes, so they opt out explicitly. A per-test env can still override this.
       env: { ...process.env, A11Y_MOTION_PROBE: '0', A11Y_HEADING_PROBE: '0', A11Y_NODRAG_PROBE: '0', ...env },
     });
     return { status: 0, out: `${stdout}${stderr}` };
@@ -92,6 +93,13 @@ test('the gate is wired up and keeps the 0/1/2 contract distinct', () => {
   assert.match(script, /EXIT_CODE=0/, 'the clean arm must be able to produce 0');
   assert.match(script, /EXIT_CODE=1/, 'the harness arm must be able to produce 1');
   assert.match(script, /EXIT_CODE=2/, 'the findings arm must be able to produce 2');
+  // Cross-viewport honesty (r4 review P1): the clean arm fires only from an all-clean state, so a later
+  // clean viewport can never overwrite an earlier finding and exit 0 while the banner says "findings".
+  assert.ok(
+    /elif \[\[ "\$overall" -eq 0 \]\]; then\n\s*(#.*)?\n?\s*EXIT_CODE=0/.test(script) ||
+      !/elif \[\[ "\$overall" -ne 1 \]\]; then/.test(script),
+    'the clean arm must not fire once overall already records a finding (exit code agrees with the banner)',
+  );
   // e05s01#3's contract is that this wrapper *reuses* the shared harness instead of launching Chromium
   // itself. The launch moved into scripts/lib/headless-browser.mjs, so the wrapper now names the entry
   // point only in a precondition — and that precondition is load-bearing: without it a renamed export
