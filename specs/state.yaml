@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: chore/e08s02-closeout-state
-  head: pending
+  branch: feat/e08s03-image-alternatives
+  head: ce2ba33
 release:
   epic: e04
   story: e04s04
@@ -146,14 +146,9 @@ active_epic_id: e08
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: kickoff-branch
+  next_skill: develop-tdd
   active_story: e08s03
-  why: 'e08s02 LANDED complete: squash 52c951b on main, branch kept as folded evidence. Code
-    f042010 + review fixes 6bf7101: no-drag pass asserts every swipe/scroll surface keeps a
-    keyboard route (6/6 surfaces both viewports, exit 0; mutation-proven red exit 2 naming
-    deck-carousel). Review graph r4 both lanes succeeded and were acted on: ui-design-critic
-    P1 cross-viewport exit-code bug (pre-existing since e39b96c) FIXED + pinned, architect-critic
-    3 fixes applied (call-site pin, cockpit branch, AC3 evidence). Preflight green (640/0).
-    AUDIT-e08-e08s02.md + e08s02-verify.yaml on main. Epic exit criteria 1 (e08s01 heading
-    outline) and 2 (e08s02 no-swipe-only) are both enforced by scripts/a11y-audit.sh. Next:
-    kickoff-branch for e08s03 (image alternatives) — the last e08 story; epic close-out after.'
+  why: 'e08s02 LANDED complete (squash 52c951b, close-out 3fbddea). e08s03 kickoff done: branch
+    feat/e08s03-image-alternatives cut from main at 3fbddea, lock acquired (ce2ba33), baseline
+    green (typecheck, lint, 644 run / 640 pass / 0 fail / 4 skip). Next: develop-tdd on the
+    e08s03 image-alternatives story.'
