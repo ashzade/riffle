@@ -1,54 +1,19 @@
 {
-  "generated_at": "2026-12-05T15:30:33.023596+00:00",
+  "generated_at": "2026-12-06T18:17:33.275292+00:00",
   "version": "1.0",
   "summary": {
-    "total_findings": 36,
+    "total_findings": 49,
     "high": 0,
-    "medium": 19,
-    "low": 17
+    "medium": 28,
+    "low": 21
   },
   "findings": [
     {
       "check": "stale-tag",
-      "story_id": "e06s02",
+      "story_id": "e04s01",
       "severity": "LOW",
-      "description": "Story e06s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e06s02` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e02s02",
-      "severity": "LOW",
-      "description": "Story e02s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e02s02` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e05s01",
-      "severity": "LOW",
-      "description": "Story e05s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e05s01` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e02s01",
-      "severity": "LOW",
-      "description": "Story e02s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e02s01` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e03s03",
-      "severity": "LOW",
-      "description": "Story e03s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e03s03` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e04s02",
-      "severity": "LOW",
-      "description": "Story e04s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s02` tags from files or confirm the story should remain done"
+      "description": "Story e04s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s01` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -59,52 +24,10 @@
     },
     {
       "check": "stale-tag",
-      "story_id": "e02s03",
+      "story_id": "e04s02",
       "severity": "LOW",
-      "description": "Story e02s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e02s03` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e03s01",
-      "severity": "LOW",
-      "description": "Story e03s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e03s01` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e01s01",
-      "severity": "LOW",
-      "description": "Story e01s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e01s01` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e04s03",
-      "severity": "LOW",
-      "description": "Story e04s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s03` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e04s04",
-      "severity": "LOW",
-      "description": "Story e04s04 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s04` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e01s02",
-      "severity": "LOW",
-      "description": "Story e01s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e01s02` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e03s02",
-      "severity": "LOW",
-      "description": "Story e03s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e03s02` tags from files or confirm the story should remain done"
+      "description": "Story e04s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s02` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -115,10 +38,52 @@
     },
     {
       "check": "stale-tag",
-      "story_id": "e04s01",
+      "story_id": "e03s02",
       "severity": "LOW",
-      "description": "Story e04s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s01` tags from files or confirm the story should remain done"
+      "description": "Story e03s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e03s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e01s02",
+      "severity": "LOW",
+      "description": "Story e01s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e01s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e07s03",
+      "severity": "LOW",
+      "description": "Story e07s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e07s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e05s01",
+      "severity": "LOW",
+      "description": "Story e05s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e05s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e03s01",
+      "severity": "LOW",
+      "description": "Story e03s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e03s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e06s02",
+      "severity": "LOW",
+      "description": "Story e06s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e06s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e01s01",
+      "severity": "LOW",
+      "description": "Story e01s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e01s01` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -128,10 +93,80 @@
       "remediation": "Remove `// story: e05s02` tags from files or confirm the story should remain done"
     },
     {
+      "check": "stale-tag",
+      "story_id": "e04s03",
+      "severity": "LOW",
+      "description": "Story e04s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e03s03",
+      "severity": "LOW",
+      "description": "Story e03s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e03s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e08s01",
+      "severity": "LOW",
+      "description": "Story e08s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e08s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e09s02",
+      "severity": "LOW",
+      "description": "Story e09s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e09s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e04s04",
+      "severity": "LOW",
+      "description": "Story e04s04 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s04` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e08s02",
+      "severity": "LOW",
+      "description": "Story e08s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e08s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s03",
+      "severity": "LOW",
+      "description": "Story e02s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s01",
+      "severity": "LOW",
+      "description": "Story e02s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s02",
+      "severity": "LOW",
+      "description": "Story e02s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s02` tags from files or confirm the story should remain done"
+    },
+    {
       "check": "double-tag",
       "file": "tests/feedAuditGate.test.ts",
       "severity": "MEDIUM",
       "description": "File 'tests/feedAuditGate.test.ts' is tagged with multiple stories: e01s01, e04s03, e05s01, e06s03",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e08-feed-structure-and-alternatives/e08s01-tasks.yaml' is tagged with multiple stories: e01s01, e03s03, e08s01, e08s02, e09s01, e09s02",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {
@@ -157,6 +192,34 @@
     },
     {
       "check": "double-tag",
+      "file": "specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e09-motion-policy/e09s02-tasks.yaml' is tagged with multiple stories: e01s01, e06s01, e06s02, e09s01, e09s02",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "specs/epics/archive/e09-motion-policy/e09s01-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e09-motion-policy/e09s01-tasks.yaml' is tagged with multiple stories: e01s01, e09s01, e09s02",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "specs/epics/archive/e07-keyboard-parity/e07s02-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e07-keyboard-parity/e07s02-tasks.yaml' is tagged with multiple stories: e01s01, e07s01, e07s02",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "specs/epics/archive/e07-keyboard-parity/e07s01-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e07-keyboard-parity/e07s01-tasks.yaml' is tagged with multiple stories: e01s01, e07s01, e07s02",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
       "file": "src/services/telemetryService.ts",
       "severity": "MEDIUM",
       "description": "File 'src/services/telemetryService.ts' is tagged with multiple stories: e02s01, e02s02",
@@ -167,6 +230,20 @@
       "file": "specs/epics/archive/e02-depth-conversion-closure/e02s02-tasks.yaml",
       "severity": "MEDIUM",
       "description": "File 'specs/epics/archive/e02-depth-conversion-closure/e02s02-tasks.yaml' is tagged with multiple stories: e02s01, e02s02",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "tests/deckOpenFunnelOnly.test.ts",
+      "severity": "MEDIUM",
+      "description": "File 'tests/deckOpenFunnelOnly.test.ts' is tagged with multiple stories: e02s02, e07s03",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "tests/deckOpenModality.test.ts",
+      "severity": "MEDIUM",
+      "description": "File 'tests/deckOpenModality.test.ts' is tagged with multiple stories: e02s02, e07s03",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     },
     {
@@ -258,6 +335,20 @@
       "file": "specs/epics/archive/e06-legible-text-and-targets/e06s03-tasks.yaml",
       "severity": "MEDIUM",
       "description": "File 'specs/epics/archive/e06-legible-text-and-targets/e06s03-tasks.yaml' is tagged with multiple stories: e06s02, e06s03",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "specs/epics/archive/e07-keyboard-parity/e07s03-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e07-keyboard-parity/e07s03-tasks.yaml' is tagged with multiple stories: e07s01, e07s02, e07s03",
+      "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
+    },
+    {
+      "check": "double-tag",
+      "file": "specs/epics/archive/e08-feed-structure-and-alternatives/e08s02-tasks.yaml",
+      "severity": "MEDIUM",
+      "description": "File 'specs/epics/archive/e08-feed-structure-and-alternatives/e08s02-tasks.yaml' is tagged with multiple stories: e08s02, e09s02",
       "remediation": "Review whether this file genuinely implements multiple stories. If it's a shared utility, this is acceptable."
     }
   ]
