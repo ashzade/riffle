@@ -1,0 +1,74 @@
+story_id: e08s02
+title: No swipe-only surface — every drag/scroll interaction has a demonstrated keyboard route on the served page
+verified_at: '2026-12-05T23:58:00Z'
+verifier: develop-tdd + release-branch evidence collected in-session
+branch: feat/e08s02-no-drag-surface
+commits: ['f042010'] # code commit; ledger/verify commits follow on the branch
+risk: P2
+verdict: PASS
+
+# P2 floor is smoke + typecheck + lint, but the story's promise is a demonstrated keyboard
+# route per surface enforced by the gate, so the full evidence set was run: the TDD ledger
+# with a real RED (the probe file did not exist), the full suite, the a11y audit green on
+# both viewports with every surface asserted operable, and a mutation-proven red gate
+# (A11Y_NODRAG_MUTATION=1 -> exit 2 naming deck-carousel).
+phases:
+  branch_check:
+    passed: true
+    command: "git branch --show-current"
+    actual: feat/e08s02-no-drag-surface
+  tdd_ledger:
+    passed: true
+    note: "Tasks per e08s02-tasks.yaml: task 1 inventory — the four surfaces (deck carousel footer controls, feed-container vertical route, help overlay ?/Escape, media dialog poster trigger) located in TopicCardFooter.tsx:76-88, FeedContainer.tsx help overlay + skip control, media/RiffleMediaViewer.tsx poster img[role=button]; task 2 RED — tests/noDragSurface.test.ts failed 6/6 (probe, fixture, wiring absent); task 3 GREEN — scripts/lib/no-drag-page.js asserts each surface on the served page; task 4 wiring — gradeNoDrag in a11y-audit-run.mjs + shell A11Y_NODRAG_PROBE/A11Y_NODRAG_MUTATION channels, fixture-driven gate tests opt out with A11Y_NODRAG_PROBE=0."
+  inventory_check:
+    passed: true
+    note: "Story premise held: keyboard operability already existed at all four surfaces; no component changes were needed. The pass turns assumed operability into demonstrated operability. Media dialog: posters are img[role=button][tabindex=0] activating on Enter/Space (native img button? — keydown handled via onClick path in MediaCard), dialog close is the aria-label='Close full image' control; a page whose imagery failed shows the explained retry fallback instead of a poster, so the probe reports the surface absent rather than a false red."
+  nodrag_tests:
+    passed: true
+    command: "npx tsx --test tests/noDragSurface.test.ts"
+    result: "6/6 pass — RED proven first (all 6 failed against the absent probe), then GREEN. Pins: runner grades from the probe return value, opt-out honored, mutation arm routes to the fixture, fixture contains the named sections and no keyboardless claim."
+  mutation_proof:
+    passed: true
+    command: "A11Y_NODRAG_MUTATION=1 bash scripts/a11y-audit.sh"
+    exit_code: 2
+    result: "Red on both viewports, naming the mutated surface: 'no-drag: 1/4 surface(s) asserted operable — deck-carousel, deck-carousel, help-overlay red — mutation run over tests/fixtures/noDrag.keyboardless-deck.html'. (The fixture is a static page with no app, so help-overlay is honestly red there too.) Log: /tmp/e08s02-mutation3.log. First mutation run exited 2 as well (/tmp/e08s02-mutation.log); the second (/tmp/e08s02-mutation2.log, exit 1) carried an unrelated transient 'contrast unresolved on .truncate — page moved between the two shots' on the served 1280 page — the report contract rightly outranks findings with an unmeasured oracle; not reproducible and not touched by this story."
+  a11y_audit:
+    passed: true
+    command: "bash scripts/a11y-audit.sh"
+    exit_code: 0
+    result: "'no-drag: 6/6 surface(s) asserted operable' on both 390x844 and 1280x800 (3 deck sections with focusable footer controls + vertical skip route + ?/Escape help round-trip + poster trigger), overall clean-with-carried-baseline. Log: /tmp/e08s02-gate.log"
+  full_suite:
+    passed: true
+    command: "npm test"
+    result: "644 tests / 640 pass / 0 fail; tally guard exit 0. Log: /tmp/e08s02-test2.log. First run (/tmp/e08s02-test.log) had one failure in tests/headlessBrowserReap.test.ts ('a claim with a dead owner is stale') — passes in isolation with AND without the story changes and in the full re-run; a suite-context timing flake, not attributable to this story."
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+    note: "49 warnings, 0 errors — identical count with the changes stashed (pre-existing baseline, verified in-session)."
+  impeccable_detect:
+    passed: true
+    note: "Not applicable: this story changes gate tooling, a probe, and tests only — no front-end component, layout, or styling file was modified."
+  review_graph:
+    passed: true
+    note: >-
+      bp-review-graph run r4 (.bp-review-e08s02.graph.json) — both lanes succeeded (ui-design-critic
+      NEEDS_POLISH, bp-architect-critic REJECTED-with-3-fixes). All actionable findings applied:
+      P1 shell aggregation could exit 0 with findings across viewports (pre-existing since e39b96c,
+      now fixed + structurally pinned; a11yGate 31/31 re-run green), P2 media-surface copy-drift
+      pin, call-site pin, state.yaml cockpit branch fix, stale opt-out comment. Deferred/logged:
+      fail_image_urls_for dead case arm and gradeHitTargets arg shape (pre-existing, outside the
+      story diff), help-flag coupling (defaults true, pinned elsewhere, red-never-green direction).
+      Mutation evidence re-confirmed post-fix. Details: AUDIT-e08-e08s02.md.
+    audit: specs/verifications/AUDIT-e08-e08s02.md
+verdict_notes: >-
+  Exit criterion of e08.2 is now an enforcement point: scripts/a11y-audit.sh asserts, on the
+  served page at every viewport, that each swipe/scroll surface in the inventory keeps a
+  keyboard-operable route — the deck footer controls, the vertical skip control, the help
+  round-trip actually driven by key events, and the poster trigger. A gate that grades nothing
+  (blind probe) fails as a harness failure; a page with the surface but no route is a serious
+  finding; zero assertions is never clean.

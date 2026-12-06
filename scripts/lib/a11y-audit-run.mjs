@@ -549,6 +549,101 @@ const gradeHeadingOutline = async (mod, cdp, instrument, feedUrl) => {
   return rule;
 };
 
+// e08s02 — the no-drag rule. Same channel as motion/heading/hit-area: the gate measured correctly
+// and a served surface lost its keyboard route, so the finding reaches the baseline, waivers and exit code.
+const noDragRule = (findings) => ({
+  id: "no-drag-surface",
+  impact: "serious",
+  description: "A swipe/scroll surface on the served page has no operable route without the wheel " +
+    "or a touch gesture (WCAG 2.5.7 Dragging Movements, AA).",
+  help: "Every swipe-only surface must keep a keyboard-operable route (WCAG 2.5.7, AA): footer " +
+    "prev/next/skip controls for the deck carousel, the skip-to-next-topic control for vertical " +
+    "nav, the ?/Escape round-trip for the help overlay, and the Enter/Space-activated poster " +
+    "trigger for the media dialog (e08s02).",
+  nodes: (findings || []).map((f) => ({
+    target: f && f.surface ? f.surface : "surface",
+    detail: (f && f.detail) || "no keyboard-operable route found",
+  })),
+});
+
+// e08s02 — the no-drag pass. The story's premise is that keyboard operability ALREADY exists through
+// controls; this pass is the assertion that turns it from assumed to demonstrated. Same three arms as
+// the motion and heading passes: probe/install/load failure -> harness failure (exit 1); a page the
+// probe can see but cannot clear -> a finding (exit 2); a probe that inspected nothing is never clean.
+const gradeNoDrag = async (mod, cdp, instrument, feedUrl) => {
+  // The fixture-driven gate tests serve static fixtures with no deck and no app; they grade the a11y
+  // rules, not the surfaces, so they opt out explicitly — the same opt-out shape heading uses.
+  if (process.env.A11Y_NODRAG_PROBE === "0") return null;
+  const src = process.env.A11Y_NODRAG_SRC || "";
+  if (!src || !fs.existsSync(src)) {
+    harnessFail("A11Y_NODRAG_SRC is unset or missing; the no-drag surfaces would go unasserted");
+    return null;
+  }
+  const mutation = process.env.A11Y_NODRAG_MUTATION === "1";
+  let url = feedUrl;
+  if (mutation) {
+    // A11Y_NODRAG_MUTATION=1 grades the mutation fixture for this pass only: the gate's bite is proven
+    // by executing the audit, not by prose — the same proof shape as A11Y_HEADING_MUTATION.
+    const fixture = process.env.A11Y_NODRAG_FIXTURE || "";
+    if (!fixture || !fs.existsSync(fixture)) {
+      harnessFail("A11Y_NODRAG_MUTATION=1 but the mutation fixture is missing or unnamed (" +
+        (fixture || "unset") + "); the gate cannot prove it bites against a page that does not exist");
+      return null;
+    }
+    url = pathToFileURL(fixture).href;
+  }
+  // Interception off before navigating, for the same reason the motion and heading passes do it: a
+  // paused Fetch domain would stall the navigation the pass exists to grade.
+  await cdp.send("Fetch.disable").catch(() => { /* never enabled, or already off */ });
+  const loaded = new Promise((resolve) => {
+    const on = (params) => {
+      if (!params || !params.errorText) { if (cdp.off) cdp.off("Page.loadEventFired", on); resolve(true); }
+    };
+    cdp.on("Page.loadEventFired", on);
+    setTimeout(() => resolve(false), Number(process.env.A11Y_AUDIT_RELOAD_TIMEOUT || 30000));
+  });
+  await cdp.send("Page.navigate", { url });
+  if (!(await loaded)) {
+    harnessFail("no-drag: the page never finished loading; the surfaces were never asserted");
+    return null;
+  }
+  // The deck has to be mounted before the probe reads it — the deck sections are one surface population.
+  // The mutation fixture is static HTML with no app to mount.
+  if (!mutation) await instrument.waitForDeck();
+  const installed = await mod.evaluate(cdp, fs.readFileSync(src, "utf8"), 30000).catch(() => false);
+  if (installed !== true) {
+    harnessFail("no-drag: the probe did not install in the page — nothing was asserted");
+    return null;
+  }
+  const measured = await mod.evaluate(cdp, "window.__NO_DRAG__.measure()").catch(() => null);
+  const inspected = Number(measured && measured.inspected) || 0;
+  const operable = Number(measured && measured.operable) || 0;
+  const findings = (measured && measured.findings) || [];
+  // The graded line, from the probe's own return value — the e09s02 contract: a number printed only
+  // when it is bad is a number that was never taken.
+  report.say("no-drag: " + operable + "/" + inspected + " surface(s) asserted operable"
+    + (findings.length ? " — " + findings.map((f) => f.surface).join(", ") + " red" : "")
+    + (mutation ? " — mutation run over " + process.env.A11Y_NODRAG_FIXTURE : ""));
+  if (!measured || inspected === 0) {
+    harnessFail("no-drag: the probe inspected no surfaces; a gate that asserted nothing exits 1, never clean");
+    return null;
+  }
+  if (!mutation && inspected < 3) {
+    // A served feed page always presents the vertical-route and help assertions, plus >= 1 carousel
+    // section (the deck is waited for); the media surface is the one inventory entry a page may
+    // legitimately lack (no media cards / all imagery failed). Fewer than 3 assertions means the
+    // probe is blind, not clean.
+    harnessFail("no-drag: only " + inspected + " surface assertion(s) ran; a served page asserts the " +
+      "vertical route, the help round-trip, and >= 1 deck section — the probe cannot call a page " +
+      "it could not see clean");
+    return null;
+  }
+  if (findings.length === 0) return null;
+  const rule = noDragRule(findings);
+  report.violation(rule);
+  return rule;
+};
+
 // How many controls the hit-area probe measured on this viewport's 100% pass. Module scope because the
 // zoom arm reads it after gradePage returned, and a value passed through five call sites would be a
 // parameter nobody else uses. Reset per viewport by gradeHitTargets itself, which is the only writer.
@@ -891,6 +986,11 @@ const main = async () => {
     // change. Its finding joins the same verdict list.
     const heading = await gradeHeadingOutline(mod, cdp, instrument, feedUrl);
     if (heading) verdict.violations.push(heading);
+    // e08s02 — the no-drag pass asserts the pointer-free route on its own fresh navigation, after the
+    // heading pass: it dispatches keys (the ? / Escape round-trip opens and closes the help overlay),
+    // so it must never run over a page another pass is mid-drive on. Its finding joins the same verdict.
+    const noDrag = await gradeNoDrag(mod, cdp, instrument, feedUrl);
+    if (noDrag) verdict.violations.push(noDrag);
     reportBaselineState(new Set(verdict.violations.map((v) => v.id)));
     const ungraded = degraded.ungraded + (requiredMissing > 0 ? requiredMissing : 0) +
       reportRequiredSurfaces(targetSpecs, graded.landingTargets, graded.drivenTargets);

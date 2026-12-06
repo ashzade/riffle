@@ -1,7 +1,7 @@
 story_id: e08s02
 spec: e08s02-no-swipe-only-surface.md
 title: No swipe-only surface — the reader's pointer-free route is asserted, not assumed
-status: todo
+status: done
 bcps: 2
 epic: e08
 delta: ADDED
@@ -72,7 +72,7 @@ tasks:
     verify: >-
       bash -c 'test -f scripts/lib/no-drag-page.js &&
       grep -q "inspect\|operable" scripts/lib/no-drag-page.js'
-    status: todo
+    status: done
     risk: P2
     security: none
   - id: 2
@@ -85,6 +85,6 @@ tasks:
     verify: >-
       bash -c 'bash scripts/a11y-audit.sh >/dev/null 2>&1 && npm test >/dev/null 2>&1 &&
       npm run typecheck >/dev/null 2>&1 && npm run lint >/dev/null 2>&1'
-    status: todo
+    status: done
     risk: P2
     security: none

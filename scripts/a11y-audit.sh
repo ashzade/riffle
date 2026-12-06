@@ -44,6 +44,14 @@ HEADING_SRC="${ROOT}/scripts/lib/heading-outline-page.js"
 [[ -f "$HEADING_SRC" ]] || { echo "a11y: missing ${HEADING_SRC}; the heading-outline probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 HEADING_FIXTURE="${ROOT}/tests/fixtures/headingOutline.unguarded.html"
 [[ -f "$HEADING_FIXTURE" ]] || { echo "a11y: missing ${HEADING_FIXTURE}; the mutation proof is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+# e08s02 — the no-drag pass asserts the pointer-free route per swipe/scroll surface (WCAG 2.5.7, AA):
+# the probe exercises a real keyboard round-trip for the help overlay and names each surface's route.
+# The mutation fixture proves the gate bites by grading a page whose deck carousel lost its keyboard
+# controls for this pass only (A11Y_NODRAG_MUTATION=1).
+NODRAG_SRC="${ROOT}/scripts/lib/no-drag-page.js"
+[[ -f "$NODRAG_SRC" ]] || { echo "a11y: missing ${NODRAG_SRC}; the no-drag probe is part of this gate." >&2; EXIT_CODE=1; exit 1; }
+NODRAG_FIXTURE="${ROOT}/tests/fixtures/noDrag.keyboardless-deck.html"
+[[ -f "$NODRAG_FIXTURE" ]] || { echo "a11y: missing ${NODRAG_FIXTURE}; the mutation proof is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 MOTION_FIXTURE="${ROOT}/tests/fixtures/motionUnguarded.html"
 [[ -f "$MOTION_FIXTURE" ]] || { echo "a11y: missing ${MOTION_FIXTURE}; the mutation proof is part of this gate." >&2; EXIT_CODE=1; exit 1; }
 # The WCAG generations to grade, as axe *tag* names — ADR-0001 names the level, and axe selects rules by
@@ -166,6 +174,10 @@ scan_viewport() {
   A11Y_HEADING_FIXTURE="$HEADING_FIXTURE" \
   A11Y_HEADING_MUTATION="${A11Y_HEADING_MUTATION:-0}" \
   A11Y_HEADING_PROBE="${A11Y_HEADING_PROBE:-1}" \
+  A11Y_NODRAG_SRC="$NODRAG_SRC" \
+  A11Y_NODRAG_FIXTURE="$NODRAG_FIXTURE" \
+  A11Y_NODRAG_MUTATION="${A11Y_NODRAG_MUTATION:-0}" \
+  A11Y_NODRAG_PROBE="${A11Y_NODRAG_PROBE:-1}" \
   A11Y_AXE_SRC="$AXE_SRC" \
   A11Y_AUDIT_URL="$BASE_URL" \
   A11Y_AUDIT_CDP_PORT="$port" \
@@ -201,7 +213,9 @@ for spec in $VIEWPORTS; do
   elif [[ "$rc" -ne 0 && "$overall" -ne 1 ]]; then
     EXIT_CODE=2
     overall=2
-  elif [[ "$overall" -ne 1 ]]; then
+  elif [[ "$overall" -eq 0 ]]; then
+    # Only an all-clean run is clean. A later clean viewport must not overwrite an earlier finding:
+    # the exit code has to agree with the banner the run prints (e08s02 review, P1).
     EXIT_CODE=0
   fi
 done

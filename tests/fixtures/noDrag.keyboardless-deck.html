@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- story: e08s02 — mutation proof for the no-drag pass, in the motionUnguarded.html mold.
+     This page is the MUTATED shape: the deck sections stay enumerable (aria-labelledby
+     deck-heading ids) and the vertical skip control stays, but the footer nav controls are gone —
+     the deck carousel has no keyboard route left. The gate proves it bites by running the audit
+     with A11Y_NODRAG_MUTATION=1, which grades this fixture for the no-drag pass only; the
+     fixture-driven a11yGate tests opt out with A11Y_NODRAG_PROBE=0, exactly as they do for
+     motion and heading. A green run against this page would mean the pass is vacuous.
+     A static page has no app behind it, so the help-overlay round-trip also answers "no route" —
+     an honest finding, but the surface this fixture MUTATES is deck-carousel, and the red run
+     must name it. -->
+<html lang="en">
+  <head><meta charset="utf-8" /><title>no-drag mutation fixture</title></head>
+  <body>
+    <h1>Riffle</h1>
+    <section class="deck-row" aria-labelledby="deck-heading-rhinogradentia">
+      <h2 id="deck-heading-rhinogradentia" class="sr-only">Rhinogradentia</h2>
+      <!-- MUTATED: the footer prev/next/skip controls are removed from the section. -->
+      <article><h3>Rhinogradentia</h3></article>
+    </section>
+    <section class="deck-row" aria-hidden="true" aria-labelledby="deck-heading-hidden">
+      <h2 id="deck-heading-hidden" class="sr-only">Hidden duplicate must be ignored</h2>
+      <!-- Windowed-off duplicates carry no controls either; the probe skips hidden sections entirely. -->
+    </section>
+    <section class="deck-row" aria-labelledby="deck-heading-whistlers">
+      <h2 id="deck-heading-whistlers" class="sr-only">Seven Whistlers</h2>
+      <!-- MUTATED: keyboard controls removed; only inert content remains. -->
+      <article><h3>Seven Whistlers</h3><p>No footer, no buttons, no tabindex.</p></article>
+    </section>
+    <!-- The vertical route survives: its surface asserts clean, isolating deck-carousel as red. -->
+    <button type="button" title="Skip to the next topic">Skip</button>
+  </body>
+</html>

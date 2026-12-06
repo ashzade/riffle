@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: feat/e07s01-deck-key-guard
-  head: db8efe6
+  branch: feat/e08s02-no-drag-surface
+  head: 6bf7101
 release:
   epic: e04
   story: e04s04
@@ -146,28 +146,19 @@ active_epic_id: e08
 active_story_id: null
 active_story: null
 handoff:
-  next_skill: kickoff-branch
+  next_skill: release-branch
   active_story: e08s02
-  why: 'e08s01 LANDED complete: squash 2e091ba on main (folded 805e344), branch kept as folded
-    evidence. RED c81301d / GREEN 3647d4a, gate 4d9058d + probe fix a9ccb29: RED c81301d / GREEN 3647d4a,
-    gate 4d9058d + probe fix a9ccb29. Full preflight green (634/0 tests, typecheck, lint,
-    build); a11y:audit exit 0 with the heading pass clean on both viewports; mutation-proven
-    red (exit 2) twice, incl. after the status-surface exemption. Review graph r3 stalled
-    (context overflow on the local model) and was cancelled; critique done in-parent,
-    APPROVED in AUDIT-e08-e08s01.md. Verify record: specs/verifications/e08s01-verify.yaml.
-    Epic exit criterion 1 now enforced: heading pass grades the rendered global outline on every
-    viewport, mutation-proven. Next: kickoff-branch for e08s02 (no-swipe-only surface). Prior
-    context: e07 landed complete (e07s01+e07s02 b242305, e07s03 d99469f; close-out chores
-    3e396be on chore/e07-closeout-state — fold rides the next push). e08 sliced via
-    agent_team graph r2 (critic REJECTED the first cut, 3 structural fixes folded);
-    e08 planned via plan-work: all three story specs .md written, capsule passes plan-consistency-check.sh
-    (CRITICAL=0 HIGH=0 MED=0). e08s01 task-1 outline decision settled against a rendered-outline
-    probe: TopicHeader is ORPHANED (never rendered), so neither capsule option applies
-    — new sr-only deck h2 per TopicRow section + aria-labelledby, 13 card h1 sites
-    demoted to h3, wordmark stays the one h1; TopicHeader untouched. e08s03 decision
-    pre-anchored: ADR-0002 per-surface decorative-or-content with the mediaCaption
-    ?? card.title ladder (mediaCaption exists at types:37, ships unused). Next: kickoff-branch
-    for e08s01, then develop-tdd.'
+  why: 'e08s02 VERIFIED on feat/e08s02-no-drag-surface (code f042010 + review fixes 6bf7101):
+    the no-drag pass asserts each swipe/scroll surface keeps a keyboard route on the served page —
+    deck footer controls, skip control, real ?/Escape round-trip, poster trigger — 6/6 surfaces
+    asserted on both viewports, exit 0; mutation-proven red (A11Y_NODRAG_MUTATION=1 -> exit 2
+    naming deck-carousel). Preflight green (640/0 tests; typecheck; lint at baseline). Review graph
+    r4 both lanes succeeded: ui-design-critic NEEDS_POLISH (P1 cross-viewport exit-code bug FIXED
+    + pinned, pre-existing since e39b96c), bp-architect-critic REJECTED-3-FLIXES all applied (call-site
+    pin, cockpit branch fix, AC3 evidence recorded). AUDIT-e08-e08s02.md + e08s02-verify.yaml.
+    Lock released. Next: release-branch to land feat/e08s02-no-drag-surface, then e08 close-out
+    (exit criteria 1+2 now both enforced; e08s03 remains if sliced).'''
+
 epic_cycle:
   epic: e01
   story: e01s01
