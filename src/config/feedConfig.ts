@@ -93,7 +93,7 @@ export const HELP_SWIPE_DOMINANCE_RATIO = 1.4;
 // Feature Flags (Section 6 Rollout + Section 4 Optional Prompt)
 // ---------------------------------------------------------------------------
 export interface FeedFeatureFlags {
-  /** Rollout 1: 14-day intro cadence + Slide-0 swipe-right help overlay */
+  /** Rollout 1: first-visit-only intro cadence (ADR-0006) + Slide-0 swipe-right help overlay */
   introCadenceAndHelpGesture: boolean;
   /** Rollout 2: Local fresh-feed warm-start cache */
   freshFeedCache: boolean;
