@@ -95,6 +95,17 @@ Likely resolution: pipeline keeps `revision_id` (license requirement), the
 app-archive "no provenance" guardrail is about archive columns — but nobody has
 written that down.
 
+**Resolved 2026-12-07 — owner directed the fix ("let's fix it").** Recorded in
+`specs/adr/ADR-0005-source-revision-provenance.md`: the "no provenance"
+guardrails are rescoped — they ban dedicated archive columns and parsing-time
+leakage, not recorded provenance — and imported pipeline cards record
+`metadata.sourceRevisionId`, closing vision §6.4's P0 for the curated path. The
+pipeline spec's license rationale is corrected there: CC BY-SA does not
+literally require a revision ID; the revision's value is attribution durability
+and re-cut semantics. The "likely resolution" above is now written down.
+App-side storage plus the reader affordance are the companion implementation
+change.
+
 **C4 · Intro card cadence — PRODUCT.md is stale.**
 `PRODUCT.md`: "full-screen intro card (14-day return cadence)". `phase_4`:
 "remove the 14-day return timer that re-showed onboarding" — first-visit only.

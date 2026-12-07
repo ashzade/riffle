@@ -10,6 +10,8 @@ Execute and verify an idempotent **archive backfill & expansion pipeline** to po
 - **Strict Safety Audit**: Every single topic in the final archive (including legacy/curated seed topics) must pass the updated safety validator—zero living-person biographies, zero violence/atrocity/death topics, and zero revision provenance stored.
 - **Source Link & Media Integrity**: Verify `Wiki ↗` / `sourceUrl` is valid on every topic, and verify zero unrelated fallback images exist on text-only cards.
 
+> **Safety-audit clause rescoped — 2026-12-07, `specs/adr/ADR-0005-source-revision-provenance.md`.** "Zero revision provenance stored" stands for the archive schema — no revision columns. Pipeline-deck cards carry `metadata.sourceRevisionId` by design (vision §6.4 P0). The living-person and violence/atrocity criteria of this audit are unchanged.
+
 ---
 
 ## Implementation Tasks

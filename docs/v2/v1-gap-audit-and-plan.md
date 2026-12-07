@@ -16,6 +16,12 @@
 | Recorded source version stored anywhere | **none** | §6.4 P0 |
 | Hooks over the 45-word cap | 1 ("Baltic Sea anomaly", 46w) | §5.2 P0 |
 
+> 2026-12-07: the "Recorded source version" row is ruled on —
+> `specs/adr/ADR-0005-source-revision-provenance.md`. The pipeline already
+> records `revision_id` in every published document; app-side card storage
+> (`metadata.sourceRevisionId`) is the companion implementation change, and the
+> phase-doc guardrails that blocked it are rescoped there.
+
 What already matches the vision (verified in code + tests, not assumed):
 vertical/horizontal snap feed with prefetch and TTFC telemetry; Today's Topic pinned
 at slot 0 with `?t=` shared-topic override; new-since-last-visit ordering; 5-pool blend

@@ -11,7 +11,9 @@ Upgrade Riffle's ingestion and content-processing pipeline to enforce strict saf
 - **No Unrelated Fallback Images**: Delete any second-pass image assignment loop that attaches gallery images to unrelated cards. Reject logos, flags, maps-as-icons, and generic icons unless they are the primary subject.
 - **No Revision Provenance**: Strip/omit all revision IDs during parsing.
 
-> **Superseded in part — 2026-12-07, `specs/adr/ADR-0004-sensitive-subject-content-note-tier.md`.** The "Strict Violence/Atrocity/Death Exclusion" guardrail above is superseded: violence/atrocity/death/mass-casualty topics are eligible with a structured `contentNote` and strict non-graphic media (vision §6.3). The hard-reject list narrows to: living-person biographies, serial killers, mass/school shootings, suicide/self-harm, pornographic/erotic content, sexual abuse/child abuse, graphic gore. The other guardrails in this phase are unaffected.
+> **Superseded in part — 2026-12-07, `specs/adr/ADR-0004-sensitive-subject-content-note-tier.md`.** The "Strict Violence/Atrocity/Death Exclusion" guardrail above is superseded: violence/atrocity/death/mass-casualty topics are eligible with a structured `contentNote` and strict non-graphic media (vision §6.3). The hard-reject list narrows to: living-person biographies, serial killers, mass/school shootings, suicide/self-harm, pornographic/erotic content, sexual abuse/child abuse, graphic gore. The other guardrails in this phase are unaffected; the revision-provenance guardrail is rescoped by ADR-0005 — see below.
+
+> **Guardrail rescoped — 2026-12-07, `specs/adr/ADR-0005-source-revision-provenance.md`.** "Strip/omit all revision IDs during parsing" stands for the app's own sourcing parsers. The riffle-pipeline deck path is a separate system with its own contract: it records `revision_id` in every published document (vision §6.4 P0), and imported cards carry it in `metadata.sourceRevisionId`.
 
 ---
 

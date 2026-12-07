@@ -10,6 +10,8 @@ Replace Riffle's rotating ~150-topic memory/JSON pool with a permanent, non-evic
 - **No Eviction**: Remove all logic that deletes or rotates out older topics at 180 entries or on a 24-hour timer.
 - **Preserve Existing IDs**: Existing topic IDs must remain valid so previously shared links (`/?t=<id>`) continue to resolve.
 
+> **Guardrail rescoped — 2026-12-07, `specs/adr/ADR-0005-source-revision-provenance.md`.** "Do not add columns or fields for source article revision IDs" stands for this phase's Postgres tables — they gain no revision column. Pipeline-deck cards carry `metadata.sourceRevisionId` in the content pool and the existing archive `metadata` jsonb (`src/db/schema.ts:48`); recorded provenance is not a schema change.
+
 ---
 
 ## Implementation Tasks
