@@ -76,6 +76,7 @@ function makeRecord(partial: Partial<CardMetricRecord> = {}): CardMetricRecord {
     hookViewed3s: 0,
     activeDwellMs: 0,
     dwellSamples: 0,
+    sourceClicks: 0,
     createdAt: new Date().toISOString(),
     downvotes: {},
     everDampened: false,
@@ -412,7 +413,7 @@ test('funnel: events map impression -> hook_viewed_3s -> deck_opened -> deck_com
   assert.equal(funnelDelta(before, after, 'deeperRelatedTopic'), 1);
 });
 
-test('funnel: external source clicks are NEVER deeper/quality actions', () => {
+test('funnel: external source clicks are NEVER deeper actions (ADR-0003: small quality weight only)', () => {
   const card = 'f2';
   const before = getAnalyticsDashboardMetrics(NOW);
   for (const type of ['CITATION_CLICK', 'WIKI_CLICK', 'SOURCE_CLICK'] as const) {
@@ -424,7 +425,8 @@ test('funnel: external source clicks are NEVER deeper/quality actions', () => {
   assert.equal(funnelDelta(before, after, 'deeperSaved'), 0);
   assert.equal(funnelDelta(before, after, 'deeperShared'), 0);
   assert.equal(funnelDelta(before, after, 'deckOpened'), 0);
-  // Still recorded for debugging, just with zero weight.
+  // Still recorded for debugging/analytics; ADR-0003 gives it a small quality
+  // weight, but the deeper-action funnel is untouched.
   assert.equal(after.eventCounts.source_click - before.eventCounts.source_click, 1);
 });
 

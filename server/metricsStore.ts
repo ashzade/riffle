@@ -18,7 +18,8 @@ export type MetricEvent =
   | 'positiveFeedback'
   | 'negativeFeedback'
   | 'hookViewed3s'
-  | 'activeDwell';
+  | 'activeDwell'
+  | 'sourceClick';
 
 function emptyMetricRecord(): CardMetricRecord {
   return {
@@ -35,6 +36,7 @@ function emptyMetricRecord(): CardMetricRecord {
     hookViewed3s: 0,
     activeDwellMs: 0,
     dwellSamples: 0,
+    sourceClicks: 0,
     createdAt: new Date().toISOString(),
     downvotes: {},
     everDampened: false,
@@ -70,6 +72,7 @@ export async function initMetricsStore(): Promise<void> {
           hookViewed3s: Number(record.hookViewed3s) || 0,
           activeDwellMs: Number(record.activeDwellMs) || 0,
           dwellSamples: Number(record.dwellSamples) || 0,
+          sourceClicks: Number(record.sourceClicks) || 0,
           createdAt: record.createdAt || new Date().toISOString(),
           downvotes: record.downvotes && typeof record.downvotes === 'object' ? record.downvotes : {},
           everDampened: Boolean(record.everDampened),
@@ -172,6 +175,11 @@ export function recordMetricEvent(
       }
       break;
     }
+    case 'sourceClick':
+      // External source click (ADR-0003) — dedup/cap gating happens upstream
+      // in recordUserSignal/shouldCountEvent; by here it is an accepted event.
+      record.sourceClicks += 1;
+      break;
   }
 
   schedulePersist();

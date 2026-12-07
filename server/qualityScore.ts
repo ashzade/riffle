@@ -11,7 +11,8 @@ import { CardMetricRecord, QualityWeights, UserSignalRecord } from './types.js';
  *  - `weights`: deliberate actions (go-deeper, saves, explicit feedback) are
  *    weighted with active reading dwell (V1, docs/v2/phase_3 task 1). Dwell
  *    is calibrated (hook_viewed_3s + clamped active read time) — idle time
- *    never scores. External source clicks carry ZERO weight (V1 rule).
+ *    never scores. External source clicks carry a small positive weight
+ *    (ADR-0003), but remain excluded from DCR.
  *  - `personalizationStrength` (α): how hard personal relevance re-ranks the
  *    global quality prior. Ramps with the user's signal count (see below) so
  *    new users get a pure global feed (no filter bubble).
@@ -54,6 +55,7 @@ export interface RankingConfig {
       feedback: number;
       impression: number;
       swipe: number;
+      sourceClick: number;
     };
   };
 }
@@ -72,6 +74,7 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
     negativeFeedback: -0.15, // penalty
     returnVisit: 0.05,
     dwell: 0.2, // active reading dwell (calibrated — see calculateActiveDwellEngagement)
+    sourceClicks: 0.05, // external source clicks (ADR-0003) — small, excluded from DCR
   },
   personalizationStrength: 0.5,
   personalizationK: 15,
@@ -91,6 +94,7 @@ export const DEFAULT_RANKING_CONFIG: RankingConfig = {
       feedback: 5,
       impression: 60,
       swipe: 60,
+      sourceClick: 5,
     },
   },
 };
@@ -165,8 +169,9 @@ function laplaceRate(count: number, impressions: number): number {
  * + 0.5 · normalized per-card active dwell (clamp(dwellMs, 0, 45000) / 45000)
  * Dwell is gated on the hook actually being read, so idle tabs and accidental
  * impressions can't inflate it — this is what makes dwell safe to rank on.
- * External source clicks (WIKI/SOURCE/CITATION) are deliberately NOT part of
- * this or any quality input (V1 rule: zero ranking weight on source clicks).
+ * External source clicks (WIKI/SOURCE/CITATION) are NOT part of this
+ * engagement measure; per ADR-0003 they carry their own small quality weight
+ * (see calculateGlobalQuality) while staying excluded from DCR.
  */
 const MAX_DWELL_MS = 45_000;
 
@@ -209,7 +214,8 @@ export function calculateBaseGlobalQuality(
     w.shares * shareRate +
     w.positiveFeedback * positiveRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * calculateActiveDwellEngagement(record, now);
+    w.dwell * calculateActiveDwellEngagement(record, now) +
+    w.sourceClicks * laplaceRate(record.sourceClicks || 0, imp);
 
   const positiveWeightSum =
     Math.abs(w.completion) +
@@ -218,7 +224,8 @@ export function calculateBaseGlobalQuality(
     Math.abs(w.shares) +
     Math.abs(w.positiveFeedback) +
     Math.abs(w.returnVisit) +
-    Math.abs(w.dwell);
+    Math.abs(w.dwell) +
+    Math.abs(w.sourceClicks);
   if (positiveWeightSum > 0) quality /= positiveWeightSum;
 
   quality = clamp01(quality);
@@ -269,7 +276,8 @@ export function calculateGlobalQuality(
     w.positiveFeedback * positiveRate +
     w.negativeFeedback * negativeRate +
     w.returnVisit * returnVisitRate +
-    w.dwell * calculateActiveDwellEngagement(record, now);
+    w.dwell * calculateActiveDwellEngagement(record, now) +
+    w.sourceClicks * laplaceRate(record.sourceClicks || 0, imp);
 
   // Weights are tuned to sum to ~1 for the positive terms, but normalize to be
   // safe against misconfiguration so the score stays in a stable range.
@@ -280,7 +288,8 @@ export function calculateGlobalQuality(
     Math.abs(w.shares) +
     Math.abs(w.positiveFeedback) +
     Math.abs(w.returnVisit) +
-    Math.abs(w.dwell);
+    Math.abs(w.dwell) +
+    Math.abs(w.sourceClicks);
   if (positiveWeightSum > 0) quality /= positiveWeightSum;
 
   quality = clamp01(quality);
@@ -355,7 +364,7 @@ export function dayKey(now: number = Date.now()): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-export type OneShotEvent = 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback';
+export type OneShotEvent = 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback' | 'sourceClick';
 
 /**
  * Decide whether a signal event should be counted, applying anti-gaming
@@ -386,6 +395,7 @@ export function shouldCountEvent(
     rec.dayFeedback = 0;
     rec.dayImpressions = 0;
     rec.daySwipes = 0;
+    rec.daySourceClicks = 0;
   }
 
   if (event === 'impression') {
@@ -425,6 +435,10 @@ export function shouldCountEvent(
     case 'feedback':
       if (rec.dayFeedback >= maxPerDay.feedback) return false;
       rec.dayFeedback += 1;
+      break;
+    case 'sourceClick':
+      if (rec.daySourceClicks >= maxPerDay.sourceClick) return false;
+      rec.daySourceClicks += 1;
       break;
   }
   rec.lastOneShot[event] = now;

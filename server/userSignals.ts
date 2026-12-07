@@ -42,6 +42,7 @@ function emptySignalRecord(now: number = Date.now()): UserSignalRecord {
     dayFeedback: 0,
     dayImpressions: 0,
     daySwipes: 0,
+    daySourceClicks: 0,
     lastOneShot: {},
   };
 }
@@ -156,7 +157,7 @@ function getOrCreate(deviceId: string, cardId: string, now: number): UserSignalR
 export function recordUserSignal(
   deviceId: string,
   cardId: string,
-  event: 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share',
+  event: 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share' | 'sourceClick',
   now: number = Date.now()
 ): UserSignalRecord | null {
   if (!deviceId || !cardId || deviceId === 'anonymous_device' || deviceId === 'anonymous_client') return null;
@@ -187,6 +188,10 @@ export function recordUserSignal(
       break;
     case 'share':
       rec.shares += 1;
+      break;
+    case 'sourceClick':
+      // Gate-only: the global quality store consumes source clicks
+      // (ADR-0003) after shouldCountEvent gating; no per-device counter.
       break;
   }
 
@@ -247,6 +252,7 @@ export function recordUserFeedback(
       rec.dayFeedback = 0;
       rec.dayImpressions = 0;
       rec.daySwipes = 0;
+      rec.daySourceClicks = 0;
     }
     if (rec.dayFeedback >= cfg.antiGaming.maxPerDay.feedback) {
       return { rec: null, posDelta: 0, negDelta: 0 };

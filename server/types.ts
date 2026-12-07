@@ -404,6 +404,9 @@ export interface CardMetricRecord {
   hookViewed3s: number;
   activeDwellMs: number;
   dwellSamples: number;
+  // External source clicks (WIKI_CLICK / SOURCE_CLICK / CITATION_CLICK) —
+  // small quality weight per ADR-0003; still excluded from DCR.
+  sourceClicks: number;
   createdAt: string; // ISO 8601 string
   // Per-voter weighted downvote map (capped at 1 active downvote per deviceId).
   downvotes?: Record<string, DownvoteVoteRecord>;
@@ -431,6 +434,7 @@ export interface UserSignalRecord {
   dayFeedback: number;
   dayImpressions: number;
   daySwipes: number;
+  daySourceClicks: number;
   // Anti-gaming: per-event-type last timestamp for window dedupe, so a user
   // can perform distinct actions (go-deeper then save) close together, but
   // cannot spam the *same* action (e.g. double-tap save) to inflate a card.
@@ -494,6 +498,13 @@ export interface QualityWeights {
    * opens and reads earns it, idle tabs do not.
    */
   dwell: number;
+  /**
+   * External source clicks (WIKI/SOURCE/CITATION) — ADR-0003: a small
+   * positive signal that a reader clicked through to a source. Excluded
+   * from DCR; deliberately small so outbound behavior never outranks
+   * in-app depth.
+   */
+  sourceClicks: number;
 }
 
 export interface FeedRequest {

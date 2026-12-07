@@ -24,7 +24,16 @@ import { extractTopicTags } from './thumbsDownAlgorithm.js';
 import { getFeedConfig } from '../src/config/feedConfig.js';
 import { DislikeReason } from './types.js';
 
-type UserSignalEvent = 'impression' | 'swipe' | 'visit' | 'completion' | 'goDeeper' | 'save' | 'share' | 'feedback';
+type UserSignalEvent =
+  | 'impression'
+  | 'swipe'
+  | 'visit'
+  | 'completion'
+  | 'goDeeper'
+  | 'save'
+  | 'share'
+  | 'feedback'
+  | 'sourceClick';
 
 export interface RawTelemetryEvent {
   deviceId: string;
@@ -84,9 +93,10 @@ const ANON_DEVICE_IDS = new Set(['', 'anonymous_device', 'anonymous_legacy', 'an
 
 /** Map a telemetry event to the global quality-signal it contributes.
  *
- * V1 rule (docs/v2/phase_3): external source clicks (WIKI_CLICK,
- * CITATION_CLICK, SOURCE_CLICK) have ZERO quality weight — they are recorded
- * for debugging only and never mapped to a quality signal.
+ * External source clicks (WIKI_CLICK, SOURCE_CLICK, CITATION_CLICK) carry a
+ * small positive quality weight per ADR-0003 (weight 0.05), aggregated as
+ * 'sourceClick' through the shouldCountEvent dedup/daily-cap gate. They remain
+ * excluded from DCR and every analytics north-star metric.
  */
 function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEvent | null {
   switch (eventType) {
@@ -111,6 +121,11 @@ function mapToGlobalEvent(eventType: RawTelemetryEvent['eventType']): MetricEven
       return 'positiveFeedback';
     case 'LESS_LIKE_THIS':
       return 'negativeFeedback';
+    case 'WIKI_CLICK':
+    case 'SOURCE_CLICK':
+    case 'CITATION_CLICK':
+      // ADR-0003: small positive quality weight (0.05); excluded from DCR.
+      return 'sourceClick';
     case 'HOOK_VIEWED_3S':
       return 'hookViewed3s';
     // DECK_OPENED has no global quality weight (e02s02): it records that a reader
@@ -140,6 +155,11 @@ function mapToUserEvent(eventType: RawTelemetryEvent['eventType']): UserSignalEv
       return 'save';
     case 'SHARE':
       return 'share';
+    case 'WIKI_CLICK':
+    case 'SOURCE_CLICK':
+    case 'CITATION_CLICK':
+      // Per-device gate (dedup/daily cap) for the global sourceClick signal.
+      return 'sourceClick';
     case 'MORE_LIKE_THIS':
     case 'LESS_LIKE_THIS':
     case 'FEEDBACK_CLEAR':
@@ -332,10 +352,11 @@ export function enqueueTelemetryEvent(event: RawTelemetryEvent): void {
     sweepSessions(now);
     // Depth Conversion Rate (V1, docs/v2/phase_3): a session "converts" when
     // it takes a DELIBERATE destination action — deep dive, deck completion,
-    // save, share. External source clicks are explicitly EXCLUDED: they must
-    // never count toward DCR, engagement velocity, or quality. Deck open is also
-    // excluded (e02s02): advancing past the hook slide is measured in the funnel,
-    // not credited as depth.
+    // save, share. External source clicks are explicitly EXCLUDED from here:
+    // they must never count toward DCR or engagement velocity (ADR-0003 does
+    // give them a small 0.05 quality weight, but the north-star metric stays a
+    // pure in-app depth measure). Deck open is also excluded (e02s02): advancing past the hook slide is measured in
+    // the funnel, not credited as depth.
     if (
       event.eventType === 'DEEP_DIVE_EXPAND' ||
       event.eventType === 'GO_DEEPER_OPEN' ||
