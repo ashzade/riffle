@@ -36,6 +36,10 @@ export interface FeedCard {
   leadAttribution?: string;
   mediaCaption?: string;
   sourceUrl: string;
+  /** ADR-0005: the exact source-article revision this card's deck was cut from
+   * (pipeline-sourced cards only). Renders the reader's oldid permalink; never feeds
+   * a ranking signal (phase-0 guardrail #1, ADR-0003). */
+  sourceRevisionId?: string;
   citationsCount: number;
   historicalRevisions: number;
   globalDailyReaders: number;

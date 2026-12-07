@@ -336,6 +336,9 @@ export function archiveDeckToCard(params: {
     metadata: {
       curationType:
         harvestMeta.curationType === 'user_theme' ? 'user_theme' : 'automatic',
+      ...(typeof harvestMeta.sourceRevisionId === 'string' && harvestMeta.sourceRevisionId
+        ? { sourceRevisionId: harvestMeta.sourceRevisionId }
+        : {}),
       ...(harvestMeta.deckProvenance === 'riffle-pipeline'
         ? { deckProvenance: 'riffle-pipeline' as const }
         : {}),

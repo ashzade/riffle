@@ -127,7 +127,7 @@ One JSON file per deck:
 }
 ```
 
-Keep `revision_id` and attribution, since Wikipedia's license requires attribution and share-alike.
+Keep `revision_id` and attribution. CC BY-SA 4.0 requires attribution and share-alike — credit, licence, link, indicate changes — but not literally a revision ID. The recorded revision is what makes attribution durable: it pins the exact article version credited, so the credit survives later rewrites or deletion, and it answers vision §6.4's recorded-version requirement (`specs/adr/ADR-0005-source-revision-provenance.md`).
 
 ### 9. Drop-rate tracking (is verbatim too restrictive?)
 

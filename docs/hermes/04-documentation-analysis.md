@@ -95,6 +95,17 @@ Likely resolution: pipeline keeps `revision_id` (license requirement), the
 app-archive "no provenance" guardrail is about archive columns — but nobody has
 written that down.
 
+**Resolved 2026-12-07 — owner directed the fix ("let's fix it").** Recorded in
+`specs/adr/ADR-0005-source-revision-provenance.md`: the "no provenance"
+guardrails are rescoped — they ban dedicated archive columns and parsing-time
+leakage, not recorded provenance — and imported pipeline cards record
+`metadata.sourceRevisionId`, closing vision §6.4's P0 for the curated path. The
+pipeline spec's license rationale is corrected there: CC BY-SA does not
+literally require a revision ID; the revision's value is attribution durability
+and re-cut semantics. The "likely resolution" above is now written down.
+App-side storage plus the reader affordance are the companion implementation
+change.
+
 **C4 · Intro card cadence — PRODUCT.md is stale.**
 `PRODUCT.md`: "full-screen intro card (14-day return cadence)". `phase_4`:
 "remove the 14-day return timer that re-showed onboarding" — first-visit only.
@@ -112,6 +123,15 @@ marker (28-30 slides observed), exempt from the trim. **Verdict:** the 5-10 /
 12-30 / 10 / whole-deck numbers are each about a different layer, but
 PRODUCT.md's "19" matches no constant I found. Reconcile or annotate which
 number governs which layer.
+
+**Resolved 2026-12-07 — owner ruled ("Go with A").** Recorded in
+`specs/adr/ADR-0007-deck-size-numbers.md`: deck size is governed per layer —
+app-chunked decks 5–10 facts (floor/cap in `server/textUtils.ts:16-23`, pinned
+by tests), pipeline-published decks 12–30 target riding whole via the
+provenance marker — and PRODUCT.md's "19" is an inherited figure that matches
+no constant, test, or data state at any commit (first appearance `fc4104f`,
+Nov 12; the pool's largest deck there held 10 facts). PRODUCT.md, the Hermes
+README, and the test matrix are corrected; no code change.
 
 **C6 · The "no generative AI" citation is now a ghost.**
 PRODUCT.md notes `docs/prd.md` claims "no generative AI" and is superseded by

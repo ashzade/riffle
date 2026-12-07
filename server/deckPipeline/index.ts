@@ -301,6 +301,9 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
       parentCategory: 'Wiki',
       sourceOrigin: 'verbatim-expanded',
       sourceName: 'en-wiki',
+      // ADR-0005: the deck document's own revision id, so the pool can answer "which version of
+      // the article was this cut from?" without re-deriving it from prose.
+      sourceRevisionId: document.revision_id,
       // Render the deck as published: the app does not re-chunk or §C-filter it.
       deckProvenance: 'riffle-pipeline',
     deckContentHash: deckContentHash(document),
@@ -415,7 +418,13 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
       // comparison that cannot disagree with itself, so a future change to the mapping rebuilds
       // once instead of making every import look stale.
       const slides = deckCardFromDocument(document).facts.length;
-      if (published?.metadata?.deckContentHash === deckContentHash(document)) {
+      // ADR-0005: the content hash excludes revision_id, so cards imported before the stamp
+      // existed would match forever and never get stamped. A missing (or mismatched)
+      // sourceRevisionId is a fast-path miss — the card is rebuilt and stamped exactly once.
+      if (
+        published?.metadata?.deckContentHash === deckContentHash(document) &&
+        published.metadata.sourceRevisionId === document.revision_id
+      ) {
         if ((published.facts?.length ?? 0) !== slides) {
           report.warnings.push(
             `${document.title}: the deck's fingerprint matches a pool card that holds ` +

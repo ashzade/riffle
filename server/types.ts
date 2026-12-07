@@ -64,6 +64,12 @@ export interface RiffleCardMetadata {
    * no network.
    */
   deckContentHash?: string;
+  /**
+   * ADR-0005: the exact source-article revision this card's deck was cut from (the deck
+   * document's `revision_id`). Lets the app answer "which version of the article?" without
+   * re-deriving it from prose. Recorded on the pipeline path only; mechanical sourcing sets none.
+   */
+  sourceRevisionId?: string;
   // Dispute / myth labeling (docs/v2/phase_2 task 5).
   disputeLabel?: 'Legend' | 'Disputed' | 'Myth';
   /**

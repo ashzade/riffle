@@ -36,6 +36,7 @@ the pipeline publishes (default `riffle-pipeline/out/published`).
 | `chapters[].image` | the deck card that opens its chapter, and the matching fact | images belong to chapters, and the app caps its fact list at 10 — see "the app eats decks" below |
 | `attribution` | `leadAttribution` | Wikipedia's attribution requirement, verbatim, not the `"Via Wikipedia"` default |
 | `revision_id` + `source_url` | `id` (sha256) | a re-cut at a new revision is a new card; the import supersedes the card of that title either way, so the curated deck is what gets served |
+| `revision_id` | `metadata.sourceRevisionId` | ADR-0005: the card records the exact source revision it was cut from, so the app can answer "which version of the article?" without re-deriving it from prose — and the hook card renders it as an oldid permalink. A missing stamp is a fast-path miss, so pool cards imported before the stamp existed are rebuilt and stamped exactly once. Ids stay hash-keyed; no new archive columns |
 | `validation.passed` | the import gate | `false` → refused. A review-queue deck is not a publish |
 | `language` | the import gate | anything but `en` → refused |
 | `validation.tracking.cards_final` | the import gate | must equal the cards actually present |

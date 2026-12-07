@@ -50,6 +50,8 @@ export interface RiffleCardMetadata {
   /** Mirrors server/types.ts: this card's deck was published by riffle-pipeline and is
    * rendered as published, without the app's own chunking or §C filtering (§8). */
   deckProvenance?: 'riffle-pipeline';
+  /** ADR-0005: the source-article revision this deck was cut from (pipeline path only). */
+  sourceRevisionId?: string;
   // Ranking transparency (docs/riffle-improvements.md §2): the blended
   // rank score and the honest selection reason from the feed engine.
   rankScore?: number;
@@ -356,6 +358,10 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     pacingReason: card.pacingReason,
     mediaAttribution: card.leadAttribution || 'Via Wikipedia',
     sourceUrl: card.sourceUrl,
+    // ADR-0005: carry the stamped source revision onto the deck's cards
+    // (published-deck statement cards spread `...hookCard`), so the hook
+    // card can link the exact revision the deck was cut from.
+    sourceRevisionId: card.metadata?.sourceRevisionId,
     // Verbatim passages carry no Wikipedia citation metadata — show none
     // rather than the harvested defaults (PRD §3.2: no invented metadata).
     citationsCount: isVerbatim ? 0 : card.citationsCount || 48,
