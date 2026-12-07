@@ -60,8 +60,9 @@ terminal quota, graceful degradation, rate limit, circuit breaker).
 
 - **Deck bounds** — hook ≤ ~45 words / 260 chars (boundary: exactly 260, 261);
   fact cards target 160–220 chars, sentence-boundary splits only (split point
-  mid-word must not happen); deck cap 19 fact cards + hook + summary (20th fact
-  rejected); 5-fact floor (4-fact topic must not ship).
+  mid-word must not happen); app-chunked deck cap 10 facts (11th fact rejected —
+  ADR-0007; the old "19" was a phantom cap that never existed in code);
+  5-fact floor (4-fact topic must not ship).
 - **Verbatim enforcement** — card text unmodified source prose; Gemini returns
   sentence *indices*, never text; out-of-range index, duplicate index,
   non-contiguous span, index into a deleted sentence (repair loop: extend,

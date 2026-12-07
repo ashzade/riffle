@@ -18,8 +18,9 @@ wiring). No application source was modified.
 **What it is.** Riffle turns Wikipedia articles into swipeable narrative card
 decks: a vertical TikTok-style feed of topics, each opening a horizontal deck of
 one hook card (≤ ~45 words / 260 chars) plus 5–10 fact cards (160–220 chars,
-sentence-boundary splits only, deck capped at 19 facts + hook + summary) with
-license-verified archival media. Tagline: "Flip through the odd and wonderful."
+sentence-boundary splits only) with license-verified archival media;
+pipeline-published decks (12–30 target) ride whole via the provenance marker
+(ADR-0007). Tagline: "Flip through the odd and wonderful."
 Stage: private demo → public beta. North-star metric: **DCR** (Depth Conversion
 Rate) — the share of scroll sessions converting to depth exploration, computed
 server-side from exactly six events: `DEEP_DIVE_EXPAND`, `GO_DEEPER_OPEN`,

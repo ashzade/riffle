@@ -124,6 +124,15 @@ marker (28-30 slides observed), exempt from the trim. **Verdict:** the 5-10 /
 PRODUCT.md's "19" matches no constant I found. Reconcile or annotate which
 number governs which layer.
 
+**Resolved 2026-12-07 — owner ruled ("Go with A").** Recorded in
+`specs/adr/ADR-0007-deck-size-numbers.md`: deck size is governed per layer —
+app-chunked decks 5–10 facts (floor/cap in `server/textUtils.ts:16-23`, pinned
+by tests), pipeline-published decks 12–30 target riding whole via the
+provenance marker — and PRODUCT.md's "19" is an inherited figure that matches
+no constant, test, or data state at any commit (first appearance `fc4104f`,
+Nov 12; the pool's largest deck there held 10 facts). PRODUCT.md, the Hermes
+README, and the test matrix are corrected; no code change.
+
 **C6 · The "no generative AI" citation is now a ghost.**
 PRODUCT.md notes `docs/prd.md` claims "no generative AI" and is superseded by
 `docs/riffle_prd.md` + the real `@google/genai` dependency. Both cited docs are
