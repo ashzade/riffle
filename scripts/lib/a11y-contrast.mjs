@@ -8,9 +8,15 @@
 //   show → frame → screenshot → hide → frame → screenshot → restore → grade
 //
 // The frame waits are not ceremony: captureScreenshot grabs the last *committed* surface, and a mutation
-// the shot exists to describe (settle()'s finish(), hide()'s colour swap) is main-thread state until the
+// the shot exists to describe (settle()'s freeze, hide()'s colour swap) is main-thread state until the
 // compositor commits a frame for it. Under load that commit lags and the shot describes the pre-mutation
 // frame — BUG-2026-12-05T07-21-23Z measured a fade at ~98% opacity that way.
+//
+// A frame wait, though, promises a frame was *produced*, not that the screenshot carries the one after the
+// mutation — BUG-2026-12-07T21-05-47Z caught stale surfaces through exactly that gap. So every shot is now
+// *verified* against the mutation it is meant to show: the ink shot must contain settled declared ink,
+// the ground shot must show the ink gone. A shot that fails verification is re-captured a bounded number
+// of times; a surface that still will not commit fails the run loudly rather than being graded.
 //
 // The two captures bracket exactly one DOM mutation, so the second image is the first with the glyph
 // pixels removed and nothing else changed. That pairing *is* the measurement: whatever painted behind the
@@ -39,6 +45,26 @@ const frame = (mod, cdp) =>
 const capture = async (mod, cdp) => {
   await frame(mod, cdp);
   return (await cdp.send('Page.captureScreenshot', { format: 'png' })).data;
+};
+
+// Bounded re-captures per shot. The page freezes animation on the timeline (pause()/finish()), so a
+// settled surface paints the same pixels on every frame; a handful of
+// rAF commits is generous for the compositor to catch up. If the surface has not committed after that
+// many, it will not — and a loud failure beats grading a stale one.
+const CAPTURE_ATTEMPTS = 5;
+
+// Capture until the page-side verifier accepts the shot. Returns `{ shot, reason }`: shot is null only
+// when CAPTURE_ATTEMPTS shots were all rejected — the caller must turn that into a failed node, not a
+// measured one.
+const captureVerified = async (mod, cdp, method, arg) => {
+  let reason = 'the oracle returned no verification verdict';
+  for (let attempt = 0; attempt < CAPTURE_ATTEMPTS; attempt++) {
+    const shot = await capture(mod, cdp);
+    const verdict = await call(mod, cdp, method, { ...arg, shot });
+    if (verdict && verdict.ok) return { shot, reason: null };
+    if (verdict && verdict.reason) reason = verdict.reason;
+  }
+  return { shot: null, reason };
 };
 
 const fail = (node, reason) => ({ ...node, absent: false, unresolved: true, reason });
@@ -83,12 +109,22 @@ export const measureUnresolvedContrast = async (mod, cdp, nodes) => {
     let ink = null;
     let ground = null;
     try {
-      ink = await capture(mod, cdp);
+      const inkShot = await captureVerified(mod, cdp, 'inkCommitted', { target: node.target });
+      if (!inkShot.shot) {
+        results.push(fail(node, `the ink shot never showed the settled ink after ${CAPTURE_ATTEMPTS} captures — ${inkShot.reason}`));
+        continue;
+      }
+      ink = inkShot.shot;
       if (!(await call(mod, cdp, 'hide', node.target))) {
         results.push(fail(node, 'the node disappeared before its ground could be captured'));
         continue;
       }
-      ground = await capture(mod, cdp);
+      const groundShot = await captureVerified(mod, cdp, 'groundCommitted', { target: node.target, ink });
+      if (!groundShot.shot) {
+        results.push(fail(node, `the ground shot never showed the ink removed after ${CAPTURE_ATTEMPTS} captures — ${groundShot.reason}`));
+        continue;
+      }
+      ground = groundShot.shot;
     } catch (err) {
       results.push(fail(node, `screenshot failed: ${err.message || err}`));
       continue;

@@ -481,6 +481,15 @@ bugs:
   status: 'open — found while cutting the v1.1.0 tag manually; mirrors were synced by hand instead'
   story: 'found'
   file: specs/bugs/BUG-2026-12-06T18-25-00Z__sync-version-mirrors-reformats-yamls-and-calls-a-missing-script.md
+- bug_id: '2026-12-07T21-05-47Z'
+  date: '2026-12-07'
+  severity: medium
+  priority: P2
+  scope: '`scripts/lib/a11y-contrast.mjs` (capture choreography), `scripts/lib/a11y-contrast-page.js` (oracle module)'
+  summary: 'the a11y oracle measured whatever the compositor had committed, not the settled surface'
+  status: 'fixed — every shot is verified against the settled state before grading, with bounded re-capture; 6/6 induced-load runs and 31/31 of `a11yGate.test.ts` under load, green'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-07T21-05-47Z__the-a11y-oracle-measured-whatever-the-compositor-had-committed.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

@@ -20,9 +20,11 @@
 //                       the text covered; its pair in the ground image is the real background under
 //                       that exact glyph pixel, gradient or not.
 //
-// grade() reports the *core* glyph pixel — the one furthest from its own ground — because that is the
-// nominal ink. Taking the minimum ratio instead would grade anti-aliased fringe pixels, which are
-// deliberately blended toward the background, and would report ~1:1 for perfectly readable text.
+// grade() reports the *core* glyph pixel — the nominal ink. When the declared colour is known, that is the
+// purest committed ink pixel: the changed pixel closest to it, so AA fringe pixels (deliberately blended
+// toward the background) cannot out-pick fully covered glyph pixels just because their local ground is
+// brighter. Without a declared colour the fallback is the pixel furthest from its own ground; taking the
+// minimum ratio instead would grade the AA fringe either way and report ~1:1 for perfectly readable text.
 //
 // What it refuses to do matters as much as what it decides. When no pixel differs, there is no ink to
 // measure, and it returns a reason rather than a number; the caller turns that into a failed run. A
@@ -47,6 +49,13 @@
   // toward the ground, and a partially occluded box can contribute a few, so this is a ceiling on
   // churn rather than a claim about coverage.
   const OFF_INK_MAX_SHARE = 0.5;
+
+  // Per-channel Chebyshev distance a shot pixel may sit from the declared ink and still count as committed
+  // to *this* ink, in the post-capture verification below. It is deliberately the same bound grade() uses
+  // (INK_DECLARED_MAX): a verification stricter than the grader refuses shots the grader could have graded —
+  // ink painted at partial alpha (70% of #5B6B61 over a light ground sits ~37/channel from the declared
+  // colour) never commits under a ±12 bound, and the node ends up reported as unmeasured.
+  const INK_COMMIT_MAX = INK_DECLARED_MAX;
   const far = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
   const parseColor = (value) => {
     const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(String(value || ''));
@@ -56,6 +65,8 @@
   // restore() must put back exactly what was there, including an empty inline value.
   const hidden = new Map();
   const declared = new Map();
+  // show()'s box, kept so the commit verification grades the same region grade() will.
+  const rects = new Map();
 
   const find = (target) => {
     try {
@@ -99,6 +110,18 @@
     return { x: r.left, y: r.top, w: r.width, h: r.height };
   };
 
+  // The captured pixel region for a CSS-pixel box: screenshots come back at device-pixel-ratio scale.
+  const regionOf = (img, r) => {
+    const dpr = img.width / (document.documentElement.clientWidth || window.innerWidth) || 1;
+    return {
+      x0: Math.max(0, Math.floor(r.x * dpr)),
+      x1: Math.min(img.width, Math.ceil((r.x + r.w) * dpr)),
+      y0: Math.max(0, Math.floor(r.y * dpr)),
+      y1: Math.min(img.data.length / 4 / img.width, Math.ceil((r.y + r.h) * dpr)),
+    };
+  };
+  const rectFor = (target, el) => rects.get(target) || box(el);
+
   const decode = async (b64) => {
     const img = new Image();
     await new Promise((resolve, reject) => {
@@ -126,6 +149,16 @@
   // Finite animations are finished — the measurement should describe the state the reader settles into,
   // and WCAG contrast is about the ink, not the transition to it. Infinite ones have no end state, so they
   // are frozen where they stand: the pair of shots then agrees with itself, which is all the method needs.
+  //
+  // The freeze stays on the timeline (pause()/finish()) and must not be replaced by inline styles that
+  // cancel the animation: compositing order follows the animation. A fade animating opacity paints the
+  // element in a composited layer *above* any opaque overlay, while the same element with the animation
+  // cancelled falls back to in-flow painting *below* it (BUG-2026-12-07T21-05-47Z: a style-frozen glyph
+  // that the reader sees disappeared from the shot entirely, because the fixture's shimmer sweep covers
+  // the static flow). The shot itself is made honest by the caller's post-capture verification
+  // (inkCommitted / groundCommitted), which re-captures until the committed surface shows the mutation —
+  // a paused or finished animation paints identical pixels on every frame, so the verifier eventually
+  // sees exactly what it is held to, whenever the surface commits.
   const settle = () => {
     if (typeof document.getAnimations !== 'function') return 0;
     let touched = 0;
@@ -171,7 +204,9 @@
       declared.set(target, parseColor(getComputedStyle(el).color));
       settle();
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-      return box(el);
+      const r = box(el);
+      rects.set(target, r);
+      return r;
     },
 
     // The declared colour is captured before the hide, because it answers the one question a pixel diff
@@ -196,9 +231,62 @@
       return true;
     },
 
+    // Post-capture verification — the backstop against a surface that never committed (BUG-2026-12-07T21-05-47Z).
+    // A screenshot is only as fresh as the last frame the compositor committed, and rAF timing does not
+    // promise that frame is the one *after* the mutation. So the caller does not trust a shot on timing
+    // alone: it asks whether the ink shot shows the settled ink — at least one pixel in the box committed to
+    // the declared colour within INK_COMMIT_MAX per channel — and re-captures a bounded number of times
+    // otherwise. A surface that still will not commit fails the run loudly instead of being graded.
+    async inkCommitted(job) {
+      const el = find(job.target);
+      if (!el) return { ok: false, reason: 'the node disappeared before its ink shot could be verified' };
+      const want = declared.get(job.target) || null;
+      if (!want) return { ok: true, reason: 'the element declares no parseable colour to verify against' };
+      const ink = await decode(job.shot);
+      const region = regionOf(ink, rectFor(job.target, el));
+      let matched = 0;
+      for (let y = region.y0; y < region.y1; y++) {
+        for (let x = region.x0; x < region.x1; x++) {
+          const i = (y * ink.width + x) * 4;
+          // Stale frames are rejected by the same bound the grader uses, so a shot the verifier accepts is
+          // one grade() can only grade as this text's ink.
+          if (far([ink.data[i], ink.data[i + 1], ink.data[i + 2]], want) <= INK_COMMIT_MAX) matched += 1;
+        }
+      }
+      return matched > 0
+        ? { ok: true, inkPixels: matched }
+        : { ok: false, reason: 'no pixel of the box had committed to the declared ink' };
+    },
+
+    // The ground shot must show the ink *gone*: at least one pixel in the box differs from the ink shot by
+    // more than bare anti-aliasing. Zero differing pixels means the shot caught the pre-hide surface —
+    // hide() has not committed — and a pair built on it would measure nothing.
+    async groundCommitted(job) {
+      const el = find(job.target);
+      if (!el) return { ok: false, reason: 'the node disappeared before its ground shot could be verified' };
+      const [ink, ground] = await Promise.all([decode(job.ink), decode(job.shot)]);
+      if (ink.width !== ground.width) return { ok: false, reason: 'the two screenshots differ in width' };
+      const region = regionOf(ink, rectFor(job.target, el));
+      let changed = 0;
+      for (let y = region.y0; y < region.y1; y++) {
+        for (let x = region.x0; x < region.x1; x++) {
+          const i = (y * ground.width + x) * 4;
+          const delta =
+            Math.abs(ink.data[i] - ground.data[i]) +
+            Math.abs(ink.data[i + 1] - ground.data[i + 1]) +
+            Math.abs(ink.data[i + 2] - ground.data[i + 2]);
+          if (delta > MIN_INK_DELTA) changed += 1;
+        }
+      }
+      return changed > 0
+        ? { ok: true, inkPixels: changed }
+        : { ok: false, reason: 'the ground shot still showed the ink' };
+    },
+
     async grade(job) {
       const want0 = declared.get(job.target) || null;
       declared.delete(job.target);
+      rects.delete(job.target);
       const ink = await decode(job.ink);
       const ground = await decode(job.ground);
       // When the caller knows the colour the element declares, a pixel that changed *and* matches it is
@@ -206,12 +294,7 @@
       const want = want0;
       if (ink.width !== ground.width) return { reason: 'the two screenshots differ in width' };
 
-      // Screenshots come back at device pixel ratio; the node's box is in CSS pixels.
-      const dpr = ink.width / (document.documentElement.clientWidth || window.innerWidth) || 1;
-      const x0 = Math.max(0, Math.floor(job.rect.x * dpr));
-      const x1 = Math.min(ink.width, Math.ceil((job.rect.x + job.rect.w) * dpr));
-      const y0 = Math.max(0, Math.floor(job.rect.y * dpr));
-      const y1 = Math.min(ground.data.length / 4 / ink.width, Math.ceil((job.rect.y + job.rect.h) * dpr));
+      const region = regionOf(ink, job.rect);
 
       let core = null;
       let inkPixels = 0;
@@ -221,8 +304,8 @@
       // a neighbour slide sliding into the box, media painting in — and the pair no longer isolates ink.
       // Silently skipping those pixels is what let a media-grey background be reported as this text's ground.
       let offInk = 0;
-      for (let y = y0; y < y1; y++) {
-        for (let x = x0; x < x1; x++) {
+      for (let y = region.y0; y < region.y1; y++) {
+        for (let x = region.x0; x < region.x1; x++) {
           const i = (y * ink.width + x) * 4;
           sampled += 1;
           const delta =
@@ -236,7 +319,12 @@
           if (want && far(a, want) > INK_DECLARED_MAX) { offInk += 1; continue; }
           inkPixels += 1;
           const distance = Math.abs(lum(a) - lum(b));
-          if (!core || distance > core.distance) core = { distance, ink: a, ground: b };
+          // The core is the pixel that best *is* the ink: with a declared colour, the closest match wins
+          // (luminance distance breaks ties); without one, the furthest from its own ground.
+          const purity = want ? far(a, want) : 0;
+          if (!core || purity < core.purity || (purity === core.purity && distance > core.distance)) {
+            core = { distance, purity, ink: a, ground: b };
+          }
         }
       }
 
