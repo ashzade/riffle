@@ -10,6 +10,13 @@ Align Riffle's feed assembly, ranking algorithm, share endpoints, and telemetry 
 - **Keep Existing Source URLs in API Payloads**: Continue returning `sourceLabel` and `sourceUrl` on topic/card DTOs so the UI's existing `Wiki ↗` links work unchanged.
 - **Anonymous Device Identity**: Never require accounts or store PII; key returning-visitor state to anonymous `deviceId` / `since` timestamp.
 
+> **Superseded in part — 2026-12-06, `specs/adr/ADR-0003-ranking-signal-policy.md`.** The
+> "Zero Ranking Weight on Source Clicks" guardrail above and task 1's "Strip Source Clicks From
+> Scoring & DCR" are superseded for the *quality-score* portion: source clicks now carry a 0.05
+> weight in the global quality score only. They remain excluded from DCR and north-star metrics,
+> and the exit criteria at the bottom apply to DCR only. The dwell-calibration portion of this
+> phase is confirmed, not superseded.
+
 ---
 
 ## Implementation Tasks
