@@ -205,6 +205,14 @@ test('the card is provenance-complete and survives the pool’s own admission ru
   assert.ok(card.hookSection.rawText.length >= 50, 'isValidCard rejects a shorter hook');
 });
 
+test('the bridge stamps the source revision the deck was cut from', () => {
+  // ADR-0005: the pool must be able to answer "which version of the article?" for every
+  // pipeline-sourced card. The deck document carries it; the bridge copies it verbatim.
+  const document = load(publishedLike());
+  const card = deckCardFromDocument(document);
+  assert.equal(card.metadata.sourceRevisionId, document.revision_id);
+});
+
 test('the card id is keyed to the source revision', () => {
   const document = load(publishedLike());
   assert.equal(deckCardId(document), deckCardId(document));
@@ -298,6 +306,36 @@ test('the safety gate decides, and its signals ride on the card', async () => {
   assert.equal(replaced.unchanged, 0);
   assert.equal(getCardsInPool().length, 1);
   assert.match(getCardsInPool()[0].deck![0].text, /re-cut\)$/, 'the pool holds the re-cut deck');
+});
+
+test('a pool card missing the revision stamp is rebuilt once, then fast-pathed', async () => {
+  // ADR-0005's subtle case: `deckContentHash` excludes revision_id, so a card imported before
+  // the stamp existed matches the fast path forever and never gets stamped. A missing
+  // sourceRevisionId is a fast-path miss: the card goes back through the gate and is rebuilt
+  // with the stamp — exactly once, because the rebuilt card matches from then on.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-stamp-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+
+  const stamped = deckCardFromDocument(load(publishedLike()));
+  const unstamped = { ...stamped, metadata: { ...stamped.metadata, sourceRevisionId: undefined } };
+  setCardsInPoolForTesting([unstamped]);
+
+  let gateCalls = 0;
+  const assess = async () => {
+    gateCalls++;
+    return { ok: true, reasons: [], signals: {} as any };
+  };
+
+  const first = await importDeckDocuments([filePath], { assess });
+  assert.equal(first.unchanged, 0, 'a matching hash alone must not fast-path an unstamped card');
+  assert.equal(gateCalls, 1);
+  assert.equal(getCardsInPool()[0].metadata.sourceRevisionId, publishedLike().revision_id, 'and it comes out stamped');
+
+  const second = await importDeckDocuments([filePath], { assess });
+  assert.equal(second.unchanged, 1);
+  assert.equal(gateCalls, 1, 'the stamp makes the card fast-pathable, so no second rebuild');
 });
 
 test('a fingerprint match on a truncated card rebuilds it instead of protecting it', async () => {
@@ -724,4 +762,7 @@ test('ArchiveStore preserves deckProvenance and deckContentHash across upsertCar
   assert.ok(rebuilt, 'archived deck should rebuild cleanly');
   assert.equal(rebuilt!.metadata?.deckProvenance, 'riffle-pipeline');
   assert.equal(rebuilt!.metadata?.deckContentHash, card.metadata?.deckContentHash);
+  // ADR-0005: the source revision rides the existing metadata jsonb — no new archive column.
+  assert.ok(card.metadata?.sourceRevisionId);
+  assert.equal(rebuilt!.metadata?.sourceRevisionId, card.metadata?.sourceRevisionId);
 });

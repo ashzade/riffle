@@ -15,6 +15,7 @@ import {
 } from '../../services/mediaSuppression';
 import { getFeedConfig } from '../../config/feedConfig';
 import { extractMediaKeys, isVideoFileUrl } from '../../utils/mediaIdentity';
+import { sourceRevisionUrl } from '../../utils/sourceRevision';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
@@ -159,6 +160,9 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
   const topicTitle = topic?.displayName || displayHeadline;
   const sourceLabel = topic?.sourceLabel || 'Wiki';
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
+  // ADR-0005: the exact source revision this deck was cut from, as an oldid permalink. A reader
+  // affordance only — no click handler, no telemetry (phase-0 guardrail #1, ADR-0003).
+  const sourceRevisionHref = sourceRevisionUrl(sourceUrl, card.sourceRevisionId);
   const categoryText = normalizeCategoryLabel(topic?.category || card.focusTag || 'PRIMARY OVERVIEW');
 
   const handleWikiClick = (e: React.MouseEvent) => {
@@ -379,6 +383,20 @@ export const NarrativeHookCard: React.FC<NarrativeHookCardProps> = ({
             {categoryText}
           </span>
         )}
+        {/* ADR-0005: quiet version marker beside the source line — the article as its author saw it.
+            Plain anchor by design: it must never feed a ranking signal. */}
+        {card.sourceRevisionId && sourceRevisionHref ? (
+          <a
+            href={sourceRevisionHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`Read the article as of revision ${card.sourceRevisionId}`}
+            aria-label={`Read the source article as of revision ${card.sourceRevisionId}`}
+            className="shrink-0 whitespace-nowrap py-1 font-sans text-[11px] leading-[1.35] text-[#8FA598] hover:text-white transition-colors"
+          >
+            v{card.sourceRevisionId}
+          </a>
+        ) : null}
       </div>
 
       {topic && (
