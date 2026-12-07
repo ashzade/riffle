@@ -9,6 +9,8 @@ vision:
     Redirect the infinite-scroll loop into low-friction micro-learning with
     verbatim-sourced, authenticity-gated content and license-verified media.
   ethics:
-    - Zero ranking weight on dwell time.
+    - Dwell counts only as calibrated active reading — 3s hook gate, 45s clamp, idle never scores (ADR-0003).
+    - External source clicks carry a small ranking weight (0.05) in the quality score only; never toward DCR (ADR-0003).
     - No outrage content; structural phenomena over celebrity chronology.
+    - Sensitive subjects: violence/atrocity/death topics ride a content note — allowed only with a structured `contentNote` and no graphic imagery; hard-ban list unchanged (ADR-0004).
     - Anonymous device-scoped identity; no advertising profiles.

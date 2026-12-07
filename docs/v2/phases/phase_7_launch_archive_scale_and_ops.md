@@ -66,6 +66,8 @@ guardrail (master index #2: zero violence/atrocity/death topics, *no*
 content-note exceptions) wins: retired with
 `retireReason: 'safety_review_violence_text'`.
 
+> **Superseded note — 2026-12-07, `specs/adr/ADR-0004-sensitive-subject-content-note-tier.md`.** This retirement was justified solely by master-index guardrail #2 ("no content-note exceptions"), which ADR-0004 supersedes. Under the standing two-tier policy the topic is eligible with a content note; whether to restore it is a pending owner content call. If restored, use `archiveStore.restoreTopic(id)` (`server/archiveStore.ts:1143`) — `archive:safety --restore` only covers sweep retirements (`server/safetySweep.ts:134`).
+
 ### 3. Typecheck debt from the V1 media refactor
 
 The branch was not typecheck-clean when the phase started (17 errors in the

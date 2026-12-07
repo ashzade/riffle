@@ -12,6 +12,8 @@ This plan breaks the **Riffle V1 Evolution Blueprint** into **6 sequential, cont
 4. **No Forced Fallback Images**: Only render media on a card when it is verified and genuinely specific to that card/fact. Otherwise, render the high-contrast editorial **Text Card**.
 5. **Authentic Editorial Aesthetic**: Preserve Riffle's archival paper palette (`#F7F5EE`), Forest Ink (`#10231A`), Riffle Green (`#1F7A4D`), and Outfit / DM Sans / JetBrains Mono typography. Keep mobile touch targets `>= 44x44px` and top/bottom chrome `< 15%` viewport height.
 
+> **Guardrail #2 superseded in part — 2026-12-07, `specs/adr/ADR-0004-sensitive-subject-content-note-tier.md`.** The "no content-note exceptions" clause is superseded: violence/atrocity/death topics are eligible with a content note and no graphic imagery (vision §6.3, owner-confirmed in `docs/v2/v2-feedback.md`). The hard-ban list narrows to: living-person biographies, serial killers, mass/school shootings, suicide/self-harm, pornographic/erotic content, sexual abuse/child abuse, graphic gore. Guardrails #1 and #3–#5 are unaffected.
+
 ---
 
 ## Execution Sequence

@@ -27,7 +27,7 @@ A feed a neighboring product could not truthfully copy:
 
 - **Verbatim-sourced, authenticity-gated content.** Card text is unmodified source prose (Wikipedia sections, pre-narrated archive passages) through a strict sanitization pipeline; an optional env-gated LLM curation step may only re-rank/label deterministic candidates and every emitted sentence must be grounded in the source (ungrounded sentences discarded; failure falls back to the deterministic pipeline). *(`docs/prd.md` claims "no generative AI"; `docs/riffle_prd.md` and the real `@google/genai` dependency supersede it.)*
 - **Trust guarantees:** license-verified public-domain/CC media only, license badge + visible attribution sheet per asset; strict quality gate and hard 5-fact floor per topic; no living pop celebrities, no stubs, no repeated topics.
-- **Optimization ethics:** the ranking model assigns **zero weight to dwell time** — the feed optimizes for learning value, not time-in-app.
+- **Optimization ethics:** the feed optimizes for learning value, not time-in-app. Dwell time counts only as *calibrated active reading* — gated on a 3-second hook view and clamped at 45 seconds, so idle time never scores. External source clicks carry a small ranking weight in the quality score only and never count toward DCR — decided in `specs/adr/ADR-0003-ranking-signal-policy.md`.
 - **Zero-friction, anonymous identity:** feed is scrollable on landing, no forms or paywall; a silent device handshake mints a 365-day JWT; bookmarks and personalization are device-scoped, no advertising profiles.
 
 ## Operating Context
