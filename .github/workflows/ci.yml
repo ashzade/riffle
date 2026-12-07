@@ -91,6 +91,38 @@ jobs:
       - name: Build
         run: npm run build
 
+  # semantic-release: on every push to main that carries a releasable Conventional
+  # Commit, cut the next version. .releaserc.json owns the config: the exec plugin bumps
+  # package.json (the package is private, so no npm publish) and runs
+  # scripts/sync-version-mirrors.sh; the git plugin commits the release and pushes the
+  # v* tag. Only runs after `check` is green — a release must never ship from a red suite.
+  release:
+    name: Release (semantic-release)
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the git plugin pushes the release commit and tag
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # semantic-release analyzes the full commit history since the last tag.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx semantic-release
+
   # story: e04s01 — post-deploy smoke against the running service. The `check` job proves the code is
   # correct; this proves the *deployed container* answers. Skipped, not failed, when DEPLOY_URL is
   # unset (forks, and the private-demo remote have no deployment), which is why the checks themselves

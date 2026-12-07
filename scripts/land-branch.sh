@@ -322,5 +322,5 @@ else
   echo "  cwd:      $(pwd)"
   echo "  current:  $(git branch --show-current)"
   echo ""
-  echo "semantic-release will pick up the push to $DEFAULT_BRANCH when configured."
+  echo "semantic-release runs on the push to $DEFAULT_BRANCH (see the release job in .github/workflows/ci.yml)."
 fi

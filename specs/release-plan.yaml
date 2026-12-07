@@ -24,10 +24,11 @@ release:
   tag: v1.1.0
   semantic_release: true
   bump_hint: minor
-  # version is a non-authoritative mirror of the tag. NOTE: semantic-release is referenced by
-  # scripts/sync-version-mirrors.sh but is NOT installed and no .releaserc.json exists, so
-  # v1.1.0 was cut manually on 2026-12-06 (package.json bumped, mirrors synced, tag pushed).
-  # If semantic-release is ever wired up, it will see existing tags and continue from there.
+  # version is a non-authoritative mirror of the tag. v1.1.0 was cut manually on
+  # 2026-12-06 (package.json bumped, mirrors synced, tag pushed) before semantic-release
+  # existed here. As of chore/wire-semantic-release, semantic-release IS wired up
+  # (.releaserc.json + the release job in .github/workflows/ci.yml) and continues from
+  # the existing tags — it will bump from v1.1.0 on the next qualifying push to main.
 initiative: i01-beta-polish
 # i01's success criteria are the frozen snapshot, not the live SCOPE_LATEST.yaml, which now describes
 # i02. This file was written against i01's copy, whose line numbers are cited by five other documents.

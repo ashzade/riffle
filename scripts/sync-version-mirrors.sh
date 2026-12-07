@@ -4,8 +4,9 @@
 # Called by: @semantic-release/exec prepareCmd during release
 # Usage: bash scripts/sync-version-mirrors.sh <version>
 #
-# Runs AFTER @semantic-release/npm has bumped package.json (so derived
-# artifacts like .gemini/ and .pi/ read the new version from there).
+# Runs AFTER the package.json version bump (see .releaserc.json prepareCmd —
+# the repo is private, so @semantic-release/npm is not used; prepareCmd bumps
+# package.json itself before this script runs).
 # Runs BEFORE @semantic-release/git commits everything.
 
 set -euo pipefail
@@ -17,9 +18,10 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 echo "sync-version-mirrors.sh: bumping mirrors to $VERSION"
 
 # ── 1. YAML mirror fields ──────────────────────────────────────────────
-$PYTHON "$REPO_ROOT/scripts/yaml-tools.py" set \
-  "$REPO_ROOT/specs/state.yaml" bigpowers_version "$VERSION"
-
+# NOTE: no bigpowers_version mirror here. That key stamps the installed
+# bigpowers package version (scripts/check-spec-version-gap.sh compares it
+# against BP_ROOT/package.json); stamping the riffle app version into it would
+# put the spec-version-gap gate permanently red.
 $PYTHON "$REPO_ROOT/scripts/yaml-tools.py" set \
   "$REPO_ROOT/specs/release-plan.yaml" release.version "$VERSION"
 

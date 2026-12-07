@@ -33,9 +33,10 @@ git:
 release:
   last_tag: v1.1.0
   tag_date: '2026-12-06'
-  tag_note: 'Manual cut — semantic-release is referenced by scripts/sync-version-mirrors.sh
-    but not installed and no .releaserc.json exists. package.json bumped to 1.1.0,
-    release-plan.yaml status flipped to released, tag v1.1.0 on main.'
+  tag_note: 'Manual cut — cut before semantic-release was wired up. package.json
+    bumped to 1.1.0, release-plan.yaml status flipped to released, tag v1.1.0 on
+    main. semantic-release is now configured (.releaserc.json, CI release job) and
+    continues from v1.1.0.'
   epic: e04
   story: e04s04
   branch: feat/e04s04-accessibility-adr
