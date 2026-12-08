@@ -35,6 +35,8 @@ development_status:
   e09: done
   e09s01: done
   e09s02: done
+  e10: done
+  e10s01: done
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -86,6 +88,11 @@ epics:
     title: Motion Policy
     wsjf: 2.5
     total_bcps: 4
+  e10:
+    status: done
+    title: Hook Media Parity
+    wsjf: 2.0
+    total_bcps: 5
 
 stories:
   e01s01:
@@ -287,6 +294,16 @@ stories:
     tasks_passing: 3
     tasks_failing: 0
     risk_max: P2
+    security_max: none
+  e10s01:
+    status: done
+    title: 'Hook media parity — the first card sources media like every other card, video first'
+    bcps: 5
+    epic: e10
+    tasks_total: 7
+    tasks_passing: 7
+    tasks_failing: 0
+    risk_max: P1
     security_max: none
   e07s01:
     status: done

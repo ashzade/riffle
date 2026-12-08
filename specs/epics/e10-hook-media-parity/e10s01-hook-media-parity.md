@@ -4,7 +4,7 @@
 **risk:** P1
 **context:** domain
 **epic:** e10 · **delta:** ADDED · **depends_on:** —
-**status:** implemented (develop-tdd, tasks 1-6 green; task 7 hygiene in flight) — tasks in `e10s01-hook-media-parity-tasks.yaml`
+**status:** done — landed as e206be6 on main (2026-12-08); tasks in `e10s01-hook-media-parity-tasks.yaml`
 
 ## 1. Business narrative
 

@@ -152,9 +152,18 @@ active_epic_id: e10
 active_story_id: e10s01
 active_story: 'Hook media parity — the first card sources media like every other card, video first'
 handoff:
-  next_skill: verify-work
+  next_skill: investigate-bug
   active_story: e10s01
-  why: '2026-12-08 develop-tdd tasks 1-6 GREEN on feat/e10s01-hook-media-parity:
+  why: '2026-12-08 e10s01 LANDED as e206be6 on main (squash, solo-git land-branch.sh):
+    hook media parity implemented and Preflight-green (typecheck clean, lint 0
+    errors, 719 run / 715 pass / 0 fail / 4 skip). Post-land CI is RED, but not
+    from this story: the same 6 tests/a11yGate.test.ts browser-harness failures
+    reproduce on pre-land main (run 47911762220, 23h earlier) and CI has failed
+    63 consecutive runs since 2026-12-02. Logged as
+    BUG-2026-12-08T19-56-16Z (two a11y-harness failure signatures, runner-only,
+    locally green) — next skill investigate-bug on that bug; epic e10 status
+    tracking for e10s01 close-out is folded into it. Previous record:
+    2026-12-08 develop-tdd tasks 1-6 GREEN on feat/e10s01-hook-media-parity:
     ingest lead-image shortcut deleted (contentPool.ts); deck-pipeline hooks now
     resolve at import via injectable resolveHook with the chapter-0 image as a
     scored seed candidate (deckPipeline/index.ts); legacy tier-4 rows pinned as

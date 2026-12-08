@@ -8,13 +8,13 @@ wsjf_inputs:
   risk_reduction: 3
   job_size: 4
 total_bcps: 5
-status: active
+status: done
 stories:
   - id: e10s01
     title: 'Hook media parity — the first card sources media like every other card, video first'
     bcps: 5
     delta: ADDED
-    status: implementing
+    status: done
     tasks: e10s01-hook-media-parity-tasks.yaml
 scope_source: specs/epics/e10-hook-media-parity/e10s01-hook-media-parity.md
 maps_to_obligations: []
@@ -36,4 +36,4 @@ exit_criteria:
     resolver verdict — scored candidate, gate-passing video, or text-only.
   - The raw lead image can never appear on a hook card outside the scored candidate pool.
   - Existing media regression suites stay green under full Preflight.
-next_skill: verify-work
+next_skill: investigate-bug

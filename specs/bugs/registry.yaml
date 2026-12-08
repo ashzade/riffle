@@ -499,6 +499,15 @@ bugs:
   status: 'fixed — the stray `relative` is removed from both pills; `tests/positionClassAudit.test.ts` pins the class, `tests/a11yHitTargets.test.ts` 5/5 green after the fix'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-08T12-52-07Z__the-tap-to-unmute-pill-won-its-position-class-conflict-and-starved-the-video.md
+- bug_id: '2026-12-08T19-56-16Z'
+  date: '2026-12-08'
+  severity: high
+  priority: P1
+  scope: '`.github/workflows/ci.yml` (Accessibility audit step), `tests/a11yGate.test.ts`, `scripts/lib/a11y-contrast.mjs`, `scripts/lib/a11y-contrast-page.js` — the headless-browser harness family already touched by `BUG-2026-12-05T07-21-23Z` and `BUG-2026-12-07T21-05-47Z`'
+  summary: 'CI has been red for six days on two a11y-harness failures'
+  status: 'open — logged from the e10s01 landing (story itself landed with a green local Preflight); investigation not started'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-08T19-56-16Z__ci-has-been-red-for-six-days-on-two-a11y-harness-failures.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2
