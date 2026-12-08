@@ -478,18 +478,27 @@ bugs:
   priority: P2
   scope: '`scripts/sync-version-mirrors.sh`, `scripts/yaml-tools.py`, `specs/state.yaml`, `specs/release-plan.yaml`'
   summary: 'sync-version-mirrors.sh reformats the YAMLs wholesale and calls a missing sync-skills.sh'
-  status: 'open — found while cutting the v1.1.0 tag manually; mirrors were synced by hand instead'
+  status: 'fixed — `set_path` is now a line-oriented edit that preserves comments, quoting, and untouched bytes (top-level key insertion appends as text; deeper missing keys still round-trip). `sync-version-mirrors.sh` skips the missing `sync-skills.sh` with a warning instead of aborting. Pinned by `tests/yamlSetPreservesComments.test.ts` (RED reproduced both defects; GREEN after the fix) and G-09 still passes. Remaining sub-item: implement or delete the `sync-skills.sh` call for real derived-artifact regeneration.'
   story: 'found'
   file: specs/bugs/BUG-2026-12-06T18-25-00Z__sync-version-mirrors-reformats-yamls-and-calls-a-missing-script.md
 - bug_id: '2026-12-07T21-05-47Z'
   date: '2026-12-07'
   severity: medium
   priority: P2
-  scope: '`scripts/lib/a11y-contrast.mjs` (capture choreography), `scripts/lib/a11y-contrast-page.js` (oracle module)'
+  scope: '`scripts/lib/a11y-contrast.mjs` (capture choreography), `scripts/lib/a11y-contrast-page.js` (oracle in-page module), surfaced by `tests/a11yGate.test.ts`'
   summary: 'the a11y oracle measured whatever the compositor had committed, not the settled surface'
-  status: 'fixed — every shot is verified against the settled state before grading, with bounded re-capture; 6/6 induced-load runs and 31/31 of `a11yGate.test.ts` under load, green'
+  status: 'fixed — every shot is now verified against the settled state it claims to describe before it is graded; 6/6 induced-load runs of the frozen-layer test and 31/31 of `a11yGate.test.ts` under load, green'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-07T21-05-47Z__the-a11y-oracle-measured-whatever-the-compositor-had-committed.md
+- bug_id: '2026-12-08T12-52-07Z'
+  date: '2026-12-08'
+  severity: high
+  priority: P2
+  scope: '`src/components/media/RiffleMediaViewer.tsx:1075` (direct-video pill), `:1244` (YouTube-embed pill); introduced by 9b31f09'
+  summary: 'the tap-to-unmute pill won its position-class conflict and starved the video'
+  status: 'fixed — the stray `relative` is removed from both pills; `tests/positionClassAudit.test.ts` pins the class, `tests/a11yHitTargets.test.ts` 5/5 green after the fix'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-08T12-52-07Z__the-tap-to-unmute-pill-won-its-position-class-conflict-and-starved-the-video.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

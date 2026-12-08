@@ -1072,7 +1072,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             {isActive && videoStarted && isMuted && (
               <button
                 onClick={handleToggleMute}
-                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 relative riffle-hit-44-wide flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 riffle-hit-44-wide flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
               >
                 <VolumeX className="w-3.5 h-3.5" />
                 Tap to unmute
@@ -1241,7 +1241,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           {embedReady && ytMuted && (
             <button
               onClick={handleYtUnmute}
-              className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 relative riffle-hit-44-wide flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
+              className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 riffle-hit-44-wide flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#10231A] border border-white/25 text-white text-[11px] font-medium shadow-lg active:scale-95 transition cursor-pointer"
             >
               <VolumeX className="w-3.5 h-3.5" />
               Tap to unmute
