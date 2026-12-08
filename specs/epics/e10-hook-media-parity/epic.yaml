@@ -1,0 +1,39 @@
+id: e10
+title: Hook Media Parity
+initiative: i02-accessibility-conformance
+wsjf: 2.0
+wsjf_inputs:
+  business_value: 4
+  time_criticality: 2
+  risk_reduction: 3
+  job_size: 4
+total_bcps: 5
+status: active
+stories:
+  - id: e10s01
+    title: 'Hook media parity — the first card sources media like every other card, video first'
+    bcps: 5
+    delta: ADDED
+    status: implementing
+    tasks: e10s01-hook-media-parity-tasks.yaml
+scope_source: specs/epics/e10-hook-media-parity/e10s01-hook-media-parity.md
+maps_to_obligations: []
+about: >-
+  The topic's first card must stop receiving media through shortcuts no other card gets — the
+  ingest-time lead-image bypass and the deck-pipeline tier-4 stamp — and instead source through
+  the shared scored resolver with video-first priority, falling back to the honest text-only
+  plate when nothing passes the gates.
+constraints:
+  - >-
+    Fact-card sourcing (assignFactMedia, backfillFactMedia, searchMediaCandidates call sites)
+    defines the shared logic and does not change.
+  - The resolveMediaForCard cascade, license gates, seed-topic curated media, and
+    applyTextOnlyFallback logic are untouched.
+  - No new dependencies, no new config knobs; budget absorption is pinned by tests, not settings.
+exit_criteria:
+  - >-
+    Hook media on every ingest path (Wikipedia ingest, deck-pipeline import, upgrade pass) is a
+    resolver verdict — scored candidate, gate-passing video, or text-only.
+  - The raw lead image can never appear on a hook card outside the scored candidate pool.
+  - Existing media regression suites stay green under full Preflight.
+next_skill: verify-work

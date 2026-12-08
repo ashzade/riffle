@@ -28,8 +28,8 @@ session:
     -> 1.86. Baseline on this branch: 460 run / 456 pass / 0 fail / 4 skip in 56.8s.'
 git:
   kind: git
-  branch: feat/e08s03-image-alternatives
-  head: 8b72025
+  branch: feat/e10s01-hook-media-parity
+  head: ea13109
 release:
   last_tag: v1.1.0
   tag_date: '2026-12-06'
@@ -148,13 +148,33 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e08
-active_story_id: null
-active_story: null
+active_epic_id: e10
+active_story_id: e10s01
+active_story: 'Hook media parity — the first card sources media like every other card, video first'
 handoff:
-  next_skill: null
-  active_story: null
-  why: 'Release 1.1.0 CUT on 2026-12-06. verify-work gate PASSED first (evidence:
+  next_skill: verify-work
+  active_story: e10s01
+  why: '2026-12-08 develop-tdd tasks 1-6 GREEN on feat/e10s01-hook-media-parity:
+    ingest lead-image shortcut deleted (contentPool.ts); deck-pipeline hooks now
+    resolve at import via injectable resolveHook with the chapter-0 image as a
+    scored seed candidate (deckPipeline/index.ts); legacy tier-4 rows pinned as
+    upgrade candidates converging via isStrictlyBetter; serve-time empty lead
+    image pinned; upgrade budget cap pinned; pre-existing import tests inject a
+    no-op resolveHook to stay hermetic. tests/hookMediaParity.test.ts 6/6,
+    deckPipeline green; story Changelog records the Q3 budget-absorption
+    analysis. Next: verify-work gate, then audit-code, then land via
+    scripts/land-branch.sh (solo-git). Previous record: 2026-12-08 Gate 2 plan
+    complete on feat/e10s01-hook-media-parity (baseline green: typecheck clean,
+    lint 0 errors / 50 warnings, 710 tests / 706 pass / 0 fail / 4 skip).
+    Story spec + epic.yaml + e10s01-hook-media-parity-tasks.yaml (7 tasks, failing ledger)
+    in specs/epics/e10-hook-media-parity/. plan-consistency-check and validate-specs-yaml
+    both PASS. Architect-critic REJECTED with 5 mandatory fixes; all resolved in the capsule
+    (tasks.yaml with runnable verify commands, legacy tier-4 fast-path convergence pinned
+    via isUpgradeCandidate/isStrictlyBetter, nonexistent-assertion clause removed,
+    BCP1 blast radius restated as full Preflight with an expected-change set, this state
+    handoff). Execute tasks 1-7 red-green with develop-tdd; land via scripts/land-branch.sh
+    (solo-git). Previous record: Release 1.1.0 CUT on 2026-12-06. verify-work gate PASSED
+    first (evidence:
     specs/verifications/release-1.1.0-verify.yaml): build, typecheck, lint, deploy:check,
     cold-start smoke, npm run test:coverage exit 0 (667/663/0/4, 64.65% >= 64 floor),
     a11y clean, G-12 PASS, trace --strict 0, blind spots no HIGH, critic BLOCKER=0.

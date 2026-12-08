@@ -1,0 +1,188 @@
+story_id: e10s01
+title: 'Hook media parity — the first card sources media like every other card, video first'
+spec: e10s01-hook-media-parity.md
+status: failing
+bcps: 5
+risk: P1
+tasks:
+  - id: 1
+    description: >-
+      RED: create tests/hookMediaParity.test.ts using the stubFetch pattern
+      (tests/v1GapF03.test.ts:44) driving fetchWikipediaCard
+      (server/contentPool.ts:890-1236). Pin three hook outcomes: (a) resolver
+      cascade empty + article lead image -> hook imageUrl undefined and
+      mediaType text_dominant (fails today via the candidateSafeImage shortcut
+      at contentPool.ts:1102-1129); (b) a scored video candidate clearing
+      MEDIA_VIDEO_PREFER_THRESHOLD -> hook carries videoUrl + poster; (c) a
+      gallery seed image wins over the raw lead image with tier/source/
+      attribution stamped. All three RED at HEAD except (b).
+    verify: 'DATA_DIR=/tmp/riffle-e10s01-data LOG_DIR=/tmp/riffle-e10s01-logs node --import tsx --test tests/hookMediaParity.test.ts'
+    risk: P1
+    status: implemented
+    result: >-
+      RED confirmed at HEAD 2026-12-08: test (a) fails with actual 'image' vs
+      expected 'text_dominant' (the candidateSafeImage lead-image shortcut);
+      tests (b) and (c) pass as planned. tests/hookMediaParity.test.ts covers
+      all three outcomes with stubFetch; no live network.
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "media"
+  - id: 2
+    description: >-
+      GREEN: server/contentPool.ts:1102-1133 — delete the candidateSafeImage
+      build, drop the fallbackImageUrl argument to resolveMediaForCard, and set
+      imageUrl: resolvedMedia.mediaUrl. Gallery seeds keep competing via
+      seedCandidates (unchanged). Fact-card paths untouched. Acceptance is full
+      Preflight green; expected-change set (any failure elsewhere is fixed or
+      logged, never dismissed): tests/mediaReporting.test.ts,
+      tests/mediaSeedCandidates.test.ts, tests/contentPoolSeams.test.ts,
+      tests/mediaAttributionContract.test.ts, tests/mediaSlotInvariants.test.ts,
+      tests/v1GapF02.test.ts.
+    verify: 'npm run typecheck && npm run lint && npm test'
+    risk: P1
+    status: implemented
+    result: >-
+      GREEN 2026-12-08: the candidateSafeImage lead-image shortcut is deleted
+      from fetchWikipediaCard, the fallbackImageUrl argument is dropped, and
+      the hook stamps imageUrl: resolvedMedia.mediaUrl. Full Preflight green
+      (709 pass / 0 fail); the expected-change set settled with no collateral
+      failures.
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "media"
+  - id: 3
+    description: >-
+      RED: extend tests/deckPipeline.test.ts with an injected resolver stub —
+      a new resolveHook option on ImportOptions (server/deckPipeline/index.ts:331-352),
+      mirroring the assess seam. Pin: import stamps the resolver winner onto the
+      hook (including a video result); resolver empty -> hook text-dominant with
+      no imageUrl (fails today: tier-4 chapter-0 stamp at index.ts:259-275);
+      dryRun performs zero resolution. Add new assertions only — no existing
+      hook image/mediaTier assertions exist in that file (verified at audit).
+    verify: 'DATA_DIR=/tmp/riffle-e10s01-data LOG_DIR=/tmp/riffle-e10s01-logs node --import tsx --test tests/deckPipeline.test.ts'
+    risk: P1
+    status: implemented
+    result: >-
+      RED confirmed 2026-12-08: the two resolver-pinning tests fail at HEAD
+      (chapter-0 stamp vs injected-resolver winner); the dryRun zero-resolution
+      test passes as a pin. resolveHook option added to ImportOptions mirroring
+      the assess seam.
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "media"
+        - "deck-pipeline"
+  - id: 4
+    description: >-
+      GREEN: server/deckPipeline/index.ts — (i) remove the hook lead-image stamp
+      from the pure deckCardFromDocument (fact chapter images stay); (ii) add
+      resolveHook?: typeof resolveMediaForCard to ImportOptions; (iii) in
+      importDeckDocuments, after the safety gate, call it once per imported card
+      with mode 'ingest', sensitiveSubject from the gate contentNote, the
+      chapter-0 image converted to a seed MediaCandidate, and hookSection.rawText
+      as context; stamp imageUrl/mediaType/mediaTier/mediaSource/videoUrl/
+      videoThumbnailUrl/youtubeVideoId/leadAttribution as contentPool.ts
+      stamps them. deckContentHash fast path, --force, addOnly and refusal logic
+      unchanged; zero resolver calls on dryRun or unchanged-document skips.
+      Migration of legacy pool rows: an existing tier-4 deck-imported hook is an
+      isUpgradeCandidate (contentPool.ts:2354-2358) and upgrades only via
+      isStrictlyBetter (:2374) — pinned by a characterization assertion in
+      tests/hookMediaParity.test.ts so the fast-path edge case is owned, not
+      assumed.
+    verify: 'DATA_DIR=/tmp/riffle-e10s01-data LOG_DIR=/tmp/riffle-e10s01-logs node --import tsx --test tests/deckPipeline.test.ts tests/hookMediaParity.test.ts'
+    risk: P1
+    status: implemented
+    result: >-
+      GREEN 2026-12-08: deckCardFromDocument no longer stamps the chapter-0
+      lead image onto the hook; importDeckDocuments resolves once per imported
+      document (mode 'ingest', sensitiveSubject from the gate, chapter-0 image
+      as a seed candidate, hook text as context) and stamps the full media
+      field set. dryRun and unchanged skips perform zero resolution. Legacy
+      tier-4 hooks stay isUpgradeCandidate/isStrictlyBetter-gated (pinned in
+      hookMediaParity.test.ts; both predicates exported from contentPool.ts).
+      Pre-existing import tests inject a no-op resolveHook so they stay
+      hermetic. 45/45 tests pass.
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "media"
+        - "deck-pipeline"
+  - id: 5
+    description: >-
+      Characterization: in tests/hookMediaParity.test.ts, run transformCardToTopic
+      (src/services/feedService.ts:311+) on a media-less hook card and pin:
+      mediaType text_dominant after applyTextOnlyFallback (:381),
+      topic.leadImage === '' (:521), so RiffleMediaViewer receives an empty
+      topicLeadImage (src/components/media/RiffleMediaViewer.tsx:263) and the
+      gradient plate renders. If any assertion fails at HEAD, that failure is
+      the bug to fix in the same task (minimal edit at the failing seam).
+    verify: 'DATA_DIR=/tmp/riffle-e10s01-data LOG_DIR=/tmp/riffle-e10s01-logs node --import tsx --test tests/hookMediaParity.test.ts'
+    risk: P2
+    status: implemented
+    result: >-
+      Passes at HEAD 2026-12-08 — no bug to fix: transformCardToTopic on a
+      media-less hook yields topic.leadImage === '' and a text_dominant hook
+      card with no mediaUrl/videoUrl after applyTextOnlyFallback, so
+      RiffleMediaViewer receives an empty topicLeadImage and renders the
+      gradient plate. Pinned in hookMediaParity.test.ts.
+    allure:
+      severity: normal
+      categories:
+        - "unit"
+        - "characterization"
+  - id: 6
+    description: >-
+      Budget/quota absorption assertions using the contentPoolSeams.test.ts
+      harness: (a) a freshly text-dominant hook is an upgradeWeakMedia candidate
+      (isUpgradeCandidate, contentPool.ts:2354) and replacement applies only
+      when isStrictlyBetter (:2374); (b) the upgrade batch is capped by
+      getMediaUpgradeBudget; (c) no new resolver/spend call sites — asserted by
+      construction (task 2 removes an argument; task 4 adds at most one bounded
+      call per imported document). Record the absorption analysis
+      (MEDIA_UPGRADE_*/MEDIA_GAP_* caps in server/mediaConfig.ts) as a story
+      spec Changelog note.
+    verify: 'DATA_DIR=/tmp/riffle-e10s01-data LOG_DIR=/tmp/riffle-e10s01-logs node --import tsx --test tests/hookMediaParity.test.ts tests/contentPoolSeams.test.ts'
+    risk: P2
+    status: implemented
+    result: >-
+      2026-12-08: (a) isUpgradeCandidate/isStrictlyBetter convergence pinned in
+      hookMediaParity.test.ts; (b) the MEDIA_UPGRADE_BUDGET cap pinned by a
+      hermetic upgradeWeakMedia test (2 candidates, budget 1, attempted 1);
+      (c) by construction — task 2 removed an argument, task 4 adds one bounded
+      call per imported document; a fetch probe confirmed no other network
+      path. Absorption analysis recorded in the story Changelog.
+    allure:
+      severity: normal
+      categories:
+        - "unit"
+        - "media"
+  - id: 7
+    description: >-
+      Spec/state hygiene: correct the story spec's function attribution
+      (curateArticleWithAi -> fetchWikipediaCard, server/contentPool.ts:890),
+      record the three §3 answers plus the Q3 budget analysis and a dated
+      Changelog entry in the story spec; update specs/state.yaml (active_story_id
+      e10s01, handoff.next_skill, git branch feat/e10s01-hook-media-parity).
+      No new abstractions, dependencies, or config knobs.
+    verify: 'npm run typecheck && npm run lint && npm test'
+    risk: P3
+    status: implemented
+    result: >-
+      2026-12-08: story spec attribution corrected earlier in Gate 2; §3 answers
+      + Q3 budget-absorption analysis + dated Changelog entries recorded in
+      e10s01-hook-media-parity.md; epic.yaml next_skill -> verify-work, story
+      status -> implementing; state.yaml handoff updated (develop-tdd ->
+      verify-work, branch feat/e10s01-hook-media-parity). Full Preflight green
+      on the final tree: typecheck clean, lint 0 errors / 51 warnings,
+      719 run / 715 pass / 0 fail / 4 skip.
+    allure:
+      severity: minor
+      categories:
+        - "docs"
+        - "state-hygiene"

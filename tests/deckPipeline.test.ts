@@ -32,6 +32,8 @@ import { cleanCard, getCardsInPool, queueLiveTopicUpgrade, setCardsInPoolForTest
 import { ArchiveStore } from '../server/archiveStore.js';
 import { MAX_FACTS } from '../server/textUtils.js';
 import { transformCardToTopic } from '../src/services/feedService.js';
+import type { ResolvedMedia } from '../server/mediaResolver.js';
+import type { ImportOptions } from '../server/deckPipeline/index.js';
 import { MIN_FACT_CARDS } from '../src/utils/topicDeck.js';
 
 const FIXTURE = path.join(import.meta.dirname, 'riffleDeckDocument.json');
@@ -57,6 +59,19 @@ function load(value: unknown, filePath = FIXTURE) {
   if (!parsed.ok) throw new Error(`expected the document to parse, got: ${parsed.error}`);
   return parsed.document;
 }
+
+/**
+ * Hermetic no-op resolver for tests that do not exercise hook media. The import
+ * path resolves hook media through the real resolver by default (e10.1 parity),
+ * and the real resolver reaches the network — so every pre-existing import call
+ * injects this stub, mirroring the assess seam. Tests that pin resolver
+ * behaviour inject their own stub instead (see the e10.1 section below).
+ */
+const noResolve: NonNullable<ImportOptions['resolveHook']> = async () => ({
+  mediaType: 'text_dominant',
+  mediaTier: 4,
+  mediaSource: 'Wikipedia',
+});
 
 test('a document the pipeline did not publish is not importable', () => {
   const parsed = parseDeckDocument(raw, FIXTURE);
@@ -269,6 +284,7 @@ test('the safety gate decides, and its signals ride on the card', async () => {
 
   const categories = ['articles with hCard microformats', '1986 disasters'];
   const allowed = await importDeckDocuments([filePath], {
+    resolveHook: noResolve,
     assess: async () => ({
       ok: true,
       reasons: [],
@@ -300,12 +316,95 @@ test('the safety gate decides, and its signals ride on the card', async () => {
   const reCut = publishedLike();
   reCut.chapters[0].cards[0].text = `${reCut.chapters[0].cards[0].text} (re-cut)`;
   fs.writeFileSync(filePath, JSON.stringify(reCut));
-  const replaced = await importDeckDocuments([filePath], { assess: counting });
+  const replaced = await importDeckDocuments([filePath], { assess: counting, resolveHook: noResolve });
   assert.equal(gateCalls, 1, 'a deck whose text changed has to be gated again');
   assert.equal(replaced.replaced, 1);
   assert.equal(replaced.unchanged, 0);
   assert.equal(getCardsInPool().length, 1);
   assert.match(getCardsInPool()[0].deck![0].text, /re-cut\)$/, 'the pool holds the re-cut deck');
+});
+
+// ---------------------------------------------------------------------------
+// e10.1 hook media parity — the imported hook sources media through the same
+// scored resolver as every other card, never the chapter-0 lead image stamp.
+// resolveHook is injected for tests, and because the real resolver reaches the
+// network (mirrors the assess seam).
+// ---------------------------------------------------------------------------
+
+test('import stamps the resolver winner onto the hook, including a video result', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-hookwin-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+  setCardsInPoolForTesting([]);
+
+  const videoWin: ResolvedMedia = {
+    mediaType: 'video',
+    mediaTier: 2,
+    mediaSource: 'commons',
+    videoUrl: 'https://upload.wikimedia.org/wikipedia/commons/test/hook.mp4',
+    videoThumbnailUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/test/poster.jpg',
+    attribution: 'IAEA Imagebank · CC BY 4.0',
+  };
+  const calls: Array<{ contextText?: string; seedCount: number }> = [];
+  const resolveHook = async (_title: string, _category: string, _isTextDominant: boolean, _fallback: string | undefined, _context: string | undefined, opts: any = {}) => {
+    calls.push({ contextText: opts?.contextText, seedCount: opts?.seedCandidates?.length ?? 0 });
+    return videoWin;
+  };
+
+  const report = await importDeckDocuments([filePath], {
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+    resolveHook: resolveHook as any,
+  });
+  assert.equal(report.imported.length, 1);
+  assert.equal(calls.length, 1, 'the resolver runs once per imported document');
+
+  const [hook] = getCardsInPool();
+  assert.equal(hook.mediaType, 'video');
+  assert.equal(hook.videoUrl, videoWin.videoUrl);
+  assert.equal(hook.videoThumbnailUrl, videoWin.videoThumbnailUrl);
+  assert.equal(hook.imageUrl, videoWin.videoThumbnailUrl, 'the hook image slot holds the poster');
+  assert.equal(hook.leadAttribution, videoWin.attribution, 'the resolver attribution stamps the hook');
+});
+
+test('an empty resolver leaves the hook text-dominant with no imageUrl', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-hookempty-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+  setCardsInPoolForTesting([]);
+
+  const emptyWin: ResolvedMedia = { mediaType: 'text_dominant', mediaTier: 4, mediaSource: 'Wikipedia' };
+  const report = await importDeckDocuments([filePath], {
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+    resolveHook: (async () => emptyWin) as any,
+  });
+  assert.equal(report.imported.length, 1);
+
+  const [hook] = getCardsInPool();
+  assert.equal(hook.mediaType, 'text_dominant');
+  assert.equal(hook.imageUrl, undefined, 'the chapter-0 lead image must never be stamped onto the hook');
+  assert.equal(hook.videoUrl, undefined);
+});
+
+test('dryRun performs zero resolution', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-hookdry-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+  setCardsInPoolForTesting([]);
+
+  let resolverCalls = 0;
+  const report = await importDeckDocuments([filePath], {
+    assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+    resolveHook: (async () => {
+      resolverCalls++;
+      return { mediaType: 'text_dominant', mediaTier: 4, mediaSource: 'Wikipedia' } as ResolvedMedia;
+    }) as any,
+    dryRun: true,
+  });
+  assert.equal(report.imported.length, 1);
+  assert.equal(resolverCalls, 0, 'a dry run must not spend resolver budget');
 });
 
 test('a pool card missing the revision stamp is rebuilt once, then fast-pathed', async () => {
@@ -328,7 +427,7 @@ test('a pool card missing the revision stamp is rebuilt once, then fast-pathed',
     return { ok: true, reasons: [], signals: {} as any };
   };
 
-  const first = await importDeckDocuments([filePath], { assess });
+  const first = await importDeckDocuments([filePath], { assess, resolveHook: noResolve });
   assert.equal(first.unchanged, 0, 'a matching hash alone must not fast-path an unstamped card');
   assert.equal(gateCalls, 1);
   assert.equal(getCardsInPool()[0].metadata.sourceRevisionId, publishedLike().revision_id, 'and it comes out stamped');
@@ -353,6 +452,7 @@ test('a fingerprint match on a truncated card rebuilds it instead of protecting 
 
   let gateCalls = 0;
   const report = await importDeckDocuments([filePath], {
+    resolveHook: noResolve,
     assess: async () => {
       gateCalls++;
       return { ok: true, reasons: [], signals: {} as any };
@@ -399,6 +499,7 @@ test('a deck takes the slot of the uncurated card for its title, unless told not
   const publish = async (options = {}) =>
     importDeckDocuments([filePath], {
       assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
+      resolveHook: noResolve,
       ...options,
     });
 
@@ -498,7 +599,7 @@ test('the automatic pass imports a deck once, then has nothing to do', async () 
   };
   setCardsInPoolForTesting([]);
 
-  const first = await autoImportDeckDocuments({ root, assess });
+  const first = await autoImportDeckDocuments({ root, assess, resolveHook: noResolve });
   assert.equal(first.added, 1, 'a published deck reaches the pool with no one running a CLI');
   assert.equal(gateCalls, 1);
   const cardId = getCardsInPool()[0].id;
@@ -515,7 +616,7 @@ test('the automatic pass imports a deck once, then has nothing to do', async () 
 test('a deck published after the server started is picked up by the next pass', async () => {
   const root = deckDirectory(1);
   setCardsInPoolForTesting([]);
-  await autoImportDeckDocuments({ root, assess: async () => ({ ok: true, reasons: [], signals: {} as any }) });
+  await autoImportDeckDocuments({ root, assess: async () => ({ ok: true, reasons: [], signals: {} as any }), resolveHook: noResolve });
 
   const extra = publishedLike();
   extra.slug = 'deck-late';
@@ -524,7 +625,7 @@ test('a deck published after the server started is picked up by the next pass', 
   extra.revision_id = '2000';
   fs.writeFileSync(path.join(root, 'published', 'deck-late.json'), JSON.stringify(extra));
 
-  const pass = await autoImportDeckDocuments({ root, assess: async () => ({ ok: true, reasons: [], signals: {} as any }) });
+  const pass = await autoImportDeckDocuments({ root, assess: async () => ({ ok: true, reasons: [], signals: {} as any }), resolveHook: noResolve });
   assert.equal(pass.added, 1);
   assert.equal(pass.unchanged, 1);
   assert.equal(getCardsInPool().length, 2);
@@ -554,6 +655,7 @@ test('a pass is capped, newest first, so a golden run cannot spend the boot', as
   const pass = await autoImportDeckDocuments({
     root,
     limit: 2,
+    resolveHook: noResolve,
     assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
   });
   assert.equal(pass.added, 2);
@@ -687,6 +789,7 @@ test('--force imports a review-queue deck and says that is what it did', async (
   setCardsInPoolForTesting([]);
   const report = await importDeckDocuments([FIXTURE], {
     force: true,
+    resolveHook: noResolve,
     assess: async () => ({ ok: true, reasons: [], signals: {} as any }),
   });
   assert.equal(report.imported.length, 1, 'the committed fixture is a review-queue document, which force can look at');
@@ -746,6 +849,7 @@ test('importDeckDocuments records the resolved document path for both dry-run an
 
   const live = await importDeckDocuments([docPath], {
     skipSafetyGate: true,
+    resolveHook: noResolve,
   });
   assert.equal(live.imported.length, 1);
   assert.equal(live.imported[0].path, path.resolve(docPath));

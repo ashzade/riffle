@@ -930,8 +930,7 @@ export async function fetchWikipediaCard(
 
     // Batched article metadata (quality scoring + Phase 2 eligibility categories).
     const meta =
-      (precomputedMeta &&
-        Object.entries(precomputedMeta).find(([, v]) => v.title === canonicalTitle)?.[1]) ||
+      (precomputedMeta?.title === canonicalTitle ? precomputedMeta : undefined) ||
       (await fetchBatchTopicMetadata([canonicalTitle])).get(canonicalTitle);
 
     // Phase 2 + V1 gap F-03 hard eligibility gate: zero violence/atrocity/
@@ -1099,14 +1098,9 @@ export async function fetchWikipediaCard(
     const relatedTopicsPromise = fetchRelatedTopics(canonicalTitle, canonicalTitle);
     const cardId = generateCardId(canonicalTitle, 1);
 
-    const candidateSafeImage =
-      imageUrl &&
-      !isMediaReported(imageUrl) &&
-      !classifyUnsafeMedia({ url: imageUrl, topicTitle: canonicalTitle, sensitiveSubject })
-        ? imageUrl
-        : undefined;
-    // Phase 1.1: resolve real media for every topic; text-only is a pure
-    // fallback (applyTextOnlyFallback), not a random ingest-time flip.
+    // Phase 1.1 / e10.1 hook media parity: resolve real media for every
+    // topic through the SAME scored pool every other card uses — the raw
+    // lead image is never stamped onto the hook as an unscored fallback.
     // Intro/fact media parity: the article's own embedded media compete in
     // the resolver's single scored pool rather than the intro being picked
     // by title search alone (or falling back to the unverified lead image).
@@ -1114,7 +1108,7 @@ export async function fetchWikipediaCard(
       canonicalTitle,
       parentCategory,
       false,
-      candidateSafeImage,
+      undefined,
       rawSummaryText,
       { mode: 'ingest', sensitiveSubject, seedCandidates: galleryToSeedCandidates(articleMedia) }
     );
@@ -1123,9 +1117,7 @@ export async function fetchWikipediaCard(
       id: cardId,
       title: displayTitle,
       sourceUrl,
-      imageUrl:
-        resolvedMedia.mediaUrl ||
-        (resolvedMedia.mediaType !== 'text_dominant' ? candidateSafeImage : undefined),
+      imageUrl: resolvedMedia.mediaUrl,
       mediaType: resolvedMedia.mediaType,
       mediaTier: resolvedMedia.mediaTier,
       mediaSource: resolvedMedia.mediaSource,
@@ -2351,7 +2343,10 @@ function resolutionOutcome(r: ResolvedMedia): MediaOutcome {
 }
 
 /** Is this card a valid upgrade candidate right now? */
-function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
+// Exported for e10.1 characterization: legacy deck-imported hooks (tier-4 lead
+// image stamps) must stay upgrade-eligible so the migration to resolved hook
+// media happens through this pass instead of a one-off data rewrite.
+export function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
   // Text-only / tier-4 cards are exactly what the upgrade loop exists to fix
   // (every card should end up with at least an image). Legacy cadence cards
   // are included, not excluded.
@@ -2371,7 +2366,9 @@ function isUpgradeCandidate(card: RiffleCard, now: number): boolean {
 }
 
 /** A new resolution is "strictly better" than the card's current media. */
-function isStrictlyBetter(card: RiffleCard, r: ResolvedMedia): boolean {
+// Exported for e10.1 characterization: replacement in the upgrade pass must
+// apply only under this predicate.
+export function isStrictlyBetter(card: RiffleCard, r: ResolvedMedia): boolean {
   if (!r.mediaUrl && !r.videoUrl && !r.youtubeVideoId) return false;
   const newTier = r.mediaTier ?? 4;
   const oldTier = card.mediaTier ?? 4;

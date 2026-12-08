@@ -32,13 +32,15 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import type { RiffleCard, RiffleFact } from '../types.js';
+import type { MediaCandidate, RiffleCard, RiffleFact } from '../types.js';
 import type { DeckCard } from '../../src/utils/cardFlow.js';
 import type { NarrativeGroup } from '../../src/data/curationConfig.js';
 import { MIN_FACT_CARDS } from '../../src/utils/topicDeck.js';
 import { CURRENT_QUALITY_VERSION } from '../../src/utils/snippetPipeline.js';
 import { SAFETY_SIGNALS_VERSION, type EligibilityInput, type EligibilityResult } from '../eligibility.js';
 import { assessTopicSafety, type SafetySignals } from '../wikiSafety.js';
+import { resolveMediaForCard, type ResolveOptions } from '../mediaResolver.js';
+import { extractMediaKeys } from '../../src/utils/mediaIdentity.js';
 import { estimateReadSeconds } from '../chronology.js';
 import { REPO_ROOT } from '../paths.js';
 import { getCardsInPool, mergeCardsIntoPool, replaceCardsInPool } from '../contentPool.js';
@@ -267,14 +269,13 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
     id: deckCardId(document),
     title: document.title,
     sourceUrl: document.source_url,
-    mediaType: leadImage ? 'image' : 'text_dominant',
-    ...(leadImage
-      ? {
-          imageUrl: leadImage.url,
-          mediaTier: 4 as const,
-          mediaSource: leadImage.attribution || 'Wikimedia Commons',
-        }
-      : {}),
+    // e10.1 hook media parity: the pure builder never stamps the document's
+    // chapter-0 image onto the hook. The import path resolves hook media
+    // through the same scored pool every other card uses, and a text-only
+    // hook is honest until something clears the scoring floor. The chapter-0
+    // image still rides on fact 0 below — media belongs to the chapter that
+    // opens it.
+    mediaType: 'text_dominant',
     hookSection: { title: document.title, rawText: hookText },
     facts,
     deck,
@@ -345,6 +346,13 @@ export interface ImportOptions {
   dryRun?: boolean;
   /** Injectable for tests, and because `assessTopicSafety` reaches the network. */
   assess?: SafetyAssess;
+  /**
+   * Hook media resolution. Injectable for tests, and because the resolver
+   * reaches the network; defaults to the real `resolveMediaForCard` — the
+   * imported hook must source media through the same scored pool as every
+   * other card (e10.1 hook media parity).
+   */
+  resolveHook?: typeof resolveMediaForCard;
   /** Skip the gate at all (offline tests only; publishing without it is not a real import). */
   skipSafetyGate?: boolean;
   now?: string;
@@ -385,7 +393,8 @@ function refused(loaded: LoadedDocument, reasons: string[]): ImportRefusal {
 export async function importDeckDocuments(paths: string[], options: ImportOptions = {}): Promise<ImportReport> {
   const report: ImportReport = { warnings: [], added: 0, replaced: 0, unchanged: 0, imported: [], refused: [], skipped: [] };
   const assess = options.assess ?? assessTopicSafety;
-  const entries: Array<{ path: string; card: RiffleCard }> = [];
+  const resolve = options.resolveHook ?? resolveMediaForCard;
+  const entries: Array<{ path: string; card: RiffleCard; document: DeckDocument }> = [];
 
   for (const filePath of paths) {
     const loaded = loadDeckDocument(filePath, { allowUnvalidated: options.force });
@@ -458,6 +467,7 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
 
     entries.push({
       path: loaded.path,
+      document,
       card: deckCardFromDocument(document, {
         articleSentences: loadArticleSentences(document, filePath),
         ...(safety ? { safety } : {}),
@@ -476,6 +486,53 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
       });
     }
     return report;
+  }
+
+  // e10.1 hook media parity: every imported hook goes through the same scored
+  // resolver as the harvest path (fetchWikipediaCard). The document's chapter-0
+  // image competes as a seed candidate instead of being stamped outright. One
+  // resolver call per imported document, and only here: dry runs and unchanged
+  // fast-path skips never reach this loop.
+  for (const { card, document } of entries) {
+    const chapter0 = document.chapters[0]?.image;
+    const seedCandidates: MediaCandidate[] = chapter0
+      ? [
+          {
+            source: 'wikipedia',
+            tier: 4,
+            kind: 'image',
+            url: chapter0.url,
+            thumbnailUrl: chapter0.url,
+            title: document.title,
+            description: chapter0.caption || '',
+            license: document.license,
+            attribution: chapter0.attribution || document.attribution,
+            features: { relevance: 0, quality: 0.6, visual: 0 },
+            provenance: { query: 'deck-chapter-0', rung: 0, rank: 0 },
+            keys: extractMediaKeys(chapter0.url),
+          },
+        ]
+      : [];
+    const resolved = await resolve(
+      card.title,
+      card.metadata?.parentCategory || 'Wiki',
+      false,
+      undefined,
+      card.hookSection?.rawText,
+      {
+        mode: 'ingest',
+        sensitiveSubject: Boolean(card.contentNote ?? card.metadata?.contentNote),
+        seedCandidates,
+      } satisfies ResolveOptions
+    );
+    card.imageUrl = resolved.mediaUrl || resolved.videoThumbnailUrl;
+    card.mediaType = resolved.mediaType;
+    card.mediaTier = resolved.mediaTier;
+    card.mediaSource = resolved.mediaSource;
+    card.videoUrl = resolved.videoUrl;
+    card.videoThumbnailUrl = resolved.videoThumbnailUrl;
+    card.youtubeVideoId = resolved.youtubeVideoId;
+    if (resolved.attribution) card.leadAttribution = resolved.attribution;
   }
 
   const cards = entries.map((entry) => entry.card);
