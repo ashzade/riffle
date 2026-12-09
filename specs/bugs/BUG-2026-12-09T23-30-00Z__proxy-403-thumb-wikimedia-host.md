@@ -1,4 +1,4 @@
-# BUG-2026-12-09T23-30-00Z — proxy-image 403s every thumb.wikimedia.org poster
+# BUG-2026-12-09T23-30-00Z — proxy-image 403s thumb.wikimedia.org and i.ytimg.com
 
 **Found:** 2026-12-09, e11s01 live dog-food (mobile 390x844 against `npm run
 dev`). NOT caused by the media-video-policy branch — reproduced from data
@@ -23,6 +23,15 @@ this URL shape. Affected cards render without their poster.
   (`88c1b0a`), which predates the media-video-policy work and never saw this
   host.
 
+## Second host, same family (added post-land during e11s01 dog-food)
+
+`GET /api/proxy-image?url=https://i.ytimg.com/vi/<id>/hqdefault.jpg` 403s
+identically — `i.ytimg.com` (YouTube card posters) is also absent from
+`MEDIA_PROXY_ALLOWED_HOSTS`, and `server/ssrfGuard.ts` /
+`src/utils/imageProxy.ts` were not touched by the media-video-policy branch.
+Effect: YouTube cards' poster slot fails to load through the proxy, which is
+also visible in CI as "media-fallback on screen".
+
 ## Impact
 
 Every fact card whose gallery media resolves to a `thumb.wikimedia.org` URL
@@ -32,7 +41,8 @@ for these URLs.
 
 ## Fix sketch (one story, small)
 
-1. Add `thumb.wikimedia.org` to `MEDIA_PROXY_ALLOWED_HOSTS` (same trust
+1. Add `thumb.wikimedia.org` and `i.ytimg.com` to `MEDIA_PROXY_ALLOWED_HOSTS`
+   (same trust
    class as `upload.wikimedia.org`; the SSRF private-IP + redirect re-checks
    still apply per hop).
 2. Pin with an `assertPublicMediaUrl` unit test for the new host (and one
