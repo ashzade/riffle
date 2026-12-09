@@ -260,3 +260,66 @@ test('R5b: a topic with no clean tokens keeps coverage 1 (gate no-op, pinned)', 
   const out = await commonsAdapter.search(tenTokenTopic({ clean: 'the and of', tokens: [] }), ctx());
   assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'empty clean tokens -> coverage 1 (pre-existing behavior pinned)');
 });
+
+// --- R6: entity P10 videos are not privileged winners -------------------------
+
+const P10_TOPIC = tenTokenTopic({ p10Video: 'Entity_clip.webm', p18Image: 'Entity_photo.jpg' });
+
+async function entityLookup(t: import('node:test').TestContext, videoInfo: Record<string, unknown>, imageInfo?: Record<string, unknown>) {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async () =>
+    json(
+      pages([
+        videoPage('Entity clip', { imageinfo: videoInfo }),
+        imagePage('Entity photo'),
+      ])
+    )) as unknown as typeof fetch;
+  return lookupEntityMedia(P10_TOPIC, ctx(0));
+}
+
+test('R6: a P10 video with unknown dimensions is rejected', async (t) => {
+  const out = await entityLookup(t, { width: undefined, height: undefined });
+  assert.equal(out.filter((c) => c.kind === 'video').length, 0, 'unknown dims must not pass the video floor');
+});
+
+test('R6: a P10 video below 640x360 is rejected', async (t) => {
+  const out = await entityLookup(t, { width: 640, height: 359 });
+  assert.equal(out.filter((c) => c.kind === 'video').length, 0);
+});
+
+test('R6: a P10 video at 1280x720 is accepted', async (t) => {
+  const out = await entityLookup(t, { width: 1280, height: 720 });
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1);
+});
+
+test('R6: P10 video relevance is computed, not forced; P18 image stays forced', async (t) => {
+  const out = await entityLookup(t, { width: 1280, height: 720 });
+  const vid = out.find((c) => c.kind === 'video');
+  const img = out.find((c) => c.kind === 'image');
+  assert.ok(vid && img, 'both entity media present');
+  assert.ok(vid.features.relevance < 1, 'P10 video keeps computed relevance');
+  assert.equal(img.features.relevance, 1, 'P18 image keeps forced relevance');
+});
+
+test('R6: P10 video with no parsable Length fails the R1 duration gate', async (t) => {
+  const out = await entityLookup(t, { width: 1280, height: 720, extmetadata: { LicenseShortName: { value: 'CC0' } } });
+  const vid = out.find((c) => c.kind === 'video');
+  assert.ok(vid, 'adapter serves it (R1 is the choke point duty, not the adapter)');
+  const { passHardGates } = await import('../server/mediaScoring.js');
+  const gate = passHardGates(vid);
+  assert.equal(gate.ok, false);
+  assert.equal(gate.reason, 'duration');
+});
+
+test('R6: P10 video over the duration cap fails the R1 gate', async (t) => {
+  const out = await entityLookup(t, { width: 1280, height: 720, extmetadata: { LicenseShortName: { value: 'CC0' }, Length: { value: '900' } } });
+  const vid = out.find((c) => c.kind === 'video');
+  assert.ok(vid);
+  const { passHardGates } = await import('../server/mediaScoring.js');
+  const gate = passHardGates(vid);
+  assert.equal(gate.ok, false);
+  assert.equal(gate.reason, 'duration');
+});
