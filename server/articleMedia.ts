@@ -16,6 +16,7 @@
 
 import { WIKIMEDIA_USER_AGENT } from './wikimediaShared.js';
 import { normalizeLicense, classifyUnsafeMedia } from './mediaScoring.js';
+import { parseCommonsLength } from './mediaSources/commons.js';
 
 // Local copy (not imported from contentPool.js — that would create an import
 // cycle: contentPool -> mediaResolver -> adapters -> articleMedia -> contentPool).
@@ -29,6 +30,10 @@ export interface ArticleMediaItem {
   height?: number;
   mime: string;
   type: 'image' | 'video' | 'audio' | 'other';
+  /** Parsed from extmetadata Length for videos (media-video-policy.md R3).
+   *  Undefined when absent/malformed — gallery mappers drop such videos so
+   *  the ungated fact-video path can't serve unknown-length footage. */
+  durationSec?: number;
   section: string; // section heading the media appears under ('' = lead)
   caption?: string;
   license: string;
@@ -183,6 +188,9 @@ export async function fetchArticleMedia(
         height: ii.height,
         mime,
         type,
+        // R3: extmetadata is already in this response — parse Length for
+        // videos at zero extra quota cost.
+        durationSec: type === 'video' ? parseCommonsLength(ii.extmetadata?.Length?.value) : undefined,
         section,
         caption,
         license: license || 'Public Domain',
