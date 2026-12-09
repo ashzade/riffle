@@ -6,10 +6,15 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { normalizeLicense } from '../mediaScoring.js';
+import { normalizeLicense, meetsKindFloor } from '../mediaScoring.js';
 import { buildQueryLadder, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
+
+/** R5a (media-video-policy.md §3B): the name-coverage floor for Commons VIDEOS.
+ *  Images keep the looser implicit behavior — the fallback ladder depends on
+ *  accepting license-clean images. */
+export const COMMONS_VIDEO_COVERAGE_GATE = 0.5;
 
 interface CommonsPage {
   title?: string;
@@ -105,6 +110,8 @@ function pageToCandidate(
   const info = page.imageinfo?.[0];
   if (!info?.url) return null;
 
+  const disambTokens = topic.disambiguator ? tokenizeTopic(topic.disambiguator) : [];
+
   const filename = (page.title || '').replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '');
   const licenseRaw = info.extmetadata?.LicenseShortName?.value || '';
   const lic = normalizeLicense(licenseRaw);
@@ -113,12 +120,15 @@ function pageToCandidate(
   const artist = stripTags(info.extmetadata?.Artist?.value);
   const description = stripTags(info.extmetadata?.ImageDescription?.value);
 
-  const { coverage, bonus } = nameCoverage(`${filename} ${description}`, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
+  const { coverage, bonus, matchedDisamb } = nameCoverage(`${filename} ${description}`, topic.tokens, disambTokens);
   // Relevance is a hard gate for VIDEO (off-topic footage is the main hazard);
   // for images it feeds the score only, preserving the old fallback behavior
   // where the first license-clean image was accepted. `trusted` (the entity's
   // own P18/P10 media) is exempt from the name gate — it is definitionally on-topic.
-  if (!trusted && kind === 'video' && coverage < 0.34) return null; // relevance_name gate
+  if (!trusted && kind === 'video' && coverage < COMMONS_VIDEO_COVERAGE_GATE) return null; // relevance_name gate (R5a)
+  // R5b: the disambiguator is a hard requirement for non-trusted videos — an
+  // empty-tokenized disambiguator (stopword-only) must not mass-reject.
+  if (!trusted && kind === 'video' && disambTokens.length > 0 && matchedDisamb === 0) return null;
 
   const isVideoMime = (info.mime || '').startsWith('video/');
   const isVideoExt = /\.(webm|mp4|ogv|ogg|mov)$/i.test(info.url);
@@ -173,7 +183,23 @@ export const commonsAdapter: MediaSourceAdapter = {
     );
 
     const out: MediaCandidate[] = [];
-    for (let rung = 0; rung < ladder.length && ctx.rungsLeft > 0; rung++) {
+
+    // R7 (media-video-policy.md §3B): when the entity has a Commons category,
+    // scope the FIRST video query with incategory: before the plain ladder.
+    // Guarded by rungsLeft > 1 — the resolver's image-fallback call comes in
+    // with rungsLeft: 1 and must keep its only rung for the image ladder.
+    if (topic.commonsCategory && ctx.rungsLeft > 1) {
+      ctx.rungsLeft -= 1;
+      const scopedQuery = ladder[0];
+      const incategory = topic.commonsCategory.replace(/^Category:/i, '');
+      const scopedPages = await searchCommons(scopedQuery, { fileType: 'video', limit: 8, incategory }, ctx).catch(() => []);
+      scopedPages.forEach((p, i) => {
+        const c = pageToCandidate(p, topic, 'video', scopedQuery, -2, i, false);
+        if (c) out.push(c);
+      });
+    }
+
+    for (let rung = 0; rung < ladder.length && ctx.rungsLeft > 0 && out.length === 0; rung++) {
       const query = ladder[rung];
       ctx.rungsLeft -= 1;
       const [videoPages, imagePages] = await Promise.all([
@@ -234,10 +260,19 @@ export async function lookupEntityMedia(
   if (titles.length > 0) {
     const pages = await searchCommonsByTitles(titles, ctx).catch(() => []);
     pages.forEach((p, i) => {
-      const isVideo = (p.imageinfo?.[0]?.mime || '').startsWith('video/');
+      const info0 = p.imageinfo?.[0];
+      const isVideo = (info0?.mime || '').startsWith('video/');
+      // R6 (media-video-policy.md §3B): a P10 VIDEO is not a privileged winner.
+      // Unknown or below-floor dimensions are rejected here (adapter-side, like
+      // R3): the candidate carries no `trusted` flag downstream and the shared
+      // floor fails open for all kinds (mediaScoring.ts meetsKindFloor).
+      if (isVideo && !meetsKindFloor('video', info0?.width, info0?.height)) return;
+      if (isVideo && !(Number(info0?.width) > 0 && Number(info0?.height) > 0)) return;
       const c = pageToCandidate(p, topic, isVideo ? 'video' : 'image', 'entity', -1, i, true, true);
       if (c) {
-        c.features.relevance = 1; // the entity's own media — full relevance
+        // R6: only the P18 image keeps forced relevance; P10 videos must clear
+        // the video-prefer floor on computed score.
+        if (!isVideo) c.features.relevance = 1; // the entity's own image
         out.push(c);
       }
     });

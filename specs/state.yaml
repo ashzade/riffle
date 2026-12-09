@@ -151,10 +151,12 @@ active_epic_id: e11
 active_story_id: e11s01
 active_story: Hard duration cap at the choke point + adapter duties (R1-R4 of specs/tech-architecture/media-video-policy.md)
 handoff:
-  next_skill: none — e11s02 (Commons relevancy R5-R7) planning (slice-tasks/plan-work)
-    is next; BUG-2026-12-09T23-30-00Z and cause C of the a11y red both landed; if the
-    CI a11y step is still red (stale baseline row), it needs its own investigate-bug pass
-  active_story: fix-proxy-403-allowlist (landed 3017651, CI green, v1.3.0 cut)
+  next_skill: e11s03 planning (YouTube quality heuristics + Gemini video judge, R8-R11,
+    ADDED, ~4 BCPs) — e11s02 (Commons relevancy R5-R7) implemented, all 9 tasks passing,
+    Preflight green (779/775/0/4); landing on feat/e11s02-commons-relevancy
+  active_story: e11s02-commons-relevancy (R5a 0.5 video gate, R5b disambig hard req,
+    R6 P10 de-privileging, R7 incategory pre-rung; evidence in
+    specs/verifications/e11s02-relevancy-evidence.md)
   why: '2026-12-09 BUG-2026-12-09T01-30-00Z cause C (the a11y audit flake) FIXED on
     fix/a11y-hide-transition, red-green verified. The oracle''s ground shot could land
     inside hide()''s own 150 ms transition-colors fade: on a loaded runner the SummaryCard

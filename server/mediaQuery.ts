@@ -152,13 +152,16 @@ export function nameCoverage(
   candidateText: string,
   cleanTokens: string[],
   disambiguatorTokens: string[] = []
-): { coverage: number; bonus: number } {
+): { coverage: number; bonus: number; matchedDisamb: number } {
   const cands = new Set(tokenizeTopic(candidateText));
   const matched = cleanTokens.filter((t) => cands.has(t) || cands.has(singularize(t)));
   const coverage = cleanTokens.length === 0 ? 1 : matched.length / cleanTokens.length;
   const bonusMatched = disambiguatorTokens.filter((t) => cands.has(t) || cands.has(singularize(t)));
   const bonus = disambiguatorTokens.length > 0 ? 0.1 * (bonusMatched.length / disambiguatorTokens.length) : 0;
-  return { coverage, bonus };
+  // R5b (media-video-policy.md §3B): the raw count backs the Commons adapter's
+  // hard disambiguator gate. Same concept as computeTokenOverlapCoverage's
+  // matchedDisamb — reconciling the two is a follow-up, not this story.
+  return { coverage, bonus, matchedDisamb: bonusMatched.length };
 }
 
 /**
