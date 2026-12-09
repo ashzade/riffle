@@ -1,7 +1,7 @@
 spec: e11s01-duration-cap.md
 story_id: e11s01
 title: Hard duration cap at the choke point + adapter duties
-status: failing
+status: passing
 bcps: 6
 tasks:
   - id: 1
@@ -56,7 +56,7 @@ tasks:
     description: "RED: buildYouTubeEmbedUrl pure named export emits start= only for positive finite start"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaEmbedStart.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories: ["unit", "media-policy"]
@@ -64,7 +64,7 @@ tasks:
     description: "GREEN (critic BLOCKER 2): youtubeStart populated on every winner path; field added to RiffleCard/RiffleFact, FeedCard/TopicDirectoryItem, ResolvedMediaPayload + resolveTopicMediaInPlace, SlideMediaWrite/deckExtras, contentPool apply sites, deckPipeline; pool-JSON persistence round-trip test; viewer embed wired via builder"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaEmbedStart.test.ts && npm run typecheck"
     risk: P0
-    status: failing
+    status: passing
     allure:
       severity: critical
       categories: ["unit", "integration", "media-policy"]
@@ -88,7 +88,7 @@ tasks:
     description: "R11: re-point docs/ comment citations in touched files to specs/tech-architecture/media-video-policy.md (comment-only; widened pattern per critic finding 10)"
     verify: "! grep -rnE 'docs/(media|more-media|riffle-ux|mixed-media)' server/mediaScoring.ts server/mediaResolver.ts server/mediaSources/ src/components/media/RiffleMediaViewer.tsx"
     risk: P3
-    status: failing
+    status: passing
     allure:
       severity: minor
       categories: ["docs"]
@@ -96,7 +96,7 @@ tasks:
     description: "Funnel evidence (npm run media:funnel before/after duration-rejection delta -> specs/verifications/e11s01-funnel-evidence.md) + full Preflight green"
     verify: "npm run typecheck && npm run lint && npm test"
     risk: P0
-    status: failing
+    status: passing
     allure:
       severity: critical
       categories: ["preflight"]
