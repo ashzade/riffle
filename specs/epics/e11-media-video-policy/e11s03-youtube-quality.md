@@ -25,7 +25,7 @@ the feed. Three gaps:
    nothing ever judges video candidates, even though the hunt path is already selective
    (budget slots, priority floor, `youtubeSpendAllowed`).
 
-**Decisions pinned at planning (2026-12-10, awaiting Gate-2 approval):**
+**Decisions pinned at planning (2026-12-10, Gate-2 plan APPROVED by user — all six):**
 
 - **D1** — Channel-age floor: reject uploaders whose channel `publishedAt` is younger than
   **90 days** (`YOUTUBE_MIN_CHANNEL_AGE_DAYS`, default 90). A young channel with ≥1 000 subs

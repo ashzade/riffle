@@ -234,6 +234,13 @@ with the R1–R4 implementation so history stays bisectable).
 - 2026-12-09 — R1 strictness confirmed: **reject** unknown-duration videos
   outright; no fetch-then-reject path. Mitigated by R3 adapter fixes.
 - 2026-12-09 — Gate 1 approved by user; proceed to Gate 2 (plan-work).
+- 2026-12-10 — e11s03 Gate-2 plan approved by user; decisions D1–D6 pinned
+  (90-day channel-age floor `YOUTUBE_MIN_CHANNEL_AGE_DAYS`; farm signal ≥3 same-channel
+  results + shared 3-word title prefix; judge drops only on `relevant=false` /
+  `likelyAiGenerated=true`, `productionQuality` recorded not gated; absent
+  `defaultAudioLanguage` passes; judge shares aiCurator cooldown state; one judge call
+  per adapter search, cached post-judgment). See
+  `specs/epics/e11-media-video-policy/e11s03-youtube-quality.md`.
 
 ## Changelog
 
@@ -242,3 +249,5 @@ with the R1–R4 implementation so history stays bisectable).
   pending user approval before Gate 2 planning and any code.
 - 2026-12-09 — Gate 1 APPROVED. `YOUTUBE_MIN_SUBSCRIBERS` pinned to 1000;
   R1 strict unknown-duration rejection confirmed; decisions log (§7) added.
+- 2026-12-10 — e11s03 Gate-2 APPROVED (D1-D6 pinned; story spec + task ledger
+  in the e11 capsule). Implementation pending critic pass.
