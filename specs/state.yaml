@@ -151,39 +151,63 @@ active_epic_id: e11
 active_story_id: e11s01
 active_story: Hard duration cap at the choke point + adapter duties (R1-R4 of specs/tech-architecture/media-video-policy.md)
 handoff:
-  next_skill: verify e11-media-video-policy — all three stories (e11s01 duration cap,
-    e11s02 Commons relevancy, e11s03 YouTube quality + Gemini judge) implemented and
-    green; Preflight 806/802/0/4 on feat/e11s03-youtube-quality; evidence in
-    specs/verifications/e11s03-youtube-quality-evidence.md; epic status done
-  active_story: e11s03-youtube-quality (R8 minViews/audio-lang/slop/farm pre-gates,
-    R9 topicDetails overlap + channel floor, R10 Gemini judge with D3/D5/D6 pinned;
-    critic fixes B1 cache hygiene + B2 audio-lang source included)
-  why: '2026-12-09 BUG-2026-12-09T01-30-00Z cause C (the a11y audit flake) FIXED on
-    fix/a11y-hide-transition, red-green verified. The oracle''s ground shot could land
-    inside hide()''s own 150 ms transition-colors fade: on a loaded runner the SummaryCard
-    "Key Takeaways" hint graded its ghost (#cdd2cf decodes exactly as #5b6b61 at α≈0.30
-    over white) and reported a phantom 3.69:1, while an idle machine passed the same tree.
-    Fix: hide() forces the style recalc and commits the mutation via settle() before
-    returning (scripts/lib/a11y-contrast-page.js), so a pair is both-live or both-ghost,
-    never one of each. Red: tests/a11yHideCommit.test.ts + fadingHint fixture (3 s fade,
-    deterministic 1.09:1 ghost; fixed → true 5.64:1 on #ffffff); verify-tdd-red-commit
-    PASS (the red commit fails in isolation). Preflight GREEN (typecheck clean, lint
-    0 errors / 51 pre-existing warnings, 759 run / 755 pass / 0 fail / 4 skip — latest
-    full run on the rebased tree). Registry → fixed; bug file rewritten with the
-    confirmed root cause, closing the cause-C runner-evidence open item. Previous record:
-    2026-12-09 BUG-2026-12-09T23-30-00Z FIXED on fix/proxy-allowlist-thumb-ytimg.
-    Root cause: MEDIA_PROXY_ALLOWED_HOSTS never listed thumb.wikimedia.org (764
-    pool posters), i.ytimg.com (all YouTube card posters), or api.openverse.org
-    (tier-4 fact images). RED 225cd51 (tests/ssrfGuard.test.ts pins the three
-    hosts + suffix-lookalike negative controls) -> GREEN 0bd24d3 + b74d875.
-    Live-verified through npm run dev: all three URL shapes return 200 through
-    /api/proxy-image; feed sweep shows 19/19 proxy images with zero failures;
-    Playwright 2/2 green; caption-only hosts (cdnc.ucr.edu, hdl.handle.net)
-    deliberately NOT allowlisted. Previous story e11s01 (duration cap) landed
-    as a377b73: Preflight green 756/752/0/4, funnel evidence in
-    specs/verifications/e11s01-funnel-evidence.md, R1/R2/R3/R11 all shipped.
-    CI on 3017651 fully green (check + Deck pipeline + Release v1.3.0). The
-    a11y gate that failed three earlier runs with an identical mobile-summary
-    3.69:1 signature passed 48347800032 on the same tree — flaky per runner
-    run, matching BUG-2026-12-09T01-30-00Z cause C. Remaining open items:
-    cause-C runner-evidence investigation; e11s02 (Commons relevancy R5-R7).'
+  next_skill: none (e11 epic complete + verified; no planned epics remain) — next work
+    comes from the open backlog in specs/bugs/registry.yaml, candidates the SSRF guard
+    double-resolve (2026-11-29T04-00-00Z) and the media_report client gap
+    (2026-11-27T13-18-08Z) — user picks; optionally run trace-requirement for e11 first
+  active_story: e11-media-video-policy (epic verified on chore/e11-verify-records;
+    per-story evidence in specs/verifications/e11s0{1,2,3}-*.md plus the
+    e11s0{1,2,3}-verify.yaml records; epic verdict in
+    specs/verifications/e11-epic-verify.yaml)
+  why: '2026-12-09 e11-media-video-policy epic CLOSED + VERIFIED (verify-work epic
+    close): every task verify command re-run on main (mediaDurationCap 22/22,
+    mediaEmbedStart 6/6, negative grep clean, commonsRelevancy 20/20,
+    youtubeQuality 27/27); cold-start smoke green (health 200 in ~6s, pool 130
+    cards, flags 200, zero ERROR-level logs; environmental artifacts documented —
+    no local riffle-pipeline/.venv, the CI Deck-pipeline job covers it, and no local
+    DB credentials, background sync degrades to a notice by design); terminal verdict
+    on 8636049: typecheck clean, lint 0 errors / 51 baseline warnings, build clean,
+    806 run / 802 pass / 0 fail / 4 skip; CI 48396234201 success; semantic-release
+    cut v1.5.0 (66c8a75). Scanners: adversarial mutation gate PASS, blind-spots
+    0 HIGH (28 MEDIUM / 21 LOW, all pre-existing archive double-tags),
+    completeness-critic BLOCKER=0 WARNING=1 (known active_story key bug, registry
+    2026-11-27T15-26-00Z). Ledger staleness fixed (80b6cd7): e11 and all three
+    stories read backlog and e11s03 showed tasks_passing 0 against a tasks YAML
+    where all 7 pass — now done, e11s03 7/0; G-12 PASS, validate-specs-yaml OK.
+    Evidence: specs/verifications/e11-epic-verify.yaml. A parallel session ran the
+    same close on this branch; its next_skill intent is merged above and its
+    e11s0{1,2,3}-verify.yaml records landed in 8db4c1e, agreeing with this verdict
+    (806/802/0/4, CI green). Previous record:
+    2026-12-09 BUG-2026-12-09T01-30-00Z cause C (the a11y audit flake) FIXED on
+    fix/a11y-hide-transition, red-green verified. The oracle''s ground shot could
+    land inside hide()''s own 150 ms transition-colors fade: on a loaded runner the
+    SummaryCard "Key Takeaways" hint graded its ghost (#cdd2cf decodes exactly as
+    #5b6b61 at α≈0.30 over white) and reported a phantom 3.69:1, while an idle machine
+    passed the same tree. Fix: hide() forces the style recalc and commits the mutation
+    via settle() before returning (scripts/lib/a11y-contrast-page.js), so a pair is
+    both-live or both-ghost, never one of each. Red: tests/a11yHideCommit.test.ts
+    + fadingHint fixture (3 s fade, deterministic 1.09:1 ghost; fixed → true 5.64:1
+    on #ffffff); verify-tdd-red-commit PASS (the red commit fails in isolation). Preflight
+    GREEN (typecheck clean, lint 0 errors / 51 pre-existing warnings, 759 run / 755
+    pass / 0 fail / 4 skip — latest full run on the rebased tree). Registry → fixed;
+    bug file rewritten with the confirmed root cause, closing the cause-C runner-evidence
+    open item. Previous record: 2026-12-09 BUG-2026-12-09T23-30-00Z FIXED on fix/proxy-allowlist-thumb-ytimg.
+    Root cause: MEDIA_PROXY_ALLOWED_HOSTS never listed thumb.wikimedia.org (764 pool
+    posters), i.ytimg.com (all YouTube card posters), or api.openverse.org (tier-4
+    fact images). RED 225cd51 (tests/ssrfGuard.test.ts pins the three hosts + suffix-lookalike
+    negative controls) -> GREEN 0bd24d3 + b74d875. Live-verified through npm run dev:
+    all three URL shapes return 200 through /api/proxy-image; feed sweep shows 19/19
+    proxy images with zero failures; Playwright 2/2 green; caption-only hosts (cdnc.ucr.edu,
+    hdl.handle.net) deliberately NOT allowlisted. Previous story e11s01 (duration
+    cap) landed as a377b73: Preflight green 756/752/0/4, funnel evidence in specs/verifications/e11s01-funnel-evidence.md,
+    R1/R2/R3/R11 all shipped. CI on 3017651 fully green (check + Deck pipeline + Release
+    v1.3.0). The a11y gate that failed three earlier runs with an identical mobile-summary
+    3.69:1 signature passed 48347800032 on the same tree — flaky per runner run, matching
+    BUG-2026-12-09T01-30-00Z cause C. Remaining open items: cause-C runner-evidence
+    investigation; e11s02 (Commons relevancy R5-R7).'
+metrics:
+  skill_timings:
+    verify-work:
+      calls: 1
+      total_seconds: 651.0
+      avg_seconds: 651.0

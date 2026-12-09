@@ -1,0 +1,30 @@
+story_id: e11s02
+verified_at: '2026-12-09T21:05:00Z'
+verifier: verify-work (epic-level closure pass on chore/e11-verify-records)
+phases:
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+  lint:
+    passed: true
+    command: "npm run lint (0 errors, 51 pre-existing warnings)"
+  tests:
+    passed: true
+    command: "npm test"
+    note: "tests/commonsRelevancy.test.ts green in the single contiguous run"
+  terminal_verdict:
+    command: "npm run typecheck && npm run lint && npm test"
+    exit_code: 0
+    captured_at: '2026-12-09T21:05:00Z'
+    branch: chore/e11-verify-records
+    note: >-
+      Single contiguous run: 806 tests, 802 pass, 0 fail, 4 skipped.
+      Story evidence: specs/verifications/e11s02-relevancy-evidence.md
+  manual:
+    steps:
+      - step: "Commons relevancy gates (R5-R7)"
+        expected: "0.5 video gate, disambig hard req, P10 de-privileging, incategory pre-rung"
+        actual: "tests/commonsRelevancy.test.ts green in the run above"
+        passed: true
+  gaps:
+    closed: true

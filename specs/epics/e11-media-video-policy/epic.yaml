@@ -8,7 +8,7 @@ wsjf_inputs:
   risk_reduction: 3
   job_size: 5
 total_bcps: 13
-status: planned
+status: done
 spec: specs/tech-architecture/media-video-policy.md
 stories:
   - id: e11s01

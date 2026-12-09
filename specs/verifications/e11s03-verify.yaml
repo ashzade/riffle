@@ -1,0 +1,45 @@
+story_id: e11s03
+verified_at: '2026-12-09T21:05:00Z'
+verifier: verify-work (epic-level closure pass on chore/e11-verify-records)
+phases:
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+  lint:
+    passed: true
+    command: "npm run lint (0 errors, 51 pre-existing warnings; no new warnings from this story)"
+  tests:
+    passed: true
+    command: "npm test"
+    note: "tests/youtubeQuality.test.ts 27/27 green in the single contiguous run"
+  terminal_verdict:
+    command: "npm run typecheck && npm run lint && npm test"
+    exit_code: 0
+    captured_at: '2026-12-09T21:05:00Z'
+    branch: chore/e11-verify-records
+    note: >-
+      Single contiguous run on the landed tree: 806 tests, 802 pass, 0 fail,
+      4 skipped (tally guard). CI on main for 8636049: success. Story evidence:
+      specs/verifications/e11s03-youtube-quality-evidence.md
+  security:
+    passed: true
+    note: >-
+      e11s03 adds no new network egress paths (channels.list rides the existing
+      SSRF-guarded fetch path); judge fallback keeps all candidates on every
+      failure mode (pinned matrix in the evidence doc).
+  manual:
+    steps:
+      - step: "R8 quality pre-gates"
+        expected: "minViews enforced; audio-lang, slop, farm signals reject per spec"
+        actual: "tests/youtubeQuality.test.ts R8 block green"
+        passed: true
+      - step: "R9 topic overlap + channel floor"
+        expected: "topicDetails overlap rejects; channel floor fails open on every error mode"
+        actual: "R9 block green incl. fail-open pins"
+        passed: true
+      - step: "R10 judge wiring + fallbacks"
+        expected: "judge drops via adapter search; no-key/flag-off/cooldown/429/invalid-JSON keep all; transient empties not cached"
+        actual: "R10 + wiring + D6 tests green"
+        passed: true
+  gaps:
+    closed: true
