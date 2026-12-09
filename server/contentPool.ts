@@ -264,6 +264,10 @@ export function galleryFromArticleMedia(
         (it.type === 'image' || it.type === 'video') &&
         it.url &&
         it.url !== excludeUrl &&
+        // media-video-policy.md R1/R3: this path bypasses gateAndScore, so the
+        // duration duty is enforced here — videos without a parsable length
+        // are dropped rather than served at unknown length.
+        (it.type !== 'video' || (it.durationSec !== undefined && it.durationSec > 0)) &&
         !isMediaReported(it.url) &&
         // Same artifact filtering as fetchPageGallery: in-article Wikimedia
         // project logos / UI icons are not fact media.
@@ -319,6 +323,9 @@ export function galleryToSeedCandidates(items: ArticleMediaItem[]): MediaCandida
       thumbnailUrl: it.thumbUrl || it.url,
       width: it.width,
       height: it.height,
+      // R3: carry the parsed duration so gateAndScore's shared R1 gate can
+      // enforce the cap on seed videos (it rejects unknown-duration videos).
+      durationSec: it.type === 'video' ? it.durationSec : undefined,
       title: (it.filename || '').replace(/_/g, ' '),
       description: it.caption || '',
       categories: it.section ? [it.section] : undefined,
@@ -2069,6 +2076,7 @@ export function applyIndexedReplacementToCard(card: RiffleCard, deadUrl: string)
   card.videoUrl = resolved.videoUrl;
   card.videoThumbnailUrl = resolved.videoThumbnailUrl;
   card.youtubeVideoId = resolved.youtubeVideoId;
+  card.youtubeStart = resolved.youtubeStart;
   card.imageUrl = resolved.mediaUrl;
   card.leadAttribution = resolved.attribution || card.leadAttribution;
   return resolved;

@@ -83,6 +83,8 @@ interface FileFixture {
   license: string;
   description: string;
   artist?: string;
+  /** extmetadata Length (ISO8601 or M:SS); required on videos — R1 strict. */
+  length?: string;
 }
 
 interface CaseConfig {
@@ -187,6 +189,7 @@ function wikiHandler(cfg: CaseConfig, title: string): Handler {
                 extmetadata: {
                   LicenseShortName: { value: fixture.license },
                   ImageDescription: { value: fixture.description },
+                  ...(fixture.length ? { Length: { value: fixture.length } } : {}),
                   ...(fixture.artist ? { Artist: { value: fixture.artist } } : {}),
                 },
               },
@@ -235,6 +238,9 @@ test('hook: a video candidate clearing the preference floor wins over the lead i
     height: 720,
     license: 'CC0',
     description: 'Mauveine dye process: Perkin mauveine synthesis demonstration',
+    // R1 (media-video-policy.md): the strict gate rejects videos without a
+    // known duration, so the fixture declares one like real Commons data does.
+    length: '0:45',
   };
   const image: FileFixture = {
     file: 'File:Mauveine dye flask.jpg',

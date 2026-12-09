@@ -45,6 +45,7 @@ import {
   type ResolvedMedia,
 } from './mediaResolver.js';
 import type { GatedCandidate } from './mediaScoring.js';
+import { cardFriendlyStartSec } from './mediaScoring.js';
 import { invalidateServingIndex } from './servingIndex.js';
 import {
   getMediaGapConcurrency,
@@ -463,6 +464,7 @@ function resolvedToWrite(r: ResolvedMedia): SlideMediaWrite | null {
       mediaTier: r.mediaTier,
       videoThumbnailUrl: r.videoThumbnailUrl || r.mediaUrl,
       youtubeVideoId: r.youtubeVideoId,
+      youtubeStart: r.youtubeStart,
     };
   }
   if (r.mediaType === 'image' && r.mediaUrl) {
@@ -489,6 +491,7 @@ function candidateToWrite(c: GatedCandidate): SlideMediaWrite | null {
       mediaTier: c.tier,
       videoThumbnailUrl: c.thumbnailUrl,
       youtubeVideoId: c.youtubeVideoId,
+      youtubeStart: cardFriendlyStartSec(c.durationSec),
       aspectRatio: c.width && c.height ? `${c.width}:${c.height}` : undefined,
     };
   }

@@ -1,6 +1,6 @@
 /**
  * Wikimedia Commons adapter (Tier 1 video / Tier 4 image).
- * Migrated from server/mediaResolver.ts (docs/media-improvements.md Phase 6.0)
+ * Migrated from server/mediaResolver.ts (specs/tech-architecture/media-video-policy.md Phase 6.0)
  * with the Phase 2.1 query ladder and Phase 4 quality-tag rung added.
  */
 
@@ -27,6 +27,33 @@ interface CommonsPage {
 
 function stripTags(html?: string): string {
   return (html || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Parses the Commons `Length` extmetadata value into whole seconds.
+ * Commons reports video Length as decimal seconds ("1500.24"), but colon
+ * clock formats ("25:00", "1:02:03") also occur. Anything malformed is
+ * undefined — the shared R1 gate then rejects the video rather than serving
+ * a video of unknown length (media-video-policy.md R1/R3).
+ */
+export function parseCommonsLength(raw?: string | null): number | undefined {
+  const s = (raw || '').trim();
+  if (!s) return undefined;
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const secs = Number(s);
+    return Number.isFinite(secs) && secs >= 0 ? Math.floor(secs) : undefined;
+  }
+  const m = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (m) {
+    // Non-participating capture groups are `undefined` in the match array —
+    // drop them so "25:00" (MM:SS) isn't mistaken for a 3-part clock.
+    const parts = [m[1], m[2], m[3]].filter((p): p is string => p !== undefined).map(Number);
+    const secs = parts.length === 3
+      ? parts[0] * 3600 + parts[1] * 60 + parts[2]
+      : parts[0] * 60 + parts[1];
+    return secs >= 0 ? secs : undefined;
+  }
+  return undefined;
 }
 
 async function searchCommons(
@@ -111,6 +138,10 @@ function pageToCandidate(
     thumbnailUrl: info.thumburl || info.url,
     width: info.width,
     height: info.height,
+    // R3: the extmetadata response already carries Length — parse it here so
+    // the shared R1 gate can reject videos of unknown or over-cap length.
+    // Malformed/absent stays undefined → rejected for videos, ignored for images.
+    durationSec: kind === 'video' ? parseCommonsLength(info.extmetadata?.Length?.value) : undefined,
     title: filename,
     description: description || undefined,
     categories,

@@ -1,0 +1,52 @@
+id: e11
+title: Media Video Policy — Duration Cap, Relevancy, Quality
+initiative: i03-media-quality
+wsjf: 2.2
+wsjf_inputs:
+  business_value: 4
+  time_criticality: 3
+  risk_reduction: 3
+  job_size: 5
+total_bcps: 13
+status: planned
+spec: specs/tech-architecture/media-video-policy.md
+stories:
+  - id: e11s01
+    title: 'Hard duration cap at the choke point + adapter duties (R1-R4)'
+    bcps: 6
+    delta: MODIFIED
+    status: in_progress
+    tasks: e11s01-duration-cap-tasks.yaml
+# Backlog (scoped in specs/tech-architecture/media-video-policy.md, NOT yet
+# sliced — add to `stories:` with a story spec when plan-work runs for them):
+#   e11s02 — Stricter Commons relevancy (R5-R7), ~3 BCPs, MODIFIED
+#   e11s03 — YouTube quality heuristics + Gemini video judge (R8-R11), ~4 BCPs, ADDED
+scope_source: specs/tech-architecture/media-video-policy.md
+maps_to_obligations: []
+about: >-
+  Videos over ten minutes reach the feed because the shared duration gate only
+  rejects KNOWN over-cap durations, the Commons and Internet Archive adapters
+  never populate durationSec, curated-video JSON defaults missing durations to
+  zero, entity P10 videos auto-win with no duration check, and the computed
+  embed trim window never reaches the client. This epic enforces a hard
+  <=600s cap (unknown duration rejects) at the single gateAndScore choke
+  point, makes every adapter populate real durations or be rejected, plumbs
+  the trim window to the embed URL, tightens Commons relevancy, and adds
+  YouTube quality heuristics plus a Gemini video-judge pass with deterministic
+  fallback.
+constraints:
+  - >-
+    The resolveMediaForCard cascade order, license policy, and report/suppression
+    flows are unchanged (media-video-policy.md §1 non-goals).
+  - No new dependencies; the Gemini judge reuses @google/genai and the
+    aiCurator cooldown/retry contracts.
+  - Enforcement lives in passHardGates/gateAndScore; per-adapter checks are
+    pre-filters, never the sole enforcement (R4).
+exit_criteria:
+  - >-
+    No video candidate with undefined or >MEDIA_VIDEO_MAX_DURATION_S duration
+    can be served from any adapter, the asset index, or curated sources.
+  - YouTube embeds over MEDIA_VIDEO_CARD_TARGET_S use the server-computed
+    start window in the embed URL.
+  - Existing media regression suites stay green under full Preflight.
+next_skill: plan-work

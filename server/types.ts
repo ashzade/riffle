@@ -23,6 +23,8 @@ export interface RiffleFact {
   videoUrl?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  /** Embed start window (seconds) so long videos play an interesting slice (R2). */
+  youtubeStart?: number;
   aspectRatio?: string;
   mediaAttribution?: string;
   mediaCaption?: string;
@@ -319,6 +321,8 @@ export interface RiffleCard {
   videoUrl?: string;     // Direct .mp4 or .webm stream URL for native inline loop (Tiers 1 & 2)
   videoThumbnailUrl?: string; // Poster / preview frame
   youtubeVideoId?: string; // Creative Commons YouTube fallback video ID (Tier 3)
+  /** Embed start window (seconds) — the card-friendly slice R2 requires. */
+  youtubeStart?: number;
   aspectRatio?: string;  // e.g. '16/9', '16/10'
   hookSection: RiffleHookSection;
   metadata: RiffleCardMetadata;

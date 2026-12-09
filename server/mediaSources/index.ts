@@ -1,5 +1,5 @@
 /**
- * Media source adapter framework (docs/media-improvements.md Phase 6.0).
+ * Media source adapter framework (specs/tech-architecture/media-video-policy.md Phase 6.0).
  *
  * Every media source implements MediaSourceAdapter. The cascade
  * (server/mediaResolver.ts) iterates the adapters whose `applies()` is true,

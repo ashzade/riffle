@@ -13,6 +13,20 @@ import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 const PD_LICENSES = /(public domain|cc0|cc by|pdm|no restrictions)/i;
 
+/**
+ * Parses an Internet Archive metadata `length` value (per-file seconds, as a
+ * string in most rows) into whole seconds. Anything malformed is undefined —
+ * the shared R1 gate then rejects the video rather than serving a video of
+ * unknown length (media-video-policy.md R1/R3).
+ */
+export function parseArchiveLength(raw?: string | number | null): number | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const s = String(raw).trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) return undefined;
+  const secs = Number(s);
+  return Number.isFinite(secs) && secs >= 0 ? Math.floor(secs) : undefined;
+}
+
 export const archiveAdapter: MediaSourceAdapter = {
   id: 'archive',
   tier: 2,
@@ -50,6 +64,7 @@ export const archiveAdapter: MediaSourceAdapter = {
       const thumb = `https://archive.org/services/img/${d.identifier}`;
 
       let url: string;
+      let durationSec: number | undefined;
       if (isVideo) {
         // Resolve the best direct derivative for the top candidates only.
         url = `https://archive.org/download/${d.identifier}`;
@@ -66,6 +81,9 @@ export const archiveAdapter: MediaSourceAdapter = {
             files.find((f) => /webm/i.test(f.format || '')) ||
             files.find((f) => /mp4/i.test(f.format || ''));
           if (pick?.name) url = `https://archive.org/download/${d.identifier}/${encodeURIComponent(pick.name)}`;
+          // R3: the metadata fetch already carries per-file `length` — use it
+          // so the shared R1 gate can reject films of unknown/over-cap length.
+          durationSec = parseArchiveLength(pick?.length ?? pick?.original);
         } catch {
           continue; // can't get a playable stream — skip this candidate
         }
@@ -79,6 +97,7 @@ export const archiveAdapter: MediaSourceAdapter = {
         kind: isVideo ? 'video' : 'image',
         url,
         thumbnailUrl: thumb,
+        durationSec,
         title,
         description: 'Internet Archive',
         license: license || 'Public Domain',

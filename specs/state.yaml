@@ -147,70 +147,126 @@ release:
     stories are skipped by a gate that reports success. That collision is logged as
     BUG-2026-11-27T14-08-58Z and belongs to the vendored helper, not to a re-worded
     shipped ledger.'
-active_epic_id: e10
-active_story_id: e10s01
-active_story: Hook media parity — the first card sources media like every other card,
-  video first
+active_epic_id: e11
+active_story_id: e11s01
+active_story: Hard duration cap at the choke point + adapter duties (R1-R4 of specs/tech-architecture/media-video-policy.md)
 handoff:
-  next_skill: investigate-bug (BUG-2026-12-09T01-30-00Z) — or pick up e10 close-out
-  active_story: fix-ci-a11y-harness
-  why: '2026-12-09 CI is GREEN for the first time since 2026-12-02 (run 48223721325: check 15m1s
-    + Release 36s), v1.2.0 cut. Both lands closed: cce3346 (BUG-2026-12-08T19-56-16Z causes A+B —
-    shared tests/browserGate.ts probe; declared-paint grading via canvas resolvePaint with
-    blend-centred windows; tests/a11yOracleCoverage.test.ts reproduces the runner 8.92:1 defect and
-    pins renderer-independence; the 4 fixture tests green on CI with UNCHANGED expectations) and
-    f1aef47 (BUG-2026-12-09T03-15-00Z — Release job ran Node 22 against semantic-release 26 which
-    needs ≥26.13; unrunnable since f37c7a7 wired it, latent while check was red). Remaining open:
-    BUG-2026-12-09T01-30-00Z (cause C — intermittent audit-step flakiness, runner-evidence plan in
-    the bug file; the same-tree green/red split proves it run-dependent). Housekeeping: branch
-    fix-ci-a11y-harness still exists — squash-landed with zero tree diff to main, `git branch -d`
-    refuses and the guard hook blocks -D; fold or force-delete when convenient. Previous record:
-    2026-12-09 validate-fix complete and fix-ci-a11y-harness landing (BUG-2026-12-08T19-56-16Z
-    causes A+B). Evidence: cycle-1 RED gate verified (a0e1305 fails in isolation), cycle-2 RED gate
-    verified (39a0594 fails in isolation); GITHUB_ACTIONS=true zoom run 2/2 green (was 0/2 on every CI
-    run); tests/a11yOracleCoverage.test.ts reproduces the runners 8.92:1 defect pre-fix and passes
-    post-fix; a11yGate.test.ts 31/31 with UNCHANGED fixture expectations — the renderer-independence
-    proof; full Preflight green (typecheck clean, lint 0 errors/51 pre-existing warnings, 726 tests /
-    722 pass / 0 fail / 4 skip). Cause C filed as BUG-2026-12-09T01-30-00Z (open, runner-evidence
-    plan attached). Post-land: the CI run on main is the final proof for cause B — if the four fixture
-    tests go green there, six days of red is closed. Previous record: 2026-12-09 develop-tdd cycles
-    1-2 GREEN on fix-ci-a11y-harness (BUG-2026-12-08T19-56-16Z
-    causes A+B). Cycle 1: tests/browserGate.ts — one browser-capability probe for both gate
-    suites; a11yZoom.test.ts previously never probed findChrome() and failed unconditionally
-    under GITHUB_ACTIONS=true; verified GITHUB_ACTIONS=true zoom run 2/2 green (was 0/2 on CI).
-    Cycle 2: scripts/lib/a11y-contrast-page.js now grades from the declared paint — resolvePaint()
-    composites the computed color over black/white on a 1px canvas to solve rgb+alpha for ANY
-    parseable CSS color (oklab included), classification windows centre on the declared blend over
-    each pixels own measured ground, and the ratio comes from declared-ink-over-measured-ground
-    instead of the best-coverage pixel; inkCommitted verifies via the per-channel blend interval
-    (opaque collapses to the exact old window). New tests/a11yOracleCoverage.test.ts feeds
-    synthetic no-pure-pixel shot pairs to the real grade() — reproduces the runners 8.92:1 defect
-    pre-fix. a11yGate.test.ts 31/31 green locally with UNCHANGED expectations, which is the
-    renderer-independence proof. Cause C (intermittent audit-step flakiness) filed as
-    BUG-2026-12-09T01-30-00Z with a runner-evidence plan. Next: validate-fix, then land; CI on
-    this branch is the real proof for cause B. Previous record: 2026-12-09 investigate-bug
-    COMPLETE on BUG-2026-12-08T19-56-16Z (CI red since
-    2026-12-02). Split into three causes, all evidenced in the bug file: A (VERIFIED,
-    reproducible locally) tests/a11yZoom.test.ts requireBrowser never probes findChrome()
-    and assert-fails unconditionally under GITHUB_ACTIONS=true — tests 48/49 can never
-    pass on CI; B (mechanism verified) the four 11px contrast-fixture tests assert
-    exact measured ink, but the runner rasterizer (ubuntu-26.04, Chrome-less image
-    since 12-02) has no fully-covered 11px glyph pixels — measured #333b32 is an ~82%-coverage
-    pixel; values byte-identical across 6 days, so NOT a 12-05/12-07 timing race;
-    local control 4/4 green on macOS; C (separate, intermittent) audit step flakiness
-    on 3 of ~15 runs, splits green/red on same-tree commits minutes apart — file as
-    its own BUG with a runner-evidence plan. Fix plan (TDD cycles + recommended renderer-independent
-    grading shape) is in the bug file; next skill develop-tdd on a fix branch. Previous
-    record: 2026-12-08 e10s01 LANDED as e206be6 on main (squash, solo-git land-branch.sh):
-    hook media parity implemented and Preflight-green (typecheck clean, lint 0 errors,
-    719 run / 715 pass / 0 fail / 4 skip). Post-land CI is RED, but not from this
-    story: the same 6 tests/a11yGate.test.ts browser-harness failures reproduce on
-    pre-land main (run 47911762220, 23h earlier) and CI has failed 63 consecutive
-    runs since 2026-12-02. Logged as BUG-2026-12-08T19-56-16Z (two a11y-harness failure
-    signatures, runner-only, locally green) — next skill investigate-bug on that bug;
-    epic e10 status tracking for e10s01 close-out is folded into it. Previous record:
-    2026-12-08 develop-tdd tasks 1-6 GREEN on feat/e10s01-hook-media-parity: ingest
-    lead-image shortcut deleted (contentPool.ts); deck-pipeline hooks now resolve
+  next_skill: none — e11s01 complete; e11s02 (Commons relevancy R5-R7) is the next
+    slice to plan (slice-tasks/plan-work) or pick up BUG-2026-12-09T23-30-00Z
+  active_story: e11s01-duration-cap
+  why: '2026-12-09 e11s01 IMPLEMENTED + VERIFIED on feat/media-video-policy.
+    Preflight GREEN (typecheck clean, lint 0 errors/51 pre-existing warnings,
+    756 run / 752 pass / 0 fail / 4 skip). Playwright 2/2 green (mobile+desktop
+    smoke/a11y/visual baselines). Dog-food: feed renders video cards on
+    390x844 and 1280x800; pool has zero over-cap stored videos. One
+    pre-existing finding logged, NOT from this branch: BUG-2026-12-09T23-30-00Z
+    (proxy-image 403s every thumb.wikimedia.org poster; allowlist predates the
+    host; 727 occurrences in the Dec 8 snapshot). Two fixture-era adjustments
+    folded in: phase2 gallery fixture and hookMediaParity FileFixture now
+    declare video lengths per R1. Next: land via scripts/land-branch.sh
+    (solo-git), then e11s02 planning. Previous record: develop-tdd tasks 1-11 COMPLETE on feat/media-video-policy
+    (22 commits, red-green per task, ledger statuses updated in
+    e11s01-duration-cap-tasks.yaml): R1 strict choke-point gate (undefined
+    duration rejects) with YOUTUBE_MAX_DURATION_S as deprecated alias;
+    R3 adapter duties — Commons extmetadata Length parse (incl. MM:SS),
+    archive per-file length, curated JSON declare-or-reject (no ?? 0),
+    fact-video gallery path parses Length and drops unknown, curated-channel
+    videoDuration bucket check; R2 — youtubeStart end-to-end (resolver
+    cardFriendlyStartSec -> ResolvedMediaPayload -> RiffleCard/FeedCard ->
+    SlideMediaWrite/deckExtras/contentPool apply -> viewer buildYouTubeEmbedUrl
+    start=), pool/archive/gaps persistence round-trips; target-driven visual
+    score ladder (MEDIA_VIDEO_CARD_TARGET_S, default 120); index read path
+    skips over-cap/unknown-duration stored videos; R11 stale docs/ citations
+    re-pointed to specs/tech-architecture/media-video-policy.md. Task 12
+    in flight: specs/verifications/e11s01-funnel-evidence.md written
+    (baseline funnel: 0 duration rejections in 5k historical runs — the gap
+    signature; post-fix deterministic gate table), phase2 gallery fixture
+    updated for the new gallery-path duration duty, final full Preflight
+    running. One fixture-era finding: contentPoolSeams indexed-video fixture
+    now declares durationSec per R1. Next: Preflight green -> update ledger
+    task 12 + story status -> verify-work gate -> audit -> dog-food -> land
+    via scripts/land-branch.sh (solo-git). Previous record: 2026-12-09 Gate
+    1+2 COMPLETE for the video-policy work. Spec
+    specs/tech-architecture/media-video-policy.md
+    APPROVED (decisions: strict unknown-duration rejection; YOUTUBE_MIN_SUBSCRIBERS=1000;
+    decisions log §7). Epic capsule specs/epics/e11-media-video-policy/ with e11s01
+    planned (12-task failing ledger, runnable verify commands); e11s02 (Commons relevancy
+    R5-R7) and e11s03 (YouTube heuristics + Gemini judge R8-R11) are scoped backlog,
+    not yet sliced. plan-consistency-check PASS. Architect-critic scout pass (agent_team
+    equivalent — the graph tool is not exposed in this harness; PI_WEB_HOSTNAME unset)
+    returned 2 BLOCKERs, both folded into the plan: (1) the assignFactMedia/galleryFromArticleMedia
+    fact-video path bypasses gateAndScore entirely and articleMedia.ts never parses
+    Length — now task 6, and it must land with task 2 or every seed video is rejected
+    while the ungated path keeps serving; (2) youtubeStart dies in 5+ card-facing
+    type surfaces today — task 8 enumerates the full plumbing. Critic finding 3 (existing
+    contentPoolSeams fixture lacks durationSec) folded into task 10; finding 11 logged
+    as specs/bugs/BUG-2026-12-09T00-00-00Z__fact-video-assigned-as-image-mediaType.md.
+    Pre-existing working-tree changes (AGENTS.md pipeline block, e2e/playwright harness,
+    package dev-deps) stashed on main as "wip: a11y/playwright harness + AGENTS pipeline
+    block" — restore with git stash pop when that work resumes. Baseline on main:
+    green (726 run / 722 pass per 2026-12-09 CI record). Next: develop-tdd tasks 1-12
+    red-green on feat/media-video-policy; e10 close-out (branch fix-ci-a11y-harness
+    fold) and BUG-2026-12-09T01-30-00Z cause C remain open separately. Previous record:
+    CI is GREEN for the first time since 2026-12-02 (run 48223721325: check 15m1s
+    + Release 36s), v1.2.0 cut. Both lands closed: cce3346 (BUG-2026-12-08T19-56-16Z
+    causes A+B — shared tests/browserGate.ts probe; declared-paint grading via canvas
+    resolvePaint with blend-centred windows; tests/a11yOracleCoverage.test.ts reproduces
+    the runner 8.92:1 defect and pins renderer-independence; the 4 fixture tests green
+    on CI with UNCHANGED expectations) and f1aef47 (BUG-2026-12-09T03-15-00Z — Release
+    job ran Node 22 against semantic-release 26 which needs ≥26.13; unrunnable since
+    f37c7a7 wired it, latent while check was red). Remaining open: BUG-2026-12-09T01-30-00Z
+    (cause C — intermittent audit-step flakiness, runner-evidence plan in the bug
+    file; the same-tree green/red split proves it run-dependent). Housekeeping: branch
+    fix-ci-a11y-harness still exists — squash-landed with zero tree diff to main,
+    `git branch -d` refuses and the guard hook blocks -D; fold or force-delete when
+    convenient. Previous record: 2026-12-09 validate-fix complete and fix-ci-a11y-harness
+    landing (BUG-2026-12-08T19-56-16Z causes A+B). Evidence: cycle-1 RED gate verified
+    (a0e1305 fails in isolation), cycle-2 RED gate verified (39a0594 fails in isolation);
+    GITHUB_ACTIONS=true zoom run 2/2 green (was 0/2 on every CI run); tests/a11yOracleCoverage.test.ts
+    reproduces the runners 8.92:1 defect pre-fix and passes post-fix; a11yGate.test.ts
+    31/31 with UNCHANGED fixture expectations — the renderer-independence proof; full
+    Preflight green (typecheck clean, lint 0 errors/51 pre-existing warnings, 726
+    tests / 722 pass / 0 fail / 4 skip). Cause C filed as BUG-2026-12-09T01-30-00Z
+    (open, runner-evidence plan attached). Post-land: the CI run on main is the final
+    proof for cause B — if the four fixture tests go green there, six days of red
+    is closed. Previous record: 2026-12-09 develop-tdd cycles 1-2 GREEN on fix-ci-a11y-harness
+    (BUG-2026-12-08T19-56-16Z causes A+B). Cycle 1: tests/browserGate.ts — one browser-capability
+    probe for both gate suites; a11yZoom.test.ts previously never probed findChrome()
+    and failed unconditionally under GITHUB_ACTIONS=true; verified GITHUB_ACTIONS=true
+    zoom run 2/2 green (was 0/2 on CI). Cycle 2: scripts/lib/a11y-contrast-page.js
+    now grades from the declared paint — resolvePaint() composites the computed color
+    over black/white on a 1px canvas to solve rgb+alpha for ANY parseable CSS color
+    (oklab included), classification windows centre on the declared blend over each
+    pixels own measured ground, and the ratio comes from declared-ink-over-measured-ground
+    instead of the best-coverage pixel; inkCommitted verifies via the per-channel
+    blend interval (opaque collapses to the exact old window). New tests/a11yOracleCoverage.test.ts
+    feeds synthetic no-pure-pixel shot pairs to the real grade() — reproduces the
+    runners 8.92:1 defect pre-fix. a11yGate.test.ts 31/31 green locally with UNCHANGED
+    expectations, which is the renderer-independence proof. Cause C (intermittent
+    audit-step flakiness) filed as BUG-2026-12-09T01-30-00Z with a runner-evidence
+    plan. Next: validate-fix, then land; CI on this branch is the real proof for cause
+    B. Previous record: 2026-12-09 investigate-bug COMPLETE on BUG-2026-12-08T19-56-16Z
+    (CI red since 2026-12-02). Split into three causes, all evidenced in the bug file:
+    A (VERIFIED, reproducible locally) tests/a11yZoom.test.ts requireBrowser never
+    probes findChrome() and assert-fails unconditionally under GITHUB_ACTIONS=true
+    — tests 48/49 can never pass on CI; B (mechanism verified) the four 11px contrast-fixture
+    tests assert exact measured ink, but the runner rasterizer (ubuntu-26.04, Chrome-less
+    image since 12-02) has no fully-covered 11px glyph pixels — measured #333b32 is
+    an ~82%-coverage pixel; values byte-identical across 6 days, so NOT a 12-05/12-07
+    timing race; local control 4/4 green on macOS; C (separate, intermittent) audit
+    step flakiness on 3 of ~15 runs, splits green/red on same-tree commits minutes
+    apart — file as its own BUG with a runner-evidence plan. Fix plan (TDD cycles
+    + recommended renderer-independent grading shape) is in the bug file; next skill
+    develop-tdd on a fix branch. Previous record: 2026-12-08 e10s01 LANDED as e206be6
+    on main (squash, solo-git land-branch.sh): hook media parity implemented and Preflight-green
+    (typecheck clean, lint 0 errors, 719 run / 715 pass / 0 fail / 4 skip). Post-land
+    CI is RED, but not from this story: the same 6 tests/a11yGate.test.ts browser-harness
+    failures reproduce on pre-land main (run 47911762220, 23h earlier) and CI has
+    failed 63 consecutive runs since 2026-12-02. Logged as BUG-2026-12-08T19-56-16Z
+    (two a11y-harness failure signatures, runner-only, locally green) — next skill
+    investigate-bug on that bug; epic e10 status tracking for e10s01 close-out is
+    folded into it. Previous record: 2026-12-08 develop-tdd tasks 1-6 GREEN on feat/e10s01-hook-media-parity:
+    ingest lead-image shortcut deleted (contentPool.ts); deck-pipeline hooks now resolve
     at import via injectable resolveHook with the chapter-0 image as a scored seed
     candidate (deckPipeline/index.ts); legacy tier-4 rows pinned as upgrade candidates
     converging via isStrictlyBetter; serve-time empty lead image pinned; upgrade budget
@@ -252,4 +308,4 @@ metrics:
       calls: 0
       total_seconds: 0
       avg_seconds: 0
-      _start: '2026-12-09T01:06:51Z'
+      _start: '2026-12-09T13:22:46Z'

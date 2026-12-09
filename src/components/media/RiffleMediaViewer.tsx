@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { buildYouTubeEmbedUrl } from '../../utils/youtubeEmbed';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { telemetryQueue } from '../../services/telemetryService';
@@ -34,7 +35,7 @@ export interface RiffleMediaViewerProps {
   topicId?: string;
   sourceUrl?: string;
   /**
-   * Fired after the user taps REPORT in the info sheet (docs/media-reporting.md).
+   * Fired after the user taps REPORT in the info sheet (specs/tech-architecture/media-video-policy.md).
    * Suppression + the server report have already executed; the parent uses
    * this to advance the deck off the reported card.
    */
@@ -72,7 +73,7 @@ const PUBLIC_DOMAIN_LICENSE = 'Public Domain';
  * stripReportedMediaFromPool; tests/mediaReporting.test.ts:146 proves the reach). The copy the
  * reader acts on used to say otherwise: the sheet promised a device-local hide, the
  * "Media Unavailable" panel promised a replacement instead, and one of the two called the
- * asset defective — a reason the reader never gave, which docs/media-reporting.md §2
+ * asset defective — a reason the reader never gave, which specs/tech-architecture/media-video-policy.md §2
  * lists as an explicit non-goal. Both buttons now read these strings; there is still exactly one
  * tap (§4.2), so the visible label stays one word.
  */
@@ -151,7 +152,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const imgRef = useRef<HTMLImageElement>(null);
   const scrubberTrackRef = useRef<HTMLDivElement>(null);
 
-  // Media-engagement signal tracking (docs/media-improvements.md Phase 8).
+  // Media-engagement signal tracking (specs/tech-architecture/media-video-policy.md Phase 8).
   // media_view is fired once, on unmount, carrying the measured dwell (so a
   // view counts as exactly one impression); media_complete fires on video end.
   const viewStartRef = useRef<number | null>(null);
@@ -208,7 +209,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   const [duration, setDuration] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Playback lifecycle (docs/riffle-ux-ui-fixes.md #4): the frame must
+  // Playback lifecycle (specs/tech-architecture/media-video-policy.md #4): the frame must
   // never be an unexplained black box — poster until the first frame, spinner
   // while buffering, explicit play overlay when paused, "tap to unmute" hint.
   const [videoStarted, setVideoStarted] = useState(false);
@@ -232,7 +233,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   // Image loading / fallback state
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
-  // Retry nonce (docs/riffle-ux-ui-fixes.md #6): bumped by the Retry
+  // Retry nonce (specs/tech-architecture/media-video-policy.md #6): bumped by the Retry
   // button to cache-bust the poster URL after a failure.
   const [retryNonce, setRetryNonce] = useState(0);
   // A "video" slot can legitimately arrive holding a STILL: YouTube assets are
@@ -343,7 +344,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     return UNKNOWN_LICENSE;
   }, [resolvedAttribution]);
 
-  // (docs/riffle-ux-ui-fixes.md #16) License names are opaque — lead with
+  // (specs/tech-architecture/media-video-policy.md #16) License names are opaque — lead with
   // one plain-language line so the license is understood at a glance.
   const licensePlain = React.useMemo(() => {
     switch (licenseBadge) {
@@ -361,7 +362,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   const [showLicenseDetails, setShowLicenseDetails] = useState(false);
 
-  // (docs/riffle-ux-ui-fixes.md #20) User-initiated report of broken media.
+  // (specs/tech-architecture/media-video-policy.md #20) User-initiated report of broken media.
   const [mediaReported, setMediaReported] = useState(false);
 
   // Reset state on card switch
@@ -715,7 +716,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive, hasDirectVideo, usingProxy, videoStarted, videoFailed, isVideoMode, showImageMode, imageLoaded, imageFailed, effectivePosterSrc]);
 
-  // Retry after a failure (docs/riffle-ux-ui-fixes.md #6): clear the
+  // Retry after a failure (specs/tech-architecture/media-video-policy.md #6): clear the
   // failed state and cache-bust the URL so the request is genuinely re-made.
   const handleRetryMedia = useCallback(
     (e: React.MouseEvent) => {
@@ -728,7 +729,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     []
   );
 
-  // Report broken media (docs/riffle-ux-ui-fixes.md #20): the user confirms
+  // Report broken media (specs/tech-architecture/media-video-policy.md #20): the user confirms
   // what the auto-detection can't — the asset is wrong or broken. Suppresses
   // all keys immediately on device + persists globally to server & Firestore
   // so it never resurfaces after refresh for anyone.
@@ -773,7 +774,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
     [mediaReported, rawPoster, effectivePosterSrc, card, topicId, sourceUrl, category, onMediaReported, onMediaReplaced]
   );
 
-  // One-tap report from the Licensing Details sheet (docs/media-reporting.md
+  // One-tap report from the Licensing Details sheet (specs/tech-architecture/media-video-policy.md
   // §4.2): no confirmation, no reason picker. Executes in order —
   //   1. close the sheet,
   //   2. suppress ALL canonical keys/variants in localStorage + memory,
@@ -937,7 +938,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               {licenseBadge}
             </span>
           </div>
-          {/* Plain-language license first (docs/riffle-ux-ui-fixes.md #16) */}
+          {/* Plain-language license first (specs/tech-architecture/media-video-policy.md #16) */}
           <p className="text-[12px] font-sans font-normal text-[#F7F5EE]/90 leading-snug mb-2">
             {licensePlain}
           </p>
@@ -960,7 +961,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
               )}
             </>
           )}
-          {/* Footer (docs/media-reporting.md §4.1): DETAILS left, REPORT
+          {/* Footer (specs/tech-architecture/media-video-policy.md §4.1): DETAILS left, REPORT
               bottom-right. Muted at rest, coral on hover. */}
           <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10">
             <button
@@ -1203,7 +1204,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <iframe
               ref={iframeRef}
               title={card.title}
-              src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+              src={buildYouTubeEmbedUrl(youtubeVideoId, { startSec: card.youtubeStart, origin: window.location.origin })}
               onLoad={() => {
                 // The player only starts posting once the parent registers as
                 // a listener; without this handshake the channel stays silent

@@ -27,6 +27,7 @@ import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
 
 // ---------------------------------------------------------------------------
 // Rate-limit / quota protection (unchanged safety properties)
@@ -253,7 +254,7 @@ export function computeQualityScore(views: number, likes: number): number {
   return viewScore * 0.7 + likeScore * 0.3;
 }
 
-function parseIso8601Duration(iso: string): number {
+export function parseYouTubeIsoDuration(iso: string): number {
   if (!iso) return Infinity;
   const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
   if (!m) return Infinity;
@@ -269,7 +270,9 @@ export function getYouTubeConfig() {
   return {
     maxResults: Math.max(1, Math.min(50, Math.round(num('YOUTUBE_MAX_RESULTS', 20)))),
     minDurationS: num('YOUTUBE_MIN_DURATION_S', 60),
-    maxDurationS: num('YOUTUBE_MAX_DURATION_S', 600),
+    // Canonical cap via the shared helper (media-video-policy.md R1): the
+    // adapter pre-filter and the choke point can never read different caps.
+    maxDurationS: videoMaxDurationS(),
     minRelevance: num('YOUTUBE_MIN_RELEVANCE', 0.5),
     minTopical: num('YOUTUBE_MIN_TOPICAL', 0.15),
     minJudgeWords: num('YOUTUBE_MIN_JUDGE_WORDS', 20),
@@ -381,7 +384,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
         const videoTitle = snippet.title || detail.snippet?.title || '';
         const videoDescription = snippet.description || detail.snippet?.description || '';
 
-        const durationSec = parseIso8601Duration(detail.contentDetails?.duration || '');
+        const durationSec = parseYouTubeIsoDuration(detail.contentDetails?.duration || '');
         if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) continue;
 
         if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) continue;
@@ -403,11 +406,9 @@ export const youtubeAdapter: MediaSourceAdapter = {
         const minDur = strong ? Math.min(30, cfg.minDurationS) : cfg.minDurationS;
         if (durationSec < minDur) continue;
 
-        // Phase 4: long videos play an interesting window via embed start/end.
-        let start: number | undefined;
-        if (durationSec > 120) {
-          start = Math.min(Math.round(durationSec * 0.1), durationSec - 90);
-        }
+        // Phase 4: long videos play an interesting window via embed start
+        // (shared helper — the resolver's winner path uses the same rule).
+        const start = cardFriendlyStartSec(durationSec);
 
         const relevance = strictPass ? coverage : Math.min(coverage, topPrec);
         const rankBonus = 1 - idx / Math.max(videoIds.length, 1);

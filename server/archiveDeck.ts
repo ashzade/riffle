@@ -82,6 +82,7 @@ export interface ArchiveFactExtras {
   mediaSource?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  youtubeStart?: number;
   aspectRatio?: string;
   mediaCaption?: string;
   mediaAttribution?: string;
@@ -94,6 +95,7 @@ export interface ArchiveDeckExtras {
     mediaSource?: string;
     videoThumbnailUrl?: string;
     youtubeVideoId?: string;
+    youtubeStart?: number;
     aspectRatio?: string;
     mediaAttribution?: string;
   };
@@ -107,6 +109,7 @@ export interface ArchiveDeckExtras {
   mediaSource?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  youtubeStart?: number;
   aspectRatio?: string;
   license?: string;
   licenseUrl?: string;
@@ -127,6 +130,7 @@ export function deckExtrasFromCard(card: RiffleCard): ArchiveDeckExtras {
   if (card.mediaSource) extras.mediaSource = card.mediaSource;
   if (card.videoThumbnailUrl) extras.videoThumbnailUrl = card.videoThumbnailUrl;
   if (card.youtubeVideoId) extras.youtubeVideoId = card.youtubeVideoId;
+  if (card.youtubeStart != null) extras.youtubeStart = card.youtubeStart;
   if (card.aspectRatio) extras.aspectRatio = card.aspectRatio;
   if (card.leadAttribution) extras.leadAttribution = card.leadAttribution;
   if (card.focusTag) extras.focusTag = card.focusTag;
@@ -145,6 +149,7 @@ export function deckExtrasFromCard(card: RiffleCard): ArchiveDeckExtras {
       mediaSource: card.mediaSource,
       videoThumbnailUrl: card.videoThumbnailUrl,
       youtubeVideoId: card.youtubeVideoId,
+      youtubeStart: card.youtubeStart,
       aspectRatio: card.aspectRatio,
       mediaAttribution: card.leadAttribution,
     };
@@ -159,6 +164,7 @@ export function deckExtrasFromCard(card: RiffleCard): ArchiveDeckExtras {
     if (f.mediaSource) fe.mediaSource = f.mediaSource;
     if (f.videoThumbnailUrl) fe.videoThumbnailUrl = f.videoThumbnailUrl;
     if (f.youtubeVideoId) fe.youtubeVideoId = f.youtubeVideoId;
+    if (f.youtubeStart != null) fe.youtubeStart = f.youtubeStart;
     if (f.aspectRatio) fe.aspectRatio = f.aspectRatio;
     if (f.mediaCaption) fe.mediaCaption = f.mediaCaption;
     if (f.mediaAttribution) fe.mediaAttribution = f.mediaAttribution;
@@ -283,6 +289,7 @@ export function archiveDeckToCard(params: {
       videoUrl: media.videoUrl,
       videoThumbnailUrl: fe.videoThumbnailUrl || media.poster,
       youtubeVideoId: media.youtubeVideoId || fe.youtubeVideoId,
+      youtubeStart: fe.youtubeStart,
       aspectRatio: fe.aspectRatio,
       mediaTier: asTier(fe.mediaTier),
       mediaSource: fe.mediaSource,
@@ -327,6 +334,7 @@ export function archiveDeckToCard(params: {
     videoUrl: hookMedia.videoUrl,
     videoThumbnailUrl: hookPoster,
     youtubeVideoId: hookMedia.youtubeVideoId || extras?.youtubeVideoId || extras?.hook?.youtubeVideoId,
+    youtubeStart: extras?.youtubeStart ?? extras?.hook?.youtubeStart,
     aspectRatio: extras?.aspectRatio || extras?.hook?.aspectRatio,
     leadAttribution: hookAttribution,
     hookSection: {

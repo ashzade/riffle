@@ -1,0 +1,102 @@
+spec: e11s01-duration-cap.md
+story_id: e11s01
+title: Hard duration cap at the choke point + adapter duties
+status: passing
+bcps: 6
+tasks:
+  - id: 1
+    description: "RED: tests/mediaDurationCap.test.ts pins passHardGates rejecting undefined and over-cap video durations, env alias behavior, images unaffected"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P0
+    status: passing
+    allure:
+      severity: critical
+      categories: ["unit", "media-policy"]
+  - id: 2
+    description: "GREEN: R1 strict duration gate; shared videoMaxDurationS()/isVideoDurationAllowed() helpers; getYouTubeConfig().maxDurationS and youtubeCurated config read through the helper (critic finding 7)"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P0
+    status: passing
+    allure:
+      severity: critical
+      categories: ["unit", "media-policy"]
+  - id: 3
+    description: "RED+GREEN: parseCommonsLength pure helper + Commons pageToCandidate integration (valid, malformed, absent)"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["unit", "media-policy"]
+  - id: 4
+    description: "RED+GREEN: parseArchiveLength pure helper + archive.ts integration; missing length leaves durationSec undefined (R1 rejects)"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["unit", "media-policy"]
+  - id: 5
+    description: "RED+GREEN: curatedBucketDuration pure helper (short/medium gated by min/max, long rejected); youtubeCurated rejects entries without durationSec (logged); removes ?? 0 default and bucket-as-ISO bug"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["unit", "media-policy"]
+  - id: 6
+    description: "RED+GREEN (critic BLOCKER 1): articleMedia.ts parses extmetadata.Length into ArticleMediaItem.durationSec; galleryToSeedCandidates sets it; galleryFromArticleMedia drops video items without parsable length"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P0
+    status: passing
+    allure:
+      severity: critical
+      categories: ["unit", "media-policy"]
+  - id: 7
+    description: "RED: buildYouTubeEmbedUrl pure named export emits start= only for positive finite start"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaEmbedStart.test.ts"
+    risk: P1
+    status: passing
+    allure:
+      severity: high
+      categories: ["unit", "media-policy"]
+  - id: 8
+    description: "GREEN (critic BLOCKER 2): youtubeStart populated on every winner path; field added to RiffleCard/RiffleFact, FeedCard/TopicDirectoryItem, ResolvedMediaPayload + resolveTopicMediaInPlace, SlideMediaWrite/deckExtras, contentPool apply sites, deckPipeline; pool-JSON persistence round-trip test; viewer embed wired via builder"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaEmbedStart.test.ts && npm run typecheck"
+    risk: P0
+    status: passing
+    allure:
+      severity: critical
+      categories: ["unit", "integration", "media-policy"]
+  - id: 9
+    description: "RED+GREEN: replace computeVisualScore video-duration block with target-driven ladder (<=90 +0.1, >target -0.1, >2xtarget -0.2); pin full boundary matrix, no stacking with old 300s rule"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
+    risk: P2
+    status: passing
+    allure:
+      severity: normal
+      categories: ["unit", "media-policy"]
+  - id: 10
+    description: "RED+GREEN: lookupIndexedAsset skips stored kind==='video' assets failing isVideoDurationAllowed (fail-open for non-video); update contentPoolSeams fixture + new pinning tests (undefined/over-cap video skipped, image without duration served)"
+    verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts tests/contentPoolSeams.test.ts"
+    risk: P0
+    status: passing
+    allure:
+      severity: critical
+      categories: ["unit", "media-policy"]
+  - id: 11
+    description: "R11: re-point docs/ comment citations in touched files to specs/tech-architecture/media-video-policy.md (comment-only; widened pattern per critic finding 10)"
+    verify: "! grep -rnE 'docs/(media|more-media|riffle-ux|mixed-media)' server/mediaScoring.ts server/mediaResolver.ts server/mediaSources/ src/components/media/RiffleMediaViewer.tsx"
+    risk: P3
+    status: passing
+    allure:
+      severity: minor
+      categories: ["docs"]
+  - id: 12
+    description: "Funnel evidence (npm run media:funnel before/after duration-rejection delta -> specs/verifications/e11s01-funnel-evidence.md) + full Preflight green"
+    verify: "npm run typecheck && npm run lint && npm test"
+    risk: P0
+    status: passing
+    allure:
+      severity: critical
+      categories: ["preflight"]

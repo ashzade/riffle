@@ -1,6 +1,6 @@
 /**
  * Unified media scoring, hard gates, and interestingness filters
- * (docs/media-improvements.md Phase 2.3, Phase 4, Phase 6.2).
+ * (specs/tech-architecture/media-video-policy.md Phase 2.3, Phase 4, Phase 6.2).
  *
  * Every source adapter returns raw MediaCandidate[]; this module is the ONE
  * place that (a) applies the hard safety gates (license, kind-specific
@@ -76,7 +76,7 @@ export function normalizeLicense(raw?: string | null): LicenseInfo {
 }
 
 /**
- * License policy for VIDEOS (docs/media.md): 'cc_only' accepts only
+ * License policy for VIDEOS (specs/tech-architecture/media-video-policy.md): 'cc_only' accepts only
  * permissive licenses; 'embeddable' additionally accepts standard-licensed
  * embeds (non-CC YouTube). Default is 'embeddable' — videos are judged on
  * relevance, not license. Set `MEDIA_VIDEO_LICENSE_MODE=cc_only` to revert.
@@ -162,10 +162,14 @@ export function computeVisualScore(c: MediaCandidate): number {
   // Quality tags boost (Featured pictures / Quality images / Valued images)
   if (QUALITY_TAG_BOOST.test(`${c.description || ''} ${(c.categories || []).join(' ')}`)) score += 0.2;
 
-  // Video: short clips are more "watchable" for a card
+  // Video: target-driven duration ladder (media-video-policy.md R2) — the
+  // hard 300 s rule is gone; penalties scale with the card-friendly target
+  // and the two penalty bands never stack.
   if (c.kind === 'video' && c.durationSec) {
+    const target = videoCardTargetS();
     if (c.durationSec <= 90) score += 0.1;
-    if (c.durationSec > 300) score -= 0.1;
+    if (c.durationSec > target * 2) score -= 0.2;
+    else if (c.durationSec > target) score -= 0.1;
   }
 
   return Math.max(0, Math.min(1, score));
@@ -178,6 +182,54 @@ export function computeVisualScore(c: MediaCandidate): number {
 export interface GateResult {
   ok: boolean;
   reason?: MediaRejectionReason;
+}
+
+/**
+ * The canonical video duration cap (media-video-policy.md R1, §3A):
+ * MEDIA_VIDEO_MAX_DURATION_S is canonical; YOUTUBE_MAX_DURATION_S is a
+ * deprecated fallback alias kept so existing deployments keep working. One
+ * helper owns the alias semantics so no module drifts (e.g. an adapter
+ * pre-filter reading a different cap than the choke point enforces).
+ */
+export function videoMaxDurationS(): number {
+  const canonical = process.env.MEDIA_VIDEO_MAX_DURATION_S;
+  if (canonical !== undefined && canonical !== '') {
+    const parsed = Number(canonical);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return num('YOUTUBE_MAX_DURATION_S', 600);
+}
+
+/**
+ * The card-friendly target window (media-video-policy.md R2): videos longer
+ * than this are eligible but score-penalized, and YouTube embeds get a trim
+ * window. Default 120 s.
+ */
+export function videoCardTargetS(): number {
+  return num('MEDIA_VIDEO_CARD_TARGET_S', 120);
+}
+
+/**
+ * Shared video-duration verdict used by passHardGates AND the asset-index read
+ * path (lookupIndexedAsset). Strict (media-video-policy.md R1, decided
+ * 2026-12-09): a video is allowed only with a KNOWN duration at or below the
+ * cap. Non-video kinds fail open — images rarely carry durationSec, and
+ * legacy index rows may lack `kind`, so only kind === 'video' is gated.
+ */
+export function isVideoDurationAllowed(kind: MediaCandidate['kind'], durationSec?: number): boolean {
+  if (kind !== 'video') return true;
+  return durationSec !== undefined && durationSec <= videoMaxDurationS();
+}
+
+/**
+ * The card-friendly embed start window (media-video-policy.md R2): videos
+ * over 2 minutes play a 10%-in slice, leaving at least 90 s of runway.
+ * Shared so the YouTube adapter and the resolver's winner path (which may
+ * pick a curated/cheap video the adapter never saw) agree on one rule.
+ */
+export function cardFriendlyStartSec(durationSec?: number): number | undefined {
+  if (durationSec === undefined || !Number.isFinite(durationSec) || durationSec <= 120) return undefined;
+  return Math.min(Math.round(durationSec * 0.1), durationSec - 90);
 }
 
 /**
@@ -221,7 +273,7 @@ export function passHardGates(
     c.kind === 'video' && lic.embeddable && videoLicenseMode() === 'embeddable';
   if (!lic.ok && !embeddableVideoOk) return { ok: false, reason: 'license' };
   if (!meetsKindFloor(c.kind, c.width, c.height)) return { ok: false, reason: 'resolution' };
-  if (c.kind === 'video' && c.durationSec !== undefined && c.durationSec > num('YOUTUBE_MAX_DURATION_S', 600)) {
+  if (!isVideoDurationAllowed(c.kind, c.durationSec)) {
     return { ok: false, reason: 'duration' };
   }
   return { ok: true };
