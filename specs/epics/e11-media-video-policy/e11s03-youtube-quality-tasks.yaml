@@ -1,0 +1,77 @@
+story: e11s03
+spec: e11s03-youtube-quality.md
+title: YouTube quality heuristics + Gemini video judge (R8-R10)
+status: failing
+bcps: 4
+risk: P1
+tasks:
+  - id: 1
+    description: "RED: tests/youtubeQuality.test.ts — R8 pre-gates (minViews 9999/10000 boundary; defaultAudioLanguage en/non-en/absent per D4; positive+negative fixture per slop regex; D2 farm reject + below-threshold keeps)"
+    verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "YouTube Quality"
+  - id: 2
+    description: "GREEN: R8 pre-gates in youtubeAdapter.search candidate loop (views, audio language, slop regexes, farm signal)"
+    verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "YouTube Quality"
+  - id: 3
+    description: "RED: R9 — topicDetails zero-overlap reject / overlap keep / absent pass; channels.list once for top survivor; subscriber-floor + 90-day-age rejects; fail-open on API error and hidden counts"
+    verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "YouTube Quality"
+  - id: 4
+    description: "GREEN: R9 — topicDetails part on videos.list, overlap check, single channels.list via enqueueYouTubeCall"
+    verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "YouTube Quality"
+  - id: 5
+    description: "RED: videoJudge — accept verdicts, D3 drop rule, out-of-window verdicts kept, invalid-JSON/cooldown/flag-off/no-key fallbacks keep-all, K<=5 window, injected AiGenerateAdapter"
+    verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "Video Judge"
+  - id: 6
+    description: "GREEN: server/videoJudge.ts + openAiCurationCooldown export in aiCurator.ts + judge wired into youtube.ts post-fallback pre-cache"
+    verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "unit"
+        - "Video Judge"
+  - id: 7
+    description: "Evidence + regression: full Preflight; specs/verifications/e11s03-youtube-quality-evidence.md (dead-knob baseline + fallback matrix); ledger + handoff updates"
+    verify: "npm run typecheck && npm run lint && npm test"
+    risk: P1
+    status: failing
+    allure:
+      severity: high
+      categories:
+        - "regression"
+        - "YouTube Quality"
