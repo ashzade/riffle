@@ -499,6 +499,15 @@ bugs:
   status: 'fixed — the stray `relative` is removed from both pills; `tests/positionClassAudit.test.ts` pins the class, `tests/a11yHitTargets.test.ts` 5/5 green after the fix'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-08T12-52-07Z__the-tap-to-unmute-pill-won-its-position-class-conflict-and-starved-the-video.md
+- bug_id: '2026-12-09T03-15-00Z'
+  date: '2026-12-09'
+  severity: medium
+  priority: P2
+  scope: '`.github/workflows/ci.yml` (Release job) — latent since f37c7a7 wired semantic-release ^26.0.1 on Node 22'
+  summary: 'the Release job has been unrunnable since it was wired — semantic-release 26 needs Node ≥26.13, the job runs Node 22'
+  status: 'fixing on fix-release-job-node — release job node-version bumped to 26; proof is the next push to main'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-09T03-15-00Z__the-release-job-has-been-unrunnable-since-it-was-wired-node-22-vs-semantic-release-26.md
 - bug_id: '2026-12-09T01-30-00Z'
   date: '2026-12-09'
   severity: medium
