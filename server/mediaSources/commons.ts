@@ -110,6 +110,8 @@ function pageToCandidate(
   const info = page.imageinfo?.[0];
   if (!info?.url) return null;
 
+  const disambTokens = topic.disambiguator ? tokenizeTopic(topic.disambiguator) : [];
+
   const filename = (page.title || '').replace(/^File:/i, '').replace(/\.[a-z0-9]+$/i, '');
   const licenseRaw = info.extmetadata?.LicenseShortName?.value || '';
   const lic = normalizeLicense(licenseRaw);
@@ -118,12 +120,15 @@ function pageToCandidate(
   const artist = stripTags(info.extmetadata?.Artist?.value);
   const description = stripTags(info.extmetadata?.ImageDescription?.value);
 
-  const { coverage, bonus } = nameCoverage(`${filename} ${description}`, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
+  const { coverage, bonus, matchedDisamb } = nameCoverage(`${filename} ${description}`, topic.tokens, disambTokens);
   // Relevance is a hard gate for VIDEO (off-topic footage is the main hazard);
   // for images it feeds the score only, preserving the old fallback behavior
   // where the first license-clean image was accepted. `trusted` (the entity's
   // own P18/P10 media) is exempt from the name gate — it is definitionally on-topic.
   if (!trusted && kind === 'video' && coverage < COMMONS_VIDEO_COVERAGE_GATE) return null; // relevance_name gate (R5a)
+  // R5b: the disambiguator is a hard requirement for non-trusted videos — an
+  // empty-tokenized disambiguator (stopword-only) must not mass-reject.
+  if (!trusted && kind === 'video' && disambTokens.length > 0 && matchedDisamb === 0) return null;
 
   const isVideoMime = (info.mime || '').startsWith('video/');
   const isVideoExt = /\.(webm|mp4|ogv|ogg|mov)$/i.test(info.url);
