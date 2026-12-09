@@ -62,6 +62,45 @@
     return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
   };
 
+  // Resolve ANY CSS colour the browser can parse — rgb(a), named, oklab, color-mix — into sRGB components
+  // and alpha, using the browser's own parser: composite the string over black, then over white, and solve
+  // the two composites for the two unknowns. A regex cannot follow this (the flagship hint declares oklab),
+  // and the canvas answer is exact for the colours the compositor itself paints.
+  // Returns { rgb, alpha } — alpha 1 for opaque inks — or null when the browser cannot parse the string.
+  const resolvePaint = (cssColor) => {
+    const value = String(cssColor || '');
+    if (!value) return null;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const SENTINEL = '#010203';
+      ctx.fillStyle = SENTINEL;
+      ctx.fillStyle = value; // an invalid string leaves the previous value in place
+      if (String(ctx.fillStyle).toLowerCase() === SENTINEL) return null;
+      // Over *black*, not over transparency: a canvas starts transparent, and an alpha fill there keeps its
+      // raw rgb un-premultiplied — which would solve to the wrong α for every colour.
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.fillStyle = value;
+      ctx.fillRect(0, 0, 1, 1);
+      const a = ctx.getImageData(0, 0, 1, 1).data; // over black: α·C
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.fillStyle = value; // the ink again — over white this time, not the white itself
+      ctx.fillRect(0, 0, 1, 1);
+      const b = ctx.getImageData(0, 0, 1, 1).data; // over white: α·C + (1−α)·255
+      let span = 0;
+      for (let k = 0; k < 3; k++) span += (b[k] - a[k]) / 3;
+      const alpha = Math.min(1, Math.max(0, 1 - span / 255));
+      if (alpha <= 0.02) return { rgb: [0, 0, 0], alpha: 0 }; // invisible ink is its own answer, not a parse failure
+      return { rgb: [0, 1, 2].map((k) => Math.min(255, Math.round(a[k] / alpha))), alpha };
+    } catch {
+      return null;
+    }
+  };
+
   // restore() must put back exactly what was there, including an empty inline value.
   const hidden = new Map();
   const declared = new Map();
@@ -201,7 +240,7 @@
       // Read here, not in hide(): the ink shot is taken after show() and before hide(), and grade() runs
       // after restore() has already put the element back. This is the only point at which the element is
       // settled, painted, and still carrying the colour it declares.
-      declared.set(target, parseColor(getComputedStyle(el).color));
+      declared.set(target, resolvePaint(getComputedStyle(el).color));
       settle();
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const r = box(el);
@@ -240,17 +279,31 @@
     async inkCommitted(job) {
       const el = find(job.target);
       if (!el) return { ok: false, reason: 'the node disappeared before its ink shot could be verified' };
-      const want = declared.get(job.target) || null;
+      const paint = declared.get(job.target) || null;
+      const want = paint ? paint.rgb : null;
       if (!want) return { ok: true, reason: 'the element declares no parseable colour to verify against' };
       const ink = await decode(job.shot);
       const region = regionOf(ink, rectFor(job.target, el));
+      // A pixel counts as committed when it could be this ink at full coverage over *some* ground: each
+      // channel within INK_COMMIT_MAX of the blend interval [α·C, α·C + (1−α)·255]. The ground shot does
+      // not exist yet — this verification runs before it is captured — so the interval stands in for it.
+      // For an opaque ink the interval collapses to the declared colour and this is the exact window it
+      // has always been; for an alpha ink (the flagship hint declares oklab at 0.7) the painted pixels sit
+      // tens of channels from the raw colour, and a window around the raw colour rejects shots the grader
+      // would grade — the trap the INK_COMMIT_MAX comment above warns about.
+      const alpha = paint.alpha ?? 1;
+      const lo = [0, 1, 2].map((k) => alpha * want[k] - INK_COMMIT_MAX);
+      const hi = [0, 1, 2].map((k) => alpha * want[k] + (1 - alpha) * 255 + INK_COMMIT_MAX);
       let matched = 0;
       for (let y = region.y0; y < region.y1; y++) {
         for (let x = region.x0; x < region.x1; x++) {
           const i = (y * ink.width + x) * 4;
           // Stale frames are rejected by the same bound the grader uses, so a shot the verifier accepts is
           // one grade() can only grade as this text's ink.
-          if (far([ink.data[i], ink.data[i + 1], ink.data[i + 2]], want) <= INK_COMMIT_MAX) matched += 1;
+          const px = [ink.data[i], ink.data[i + 1], ink.data[i + 2]];
+          if (px[0] >= lo[0] && px[0] <= hi[0] && px[1] >= lo[1] && px[1] <= hi[1] && px[2] >= lo[2] && px[2] <= hi[2]) {
+            matched += 1;
+          }
         }
       }
       return matched > 0
@@ -284,14 +337,20 @@
     },
 
     async grade(job) {
-      const want0 = declared.get(job.target) || null;
+      const paint0 = declared.get(job.target) || null; // { rgb, alpha } | null
       declared.delete(job.target);
       rects.delete(job.target);
       const ink = await decode(job.ink);
       const ground = await decode(job.ground);
-      // When the caller knows the colour the element declares, a pixel that changed *and* matches it is
-      // the text: present in the first shot, removed in the second.
-      const want = want0;
+      // When the caller knows the colour the element declares, a pixel that changed *and* matches what the
+      // ink would paint over its own ground is the text: present in the first shot, removed in the second.
+      const paint = paint0;
+      const want = paint ? paint.rgb : null;
+      // What a fully covered pixel of this ink looks like over the ground `b`. For an opaque ink this is the
+      // declared colour itself; for an alpha ink it is the declared blend — the number the browser paints,
+      // which no coverage estimate can move.
+      const blendOver = (b) =>
+        paint ? [0, 1, 2].map((k) => paint.alpha * paint.rgb[k] + (1 - paint.alpha) * b[k]) : null;
       if (ink.width !== ground.width) return { reason: 'the two screenshots differ in width' };
 
       const region = regionOf(ink, job.rect);
@@ -315,15 +374,19 @@
           if (delta <= MIN_INK_DELTA) continue;
           const a = [ink.data[i], ink.data[i + 1], ink.data[i + 2]];
           const b = [ground.data[i], ground.data[i + 1], ground.data[i + 2]];
-          // `a` carries the ink, `b` is the same pixel with the ink removed.
-          if (want && far(a, want) > INK_DECLARED_MAX) { offInk += 1; continue; }
+          // `a` carries the ink, `b` is the same pixel with the ink removed. The window is around what the
+          // ink would paint *over this pixel's ground* — a rasterizer that produces no fully covered 11px
+          // pixel (the GitHub runner does not) still lands inside it, and an alpha ink on a dark ground is
+          // no longer rejected for the correct reason that its blend is far from its raw colour.
+          const painted = want ? blendOver(b) : null;
+          if (painted && far(a, painted) > INK_DECLARED_MAX) { offInk += 1; continue; }
           inkPixels += 1;
           const distance = Math.abs(lum(a) - lum(b));
-          // The core is the pixel that best *is* the ink: with a declared colour, the closest match wins
-          // (luminance distance breaks ties); without one, the furthest from its own ground.
-          const purity = want ? far(a, want) : 0;
+          // The core is the pixel that best *is* the ink: with a declared colour, the closest match to the
+          // blend wins (luminance distance breaks ties); without one, the furthest from its own ground.
+          const purity = painted ? far(a, painted) : 0;
           if (!core || purity < core.purity || (purity === core.purity && distance > core.distance)) {
-            core = { distance, purity, ink: a, ground: b };
+            core = { distance, purity, ink: a, ground: b, painted };
           }
         }
       }
@@ -343,14 +406,20 @@
         };
       }
 
-      const la = lum(core.ink);
+      // The ratio is graded against what the CSS *declares* — the ink blended over the measured ground —
+      // not against whichever painted pixel came closest. A pixel can only ever be a partial-coverage blend
+      // of the real thing (the runner's best pixel sat ~18% short of full coverage), so a ratio read from
+      // the pixel describes the rasterizer, not the page. The painted pixels' job is the ground: the one
+      // input no colour model can guess.
+      const gradeInk = core.painted ? core.painted.map((v) => Math.round(v)) : core.ink;
+      const la = lum(gradeInk);
       const lb = lum(core.ground);
       const ratio = (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
       return {
         ratio: Number(ratio.toFixed(2)),
         inkPixels,
         sampled,
-        ink: hex(core.ink),
+        ink: hex(gradeInk),
         ground: hex(core.ground),
       };
     },

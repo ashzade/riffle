@@ -26,28 +26,16 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 import { textGrowth } from '../scripts/lib/a11y-instrument.mjs';
+import { requireBrowserFor } from './browserGate.ts';
 
 const execFileAsync = promisify(execFile);
 const REPO = path.resolve('.');
 const GATE = path.join(REPO, 'scripts', 'a11y-audit.sh');
-const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
 
-// Same rule as tests/a11yGate.test.ts:33-38 — a browser-backed control that skips on a machine without
-// Chromium is a hole in the gate, so under CI a missing browser is a failure rather than a pass.
-const requireBrowser = (t: { skip(m?: string): void }, why: string): boolean => {
-  const found = fs.existsSync(path.join(REPO, 'scripts', 'lib', 'headless-browser.mjs'));
-  if (!found) throw new Error('headless-browser.mjs vanished from scripts/lib');
-  try {
-    // Synchronous capability probe: the gate itself resolves the binary, and a run with no browser exits 1.
-    void execFileAsync;
-  } catch {
-    /* unreachable */
-  }
-  if (process.env.IMPECCABLE_BROWSER || !isCi()) return true;
-  assert.ok(false, `${why} — CI installs a browser, so skipping there would hide the control`);
-  t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
-  return false;
-};
+// Same rule as tests/a11yGate.test.ts, from the same module: this suite once kept a private copy that never
+// probed for a browser and failed unconditionally under CI (BUG-2026-12-08T19-56-16Z cause A). One probe,
+// one implementation, both suites.
+const requireBrowser = (t: { skip(m?: string): void }, why: string): boolean => requireBrowserFor(t, why);
 
 const fixture = (file: string): string =>
   fs.readFileSync(path.join(REPO, 'tests', 'fixtures', file), 'utf-8');

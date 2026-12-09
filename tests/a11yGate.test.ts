@@ -9,8 +9,8 @@ import { execFile, spawn } from 'node:child_process';
 import net from 'node:net';
 import { promisify } from 'node:util';
 
-import { findChrome } from '../scripts/lib/headless-browser.mjs';
 import { parseBaseline } from '../scripts/lib/a11y-baseline.mjs';
+import { requireBrowserFor } from './browserGate.ts';
 
 // scripts/a11y-audit.sh is the gate that initiative i02 is graded against: ADR-0001 commits the reader
 // surface to WCAG 2.2 AA and lists eleven obligations nothing currently evaluates. scripts/feed-audit.sh
@@ -27,16 +27,9 @@ import { parseBaseline } from '../scripts/lib/a11y-baseline.mjs';
 const execFileAsync = promisify(execFile);
 const REPO = path.resolve('.');
 const GATE = path.join(REPO, 'scripts', 'a11y-audit.sh');
-const isCi = (): boolean => process.env.GITHUB_ACTIONS === 'true';
-const browserAvailable = findChrome() !== null;
-
-type SkipCapable = { skip(message?: string): void };
-const requireBrowser = (t: SkipCapable, why: string): boolean => {
-  if (browserAvailable) return true;
-  assert.ok(!isCi(), `${why} — CI installs a browser, so skipping there would hide the control`);
-  t.skip('no Chromium browser found (set IMPECCABLE_BROWSER to run this locally)');
-  return false;
-};
+// The probe lives in tests/browserGate.ts so this suite and tests/a11yZoom.test.ts cannot diverge again
+// (BUG-2026-12-08T19-56-16Z cause A: the zoom suite's private copy never probed and failed under CI).
+const requireBrowser = (t: { skip(m?: string): void }, why: string): boolean => requireBrowserFor(t, why);
 
 async function runGate(env: Record<string, string> = {}): Promise<{ status: number; out: string }> {
   try {
