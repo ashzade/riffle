@@ -2076,6 +2076,7 @@ export function applyIndexedReplacementToCard(card: RiffleCard, deadUrl: string)
   card.videoUrl = resolved.videoUrl;
   card.videoThumbnailUrl = resolved.videoThumbnailUrl;
   card.youtubeVideoId = resolved.youtubeVideoId;
+  card.youtubeStart = resolved.youtubeStart;
   card.imageUrl = resolved.mediaUrl;
   card.leadAttribution = resolved.attribution || card.leadAttribution;
   return resolved;

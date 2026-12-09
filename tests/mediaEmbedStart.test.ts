@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 
 import { buildYouTubeEmbedUrl } from '../src/utils/youtubeEmbed.js';
 import { cardFriendlyStartSec } from '../server/mediaScoring.js';
+import { deckExtrasFromCard, archiveDeckToCard } from '../server/archiveDeck.js';
 
 test('emits the historical param set when no start is given', () => {
   const url = buildYouTubeEmbedUrl('dQw4w9WgXcQ', { origin: 'https://riffl.app' });
@@ -56,12 +57,11 @@ test('the embed URL is what the viewer builds — start rides through', () => {
 });
 
 test('youtubeStart survives the archive deckExtras round-trip (e11s01-8)', () => {
-  const { deckExtrasFromCard, archiveDeckToCard } = require('../server/archiveDeck.js');
   const card = {
     id: 'rt-topic',
     title: 'Round Trip',
     sourceUrl: 'https://en.wikipedia.org/wiki/X',
-    mediaType: 'video',
+    mediaType: 'video' as const,
     youtubeVideoId: 'rtvid000001',
     youtubeStart: 120,
     hookSection: { title: 'Hook', rawText: 'hook text' },
@@ -69,18 +69,18 @@ test('youtubeStart survives the archive deckExtras round-trip (e11s01-8)', () =>
       id: `f${i}`,
       title: `Fact ${i}`,
       text: `fact ${i} text`,
-      mediaType: 'image',
+      mediaType: 'image' as const,
     })),
-    metadata: {},
+    metadata: { curationType: 'automatic' as const, slotIndex: 0 },
   };
   const extras = deckExtrasFromCard(card);
   assert.equal(extras.youtubeStart, 120, 'deckExtras must capture youtubeStart');
   assert.equal(extras.hook?.youtubeStart, 120);
   const rebuilt = archiveDeckToCard({
-    topic: { id: 'rt-topic', title: 'Round Trip', extract: 'x' },
+    topic: { id: 'rt-topic', title: 'Round Trip', extract: 'x', category: '', tags: [], sourceName: null, sourceLabel: null, sourceUrl: null },
     slides: [
-      { slideIndex: 0, cardType: 'hook', headline: 'Hook', body: 'hook text', mediaType: 'video', mediaUrl: 'yt:rtvid000001' },
-      ...card.facts.map((f: any, i: number) => ({ slideIndex: i + 1, cardType: 'fact', headline: f.title, body: f.text, mediaType: 'image', mediaUrl: `https://img/${i}.jpg` })),
+      { slideIndex: 0, cardType: 'hook' as const, headline: 'Hook', body: 'hook text', mediaType: 'video' as const, mediaUrl: 'yt:rtvid000001', mediaAttribution: null, quote: null, sourceLabel: null, sourceUrl: null },
+      ...card.facts.map((f: any, i: number) => ({ slideIndex: i + 1, cardType: 'fact' as const, headline: f.title, body: f.text, mediaType: 'image' as const, mediaUrl: `https://img/${i}.jpg`, mediaAttribution: null, quote: null, sourceLabel: null, sourceUrl: null })),
     ],
     metadata: { deckExtras: extras },
   });

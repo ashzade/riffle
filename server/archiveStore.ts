@@ -162,6 +162,7 @@ export interface SlideMediaWrite {
   mediaTier?: 1 | 2 | 3 | 4;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  youtubeStart?: number;
   aspectRatio?: string;
 }
 
@@ -1375,6 +1376,7 @@ export class ArchiveStore {
         mediaSource: media.mediaSource ?? undefined,
         videoThumbnailUrl: media.videoThumbnailUrl,
         youtubeVideoId: media.youtubeVideoId,
+        youtubeStart: media.youtubeStart,
         aspectRatio: media.aspectRatio,
         mediaAttribution: media.mediaAttribution ?? undefined,
       };
@@ -1383,6 +1385,7 @@ export class ArchiveStore {
       extras.mediaSource = media.mediaSource ?? extras.mediaSource;
       extras.videoThumbnailUrl = media.videoThumbnailUrl ?? extras.videoThumbnailUrl;
       extras.youtubeVideoId = media.youtubeVideoId ?? extras.youtubeVideoId;
+      extras.youtubeStart = media.youtubeStart ?? extras.youtubeStart;
       extras.aspectRatio = media.aspectRatio ?? extras.aspectRatio;
       if (media.mediaAttribution) extras.leadAttribution = media.mediaAttribution;
       if (this.dbEnabled) {
@@ -1405,6 +1408,7 @@ export class ArchiveStore {
         mediaSource: media.mediaSource ?? undefined,
         videoThumbnailUrl: media.videoThumbnailUrl,
         youtubeVideoId: media.youtubeVideoId,
+        youtubeStart: media.youtubeStart,
         aspectRatio: media.aspectRatio,
         mediaAttribution: media.mediaAttribution ?? undefined,
       };
