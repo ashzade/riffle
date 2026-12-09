@@ -21,7 +21,8 @@ import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
-import { fetchYouTubeJson, enqueueYouTubeCall, getYouTubeConfig } from './youtube.js';
+import { logger } from '../logger.js';
+import { fetchYouTubeJson, enqueueYouTubeCall, getYouTubeConfig, parseYouTubeIsoDuration } from './youtube.js';
 
 const SOURCES_FILE = path.resolve(DATA_DIR, 'youtubeSources.json');
 
@@ -119,10 +120,17 @@ export const youtubeCuratedAdapter: MediaSourceAdapter = {
     for (const v of sources.videos) {
       if (!isUsableVideoId(v.id)) continue;
       if (matchScore(topic, v.topics) < 0.2) continue;
+      // R3/strict R1 (media-video-policy.md): a curated entry must declare its
+      // duration. The old `?? 0` default let undeclared entries sail through
+      // the cap check as 0-second videos.
+      if (!Number.isFinite(v.durationSec) || (v.durationSec as number) < 0) {
+        logger.warn({ source: 'youtube_curated', videoId: v.id }, 'curated video missing durationSec — rejected');
+        continue;
+      }
+      const durationSec = v.durationSec as number;
+      if (durationSec > cfg.maxDurationS) continue;
       const thumbnail = `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
       const { coverage } = nameCoverage(`${v.title} ${v.channel}`, topicTokens, disambigTokens);
-      const durationSec = v.durationSec ?? 0;
-      if (durationSec > cfg.maxDurationS) continue;
       pushCandidate({
         source: 'youtube_curated',
         tier: 3,
@@ -151,29 +159,51 @@ export const youtubeCuratedAdapter: MediaSourceAdapter = {
         const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails,snippet&maxResults=25&playlistId=${encodeURIComponent(uploads)}&key=${apiKey}`;
         const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(url, `playlist:${ch.name}`));
         if (status !== 'ok' || !data) continue; // quota/rate-limited/error: skip, not a miss
+        // playlistItems carries NO duration field — the old code parsed the
+        // (never-present) contentDetails.videoDuration/duration as ISO-8601,
+        // got Infinity, and rejected every curated-channel video. Exact
+        // durations come from one videos.list call (1 quota unit for up to
+        // 50 ids); strict R1 rejects anything whose duration stays unknown.
+        const itemsById = new Map<string, { title: string; thumbnail: string }>();
         for (const item of data.items || []) {
           const videoId: string | undefined = item.contentDetails?.videoId || item.snippet?.resourceId?.videoId;
           if (!videoId || !isUsableVideoId(videoId)) continue;
-          const title: string = item.snippet?.title || '';
-          const thumbnail: string = item.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-          const durationSec = parseDuration(item.contentDetails?.videoDuration || item.contentDetails?.duration || '');
-          if (!Number.isFinite(durationSec) || durationSec < cfg.minDurationS || durationSec > cfg.maxDurationS) continue;
-          const { coverage } = nameCoverage(`${title} ${ch.name}`, topicTokens, disambigTokens);
+          itemsById.set(videoId, {
+            title: item.snippet?.title || '',
+            thumbnail: item.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          });
+        }
+        const ids = [...itemsById.keys()];
+        const durationById = new Map<string, number>();
+        if (ids.length > 0) {
+          const durUrl = `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&maxResults=50&id=${encodeURIComponent(ids.join(','))}&key=${apiKey}`;
+          const { data: vd, status: vdStatus } = await enqueueYouTubeCall(() => fetchYouTubeJson(durUrl, `durations:${ch.name}`));
+          if (vdStatus === 'ok' && vd) {
+            for (const v of vd.items || []) {
+              const sec = parseYouTubeIsoDuration(v.contentDetails?.duration || '');
+              if (Number.isFinite(sec)) durationById.set(String(v.id), sec);
+            }
+          }
+        }
+        for (const [videoId, meta] of itemsById) {
+          const durationSec = durationById.get(videoId);
+          if (durationSec === undefined || durationSec < cfg.minDurationS || durationSec > cfg.maxDurationS) continue;
+          const { coverage } = nameCoverage(`${meta.title} ${ch.name}`, topicTokens, disambigTokens);
           if (coverage < cfg.minRelevance) continue;
           pushCandidate({
             source: 'youtube_curated',
             tier: 3,
             kind: 'video',
-            url: thumbnail,
-            thumbnailUrl: thumbnail,
+            url: meta.thumbnail,
+            thumbnailUrl: meta.thumbnail,
             durationSec,
-            title,
+            title: meta.title,
             description: `From ${ch.name}`,
             license: 'YouTube embed (non-CC)',
             attribution: `${ch.name} · curated channel`,
             features: { relevance: coverage, quality: 0.7, visual: 0.5 },
             provenance: { query: topic.clean || topic.title, rung: 0, rank: 0 },
-            keys: keysFor(thumbnail, [`yt:${videoId}`]),
+            keys: keysFor(meta.thumbnail, [`yt:${videoId}`]),
             youtubeVideoId: videoId,
           });
         }
@@ -183,10 +213,3 @@ export const youtubeCuratedAdapter: MediaSourceAdapter = {
     return out;
   },
 };
-
-function parseDuration(iso: string): number {
-  if (!iso) return Infinity;
-  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
-  if (!m) return Infinity;
-  return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
-}

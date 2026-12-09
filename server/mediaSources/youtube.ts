@@ -254,7 +254,7 @@ export function computeQualityScore(views: number, likes: number): number {
   return viewScore * 0.7 + likeScore * 0.3;
 }
 
-function parseIso8601Duration(iso: string): number {
+export function parseYouTubeIsoDuration(iso: string): number {
   if (!iso) return Infinity;
   const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
   if (!m) return Infinity;
@@ -384,7 +384,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
         const videoTitle = snippet.title || detail.snippet?.title || '';
         const videoDescription = snippet.description || detail.snippet?.description || '';
 
-        const durationSec = parseIso8601Duration(detail.contentDetails?.duration || '');
+        const durationSec = parseYouTubeIsoDuration(detail.contentDetails?.duration || '');
         if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) continue;
 
         if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) continue;
