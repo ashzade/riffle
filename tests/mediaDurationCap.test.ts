@@ -13,6 +13,10 @@ import assert from 'node:assert/strict';
 import { gateAndScore, passHardGates } from '../server/mediaScoring.js';
 import { parseCommonsLength } from '../server/mediaSources/commons.js';
 import { parseArchiveLength } from '../server/mediaSources/archive.js';
+import { youtubeCuratedAdapter } from '../server/mediaSources/youtubeCurated.js';
+import { parseYouTubeIsoDuration } from '../server/mediaSources/youtube.js';
+import fs from 'fs';
+import path from 'path';
 import { MediaCandidate, TopicProfile } from '../server/types.js';
 
 const topic: TopicProfile = {
@@ -153,4 +157,37 @@ test('parseArchiveLength: malformed / absent input is undefined (R1 then rejects
   assert.equal(parseArchiveLength('0:25'), undefined); // archive uses seconds only
   assert.equal(parseArchiveLength('-10'), undefined);
   assert.equal(parseArchiveLength('NaN'), undefined);
+});
+
+// --- Task 5: curated YouTube durations (R3) ---------------------------------
+
+test('parseYouTubeIsoDuration: exact ISO-8601 seconds', () => {
+  assert.equal(parseYouTubeIsoDuration('PT2M30S'), 150);
+  assert.equal(parseYouTubeIsoDuration('PT1H4M5S'), 3845);
+  assert.equal(parseYouTubeIsoDuration('PT45S'), 45);
+});
+
+test('parseYouTubeIsoDuration: absent / bucket strings are not finite (strict R1 rejects)', () => {
+  assert.equal(parseYouTubeIsoDuration(''), Infinity);
+  assert.equal(parseYouTubeIsoDuration('short'), Infinity); // a bucket, not a duration
+  assert.equal(parseYouTubeIsoDuration('long'), Infinity);
+});
+
+test('curated videos without a declared durationSec are NOT served (the ?? 0 bug)', async () => {
+  const dir = process.env.DATA_DIR || '/tmp/riffle-test-data';
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(dir, 'youtubeSources.json'),
+    JSON.stringify({
+      videos: [
+        { id: 'aaaaaaaaaaa', title: 'steam engine explainer', channel: 'Test Channel', license: 'CC BY', topics: ['steam engine'] },
+        { id: 'bbbbbbbbbbb', title: 'steam engine in 60 seconds', channel: 'Test Channel', license: 'CC BY', topics: ['steam engine'], durationSec: 58 },
+      ],
+      channels: [],
+    })
+  );
+  const out = await youtubeCuratedAdapter.search(topic, { signal: new AbortController().signal, rungsLeft: 2 });
+  const ids = out.map((c) => c.youtubeVideoId);
+  assert.ok(!ids.includes('aaaaaaaaaaa'), 'entry without durationSec must be rejected');
+  assert.ok(ids.includes('bbbbbbbbbbb'), 'entry with a known short duration is served');
 });
