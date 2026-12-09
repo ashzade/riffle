@@ -1,5 +1,5 @@
 development_status:
-  date: '2026-11-29'
+  date: '2026-12-09'
   e01: done
   e01s01: done
   e01s02: done
@@ -37,10 +37,10 @@ development_status:
   e09s02: done
   e10: done
   e10s01: done
-  e11: backlog
-  e11s01: backlog
-  e11s02: backlog
-  e11s03: backlog
+  e11: done
+  e11s01: done
+  e11s02: done
+  e11s03: done
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -97,7 +97,7 @@ epics:
     title: Hook Media Parity
     total_bcps: 5
   e11:
-    status: backlog
+    status: done
     title: 'Media Video Policy — Duration Cap, Relevancy, Quality'
     total_bcps: 13
 
@@ -372,7 +372,7 @@ stories:
     tasks_failing: 0
     risk_max: P1
   e11s01:
-    status: backlog
+    status: done
     title: 'Hard duration cap at the choke point + adapter duties (R1-R4)'
     bcps: 6
     epic: e11
@@ -381,7 +381,7 @@ stories:
     tasks_failing: 0
     risk_max: P0
   e11s02:
-    status: backlog
+    status: done
     title: 'Stricter Commons relevancy (R5-R7)'
     bcps: 3
     epic: e11
@@ -390,13 +390,13 @@ stories:
     tasks_failing: 0
     risk_max: P1
   e11s03:
-    status: backlog
+    status: done
     title: 'YouTube quality heuristics + Gemini video judge (R8-R10)'
     bcps: 4
     epic: e11
     tasks_total: 7
-    tasks_passing: 0
-    tasks_failing: 7
+    tasks_passing: 7
+    tasks_failing: 0
     risk_max: P1
 
 gate_trace:
