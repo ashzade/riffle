@@ -257,6 +257,21 @@
       if (!el) return false;
       hidden.set(target, el.style.getPropertyValue('color'));
       el.style.setProperty('color', 'transparent', 'important');
+      // The mutation itself can start a transition. The live "Key Takeaways" anchor declares
+      // `transition-colors`, so hide()'s `color: transparent` fades over 150 ms instead of committing:
+      // a ground shot landing mid-fade shows the glyph half-gone, and grade() — correctly reading the
+      // declared ink — pairs it with the fade's own ghost. #cdd2cf decodes exactly as #5b6b61 at ~30%
+      // over white: the phantom 3.69:1 in BUG-2026-12-09T01-30-00Z, reported for the very nodes whose
+      // ink the last bug taught us to trust. An idle machine finished the fade before the shot and
+      // passed the same tree; the verdict was the capture clock, not the page.
+      //
+      // So hide() commits its own mutation before returning. The computed-style read forces the recalc
+      // that turns the change into its transition — getAnimations() cannot see one before it exists —
+      // and settle() then finishes it on the timeline like every other animation, never an inline style
+      // that cancels (the freeze doctrine above). The next committed frame shows the ink gone, not
+      // half-gone, and groundCommitted can only ever accept a frame the mutation actually produced.
+      getComputedStyle(el).color;
+      settle();
       return true;
     },
 

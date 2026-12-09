@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  story: BUG-2026-12-09T01-30-00Z cause C — the hide() mutation is itself animated.
+
+  The oracle grades one DOM mutation that sits between two screenshots: show the ink, shoot it, hide it,
+  shoot again, and pair the declared ink with whatever the second shot shows behind it. hide() sets
+  `color: transparent` — but the live "Key Takeaways" anchor (src/components/cards/SummaryCard.tsx)
+  declares `transition-colors`, so that mutation does not commit: it fades over 150 ms. A ground shot
+  landing mid-fade shows the glyph half-gone, and grade() — correctly reading the *declared* ink — pairs
+  it with the fade's own ghost. #cdd2cf decodes exactly as #5b6b61 at ~30% over white, channel for
+  channel: the phantom 3.69:1 the runner failed on, while an idle machine — whose fade finished before
+  the shot — passed the same tree.
+
+  So the fixture is that anchor: declared #5b6b61 on the white card, with the transition stretched from
+  150 ms to 3 s so the mid-fade window is wide enough that every machine lands inside it. A hide() that
+  commits on the timeline measures the declared 5.64:1 here; a hide() that animates measures its own
+  ghost at ~1.2:1 and fails a hint that clears AA.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A11y gate fixture — a hint whose hide() is animated</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #ffffff;
+      }
+      .card {
+        padding: 32px;
+        background: #ffffff;
+      }
+      /* The live anchor's `transition-colors`, stretched: the mechanism is duration-independent, and the
+         race window has to be deterministic on every machine — 150 ms would let a fast runner finish the
+         fade before the ground shot and pass a hide() that does not commit. */
+      .hint {
+        display: inline-block;
+        color: #5b6b61;
+        font-size: 11px;
+        text-decoration: none;
+        transition: color 3s linear;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <a href="#" id="fading-hint" class="hint" data-testid="fading-hint">Key Takeaways</a>
+    </main>
+  </body>
+</html>

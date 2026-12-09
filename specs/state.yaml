@@ -151,15 +151,24 @@ active_epic_id: e11
 active_story_id: e11s01
 active_story: Hard duration cap at the choke point + adapter duties (R1-R4 of specs/tech-architecture/media-video-policy.md)
 handoff:
-  next_skill: none — BUG-2026-12-09T23-30-00Z fixed on fix/proxy-allowlist-thumb-ytimg
-    (awaiting land); after landing, e11s02 (Commons relevancy R5-R7) planning
-    (slice-tasks/plan-work) is next; the deterministic CI a11y red
-    (mobile-summary 3.69:1 + stale baseline row, present pre- and post-e11s01)
-    (run 48347800032 PASSED the same gate on the same tree, so it is
-    run-dependent, not deterministic — evidence for the open cause-C bug
-    BUG-2026-12-09T01-30-00Z)
+  next_skill: none — e11s02 (Commons relevancy R5-R7) planning (slice-tasks/plan-work)
+    is next; BUG-2026-12-09T23-30-00Z and cause C of the a11y red both landed; if the
+    CI a11y step is still red (stale baseline row), it needs its own investigate-bug pass
   active_story: fix-proxy-403-allowlist (landed 3017651, CI green, v1.3.0 cut)
-  why: '2026-12-09 BUG-2026-12-09T23-30-00Z FIXED on fix/proxy-allowlist-thumb-ytimg.
+  why: '2026-12-09 BUG-2026-12-09T01-30-00Z cause C (the a11y audit flake) FIXED on
+    fix/a11y-hide-transition, red-green verified. The oracle''s ground shot could land
+    inside hide()''s own 150 ms transition-colors fade: on a loaded runner the SummaryCard
+    "Key Takeaways" hint graded its ghost (#cdd2cf decodes exactly as #5b6b61 at α≈0.30
+    over white) and reported a phantom 3.69:1, while an idle machine passed the same tree.
+    Fix: hide() forces the style recalc and commits the mutation via settle() before
+    returning (scripts/lib/a11y-contrast-page.js), so a pair is both-live or both-ghost,
+    never one of each. Red: tests/a11yHideCommit.test.ts + fadingHint fixture (3 s fade,
+    deterministic 1.09:1 ghost; fixed → true 5.64:1 on #ffffff); verify-tdd-red-commit
+    PASS (the red commit fails in isolation). Preflight GREEN (typecheck clean, lint
+    0 errors / 51 pre-existing warnings, 759 run / 755 pass / 0 fail / 4 skip — latest
+    full run on the rebased tree). Registry → fixed; bug file rewritten with the
+    confirmed root cause, closing the cause-C runner-evidence open item. Previous record:
+    2026-12-09 BUG-2026-12-09T23-30-00Z FIXED on fix/proxy-allowlist-thumb-ytimg.
     Root cause: MEDIA_PROXY_ALLOWED_HOSTS never listed thumb.wikimedia.org (764
     pool posters), i.ytimg.com (all YouTube card posters), or api.openverse.org
     (tier-4 fact images). RED 225cd51 (tests/ssrfGuard.test.ts pins the three
