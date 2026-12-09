@@ -148,6 +148,7 @@ export interface YouTubeCandidate extends MediaCandidate {
   _ytScore: number;
   _ytStart?: number;
   _ytViews: number;
+  _ytChannelId?: string;
 }
 
 export async function fetchYouTubeJson(url: string, label: string): Promise<{ data: any; status: YtFetchStatus }> {
@@ -329,6 +330,50 @@ function farmChannels(items: Array<{ title: string; channel: string }>): Set<str
   return farms;
 }
 
+/** R9: ≥ 1 category slug token overlapping the topic's tokens/title words. */
+function topicCategoryOverlap(categories: string[], topic: TopicProfile, videoTitle: string): boolean {
+  const topicWords = new Set<string>([
+    ...tokenizeTopic((topic.clean || topic.title || '') + ' ' + (topic.summary || '')),
+    ...tokenizeYt(videoTitle),
+  ]);
+  for (const cat of categories) {
+    for (const w of tokenizeYt(cat)) {
+      if (topicWords.has(w)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * R9 channel identity floor: ONE channels.list call per adapter search (never
+ * doubled by the cc→embeddable fallback) for the top candidate's channel.
+ * Rejects the channel's candidates when subscriberCount < floor or the channel
+ * is younger than the age floor. Every failure mode fails OPEN (spec §3C):
+ * API error, missing item, hidden subscriberCount, unparseable publishedAt.
+ */
+async function applyChannelFloor(
+  candidates: YouTubeCandidate[],
+  apiKey: string,
+  cfg: ReturnType<typeof getYouTubeConfig>
+): Promise<YouTubeCandidate[]> {
+  if (candidates.length === 0) return candidates;
+  const top = [...candidates].sort((a, b) => (b._ytScore ?? 0) - (a._ytScore ?? 0))[0];
+  const channelId = top._ytChannelId;
+  if (!channelId) return candidates;
+  const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=${encodeURIComponent(channelId)}&key=${apiKey}`;
+  const { data } = await enqueueYouTubeCall(() => fetchYouTubeJson(url, 'channels'));
+  if (!data) return candidates; // quota/4xx/5xx/timeout: fail open
+  const ch = data.items?.[0];
+  if (!ch) return candidates;
+  const subs = ch.statistics?.subscriberCount;
+  const published = Date.parse(ch.snippet?.publishedAt ?? '');
+  const ageDays = Number.isFinite(published) ? (Date.now() - published) / 864e5 : Infinity;
+  const belowFloor = subs !== undefined && Number(subs) < cfg.minSubscribers; // hidden counts pass
+  const tooYoung = ageDays < cfg.minChannelAgeDays;
+  if (!belowFloor && !tooYoung) return candidates;
+  return candidates.filter((c) => c._ytChannelId !== channelId);
+}
+
 export function getYouTubeConfig() {
   const num = (key: string, dflt: number): number => {
     const raw = process.env[key];
@@ -349,6 +394,9 @@ export function getYouTubeConfig() {
     qualityWeight: num('YOUTUBE_QUALITY_WEIGHT', 0.3),
     rankWeight: num('YOUTUBE_RANK_WEIGHT', 0.1),
     blockCommercial: (process.env.YOUTUBE_BLOCK_COMMERCIAL ?? 'true').toLowerCase() !== 'false',
+    // R9 (e11s03): channel identity floor knobs.
+    minSubscribers: num('YOUTUBE_MIN_SUBSCRIBERS', 1000),
+    minChannelAgeDays: num('YOUTUBE_MIN_CHANNEL_AGE_DAYS', 90),
     licenseMode: (process.env.YOUTUBE_LICENSE_MODE || 'cc_only') as 'cc_only' | 'embeddable',
   };
 }
@@ -433,7 +481,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
       if (videoIds.length === 0) return { candidates: [], trueEmpty: true };
 
       const detailsUrl =
-        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
+        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet,topicDetails&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
       const details = await enqueueYouTubeCall(() => fetchYouTubeJson(detailsUrl, 'details'));
       if (!details.data) return { candidates: [], trueEmpty: false };
       const detailsById = new Map<string, any>();
@@ -483,6 +531,11 @@ export const youtubeAdapter: MediaSourceAdapter = {
         if (isSlop(videoTitle, videoDescription)) continue;
         // R8: YOUTUBE_MIN_VIEWS was dead until e11s03 — the knob now bites.
         if (views < cfg.minViews) continue;
+
+        // R9: topicCategories overlap. Present but zero-overlap → reject;
+        // absent/empty → pass (same absent-pass posture as audio language).
+        const categories: string[] = detail.topicDetails?.topicCategories ?? [];
+        if (categories.length > 0 && !topicCategoryOverlap(categories, topic, videoTitle)) continue;
         const quality = computeQualityScore(views, likes);
 
         // Phase 4: loosen the 60 s minimum for STRONG candidates (high
@@ -523,6 +576,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
           _ytScore: score,
           _ytStart: start,
           _ytViews: views,
+          _ytChannelId: String(detail.snippet?.channelId ?? ''),
         });
       }
       return { candidates, trueEmpty: true };
@@ -536,6 +590,8 @@ export const youtubeAdapter: MediaSourceAdapter = {
       candidates = fallback.candidates;
       trueEmpty = fallback.trueEmpty;
     }
+    // R9: channel floor runs ONCE, after any fallback (spec: never doubled).
+    candidates = await applyChannelFloor(candidates, apiKey, cfg);
 
     if (ytResultCache.size > 500) ytResultCache.clear();
     ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });

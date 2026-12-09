@@ -35,9 +35,11 @@ interface V {
   channelId?: string;
 }
 
+type ChannelResponse = { status?: number; body?: unknown } | { items: unknown[] };
+
 function stubYouTube(
   videos: V[],
-  channelResponse?: { status: number; body: unknown },
+  channelResponse?: ChannelResponse,
   opts?: { ccEmpty?: boolean }
 ) {
   const origFetch = globalThis.fetch;
@@ -72,15 +74,17 @@ function stubYouTube(
             channelTitle: v.channel ?? 'Edu Channel',
             channelId: v.channelId ?? 'chan-1',
             ...(v.audioLang !== undefined ? { defaultAudioLanguage: v.audioLang } : {}),
-            ...(v.topicCategories ? { topicDetails: { topicCategories: v.topicCategories } } : {}),
           },
+          // topicDetails is an ITEM-level sibling of snippet on videos.list.
+          ...(v.topicCategories ? { topicDetails: { topicCategories: v.topicCategories } } : {}),
         })),
       });
     }
     if (url.includes('/youtube/v3/channels')) {
-      return channelResponse
-        ? new Response(JSON.stringify(channelResponse.body), { status: channelResponse.status })
-        : json({ items: [{ subscriberCount: '50000', publishedAt: '2015-01-01T00:00:00Z' }] });
+      if (!channelResponse) return json({ items: [{ statistics: { subscriberCount: '50000' }, snippet: { publishedAt: '2015-01-01T00:00:00Z' } }] });
+      const status = 'status' in channelResponse ? channelResponse.status ?? 200 : 200;
+      const body = 'body' in channelResponse ? channelResponse.body : channelResponse;
+      return new Response(JSON.stringify(body), { status });
     }
     throw new Error(`unexpected fetch: ${url}`);
   }) as typeof fetch;
@@ -112,7 +116,7 @@ function ctx() {
 }
 
 /** Run one adapter search over the given fixtures; returns candidate video ids. */
-async function searchIds(title: string, videos: V[], channelResponse?: { status: number; body: unknown }, opts?: { ccEmpty?: boolean }) {
+async function searchIds(title: string, videos: V[], channelResponse?: ChannelResponse, opts?: { ccEmpty?: boolean }) {
   const stub = stubYouTube(videos, channelResponse, opts);
   try {
     const out = await youtubeAdapter.search(topic(title), ctx());
@@ -122,7 +126,7 @@ async function searchIds(title: string, videos: V[], channelResponse?: { status:
   }
 }
 
-const goodChannel = { items: [{ subscriberCount: '50000', publishedAt: '2015-01-01T00:00:00Z' }] };
+const goodChannel = { items: [{ statistics: { subscriberCount: '50000' }, snippet: { publishedAt: '2015-01-01T00:00:00Z' } }] };
 
 // --- R8: the dead YOUTUBE_MIN_VIEWS knob now bites ---------------------------
 
@@ -244,7 +248,7 @@ test('R9 (D1): below-floor subscriberCount rejects the channel; a good channel k
       { id: 'a1', title: 'zephyrmine quartzport lanternhill one', channel: 'Low' },
       { id: 'a2', title: 'quartzport lanternhill zephyrmine two', channel: 'Low' },
     ],
-    { items: [{ subscriberCount: '500', publishedAt: '2015-01-01T00:00:00Z' }] }
+    { items: [{ statistics: { subscriberCount: '500' }, snippet: { publishedAt: '2015-01-01T00:00:00Z' } }] }
   );
   assert.deepEqual(bad.ids, []);
   const good = await searchIds('good subs channel', [
@@ -262,7 +266,7 @@ test('R9 (D1): channel younger than 90 days rejects; older keeps', async () => {
       { id: 'y1', title: 'zephyrmine quartzport lanternhill one', channel: 'New' },
       { id: 'y2', title: 'zephyrmine quartzport lanternhill two extra', channel: 'New' },
     ],
-    { items: [{ subscriberCount: '9000', publishedAt: young }] }
+    { items: [{ statistics: { subscriberCount: '9000' }, snippet: { publishedAt: young } }] }
   );
   assert.deepEqual(youngRes.ids, []);
   const oldRes = await searchIds(
@@ -302,7 +306,7 @@ test('R9: exactly one channels.list call per search; the cc→embeddable fallbac
     const fb = await searchIds(
       'fallback single call',
       [{ id: 'fb1', title: 'zephyrmine quartzport lanternhill one', channel: 'S' }],
-      { items: [{ subscriberCount: '10', publishedAt: '2015-01-01T00:00:00Z' }] },
+      { items: [{ statistics: { subscriberCount: '10' }, snippet: { publishedAt: '2015-01-01T00:00:00Z' } }] },
       { ccEmpty: true }
     );
     assert.equal(fb.channelCalls, 1);
