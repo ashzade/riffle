@@ -323,3 +323,58 @@ test('R6: P10 video over the duration cap fails the R1 gate', async (t) => {
   assert.equal(gate.ok, false);
   assert.equal(gate.reason, 'duration');
 });
+
+// --- R7: video search prefers the entity's Commons category -------------------
+
+function recordingFetch(t: import('node:test').TestContext, videoResponder: (url: string) => unknown) {
+  const origFetch = globalThis.fetch;
+  const queries: string[] = [];
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    queries.push(new URL(String(input)).searchParams.get('gsrsearch') || String(input));
+    return json(videoResponder(url) as never);
+  }) as unknown as typeof fetch;
+  return queries;
+}
+
+const CAT_TOPIC = tenTokenTopic({ commonsCategory: 'Category:Zephyr quartz artifacts' });
+
+test('R7: the first video query is incategory-scoped when a category exists', async (t) => {
+  const queries = recordingFetch(t, (url) =>
+    url.includes('filetype:video') && url.includes('incategory:') ? pages([videoPage('Zephyr Quartz Lantern Compass Marble footage')]) : pages([])
+  );
+  const out = await commonsAdapter.search(CAT_TOPIC, ctx());
+  const videoQueries = queries.filter((q) => q.includes('filetype:video'));
+  assert.ok(videoQueries.length >= 1, 'a video query was issued');
+  assert.ok(videoQueries[0].includes('incategory:Zephyr quartz artifacts'), `first video query is category-scoped, got: ${videoQueries[0]}`);
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'the scoped hit is served');
+});
+
+test('R7: the ladder still runs when the scoped query yields nothing', async (t) => {
+  const queries = recordingFetch(t, (url) =>
+    url.includes('filetype:video') && !url.includes('incategory:Zephyr')
+      ? pages([videoPage('Zephyr Quartz Lantern Compass Marble footage')])
+      : pages([])
+  );
+  const out = await commonsAdapter.search(CAT_TOPIC, ctx());
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'plain ladder is the fallback');
+  const videoQueries = queries.filter((q) => q.includes('filetype:video'));
+  assert.ok(videoQueries.length >= 2, 'both scoped and plain video queries ran');
+});
+
+test('R7: no scoped query when the topic has no category', async (t) => {
+  const queries = recordingFetch(t, () => pages([videoPage('Zephyr Quartz Lantern Compass Marble footage')]));
+  await commonsAdapter.search(tenTokenTopic(), ctx());
+  const scoped = queries.filter((q) => q.includes('incategory:') && !q.includes('Featured pictures'));
+  assert.deepEqual(scoped, [], 'no category -> no scoped query');
+});
+
+test('R7: rungsLeft 1 (image-fallback call) issues NO scoped query', async (t) => {
+  const queries = recordingFetch(t, () => pages([]));
+  await commonsAdapter.search(CAT_TOPIC, ctx(1));
+  const scopedVideo = queries.filter((q) => q.includes('filetype:video') && q.includes('incategory:'));
+  assert.deepEqual(scopedVideo, [], 'the single-rung image-fallback call keeps its rung (critic BLOCKER 1)');
+});
