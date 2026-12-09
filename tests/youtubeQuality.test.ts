@@ -11,8 +11,9 @@ import type { TopicProfile } from '../server/types.js';
 process.env.YOUTUBE_API_KEY = ['e11s03', 'test', 'fixture', '0123456789'].join('-');
 // No license-mode fallback second search in tests: one search.list per test.
 process.env.YOUTUBE_LICENSE_MODE = 'embeddable';
-// Deterministic judge no-op for adapter-level tests (pinned behavior in task 6).
-process.env.MEDIA_FLAG_VIDEO_JUDGE = 'false';
+// Judge posture for adapter-level tests: no GEMINI_API_KEY at module scope,
+// so judgeVideoCandidates keep-alls via 'no_key' without any network call.
+// Judge tests set the key themselves via withGeminiKey().
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
@@ -318,14 +319,24 @@ test('R9: exactly one channels.list call per search; the cc→embeddable fallbac
 
 // --- R10: Gemini video judge (task 5) ---------------------------------------
 //
-// The key gate applies even with an injected adapter, so verdict tests set a
-// fixture key; the no-key fallback test deletes it and restores this value.
-process.env.GEMINI_API_KEY = 'e11s0…key';
+// The key gate applies even with an injected adapter, so verdict tests wrap
+// their bodies in withGeminiKey(); adapter-level R8/R9 tests above run with
+// NO key, which pins the judge's no-key keep-all fallback (verification §2).
+
+function withGeminiKey<T>(fn: () => Promise<T>): Promise<T> {
+  const prev = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'e11s0…key';
+  return fn().finally(() => {
+    if (prev === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prev;
+  });
+}
 
 import {
   judgeVideoCandidates,
   _setVideoJudgeAdapter,
 } from '../server/videoJudge.js';
+const _setJudge = _setVideoJudgeAdapter;
 import { _setAiCurationCooldownUntilMs, isAiCurationInCooldown } from '../server/aiCurator.js';
 
 interface JC { title: string; description?: string; _ytScore: number }
@@ -352,7 +363,7 @@ function fakeAdapter(responses: Array<string | Error>) {
 
 const verdicts = (vs: unknown[]) => JSON.stringify({ verdicts: vs });
 
-test('R10: relevant=false drops; relevant=true keeps; productionQuality never gates (D3)', async () => {
+test('R10: relevant=false drops; relevant=true keeps; productionQuality never gates (D3)', () => withGeminiKey(async () => {
   const f = fakeAdapter([verdicts([
     { index: 0, relevant: false, rejectReason: 'off-topic' },
     { index: 1, relevant: true, likelyAiGenerated: false, productionQuality: 2 },
@@ -360,26 +371,26 @@ test('R10: relevant=false drops; relevant=true keeps; productionQuality never ga
   const out = await judgeVideoCandidates([jc(1), jc(2)], { adapter: f.adapter });
   assert.equal(out.fallbackReason, undefined);
   assert.deepEqual(out.candidates.map((c) => c.title), ['video 2']);
-});
+}));
 
-test('R10 (D3): likelyAiGenerated=true drops even when relevant', async () => {
+test('R10 (D3): likelyAiGenerated=true drops even when relevant', () => withGeminiKey(async () => {
   const f = fakeAdapter([verdicts([
     { index: 0, relevant: true, likelyAiGenerated: true },
     { index: 1, relevant: true, likelyAiGenerated: false },
   ])]);
   const out = await judgeVideoCandidates([jc(1), jc(2)], { adapter: f.adapter });
   assert.deepEqual(out.candidates.map((c) => c.title), ['video 2']);
-});
+}));
 
-test('R10: missing or out-of-window verdicts keep the candidate', async () => {
+test('R10: missing or out-of-window verdicts keep the candidate', () => withGeminiKey(async () => {
   const f = fakeAdapter([verdicts([
     { index: 9, relevant: false }, // outside the judged window — ignored
   ])]);
   const out = await judgeVideoCandidates([jc(1), jc(2), jc(3)], { adapter: f.adapter });
   assert.deepEqual(out.candidates.map((c) => c.title), ['video 1', 'video 2', 'video 3']);
-});
+}));
 
-test('R10: only the top-5 window is judged (K=5)', async () => {
+test('R10: only the top-5 window is judged (K=5)', () => withGeminiKey(async () => {
   const cands = [1, 2, 3, 4, 5, 6, 7].map(jc);
   const f = fakeAdapter([verdicts([])]);
   const out = await judgeVideoCandidates(cands, { adapter: f.adapter });
@@ -387,9 +398,9 @@ test('R10: only the top-5 window is judged (K=5)', async () => {
   assert.ok(f.prompts[0].includes('video 5'));
   assert.ok(!f.prompts[0].includes('video 6'));
   assert.deepEqual(out.candidates, cands); // empty verdicts keep all
-});
+}));
 
-test('R10: fallback keep-all on invalid JSON, flag off, no key, cooldown', async () => {
+test('R10: fallback keep-all on invalid JSON, flag off, no key, cooldown', () => withGeminiKey(async () => {
   const cands = [jc(1), jc(2)];
 
   const bad = fakeAdapter(['this is not json']);
@@ -428,9 +439,9 @@ test('R10: fallback keep-all on invalid JSON, flag off, no key, cooldown', async
   } finally {
     _setAiCurationCooldownUntilMs(0);
   }
-});
+}));
 
-test('R10: bounded retries on retryable errors, then keep-all; success after retry wins', async () => {
+test('R10: bounded retries on retryable errors, then keep-all; success after retry wins', () => withGeminiKey(async () => {
   const cands = [jc(1)];
   const always = fakeAdapter([new Error('503 service unavailable')]);
   const r1 = await judgeVideoCandidates(cands, { adapter: always.adapter, maxRetries: 2, backoffMs: 1 });
@@ -441,18 +452,18 @@ test('R10: bounded retries on retryable errors, then keep-all; success after ret
   const r2 = await judgeVideoCandidates([jc(1), jc(2)], { adapter: flaky.adapter, maxRetries: 2, backoffMs: 1 });
   assert.equal(flaky.calls(), 2);
   assert.deepEqual(r2.candidates.map((c) => c.title), ['video 2']);
-});
+}));
 
-test('R10 (D5): a 429 opens the SHARED aiCurator cooldown and keeps all', async () => {
+test('R10 (D5): a 429 opens the SHARED aiCurator cooldown and keeps all', () => withGeminiKey(async () => {
   const f = fakeAdapter([new Error('429 rate limit exhausted')]);
   const out = await judgeVideoCandidates([jc(1)], { adapter: f.adapter, maxRetries: 0 });
   assert.equal(out.fallbackReason, 'quota');
   assert.deepEqual(out.candidates.map((c) => c.title), ['video 1']);
   assert.ok(isAiCurationInCooldown(), 'shared cooldown must be open');
   _setAiCurationCooldownUntilMs(0);
-});
+}));
 
-test('R10: judge never throws — adapter that rejects synchronously still keeps all', async () => {
+test('R10: judge never throws — adapter that rejects synchronously still keeps all', () => withGeminiKey(async () => {
   const adapter = {
     async generateJson() {
       throw new Error('boom');
@@ -461,4 +472,88 @@ test('R10: judge never throws — adapter that rejects synchronously still keeps
   const out = await judgeVideoCandidates([jc(1)], { adapter, maxRetries: 0 });
   assert.deepEqual(out.candidates.map((c) => c.title), ['video 1']);
   assert.ok(out.fallbackReason);
+}));
+
+// --- R10 wiring + D6 cache hygiene (task 6) ----------------------------------
+
+test('wiring: judge drops run through youtubeAdapter.search (injected adapter, one call per search)', () =>
+  withGeminiKey(async () => {
+    let calls = 0;
+    _setJudge({
+      async generateJson() {
+        calls += 1;
+        return verdicts([{ index: 0, relevant: false, rejectReason: 'off-topic' }]);
+      },
+    });
+    try {
+      const { ids } = await searchIds('judge wiring', [
+        { id: 'w1', title: 'zephyrmine quartzport lanternhill one', channel: 'W' },
+        { id: 'w2', title: 'quartzport lanternhill zephyrmine two', channel: 'W' },
+      ]);
+      assert.deepEqual(ids, ['w2']);
+      assert.equal(calls, 1); // D6: one judge call per search
+    } finally {
+      _setJudge(null);
+    }
+  }));
+
+test('wiring: no GEMINI_API_KEY — the hunt still returns candidates (judge keep-all)', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const { ids } = await searchIds('no key wiring', [
+      { id: 'nk1', title: 'zephyrmine quartzport lanternhill one', channel: 'W' },
+    ]);
+    assert.deepEqual(ids, ['nk1']);
+  } finally {
+    if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
+  }
+});
+
+test('D6: a transient search failure is NOT cached — the next search retries', async () => {
+  const orig = globalThis.fetch;
+  let searches = 0;
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    if (url.includes('/youtube/v3/search')) {
+      searches += 1;
+      if (searches === 1) throw new Error('network down'); // transient, not a true empty
+      return json({
+        items: [{
+          id: { videoId: 'tc1' },
+          snippet: {
+            title: 'zephyrmine quartzport lanternhill one',
+            description: '',
+            channelTitle: 'W',
+            thumbnails: { high: { url: 'https://i.ytimg.com/vi/tc1/hqdefault.jpg' } },
+          },
+        }],
+      });
+    }
+    if (url.includes('/youtube/v3/videos')) {
+      return json({
+        items: [{
+          id: 'tc1',
+          contentDetails: { duration: 'PT4M' },
+          statistics: { viewCount: '50000', likeCount: '500' },
+          snippet: { title: 'zephyrmine quartzport lanternhill one', description: '', channelTitle: 'W', channelId: 'c1' },
+        }],
+      });
+    }
+    if (url.includes('/youtube/v3/channels')) {
+      return json({ items: [{ statistics: { subscriberCount: '50000' }, snippet: { publishedAt: '2015-01-01T00:00:00Z' } }] });
+    }
+    throw new Error('unexpected fetch: ' + url);
+  }) as typeof fetch;
+  try {
+    const t = topic('transient cache topic');
+    const c = ctx();
+    const first = await youtubeAdapter.search(t, c);
+    assert.equal(first.length, 0);
+    const second = await youtubeAdapter.search(t, c);
+    assert.equal(searches, 2, 'cache bypass: the transient empty must not be served from cache');
+    assert.equal(second.length, 1);
+  } finally {
+    globalThis.fetch = orig;
+  }
 });

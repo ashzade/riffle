@@ -28,6 +28,7 @@ import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
+import { judgeVideoCandidates } from '../videoJudge.js';
 
 // ---------------------------------------------------------------------------
 // Rate-limit / quota protection (unchanged safety properties)
@@ -593,8 +594,16 @@ export const youtubeAdapter: MediaSourceAdapter = {
     // R9: channel floor runs ONCE, after any fallback (spec: never doubled).
     candidates = await applyChannelFloor(candidates, apiKey, cfg);
 
+    // R10 (D6): one judge call per search, after the fallback, BEFORE the
+    // cache write — the cache stores final, judged candidates.
+    candidates = (await judgeVideoCandidates(candidates)).candidates;
+
     if (ytResultCache.size > 500) ytResultCache.clear();
-    ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
+    // D6 cache hygiene (critic B1): a TRANSIENT empty (network/quota/5xx, not
+    // a true empty) must not poison the miss cache — never write it.
+    if (trueEmpty || candidates.length > 0) {
+      ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
+    }
     return candidates;
   },
 };
