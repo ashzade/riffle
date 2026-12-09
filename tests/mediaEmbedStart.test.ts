@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { buildYouTubeEmbedUrl } from '../src/utils/youtubeEmbed.js';
+import { cardFriendlyStartSec } from '../server/mediaScoring.js';
 
 test('emits the historical param set when no start is given', () => {
   const url = buildYouTubeEmbedUrl('dQw4w9WgXcQ', { origin: 'https://riffl.app' });
@@ -35,4 +36,21 @@ test('omits start= for zero, negative, or non-finite values', () => {
     const url = buildYouTubeEmbedUrl('abc123ABCDEF', { startSec, origin: 'https://riffl.app' });
     assert.ok(!url.includes('start='), `start=${String(startSec)} must not emit a start param`);
   }
+});
+
+// --- Task 8: the start window the resolver computes must reach the embed -----
+
+test('cardFriendlyStartSec: the YouTube adapter\u0027s 10%-in window, shared', () => {
+  assert.equal(cardFriendlyStartSec(60), undefined, 'short videos play from the top');
+  assert.equal(cardFriendlyStartSec(120), undefined);
+  assert.equal(cardFriendlyStartSec(600), 51, '10% of 600 = 60, capped at duration - 90');
+  assert.equal(cardFriendlyStartSec(1000), 100);
+  assert.equal(cardFriendlyStartSec(undefined), undefined);
+  assert.equal(cardFriendlyStartSec(Number.NaN), undefined);
+});
+
+test('the embed URL is what the viewer builds — start rides through', () => {
+  const start = cardFriendlyStartSec(1000);
+  const url = buildYouTubeEmbedUrl('vid12345678', { startSec: start, origin: 'https://riffl.app' });
+  assert.ok(url.includes('start=100'));
 });

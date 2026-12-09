@@ -870,3 +870,26 @@ test('ArchiveStore preserves deckProvenance and deckContentHash across upsertCar
   assert.ok(card.metadata?.sourceRevisionId);
   assert.equal(rebuilt!.metadata?.sourceRevisionId, card.metadata?.sourceRevisionId);
 });
+
+test('the resolver youtubeStart window rides the hook card through to the topic (e11s01-8)', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'riffle-import-'));
+  const filePath = path.join(dir, 'published', 'deck.json');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, JSON.stringify(publishedLike()));
+  setCardsInPoolForTesting([]);
+
+  const allowed = await importDeckDocuments([filePath], {
+    resolveHook: async () => ({
+      mediaType: 'video' as const,
+      mediaTier: 3 as const,
+      mediaSource: 'YouTube (Creative Commons)',
+      youtubeVideoId: 'ytstart00001',
+      youtubeStart: 120,
+    }),
+    skipSafetyGate: true,
+  });
+  assert.equal(allowed.imported.length, 1);
+  const [imported] = getCardsInPool();
+  assert.equal(imported.youtubeStart, 120, 'deck pipeline must copy youtubeStart off the resolver result');
+  assert.equal(transformCardToTopic(imported).youtubeStart, 120, 'feed mapping must carry youtubeStart to the client');
+});
