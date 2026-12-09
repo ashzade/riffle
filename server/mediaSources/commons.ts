@@ -183,7 +183,23 @@ export const commonsAdapter: MediaSourceAdapter = {
     );
 
     const out: MediaCandidate[] = [];
-    for (let rung = 0; rung < ladder.length && ctx.rungsLeft > 0; rung++) {
+
+    // R7 (media-video-policy.md §3B): when the entity has a Commons category,
+    // scope the FIRST video query with incategory: before the plain ladder.
+    // Guarded by rungsLeft > 1 — the resolver's image-fallback call comes in
+    // with rungsLeft: 1 and must keep its only rung for the image ladder.
+    if (topic.commonsCategory && ctx.rungsLeft > 1) {
+      ctx.rungsLeft -= 1;
+      const scopedQuery = ladder[0];
+      const incategory = topic.commonsCategory.replace(/^Category:/i, '');
+      const scopedPages = await searchCommons(scopedQuery, { fileType: 'video', limit: 8, incategory }, ctx).catch(() => []);
+      scopedPages.forEach((p, i) => {
+        const c = pageToCandidate(p, topic, 'video', scopedQuery, -2, i, false);
+        if (c) out.push(c);
+      });
+    }
+
+    for (let rung = 0; rung < ladder.length && ctx.rungsLeft > 0 && out.length === 0; rung++) {
       const query = ladder[rung];
       ctx.rungsLeft -= 1;
       const [videoPages, imagePages] = await Promise.all([
