@@ -156,7 +156,8 @@ handoff:
     double-resolve (2026-11-29T04-00-00Z) and the media_report client gap
     (2026-11-27T13-18-08Z) — user picks; optionally run trace-requirement for e11 first
   active_story: e11-media-video-policy (epic verified on chore/e11-verify-records;
-    per-story evidence in specs/verifications/e11s0{1,2,3}-*.md; epic verdict in
+    per-story evidence in specs/verifications/e11s0{1,2,3}-*.md plus the
+    e11s0{1,2,3}-verify.yaml records; epic verdict in
     specs/verifications/e11-epic-verify.yaml)
   why: '2026-12-09 e11-media-video-policy epic CLOSED + VERIFIED (verify-work epic
     close): every task verify command re-run on main (mediaDurationCap 22/22,
@@ -173,10 +174,10 @@ handoff:
     2026-11-27T15-26-00Z). Ledger staleness fixed (80b6cd7): e11 and all three
     stories read backlog and e11s03 showed tasks_passing 0 against a tasks YAML
     where all 7 pass — now done, e11s03 7/0; G-12 PASS, validate-specs-yaml OK.
-    Evidence: specs/verifications/e11-epic-verify.yaml. A parallel session began the
-    same close on chore/e11-verify-records (handoff edits only, referencing a
-    never-written e11s03-verify.yaml); its next_skill intent is merged above and the
-    dangling reference repointed to the epic verdict. Previous record:
+    Evidence: specs/verifications/e11-epic-verify.yaml. A parallel session ran the
+    same close on this branch; its next_skill intent is merged above and its
+    e11s0{1,2,3}-verify.yaml records landed in 8db4c1e, agreeing with this verdict
+    (806/802/0/4, CI green). Previous record:
     2026-12-09 BUG-2026-12-09T01-30-00Z cause C (the a11y audit flake) FIXED on
     fix/a11y-hide-transition, red-green verified. The oracle''s ground shot could
     land inside hide()''s own 150 ms transition-colors fade: on a loaded runner the
