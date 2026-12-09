@@ -66,7 +66,7 @@ registerAdapter(inaturalistAdapter);
 registerAdapter(pexelsAdapter);
 
 // ---------------------------------------------------------------------------
-// Resolution tracing (docs/media-improvements.md Phase 0).
+// Resolution tracing (specs/tech-architecture/media-video-policy.md Phase 0).
 // ---------------------------------------------------------------------------
 
 export type ResolutionTrace = MediaTrace;
@@ -205,7 +205,7 @@ function dropExcluded<T extends { keys: string[]; kind: 'video' | 'image' }>(
 }
 
 /**
- * Video-first selection (docs/media.md): when enabled, a video candidate
+ * Video-first selection (specs/tech-architecture/media-video-policy.md): when enabled, a video candidate
  * that clears the preference floor beats ANY image, and the YouTube tier is
  * consulted whenever no cheap video clears the floor — even when a good
  * image exists. The floor keeps the W5 hazard (off-topic footage) out: a
@@ -287,7 +287,7 @@ function cacheHasDead(value: ResolvedMedia, isDead: (u?: string | null) => boole
 /**
  * Resolves media for a card with strict topic-specific relevance.
  *
- * Cascade (docs/media-improvements.md Phase 2.3 / 6.0):
+ * Cascade (specs/tech-architecture/media-video-policy.md Phase 2.3 / 6.0):
  *   1. explicit pacing request (text-dominant, optional ambient background)
  *   2. final-result cache (30 m)
  *   3. manual verified topic videos (override)
@@ -747,7 +747,7 @@ export async function resolveMediaForCard(
 }
 
 /**
- * One cascade, many ranked answers (docs/more-media.md).
+ * One cascade, many ranked answers (specs/tech-architecture/media-video-policy.md).
  *
  * `resolveMediaForCard()` collapses the cascade into a single winner, which is
  * what the hook card needs — but a deck has 5–10 fact slides, and calling it

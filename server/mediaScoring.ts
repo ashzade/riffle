@@ -1,6 +1,6 @@
 /**
  * Unified media scoring, hard gates, and interestingness filters
- * (docs/media-improvements.md Phase 2.3, Phase 4, Phase 6.2).
+ * (specs/tech-architecture/media-video-policy.md Phase 2.3, Phase 4, Phase 6.2).
  *
  * Every source adapter returns raw MediaCandidate[]; this module is the ONE
  * place that (a) applies the hard safety gates (license, kind-specific
@@ -76,7 +76,7 @@ export function normalizeLicense(raw?: string | null): LicenseInfo {
 }
 
 /**
- * License policy for VIDEOS (docs/media.md): 'cc_only' accepts only
+ * License policy for VIDEOS (specs/tech-architecture/media-video-policy.md): 'cc_only' accepts only
  * permissive licenses; 'embeddable' additionally accepts standard-licensed
  * embeds (non-CC YouTube). Default is 'embeddable' — videos are judged on
  * relevance, not license. Set `MEDIA_VIDEO_LICENSE_MODE=cc_only` to revert.

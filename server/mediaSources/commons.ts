@@ -1,6 +1,6 @@
 /**
  * Wikimedia Commons adapter (Tier 1 video / Tier 4 image).
- * Migrated from server/mediaResolver.ts (docs/media-improvements.md Phase 6.0)
+ * Migrated from server/mediaResolver.ts (specs/tech-architecture/media-video-policy.md Phase 6.0)
  * with the Phase 2.1 query ladder and Phase 4 quality-tag rung added.
  */
 

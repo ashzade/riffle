@@ -1,5 +1,5 @@
 /**
- * Curated YouTube sources (docs/media-improvements.md Phase 5.2).
+ * Curated YouTube sources (specs/tech-architecture/media-video-policy.md Phase 5.2).
  *
  * A cheap, first-class YouTube source backed by data/youtubeSources.json:
  *   - `videos`: pre-vetted specific video IDs, served with NO API key
