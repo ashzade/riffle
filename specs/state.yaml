@@ -152,9 +152,20 @@ active_story_id: e10s01
 active_story: Hook media parity — the first card sources media like every other card,
   video first
 handoff:
-  next_skill: none — BUG-2026-12-08T19-56-16Z landed; watch post-land CI for cause B's final proof
+  next_skill: investigate-bug (BUG-2026-12-09T01-30-00Z) — or pick up e10 close-out
   active_story: fix-ci-a11y-harness
-  why: '2026-12-09 validate-fix complete and fix-ci-a11y-harness landing (BUG-2026-12-08T19-56-16Z
+  why: '2026-12-09 CI is GREEN for the first time since 2026-12-02 (run 48223721325: check 15m1s
+    + Release 36s), v1.2.0 cut. Both lands closed: cce3346 (BUG-2026-12-08T19-56-16Z causes A+B —
+    shared tests/browserGate.ts probe; declared-paint grading via canvas resolvePaint with
+    blend-centred windows; tests/a11yOracleCoverage.test.ts reproduces the runner 8.92:1 defect and
+    pins renderer-independence; the 4 fixture tests green on CI with UNCHANGED expectations) and
+    f1aef47 (BUG-2026-12-09T03-15-00Z — Release job ran Node 22 against semantic-release 26 which
+    needs ≥26.13; unrunnable since f37c7a7 wired it, latent while check was red). Remaining open:
+    BUG-2026-12-09T01-30-00Z (cause C — intermittent audit-step flakiness, runner-evidence plan in
+    the bug file; the same-tree green/red split proves it run-dependent). Housekeeping: branch
+    fix-ci-a11y-harness still exists — squash-landed with zero tree diff to main, `git branch -d`
+    refuses and the guard hook blocks -D; fold or force-delete when convenient. Previous record:
+    2026-12-09 validate-fix complete and fix-ci-a11y-harness landing (BUG-2026-12-08T19-56-16Z
     causes A+B). Evidence: cycle-1 RED gate verified (a0e1305 fails in isolation), cycle-2 RED gate
     verified (39a0594 fails in isolation); GITHUB_ACTIONS=true zoom run 2/2 green (was 0/2 on every CI
     run); tests/a11yOracleCoverage.test.ts reproduces the runners 8.92:1 defect pre-fix and passes

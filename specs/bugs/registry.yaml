@@ -505,7 +505,7 @@ bugs:
   priority: P2
   scope: '`.github/workflows/ci.yml` (Release job) — latent since f37c7a7 wired semantic-release ^26.0.1 on Node 22'
   summary: 'the Release job has been unrunnable since it was wired — semantic-release 26 needs Node ≥26.13, the job runs Node 22'
-  status: 'fixing on fix-release-job-node — release job node-version bumped to 26; proof is the next push to main'
+  status: 'fixed — Release job on Node 26 (f1aef47); run 48223721325 fully green, v1.2.0 cut'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-09T03-15-00Z__the-release-job-has-been-unrunnable-since-it-was-wired-node-22-vs-semantic-release-26.md
 - bug_id: '2026-12-09T01-30-00Z'
