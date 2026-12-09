@@ -26,7 +26,7 @@ tasks:
         - "unit"
         - "Commons Relevancy"
   - id: 3
-    description: "RED: R5b — nameCoverage returns matchedDisamb; off-disambig video rejected; trusted P10 exempt"
+    description: "RED: R5b — nameCoverage returns matchedDisamb; off-disambig video rejected; trusted P10 exempt; stopword-only disambig ('(a film)' → []) rejects nothing; empty-clean-tokens coverage-1 pin"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
     status: failing
@@ -36,7 +36,7 @@ tasks:
         - "unit"
         - "Commons Relevancy"
   - id: 4
-    description: "GREEN: pageToCandidate rejects non-trusted videos with zero disambiguator matches when topic.disambiguator exists"
+    description: "GREEN: pageToCandidate rejects non-trusted videos when disambigTokens.length > 0 && matchedDisamb === 0"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
     status: failing
@@ -66,7 +66,7 @@ tasks:
         - "unit"
         - "Commons Relevancy"
   - id: 7
-    description: "RED: R7 — with commonsCategory the first video query carries incategory:; without it sequence unchanged; ladder fallback when scoped query empty (stubbed fetchJson)"
+    description: "RED: R7 — with commonsCategory the first video query carries incategory:; rungsLeft:1 (image-fallback call) issues NO scoped query; without category sequence unchanged; ladder fallback when scoped empty (stubbed fetchJson)"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
     status: failing
@@ -76,7 +76,7 @@ tasks:
         - "unit"
         - "Commons Relevancy"
   - id: 8
-    description: "GREEN: commonsAdapter.search scoped-video pre-rung (one budget rung, catch-empty, falls through to plain ladder)"
+    description: "GREEN: commonsAdapter.search scoped-video pre-rung guarded by ctx.rungsLeft > 1 (one budget rung, catch-empty, falls through to plain ladder)"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
     status: failing
