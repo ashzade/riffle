@@ -32,6 +32,23 @@ identically — `i.ytimg.com` (YouTube card posters) is also absent from
 Effect: YouTube cards' poster slot fails to load through the proxy, which is
 also visible in CI as "media-fallback on screen".
 
+## Third host, found by the post-fix dog-food sweep
+
+`https://api.openverse.org/v1/images/<id>/thumb/` appears as a stored fact-card
+`mediaUrl` (`mediaSource: "openverse"`, 3 in pool / 5 in archive snapshot) and
+403'd through the proxy in the same live run. Added to the allowlist with the
+same negative controls. Deliberately NOT allowlisted: `cdnc.ucr.edu`,
+`hdl.handle.net`, `creativecommons.org` etc. — those occur only in
+captions/citations, never as proxied media.
+
+## Resolution
+
+Fixed on `fix/proxy-allowlist-thumb-ytimg`: all three hosts added to
+`MEDIA_PROXY_ALLOWED_HOSTS`; pinned by `tests/ssrfGuard.test.ts`
+(RED `225cd51` → GREEN `0bd24d3`), including negative controls proving
+suffix-lookalike hosts (`thumb.wikimedia.org.evil.com`, `ytimg.com`) stay
+blocked.
+
 ## Impact
 
 Every fact card whose gallery media resolves to a `thumb.wikimedia.org` URL

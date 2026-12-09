@@ -86,6 +86,34 @@ describe('SSRF guard (e04s02)', () => {
     );
   });
 
+  test('BUG-2026-12-09T23-30: Wikimedia thumbnail and YouTube poster hosts pass the allowlist gate', async () => {
+    // The dog-food feed 403'd every thumb.wikimedia.org poster (764 pool occurrences) and every
+    // i.ytimg.com YouTube poster: both are legitimate media CDNs the allowlist simply never listed.
+    // DNS is deliberately irrelevant here — a resolution failure still returns ok, so the assertion
+    // is exactly about the allowlist decision.
+    for (const url of [
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Test.JPG/640px-Test.JPG',
+      'https://i.ytimg.com/vi/RJscAAjBaqM/hqdefault.jpg',
+      'https://api.openverse.org/v1/images/2b57b1c8-c46b-474f-b5e3-e9c81fbdfc24/thumb/',
+    ]) {
+      const r = await assertPublicMediaUrl(url);
+      assert.equal(r.ok, true, `${url} must clear the allowlist gate`);
+    }
+  });
+
+  test('BUG-2026-12-09T23-30 negative control: lookalike hosts stay blocked', async () => {
+    for (const url of [
+      'https://thumb.wikimedia.org.evil.com/x.jpg',
+      'https://i.ytimg.com.attack.net/x.jpg',
+      'https://ytimg.com/x.jpg',
+      'https://api.openverse.org.evil.com/x.jpg',
+    ]) {
+      const r = await assertPublicMediaUrl(url);
+      assert.equal(r.ok, false, `${url} must not inherit a suffix match`);
+      assert.match(r.reason ?? '', /not allow-listed/);
+    }
+  });
+
   test('SEC-07: global unicast IPv6 is public; reserved forms stay blocked', () => {
     // Asserted directly because reaching these classifications through DNS is what hid the bug: CI resolved
     // AAAA records, a laptop did not, and reading the code never ran either path.

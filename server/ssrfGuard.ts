@@ -8,6 +8,14 @@ const MEDIA_PROXY_ALLOWED_HOSTS = new Set([
   'upload.wikimedia.org',
   'commons.wikimedia.org',
   'wikimedia.org',
+  // BUG-2026-12-09T23-30: Wikimedia's thumbnail CDN and YouTube's poster host were never listed,
+  // so the proxy 403'd every thumb.wikimedia.org / i.ytimg.com poster (764 + all YouTube cards).
+  'thumb.wikimedia.org',
+  'i.ytimg.com',
+  // Found by the same post-fix dog-food sweep: Openverse tier-4 fact images are stored as
+  // api.openverse.org mediaUrls and 403'd identically. Caption/citation hosts (cdnc.ucr.edu
+  // etc.) are NOT media URLs and stay out.
+  'api.openverse.org',
   'images-assets.nasa.gov',
   'www.nasa.gov',
   'images.nasa.gov',

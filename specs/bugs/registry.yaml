@@ -499,6 +499,15 @@ bugs:
   status: 'fixed — the stray `relative` is removed from both pills; `tests/positionClassAudit.test.ts` pins the class, `tests/a11yHitTargets.test.ts` 5/5 green after the fix'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-08T12-52-07Z__the-tap-to-unmute-pill-won-its-position-class-conflict-and-starved-the-video.md
+- bug_id: '2026-12-09T23-30-00Z'
+  date: '2026-12-09'
+  severity: medium
+  priority: P2
+  scope: '`server/ssrfGuard.ts` (`MEDIA_PROXY_ALLOWED_HOSTS`), `tests/ssrfGuard.test.ts`'
+  summary: 'the media proxy 403s every thumb.wikimedia.org poster (764 in pool), every i.ytimg.com YouTube poster, and Openverse tier-4 fact images — the SSRF allowlist never listed these CDNs'
+  status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-09T23-30-00Z__proxy-403-thumb-wikimedia-host.md
 - bug_id: '2026-12-09T03-15-00Z'
   date: '2026-12-09'
   severity: medium
