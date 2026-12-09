@@ -1,0 +1,100 @@
+epic_id: e11
+title: Media Video Policy — Duration Cap, Relevancy, Quality
+verified_at: '2026-12-09T20:47:56Z'
+verifier: verify-work (epic close)
+branch: chore/e11-epic-verify
+commits:
+  landed: [a377b73, 1dd8798, 8636049]   # e11s01, e11s02, e11s03 as landed on main
+  release: '66c8a75 (chore(release): 1.5.0 — semantic-release minor for e11s03)'
+risk_max: P0        # e11s01 duration cap; e11s02/e11s03 are P1
+verdict: PASS
+
+# Epic-level close for the last planned epic in the system. Each story was
+# verified in its own session with funnel-based evidence; this file records the
+# epic-close re-verification on the landed main: every task verify command
+# re-run, a cold-start smoke, the terminal verdict, CI, and the scanner gates.
+phases:
+  story_tasks:
+    passed: true
+    note: >-
+      All three tasks YAMLs read status: passing at task level (e11s01 12/12,
+      e11s02 9/9, e11s03 7/7). execution-status.yaml was stale (stories at
+      backlog; e11s03 showed tasks_passing 0 / tasks_failing 7 against its own
+      tasks file) — fixed in the ledger commit on this branch.
+    tasks:
+      - { story: e11s01, tasks_yaml: 12/12 passing, verify_rerun: 'mediaDurationCap.test.ts 22 pass / 0 fail; mediaEmbedStart.test.ts 6 pass / 0 fail; negative docs/-path grep clean' }
+      - { story: e11s02, tasks_yaml: 9/9 passing, verify_rerun: 'commonsRelevancy.test.ts 20 pass / 0 fail' }
+      - { story: e11s03, tasks_yaml: 7/7 passing, verify_rerun: 'youtubeQuality.test.ts 27 pass / 0 fail' }
+    story_evidence:
+      - specs/verifications/e11s01-funnel-evidence.md
+      - specs/verifications/e11s02-relevancy-evidence.md
+      - specs/verifications/e11s03-youtube-quality-evidence.md
+  smoke:
+    passed: true
+    note: >-
+      Cold start on main @ 8636049: npm run dev booted from scratch,
+      GET /api/feed/health 200 in ~6s (pool 130 cards), GET /api/flags 200,
+      zero ERROR-level log lines. Two environmental artifacts, neither
+      e11-related: the optional Python deck loop spawned ENOENT (no
+      riffle-pipeline/.venv on this machine; the CI Deck-pipeline job covers
+      it), and the background DB sync degraded to its designed notice (no
+      local DB credentials in .env). A 'pool after end' line is a kill-time
+      artifact of the smoke teardown.
+  build:
+    passed: true
+    command: "npm run build"
+    exit_code: 0
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+    exit_code: 0
+  lint:
+    passed: true
+    command: "npm run lint"
+    exit_code: 0
+    note: "51 warnings — the repo baseline; 0 errors."
+  tests:
+    passed: true
+    command: "npm test"
+    actual: "806 tests / 802 pass / 0 fail / 4 skip (793.9s)"
+    note: "Matches the e11s03 session's claimed Preflight 806/802/0/4 exactly."
+  terminal_verdict:
+    command: "npm run typecheck && npm run lint && npm run build && npm test"
+    exit_code: 0
+    captured_at: "2026-12-09T20:47:00Z"
+    on: "main @ 8636049 (post-land, pre-release-commit; release commit 66c8a75 is version-bump only)"
+    note: "Single contiguous run — do not merge output from other attempts."
+  ci:
+    passed: true
+    run: 48396234201
+    commit: 8636049
+    conclusion: success
+    note: "check (incl. Accessibility audit + a11y gates) + Deck pipeline (Python) + Release all green; v1.5.0 cut by semantic-release (66c8a75)."
+  quality_gates:
+    blind_spots:
+      passed: true
+      command: "bash scripts/check-blind-spots.sh"
+      actual: "49 findings — 0 HIGH, 28 MEDIUM, 21 LOW (double-tags in archived capsules; all pre-existing)"
+    adversarial:
+      passed: true
+      command: "bash scripts/verify-adversarial.sh"
+      actual: PASS
+      evidence: specs/verifications/ADVERSARIAL_LATEST.yaml
+    completeness_critic:
+      passed: true
+      command: "bash scripts/lib/completeness-critic.sh"
+      actual: "BLOCKER=0 WARNING=1 FILLED=1 — the warning is the known active_story key mismatch (registry 2026-11-27T15-26-00Z), zero-tag check skipped, not a pass"
+  ledger_consistency:
+    passed: true
+    commands: ["bash scripts/validate-specs-yaml.sh", "bash scripts/golden-g12-status-consistency.sh"]
+    actual: "validate-specs-yaml OK; G-12 PASS — epic shards, execution-status.yaml and release-plan.yaml agree after the ledger update"
+  gaps:
+    closed: true
+    log:
+      - >-
+        GAP (ledger staleness): execution-status.yaml still read e11 + all
+        three stories at backlog and e11s03 at tasks_passing 0 / tasks_failing
+        7, contradicting the tasks YAMLs (all passing) and the landed code.
+        This kept the e11 capsule from archiving ("no capsule has all of its
+        own declared stories done"). Closed in the ledger commit on this
+        branch; G-12 re-run green afterwards. No code-level gaps found.

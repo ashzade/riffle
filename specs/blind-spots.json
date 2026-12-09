@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T18:17:33.275292+00:00",
+  "generated_at": "2026-12-09T20:37:13.037706+00:00",
   "version": "1.0",
   "summary": {
     "total_findings": 49,
@@ -10,24 +10,45 @@
   "findings": [
     {
       "check": "stale-tag",
-      "story_id": "e04s01",
+      "story_id": "e03s02",
       "severity": "LOW",
-      "description": "Story e04s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s01` tags from files or confirm the story should remain done"
+      "description": "Story e03s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e03s02` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
-      "story_id": "e01s03",
+      "story_id": "e05s02",
       "severity": "LOW",
-      "description": "Story e01s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e01s03` tags from files or confirm the story should remain done"
+      "description": "Story e05s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e05s02` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
-      "story_id": "e04s02",
+      "story_id": "e04s04",
       "severity": "LOW",
-      "description": "Story e04s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s02` tags from files or confirm the story should remain done"
+      "description": "Story e04s04 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s04` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s02",
+      "severity": "LOW",
+      "description": "Story e02s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s02` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e01s01",
+      "severity": "LOW",
+      "description": "Story e01s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e01s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e05s01",
+      "severity": "LOW",
+      "description": "Story e05s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e05s01` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -38,10 +59,31 @@
     },
     {
       "check": "stale-tag",
-      "story_id": "e03s02",
+      "story_id": "e08s01",
       "severity": "LOW",
-      "description": "Story e03s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e03s02` tags from files or confirm the story should remain done"
+      "description": "Story e08s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e08s01` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e03s03",
+      "severity": "LOW",
+      "description": "Story e03s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e03s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e01s03",
+      "severity": "LOW",
+      "description": "Story e01s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e01s03` tags from files or confirm the story should remain done"
+    },
+    {
+      "check": "stale-tag",
+      "story_id": "e02s01",
+      "severity": "LOW",
+      "description": "Story e02s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e02s01` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -59,17 +101,17 @@
     },
     {
       "check": "stale-tag",
-      "story_id": "e05s01",
+      "story_id": "e04s03",
       "severity": "LOW",
-      "description": "Story e05s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e05s01` tags from files or confirm the story should remain done"
+      "description": "Story e04s03 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s03` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
-      "story_id": "e03s01",
+      "story_id": "e04s02",
       "severity": "LOW",
-      "description": "Story e03s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e03s01` tags from files or confirm the story should remain done"
+      "description": "Story e04s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s02` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -80,52 +122,17 @@
     },
     {
       "check": "stale-tag",
-      "story_id": "e01s01",
+      "story_id": "e04s01",
       "severity": "LOW",
-      "description": "Story e01s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e01s01` tags from files or confirm the story should remain done"
+      "description": "Story e04s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e04s01` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
-      "story_id": "e05s02",
+      "story_id": "e03s01",
       "severity": "LOW",
-      "description": "Story e05s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e05s02` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e04s03",
-      "severity": "LOW",
-      "description": "Story e04s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s03` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e03s03",
-      "severity": "LOW",
-      "description": "Story e03s03 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e03s03` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e08s01",
-      "severity": "LOW",
-      "description": "Story e08s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e08s01` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e09s02",
-      "severity": "LOW",
-      "description": "Story e09s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e09s02` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e04s04",
-      "severity": "LOW",
-      "description": "Story e04s04 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e04s04` tags from files or confirm the story should remain done"
+      "description": "Story e03s01 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e03s01` tags from files or confirm the story should remain done"
     },
     {
       "check": "stale-tag",
@@ -143,17 +150,10 @@
     },
     {
       "check": "stale-tag",
-      "story_id": "e02s01",
+      "story_id": "e09s02",
       "severity": "LOW",
-      "description": "Story e02s01 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e02s01` tags from files or confirm the story should remain done"
-    },
-    {
-      "check": "stale-tag",
-      "story_id": "e02s02",
-      "severity": "LOW",
-      "description": "Story e02s02 is marked done but still has story tags in code",
-      "remediation": "Remove `// story: e02s02` tags from files or confirm the story should remain done"
+      "description": "Story e09s02 is marked done but still has story tags in code",
+      "remediation": "Remove `// story: e09s02` tags from files or confirm the story should remain done"
     },
     {
       "check": "double-tag",
