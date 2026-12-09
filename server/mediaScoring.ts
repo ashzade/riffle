@@ -181,6 +181,34 @@ export interface GateResult {
 }
 
 /**
+ * The canonical video duration cap (media-video-policy.md R1, §3A):
+ * MEDIA_VIDEO_MAX_DURATION_S is canonical; YOUTUBE_MAX_DURATION_S is a
+ * deprecated fallback alias kept so existing deployments keep working. One
+ * helper owns the alias semantics so no module drifts (e.g. an adapter
+ * pre-filter reading a different cap than the choke point enforces).
+ */
+export function videoMaxDurationS(): number {
+  const canonical = process.env.MEDIA_VIDEO_MAX_DURATION_S;
+  if (canonical !== undefined && canonical !== '') {
+    const parsed = Number(canonical);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return num('YOUTUBE_MAX_DURATION_S', 600);
+}
+
+/**
+ * Shared video-duration verdict used by passHardGates AND the asset-index read
+ * path (lookupIndexedAsset). Strict (media-video-policy.md R1, decided
+ * 2026-12-09): a video is allowed only with a KNOWN duration at or below the
+ * cap. Non-video kinds fail open — images rarely carry durationSec, and
+ * legacy index rows may lack `kind`, so only kind === 'video' is gated.
+ */
+export function isVideoDurationAllowed(kind: MediaCandidate['kind'], durationSec?: number): boolean {
+  if (kind !== 'video') return true;
+  return durationSec !== undefined && durationSec <= videoMaxDurationS();
+}
+
+/**
  * Minimum pixel floor for harvested media (preNarrated's historical check).
  * Both dimensions must meet the floor; unknown dimensions pass (the client
  * shield is the backstop). Kept at its historical semantics.
@@ -221,7 +249,7 @@ export function passHardGates(
     c.kind === 'video' && lic.embeddable && videoLicenseMode() === 'embeddable';
   if (!lic.ok && !embeddableVideoOk) return { ok: false, reason: 'license' };
   if (!meetsKindFloor(c.kind, c.width, c.height)) return { ok: false, reason: 'resolution' };
-  if (c.kind === 'video' && c.durationSec !== undefined && c.durationSec > num('YOUTUBE_MAX_DURATION_S', 600)) {
+  if (!isVideoDurationAllowed(c.kind, c.durationSec)) {
     return { ok: false, reason: 'duration' };
   }
   return { ok: true };

@@ -27,6 +27,7 @@ import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { videoMaxDurationS } from '../mediaScoring.js';
 
 // ---------------------------------------------------------------------------
 // Rate-limit / quota protection (unchanged safety properties)
@@ -269,7 +270,9 @@ export function getYouTubeConfig() {
   return {
     maxResults: Math.max(1, Math.min(50, Math.round(num('YOUTUBE_MAX_RESULTS', 20)))),
     minDurationS: num('YOUTUBE_MIN_DURATION_S', 60),
-    maxDurationS: num('YOUTUBE_MAX_DURATION_S', 600),
+    // Canonical cap via the shared helper (media-video-policy.md R1): the
+    // adapter pre-filter and the choke point can never read different caps.
+    maxDurationS: videoMaxDurationS(),
     minRelevance: num('YOUTUBE_MIN_RELEVANCE', 0.5),
     minTopical: num('YOUTUBE_MIN_TOPICAL', 0.15),
     minJudgeWords: num('YOUTUBE_MIN_JUDGE_WORDS', 20),
