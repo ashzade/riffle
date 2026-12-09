@@ -9,7 +9,7 @@ tasks:
     description: "RED: tests/youtubeQuality.test.ts — R8 pre-gates (minViews 9999/10000 boundary; defaultAudioLanguage en/non-en/absent read from the videos.list snippet per critic B2; positive+negative fixture per slop regex; D2 farm reject + below-threshold keeps)"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -19,7 +19,7 @@ tasks:
     description: "GREEN: R8 pre-gates in youtubeAdapter.search candidate loop (views, audio language, slop regexes, farm signal)"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
