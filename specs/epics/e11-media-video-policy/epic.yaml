@@ -27,7 +27,7 @@ stories:
     title: 'YouTube quality heuristics + Gemini video judge (R8-R10)'
     bcps: 4
     delta: ADDED
-    status: planned
+    status: done
     tasks: e11s03-youtube-quality-tasks.yaml
 scope_source: specs/tech-architecture/media-video-policy.md
 maps_to_obligations: []

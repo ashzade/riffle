@@ -158,10 +158,10 @@ commit `dcb263b` scoped itself the same way).
 
 - **`YOUTUBE_MIN_VIEWS` flip is a hit-rate dip on long-tail topics** — deliberate per spec §3C
   (knob exists to be enforced); detectable via the funnel report's YouTube empty trend.
-- **`defaultAudioLanguage` only ships on search snippets, not `videos.list`** — the gate must
-  read it from the search `items[].snippet`, which the adapter already keeps (`snippetById`).
-  Pinned by a test fixture; if Google ever drops the field, D4's absent-pass makes the gate a
-  no-op rather than a rejector.
+- **`defaultAudioLanguage` source corrected by critic B2** — the field is documented on the
+  `videos.list` Snippet resource, and the gate reads it from `detail.snippet` only (the search
+  snippet is not relied on). Pinned by a test fixture whose search snippet never carries the
+  field; if Google ever drops it, D4's absent-pass makes the gate a no-op rather than a rejector.
 - **`channels.list` hidden counts** (`subscriberCount` absent on hidden channels) — pass, not
   reject; pinned.
 - **Judge quota spend** — bounded: one call per YouTube search, shared cooldown (D5), and the
