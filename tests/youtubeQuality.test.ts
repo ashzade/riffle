@@ -127,10 +127,12 @@ test('R8: videos below YOUTUBE_MIN_VIEWS (9999) reject; the boundary (10000) pas
 // --- R8: defaultAudioLanguage gate (D4 + critic B2) --------------------------
 
 test('R8: non-en defaultAudioLanguage rejects; en passes; absent passes (read from videos.list snippet)', async () => {
+  // Prefixes deliberately differ: three same-channel results sharing a 3-word
+  // prefix would trip the D2 farm gate before the audio gate is reached.
   const ids = await searchIds('audio language topic', [
     { id: 'spanish', title: 'zephyrmine quartzport lanternhill documental', audioLang: 'es' },
-    { id: 'english', title: 'zephyrmine quartzport lanternhill overview', audioLang: 'en' },
-    { id: 'unlabeled', title: 'zephyrmine quartzport lanternhill primer' },
+    { id: 'english', title: 'lanternhill overview of zephyrmine quartzport', audioLang: 'en' },
+    { id: 'unlabeled', title: 'quartzport lanternhill zephyrmine primer' },
   ]);
   assert.deepEqual(ids.sort(), ['english', 'unlabeled']);
 });

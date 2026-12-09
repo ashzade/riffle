@@ -261,6 +261,74 @@ export function parseYouTubeIsoDuration(iso: string): number {
   return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
 }
 
+// --- R8 quality pre-gates (e11s03, media-video-policy.md §3C) ----------------
+
+const URL_RE = /https?:\/\//gi;
+const SHORTS_RE = /#shorts\b/i;
+const CLICKBAIT_RE = /you\s*won'?t\s*believe/i;
+// Pinned by the spec: `gone \w+` ("gone wrong", "gone mad", "gone forever" bait).
+const GONE_RE = /\bgone\s+\w+/i;
+
+/** True when ≥ 4 alphabetic words in the title and ≥ 70% of them are ALL-CAPS. */
+function majorityCaps(title: string): boolean {
+  const words = title.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  if (words.length < 4) return false;
+  const upper = words.filter((w) => {
+    const letters = w.replace(/[^A-Za-z]/g, '');
+    return letters.length > 0 && letters === letters.toUpperCase();
+  }).length;
+  return upper / words.length >= 0.7;
+}
+
+/** True when the same emoji appears ≥ 4 times in the text. */
+function emojiBurst(text: string): boolean {
+  const counts = new Map<string, number>();
+  for (const ch of text) {
+    if (/\p{Extended_Pictographic}/u.test(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  }
+  for (const n of counts.values()) if (n >= 4) return true;
+  return false;
+}
+
+/** AI-slop / clickbait heuristics over title + description (spec-pinned regexes). */
+function isSlop(title: string, desc: string): boolean {
+  const text = `${title} ${desc}`;
+  if (SHORTS_RE.test(text)) return true;
+  if (majorityCaps(title)) return true;
+  if (CLICKBAIT_RE.test(text)) return true;
+  if (GONE_RE.test(desc)) return true;
+  if ((desc.match(URL_RE) ?? []).length >= 5) return true;
+  if (emojiBurst(text)) return true;
+  return false;
+}
+
+/** Content-farm signal (D2): a channel in ≥ 3 raw results whose titles share a
+ *  3-word prefix in ≥ 2 of them is templated — reject every result from it. */
+function farmChannels(items: Array<{ title: string; channel: string }>): Set<string> {
+  const byChannel = new Map<string, string[]>();
+  for (const it of items) {
+    const list = byChannel.get(it.channel);
+    if (list) list.push(it.title);
+    else byChannel.set(it.channel, [it.title]);
+  }
+  const farms = new Set<string>();
+  for (const [channel, titles] of byChannel) {
+    if (titles.length < 3) continue;
+    const prefixes = new Map<string, number>();
+    for (const t of titles) {
+      const prefix = t.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+      prefixes.set(prefix, (prefixes.get(prefix) ?? 0) + 1);
+    }
+    for (const n of prefixes.values()) {
+      if (n >= 2) {
+        farms.add(channel);
+        break;
+      }
+    }
+  }
+  return farms;
+}
+
 export function getYouTubeConfig() {
   const num = (key: string, dflt: number): number => {
     const raw = process.env[key];
@@ -373,10 +441,18 @@ export const youtubeAdapter: MediaSourceAdapter = {
       const snippetById = new Map<string, any>();
       for (const i of items) if (i.id?.videoId) snippetById.set(i.id.videoId, i.snippet || {});
 
+      // R8 (D2): farm detection runs over ALL raw results before per-item gates.
+      const farms = farmChannels(
+        items
+          .map((i: any) => ({ title: i.snippet?.title ?? '', channel: i.snippet?.channelTitle ?? '' }))
+          .filter((it: { title: string; channel: string }) => it.channel !== '')
+      );
+
       const candidates: YouTubeCandidate[] = [];
       for (let idx = 0; idx < videoIds.length; idx++) {
         const videoId = videoIds[idx];
         if (blocked.has(videoId)) continue;
+        if (farms.has(snippetById.get(videoId)?.channelTitle ?? '')) continue;
         if (isMediaReported(`yt:${videoId}`) || deadUrls.has(`yt:${videoId}`)) continue;
         const detail = detailsById.get(videoId);
         if (!detail) continue;
@@ -398,6 +474,15 @@ export const youtubeAdapter: MediaSourceAdapter = {
 
         const views = Number(detail.statistics?.viewCount) || 0;
         const likes = Number(detail.statistics?.likeCount) || 0;
+
+        // R8: quality pre-gates. defaultAudioLanguage is documented on the
+        // videos.list Snippet (critic B2) — read it from `detail` only; absent
+        // passes (D4), 'en*' passes.
+        const audioLang = String(detail.snippet?.defaultAudioLanguage ?? '').toLowerCase();
+        if (audioLang !== '' && !audioLang.startsWith('en')) continue;
+        if (isSlop(videoTitle, videoDescription)) continue;
+        // R8: YOUTUBE_MIN_VIEWS was dead until e11s03 — the knob now bites.
+        if (views < cfg.minViews) continue;
         const quality = computeQualityScore(views, likes);
 
         // Phase 4: loosen the 60 s minimum for STRONG candidates (high
