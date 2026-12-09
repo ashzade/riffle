@@ -6,7 +6,7 @@ bcps: 4
 risk: P1
 tasks:
   - id: 1
-    description: "RED: tests/youtubeQuality.test.ts — R8 pre-gates (minViews 9999/10000 boundary; defaultAudioLanguage en/non-en/absent per D4; positive+negative fixture per slop regex; D2 farm reject + below-threshold keeps)"
+    description: "RED: tests/youtubeQuality.test.ts — R8 pre-gates (minViews 9999/10000 boundary; defaultAudioLanguage en/non-en/absent read from the videos.list snippet per critic B2; positive+negative fixture per slop regex; D2 farm reject + below-threshold keeps)"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
     status: failing
@@ -26,7 +26,7 @@ tasks:
         - "unit"
         - "YouTube Quality"
   - id: 3
-    description: "RED: R9 — topicDetails zero-overlap reject / overlap keep / absent pass; channels.list once for top survivor; subscriber-floor + 90-day-age rejects; fail-open on API error and hidden counts"
+    description: "RED: R9 — topicDetails zero-overlap reject / overlap keep / absent pass; channels.list exactly once per adapter search (cc→embeddable fallback must not double it); subscriber-floor + 90-day-age rejects; fail-open on API error and hidden counts"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
     status: failing
@@ -36,7 +36,7 @@ tasks:
         - "unit"
         - "YouTube Quality"
   - id: 4
-    description: "GREEN: R9 — topicDetails part on videos.list, overlap check, single channels.list via enqueueYouTubeCall"
+    description: "GREEN: R9 — topicDetails part on videos.list, overlap check, single channels.list via enqueueYouTubeCall placed post-fallback"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
     status: failing
@@ -46,7 +46,7 @@ tasks:
         - "unit"
         - "YouTube Quality"
   - id: 5
-    description: "RED: videoJudge — accept verdicts, D3 drop rule, out-of-window verdicts kept, invalid-JSON/cooldown/flag-off/no-key fallbacks keep-all, K<=5 window, injected AiGenerateAdapter"
+    description: "RED: videoJudge — accept verdicts, D3 drop rule, out-of-window verdicts kept, invalid-JSON/cooldown/flag-off/no-key fallbacks keep-all, K<=5 window, injected AiGenerateAdapter, bounded retries (maxRetries 1)"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
     status: failing
@@ -56,7 +56,7 @@ tasks:
         - "unit"
         - "Video Judge"
   - id: 6
-    description: "GREEN: server/videoJudge.ts + openAiCurationCooldown export in aiCurator.ts + judge wired into youtube.ts post-fallback pre-cache"
+    description: "GREEN: server/videoJudge.ts (neutral structural input type, no YouTubeCandidate import) + openAiCurationCooldown export in aiCurator.ts + judge wired into youtube.ts post-fallback + D6 cache-bypass for transient fallbacks, pinned by tests"
     verify: "DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts"
     risk: P1
     status: failing
@@ -66,7 +66,7 @@ tasks:
         - "unit"
         - "Video Judge"
   - id: 7
-    description: "Evidence + regression: full Preflight; specs/verifications/e11s03-youtube-quality-evidence.md (dead-knob baseline + fallback matrix); ledger + handoff updates"
+    description: "Evidence + regression: full Preflight; specs/verifications/e11s03-youtube-quality-evidence.md (dead-knob baseline + fallback matrix + quota-units note); ledger + handoff updates"
     verify: "npm run typecheck && npm run lint && npm test"
     risk: P1
     status: failing

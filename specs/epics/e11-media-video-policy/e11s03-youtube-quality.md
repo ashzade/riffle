@@ -112,24 +112,29 @@ commit `dcb263b` scoped itself the same way).
 ## Implementation steps
 
 1. RED — `tests/youtubeQuality.test.ts`: R8 (minViews boundary 9 999/10 000, audio-language
-   en/non-en/absent, one positive+negative fixture per slop regex, D2 farm reject + both
+   en/non-en/absent read from the **videos.list** snippet per critic B2, one
+   positive+negative fixture per slop regex, D2 farm reject + both
    below-threshold keeps) (ref: §3C R8, D2, D4) → verify:
    `DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts`
 2. GREEN — R8 pre-gates in the `youtubeAdapter.search` candidate loop → verify:
    `DATA_DIR=/tmp/riffle-e11s03 node --import tsx --test tests/youtubeQuality.test.ts`
 3. RED — R9: `topicDetails` zero-overlap reject / overlap keep / absent pass; `channels.list`
-   issued exactly once for the top survivor, below-floor + too-young rejects, floors-fail-open
+   issued exactly **once per adapter search** (the cc→embeddable fallback path must not
+   double it), below-floor + too-young rejects, floors-fail-open
    on API error and hidden counts → verify: same test file.
 4. GREEN — R9 (`topicDetails` part, overlap check, single `channels.list` via
-   `enqueueYouTubeCall`) → verify: same test file.
+   `enqueueYouTubeCall`, placed post-fallback) → verify: same test file.
 5. RED — judge module: accept verdicts, D3 drop rule, out-of-window verdicts kept,
    invalid-JSON / cooldown / flag-off / no-key fallbacks keep-all, K ≤ 5 window, injected
-   adapter → verify: same test file.
+   adapter, bounded retries → verify: same test file.
 6. GREEN — `server/videoJudge.ts` + `openAiCurationCooldown` export in `aiCurator.ts` +
-   judge call wired into `youtube.ts` post-fallback, pre-cache → verify: same test file.
+   judge call wired into `youtube.ts` post-fallback + **D6 cache-bypass for transient
+   fallbacks, pinned by tests** → verify: same test file.
 7. Evidence + regression: full Preflight; evidence doc
    `specs/verifications/e11s03-youtube-quality-evidence.md` (baseline: `YOUTUBE_MIN_VIEWS`
-   dead-knob proof + judge fallback matrix); ledger/handoff updates → verify:
+   dead-knob proof + judge fallback matrix; note that `search.list` costs 100 quota units per
+   Google's docs — the repo's "2 units" is an internal budget abstraction, do not conflate);
+   ledger/handoff updates → verify:
    `npm run typecheck && npm run lint && npm test`
 
 ## Verification Script (Step-by-Step)
