@@ -11,6 +11,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { gateAndScore, passHardGates } from '../server/mediaScoring.js';
+import { parseCommonsLength } from '../server/mediaSources/commons.js';
 import { MediaCandidate, TopicProfile } from '../server/types.js';
 
 const topic: TopicProfile = {
@@ -116,4 +117,23 @@ test('R1: gateAndScore drops unknown-duration videos end to end', () => {
   const filtered = gateAndScore([video(), image()], topic, { judge: false });
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].kind, 'image');
+});
+
+// --- Task 3: Commons extmetadata.Length parsing (R3) -------------------------
+
+test('parseCommonsLength: plain seconds (the Commons video norm)', () => {
+  assert.equal(parseCommonsLength('1500.24'), 1500);
+  assert.equal(parseCommonsLength('45'), 45);
+});
+
+test('parseCommonsLength: colon clock formats', () => {
+  assert.equal(parseCommonsLength('25:00'), 1500);
+  assert.equal(parseCommonsLength('1:02:03'), 3723);
+});
+
+test('parseCommonsLength: malformed / absent input is undefined (R1 then rejects)', () => {
+  assert.equal(parseCommonsLength(undefined), undefined);
+  assert.equal(parseCommonsLength(''), undefined);
+  assert.equal(parseCommonsLength('about a quarter hour'), undefined);
+  assert.equal(parseCommonsLength('-5'), undefined);
 });
