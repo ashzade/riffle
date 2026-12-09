@@ -32,7 +32,7 @@ tasks:
     description: "RED+GREEN: parseArchiveLength pure helper + archive.ts integration; missing length leaves durationSec undefined (R1 rejects)"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories: ["unit", "media-policy"]
@@ -40,7 +40,7 @@ tasks:
     description: "RED+GREEN: curatedBucketDuration pure helper (short/medium gated by min/max, long rejected); youtubeCurated rejects entries without durationSec (logged); removes ?? 0 default and bucket-as-ISO bug"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories: ["unit", "media-policy"]
@@ -48,7 +48,7 @@ tasks:
     description: "RED+GREEN (critic BLOCKER 1): articleMedia.ts parses extmetadata.Length into ArticleMediaItem.durationSec; galleryToSeedCandidates sets it; galleryFromArticleMedia drops video items without parsable length"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P0
-    status: failing
+    status: passing
     allure:
       severity: critical
       categories: ["unit", "media-policy"]

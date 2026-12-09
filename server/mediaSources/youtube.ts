@@ -27,7 +27,7 @@ import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
-import { videoMaxDurationS } from '../mediaScoring.js';
+import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
 
 // ---------------------------------------------------------------------------
 // Rate-limit / quota protection (unchanged safety properties)
@@ -406,11 +406,9 @@ export const youtubeAdapter: MediaSourceAdapter = {
         const minDur = strong ? Math.min(30, cfg.minDurationS) : cfg.minDurationS;
         if (durationSec < minDur) continue;
 
-        // Phase 4: long videos play an interesting window via embed start/end.
-        let start: number | undefined;
-        if (durationSec > 120) {
-          start = Math.min(Math.round(durationSec * 0.1), durationSec - 90);
-        }
+        // Phase 4: long videos play an interesting window via embed start
+        // (shared helper — the resolver's winner path uses the same rule).
+        const start = cardFriendlyStartSec(durationSec);
 
         const relevance = strictPass ? coverage : Math.min(coverage, topPrec);
         const rankBonus = 1 - idx / Math.max(videoIds.length, 1);

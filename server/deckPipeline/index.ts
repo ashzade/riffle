@@ -532,6 +532,7 @@ export async function importDeckDocuments(paths: string[], options: ImportOption
     card.videoUrl = resolved.videoUrl;
     card.videoThumbnailUrl = resolved.videoThumbnailUrl;
     card.youtubeVideoId = resolved.youtubeVideoId;
+    card.youtubeStart = resolved.youtubeStart;
     if (resolved.attribution) card.leadAttribution = resolved.attribution;
   }
 

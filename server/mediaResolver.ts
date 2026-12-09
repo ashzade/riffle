@@ -22,6 +22,7 @@ import {
   GatedCandidate,
   meetsQualityThreshold,
   classifyUnsafeMedia,
+  cardFriendlyStartSec,
 } from './mediaScoring.js';
 import { resolveEntity } from './wikidataService.js';
 import { lookupIndexedAsset, recordResolution } from './mediaIndex.js';
@@ -671,7 +672,10 @@ export async function resolveMediaForCard(
       videoUrl: best.kind === 'video' ? best.url : undefined,
       videoThumbnailUrl: best.thumbnailUrl,
       youtubeVideoId: best.youtubeVideoId,
-      youtubeStart,
+      // R2: any winning YouTube video carries a card-friendly start window —
+      // hunt picks bring the adapter's _ytStart; cheap-path picks (curated,
+      // whose durations e11s01 guarantees) get the shared rule applied here.
+      youtubeStart: youtubeStart ?? (best.youtubeVideoId ? cardFriendlyStartSec(best.durationSec) : undefined),
       attribution: best.attribution,
       caption: best.title,
     });

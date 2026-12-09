@@ -223,6 +223,7 @@ interface ResolvedMediaPayload {
   videoUrl?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  youtubeStart?: number;
   attribution?: string;
   caption?: string;
 }
@@ -280,6 +281,7 @@ async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<Topi
   card0.mediaSource = resolved.mediaSource;
   card0.videoUrl = resolved.videoUrl;
   card0.youtubeVideoId = resolved.youtubeVideoId;
+  card0.youtubeStart = resolved.youtubeStart;
   card0.videoThumbnailUrl = resolved.videoThumbnailUrl || resolved.mediaUrl || fallbackImg;
   card0.mediaUrl = resolved.mediaUrl || resolved.videoThumbnailUrl || fallbackImg;
   if (resolved.attribution) card0.mediaAttribution = resolved.attribution;
@@ -290,6 +292,7 @@ async function resolveTopicMediaInPlace(topic: TopicDirectoryItem): Promise<Topi
   topic.videoUrl = card0.videoUrl;
   topic.mediaType = card0.mediaType;
   topic.youtubeVideoId = card0.youtubeVideoId;
+  topic.youtubeStart = card0.youtubeStart;
   return topic;
 }
 

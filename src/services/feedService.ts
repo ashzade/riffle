@@ -28,6 +28,7 @@ export interface RiffleFact {
   videoUrl?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  youtubeStart?: number;
   aspectRatio?: string;
   mediaAttribution?: string;
   mediaCaption?: string;
@@ -125,6 +126,7 @@ export interface RiffleCard {
   videoUrl?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  youtubeStart?: number;
   aspectRatio?: string;
   videoTranscodes?: Array<{ url: string; width?: number; height?: number; mime?: string; label?: string }>;
   clipStartSec?: number;
@@ -223,6 +225,7 @@ export function publishedDeckToStatementCards(
           videoUrl: factCard.videoUrl,
           videoThumbnailUrl: factCard.videoThumbnailUrl,
           youtubeVideoId: factCard.youtubeVideoId,
+          youtubeStart: factCard.youtubeStart,
           aspectRatio: factCard.aspectRatio,
         }
       : {};
@@ -347,6 +350,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     videoUrl: card.videoUrl,
     videoThumbnailUrl: card.videoThumbnailUrl,
     youtubeVideoId: card.youtubeVideoId,
+    youtubeStart: card.youtubeStart,
     aspectRatio: card.aspectRatio,
     videoTranscodes: card.videoTranscodes,
     clipStartSec: card.clipStartSec,
@@ -414,6 +418,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
         videoUrl: fact.videoUrl,
         videoThumbnailUrl: fact.videoThumbnailUrl,
         youtubeVideoId: fact.youtubeVideoId,
+        youtubeStart: fact.youtubeStart,
         aspectRatio: fact.aspectRatio,
         videoTranscodes: fact.videoTranscodes,
         clipStartSec: fact.clipStartSec,
@@ -523,6 +528,7 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     videoUrl: card.videoUrl,
     mediaType: card.mediaType,
     youtubeVideoId: card.youtubeVideoId,
+    youtubeStart: card.youtubeStart,
     wikipediaSlug: card.title,
     sourceLabel: deriveSourceLabel(card),
     qualityVersion: card.qualityVersion,

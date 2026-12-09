@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Flag, Image as ImageIcon, Volume2, VolumeX, Maximize2, Minimize2, Info, X, ExternalLink, Play, Pause, Subtitles, RefreshCw } from 'lucide-react';
 import { FeedCard } from '../../types';
 import { getProxiedImageUrl } from '../../utils/imageProxy';
+import { buildYouTubeEmbedUrl } from '../../utils/youtubeEmbed';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { getCategoryGradient } from '../../utils/categoryGradients';
 import { telemetryQueue } from '../../services/telemetryService';
@@ -1203,7 +1204,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
             <iframe
               ref={iframeRef}
               title={card.title}
-              src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?autoplay=1&mute=1&loop=1&playlist=${youtubeVideoId}&controls=1&modestbranding=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`}
+              src={buildYouTubeEmbedUrl(youtubeVideoId, { startSec: card.youtubeStart, origin: window.location.origin })}
               onLoad={() => {
                 // The player only starts posting once the parent registers as
                 // a listener; without this handshake the channel stays silent

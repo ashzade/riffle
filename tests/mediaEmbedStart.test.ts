@@ -43,7 +43,7 @@ test('omits start= for zero, negative, or non-finite values', () => {
 test('cardFriendlyStartSec: the YouTube adapter\u0027s 10%-in window, shared', () => {
   assert.equal(cardFriendlyStartSec(60), undefined, 'short videos play from the top');
   assert.equal(cardFriendlyStartSec(120), undefined);
-  assert.equal(cardFriendlyStartSec(600), 51, '10% of 600 = 60, capped at duration - 90');
+  assert.equal(cardFriendlyStartSec(600), 60, '10% of 600 = 60s');
   assert.equal(cardFriendlyStartSec(1000), 100);
   assert.equal(cardFriendlyStartSec(undefined), undefined);
   assert.equal(cardFriendlyStartSec(Number.NaN), undefined);

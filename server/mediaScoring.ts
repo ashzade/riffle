@@ -209,6 +209,17 @@ export function isVideoDurationAllowed(kind: MediaCandidate['kind'], durationSec
 }
 
 /**
+ * The card-friendly embed start window (media-video-policy.md R2): videos
+ * over 2 minutes play a 10%-in slice, leaving at least 90 s of runway.
+ * Shared so the YouTube adapter and the resolver's winner path (which may
+ * pick a curated/cheap video the adapter never saw) agree on one rule.
+ */
+export function cardFriendlyStartSec(durationSec?: number): number | undefined {
+  if (durationSec === undefined || !Number.isFinite(durationSec) || durationSec <= 120) return undefined;
+  return Math.min(Math.round(durationSec * 0.1), durationSec - 90);
+}
+
+/**
  * Minimum pixel floor for harvested media (preNarrated's historical check).
  * Both dimensions must meet the floor; unknown dimensions pass (the client
  * shield is the backstop). Kept at its historical semantics.

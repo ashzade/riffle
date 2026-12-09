@@ -23,6 +23,8 @@ export interface FeedCard {
   videoUrl?: string;
   videoThumbnailUrl?: string;
   youtubeVideoId?: string;
+  /** Embed start window (seconds) so long videos play an interesting slice (R2). */
+  youtubeStart?: number;
   aspectRatio?: string;
   videoTranscodes?: Array<{ url: string; width?: number; height?: number; mime?: string; label?: string }>;
   clipStartSec?: number;
@@ -118,6 +120,8 @@ export interface TopicDirectoryItem {
   videoUrl?: string;
   mediaType?: 'video' | 'image' | 'text_dominant';
   youtubeVideoId?: string;
+  /** Embed start window (seconds) — the card-friendly slice R2 requires. */
+  youtubeStart?: number;
   wikipediaSlug: string;
   /** Display label for the header source link (e.g. 'NASA', 'DPLA', 'Wiki') */
   sourceLabel?: string;
