@@ -15,6 +15,8 @@ import { parseCommonsLength } from '../server/mediaSources/commons.js';
 import { parseArchiveLength } from '../server/mediaSources/archive.js';
 import { youtubeCuratedAdapter } from '../server/mediaSources/youtubeCurated.js';
 import { parseYouTubeIsoDuration } from '../server/mediaSources/youtube.js';
+import { fetchArticleMedia } from '../server/articleMedia.js';
+import { galleryFromArticleMedia, galleryToSeedCandidates } from '../server/contentPool.js';
 import fs from 'fs';
 import path from 'path';
 import { MediaCandidate, TopicProfile } from '../server/types.js';
@@ -190,4 +192,83 @@ test('curated videos without a declared durationSec are NOT served (the ?? 0 bug
   const ids = out.map((c) => c.youtubeVideoId);
   assert.ok(!ids.includes('aaaaaaaaaaa'), 'entry without durationSec must be rejected');
   assert.ok(ids.includes('bbbbbbbbbbb'), 'entry with a known short duration is served');
+});
+
+// --- Task 6: the ungated fact-video path (critic BLOCKER 1) ------------------
+
+test('fetchArticleMedia parses extmetadata.Length into ArticleMediaItem.durationSec', async (t) => {
+  const origFetch = globalThis.fetch;
+  const json = (body: unknown) =>
+    new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = String(input);
+    if (url.includes('action=parse')) {
+      return json({
+        parse: {
+          text:
+            '<h2 id="History">History</h2><p><a href="/wiki/File:Test_clip.ogv" title="File:Test clip.ogv">clip</a> ' +
+            '<a href="/wiki/File:Test_photo.jpg" title="File:Test photo.jpg">photo</a></p>',
+        },
+      });
+    }
+    if (url.includes('imageinfo')) {
+      return json({
+        query: {
+          pages: [
+            {
+              title: 'File:Test clip.ogv',
+              imageinfo: [
+                {
+                  url: 'https://upload.wikimedia.org/test_clip.ogv',
+                  mime: 'video/ogg',
+                  width: 1280,
+                  height: 720,
+                  extmetadata: { LicenseShortName: { value: 'CC0' }, Length: { value: '1500.5' } },
+                },
+              ],
+            },
+            {
+              title: 'File:Test photo.jpg',
+              imageinfo: [
+                { url: 'https://upload.wikimedia.org/test_photo.jpg', mime: 'image/jpeg', width: 1024, height: 768, extmetadata: { LicenseShortName: { value: 'CC0' } } },
+              ],
+            },
+          ],
+        },
+      });
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  }) as typeof fetch;
+
+  const items = await fetchArticleMedia('Test article');
+  const clip = items.find((i) => i.type === 'video');
+  const photo = items.find((i) => i.type === 'image');
+  assert.ok(clip, 'video item present');
+  assert.equal(clip!.durationSec, 1500);
+  assert.equal(photo!.durationSec, undefined);
+});
+
+test('galleryFromArticleMedia drops video items without a parsable length', () => {
+  const items = [
+    { filename: 'mystery_clip', url: 'https://upload.wikimedia.org/m.ogv', thumbUrl: 'https://upload.wikimedia.org/m.ogv', mime: 'video/ogg', type: 'video' as const, section: '', license: 'CC0', showInGallery: false },
+    { filename: 'known_clip', url: 'https://upload.wikimedia.org/k.ogv', thumbUrl: 'https://upload.wikimedia.org/k.ogv', mime: 'video/ogg', type: 'video' as const, section: '', license: 'CC0', showInGallery: false, durationSec: 45 },
+    { filename: 'photo', url: 'https://upload.wikimedia.org/p.jpg', thumbUrl: 'https://upload.wikimedia.org/p.jpg', mime: 'image/jpeg', type: 'image' as const, section: '', license: 'CC0', showInGallery: true },
+  ];
+  const gallery = galleryFromArticleMedia(items);
+  assert.equal(gallery.length, 2, 'unknown-duration video dropped, known video + image kept');
+  assert.ok(gallery.some((g) => g.kind === 'video' && g.filename === 'known_clip'));
+  assert.ok(!gallery.some((g) => g.filename === 'mystery_clip'));
+});
+
+test('galleryToSeedCandidates carries durationSec so gateAndScore can enforce R1', () => {
+  const items = [
+    { filename: 'known_clip', url: 'https://upload.wikimedia.org/k.ogv', thumbUrl: 'https://upload.wikimedia.org/k.ogv', mime: 'video/ogg', type: 'video' as const, section: '', license: 'CC0', showInGallery: false, durationSec: 45 },
+  ];
+  const cands = galleryToSeedCandidates(items);
+  assert.equal(cands.length, 1);
+  assert.equal(cands[0].durationSec, 45);
+  assert.equal(cands[0].kind, 'video');
 });
