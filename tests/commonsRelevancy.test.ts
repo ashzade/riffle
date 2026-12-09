@@ -1,0 +1,141 @@
+/**
+ * e11s02 — Stricter Commons relevancy (R5-R7).
+ * specs/epics/e11-media-video-policy/e11s02-commons-relevancy.md
+ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { commonsAdapter, lookupEntityMedia } from '../server/mediaSources/commons.js';
+
+const json = (body: unknown) =>
+  new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+
+function pages(list: Array<{ title: string; imageinfo: unknown[] }>) {
+  const out: Record<string, unknown> = {};
+  list.forEach((p, i) => {
+    out[String(i)] = p;
+  });
+  return { query: { pages: out } };
+}
+
+function videoPage(title: string, extra: Record<string, unknown> = {}) {
+  const file = `${title}.webm`;
+  return {
+    title: `File:${file}`,
+    imageinfo: [
+      {
+        url: `https://upload.wikimedia.org/commons/a1/${file}`,
+        thumburl: `https://upload.wikimedia.org/commons/thumb/a1/${file}/960px-${file}`,
+        mime: 'video/webm',
+        width: 1280,
+        height: 720,
+        extmetadata: {
+          LicenseShortName: { value: 'CC0' },
+          Length: { value: '30' },
+          ...((extra.extmetadata as object) ?? {}),
+        },
+        ...(extra.imageinfo as object ?? {}),
+      },
+    ],
+  };
+}
+
+function imagePage(title: string, mime = 'image/jpeg') {
+  const file = `${title}.jpg`;
+  return {
+    title: `File:${file}`,
+    imageinfo: [
+      {
+        url: `https://upload.wikimedia.org/commons/b2/${file}`,
+        mime,
+        width: 1024,
+        height: 768,
+        extmetadata: { LicenseShortName: { value: 'CC0' } },
+      },
+    ],
+  };
+}
+
+// A 10-token topic: coverage fixtures hit exact 0.4 / 0.5 ratios.
+const TEN_TOKENS = ['zephyr', 'quartz', 'lantern', 'compass', 'marble', 'velvet', 'orchard', 'thistle', 'ivory', 'harbor'];
+
+function tenTokenTopic(over: Partial<import('../server/types.js').TopicProfile> = {}) {
+  return {
+    title: 'Zephyr Quartz Lantern Test',
+    category: '',
+    clean: TEN_TOKENS.join(' '),
+    tokens: TEN_TOKENS,
+    aliases: [],
+    ...over,
+  };
+}
+
+const FOUR = ['zephyr', 'quartz', 'lantern', 'compass'].join(' ');
+const FIVE = `${FOUR} marble`;
+
+function ctx(rungsLeft = 2) {
+  return { signal: new AbortController().signal, rungsLeft };
+}
+
+// --- R5a: the Commons video coverage gate is 0.5, images keep the loose gate --
+
+test('R5a: a Commons video below 0.5 name coverage is rejected', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([videoPage('Zephyr Quartz Lantern Compass footage')]));
+    return json(pages([]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(tenTokenTopic(), ctx());
+  assert.deepEqual(
+    out.filter((c) => c.kind === 'video'),
+    [],
+    'coverage 4/10 = 0.4 < 0.5 must not yield a video'
+  );
+});
+
+test('R5a: a Commons video at exactly 0.5 name coverage passes the gate', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([videoPage('Zephyr Quartz Lantern Compass Marble footage')]));
+    return json(pages([]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(tenTokenTopic(), ctx());
+  const videos = out.filter((c) => c.kind === 'video');
+  assert.equal(videos.length, 1, 'coverage 5/10 = 0.5 clears the >= 0.5 gate');
+});
+
+test('R5a: an image at 0.4 name coverage is still accepted (gate is video-only)', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([]));
+    return json(pages([imagePage('Zephyr Quartz Lantern Compass diagram')]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(tenTokenTopic(), ctx());
+  assert.ok(out.some((c) => c.kind === 'image'), 'the image fallback ladder keeps the loose gate');
+});
+
+test('R5a: a trusted entity video is exempt from the coverage gate', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async () => json(pages([videoPage('Generic unrelated clip')]))) as unknown as typeof fetch;
+
+  const out = await lookupEntityMedia(tenTokenTopic({ p10Video: 'Generic_unrelated_clip.webm' }), ctx(0));
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'trusted P10 stays exempt from R5');
+});
