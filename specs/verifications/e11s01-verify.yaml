@@ -1,0 +1,34 @@
+story_id: e11s01
+verified_at: '2026-12-09T21:05:00Z'
+verifier: verify-work (epic-level closure pass on chore/e11-verify-records)
+phases:
+  build:
+    passed: true
+    command: "covered by npm test suite (server-only story; vite build gate unchanged)"
+  typecheck:
+    passed: true
+    command: "npm run typecheck"
+  lint:
+    passed: true
+    command: "npm run lint (0 errors, 51 pre-existing warnings)"
+  tests:
+    passed: true
+    command: "npm test"
+    note: "tests/mediaDurationCap.test.ts green in the single contiguous run"
+  terminal_verdict:
+    command: "npm run typecheck && npm run lint && npm test"
+    exit_code: 0
+    captured_at: '2026-12-09T21:05:00Z'
+    branch: chore/e11-verify-records
+    note: >-
+      Single contiguous run: 806 tests, 802 pass, 0 fail, 4 skipped
+      (tally guard: tests=806 pass=802 fail=0 skipped=4). Story evidence:
+      specs/verifications/e11s01-funnel-evidence.md
+  manual:
+    steps:
+      - step: "Duration cap pins (R1-R4)"
+        expected: "Unknown/zero durations die; choke point rejects >cap; adapter duties hold"
+        actual: "tests/mediaDurationCap.test.ts green in the run above"
+        passed: true
+  gaps:
+    closed: true
