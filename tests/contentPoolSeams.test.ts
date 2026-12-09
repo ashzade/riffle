@@ -356,6 +356,9 @@ test('applyIndexedReplacementToCard applies a video asset with poster and embed 
     url: clipUrl,
     thumbnailUrl: posterUrl,
     youtubeVideoId: 'abcDEF12345',
+    // R1 (media-video-policy.md): the index read path skips stored videos
+    // without a known, at-cap duration — the fixture must declare one.
+    durationSec: 45,
     title: 'Archive clip',
     license: 'CC BY 2.0',
     attribution: 'Some Uploader',
@@ -375,4 +378,38 @@ test('applyIndexedReplacementToCard applies a video asset with poster and embed 
   // poster, not the clip.
   assert.equal(card.imageUrl, posterUrl);
   assert.equal(card.youtubeVideoId, 'abcDEF12345');
+});
+
+test('index read path skips stored videos failing the duration cap; images fail open (e11s01-10)', () => {
+  const seedVideo = (topicTitle: string, videoId: string, durationSec?: number): void => {
+    const topic = { title: topicTitle, category: 'Historical enigmas', clean: topicTitle, tokens: [], aliases: [] };
+    recordResolution(topic, {
+      source: 'youtube',
+      tier: 3,
+      kind: 'video',
+      url: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+      youtubeVideoId: videoId,
+      ...(durationSec !== undefined ? { durationSec } : {}),
+      title: 'Indexed clip',
+      license: 'CC BY 2.0',
+      attribution: 'Some Uploader',
+      features: { relevance: 0.8, quality: 0.8, visual: 0.8 },
+      provenance: { query: topicTitle, rung: 1, rank: 1 },
+      keys: [`yt:${videoId}`],
+    }, 0.9);
+    recordSignal({ assetKey: `yt:${videoId}`, type: 'media_view', dwellMs: 100 }, [`yt:${videoId}`]);
+  };
+  seedVideo('Overcap Video Topic', 'capvid000001', 900);
+  seedVideo('Unknown Video Topic', 'unkvid0000001');
+  seedVideo('Good Video Topic', 'goodvid000001', 45);
+
+  const replace = (title: string) =>
+    applyIndexedReplacementToCard(makeCard(`dur-${title}`, title), `https://example.com/dead-${title.replace(/ /g, '-')}.mp4`);
+
+  assert.equal(replace('Overcap Video Topic'), null, 'stored 900s video fails the 600s cap');
+  assert.equal(replace('Unknown Video Topic'), null, 'stored video without duration is rejected (strict R1)');
+  const good = replace('Good Video Topic');
+  assert.ok(good, 'stored 45s video is served');
+  assert.equal(good!.youtubeVideoId, 'goodvid000001');
 });
