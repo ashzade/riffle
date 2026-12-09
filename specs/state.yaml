@@ -155,8 +155,10 @@ handoff:
     (awaiting land); after landing, e11s02 (Commons relevancy R5-R7) planning
     (slice-tasks/plan-work) is next; the deterministic CI a11y red
     (mobile-summary 3.69:1 + stale baseline row, present pre- and post-e11s01)
-    still needs its own investigate-bug pass
-  active_story: fix-proxy-403-allowlist
+    (run 48347800032 PASSED the same gate on the same tree, so it is
+    run-dependent, not deterministic — evidence for the open cause-C bug
+    BUG-2026-12-09T01-30-00Z)
+  active_story: fix-proxy-403-allowlist (landed 3017651, CI green, v1.3.0 cut)
   why: '2026-12-09 BUG-2026-12-09T23-30-00Z FIXED on fix/proxy-allowlist-thumb-ytimg.
     Root cause: MEDIA_PROXY_ALLOWED_HOSTS never listed thumb.wikimedia.org (764
     pool posters), i.ytimg.com (all YouTube card posters), or api.openverse.org
@@ -167,4 +169,9 @@ handoff:
     Playwright 2/2 green; caption-only hosts (cdnc.ucr.edu, hdl.handle.net)
     deliberately NOT allowlisted. Previous story e11s01 (duration cap) landed
     as a377b73: Preflight green 756/752/0/4, funnel evidence in
-    specs/verifications/e11s01-funnel-evidence.md, R1/R2/R3/R11 all shipped.'
+    specs/verifications/e11s01-funnel-evidence.md, R1/R2/R3/R11 all shipped.
+    CI on 3017651 fully green (check + Deck pipeline + Release v1.3.0). The
+    a11y gate that failed three earlier runs with an identical mobile-summary
+    3.69:1 signature passed 48347800032 on the same tree — flaky per runner
+    run, matching BUG-2026-12-09T01-30-00Z cause C. Remaining open items:
+    cause-C runner-evidence investigation; e11s02 (Commons relevancy R5-R7).'
