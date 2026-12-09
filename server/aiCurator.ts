@@ -376,6 +376,14 @@ export function _setAiCurationCooldownUntilMs(value: number): void {
 }
 
 /**
+ * e11s03 (D5): shared cooldown-opening handle for sibling LLM consumers (the
+ * video judge) — same API key, same quota, one pause switch.
+ */
+export function openAiCurationCooldown(ms: number): void {
+  quotaCooldownUntilMs = Math.max(quotaCooldownUntilMs, Date.now() + Math.max(0, ms));
+}
+
+/**
  * Curates 6-8 facts from the article's top ~20 shortlisted candidates via Gemini.
  * Handles missing keys, disabled flag, rate limits (exponential backoff), errors,
  * `skip: true`, and strict grounding checks — falling back cleanly on failure.

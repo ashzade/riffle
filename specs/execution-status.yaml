@@ -37,6 +37,10 @@ development_status:
   e09s02: done
   e10: done
   e10s01: done
+  e11: backlog
+  e11s01: backlog
+  e11s02: backlog
+  e11s03: backlog
   epic: e04
   evidence: specs/TRACEABILITY_LATEST.md
   project_wide: concerns
@@ -79,7 +83,7 @@ epics:
     wsjf: 1.38
     total_bcps: 8
   e08:
-    status: todo
+    status: done
     title: Feed Structure and Alternatives
     wsjf: 1.0
     total_bcps: 8
@@ -91,8 +95,11 @@ epics:
   e10:
     status: done
     title: Hook Media Parity
-    wsjf: 2.0
     total_bcps: 5
+  e11:
+    status: backlog
+    title: 'Media Video Policy — Duration Cap, Relevancy, Quality'
+    total_bcps: 13
 
 stories:
   e01s01:
@@ -275,6 +282,66 @@ stories:
     tasks_failing: 0
     risk_max: P2
     security_max: none
+  e07s01:
+    status: done
+    title: Held keys and IME composition stop driving the deck
+    bcps: 2
+    epic: e07
+    tasks_total: 2
+    tasks_passing: 2
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e07s02:
+    status: done
+    title: 'Overlays keep the focus they claim, and hand it back'
+    bcps: 4
+    epic: e07
+    tasks_total: 4
+    tasks_passing: 4
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e07s03:
+    status: done
+    title: 'Deck-open telemetry names the input modality, and the DCR consequence is decided'
+    bcps: 2
+    epic: e07
+    tasks_total: 3
+    tasks_passing: 3
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e08s01:
+    status: done
+    title: 'Every deck is named — the heading outline says where one topic ends, on the served page'
+    bcps: 4
+    epic: e08
+    tasks_total: 5
+    tasks_passing: 5
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e08s02:
+    status: done
+    title: 'No swipe-only surface — the reader''s pointer-free route is asserted, not assumed'
+    bcps: 2
+    epic: e08
+    tasks_total: 2
+    tasks_passing: 2
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
+  e08s03:
+    status: done
+    title: 'Every image answers for itself — a written decorative-or-content decision per <img> surface'
+    bcps: 2
+    epic: e08
+    tasks_total: 3
+    tasks_passing: 3
+    tasks_failing: 0
+    risk_max: P2
+    security_max: none
   e09s01:
     status: done
     title: 'One seam owns reduced motion, and the reader path consults it'
@@ -301,70 +368,36 @@ stories:
     bcps: 5
     epic: e10
     tasks_total: 7
-    tasks_passing: 7
-    tasks_failing: 0
-    risk_max: P1
-    security_max: none
-  e07s01:
-    status: done
-    title: 'Held keys and IME composition stop driving the deck'
-    bcps: 2
-    epic: e07
-    tasks_total: 2
-    tasks_passing: 2
-    tasks_failing: 0
-    risk_max: P2
-    security_max: none
-  e07s02:
-    status: done
-    title: 'Overlays keep the focus they claim, and hand it back'
-    bcps: 4
-    epic: e07
-    tasks_total: 4
     tasks_passing: 0
     tasks_failing: 0
-    risk_max: P2
-    security_max: none
-  e07s03:
-    status: done
-    title: 'Deck-open telemetry names the input modality, and the DCR consequence is decided'
-    bcps: 2
-    epic: e07
-    tasks_total: 3
-    tasks_passing: 3
+    risk_max: P1
+  e11s01:
+    status: backlog
+    title: 'Hard duration cap at the choke point + adapter duties (R1-R4)'
+    bcps: 6
+    epic: e11
+    tasks_total: 12
+    tasks_passing: 12
     tasks_failing: 0
-    risk_max: P2
-    security_max: none
-  e08s01:
-    status: done
-    title: 'Every deck is named — the heading outline says where one topic ends, on the served page'
+    risk_max: P0
+  e11s02:
+    status: backlog
+    title: 'Stricter Commons relevancy (R5-R7)'
+    bcps: 3
+    epic: e11
+    tasks_total: 9
+    tasks_passing: 9
+    tasks_failing: 0
+    risk_max: P1
+  e11s03:
+    status: backlog
+    title: 'YouTube quality heuristics + Gemini video judge (R8-R10)'
     bcps: 4
-    epic: e08
-    tasks_total: 5
-    tasks_passing: 5
-    tasks_failing: 0
-    risk_max: P2
-    security_max: none
-  e08s02:
-    status: done
-    title: "No swipe-only surface — the reader's pointer-free route is asserted, not assumed"
-    bcps: 2
-    epic: e08
-    tasks_total: 2
-    tasks_passing: 2
-    tasks_failing: 0
-    risk_max: P2
-    security_max: none
-  e08s03:
-    status: done
-    title: 'Every image answers for itself — a written decorative-or-content decision per <img> surface'
-    bcps: 2
-    epic: e08
-    tasks_total: 3
-    tasks_passing: 3
-    tasks_failing: 0
-    risk_max: P2
-    security_max: none
+    epic: e11
+    tasks_total: 7
+    tasks_passing: 0
+    tasks_failing: 7
+    risk_max: P1
 
 gate_trace:
   story: e01s01

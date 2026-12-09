@@ -23,9 +23,12 @@ stories:
     delta: MODIFIED
     status: done
     tasks: e11s02-commons-relevancy-tasks.yaml
-# Backlog (scoped in specs/tech-architecture/media-video-policy.md, NOT yet
-# sliced — add to `stories:` with a story spec when plan-work runs for them):
-#   e11s03 — YouTube quality heuristics + Gemini video judge (R8-R11), ~4 BCPs, ADDED
+  - id: e11s03
+    title: 'YouTube quality heuristics + Gemini video judge (R8-R10)'
+    bcps: 4
+    delta: ADDED
+    status: done
+    tasks: e11s03-youtube-quality-tasks.yaml
 scope_source: specs/tech-architecture/media-video-policy.md
 maps_to_obligations: []
 about: >-

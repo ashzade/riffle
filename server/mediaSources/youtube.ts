@@ -28,6 +28,7 @@ import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
+import { judgeVideoCandidates } from '../videoJudge.js';
 
 // ---------------------------------------------------------------------------
 // Rate-limit / quota protection (unchanged safety properties)
@@ -148,6 +149,7 @@ export interface YouTubeCandidate extends MediaCandidate {
   _ytScore: number;
   _ytStart?: number;
   _ytViews: number;
+  _ytChannelId?: string;
 }
 
 export async function fetchYouTubeJson(url: string, label: string): Promise<{ data: any; status: YtFetchStatus }> {
@@ -261,6 +263,118 @@ export function parseYouTubeIsoDuration(iso: string): number {
   return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
 }
 
+// --- R8 quality pre-gates (e11s03, media-video-policy.md §3C) ----------------
+
+const URL_RE = /https?:\/\//gi;
+const SHORTS_RE = /#shorts\b/i;
+const CLICKBAIT_RE = /you\s*won'?t\s*believe/i;
+// Pinned by the spec: `gone \w+` ("gone wrong", "gone mad", "gone forever" bait).
+const GONE_RE = /\bgone\s+\w+/i;
+
+/** True when ≥ 4 alphabetic words in the title and ≥ 70% of them are ALL-CAPS. */
+function majorityCaps(title: string): boolean {
+  const words = title.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  if (words.length < 4) return false;
+  const upper = words.filter((w) => {
+    const letters = w.replace(/[^A-Za-z]/g, '');
+    return letters.length > 0 && letters === letters.toUpperCase();
+  }).length;
+  return upper / words.length >= 0.7;
+}
+
+/** True when the same emoji appears ≥ 4 times in the text. */
+function emojiBurst(text: string): boolean {
+  const counts = new Map<string, number>();
+  for (const ch of text) {
+    if (/\p{Extended_Pictographic}/u.test(ch)) counts.set(ch, (counts.get(ch) ?? 0) + 1);
+  }
+  for (const n of counts.values()) if (n >= 4) return true;
+  return false;
+}
+
+/** AI-slop / clickbait heuristics over title + description (spec-pinned regexes). */
+function isSlop(title: string, desc: string): boolean {
+  const text = `${title} ${desc}`;
+  if (SHORTS_RE.test(text)) return true;
+  if (majorityCaps(title)) return true;
+  if (CLICKBAIT_RE.test(text)) return true;
+  if (GONE_RE.test(desc)) return true;
+  if ((desc.match(URL_RE) ?? []).length >= 5) return true;
+  if (emojiBurst(text)) return true;
+  return false;
+}
+
+/** Content-farm signal (D2): a channel in ≥ 3 raw results whose titles share a
+ *  3-word prefix in ≥ 2 of them is templated — reject every result from it. */
+function farmChannels(items: Array<{ title: string; channel: string }>): Set<string> {
+  const byChannel = new Map<string, string[]>();
+  for (const it of items) {
+    const list = byChannel.get(it.channel);
+    if (list) list.push(it.title);
+    else byChannel.set(it.channel, [it.title]);
+  }
+  const farms = new Set<string>();
+  for (const [channel, titles] of byChannel) {
+    if (titles.length < 3) continue;
+    const prefixes = new Map<string, number>();
+    for (const t of titles) {
+      const prefix = t.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 3).join(' ');
+      prefixes.set(prefix, (prefixes.get(prefix) ?? 0) + 1);
+    }
+    for (const n of prefixes.values()) {
+      if (n >= 2) {
+        farms.add(channel);
+        break;
+      }
+    }
+  }
+  return farms;
+}
+
+/** R9: ≥ 1 category slug token overlapping the topic's tokens/title words. */
+function topicCategoryOverlap(categories: string[], topic: TopicProfile, videoTitle: string): boolean {
+  const topicWords = new Set<string>([
+    ...tokenizeTopic((topic.clean || topic.title || '') + ' ' + (topic.summary || '')),
+    ...tokenizeYt(videoTitle),
+  ]);
+  for (const cat of categories) {
+    for (const w of tokenizeYt(cat)) {
+      if (topicWords.has(w)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * R9 channel identity floor: ONE channels.list call per adapter search (never
+ * doubled by the cc→embeddable fallback) for the top candidate's channel.
+ * Rejects the channel's candidates when subscriberCount < floor or the channel
+ * is younger than the age floor. Every failure mode fails OPEN (spec §3C):
+ * API error, missing item, hidden subscriberCount, unparseable publishedAt.
+ */
+async function applyChannelFloor(
+  candidates: YouTubeCandidate[],
+  apiKey: string,
+  cfg: ReturnType<typeof getYouTubeConfig>
+): Promise<YouTubeCandidate[]> {
+  if (candidates.length === 0) return candidates;
+  const top = [...candidates].sort((a, b) => (b._ytScore ?? 0) - (a._ytScore ?? 0))[0];
+  const channelId = top._ytChannelId;
+  if (!channelId) return candidates;
+  const url = `https://www.googleapis.com/youtube/v3/channels?part=statistics,snippet&id=${encodeURIComponent(channelId)}&key=${apiKey}`;
+  const { data } = await enqueueYouTubeCall(() => fetchYouTubeJson(url, 'channels'));
+  if (!data) return candidates; // quota/4xx/5xx/timeout: fail open
+  const ch = data.items?.[0];
+  if (!ch) return candidates;
+  const subs = ch.statistics?.subscriberCount;
+  const published = Date.parse(ch.snippet?.publishedAt ?? '');
+  const ageDays = Number.isFinite(published) ? (Date.now() - published) / 864e5 : Infinity;
+  const belowFloor = subs !== undefined && Number(subs) < cfg.minSubscribers; // hidden counts pass
+  const tooYoung = ageDays < cfg.minChannelAgeDays;
+  if (!belowFloor && !tooYoung) return candidates;
+  return candidates.filter((c) => c._ytChannelId !== channelId);
+}
+
 export function getYouTubeConfig() {
   const num = (key: string, dflt: number): number => {
     const raw = process.env[key];
@@ -281,6 +395,9 @@ export function getYouTubeConfig() {
     qualityWeight: num('YOUTUBE_QUALITY_WEIGHT', 0.3),
     rankWeight: num('YOUTUBE_RANK_WEIGHT', 0.1),
     blockCommercial: (process.env.YOUTUBE_BLOCK_COMMERCIAL ?? 'true').toLowerCase() !== 'false',
+    // R9 (e11s03): channel identity floor knobs.
+    minSubscribers: num('YOUTUBE_MIN_SUBSCRIBERS', 1000),
+    minChannelAgeDays: num('YOUTUBE_MIN_CHANNEL_AGE_DAYS', 90),
     licenseMode: (process.env.YOUTUBE_LICENSE_MODE || 'cc_only') as 'cc_only' | 'embeddable',
   };
 }
@@ -365,7 +482,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
       if (videoIds.length === 0) return { candidates: [], trueEmpty: true };
 
       const detailsUrl =
-        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
+        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet,topicDetails&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
       const details = await enqueueYouTubeCall(() => fetchYouTubeJson(detailsUrl, 'details'));
       if (!details.data) return { candidates: [], trueEmpty: false };
       const detailsById = new Map<string, any>();
@@ -373,10 +490,18 @@ export const youtubeAdapter: MediaSourceAdapter = {
       const snippetById = new Map<string, any>();
       for (const i of items) if (i.id?.videoId) snippetById.set(i.id.videoId, i.snippet || {});
 
+      // R8 (D2): farm detection runs over ALL raw results before per-item gates.
+      const farms = farmChannels(
+        items
+          .map((i: any) => ({ title: i.snippet?.title ?? '', channel: i.snippet?.channelTitle ?? '' }))
+          .filter((it: { title: string; channel: string }) => it.channel !== '')
+      );
+
       const candidates: YouTubeCandidate[] = [];
       for (let idx = 0; idx < videoIds.length; idx++) {
         const videoId = videoIds[idx];
         if (blocked.has(videoId)) continue;
+        if (farms.has(snippetById.get(videoId)?.channelTitle ?? '')) continue;
         if (isMediaReported(`yt:${videoId}`) || deadUrls.has(`yt:${videoId}`)) continue;
         const detail = detailsById.get(videoId);
         if (!detail) continue;
@@ -398,6 +523,20 @@ export const youtubeAdapter: MediaSourceAdapter = {
 
         const views = Number(detail.statistics?.viewCount) || 0;
         const likes = Number(detail.statistics?.likeCount) || 0;
+
+        // R8: quality pre-gates. defaultAudioLanguage is documented on the
+        // videos.list Snippet (critic B2) — read it from `detail` only; absent
+        // passes (D4), 'en*' passes.
+        const audioLang = String(detail.snippet?.defaultAudioLanguage ?? '').toLowerCase();
+        if (audioLang !== '' && !audioLang.startsWith('en')) continue;
+        if (isSlop(videoTitle, videoDescription)) continue;
+        // R8: YOUTUBE_MIN_VIEWS was dead until e11s03 — the knob now bites.
+        if (views < cfg.minViews) continue;
+
+        // R9: topicCategories overlap. Present but zero-overlap → reject;
+        // absent/empty → pass (same absent-pass posture as audio language).
+        const categories: string[] = detail.topicDetails?.topicCategories ?? [];
+        if (categories.length > 0 && !topicCategoryOverlap(categories, topic, videoTitle)) continue;
         const quality = computeQualityScore(views, likes);
 
         // Phase 4: loosen the 60 s minimum for STRONG candidates (high
@@ -438,6 +577,7 @@ export const youtubeAdapter: MediaSourceAdapter = {
           _ytScore: score,
           _ytStart: start,
           _ytViews: views,
+          _ytChannelId: String(detail.snippet?.channelId ?? ''),
         });
       }
       return { candidates, trueEmpty: true };
@@ -451,9 +591,19 @@ export const youtubeAdapter: MediaSourceAdapter = {
       candidates = fallback.candidates;
       trueEmpty = fallback.trueEmpty;
     }
+    // R9: channel floor runs ONCE, after any fallback (spec: never doubled).
+    candidates = await applyChannelFloor(candidates, apiKey, cfg);
+
+    // R10 (D6): one judge call per search, after the fallback, BEFORE the
+    // cache write — the cache stores final, judged candidates.
+    candidates = (await judgeVideoCandidates(candidates)).candidates;
 
     if (ytResultCache.size > 500) ytResultCache.clear();
-    ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
+    // D6 cache hygiene (critic B1): a TRANSIENT empty (network/quota/5xx, not
+    // a true empty) must not poison the miss cache — never write it.
+    if (trueEmpty || candidates.length > 0) {
+      ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
+    }
     return candidates;
   },
 };

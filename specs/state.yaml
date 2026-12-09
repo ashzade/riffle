@@ -151,12 +151,13 @@ active_epic_id: e11
 active_story_id: e11s01
 active_story: Hard duration cap at the choke point + adapter duties (R1-R4 of specs/tech-architecture/media-video-policy.md)
 handoff:
-  next_skill: e11s03 planning (YouTube quality heuristics + Gemini video judge, R8-R11,
-    ADDED, ~4 BCPs) — e11s02 (Commons relevancy R5-R7) implemented, all 9 tasks passing,
-    Preflight green (779/775/0/4); landing on feat/e11s02-commons-relevancy
-  active_story: e11s02-commons-relevancy (R5a 0.5 video gate, R5b disambig hard req,
-    R6 P10 de-privileging, R7 incategory pre-rung; evidence in
-    specs/verifications/e11s02-relevancy-evidence.md)
+  next_skill: verify e11-media-video-policy — all three stories (e11s01 duration cap,
+    e11s02 Commons relevancy, e11s03 YouTube quality + Gemini judge) implemented and
+    green; Preflight 806/802/0/4 on feat/e11s03-youtube-quality; evidence in
+    specs/verifications/e11s03-youtube-quality-evidence.md; epic status done
+  active_story: e11s03-youtube-quality (R8 minViews/audio-lang/slop/farm pre-gates,
+    R9 topicDetails overlap + channel floor, R10 Gemini judge with D3/D5/D6 pinned;
+    critic fixes B1 cache hygiene + B2 audio-lang source included)
   why: '2026-12-09 BUG-2026-12-09T01-30-00Z cause C (the a11y audit flake) FIXED on
     fix/a11y-hide-transition, red-green verified. The oracle''s ground shot could land
     inside hide()''s own 150 ms transition-colors fade: on a loaded runner the SummaryCard
