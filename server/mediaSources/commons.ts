@@ -11,6 +11,11 @@ import { buildQueryLadder, nameCoverage, tokenizeTopic } from '../mediaQuery.js'
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 
+/** R5a (media-video-policy.md §3B): the name-coverage floor for Commons VIDEOS.
+ *  Images keep the looser implicit behavior — the fallback ladder depends on
+ *  accepting license-clean images. */
+export const COMMONS_VIDEO_COVERAGE_GATE = 0.5;
+
 interface CommonsPage {
   title?: string;
   missing?: string;
@@ -118,7 +123,7 @@ function pageToCandidate(
   // for images it feeds the score only, preserving the old fallback behavior
   // where the first license-clean image was accepted. `trusted` (the entity's
   // own P18/P10 media) is exempt from the name gate — it is definitionally on-topic.
-  if (!trusted && kind === 'video' && coverage < 0.34) return null; // relevance_name gate
+  if (!trusted && kind === 'video' && coverage < COMMONS_VIDEO_COVERAGE_GATE) return null; // relevance_name gate (R5a)
 
   const isVideoMime = (info.mime || '').startsWith('video/');
   const isVideoExt = /\.(webm|mp4|ogv|ogg|mov)$/i.test(info.url);
