@@ -315,3 +315,150 @@ test('R9: exactly one channels.list call per search; the cc→embeddable fallbac
     process.env.YOUTUBE_LICENSE_MODE = prev;
   }
 });
+
+// --- R10: Gemini video judge (task 5) ---------------------------------------
+//
+// The key gate applies even with an injected adapter, so verdict tests set a
+// fixture key; the no-key fallback test deletes it and restores this value.
+process.env.GEMINI_API_KEY = 'e11s0…key';
+
+import {
+  judgeVideoCandidates,
+  _setVideoJudgeAdapter,
+} from '../server/videoJudge.js';
+import { _setAiCurationCooldownUntilMs, isAiCurationInCooldown } from '../server/aiCurator.js';
+
+interface JC { title: string; description?: string; _ytScore: number }
+
+function jc(n: number): JC {
+  return { title: `video ${n}`, description: `desc ${n}`, _ytScore: 10 - n };
+}
+
+/** Adapter returning canned JSON; records the prompts it saw. */
+function fakeAdapter(responses: Array<string | Error>) {
+  const prompts: string[] = [];
+  let i = 0;
+  const adapter = {
+    async generateJson(params: { prompt: string }) {
+      prompts.push(params.prompt);
+      const r = responses[Math.min(i, responses.length - 1)];
+      i += 1;
+      if (r instanceof Error) throw r;
+      return r;
+    },
+  };
+  return { adapter, prompts, calls: () => i };
+}
+
+const verdicts = (vs: unknown[]) => JSON.stringify({ verdicts: vs });
+
+test('R10: relevant=false drops; relevant=true keeps; productionQuality never gates (D3)', async () => {
+  const f = fakeAdapter([verdicts([
+    { index: 0, relevant: false, rejectReason: 'off-topic' },
+    { index: 1, relevant: true, likelyAiGenerated: false, productionQuality: 2 },
+  ])]);
+  const out = await judgeVideoCandidates([jc(1), jc(2)], { adapter: f.adapter });
+  assert.equal(out.fallbackReason, undefined);
+  assert.deepEqual(out.candidates.map((c) => c.title), ['video 2']);
+});
+
+test('R10 (D3): likelyAiGenerated=true drops even when relevant', async () => {
+  const f = fakeAdapter([verdicts([
+    { index: 0, relevant: true, likelyAiGenerated: true },
+    { index: 1, relevant: true, likelyAiGenerated: false },
+  ])]);
+  const out = await judgeVideoCandidates([jc(1), jc(2)], { adapter: f.adapter });
+  assert.deepEqual(out.candidates.map((c) => c.title), ['video 2']);
+});
+
+test('R10: missing or out-of-window verdicts keep the candidate', async () => {
+  const f = fakeAdapter([verdicts([
+    { index: 9, relevant: false }, // outside the judged window — ignored
+  ])]);
+  const out = await judgeVideoCandidates([jc(1), jc(2), jc(3)], { adapter: f.adapter });
+  assert.deepEqual(out.candidates.map((c) => c.title), ['video 1', 'video 2', 'video 3']);
+});
+
+test('R10: only the top-5 window is judged (K=5)', async () => {
+  const cands = [1, 2, 3, 4, 5, 6, 7].map(jc);
+  const f = fakeAdapter([verdicts([])]);
+  const out = await judgeVideoCandidates(cands, { adapter: f.adapter });
+  assert.equal(f.calls(), 1);
+  assert.ok(f.prompts[0].includes('video 5'));
+  assert.ok(!f.prompts[0].includes('video 6'));
+  assert.deepEqual(out.candidates, cands); // empty verdicts keep all
+});
+
+test('R10: fallback keep-all on invalid JSON, flag off, no key, cooldown', async () => {
+  const cands = [jc(1), jc(2)];
+
+  const bad = fakeAdapter(['this is not json']);
+  const r1 = await judgeVideoCandidates(cands, { adapter: bad.adapter });
+  assert.equal(r1.fallbackReason, 'invalid_json');
+  assert.deepEqual(r1.candidates, cands);
+
+  const off = fakeAdapter([verdicts([])]);
+  process.env.MEDIA_FLAG_VIDEO_JUDGE = 'false';
+  try {
+    const r2 = await judgeVideoCandidates(cands, { adapter: off.adapter });
+    assert.equal(r2.fallbackReason, 'flag_off');
+    assert.equal(off.calls(), 0);
+  } finally {
+    delete process.env.MEDIA_FLAG_VIDEO_JUDGE;
+  }
+
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const nokey = fakeAdapter([verdicts([])]);
+    const r3 = await judgeVideoCandidates(cands, { adapter: nokey.adapter });
+    assert.equal(r3.fallbackReason, 'no_key');
+    assert.equal(nokey.calls(), 0);
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+
+  _setAiCurationCooldownUntilMs(Date.now() + 60_000);
+  try {
+    const cool = fakeAdapter([verdicts([])]);
+    const r4 = await judgeVideoCandidates(cands, { adapter: cool.adapter });
+    assert.equal(r4.fallbackReason, 'cooldown');
+    assert.equal(cool.calls(), 0);
+    assert.ok(isAiCurationInCooldown());
+  } finally {
+    _setAiCurationCooldownUntilMs(0);
+  }
+});
+
+test('R10: bounded retries on retryable errors, then keep-all; success after retry wins', async () => {
+  const cands = [jc(1)];
+  const always = fakeAdapter([new Error('503 service unavailable')]);
+  const r1 = await judgeVideoCandidates(cands, { adapter: always.adapter, maxRetries: 2, backoffMs: 1 });
+  assert.equal(always.calls(), 3); // 1 + 2 retries
+  assert.deepEqual(r1.candidates, cands);
+
+  const flaky = fakeAdapter([new Error('503 service unavailable'), verdicts([{ index: 0, relevant: false }])]);
+  const r2 = await judgeVideoCandidates([jc(1), jc(2)], { adapter: flaky.adapter, maxRetries: 2, backoffMs: 1 });
+  assert.equal(flaky.calls(), 2);
+  assert.deepEqual(r2.candidates.map((c) => c.title), ['video 2']);
+});
+
+test('R10 (D5): a 429 opens the SHARED aiCurator cooldown and keeps all', async () => {
+  const f = fakeAdapter([new Error('429 rate limit exhausted')]);
+  const out = await judgeVideoCandidates([jc(1)], { adapter: f.adapter, maxRetries: 0 });
+  assert.equal(out.fallbackReason, 'quota');
+  assert.deepEqual(out.candidates.map((c) => c.title), ['video 1']);
+  assert.ok(isAiCurationInCooldown(), 'shared cooldown must be open');
+  _setAiCurationCooldownUntilMs(0);
+});
+
+test('R10: judge never throws — adapter that rejects synchronously still keeps all', async () => {
+  const adapter = {
+    async generateJson() {
+      throw new Error('boom');
+    },
+  };
+  const out = await judgeVideoCandidates([jc(1)], { adapter, maxRetries: 0 });
+  assert.deepEqual(out.candidates.map((c) => c.title), ['video 1']);
+  assert.ok(out.fallbackReason);
+});
