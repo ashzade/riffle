@@ -6,7 +6,7 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { normalizeLicense } from '../mediaScoring.js';
+import { normalizeLicense, meetsKindFloor } from '../mediaScoring.js';
 import { buildQueryLadder, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
@@ -244,10 +244,19 @@ export async function lookupEntityMedia(
   if (titles.length > 0) {
     const pages = await searchCommonsByTitles(titles, ctx).catch(() => []);
     pages.forEach((p, i) => {
-      const isVideo = (p.imageinfo?.[0]?.mime || '').startsWith('video/');
+      const info0 = p.imageinfo?.[0];
+      const isVideo = (info0?.mime || '').startsWith('video/');
+      // R6 (media-video-policy.md §3B): a P10 VIDEO is not a privileged winner.
+      // Unknown or below-floor dimensions are rejected here (adapter-side, like
+      // R3): the candidate carries no `trusted` flag downstream and the shared
+      // floor fails open for all kinds (mediaScoring.ts meetsKindFloor).
+      if (isVideo && !meetsKindFloor('video', info0?.width, info0?.height)) return;
+      if (isVideo && !(Number(info0?.width) > 0 && Number(info0?.height) > 0)) return;
       const c = pageToCandidate(p, topic, isVideo ? 'video' : 'image', 'entity', -1, i, true, true);
       if (c) {
-        c.features.relevance = 1; // the entity's own media — full relevance
+        // R6: only the P18 image keeps forced relevance; P10 videos must clear
+        // the video-prefer floor on computed score.
+        if (!isVideo) c.features.relevance = 1; // the entity's own image
         out.push(c);
       }
     });
