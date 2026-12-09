@@ -21,7 +21,7 @@ stories:
     title: 'Stricter Commons relevancy (R5-R7)'
     bcps: 3
     delta: MODIFIED
-    status: planned
+    status: done
     tasks: e11s02-commons-relevancy-tasks.yaml
 # Backlog (scoped in specs/tech-architecture/media-video-policy.md, NOT yet
 # sliced — add to `stories:` with a story spec when plan-work runs for them):

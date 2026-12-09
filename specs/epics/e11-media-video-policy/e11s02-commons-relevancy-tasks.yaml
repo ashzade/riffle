@@ -1,15 +1,15 @@
 story: e11s02
 spec: e11s02-commons-relevancy.md
 title: Stricter Commons relevancy (R5-R7)
-status: failing
+status: passing
 bcps: 3
 risk: P1
 tasks:
   - id: 1
-    description: "RED: tests/commonsRelevancy.test.ts — R5a coverage-gate boundaries (video 0.40 reject / 0.55 accept; image 0.40 accept; trusted exempt)"
+    description: "RED: tests/commonsRelevancy.test.ts — R5a coverage-gate boundaries (video 0.40 reject / 0.50 accept pin; image 0.40 accept; trusted exempt)"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -19,7 +19,7 @@ tasks:
     description: "GREEN: COMMONS_VIDEO_COVERAGE_GATE = 0.5 constant; pageToCandidate video branch uses it"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -29,7 +29,7 @@ tasks:
     description: "RED: R5b — nameCoverage returns matchedDisamb; off-disambig video rejected; trusted P10 exempt; stopword-only disambig ('(a film)' → []) rejects nothing; empty-clean-tokens coverage-1 pin"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -39,7 +39,7 @@ tasks:
     description: "GREEN: pageToCandidate rejects non-trusted videos when disambigTokens.length > 0 && matchedDisamb === 0"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -49,7 +49,7 @@ tasks:
     description: "RED: R6 — P10 video unknown-dims reject; below 640x360 reject; 1280x720 accept; relevance not forced for videos (P18 still forced); R1 pin through passHardGates"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -59,7 +59,7 @@ tasks:
     description: "GREEN: lookupEntityMedia filters P10 videos by known dims + meetsKindFloor('video'); forced relevance restricted to P18 images"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -69,7 +69,7 @@ tasks:
     description: "RED: R7 — with commonsCategory the first video query carries incategory:; rungsLeft:1 (image-fallback call) issues NO scoped query; without category sequence unchanged; ladder fallback when scoped empty (stubbed fetchJson)"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -79,7 +79,7 @@ tasks:
     description: "GREEN: commonsAdapter.search scoped-video pre-rung guarded by ctx.rungsLeft > 1 (one budget rung, catch-empty, falls through to plain ladder)"
     verify: "DATA_DIR=/tmp/riffle-e11s02 node --import tsx --test tests/commonsRelevancy.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:
@@ -89,7 +89,7 @@ tasks:
     description: "Regression + evidence + Preflight: full suite; funnel before/after into specs/verifications/e11s02-relevancy-evidence.md"
     verify: "npm run typecheck && npm run lint && npm test"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories:

@@ -70,9 +70,6 @@ function tenTokenTopic(over: Partial<import('../server/types.js').TopicProfile> 
   };
 }
 
-const FOUR = ['zephyr', 'quartz', 'lantern', 'compass'].join(' ');
-const FIVE = `${FOUR} marble`;
-
 function ctx(rungsLeft = 2) {
   return { signal: new AbortController().signal, rungsLeft };
 }
@@ -265,7 +262,7 @@ test('R5b: a topic with no clean tokens keeps coverage 1 (gate no-op, pinned)', 
 
 const P10_TOPIC = tenTokenTopic({ p10Video: 'Entity_clip.webm', p18Image: 'Entity_photo.jpg' });
 
-async function entityLookup(t: import('node:test').TestContext, videoInfo: Record<string, unknown>, imageInfo?: Record<string, unknown>) {
+async function entityLookup(t: import('node:test').TestContext, videoInfo: Record<string, unknown>) {
   const origFetch = globalThis.fetch;
   t.after(() => {
     globalThis.fetch = origFetch;
