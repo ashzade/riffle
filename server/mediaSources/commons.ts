@@ -45,7 +45,9 @@ export function parseCommonsLength(raw?: string | null): number | undefined {
   }
   const m = s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/);
   if (m) {
-    const parts = m.slice(1).map(Number) as number[];
+    // Non-participating capture groups are `undefined` in the match array —
+    // drop them so "25:00" (MM:SS) isn't mistaken for a 3-part clock.
+    const parts = [m[1], m[2], m[3]].filter((p): p is string => p !== undefined).map(Number);
     const secs = parts.length === 3
       ? parts[0] * 3600 + parts[1] * 60 + parts[2]
       : parts[0] * 60 + parts[1];
