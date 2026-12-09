@@ -80,7 +80,7 @@ tasks:
     description: "RED+GREEN: lookupIndexedAsset skips stored kind==='video' assets failing isVideoDurationAllowed (fail-open for non-video); update contentPoolSeams fixture + new pinning tests (undefined/over-cap video skipped, image without duration served)"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts tests/contentPoolSeams.test.ts"
     risk: P0
-    status: failing
+    status: passing
     allure:
       severity: critical
       categories: ["unit", "media-policy"]

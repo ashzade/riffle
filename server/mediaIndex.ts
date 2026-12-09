@@ -25,6 +25,7 @@ import { MediaCandidate, MediaSignalEvent, TopicProfile } from './types.js';
 import { getFailedUrls } from './mediaFailureLog.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { normalizeTopic } from './mediaQuery.js';
+import { isVideoDurationAllowed } from './mediaScoring.js';
 
 const INDEX_FILE = path.resolve(DATA_DIR, 'mediaIndex.json');
 
@@ -133,6 +134,11 @@ export function lookupIndexedAsset(
       if (!a.verified) continue;
       if (exclude.has(a.key) || exclude.has(a.url) || (a.thumbnailUrl && exclude.has(a.thumbnailUrl))) continue;
       if (isAssetDead(a, dead)) continue;
+      // R1 at the index read path (media-video-policy.md): a stored video
+      // the cap would reject today (over cap, or duration never recorded —
+      // e.g. indexed by the old `?? 0` bug era) is not served. Non-video
+      // kinds fail open; the cap may only tighten, never loosen.
+      if (!isVideoDurationAllowed(a.kind, a.durationSec)) continue;
       if (!best || a.score > best.score) best = a;
     }
   }
