@@ -15,11 +15,16 @@ stories:
     title: 'Hard duration cap at the choke point + adapter duties (R1-R4)'
     bcps: 6
     delta: MODIFIED
-    status: in_progress
+    status: done
     tasks: e11s01-duration-cap-tasks.yaml
+  - id: e11s02
+    title: 'Stricter Commons relevancy (R5-R7)'
+    bcps: 3
+    delta: MODIFIED
+    status: planned
+    tasks: e11s02-commons-relevancy-tasks.yaml
 # Backlog (scoped in specs/tech-architecture/media-video-policy.md, NOT yet
 # sliced — add to `stories:` with a story spec when plan-work runs for them):
-#   e11s02 — Stricter Commons relevancy (R5-R7), ~3 BCPs, MODIFIED
 #   e11s03 — YouTube quality heuristics + Gemini video judge (R8-R11), ~4 BCPs, ADDED
 scope_source: specs/tech-architecture/media-video-policy.md
 maps_to_obligations: []
