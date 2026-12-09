@@ -16,6 +16,7 @@ import { parseArchiveLength } from '../server/mediaSources/archive.js';
 import { youtubeCuratedAdapter } from '../server/mediaSources/youtubeCurated.js';
 import { parseYouTubeIsoDuration } from '../server/mediaSources/youtube.js';
 import { fetchArticleMedia } from '../server/articleMedia.js';
+import { computeVisualScore, videoCardTargetS } from '../server/mediaScoring.js';
 import { galleryFromArticleMedia, galleryToSeedCandidates } from '../server/contentPool.js';
 import fs from 'fs';
 import path from 'path';
@@ -271,4 +272,47 @@ test('galleryToSeedCandidates carries durationSec so gateAndScore can enforce R1
   assert.equal(cands.length, 1);
   assert.equal(cands[0].durationSec, 45);
   assert.equal(cands[0].kind, 'video');
+});
+
+// --- Task 9: target-driven visual-score ladder (e11s01-9) --------------------
+
+function videoCandidate(durationSec?: number) {
+  return {
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    url: 'https://upload.wikimedia.org/calm-sea.webm',
+    title: 'calm sea at dawn',
+    categories: [],
+    keys: [],
+    features: { relevance: 0.5, quality: 0.5 },
+    provenance: { query: 'q', rung: 0, rank: 0 },
+    ...(durationSec !== undefined ? { durationSec } : {}),
+  } as unknown as MediaCandidate;
+}
+
+test('videoCardTargetS: MEDIA_VIDEO_CARD_TARGET_S drives the ladder, default 120', () => {
+  const prev = process.env.MEDIA_VIDEO_CARD_TARGET_S;
+  delete process.env.MEDIA_VIDEO_CARD_TARGET_S;
+  assert.equal(videoCardTargetS(), 120);
+  process.env.MEDIA_VIDEO_CARD_TARGET_S = '60';
+  assert.equal(videoCardTargetS(), 60);
+  if (prev === undefined) delete process.env.MEDIA_VIDEO_CARD_TARGET_S;
+  else process.env.MEDIA_VIDEO_CARD_TARGET_S = prev;
+});
+
+test('computeVisualScore: duration ladder is target-driven and non-stacking', () => {
+  const baseline = computeVisualScore(videoCandidate()); // no duration: neutral
+  // <= 90 s keeps the card-friendly bonus.
+  assert.equal(computeVisualScore(videoCandidate(90)), Math.min(1, baseline + 0.1));
+  assert.equal(computeVisualScore(videoCandidate(60)), Math.min(1, baseline + 0.1));
+  // At/below target: no penalty (the old hard 300 s rule is gone: 200 is free).
+  assert.equal(computeVisualScore(videoCandidate(120)), baseline);
+  assert.equal(computeVisualScore(videoCandidate(200)), baseline);
+  // Above target, up to 2x target: -0.1.
+  assert.equal(computeVisualScore(videoCandidate(121)), baseline - 0.1);
+  assert.equal(computeVisualScore(videoCandidate(240)), baseline - 0.1);
+  // Above 2x target: -0.2, NOT -0.3 (bands do not stack).
+  assert.equal(computeVisualScore(videoCandidate(241)), baseline - 0.2);
+  assert.equal(computeVisualScore(videoCandidate(600)), baseline - 0.2);
 });
