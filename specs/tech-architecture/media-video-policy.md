@@ -1,0 +1,244 @@
+# Media Video Policy — Duration Cap, Relevancy, and Quality Curation
+
+Status: **APPROVED (Gate 1, 2026-12-09)** — decisions recorded in §4/§7. No code changes yet.
+Owner: media/sourcing pipeline (`server/mediaResolver.ts`, `server/mediaScoring.ts`,
+`server/mediaSources/**`, `server/aiCurator.ts`, `src/components/media/RiffleMediaViewer.tsx`).
+Audited at: HEAD `ea13109` (branch `feat/e10s01-hook-media-parity`), 2026-12-09.
+
+## 1. Purpose
+
+Videos over ~10 minutes reach the feed today, off-topic Commons footage wins
+cards, and there is no quality gate against AI-generated / low-effort YouTube
+content. This spec defines the policy that fixes all three: a hard duration
+cap enforced at the single scoring choke point, stricter Wikimedia Commons
+relevancy, and YouTube quality heuristics plus a Gemini curation pass.
+
+Non-goals: changing the license policy (`cc_only` vs `embeddable`), the
+video-first selection cascade itself, the report/suppression flow, and the
+text-fact curation in `aiCurator.ts` (unchanged).
+
+## 2. Current state (audit findings, 2026-12-09)
+
+### 2.1 Duration
+
+| Source | Duration fetched | Cap enforced |
+|---|---|---|
+| YouTube search (`mediaSources/youtube.ts`) | yes (`contentDetails.duration`) | yes (`YOUTUBE_MAX_DURATION_S`, default 600) |
+| YouTube curated (`mediaSources/youtubeCurated.ts`) | JSON-declared only | no — missing `durationSec` defaults to `0` |
+| YouTube curated channels | bucket string (`short/medium/long`) | **broken** — parsed as ISO-8601 → `Infinity` → every candidate rejected |
+| Commons (`mediaSources/commons.ts`) | **never** | no |
+| Internet Archive (`mediaSources/archive.ts`) | fetched but ignored | no |
+| Pixabay (`mediaSources/pixabay.ts`) | yes | yes |
+
+Root causes long videos slip through:
+
+1. `passHardGates` (`server/mediaScoring.ts`) rejects only
+   `durationSec !== undefined && durationSec > cap`. **`undefined` passes.**
+   Commons and the registered archive adapter never populate `durationSec`.
+2. Entity P10 videos (`lookupEntityMedia`, `mediaSources/commons.ts`) are
+   `trusted`: relevance forced to 1, quality 0.8, exempt from the name gate —
+   they clear the video-prefer floor (0.6) by construction. With no duration
+   check, an hour-long Commons documentary attached to a Wikidata entity is a
+   guaranteed winner.
+3. Curated-video JSON entries without `durationSec` are treated as 0-second
+   clips (`youtubeCurated.ts`: `v.durationSec ?? 0`) and never validated
+   against the API.
+4. The resolver computes an embed trim window (`_ytStart` / `youtubeStart`)
+   for videos > 120 s, but nothing in `src/` reads it and the embed URL in
+   `RiffleMediaViewer.tsx` has no `start=` param — long videos play from 0:00.
+5. The generic cap is governed by the YouTube-named env var
+   `YOUTUBE_MAX_DURATION_S`, inviting misconfiguration.
+6. The persistent asset index (`server/mediaIndex.ts`) re-serves previously
+   resolved assets checking only `classifyUnsafeMedia` — no duration re-check.
+
+### 2.2 Relevancy matching
+
+- Matching is lexical: `nameCoverage` token overlap (`server/mediaQuery.ts`).
+  Commons videos gate at a loose **coverage ≥ 0.34**; YouTube at 0.5
+  (`YOUTUBE_MIN_RELEVANCE`) plus topical precision ≥ 0.15 only when the
+  description has ≥ 20 judgeable words.
+- The bag-of-tokens "semantic judge" (`mediaScoring.ts:applySemanticJudge`)
+  is off by default (`MEDIA_FLAG_SEMANTIC_JUDGE`) and only demotes.
+- **Gemini plays no role in video curation.** `@google/genai` is imported only
+  by `server/aiCurator.ts` (text-fact curation). There is no video-judge pass.
+
+### 2.3 YouTube quality signals
+
+- `videos.list` is called with `part=contentDetails,statistics,snippet`.
+  Used: title, description, duration, viewCount, likeCount, thumbnails,
+  channelTitle. Ignored: `licensedContent`, `topicDetails`, `videoCategory`,
+  `defaultAudioLanguage`, captions, and all channel identity (no
+  `channels.list` call).
+- `YOUTUBE_MIN_VIEWS` (default 10 000) is configured but **never applied** —
+  dead config knob.
+- Quality score = `0.7·log10(views)/8 + 0.3·(likes/views)`. A commercial
+  blocklist regex exists. **No AI-slop / low-effort detection exists.**
+
+### 2.4 Fallback behavior (for reference — unchanged by this spec)
+
+Server: no video clears the 0.6 floor → best cheap candidate → optional
+YouTube/Pixabay hunt (budget-gated) → still `bestCheap` → Wikipedia lead
+image → Commons image → `text_dominant`. Client: poster-shielded embed with
+8 s ready watchdog → `brokenYouTubeEmbeds` blacklist; "Media Unavailable —
+Reading the text instead" panel with Retry/Report. There is no
+duration-aware fallback state.
+
+### 2.5 Doc drift
+
+Code comments cite `docs/media.md`, `docs/media-improvements.md`,
+`docs/content_sourcing_prd.md`, `docs/riffle-ux-ui-fixes.md`,
+`docs/more-media.md` — none exist in the repo. This file is the new
+single source of truth for video policy; citations migrate per R11.
+
+## 3. Requirements
+
+### A. Hard duration cap
+
+**R1 — Unknown duration is a rejection (DECIDED 2026-12-09: strict).** In
+`passHardGates`, a candidate with `kind === 'video'` is rejected with reason
+`duration` when `durationSec` is `undefined` **or**
+`> MEDIA_VIDEO_MAX_DURATION_S`. This closes the Commons, archive, and
+asset-index bypasses at the one choke point. The fetch-then-reject alternative
+was considered and rejected: unknown-duration videos are rejected outright;
+R3's adapter fixes are what keep legitimate assets out of this bucket.
+Env: introduce `MEDIA_VIDEO_MAX_DURATION_S` (default 600) as the canonical
+name; keep `YOUTUBE_MAX_DURATION_S` as a deprecated alias read only as
+fallback, so existing deployments keep working.
+
+**R2 — Card-friendly target window.** New env
+`MEDIA_VIDEO_CARD_TARGET_S` (default 120): videos longer than the target are
+eligible but score-penalized (extend the existing duration penalties in
+`computeVisualScore`, `mediaScoring.ts`) and, for YouTube, the embed must use
+the computed trim window: plumb `youtubeStart` through the resolved-media
+payload to the card and add `start=` to the `youtube-nocookie.com` embed URL.
+The trim window becomes live behavior, not dead code.
+
+**R3 — Adapter duties (populate or die).**
+- Commons: parse `extmetadata.Length` (already returned by the existing
+  `iiprop=extmetadata` call — zero extra quota) into `durationSec`; files
+  without a parsable length are rejected per R1.
+- Archive (`mediaSources/archive.ts`): read `length` from the file metadata
+  it already fetches; missing length → reject.
+- Curated videos (`youtubeCurated.ts`): a JSON entry **without** `durationSec`
+  is rejected (log the entry for curation), or resolved once via a cached
+  `videos.list` call. No `?? 0` default.
+- Fix curated-channels: map `playlistItems` `videoDuration` buckets
+  (`short` ≤ 60 s, `medium` ≤ 4 min, `long` > 4 min) to a range check against
+  the cap; `long` is rejected outright, `medium`/`short` pass to scoring.
+
+**R4 — Enforcement point.** All duration checks live in `gateAndScore` /
+`passHardGates` — i.e. **before** YouTube/Pixabay hunt results are accepted
+and before any Gemini video pass (R10) spends quota. Per-adapter checks may
+remain as cheap pre-filters but are never the sole enforcement.
+Regression tests: over-cap **and** undefined-duration video fixtures rejected
+with reason `duration` from every adapter path.
+
+### B. Stricter Wikimedia Commons relevancy
+
+**R5 — Higher video name gate.** Raise the Commons video coverage gate from
+0.34 to **0.5**. When the topic has a disambiguator, videos must additionally
+match ≥ 1 disambiguator token. (Images keep the old behavior — the fallback
+ladder depends on it.)
+
+**R6 — Entity P10 videos are not privileged winners.** `trusted` may exempt
+the name gate, but P10 videos must (a) satisfy R1 like everyone else, (b)
+meet the video resolution floor with *known* dimensions (unknown-dimension
+pass-through is withdrawn for P10 videos specifically), and (c) clear the
+video-prefer floor on computed score, not by forced relevance.
+
+**R7 — Category-scoped search.** When the entity has a `commonsCategory`,
+video search prefers `incategory:`-scoped queries before falling back to the
+plain ladder.
+
+### C. YouTube quality heuristics + Gemini curation
+
+**R8 — Cheap pre-gates (no extra quota).** In the YouTube adapter, before
+scoring:
+- Apply `YOUTUBE_MIN_VIEWS` (currently dead).
+- Reject `defaultAudioLanguage` present and not `en` (add
+  `defaultAudioLanguage` to the existing `snippet`-side data or the
+  `videos.list` parts; it ships in `snippet`-adjacent metadata at no extra
+  units — verify at implementation).
+- AI-slop / clickbait title+description regexes: `#shorts` tags, ALL-CAPS
+  majority titles, "you won't believe", "gone \w+", link-farm description
+  patterns, repeated emoji bursts. Rejection reason: `quality`.
+- Channel-name farm signal: identical `channelTitle` appearing across
+  multiple results for one query with templated title patterns → reject all.
+
+**R9 — Channel identity (bounded spend).** One `channels.list` call per hunt
+(1 quota unit) for the top candidate's uploader: reject channels below a
+subscriber floor (`YOUTUBE_MIN_SUBSCRIBERS`, default TBD at planning —
+candidates: 1 000) or younger than N days. Additionally request
+`part=topicDetails` on the existing `videos.list` call (same units) and
+require a Wikipedia-topic overlap when `topicDetails` is present.
+
+**R10 — Gemini video judge (new capability).** A new curation step, run only
+on the already-selective hunt path (after R8/R9 survivors, before acceptance),
+mirroring `aiCurator.ts` contracts:
+- Input: top-K (K ≤ 5) candidates' title, description, channel, stats.
+- Channel floor decision is settled: `YOUTUBE_MIN_SUBSCRIBERS` default **1000** (see §4).
+- Structured output schema:
+  `{ verdicts: Array<{ index, relevant, productionQuality, likelyAiGenerated, rejectReason? }> }`.
+- Explicit reject criteria in the system instruction: AI-generated or
+  TTS-narrated content farms, slideshow/compilation videos, off-topic
+  matches, clickbait framing without substance on-topic content.
+- Deterministic fallback (R8/R9 heuristics alone) whenever
+  `GEMINI_API_KEY` is absent, curation is disabled, or quota cooldown is
+  active — reuse the `aiCurator` cooldown/retry semantics; never block the
+  interactive path beyond the existing hunt timeout.
+- Flag-gated: `MEDIA_FLAG_VIDEO_JUDGE` (default on when a key exists).
+
+**R11 — Spec hygiene.** Re-point code-comment citations from the missing
+`docs/media*.md` files to this spec (mechanical comment-only change, done
+with the R1–R4 implementation so history stays bisectable).
+
+## 4. Environment variable summary
+
+| Var | Default | Meaning |
+|---|---|---|
+| `MEDIA_VIDEO_MAX_DURATION_S` | 600 | Hard cap; unknown duration rejects (R1). Alias: `YOUTUBE_MAX_DURATION_S` (deprecated). |
+| `MEDIA_VIDEO_CARD_TARGET_S` | 120 | Above target: score penalty + embed trim window (R2). |
+| `YOUTUBE_MIN_VIEWS` | 10000 | Now enforced (R8). |
+| `YOUTUBE_MIN_SUBSCRIBERS` | 1000 | Channel floor (R9) — decided 2026-12-09. |
+| `MEDIA_FLAG_VIDEO_JUDGE` | on-with-key | Gemini video pass toggle (R10). |
+
+## 5. Test plan (summary — detailed in the epic capsule)
+
+- Unit: `passHardGates` duration matrix (under/at/over cap, undefined) per
+  adapter fixture; Commons `extmetadata.Length` parsing incl. malformed;
+  curated-channel bucket mapping; `youtubeStart` → embed URL `start=` param.
+- Unit: R5 coverage gate boundaries + disambiguator requirement; R6 P10
+  no-longer-auto-wins.
+- Unit: R8 regexes (positive/negative per pattern), dead `minViews` knob now
+  biting; R10 judge with mocked `AiGenerateAdapter` — accept, reject,
+  invalid-JSON fallback, cooldown fallback.
+- Regression: existing media resolver suite stays green; snapshot the set of
+  candidates rejected with `duration` in `scripts/media-funnel-report.ts`
+  before/after to quantify the long-video bleed.
+
+## 6. Rollout notes
+
+- R1 flips previously-served assets to rejected: expect a short dip in video
+  hit rate on Commons-heavy topics before adapters are fixed (R3). Land R3
+  with or immediately before R1. The strict unknown-duration rejection is a
+  deliberate, approved trade: a brief dip beats serving unvetted videos.
+- The asset index (`data/mediaIndex.json`) may hold long videos from before
+  this policy; R1's choke point does not re-check indexed hits, so the index
+  needs a one-off purge pass (or re-gate on read) — track in the epic.
+- Gemini judge spend is bounded by the existing hunt path; no new budget
+  surface beyond `channels.list` (1 unit/hunt) and judge calls (RPM-limited).
+
+## 7. Decisions log
+
+- 2026-12-09 — `YOUTUBE_MIN_SUBSCRIBERS` default pinned to **1000** (R9).
+- 2026-12-09 — R1 strictness confirmed: **reject** unknown-duration videos
+  outright; no fetch-then-reject path. Mitigated by R3 adapter fixes.
+- 2026-12-09 — Gate 1 approved by user; proceed to Gate 2 (plan-work).
+
+## Changelog
+
+- 2026-12-09 — Created (DRAFT). Full pipeline audit findings (§2) and
+  requirements R1–R11 drafted from the video-sourcing/Gemini-curation audit;
+  pending user approval before Gate 2 planning and any code.
+- 2026-12-09 — Gate 1 APPROVED. `YOUTUBE_MIN_SUBSCRIBERS` pinned to 1000;
+  R1 strict unknown-duration rejection confirmed; decisions log (§7) added.

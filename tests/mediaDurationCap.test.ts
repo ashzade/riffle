@@ -1,0 +1,119 @@
+/**
+ * e11s01 — Hard video-duration policy at the shared choke point.
+ *
+ * Spec: specs/tech-architecture/media-video-policy.md §3A (R1) + §7 decisions.
+ * R1 (strict, approved 2026-12-09): a video candidate is rejected when its
+ * duration is UNKNOWN or OVER the cap. Unknown used to pass silently, which is
+ * how multi-hour Commons documentaries reached the feed.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { gateAndScore, passHardGates } from '../server/mediaScoring.js';
+import { MediaCandidate, TopicProfile } from '../server/types.js';
+
+const topic: TopicProfile = {
+  title: 'Steam engine test',
+  category: 'History',
+  clean: 'steam engine',
+  tokens: ['steam', 'engine'],
+  aliases: [],
+};
+
+function video(partial: Partial<MediaCandidate> = {}): MediaCandidate {
+  return {
+    source: 'commons',
+    tier: 1,
+    kind: 'video',
+    url: 'https://upload.wikimedia.org/test.webm',
+    width: 1280,
+    height: 720,
+    title: 'steam engine运转',
+    license: 'CC0',
+    attribution: 'test',
+    features: { relevance: 1, quality: 0.8, visual: 0.5 },
+    provenance: { query: 'steam engine', rung: 0, rank: 0 },
+    keys: ['https://upload.wikimedia.org/test.webm'],
+    ...partial,
+  };
+}
+
+function image(partial: Partial<MediaCandidate> = {}): MediaCandidate {
+  return video({
+    kind: 'image',
+    tier: 4,
+    url: 'https://upload.wikimedia.org/test.jpg',
+    license: 'CC BY-SA 4.0',
+    ...partial,
+  });
+}
+
+test('R1: a video with an UNKNOWN duration is rejected (strict, §7 2026-12-09)', () => {
+  const gate = passHardGates(video());
+  assert.equal(gate.ok, false);
+  assert.equal(gate.reason, 'duration');
+});
+
+test('R1: a video over the 600s cap is rejected with reason duration', () => {
+  const gate = passHardGates(video({ durationSec: 3600 }));
+  assert.equal(gate.ok, false);
+  assert.equal(gate.reason, 'duration');
+});
+
+test('R1: a video at exactly the cap (600s) passes', () => {
+  const gate = passHardGates(video({ durationSec: 600 }));
+  assert.equal(gate.ok, true);
+});
+
+test('R1: a short video with a known duration passes', () => {
+  const gate = passHardGates(video({ durationSec: 45 }));
+  assert.equal(gate.ok, true);
+});
+
+test('R1: MEDIA_VIDEO_MAX_DURATION_S is the canonical cap override', () => {
+  process.env.MEDIA_VIDEO_MAX_DURATION_S = '120';
+  try {
+    assert.equal(passHardGates(video({ durationSec: 300 })).ok, false, '300s > 120s cap');
+    assert.equal(passHardGates(video({ durationSec: 90 })).ok, true, '90s <= 120s cap');
+    // Unknown duration is still rejected under the tightened cap.
+    assert.equal(passHardGates(video()).ok, false);
+  } finally {
+    delete process.env.MEDIA_VIDEO_MAX_DURATION_S;
+  }
+});
+
+test('R1: YOUTUBE_MAX_DURATION_S is honored as a deprecated fallback alias', () => {
+  delete process.env.MEDIA_VIDEO_MAX_DURATION_S;
+  process.env.YOUTUBE_MAX_DURATION_S = '60';
+  try {
+    assert.equal(passHardGates(video({ durationSec: 120 })).ok, false, '120s > 60s alias cap');
+    assert.equal(passHardGates(video({ durationSec: 30 })).ok, true);
+  } finally {
+    delete process.env.YOUTUBE_MAX_DURATION_S;
+  }
+});
+
+test('R1: the canonical var wins when both are set', () => {
+  process.env.MEDIA_VIDEO_MAX_DURATION_S = '100';
+  process.env.YOUTUBE_MAX_DURATION_S = '600';
+  try {
+    assert.equal(passHardGates(video({ durationSec: 300 })).ok, false, 'canonical 100s wins over alias 600s');
+  } finally {
+    delete process.env.MEDIA_VIDEO_MAX_DURATION_S;
+    delete process.env.YOUTUBE_MAX_DURATION_S;
+  }
+});
+
+test('R1: images are unaffected — no dimensions and no duration still pass', () => {
+  const gate = passHardGates(image({ width: undefined, height: undefined }));
+  assert.equal(gate.ok, true);
+});
+
+test('R1: gateAndScore drops unknown-duration videos end to end', () => {
+  const good = gateAndScore([video({ durationSec: 40 }), image()], topic, { judge: false });
+  assert.equal(good.length, 2);
+  const filtered = gateAndScore([video(), image()], topic, { judge: false });
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].kind, 'image');
+});
