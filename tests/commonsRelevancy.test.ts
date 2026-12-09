@@ -139,3 +139,124 @@ test('R5a: a trusted entity video is exempt from the coverage gate', async (t) =
   const out = await lookupEntityMedia(tenTokenTopic({ p10Video: 'Generic_unrelated_clip.webm' }), ctx(0));
   assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'trusted P10 stays exempt from R5');
 });
+// --- R5b: the disambiguator is a hard requirement for Commons videos ----------
+
+test('R5b: nameCoverage reports the raw disambiguator match count', async () => {
+  const { nameCoverage } = await import('../server/mediaQuery.js');
+  const r = nameCoverage('myth archival footage', ['conspiracy', 'theory'], ['myth']);
+  assert.equal(r.matchedDisamb, 1);
+  const r2 = nameCoverage('generic footage', ['conspiracy', 'theory'], ['myth']);
+  assert.equal(r2.matchedDisamb, 0);
+});
+
+test('R5b: a video matching zero disambiguator tokens is rejected', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([videoPage('Conspiracy theory archival footage')]));
+    return json(pages([]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(
+    tenTokenTopic({
+      title: 'Conspiracy theory (myth)',
+      clean: 'conspiracy theory',
+      tokens: ['conspiracy', 'theory'],
+      disambiguator: 'myth',
+    }),
+    ctx()
+  );
+  assert.deepEqual(
+    out.filter((c) => c.kind === 'video'),
+    [],
+    'off-disambig video must not pass the name gate (W5)'
+  );
+});
+
+test('R5b: a video matching a disambiguator token passes', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([videoPage('Myth conspiracy theory footage')]));
+    return json(pages([]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(
+    tenTokenTopic({
+      title: 'Conspiracy theory (myth)',
+      clean: 'conspiracy theory',
+      tokens: ['conspiracy', 'theory'],
+      disambiguator: 'myth',
+    }),
+    ctx()
+  );
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1);
+});
+
+test('R5b: a trusted P10 video is exempt from the disambiguator requirement', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async () => json(pages([videoPage('Generic unrelated clip')])) ) as unknown as typeof fetch;
+
+  const out = await lookupEntityMedia(
+    tenTokenTopic({
+      title: 'Conspiracy theory (myth)',
+      clean: 'conspiracy theory',
+      tokens: ['conspiracy', 'theory'],
+      disambiguator: 'myth',
+      p10Video: 'Generic_unrelated_clip.webm',
+    }),
+    ctx(0)
+  );
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'trusted stays exempt');
+});
+
+test('R5b: a stopword-only disambiguator (tokenizes to []) rejects nothing', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([videoPage('Conspiracy theory archival footage')]));
+    return json(pages([]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(
+    tenTokenTopic({
+      title: 'Conspiracy theory (the)',
+      clean: 'conspiracy theory',
+      tokens: ['conspiracy', 'theory'],
+      disambiguator: 'the',
+    }),
+    ctx()
+  );
+  assert.equal(
+    out.filter((c) => c.kind === 'video').length,
+    1,
+    'an empty tokenized disambiguator must not mass-reject (critic BLOCKER 2)'
+  );
+});
+
+test('R5b: a topic with no clean tokens keeps coverage 1 (gate no-op, pinned)', async (t) => {
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = origFetch;
+  });
+  globalThis.fetch = (async (input: unknown) => {
+    const url = decodeURIComponent(String(input));
+    if (url.includes('filetype:video')) return json(pages([videoPage('Zephyr Quartz Lantern Compass Marble footage')]));
+    return json(pages([]));
+  }) as unknown as typeof fetch;
+
+  const out = await commonsAdapter.search(tenTokenTopic({ clean: 'the and of', tokens: [] }), ctx());
+  assert.equal(out.filter((c) => c.kind === 'video').length, 1, 'empty clean tokens -> coverage 1 (pre-existing behavior pinned)');
+});
