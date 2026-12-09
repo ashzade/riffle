@@ -8,7 +8,7 @@ tasks:
     description: "RED: tests/mediaDurationCap.test.ts pins passHardGates rejecting undefined and over-cap video durations, env alias behavior, images unaffected"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P0
-    status: failing
+    status: passing
     allure:
       severity: critical
       categories: ["unit", "media-policy"]
@@ -16,7 +16,7 @@ tasks:
     description: "GREEN: R1 strict duration gate; shared videoMaxDurationS()/isVideoDurationAllowed() helpers; getYouTubeConfig().maxDurationS and youtubeCurated config read through the helper (critic finding 7)"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P0
-    status: failing
+    status: passing
     allure:
       severity: critical
       categories: ["unit", "media-policy"]
@@ -24,7 +24,7 @@ tasks:
     description: "RED+GREEN: parseCommonsLength pure helper + Commons pageToCandidate integration (valid, malformed, absent)"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P1
-    status: failing
+    status: passing
     allure:
       severity: high
       categories: ["unit", "media-policy"]

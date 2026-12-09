@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 
 import { gateAndScore, passHardGates } from '../server/mediaScoring.js';
 import { parseCommonsLength } from '../server/mediaSources/commons.js';
+import { parseArchiveLength } from '../server/mediaSources/archive.js';
 import { MediaCandidate, TopicProfile } from '../server/types.js';
 
 const topic: TopicProfile = {
@@ -136,4 +137,20 @@ test('parseCommonsLength: malformed / absent input is undefined (R1 then rejects
   assert.equal(parseCommonsLength(''), undefined);
   assert.equal(parseCommonsLength('about a quarter hour'), undefined);
   assert.equal(parseCommonsLength('-5'), undefined);
+});
+
+// --- Task 4: Internet Archive per-file length parsing (R3) ------------------
+
+test('parseArchiveLength: numeric-string seconds (the archive.org norm)', () => {
+  assert.equal(parseArchiveLength('1500.5'), 1500);
+  assert.equal(parseArchiveLength('45'), 45);
+  assert.equal(parseArchiveLength(3723), 3723); // some rows carry numbers
+});
+
+test('parseArchiveLength: malformed / absent input is undefined (R1 then rejects)', () => {
+  assert.equal(parseArchiveLength(undefined), undefined);
+  assert.equal(parseArchiveLength(''), undefined);
+  assert.equal(parseArchiveLength('0:25'), undefined); // archive uses seconds only
+  assert.equal(parseArchiveLength('-10'), undefined);
+  assert.equal(parseArchiveLength('NaN'), undefined);
 });
