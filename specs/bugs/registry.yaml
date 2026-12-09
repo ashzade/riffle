@@ -539,7 +539,7 @@ bugs:
   priority: P2
   scope: '`tests/headlessBrowserReap.test.ts` — the reclaim assertion for BUG-2026-12-03T01-25-43Z'
   summary: 'the orphan-reclaim test reads an unreaped zombie as a living browser'
-  status: 'fixing on `fix/reap-test-zombie-grace` — grace-window poll for the pid slot; CI re-run on the landed tree is the final proof'
+  status: 'fixed — grace-window poll for the pid slot; landed a2c5910, CI run 48423829179 green on the loaded runner (pre-fix: 3/3 loaded CI failures)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-09T22-13-18Z__the-orphan-reclaim-test-reads-an-unreaped-zombie-as-a-living-browser.md
 - bug_id: '2026-12-09T23-30-00Z'

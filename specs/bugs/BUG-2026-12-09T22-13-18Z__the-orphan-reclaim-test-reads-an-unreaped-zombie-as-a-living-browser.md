@@ -4,7 +4,7 @@
 **Severity:** medium (flaky gate; blocks landing whenever it fires)
 **Priority:** P2
 **Scope:** `tests/headlessBrowserReap.test.ts` — the reclaim assertion for BUG-2026-12-03T01-25-43Z
-**Status:** fixing on `fix/reap-test-zombie-grace` — grace-window poll for the pid slot; CI re-run on the landed tree is the final proof
+**Status:** fixed — grace-window poll for the pid slot; landed a2c5910, CI run 48423829179 green on the loaded runner (pre-fix: 3/3 loaded CI failures)
 **Story:** fix
 
 ## Observation
@@ -61,4 +61,5 @@ Replace the zero-grace `assert.equal(isAlive(chromePid), false, ...)` with the f
   standalone pass on identical code — the load/zombie race signature, not a commit effect.
 - `tests/headlessBrowserReap.test.ts` green locally on the fix branch (the fix only widens
   the grace; nothing it tolerated before is now rejected).
-- Post-land CI re-run on `main` is the final proof.
+- Post-land CI on `main` (`a2c5910`): run 48423829179 **success** — the reap test green under
+  the same loaded-runner condition that failed 3/3 pre-fix. Final proof delivered.

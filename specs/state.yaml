@@ -203,8 +203,16 @@ handoff:
     R1/R2/R3/R11 all shipped. CI on 3017651 fully green (check + Deck pipeline + Release
     v1.3.0). The a11y gate that failed three earlier runs with an identical mobile-summary
     3.69:1 signature passed 48347800032 on the same tree — flaky per runner run, matching
-    BUG-2026-12-09T01-30-00Z cause C. Remaining open items: cause-C runner-evidence
-    investigation; e11s02 (Commons relevancy R5-R7).'
+    BUG-2026-12-09T01-30-00Z cause C. Latest record: 2026-12-09
+    BUG-2026-12-09T22-13-18Z FIXED on fix/reap-test-zombie-grace (landed a2c5910, CI run
+    48423829179 green): the orphan-reclaim test asserted kill(pid,0) death immediately after
+    CDP silence, but kill(pid,0) reads an unreaped zombie as alive — 3/3 loaded CI runs failed
+    line 157 while the same tree passed standalone. Fix: the file''s own 5s waitUntil grace poll
+    (a browser still answering fails the CDP-silence wait, never the grace). Also repaired
+    sync-bugs-registry.sh''s refusal: four BUG-*.md headers converted from the unparseable
+    ''- **Key:**'' hybrid to the bold-key convention; registry regenerates at 64 entries,
+    additive only. e11 close records: 2d9738f (verdicts + ledger) and 7bd7396 (capsule
+    archived — specs/epics/ now holds archive/ only; no planned epics remain).'
 metrics:
   skill_timings:
     verify-work:
