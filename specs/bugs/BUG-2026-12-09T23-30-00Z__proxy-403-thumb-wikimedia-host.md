@@ -1,5 +1,12 @@
 # BUG-2026-12-09T23-30-00Z — proxy-image 403s thumb.wikimedia.org and i.ytimg.com
 
+**Date:** 2026-12-09
+**Severity:** medium
+**Priority:** P2
+**Scope:** `server/ssrfGuard.ts` (`MEDIA_PROXY_ALLOWED_HOSTS`), `tests/ssrfGuard.test.ts`
+**Status:** fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned
+**Story:** fix
+
 **Found:** 2026-12-09, e11s01 live dog-food (mobile 390x844 against `npm run
 dev`). NOT caused by the media-video-policy branch — reproduced from data
 that predates it.

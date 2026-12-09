@@ -1,7 +1,11 @@
 # BUG-2026-12-09T03-15-00Z: the Release job has been unrunnable since it was wired — semantic-release 26 needs Node ≥26.13, the job runs Node 22
 
-- **Status:** open → fixing on `fix-release-job-node`
-- **Severity:** medium (no version bumps or release notes are being cut)
+**Date:** 2026-12-09
+**Severity:** medium (no version bumps or release notes are being cut)
+**Priority:** P2
+**Scope:** `.github/workflows/ci.yml` (Release job) — latent since f37c7a7 wired semantic-release ^26.0.1 on Node 22
+**Status:** fixed — Release job on Node 26 (f1aef47); run 48223721325 fully green, v1.2.0 cut
+**Story:** fix
 - **Found:** 2026-12-09, run `48216629497` — the first run since `chore(release): wire
   semantic-release` (`f37c7a7`, 2026-12-06) in which the `check` job went green and the
   Release job (`needs: check`) actually executed.

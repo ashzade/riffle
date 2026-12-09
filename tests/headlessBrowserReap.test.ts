@@ -154,7 +154,13 @@ test('a browser orphaned by a SIGKILLed harness survives, and a later launch rec
     `the sweep must reclaim the orphan's profile (got ${JSON.stringify(reaped)})`);
   await waitUntil(async () => !(await cdpAnswers(port)), 10000,
     'the reclaimed port to stop answering, which is what lets the next run preflight clean');
-  assert.equal(isAlive(chromePid), false, 'the orphan process group must be gone');
+  // BUG-2026-12-09T22-13-18Z: the SIGKILLed group leaves the browser dead at once (the port silence
+  // above proves it), but `kill(pid, 0)` reports an unreaped zombie as alive and the reaper runs on the
+  // kernel's schedule. Zero grace here failed 3/3 loaded CI runs while the same tree passed standalone;
+  // the adjacent stale-claim test already carries a settle window for this exact trap. A browser still
+  // ANSWERING fails the waitUntil above, never here — the grace cannot hide a living process.
+  await waitUntil(async () => !isAlive(chromePid), 5000,
+    'the orphan pid to be reaped (a zombie still reports alive to kill(pid, 0))');
   assert.equal(fs.existsSync(profile), false, 'its profile directory must be dropped');
 });
 

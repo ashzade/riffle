@@ -499,15 +499,31 @@ bugs:
   status: 'fixed — the stray `relative` is removed from both pills; `tests/positionClassAudit.test.ts` pins the class, `tests/a11yHitTargets.test.ts` 5/5 green after the fix'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-08T12-52-07Z__the-tap-to-unmute-pill-won-its-position-class-conflict-and-starved-the-video.md
-- bug_id: '2026-12-09T23-30-00Z'
+- bug_id: '2026-12-08T19-56-16Z'
+  date: '2026-12-08'
+  severity: high
+  priority: P1
+  scope: '`.github/workflows/ci.yml` (Accessibility audit step), `tests/a11yGate.test.ts`, `scripts/lib/a11y-contrast.mjs`, `scripts/lib/a11y-contrast-page.js` — the headless-browser harness family already touched by `BUG-2026-12-05T07-21-23Z` and `BUG-2026-12-07T21-05-47Z`'
+  summary: 'CI has been red for six days on two a11y-harness failures'
+  status: 'open — logged from the e10s01 landing (story itself landed with a green local Preflight); investigation not started'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-08T19-56-16Z__ci-has-been-red-for-six-days-on-two-a11y-harness-failures.md
+- bug_id: '2026-12-09T00-00-00Z'
+  severity: medium
+  priority: P2
+  scope: 'general'
+  summary: 'BUG-2026-12-09 — Fact-card video assigned as mediaType:image'
+  status: 'open · **Found by:** architect-critic pass on e11s01 (finding 11) · **Logged, not fixed** per the fix-or-log ladder (discovered defect, not caused by current work).'
+  file: specs/bugs/BUG-2026-12-09T00-00-00Z__fact-video-assigned-as-image-mediaType.md
+- bug_id: '2026-12-09T01-30-00Z'
   date: '2026-12-09'
   severity: medium
   priority: P2
-  scope: '`server/ssrfGuard.ts` (`MEDIA_PROXY_ALLOWED_HOSTS`), `tests/ssrfGuard.test.ts`'
-  summary: 'the media proxy 403s every thumb.wikimedia.org poster (764 in pool), every i.ytimg.com YouTube poster, and Openverse tier-4 fact images — the SSRF allowlist never listed these CDNs'
-  status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
+  scope: '`.github/workflows/ci.yml` (Accessibility audit step), `scripts/lib/a11y-audit-run.mjs` — the live-feed audit drive; split from `BUG-2026-12-08T19-56-16Z` cause C'
+  summary: 'the a11y audit step fails on some runner runs and passes on others, for no commit-visible reason'
+  status: 'fixed on `fix/a11y-hide-transition` — root cause verified by exact decode of the runners own numbers; post-land CI on the audit step is the final proof'
   story: 'fix'
-  file: specs/bugs/BUG-2026-12-09T23-30-00Z__proxy-403-thumb-wikimedia-host.md
+  file: specs/bugs/BUG-2026-12-09T01-30-00Z__the-a11y-audit-step-fails-on-some-runner-runs-and-passes-on-others.md
 - bug_id: '2026-12-09T03-15-00Z'
   date: '2026-12-09'
   severity: medium
@@ -517,24 +533,24 @@ bugs:
   status: 'fixed — Release job on Node 26 (f1aef47); run 48223721325 fully green, v1.2.0 cut'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-09T03-15-00Z__the-release-job-has-been-unrunnable-since-it-was-wired-node-22-vs-semantic-release-26.md
-- bug_id: '2026-12-09T01-30-00Z'
+- bug_id: '2026-12-09T22-13-18Z'
   date: '2026-12-09'
   severity: medium
   priority: P2
-  scope: '`.github/workflows/ci.yml` (Accessibility audit step), `scripts/lib/a11y-audit-run.mjs` — the live-feed audit drive; split from `BUG-2026-12-08T19-56-16Z` cause C'
-  summary: 'the a11y audit step fails on some runner runs and passes on others, for no commit-visible reason'
-  status: 'fixed on fix/a11y-hide-transition — hide() now commits its own transition-colors fade before the ground shot; the failing ground #cdd2cf decodes exactly as the failing ink #5b6b61 at α≈0.30 over white (a mid-fade frame, not a backdrop); tests/a11yHideCommit.test.ts pins the stretched-fade ghost; post-land CI confirms'
+  scope: '`tests/headlessBrowserReap.test.ts` — the reclaim assertion for BUG-2026-12-03T01-25-43Z'
+  summary: 'the orphan-reclaim test reads an unreaped zombie as a living browser'
+  status: 'fixing on `fix/reap-test-zombie-grace` — grace-window poll for the pid slot; CI re-run on the landed tree is the final proof'
   story: 'fix'
-  file: specs/bugs/BUG-2026-12-09T01-30-00Z__the-a11y-audit-step-fails-on-some-runner-runs-and-passes-on-others.md
-- bug_id: '2026-12-08T19-56-16Z'
-  date: '2026-12-08'
-  severity: high
-  priority: P1
-  scope: '`.github/workflows/ci.yml` (Accessibility audit step), `tests/a11yGate.test.ts`, `scripts/lib/a11y-contrast.mjs`, `scripts/lib/a11y-contrast-page.js` — the headless-browser harness family already touched by `BUG-2026-12-05T07-21-23Z` and `BUG-2026-12-07T21-05-47Z`'
-  summary: 'CI has been red for six days on two a11y-harness failures'
-  status: 'fixed on fix-ci-a11y-harness — A: shared tests/browserGate.ts probe (verified under simulated CI); B: grade from declared paint via canvas resolvePaint + blend-centred windows (tests/a11yOracleCoverage.test.ts reproduces and pins); cause C split out to BUG-2026-12-09T01-30-00Z'
+  file: specs/bugs/BUG-2026-12-09T22-13-18Z__the-orphan-reclaim-test-reads-an-unreaped-zombie-as-a-living-browser.md
+- bug_id: '2026-12-09T23-30-00Z'
+  date: '2026-12-09'
+  severity: medium
+  priority: P2
+  scope: '`server/ssrfGuard.ts` (`MEDIA_PROXY_ALLOWED_HOSTS`), `tests/ssrfGuard.test.ts`'
+  summary: 'proxy-image 403s thumb.wikimedia.org and i.ytimg.com'
+  status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
   story: 'fix'
-  file: specs/bugs/BUG-2026-12-08T19-56-16Z__ci-has-been-red-for-six-days-on-two-a11y-harness-failures.md
+  file: specs/bugs/BUG-2026-12-09T23-30-00Z__proxy-403-thumb-wikimedia-host.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2

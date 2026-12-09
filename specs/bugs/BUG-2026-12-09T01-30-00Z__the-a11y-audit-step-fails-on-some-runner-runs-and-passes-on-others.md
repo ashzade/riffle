@@ -1,7 +1,11 @@
 # BUG-2026-12-09T01-30-00Z: the a11y audit step fails on some runner runs and passes on others, for no commit-visible reason
 
-- **Status:** fixed on `fix/a11y-hide-transition` — root cause verified by exact decode of the runner's own numbers; post-land CI on the audit step is the final proof
-- **Severity:** medium (flaky gate; blocks landing only when it happens to fire)
+**Date:** 2026-12-09
+**Severity:** medium (flaky gate; blocks landing only when it happens to fire)
+**Priority:** P2
+**Scope:** `.github/workflows/ci.yml` (Accessibility audit step), `scripts/lib/a11y-audit-run.mjs` — the live-feed audit drive; split from `BUG-2026-12-08T19-56-16Z` cause C
+**Status:** fixed on `fix/a11y-hide-transition` — root cause verified by exact decode of the runner's own numbers; post-land CI on the audit step is the final proof
+**Story:** fix
 - **Split from:** `BUG-2026-12-08T19-56-16Z` (causes A and B fixed on `fix-ci-a11y-harness`; this is cause C)
 
 ## Observation
