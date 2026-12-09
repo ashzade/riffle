@@ -230,6 +230,9 @@ test('galleryFromArticleMedia: includes video items and marks their kind', () =>
       section: 'The Launch',
       license: 'CC0',
       showInGallery: true,
+      // media-video-policy.md R1/R3: the gallery path enforces the duration
+      // duty itself — a video without a declared length is dropped.
+      durationSec: 38,
     },
     {
       filename: 'Pad',
