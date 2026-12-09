@@ -162,10 +162,14 @@ export function computeVisualScore(c: MediaCandidate): number {
   // Quality tags boost (Featured pictures / Quality images / Valued images)
   if (QUALITY_TAG_BOOST.test(`${c.description || ''} ${(c.categories || []).join(' ')}`)) score += 0.2;
 
-  // Video: short clips are more "watchable" for a card
+  // Video: target-driven duration ladder (media-video-policy.md R2) — the
+  // hard 300 s rule is gone; penalties scale with the card-friendly target
+  // and the two penalty bands never stack.
   if (c.kind === 'video' && c.durationSec) {
+    const target = videoCardTargetS();
     if (c.durationSec <= 90) score += 0.1;
-    if (c.durationSec > 300) score -= 0.1;
+    if (c.durationSec > target * 2) score -= 0.2;
+    else if (c.durationSec > target) score -= 0.1;
   }
 
   return Math.max(0, Math.min(1, score));
@@ -194,6 +198,15 @@ export function videoMaxDurationS(): number {
     if (Number.isFinite(parsed)) return parsed;
   }
   return num('YOUTUBE_MAX_DURATION_S', 600);
+}
+
+/**
+ * The card-friendly target window (media-video-policy.md R2): videos longer
+ * than this are eligible but score-penalized, and YouTube embeds get a trim
+ * window. Default 120 s.
+ */
+export function videoCardTargetS(): number {
+  return num('MEDIA_VIDEO_CARD_TARGET_S', 120);
 }
 
 /**

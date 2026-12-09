@@ -306,9 +306,10 @@ test('computeVisualScore: duration ladder is target-driven and non-stacking', ()
   // <= 90 s keeps the card-friendly bonus.
   assert.equal(computeVisualScore(videoCandidate(90)), Math.min(1, baseline + 0.1));
   assert.equal(computeVisualScore(videoCandidate(60)), Math.min(1, baseline + 0.1));
-  // At/below target: no penalty (the old hard 300 s rule is gone: 200 is free).
+  // At target: no penalty. Between target and 2x target: -0.1 (the old hard
+  // 300 s rule is gone — the ladder is target-driven).
   assert.equal(computeVisualScore(videoCandidate(120)), baseline);
-  assert.equal(computeVisualScore(videoCandidate(200)), baseline);
+  assert.equal(computeVisualScore(videoCandidate(200)), baseline - 0.1);
   // Above target, up to 2x target: -0.1.
   assert.equal(computeVisualScore(videoCandidate(121)), baseline - 0.1);
   assert.equal(computeVisualScore(videoCandidate(240)), baseline - 0.1);

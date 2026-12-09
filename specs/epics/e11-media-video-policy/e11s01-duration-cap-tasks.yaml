@@ -72,7 +72,7 @@ tasks:
     description: "RED+GREEN: replace computeVisualScore video-duration block with target-driven ladder (<=90 +0.1, >target -0.1, >2xtarget -0.2); pin full boundary matrix, no stacking with old 300s rule"
     verify: "DATA_DIR=/tmp/riffle-e11s01 node --import tsx --test tests/mediaDurationCap.test.ts"
     risk: P2
-    status: failing
+    status: passing
     allure:
       severity: normal
       categories: ["unit", "media-policy"]
