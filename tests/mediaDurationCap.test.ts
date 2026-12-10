@@ -264,6 +264,20 @@ test('galleryFromArticleMedia drops video items without a parsable length', () =
   assert.ok(!gallery.some((g) => g.filename === 'mystery_clip'));
 });
 
+test('galleryFromArticleMedia drops videos with a KNOWN over-cap length (R1 cap, not just unknown)', () => {
+  // BUG-2026-12-10T02-29-50Z: the filter used to accept any parsable length,
+  // so a 39-minute article video flowed straight onto fact cards.
+  const items = [
+    { filename: 'long_doc', url: 'https://upload.wikimedia.org/l.ogv', thumbUrl: 'https://upload.wikimedia.org/l.ogv', mime: 'video/ogg', type: 'video' as const, section: '', license: 'CC0', showInGallery: false, durationSec: 1500 },
+    { filename: 'ok_clip', url: 'https://upload.wikimedia.org/k.ogv', thumbUrl: 'https://upload.wikimedia.org/k.ogv', mime: 'video/ogg', type: 'video' as const, section: '', license: 'CC0', showInGallery: false, durationSec: 45 },
+    { filename: 'photo', url: 'https://upload.wikimedia.org/p.jpg', thumbUrl: 'https://upload.wikimedia.org/p.jpg', mime: 'image/jpeg', type: 'image' as const, section: '', license: 'CC BY-SA 4.0', showInGallery: true },
+  ];
+  const gallery = galleryFromArticleMedia(items);
+  assert.ok(!gallery.some((g) => g.kind === 'video' && g.filename === 'long_doc'), 'over-cap video must be dropped');
+  assert.ok(gallery.some((g) => g.kind === 'video' && g.filename === 'ok_clip'), 'in-cap video kept');
+  assert.ok(gallery.some((g) => g.kind === 'image' && g.filename === 'photo'), 'images unaffected');
+});
+
 test('galleryToSeedCandidates carries durationSec so gateAndScore can enforce R1', () => {
   const items = [
     { filename: 'known_clip', url: 'https://upload.wikimedia.org/k.ogv', thumbUrl: 'https://upload.wikimedia.org/k.ogv', mime: 'video/ogg', type: 'video' as const, section: '', license: 'CC0', showInGallery: false, durationSec: 45 },

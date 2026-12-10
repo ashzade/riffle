@@ -559,3 +559,12 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-10T02-29-50Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P1
+  scope: '`server/contentPool.ts` (`galleryFromArticleMedia`), stored `topic_cards` rows (Postgres)'
+  summary: 'over-cap videos still served: ungated fact path + un-purged stored rows (39-min MMR talk on the hook card)'
+  status: 'fixed on fix/over-cap-video-regate — R1 gate enforced in galleryFromArticleMedia (RED d870097 → GREEN 59b877c); scripts/videoCapPurge.ts dry-run flagged 76 slides, --apply demoted 76/76; card 1473 (MMR hook, 2385 s) verified text-only'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md

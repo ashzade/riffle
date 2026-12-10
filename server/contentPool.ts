@@ -4,7 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { MediaCandidate, RiffleCard, RiffleFact, MediaOutcome } from './types.js';
 import { resolveMediaForCard, searchMediaCandidates, ResolvedMedia } from './mediaResolver.js';
-import { classifyUnsafeMedia } from './mediaScoring.js';
+import { classifyUnsafeMedia, isVideoDurationAllowed } from './mediaScoring.js';
 import { lookupIndexedAsset, IndexedAsset } from './mediaIndex.js';
 import { fetchArticleMedia, ArticleMediaItem } from './articleMedia.js';
 import { getFailedUrls, clearFailedUrls } from './mediaFailureLog.js';
@@ -265,9 +265,9 @@ export function galleryFromArticleMedia(
         it.url &&
         it.url !== excludeUrl &&
         // media-video-policy.md R1/R3: this path bypasses gateAndScore, so the
-        // duration duty is enforced here — videos without a parsable length
-        // are dropped rather than served at unknown length.
-        (it.type !== 'video' || (it.durationSec !== undefined && it.durationSec > 0)) &&
+        // full duration duty is enforced here via the canonical gate — videos
+        // with an unknown OR over-cap length are dropped (BUG-2026-12-10T02-29-50Z).
+        (it.type !== 'video' || isVideoDurationAllowed('video', it.durationSec)) &&
         !isMediaReported(it.url) &&
         // Same artifact filtering as fetchPageGallery: in-article Wikimedia
         // project logos / UI icons are not fact media.
