@@ -154,6 +154,15 @@ export interface ResolvedMedia {
  */
 export type ResolveMode = 'ingest' | 'interactive';
 
+/**
+ * BUG-2026-12-10T17-08-00Z: the YouTube/Pixabay budget floors reject
+ * interactive resolves whose `youtubePriority` is unset (`(undefined ?? 0) <
+ * 0.5`), and no caller ever set it — so the /api/media/resolve path could
+ * never fetch a video. The interactive entry now passes this priority; the
+ * floors' own budget guards (slot caps, cooldowns) still bound spend.
+ */
+export const INTERACTIVE_MEDIA_PRIORITY = 1;
+
 export interface ResolveOptions {
   mode?: ResolveMode;
   qid?: string;

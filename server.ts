@@ -100,7 +100,7 @@ import {
   invalidateServingIndex,
 } from './server/servingIndex.js';
 import { gateLiveTopics } from './server/wikiSafety.js';
-import { resolveMediaForCard, type ResolvedMedia } from './server/mediaResolver.js';
+import { INTERACTIVE_MEDIA_PRIORITY, resolveMediaForCard, type ResolvedMedia } from './server/mediaResolver.js';
 import {
   initTelemetryQueue,
   enqueueTelemetryEvent,
@@ -1284,7 +1284,7 @@ async function startServer() {
     const context = typeof req.body?.context === 'string' ? req.body.context : undefined;
 
     try {
-      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context, { mode: 'interactive' });
+      const media = await resolveMediaForCard(title, category, false, fallbackImageUrl, context, { mode: 'interactive', youtubePriority: INTERACTIVE_MEDIA_PRIORITY });
       res.setHeader('Content-Type', 'application/json');
       res.json(media);
     } catch (err: any) {

@@ -568,3 +568,13 @@ bugs:
   status: 'fixed on fix/over-cap-video-regate — R1 gate enforced in galleryFromArticleMedia (RED d870097 → GREEN 59b877c); scripts/videoCapPurge.ts dry-run flagged 76 slides, --apply demoted 76/76; card 1473 (MMR hook, 2385 s) verified text-only'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md
+
+- bug_id: '2026-12-10T17-08-00Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P1
+  scope: '`server.ts` (/api/media/resolve), `server/mediaResolver.ts`, `server/mediaSources/youtube.ts`, `server/mediaSources/pixabay.ts`'
+  summary: 'interactive resolve can never fetch YouTube or Pixabay — priority floor (0.5) vs youtubePriority never set by any caller'
+  status: 'fixed on fix/interactive-media-priority — interactive resolve passes INTERACTIVE_MEDIA_PRIORITY'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T17-08-00Z__interactive-resolve-never-fetches-youtube-or-pixabay.md
