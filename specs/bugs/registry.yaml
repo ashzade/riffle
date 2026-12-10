@@ -24,7 +24,7 @@ bugs:
   priority: P2
   scope: '`src/components/media/RiffleMediaViewer.tsx` → `src/services/mediaSignal.ts` → `server/mediaIndex.ts`'
   summary: 'the client never sends media_report, so reports cannot evict an asset'
-  status: 'fixed'
+  status: 'fixed (2026-12-09 — fix/media-report-signal, tests/mediaReportSignal.test.ts)'
   story: 'e03s03'
   file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
 - bug_id: '2026-11-27T14-08-58Z'
@@ -551,6 +551,24 @@ bugs:
   status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-09T23-30-00Z__proxy-403-thumb-wikimedia-host.md
+- bug_id: '2026-12-10T02-29-50Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P1
+  scope: '`server/contentPool.ts` (`galleryFromArticleMedia`), stored `topic_cards` rows (Postgres)'
+  summary: 'over-cap videos still served: ungated fact path + un-purged stored rows'
+  status: 'fixed — 2026-12-10, branch fix/over-cap-video-regate'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md
+- bug_id: '2026-12-10T16-35-00Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P1
+  scope: '`server/mediaSources/youtube.ts` (`topicCategoryOverlap` gate, per-item rejection loop, fetch-failure paths); YouTube hunt observability'
+  summary: 'YouTube intro videos stopped attaching: the lexical topic_categories gate rejects every categorized video'
+  status: 'open — fix on fix/yt-topic-category-gate'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T16-35-00Z__youtube-intro-videos-stopped-lexical-category-gate.md
 - bug_id: 'e03s01'
   severity: high
   priority: P2
