@@ -578,3 +578,13 @@ bugs:
   status: 'fixed on fix/interactive-media-priority — interactive resolve passes INTERACTIVE_MEDIA_PRIORITY'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T17-08-00Z__interactive-resolve-never-fetches-youtube-or-pixabay.md
+
+- bug_id: '2026-12-10T21-11-53Z'
+  date: '2026-12-10'
+  severity: medium
+  priority: P2
+  scope: '`server/archiveDedupe.ts`, `server/archiveStore.ts`, `server/contentPool.ts`, `server.ts`, `server/share.ts`'
+  summary: 'dedupe alias twins dead-end on the retired landing, and re-syncs wipe provenance'
+  status: 'fixed — 2026-12-10, branch fix/alias-dedupe-twin-redirect'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T21-11-53Z__dedupe-alias-twins-dead-end-and-stamp-wipe.md

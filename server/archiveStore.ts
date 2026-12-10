@@ -115,6 +115,13 @@ export interface ArchiveTopicRow {
   safetySignalsVersion?: number;
   /** Why an automated process retired this topic (audit + restore). */
   retiredReason?: string;
+  /**
+   * The dedupe twin stamp written by archiveDedupe
+   * (`duplicate_of_<keptId>`) — lets {@link ArchiveStore.getTopic} resolve a
+   * retired alias row to the kept topic instead of dead-ending on the
+   * retired landing.
+   */
+  retireReason?: string;
   /** Wikidata vitality the gate ran with (person-shaped topics only). */
   personEntity?: boolean;
   /** A Wikidata entity answered the vitality question at all (F-03). */
@@ -132,6 +139,12 @@ export interface ArchiveTopicRow {
 export interface ArchiveTopicResult {
   status: TopicStatus;
   topic: ArchiveTopicRow;
+  /**
+   * Set when the requested id was a retired duplicate twin and `topic` is the
+   * kept topic the `duplicate_of_` stamp resolves to — share paths load the
+   * deck payload under `topic.id`, not the requested id.
+   */
+  redirectedFrom?: string;
 }
 
 export interface ArchiveDeckSlide {
@@ -199,6 +212,7 @@ function toDisputeLabel(value: unknown): DisputeLabel | null {
 
 /** Maps an ingested RiffleCard onto a permanent archive topic row. */
 export function cardToArchiveRow(card: RiffleCard): ArchiveTopicRow {
+  const cardMeta = (card.metadata as unknown as Record<string, unknown> | undefined) ?? {};
   const sourceKey = card.metadata?.sourceName;
   const source = (sourceKey && SOURCE_PROVENANCE[sourceKey]) || DEFAULT_SOURCE;
   const publishedRaw =
@@ -260,6 +274,9 @@ export function cardToArchiveRow(card: RiffleCard): ArchiveTopicRow {
     vitalityVerified: card.metadata?.vitalityVerified === true,
     birthYear: card.metadata?.birthYear ?? null,
     deathYear: card.metadata?.deathYear ?? null,
+    // Dedupe twin stamp — memory-mode rows mirror the `topics.metadata` key
+    // (BUG-2026-12-10) so the twin redirect works without Postgres.
+    retireReason: typeof cardMeta.retireReason === 'string' ? cardMeta.retireReason : undefined,
   };
 }
 
@@ -315,6 +332,44 @@ function slideMediaFor(
   }
   if (imageUrl) return { mediaType: 'image', mediaUrl: imageUrl };
   return { mediaType: 'none', mediaUrl: null };
+}
+
+/** Retirement-provenance keys a re-sync must never erase (BUG-2026-12-10). */
+const RETIREMENT_PROVENANCE_KEYS = ['retireReason', 'retiredBy', 'retiredReason'] as const;
+
+/**
+ * Merge retirement provenance across a re-upsert (pure — unit-testable
+ * without Postgres): the incoming value wins when it carries the key, the
+ * existing value is preserved when the incoming metadata lacks it. Used by
+ * the memory index and mirrored by {@link retirementProvenanceMergeSql} in
+ * the DB conflict sets.
+ */
+export function mergeRetirementProvenance(
+  incoming: Record<string, unknown> | null | undefined,
+  existing: Record<string, unknown> | null | undefined
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of RETIREMENT_PROVENANCE_KEYS) {
+    const next = incoming?.[key];
+    const prev = existing?.[key];
+    if (next !== undefined) out[key] = next;
+    else if (prev !== undefined) out[key] = prev;
+  }
+  return out;
+}
+
+/**
+ * SQL form of {@link mergeRetirementProvenance} for `ON CONFLICT DO UPDATE`
+ * sets: layer the merge on top of `excluded.metadata` so re-syncs keep the
+ * existing `retireReason`/`retiredBy`/`retiredReason` stamps when the incoming
+ * metadata lacks them (the COALESCE-merge pattern archiveDedupe already uses).
+ */
+export function retirementProvenanceMergeSql() {
+  return sql`COALESCE(excluded.metadata, '{}'::jsonb) || jsonb_strip_nulls(jsonb_build_object(
+    'retireReason', COALESCE(excluded.metadata->'retireReason', ${topics}.metadata->'retireReason'),
+    'retiredBy', COALESCE(excluded.metadata->'retiredBy', ${topics}.metadata->'retiredBy'),
+    'retiredReason', COALESCE(excluded.metadata->'retiredReason', ${topics}.metadata->'retiredReason')
+  ))`;
 }
 
 /** Splits a RiffleCard deck into ordered topic_cards slides (hook, facts, summary). */
@@ -453,6 +508,7 @@ function dbRowToArchive(r: typeof topics.$inferSelect): ArchiveTopicRow {
     safetyVerified: meta.safetyVerified === true,
     safetySignalsVersion: Number(meta.safetySignalsVersion ?? 0) || undefined,
     retiredReason: typeof meta.retiredReason === 'string' ? meta.retiredReason : undefined,
+    retireReason: typeof meta.retireReason === 'string' ? meta.retireReason : undefined,
     personEntity: meta.personEntity === true,
     vitalityVerified: meta.vitalityVerified === true,
     birthYear: typeof meta.birthYear === 'number' ? meta.birthYear : null,
@@ -598,6 +654,15 @@ export class ArchiveStore {
 
     for (const card of list) {
       const row = cardToArchiveRow(card);
+      // A re-sync must not resurrect or strip retirement state
+      // (BUG-2026-12-10): the fresh row starts un-retired, so carry the
+      // existing row's retirement stamp across when the id is retired.
+      const existing = this.byId.get(row.id);
+      if (existing && existing.retiredAt !== null) {
+        row.retiredAt = existing.retiredAt;
+        row.retiredReason = existing.retiredReason;
+        row.retireReason = existing.retireReason;
+      }
       this.byId.set(row.id, row);
     }
 
@@ -612,8 +677,14 @@ export class ArchiveStore {
       // Keep the deck gate honest for the newly ingested card (F-01).
       row.factCount = (card.facts || []).length;
       this.memorySlides.set(card.id, cardToDeckSlides(card));
+      // Merge, don't overwrite: the dedupe stamp lives in the metadata blob
+      // and must survive a re-sync (BUG-2026-12-10).
       this.metadataById.set(card.id, {
         ...(((card.metadata as unknown) as Record<string, unknown>) ?? {}),
+        ...mergeRetirementProvenance(
+          (card.metadata as unknown) as Record<string, unknown> | undefined,
+          this.metadataById.get(card.id)
+        ),
         topicQualityScore: row.qualityScore,
         deckExtras: row.deckExtras ?? deckExtrasFromCard(card),
       });
@@ -704,7 +775,9 @@ export class ArchiveStore {
               sourceLabel: sql`COALESCE(excluded.source_label, ${topics}.source_label)`,
               sourceUrl: sql`excluded.source_url`,
               tags: sql`excluded.tags`,
-              metadata: sql`excluded.metadata`,
+              // Wholesale overwrite used to erase the dedupe / sweep stamps
+              // on every re-sync; merge instead (BUG-2026-12-10).
+              metadata: retirementProvenanceMergeSql(),
             },
           });
       }
@@ -827,7 +900,19 @@ export class ArchiveStore {
   getTopic(id: string): ArchiveTopicResult | undefined {
     const topic = this.byId.get(id);
     if (!topic) return undefined;
-    return { status: topic.retiredAt ? 'retired' : 'active', topic };
+    if (!topic.retiredAt) return { status: 'active', topic };
+    // Twin redirect (BUG-2026-12-10): a dedupe-retired duplicate resolves to
+    // the kept topic instead of dead-ending on the retired landing. Only an
+    // ACTIVE target redirects — a retired or unknown target keeps the retired
+    // payload, which also makes chains cycle-safe in a single hop.
+    const reason = topic.retireReason;
+    if (reason && reason.startsWith('duplicate_of_')) {
+      const target = this.byId.get(reason.slice('duplicate_of_'.length));
+      if (target && !target.retiredAt) {
+        return { status: 'active', topic: target, redirectedFrom: id };
+      }
+    }
+    return { status: 'retired', topic };
   }
 
   /**

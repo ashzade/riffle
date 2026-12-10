@@ -132,7 +132,9 @@ export function sharePreviewMiddleware(distIndexPath: string, isProduction: bool
         if (result) {
           retiredPreview = result.status === 'retired';
           if (!retiredPreview) {
-            card = await getArchiveStore().getTopicCardPayload(cardId);
+            // A retired duplicate twin resolves to its kept topic; load the
+            // deck under the RESOLVED id (alias ids have no topic_cards).
+            card = await getArchiveStore().getTopicCardPayload(result.topic.id);
           }
         }
       } catch {

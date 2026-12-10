@@ -473,8 +473,8 @@ import type { NarrativeGroup } from '../src/data/curationConfig.js';
 
 import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
-import { eq } from 'drizzle-orm';
-import { getArchiveStore } from './archiveStore.js';
+import { eq, sql } from 'drizzle-orm';
+import { getArchiveStore, retirementProvenanceMergeSql } from './archiveStore.js';
 import { dedupeActiveTopics } from './archiveDedupe.js';
 
 /**
@@ -1753,6 +1753,12 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
         metadata: card.metadata,
       };
 
+      // Re-syncs used to overwrite `metadata` wholesale, erasing the dedupe /
+      // sweep retirement stamps (BUG-2026-12-10): merge instead — the existing
+      // retireReason/retiredBy/retiredReason win when the incoming metadata
+      // lacks them.
+      const mergedMetadata = retirementProvenanceMergeSql();
+
       // 1. Primary upsert with canonical card.id (used by client for bookmarks & telemetry)
       await db
         .insert(topics)
@@ -1762,7 +1768,7 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
         })
         .onConflictDoUpdate({
           target: topics.id,
-          set: topicValues,
+          set: { ...topicValues, metadata: mergedMetadata },
         });
 
       // 2. Secondary alias upsert under slugified title if distinct (supports legacy lookups)
@@ -1775,7 +1781,7 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
           })
           .onConflictDoUpdate({
             target: topics.id,
-            set: topicValues,
+            set: { ...topicValues, metadata: mergedMetadata },
           });
       }
 

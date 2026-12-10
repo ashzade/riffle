@@ -1707,7 +1707,9 @@ async function startServer() {
         return;
       }
       if (archive?.status === 'active') {
-        const archivedCard = await getArchiveStore().getTopicCardPayload(cardId);
+        // A retired duplicate twin resolves to its kept topic; the deck lives
+        // under the RESOLVED id — alias ids have no topic_cards rows.
+        const archivedCard = await getArchiveStore().getTopicCardPayload(archive.topic.id);
         if (archivedCard && meetsMinFacts(archivedCard)) {
           const { card } = stripReportedMediaFromCard(archivedCard);
           res.json({ card: withRelatedTopics(withChapterMetadata(card)), status: 'active' });
