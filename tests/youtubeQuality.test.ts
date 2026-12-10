@@ -231,15 +231,19 @@ test('R8 (D2): three results from one channel WITHOUT a shared prefix are NOT a 
   ]);
   assert.deepEqual(ids.sort(), ['a', 'b', 'c']);
 });
-// --- R9: topicDetails overlap + channel identity floor ----------------------
+// --- R9: topicDetails (gate removed, BUG-2026-12-10T16-35-00Z) + channel identity floor ------
 
-test('R9: topicCategories zero overlap rejects; overlap keeps; absent passes', async () => {
+test('R9: topicCategories never reject (lexical overlap gate removed); absent passes', async () => {
+  // BUG-2026-12-10T16-35-00Z: YouTube populates topicCategories with
+  // top-level Wikipedia slugs that can never lexically match a specific
+  // topic, so the overlap gate rejected 100% of categorized videos.
+  // Categories are now ignored by the adapter — everything else still gates.
   const { ids } = await searchIds('topic overlap', [
     { id: 'offtopic', title: 'zephyrmine quartzport lanternhill doc', channel: 'Chan A', topicCategories: ['Basketball'] },
     { id: 'ontopic', title: 'lanternhill doc about zephyrmine quartzport', channel: 'Chan B', topicCategories: ['Zephyrmine hobby'] },
     { id: 'notopic', title: 'quartzport lanternhill zephyrmine notes', channel: 'Chan C' },
   ]);
-  assert.deepEqual(ids.sort(), ['notopic', 'ontopic']);
+  assert.deepEqual(ids.sort(), ['notopic', 'offtopic', 'ontopic']);
 });
 
 test('R9 (D1): below-floor subscriberCount rejects the channel; a good channel keeps', async () => {

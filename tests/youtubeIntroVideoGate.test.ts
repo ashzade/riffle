@@ -161,6 +161,7 @@ function topicFor(title: string, tokens?: string[]) {
     disambiguator: norm.disambiguator,
     tokens: tokens ?? norm.tokens,
     aliases: [],
+    summary: undefined as string | undefined,
   };
 }
 
