@@ -3,7 +3,7 @@ active_flow: fix_bug
 bug_cycle:
   current_step: 3
   completed_steps: [investigate-bug, develop-tdd, validate-fix]
-  bug: '2026-11-27T13-18-08Z (media_report signal never sent; FIXED on fix/media-report-signal; file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md)'
+  bug: '2026-12-10T02-29-50Z (over-cap videos still served; FIXED on fix/over-cap-video-regate, landed 283cb46; file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md)'
 session:
   started: '2026-11-25T15:27:22Z'
   summary: 'Planning complete for all four epics (12 slices, 46 verify commands);
@@ -162,7 +162,19 @@ handoff:
     per-story evidence in specs/verifications/e11s0{1,2,3}-*.md plus the
     e11s0{1,2,3}-verify.yaml records; epic verdict in
     specs/verifications/e11-epic-verify.yaml)
-  why: '2026-12-09 e11-media-video-policy epic CLOSED + VERIFIED (verify-work epic
+  why: '2026-12-10 BUG-2026-12-10T02-29-50Z FIXED on fix/over-cap-video-regate (landed 283cb46):
+    the reported 39-min MMR hook card (Scott Lilienfeld ESC2017, 2385 s) bypassed R1 two ways —
+    (A) pre-cap stored topic_cards rows were never purged, (B) galleryFromArticleMedia enforced
+    only the unknown-duration half of the cap and bypassed gateAndScore. RED d870097 -> GREEN
+    59b877c (canonical isVideoDurationAllowed filter); new server/videoCapPurge.ts +
+    scripts/videoCapPurge.ts (npm run archive:video-purge, dry-run default) re-judges stored
+    Commons videos. Live dry-run exposed two resolver bugs (repeated titles= keeps only the
+    last title — pipe-join; duration lives in videoinfo[].duration not size), fixed f23280c;
+    dry-run then flagged 76 slides, --apply demoted 76/76, re-run reports 0 violators, and
+    card 1473 verified text-only. Collateral: package.json must stay compact one-line form —
+    feed-audit control 18 pins it (replayed during rebase onto 05bd828). Preflight green
+    810 pass / 0 fail / 4 skip, lint 0 errors. Previous record:
+    2026-12-09 e11-media-video-policy epic CLOSED + VERIFIED (verify-work epic
     close): every task verify command re-run on main (mediaDurationCap 22/22,
     mediaEmbedStart 6/6, negative grep clean, commonsRelevancy 20/20,
     youtubeQuality 27/27); cold-start smoke green (health 200 in ~6s, pool 130
