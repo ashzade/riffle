@@ -24,7 +24,7 @@ bugs:
   priority: P2
   scope: '`src/components/media/RiffleMediaViewer.tsx` → `src/services/mediaSignal.ts` → `server/mediaIndex.ts`'
   summary: 'the client never sends media_report, so reports cannot evict an asset'
-  status: 'open'
+  status: 'fixed'
   story: 'e03s03'
   file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md
 - bug_id: '2026-11-27T14-08-58Z'

@@ -749,6 +749,10 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       );
 
       setMediaReported(true);
+      // BUG-2026-11-27T13-18-08Z: feed the index's report-aware rules
+      // (promotion guard + eviction). One signal per report action — the
+      // server expands assetKey into all representations itself.
+      sendMediaSignal({ ...buildSignalBase(), type: 'media_report' });
       if (allKeys.length > 0) {
         suppressMedia(allKeys);
       }
@@ -771,7 +775,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
           }
         });
     },
-    [mediaReported, rawPoster, effectivePosterSrc, card, topicId, sourceUrl, category, onMediaReported, onMediaReplaced]
+    [mediaReported, rawPoster, effectivePosterSrc, card, topicId, sourceUrl, category, onMediaReported, onMediaReplaced, buildSignalBase]
   );
 
   // One-tap report from the Licensing Details sheet (specs/tech-architecture/media-video-policy.md
@@ -804,6 +808,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
       );
 
       setMediaReported(true);
+      sendMediaSignal({ ...buildSignalBase(), type: 'media_report' });
       setShowAttributionSheet(false);
       suppressMedia(allKeys);
       const reportPromise = reportMediaToServer(card, {
@@ -822,7 +827,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
         }
       });
     },
-    [mediaReported, card, videoFailed, rawPoster, topicId, sourceUrl, category, onMediaReported, onMediaReplaced]
+    [mediaReported, card, videoFailed, rawPoster, topicId, sourceUrl, category, onMediaReported, onMediaReplaced, buildSignalBase]
   );
 
   const handleToggleMute = useCallback(

@@ -1,7 +1,7 @@
 # BUG-2026-11-27T13-18-08Z: the client never sends media_report, so reports cannot evict an asset
 
 **Story:** e03s03 — the media_report signal its affordance work was supposed to emit.
-**Status:** open
+**Status:** fixed (2026-12-09 — fix/media-report-signal, tests/mediaReportSignal.test.ts)
 **Found by:** `slice-tasks` while scoping e03s03 (report affordance clarity).
 **Component:** `src/components/media/RiffleMediaViewer.tsx` → `src/services/mediaSignal.ts` → `server/mediaIndex.ts`
 **Severity:** medium — the user-visible part of a report works; what is dead is the ranking signal behind it.
@@ -83,3 +83,20 @@ module header so the declaration stops lying about the batcher.
 ## Verify
 
 → verify: `grep -rn "type: 'media_report'" src/ | grep -v mediaSignal.ts | grep -q .`
+→ regression: `npx tsx --test tests/mediaReportSignal.test.ts` (4 tests: promotion guard, eviction, both handlers emit, union honesty)
+
+## Resolution (2026-12-09)
+
+Both handlers now emit exactly **one** `media_report` signal per report action —
+a deliberate deviation from the per-key loop sketched above. Emitting one signal
+per key would conflate key count with report count: a single asset carries
+several keys (yt id, poster URL, canonical id), so one reader tap would
+immediately satisfy the `reports >= 2` eviction threshold. The server route
+already expands `assetKey` via `extractMediaKeys` for matching, so one event is
+sufficient and the promotion guard / eviction behave as designed.
+
+`media_fail` / `media_retry` were **dropped** from the client union and module
+header rather than implemented: `reportMediaFailure` already covers the failure
+path via `POST /api/media/failure`, and keeping the declarations would let the
+type keep lying about the batcher. The server-side branches in
+`mediaIndex.ts` remain harmless (no client emits those events).

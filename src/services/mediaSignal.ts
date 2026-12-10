@@ -1,8 +1,8 @@
 /**
  * Client media-engagement signal batching (docs/media-improvements.md Phase 8).
  *
- * Buffers media_view (with dwell) / media_complete / media_fail / media_retry /
- * media_report events and flushes them to POST /api/media/signal in batches —
+ * Buffers media_view (with dwell) / media_complete / media_report events and
+ * flushes them to POST /api/media/signal in batches —
  * on reaching a threshold, on a timer, or when the page is hidden — so the
  * server can rank, demote, and prioritize media by real engagement.
  *
@@ -14,7 +14,10 @@ export interface MediaSignal {
   source?: string;
   tier?: number;
   kind?: 'video' | 'image';
-  type: 'media_view' | 'media_fail' | 'media_report' | 'media_retry' | 'media_complete';
+  // Only events the client actually emits. Load failures go through
+  // /api/media/failure (reportMediaFailure); media_fail/media_retry were
+  // declared but never sent (BUG-2026-11-27T13-18-08Z).
+  type: 'media_view' | 'media_report' | 'media_complete';
   dwellMs?: number;
   completed?: boolean;
   loopCount?: number;

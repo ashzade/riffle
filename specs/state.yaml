@@ -1,6 +1,9 @@
 workflow_mode: solo-git
-active_flow: null
-bug_cycle: {}
+active_flow: fix_bug
+bug_cycle:
+  current_step: 3
+  completed_steps: [investigate-bug, develop-tdd, validate-fix]
+  bug: '2026-11-27T13-18-08Z (media_report signal never sent; FIXED on fix/media-report-signal; file: specs/bugs/BUG-2026-11-27T13-18-08Z__media-report-signal-never-sent.md)'
 session:
   started: '2026-11-25T15:27:22Z'
   summary: 'Planning complete for all four epics (12 slices, 46 verify commands);
