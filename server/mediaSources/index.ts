@@ -28,6 +28,17 @@ export interface AdapterBudget {
   mode?: 'ingest' | 'interactive';
 }
 
+/**
+ * Result of a single adapter search that also reports per-gate rejection
+ * counters (BUG-2026-12-10T19-30-00Z). `rejections` entries use the trace
+ * `rejected` shape: one entry per gate that fired, `id` = gate name, `count`
+ * = how many candidates the gate dropped — so an all-dropped search says WHY.
+ */
+export interface AdapterSearchOutcome {
+  candidates: MediaCandidate[];
+  rejections?: MediaTraceStep['rejected'];
+}
+
 export interface MediaSourceAdapter {
   id: string;
   tier: RiffleMediaTier;
@@ -35,6 +46,12 @@ export interface MediaSourceAdapter {
   /** Routing by entity type, category, or text (Phase 6.0). */
   applies(topic: TopicProfile): boolean;
   search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]>;
+  /**
+   * Optional richer search. When present, runAdapter calls THIS instead of
+   * `search` so the adapter can surface per-gate rejection counters on the
+   * trace step. Adapters without it keep the plain array contract.
+   */
+  searchDetailed?(topic: TopicProfile, ctx: AdapterBudget): Promise<AdapterSearchOutcome>;
   rateLimit: { qps: number; dailyBudget?: number };
   /** Env vars the adapter needs; it skips silently when missing. */
   requiredEnv?: string[];
@@ -129,11 +146,15 @@ export async function runAdapter(
   else ctx.signal.addEventListener('abort', onOuterAbort);
   try {
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    const result = await enqueueAdapterCall(adapter, () =>
-      adapter.search(topic, { ...ctx, signal: controller.signal })
+    const result = await enqueueAdapterCall<MediaCandidate[] | AdapterSearchOutcome>(adapter, () =>
+      adapter.searchDetailed
+        ? adapter.searchDetailed(topic, { ...ctx, signal: controller.signal })
+        : adapter.search(topic, { ...ctx, signal: controller.signal })
     );
     clearTimeout(timeout);
-    const candidates = result || [];
+    const outcome: AdapterSearchOutcome = Array.isArray(result) ? { candidates: result || [] } : result || { candidates: [] };
+    const candidates = outcome.candidates || [];
+    if (outcome.rejections) rejected.push(...outcome.rejections);
     const step: MediaTraceStep = {
       tier: adapter.tier,
       source: adapter.id,

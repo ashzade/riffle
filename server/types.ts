@@ -221,7 +221,17 @@ export type MediaRejectionReason =
   | 'reported' // in the reported-media store
   | 'blocked' // manually blocked id
   | 'not_gated' // source not applicable to this topic (e.g. NASA non-space)
-  | 'visual'; // visual-score gate failed (screens/graphics, not a real photo)
+  | 'visual' // visual-score gate failed (screens/graphics, not a real photo)
+  // --- Adapter-internal gates (BUG-2026-12-10T19-30-00Z): the YouTube adapter
+  // counts its own per-item drops by gate so an all-dropped search is
+  // diagnosable from the trace instead of a bare `candidates: 0`.
+  | 'farm' // content-farm channel signal (templated titles)
+  | 'missing_detail' // search returned an id videos.list did not detail
+  | 'audio_language' // defaultAudioLanguage is not English (R8)
+  | 'slop' // AI-slop / clickbait heuristics (R8)
+  | 'min_views' // below YOUTUBE_MIN_VIEWS (R8)
+  | 'channel_floor' // channel below subscriber/age floor (R9)
+  | 'judge'; // dropped by the Gemini video judge (R10)
 
 export interface MediaTraceStep {
   tier: RiffleMediaTier;
@@ -229,8 +239,10 @@ export interface MediaTraceStep {
   status: MediaOutcome;
   /** Raw number of items the source returned before gating. */
   candidates: number;
-  /** Which candidates were dropped and why (truncated when persisted). */
-  rejected: { reason: MediaRejectionReason; id: string }[];
+  /** Which candidates were dropped and why (truncated when persisted).
+   *  Adapter gate-counter entries carry `count` (how many candidates the
+   *  gate dropped) with `id` set to the gate name. */
+  rejected: { reason: MediaRejectionReason; id: string; count?: number }[];
   /** Wall-clock milliseconds this tier took. */
   ms: number;
 }

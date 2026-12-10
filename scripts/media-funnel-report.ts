@@ -51,7 +51,11 @@ interface SourceStats {
 
 const REASONS: MediaRejectionReason[] = [
   'license', 'resolution', 'relevance_name', 'relevance_topical', 'commercial',
-  'duration', 'dead', 'reported', 'blocked', 'not_gated',
+  'duration', 'dead', 'reported', 'blocked', 'not_gated', 'visual',
+  // Adapter-internal gates (BUG-2026-12-10T19-30-00Z) — YouTube adapter
+  // counter entries carry these reasons on the trace's `rejected` array.
+  'farm', 'missing_detail', 'audio_language', 'slop', 'min_views',
+  'channel_floor', 'judge',
 ];
 
 function pct(n: number, d: number): string {
@@ -118,7 +122,8 @@ function main(): void {
       (s as any)[step.status as MediaOutcome] = ((s as any)[step.status as MediaOutcome] || 0) + 1;
       s.candidates += step.candidates;
       s.msTotal += step.ms;
-      for (const r of step.rejected) s.rejected[r.reason] = (s.rejected[r.reason] || 0) + 1;
+      // Adapter gate-counter entries carry `count`; per-candidate entries do not.
+      for (const r of step.rejected) s.rejected[r.reason] = (s.rejected[r.reason] || 0) + (r.count ?? 1);
     }
   }
 

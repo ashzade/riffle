@@ -2,9 +2,9 @@
  * YouTube Data API v3 adapter (Tier 3).
  *
  * Migrated from server/mediaResolver.ts (Phase 6.0) with the Phase 5 changes:
- *   - `YOUTUBE_LICENSE_MODE = cc_only | embeddable` (default `embeddable` —
- *     videos are judged on relevance, not license; non-CC picks are labeled
- *     in attribution. Set `cc_only` to revert to CC-only).
+ *   - `YOUTUBE_LICENSE_MODE = cc_only | embeddable` (default `cc_only` —
+ *     one `embeddable` fallback search runs only after a TRUE-empty CC
+ *     search; non-CC picks are labeled in attribution).
  *   - Selective spend (Phase 5.2): the resolver only calls this adapter when
  *     a video is wanted (video-first: no cheap video cleared the preference
  *     floor; legacy: no cheap candidate meets MEDIA_GOOD_ENOUGH) and the card
@@ -21,8 +21,8 @@
 
 import fs from 'fs';
 import path from 'path';
-import { MediaCandidate, TopicProfile } from '../types.js';
-import { AdapterBudget, keysFor, MediaSourceAdapter } from './index.js';
+import { MediaCandidate, MediaRejectionReason, TopicProfile } from '../types.js';
+import { AdapterBudget, AdapterSearchOutcome, keysFor, MediaSourceAdapter } from './index.js';
 import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
@@ -440,15 +440,45 @@ const ytResultCache = new Map<string, { at: number; value: MediaCandidate[]; was
 // The adapter
 // ---------------------------------------------------------------------------
 
-export const youtubeAdapter: MediaSourceAdapter = {
-  id: 'youtube',
-  tier: 3,
-  kinds: ['video'] as ('video' | 'image')[],
-  applies: () => true, // called conditionally by the resolver, never in the cheap fan-out
-  conditional: true,
-  rateLimit: { qps: 1 },
+// ---------------------------------------------------------------------------
+// Per-gate rejection counters (BUG-2026-12-10T19-30-00Z).
+//
+// Every silent `continue` in the candidate loop (plus the channel floor and
+// the R10 judge) bumps a gate counter; searchDetailed() surfaces the counts
+// on the media-resolution trace's `rejected` array so an all-dropped search
+// says WHICH gate emptied it instead of a bare `candidates: 0`.
+// ---------------------------------------------------------------------------
 
-  async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
+/** Gate names the adapter can drop a candidate at (trace `id`s). */
+type YtGate =
+  | 'blocked_id' | 'farm_channel' | 'reported' | 'dead' | 'missing_detail'
+  | 'max_duration' | 'commercial' | 'min_relevance' | 'audio_language'
+  | 'slop' | 'min_views' | 'topic_overlap' | 'min_duration'
+  | 'channel_floor' | 'judge';
+
+/** Gate → trace rejection reason (reuses existing reasons where they fit). */
+const YT_GATE_REASONS: Record<YtGate, MediaRejectionReason> = {
+  blocked_id: 'blocked',
+  farm_channel: 'farm',
+  reported: 'reported',
+  dead: 'dead',
+  missing_detail: 'missing_detail',
+  max_duration: 'duration',
+  commercial: 'commercial',
+  min_relevance: 'relevance_name',
+  audio_language: 'audio_language',
+  slop: 'slop',
+  min_views: 'min_views',
+  topic_overlap: 'relevance_topical',
+  min_duration: 'duration',
+  channel_floor: 'channel_floor',
+  judge: 'judge',
+};
+
+/** Per-search counter mutator; a no-op on the plain search() path. */
+type GateBump = (gate: YtGate, n?: number) => void;
+
+async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump): Promise<YouTubeCandidate[]> {
     const cfg = getYouTubeConfig();
     const apiKey = (process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
     if (!apiKey || apiKey === 'MY_YOUTUBE_API_KEY' || apiKey.length < 10) return [];
@@ -459,7 +489,9 @@ export const youtubeAdapter: MediaSourceAdapter = {
     const cached = ytResultCache.get(cacheKey);
     if (cached && Date.now() - cached.at < (cached.value.length > 0 ? YT_HIT_CACHE_TTL_MS : YT_MISS_CACHE_TTL_MS)) {
       // Revalidate against dead/reported keys (as the in-memory cache did).
-      return cached.value.filter((c) => !c.keys.some((k) => deadUrls.has(k) || isMediaReported(k)));
+      // The cache stores the YouTubeCandidates verbatim (type-erased to
+      // MediaCandidate[]), so the ranking fields survive the round trip.
+      return cached.value.filter((c) => !c.keys.some((k) => deadUrls.has(k) || isMediaReported(k))) as YouTubeCandidate[];
     }
 
     const commercialPatterns = cfg.blockCommercial ? getCommercialPatterns() : [];
@@ -500,22 +532,23 @@ export const youtubeAdapter: MediaSourceAdapter = {
       const candidates: YouTubeCandidate[] = [];
       for (let idx = 0; idx < videoIds.length; idx++) {
         const videoId = videoIds[idx];
-        if (blocked.has(videoId)) continue;
-        if (farms.has(snippetById.get(videoId)?.channelTitle ?? '')) continue;
-        if (isMediaReported(`yt:${videoId}`) || deadUrls.has(`yt:${videoId}`)) continue;
+        if (blocked.has(videoId)) { bump('blocked_id'); continue; }
+        if (farms.has(snippetById.get(videoId)?.channelTitle ?? '')) { bump('farm_channel'); continue; }
+        if (isMediaReported(`yt:${videoId}`)) { bump('reported'); continue; }
+        if (deadUrls.has(`yt:${videoId}`)) { bump('dead'); continue; }
         const detail = detailsById.get(videoId);
-        if (!detail) continue;
+        if (!detail) { bump('missing_detail'); continue; }
         const snippet = snippetById.get(videoId) || detail.snippet || {};
         const videoTitle = snippet.title || detail.snippet?.title || '';
         const videoDescription = snippet.description || detail.snippet?.description || '';
 
         const durationSec = parseYouTubeIsoDuration(detail.contentDetails?.duration || '');
-        if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) continue;
+        if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) { bump('max_duration'); continue; }
 
-        if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) continue;
+        if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) { bump('commercial'); continue; }
 
         const { coverage } = nameCoverage(videoTitle + ' ' + videoDescription, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
-        if (coverage < cfg.minRelevance) continue;
+        if (coverage < cfg.minRelevance) { bump('min_relevance'); continue; }
 
         const topPrec = computeTopicalPrecision(topic.summary, videoTitle, videoDescription);
         const canJudge = hasContext && tokenizeYt(`${videoTitle} ${videoDescription}`).length >= cfg.minJudgeWords;
@@ -528,22 +561,22 @@ export const youtubeAdapter: MediaSourceAdapter = {
         // videos.list Snippet (critic B2) — read it from `detail` only; absent
         // passes (D4), 'en*' passes.
         const audioLang = String(detail.snippet?.defaultAudioLanguage ?? '').toLowerCase();
-        if (audioLang !== '' && !audioLang.startsWith('en')) continue;
-        if (isSlop(videoTitle, videoDescription)) continue;
+        if (audioLang !== '' && !audioLang.startsWith('en')) { bump('audio_language'); continue; }
+        if (isSlop(videoTitle, videoDescription)) { bump('slop'); continue; }
         // R8: YOUTUBE_MIN_VIEWS was dead until e11s03 — the knob now bites.
-        if (views < cfg.minViews) continue;
+        if (views < cfg.minViews) { bump('min_views'); continue; }
 
         // R9: topicCategories overlap. Present but zero-overlap → reject;
         // absent/empty → pass (same absent-pass posture as audio language).
         const categories: string[] = detail.topicDetails?.topicCategories ?? [];
-        if (categories.length > 0 && !topicCategoryOverlap(categories, topic, videoTitle)) continue;
+        if (categories.length > 0 && !topicCategoryOverlap(categories, topic, videoTitle)) { bump('topic_overlap'); continue; }
         const quality = computeQualityScore(views, likes);
 
         // Phase 4: loosen the 60 s minimum for STRONG candidates (high
         // relevance + quality) so a great 40 s clip is not dropped.
         const strong = coverage >= 0.8 && quality >= 0.5;
         const minDur = strong ? Math.min(30, cfg.minDurationS) : cfg.minDurationS;
-        if (durationSec < minDur) continue;
+        if (durationSec < minDur) { bump('min_duration'); continue; }
 
         // Phase 4: long videos play an interesting window via embed start
         // (shared helper — the resolver's winner path uses the same rule).
@@ -592,11 +625,17 @@ export const youtubeAdapter: MediaSourceAdapter = {
       trueEmpty = fallback.trueEmpty;
     }
     // R9: channel floor runs ONCE, after any fallback (spec: never doubled).
+    const beforeFloor = candidates.length;
     candidates = await applyChannelFloor(candidates, apiKey, cfg);
+    if (candidates.length < beforeFloor) bump('channel_floor', beforeFloor - candidates.length);
 
     // R10 (D6): one judge call per search, after the fallback, BEFORE the
     // cache write — the cache stores final, judged candidates.
-    candidates = (await judgeVideoCandidates(candidates)).candidates;
+    const judged = await judgeVideoCandidates(candidates);
+    if (judged.candidates.length < candidates.length) {
+      bump('judge', candidates.length - judged.candidates.length);
+    }
+    candidates = judged.candidates;
 
     if (ytResultCache.size > 500) ytResultCache.clear();
     // D6 cache hygiene (critic B1): a TRANSIENT empty (network/quota/5xx, not
@@ -605,5 +644,31 @@ export const youtubeAdapter: MediaSourceAdapter = {
       ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
     }
     return candidates;
+}
+
+export const youtubeAdapter: MediaSourceAdapter = {
+  id: 'youtube',
+  tier: 3,
+  kinds: ['video'] as ('video' | 'image')[],
+  applies: () => true, // called conditionally by the resolver, never in the cheap fan-out
+  conditional: true,
+  rateLimit: { qps: 1 },
+
+  async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
+    return ytSearch(topic, ctx, () => {});
+  },
+
+  async searchDetailed(topic: TopicProfile, ctx: AdapterBudget): Promise<AdapterSearchOutcome> {
+    const counts = new Map<YtGate, number>();
+    const bump: GateBump = (gate, n = 1) => counts.set(gate, (counts.get(gate) ?? 0) + n);
+    const candidates = await ytSearch(topic, ctx, bump);
+    return {
+      candidates,
+      rejections: [...counts.entries()].map(([gate, count]) => ({
+        reason: YT_GATE_REASONS[gate],
+        id: gate,
+        count,
+      })),
+    };
   },
 };
