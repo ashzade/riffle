@@ -34,7 +34,7 @@ git:
   branch: feat/e10s01-hook-media-parity
   head: ea13109
 release:
-  last_tag: v1.6.0
+  last_tag: v1.6.1
   tag_date: '2026-12-06'
   tag_note: Manual cut — cut before semantic-release was wired up. package.json bumped
     to 1.1.0, release-plan.yaml status flipped to released, tag v1.1.0 on main. semantic-release
