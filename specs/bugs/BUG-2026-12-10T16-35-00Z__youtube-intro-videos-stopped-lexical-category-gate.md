@@ -4,7 +4,7 @@
 **Severity:** high
 **Priority:** P1
 **Scope:** `server/mediaSources/youtube.ts` (`topicCategoryOverlap` gate, per-item rejection loop, fetch-failure paths); YouTube hunt observability
-**Status:** open — fix on fix/yt-topic-category-gate
+**Status:** fixed — RED 25802e4 → GREEN e462a3f (fix/yt-topic-category-gate, rebased onto 4d66df7)
 **Story:** fix
 
 ## Symptom
@@ -134,3 +134,46 @@ killed **solely** by the category gate.
   by design — this fix's no-key warn makes a keyless deploy diagnosable).
 - 18 of 36 topics created since 2026-12-09 have no slide-0 card at all (50%)
   — separate deck-coverage gap (t_09c99938), filed as its own card.
+## Resolution (2026-12-10, fix/yt-topic-category-gate)
+
+**What changed** (commit e462a3f, rebased onto 4d66df7's per-gate counter
+framework — each surviving gate now bumps BOTH the adapter's
+`bump('gate')` trace counters and the `yt_search_round` `rejected` object;
+the removed gate's `topic_overlap` bump disappeared with it):
+
+- `server/mediaSources/youtube.ts`: removed `topicCategoryOverlap()` and its
+  per-item gate call — the lexical R9 category gate that rejected 100% of
+  categorized videos. Every other gate is untouched (relevance, audio
+  language, slop, minViews, 600 s duration cap, channel floor, judge,
+  cache TTLs, spend gate).
+- Same file: structured funnel logging — `yt_search_round` (per runSearch:
+  term, license_mode, raw_items, per-gate `rejected` counters, survivors,
+  true_empty), `yt_search_final` (channel-floor + judge drops, cached flag),
+  `yt_no_api_key` / `yt_empty_term` warns (the previously silent no-key and
+  empty-query paths), and `yt_fetch_failed` warn on every
+  `fetchYouTubeJson` failure return including the quota/rate-limit cooldown
+  early returns.
+- `tests/youtubeIntroVideoGate.test.ts`: new 6-test regression suite (mocked
+  fetch only): (a) categorized Chernobyl-style video survives, (b) true-empty
+  path emits `yt_search_round`, (c) the five other per-item gates still
+  reject, (d) missing key returns [] AND logs `yt_no_api_key`, (e1/e2) true
+  empties cached / transient empties not cached.
+- `tests/youtubeQuality.test.ts`: the R9 overlap pin updated to pin the new
+  posture (categories never reject).
+- `scripts/videoCoverageReport.ts` + `npm run media:coverage`: read-only
+  per-topic intro-video coverage report (Postgres; JSON pool fallback).
+
+**RED evidence** (25802e4, before the fix): 3/6 fail —
+`a: categorized video … got 0`, `b: yt_search_round must be emitted`,
+`d: yt_no_api_key warn missing`. Capture: /tmp/riffle-ytgate-RED.log.
+
+**GREEN evidence** (e462a3f): 6/6 pass on the targeted file;
+youtubeQuality 27/27; typecheck + lint clean.
+
+**Offline funnel replay** (yt-gate-funnel.mjs over the Chernobyl capture,
+t_d6796a45): BEFORE 20 raw → 0 survivors (5 rejected by topic_categories,
+12 duration_over_cap, 1 each slop/audio/min_duration). AFTER the gate
+removal: 20 raw → **5 survivors** — exactly the five category-gate victims
+(f5ptI6Pi3GA, eB1vfga9Y_c, gyTUSHQMy9U, tFo_0eEt1IY, xulAgMNK5Jk) revive;
+no other gate's tally moves. Captures:
+/tmp/riffle-ytgate-funnel-BEFORE.txt, /tmp/riffle-ytgate-funnel-AFTER.txt.
