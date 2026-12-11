@@ -622,3 +622,12 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-11T15-00-00Z'
+  date: '2026-12-11'
+  severity: medium
+  priority: P2
+  scope: '`server/mediaGaps.ts` (queue persistence/restore), `server/mediaSources/index.ts` (adapter fan-out gate)'
+  summary: 'the gap-queue 4-attempt cap never engages (attempt history clobbered by stale writers and dropped on restart), and four dead adapters still run in every fan-out'
+  status: 'fixed — 2026-12-11, branch chore/pipeline-hygiene-dec11 (merge-on-persist + lossless restore; DISABLED_ADAPTER_IDS gate; RED: tests/mediaGapQueuePersistence.test.ts + tests/deadAdaptersDisabled.test.ts)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-11T15-00-00Z__gap-queue-retry-unbounded-and-dead-adapters.md

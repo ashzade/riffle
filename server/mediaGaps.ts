@@ -1116,6 +1116,12 @@ function schedulePersist(): void {
 
 function persist(): void {
   try {
+    // Read-modify-write first: this instance's in-memory queue can be staler
+    // than the file. When several dev instances share `data/`, a plain
+    // last-writer-wins persist rolled back (or erased) another writer's
+    // attempt history, so MAX_SLOT_ATTEMPTS never engaged
+    // (BUG-2026-12-11T12-56-00Z / BUG-2026-12-11T15-00-00Z).
+    mergePersistedGaps();
     // Slots whose slow re-check window has long passed are dropped — the sweep
     // re-derives them from the archive anyway. NEVER-attempted slots are kept:
     // they are the ones a restart most needs.
@@ -1133,27 +1139,58 @@ function persist(): void {
   }
 }
 
+/**
+ * Fold the on-disk queue into the in-memory one before writing (the persist
+ * hot path calls this): per slot, keep the HIGHER attempt count and the NEWER
+ * timestamp, so a stale snapshot cannot reset history a concurrent writer
+ * persisted. Slots only this instance has never seen are re-added — a slot
+ * another instance just FILLED may come back for one wasted attempt cycle
+ * before it is deleted again; that is cheaper than a file lock.
+ */
+function mergePersistedGaps(): void {
+  let raw: { gaps?: MediaGapTarget[] };
+  try {
+    raw = JSON.parse(fs.readFileSync(QUEUE_FILE, 'utf-8'));
+  } catch {
+    return; // first run or unreadable file: nothing to merge.
+  }
+  if (!Array.isArray(raw?.gaps)) return;
+  for (const g of raw.gaps) {
+    if (!g?.key || !g.topicId) continue;
+    const cur = queue.get(g.key);
+    if (!cur) {
+      queue.set(g.key, g);
+      continue;
+    }
+    if ((g.attempts ?? 0) > cur.attempts) {
+      cur.attempts = g.attempts;
+      cur.lastAttemptAt = g.lastAttemptAt;
+    } else if (
+      (g.attempts ?? 0) === cur.attempts &&
+      (g.lastAttemptAt ?? 0) > (cur.lastAttemptAt ?? 0)
+    ) {
+      cur.lastAttemptAt = g.lastAttemptAt;
+    }
+    cur.priority = Math.max(cur.priority, g.priority ?? cur.priority);
+  }
+}
+
 /** Load a persisted queue at boot (no-op for a fresh install). */
 export function restoreMediaGapQueue(): number {
-  let now = Date.now();
   try {
     const raw = JSON.parse(fs.readFileSync(QUEUE_FILE, 'utf-8')) as {
-      savedAt?: string | number;
       gaps?: MediaGapTarget[];
     };
     if (!Array.isArray(raw.gaps)) return 0;
-    const savedAt = Date.parse(String(raw.savedAt ?? ''));
-    if (Number.isFinite(savedAt)) now = Math.max(now, savedAt);
     let n = 0;
     for (const t of raw.gaps) {
       if (!t?.topicId || !t.key || queue.has(t.key)) continue;
-      // Respect both cooldown clocks across the restart, against the newest of
-      // (now, file mtime) — a clock-skewed box must not flush the whole queue.
-      const wait =
-        t.attempts >= MAX_SLOT_ATTEMPTS
-          ? getMediaTerminalRecheckMs()
-          : getMediaGapCooldownMs();
-      if (t.attempts > 0 && now - (t.lastAttemptAt || 0) < wait) continue;
+      // Restore EVERY persisted slot, cooling-down ones included: the attempt
+      // history is what keeps a hopeless slot quiet, and dropping the cooling
+      // entries handed them back to the archive sweep with attempts=0 — one
+      // of the two paths by which MAX_SLOT_ATTEMPTS never engaged
+      // (BUG-2026-12-11T15-00-00Z). Cooldown is enforced at pick time
+      // (pickReadySlots), not at load time.
       queue.set(t.key, t);
       n++;
     }
