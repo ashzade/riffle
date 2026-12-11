@@ -90,11 +90,18 @@ export function truncateTrace(trace: ResolutionTrace): MediaTrace {
 /**
  * Appends one resolution trace to logs/media_resolution.jsonl. Fire-and-forget:
  * a disk error must never affect the resolution result.
+ *
+ * The single writer for the log: stamps `caller` (which resolution path the
+ * line came from) and `pid` (which process wrote it) on every line, so a
+ * future analyst can split resolver health from gap-search churn and attribute
+ * lines across concurrent instances (BUG-2026-12-11T14-00-00Z).
  */
-export function appendResolutionTraceLog(trace: ResolutionTrace): void {
+export function appendResolutionTraceLog(trace: ResolutionTrace, caller: 'resolver' | 'gap-search'): void {
   try {
     const line = JSON.stringify({
       ts: new Date().toISOString(),
+      caller,
+      pid: process.pid,
       ...truncateTrace(trace),
     });
     fs.mkdir(LOG_DIR, { recursive: true }, () => {
@@ -353,7 +360,7 @@ export async function resolveMediaForCard(
     result.trace = truncateTrace(trace);
     result.qid = profile.qid;
     result.instanceOf = profile.instanceOf;
-    appendResolutionTraceLog(trace);
+    appendResolutionTraceLog(trace, 'resolver');
     return result;
   };
 
@@ -860,7 +867,7 @@ export async function searchMediaCandidates(
   trace.finalTier = gated[0]?.tier;
   trace.finalSource = gated[0]?.source;
   trace.totalMs = Date.now() - t0;
-  appendResolutionTraceLog(trace);
+  appendResolutionTraceLog(trace, 'gap-search');
 
   return { candidates: gated, profile, trace };
 }

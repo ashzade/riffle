@@ -259,6 +259,16 @@ export interface MediaTrace {
   /** Total wall-clock milliseconds for the whole resolution. */
   totalMs: number;
   steps: MediaTraceStep[];
+  /**
+   * Log-line attribution, stamped by `appendResolutionTraceLog()` (the single
+   * writer) — never set on the compact trace persisted on a card.
+   * `caller`: which resolution path wrote the line ('resolver' = card
+   * resolution, 'gap-search' = candidate-list search for gap fills);
+   * `pid`: the writing process, so concurrent instances sharing a log are
+   * attributable (BUG-2026-12-11T14-00-00Z).
+   */
+  caller?: 'resolver' | 'gap-search';
+  pid?: number;
 }
 
 // ---------------------------------------------------------------------------

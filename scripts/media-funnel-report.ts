@@ -142,6 +142,17 @@ function main(): void {
   console.log(`\n  text_dominant: ${pct(textDominant, total)}   tier-4 final: ${pct(tier4, total)}`);
   console.log(`  video (tier 1-3): ${pct((tierCount[1] || 0) + (tierCount[2] || 0) + (tierCount[3] || 0), total)}`);
 
+  // Split by caller — tagged from BUG-2026-12-11T14-00-00Z onward; older lines read 'untagged'.
+  const callerCount: Record<string, number> = {};
+  for (const t of traces) {
+    const c = t.caller ?? 'untagged';
+    callerCount[c] = (callerCount[c] || 0) + 1;
+  }
+  console.log('\nBy caller:');
+  for (const [c, n] of Object.entries(callerCount).sort((a, b) => b[1] - a[1])) {
+    console.log(`  ${c.padEnd(16)} ${String(n).padStart(6)}  ${pct(n, total)}`);
+  }
+
   console.log('\nLatency (resolveMediaForCard totalMs):');
   console.log(`  p50 ${Math.round(percentile(latencies, 50))} ms   p95 ${Math.round(percentile(latencies, 95))} ms   max ${Math.round(latencies[latencies.length - 1] || 0)} ms`);
 
