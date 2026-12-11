@@ -20,14 +20,21 @@ process.env.LOG_DIR = '/tmp/riffle-backfill-test-logs';
 import { strict as assert } from 'node:assert';
 import { describe, test } from 'node:test';
 
+// Type-only import — erased at runtime, so importing the script here never
+// triggers its CLI wiring.
+import type {
+  BackfillTopicRow,
+  BackfillDeps,
+  ResolvedMediaLike,
+} from '../scripts/backfillIntroVideos.ts';
+import type { SlideMediaWrite } from '../server/archiveStore.ts';
+
 const {
   runBackfill,
   selectBackfillTopics,
   topRejectedGate,
   videoWriteFromResolved,
   formatBackfillSummary,
-  type BackfillTopicRow,
-  type BackfillDeps,
 } = await import('../scripts/backfillIntroVideos.ts');
 
 // ---------------------------------------------------------------------------
@@ -49,7 +56,7 @@ function row(over: Partial<BackfillTopicRow> = {}): BackfillTopicRow {
   };
 }
 
-function videoResolved(over: Record<string, unknown> = {}) {
+function videoResolved(over: Record<string, unknown> = {}): ResolvedMediaLike {
   return {
     mediaType: 'video',
     mediaTier: 3,
@@ -62,7 +69,7 @@ function videoResolved(over: Record<string, unknown> = {}) {
   };
 }
 
-function imageResolved(over: Record<string, unknown> = {}) {
+function imageResolved(over: Record<string, unknown> = {}): ResolvedMediaLike {
   return {
     mediaType: 'image',
     mediaTier: 2,
@@ -75,19 +82,19 @@ function imageResolved(over: Record<string, unknown> = {}) {
 interface DepsBag {
   deps: BackfillDeps;
   lines: Array<Record<string, unknown>>;
-  writes: Array<{ topicId: string; write: Record<string, unknown> }>;
+  writes: Array<{ topicId: string; write: SlideMediaWrite }>;
   sleeps: number[];
 }
 
 function depsFrom(over: {
   rows?: BackfillTopicRow[];
-  resolve?: (row: BackfillTopicRow, tier: 1 | 2) => Promise<ReturnType<typeof imageResolved>>;
+  resolve?: (row: BackfillTopicRow, tier: 1 | 2) => Promise<ResolvedMediaLike>;
   hasSlide0Video?: (topicId: string) => Promise<boolean>;
-  attach?: (topicId: string, write: Record<string, unknown>) => Promise<boolean>;
+  attach?: (topicId: string, write: SlideMediaWrite) => Promise<boolean>;
   youtubeRemaining?: () => number;
 }): DepsBag {
   const lines: Array<Record<string, unknown>> = [];
-  const writes: Array<{ topicId: string; write: Record<string, unknown> }> = [];
+  const writes: Array<{ topicId: string; write: SlideMediaWrite }> = [];
   const sleeps: number[] = [];
   const deps: BackfillDeps = {
     listTopics: async () => over.rows ?? [],
