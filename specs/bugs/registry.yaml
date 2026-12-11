@@ -604,3 +604,12 @@ bugs:
   status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
   story: 'e03s01'
   file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-11T12-56-00Z'
+  date: '2026-12-11'
+  severity: medium
+  priority: P2
+  scope: '`server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`'
+  summary: 'text_dominant "surge" on Nov 21: the gap engine''s low-yield searches took over the resolution trace log; the resolver verdict itself did not regress'
+  status: 'open — root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-11T12-56-00Z__textdom-surge-nov21-gap-engine-trace-mix.md
