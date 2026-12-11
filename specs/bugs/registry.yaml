@@ -560,34 +560,33 @@ bugs:
   status: 'fixed — gate removed in e462a3f; funnel replay 0→5 survivors on the Chernobyl capture'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T16-35-00Z__youtube-intro-videos-stopped-lexical-category-gate.md
-- bug_id: 'e03s01'
-  severity: high
-  priority: P2
-  scope: '`src/components/media/RiffleMediaViewer.tsx`'
-  summary: 'a hung poster was declared loaded and painted nothing'
-  status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
-  story: 'e03s01'
-  file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
 - bug_id: '2026-12-10T02-29-50Z'
   date: '2026-12-10'
   severity: high
   priority: P1
   scope: '`server/contentPool.ts` (`galleryFromArticleMedia`), stored `topic_cards` rows (Postgres)'
-  summary: 'over-cap videos still served: ungated fact path + un-purged stored rows (39-min MMR talk on the hook card)'
-  status: 'fixed on fix/over-cap-video-regate — R1 gate enforced in galleryFromArticleMedia (RED d870097 → GREEN 59b877c); scripts/videoCapPurge.ts dry-run flagged 76 slides, --apply demoted 76/76; card 1473 (MMR hook, 2385 s) verified text-only'
+  summary: 'over-cap videos still served: ungated fact path + un-purged stored rows'
+  status: 'fixed — 2026-12-10, branch fix/over-cap-video-regate'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md
-
 - bug_id: '2026-12-10T17-08-00Z'
   date: '2026-12-10'
   severity: high
   priority: P1
-  scope: '`server.ts` (/api/media/resolve), `server/mediaResolver.ts`, `server/mediaSources/youtube.ts`, `server/mediaSources/pixabay.ts`'
-  summary: 'interactive resolve can never fetch YouTube or Pixabay — priority floor (0.5) vs youtubePriority never set by any caller'
-  status: 'fixed on fix/interactive-media-priority — interactive resolve passes INTERACTIVE_MEDIA_PRIORITY'
+  scope: '`server.ts` (`/api/media/resolve`), `server/mediaResolver.ts`, `server/mediaSources/youtube.ts`, `server/mediaSources/pixabay.ts`, `src/services/wikipediaService.ts`, `src/services/mediaSuppression.ts`'
+  summary: 'interactive resolve can never fetch YouTube or Pixabay (priority floor vs unset priority)'
+  status: 'fixed — 2026-12-10, branch fix/interactive-media-priority (RED: missing INTERACTIVE_MEDIA_PRIORITY export → GREEN: 5/5 in tests/interactiveMediaPriority.test.ts)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T17-08-00Z__interactive-resolve-never-fetches-youtube-or-pixabay.md
-
+- bug_id: '2026-12-10T19-30-00Z'
+  date: '2026-12-10'
+  severity: medium
+  priority: P2
+  scope: '`server/mediaSources/youtube.ts`, `server/mediaSources/index.ts` (`runAdapter`), `server/types.ts` (`MediaTraceStep`), `scripts/media-funnel-report.ts`'
+  summary: 'YouTube adapter drops candidates silently: no per-gate rejection detail in the trace'
+  status: 'fixed — 2026-12-10, branch feat/yt-gate-rejections (RED: 5/6 in tests/youtubeGateRejections.test.ts failed with empty `rejected` → GREEN 6/6)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T19-30-00Z__youtube-adapter-gate-rejections-unsurfaced.md
 - bug_id: '2026-12-10T21-11-53Z'
   date: '2026-12-10'
   severity: medium
@@ -597,12 +596,47 @@ bugs:
   status: 'fixed — 2026-12-10, branch fix/alias-dedupe-twin-redirect'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T21-11-53Z__dedupe-alias-twins-dead-end-and-stamp-wipe.md
-- bug_id: '2026-12-10T19-30-00Z'
-  date: '2026-12-10'
+- bug_id: '2026-12-11T04-22-00Z'
+  date: '2026-12-11'
   severity: medium
   priority: P2
-  scope: '`server/mediaSources/youtube.ts`, `server/mediaSources/index.ts` (runAdapter), `server/types.ts` (MediaTraceStep), `scripts/media-funnel-report.ts`'
-  summary: 'YouTube adapter drops candidates silently — no per-gate rejection detail in the trace (Dec 9: 5% hit rate, 17/18 empties undiagnosable)'
-  status: 'fixed on feat/yt-gate-rejections — searchDetailed() returns per-gate counts surfaced on the trace step rejected array (RED 5/6 → GREEN 6/6); header comment aligned to cc_only default'
+  scope: '`server.ts` (6h sourcing / upgrade / pre-narrated timers, 15-min media-gap tick), `server/sourcing/pipeline.ts`, `server/mediaGaps.ts`, `logs/sourcing_rejections.jsonl`, `logs/media_resolution.jsonl`, `data/reviewQueue.json`'
+  summary: 'Daily ingest volume collapsed ~4× on Dec 5: concurrent instance count dropped, not a pipeline regression'
+  status: 'open — root cause identified 2026-12-11 on branch `investigate/ingest-volume-collapse` (investigation only; no code changed)'
   story: 'fix'
-  file: specs/bugs/BUG-2026-12-10T19-30-00Z__youtube-adapter-gate-rejections-unsurfaced.md
+  file: specs/bugs/BUG-2026-12-11T04-22-00Z__daily-ingest-volume-collapse-dec-5.md
+- bug_id: '2026-12-11T12-56-00Z'
+  date: '2026-12-11'
+  severity: medium
+  priority: P2
+  scope: '`server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`'
+  summary: 'text_dominant "surge" on Nov 21: the gap engines low-yield searches took over the resolution trace log; the resolver verdict itself did not regress'
+  status: 'open — root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-11T12-56-00Z__textdom-surge-nov21-gap-engine-trace-mix.md
+- bug_id: '2026-12-11T14-00-00Z'
+  date: '2026-12-11'
+  severity: medium
+  priority: P2
+  scope: '`server/mediaResolver.ts` (`appendResolutionTraceLog` — the single writer), `server/types.ts` (`MediaTrace`), `scripts/media-funnel-report.ts`, `logs/media_resolution.jsonl`'
+  summary: 'resolution trace lines carry no caller tag and no pid, so the log cannot attribute its own lines'
+  status: 'fixed — 2026-12-11, branch fix/trace-caller-tagging (RED: caller/pid `undefined` on both call paths → GREEN: 2/2 in tests/traceCallerTagging.test.ts)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-11T14-00-00Z__trace-lines-untagged-caller-and-pid.md
+- bug_id: 'e03s01'
+  severity: high
+  priority: P2
+  scope: '`src/components/media/RiffleMediaViewer.tsx`'
+  summary: 'a hung poster was declared loaded and painted nothing'
+  status: 'fixed — the guard is tested by tests/mediaRenderContract.test.ts'
+  story: 'e03s01'
+  file: specs/bugs/BUG-e03s01-hung-poster-paints-nothing.md
+- bug_id: '2026-12-11T15-00-00Z'
+  date: '2026-12-11'
+  severity: medium
+  priority: P2
+  scope: '`server/mediaGaps.ts` (queue persistence/restore), `server/mediaSources/index.ts` (adapter fan-out gate)'
+  summary: 'the gap-queue 4-attempt cap never engages (attempt history clobbered by stale writers and dropped on restart), and four dead adapters still run in every fan-out'
+  status: 'fixed — 2026-12-11, branch chore/pipeline-hygiene-dec11 (merge-on-persist + lossless restore; DISABLED_ADAPTER_IDS gate; RED: tests/mediaGapQueuePersistence.test.ts + tests/deadAdaptersDisabled.test.ts)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-11T15-00-00Z__gap-queue-retry-unbounded-and-dead-adapters.md

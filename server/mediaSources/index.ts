@@ -79,6 +79,21 @@ export function isAdapterEnabled(id: string): boolean {
   return raw !== '0' && raw.toLowerCase() !== 'false';
 }
 
+/**
+ * Chronically dead sources, out of the default cheap fan-out
+ * (BUG-2026-12-11T04-22-00Z evidence): `loc` errored on 100% of resolutions
+ * (1869/1869), `europeana` on 100% (1243/1243), `smithsonian` hit 0.4%
+ * (7657/7693 empty), and `archive` scored 0 hits in 2373 resolutions — while
+ * each still cost ~1–2 s inside every parallel fan-out. The adapters stay
+ * registered; re-enabling one means removing its id from this list.
+ */
+const DISABLED_ADAPTER_IDS = new Set(['loc', 'europeana', 'archive', 'smithsonian']);
+
+/** True when an adapter is off the default fan-out by code (see above). */
+export function isAdapterDisabledByDefault(id: string): boolean {
+  return DISABLED_ADAPTER_IDS.has(id);
+}
+
 export function getAdapter(id: string): MediaSourceAdapter | undefined {
   return registry.get(id);
 }
@@ -94,6 +109,7 @@ export function applicableAdapters(
 ): MediaSourceAdapter[] {
   const out: MediaSourceAdapter[] = [];
   for (const a of registry.values()) {
+    if (isAdapterDisabledByDefault(a.id)) continue;
     if (!isAdapterEnabled(a.id)) continue;
     if (!opts.includeExpensive && (a.conditional || a.id === 'youtube')) continue;
     if (a.requiredEnv?.some((env) => !process.env[env])) continue;
