@@ -168,9 +168,20 @@ scoring:
 **R9 — Channel identity (bounded spend).** One `channels.list` call per hunt
 (1 quota unit) for the top candidate's uploader: reject channels below a
 subscriber floor (`YOUTUBE_MIN_SUBSCRIBERS`, default TBD at planning —
-candidates: 1 000) or younger than N days. Additionally request
+candidates: 1 000) or younger than N days. ~~Additionally request
 `part=topicDetails` on the existing `videos.list` call (same units) and
-require a Wikipedia-topic overlap when `topicDetails` is present.
+require a Wikipedia-topic overlap when `topicDetails` is present.~~
+*Amended 2026-12-10 (BUG-2026-12-10T16-35-00Z; ruling in §7):* the lexical
+Wikipedia-topic overlap requirement is **removed**. YouTube populates
+`topicDetails.topicCategories` with broad top-level Wikipedia slugs (Society,
+Knowledge, Film, …) that can never lexically overlap a specific topic, so the
+gate rejected 100% of categorized videos. `part=topicDetails` is still
+requested on the `videos.list` call (same units) but has no consumer.
+Topical relevance is enforced by `nameCoverage` ≥ `YOUTUBE_MIN_RELEVANCE`
+(default 0.5) over title+description, the Gemini video judge (R10), and the
+channel floor. No semantic re-mechanization: post-fix offline funnel replays
+show every revived candidate on-topic (Chernobyl 0→5, Apollo 11 2→8
+survivors over 40 raw candidates).
 
 **R10 — Gemini video judge (new capability).** A new curation step, run only
 on the already-selective hunt path (after R8/R9 survivors, before acceptance),
@@ -241,6 +252,19 @@ with the R1–R4 implementation so history stays bisectable).
   `defaultAudioLanguage` passes; judge shares aiCurator cooldown state; one judge call
   per adapter search, cached post-judgment). See
   `specs/epics/e11-media-video-policy/e11s03-youtube-quality.md`.
+- 2026-12-10 — R9 lexical Wikipedia-topic overlap requirement **REMOVED**
+  (BUG-2026-12-10T16-35-00Z; kanban t_3ac985aa ruling). `topicCategories` are
+  broad top-level slugs, so the gate rejected 100% of categorized videos (only
+  uncategorized ones survived). Post-fix evidence: offline gate-funnel replays
+  over the Chernobyl + Apollo 11 captures on `fix/yt-topic-category-gate`
+  (PR #12) — 0→5 and 2→8 survivors, every revived video topically on-topic;
+  6/6 regression suite green. **Ratified: no semantic re-mechanization
+  needed.** Relevance now: `nameCoverage` ≥ 0.5 + Gemini judge (R10) + channel
+  floor. Residual quality watch (not a regression): a drama-scene clip
+  (Chernobyl 2019) and a conspiracy-debunk clip (Apollo 11) pass the
+  deterministic gates — the judge is the guardrail; quality filtering is the
+  t_8005c6a8 follow-up. Production check window (post-deploy 24–48h):
+  `yt_search_round` counters + new `yt:` intro-card attachments.
 
 ## Changelog
 
@@ -251,3 +275,7 @@ with the R1–R4 implementation so history stays bisectable).
   R1 strict unknown-duration rejection confirmed; decisions log (§7) added.
 - 2026-12-10 — e11s03 Gate-2 APPROVED (D1-D6 pinned; story spec + task ledger
   in the e11 capsule). Implementation pending critic pass.
+- 2026-12-10 — R9 amended: lexical Wikipedia-topic overlap requirement
+  REMOVED (BUG-2026-12-10T16-35-00Z); ruling + evidence in §7. Relevance
+  enforced via `nameCoverage` ≥ `YOUTUBE_MIN_RELEVANCE` + Gemini judge (R10)
+  + channel floor.
