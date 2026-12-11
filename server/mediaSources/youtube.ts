@@ -29,6 +29,7 @@ import { isMediaReported } from '../reportedMediaStore.js';
 import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
 import { judgeVideoCandidates } from '../videoJudge.js';
+import { logger } from '../logger.js';
 
 // ---------------------------------------------------------------------------
 // Rate-limit / quota protection (unchanged safety properties)
@@ -153,8 +154,15 @@ export interface YouTubeCandidate extends MediaCandidate {
 }
 
 export async function fetchYouTubeJson(url: string, label: string): Promise<{ data: any; status: YtFetchStatus }> {
-  if (Date.now() < ytDailyQuotaBlockedUntil) return { data: null, status: 'quota' };
-  if (Date.now() < ytRateLimitCooldownUntil) return { data: null, status: 'rate_limited' };
+  // Every failure return logs `yt_fetch_failed` (BUG-2026-12-10T16-35-00Z): the
+  // adapter used to go silent on quota/cooldown/timeout, making "0 videos"
+  // indistinguishable from "API broken" in production logs.
+  const fail = (status: YtFetchStatus): { data: null; status: YtFetchStatus } => {
+    logger.warn({ label, status }, 'yt_fetch_failed');
+    return { data: null, status };
+  };
+  if (Date.now() < ytDailyQuotaBlockedUntil) return fail('quota');
+  if (Date.now() < ytRateLimitCooldownUntil) return fail('rate_limited');
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const controller = new AbortController();
@@ -164,7 +172,7 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
       res = await fetch(url, { signal: controller.signal });
     } catch (err: any) {
       clearTimeout(timeout);
-      return { data: null, status: err?.name === 'AbortError' ? 'timeout' : 'error' };
+      return fail(err?.name === 'AbortError' ? 'timeout' : 'error');
     }
     clearTimeout(timeout);
 
@@ -181,7 +189,7 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
       if (dailyQuota) {
         ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
         console.warn('[YouTube] Daily quota exhausted (429); skipping YouTube until next UTC midnight.');
-        return { data: null, status: 'quota' };
+        return fail('quota');
       }
       if (attempt === 1) {
         console.warn(`[YouTube] ${label} rate-limited (429); retrying once in 1.5s`);
@@ -190,7 +198,7 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
       }
       ytRateLimitCooldownUntil = Date.now() + 60 * 1000;
       console.warn(`[YouTube] ${label} rate-limited (429); pausing YouTube calls for 60s.`);
-      return { data: null, status: 'rate_limited' };
+      return fail('rate_limited');
     }
 
     if (!res.ok) {
@@ -199,7 +207,7 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
       if (res.status === 403 && isDailyQuotaExceeded(errorBody)) {
         ytDailyQuotaBlockedUntil = Date.now() + msUntilNextMidnightUtc();
         console.warn('[YouTube] Daily quota exhausted; skipping YouTube until next UTC midnight.');
-        return { data: null, status: 'quota' };
+        return fail('quota');
       }
       if (res.status === 400) {
         const errorMsg = errorBody?.error?.message || res.statusText;
@@ -209,18 +217,18 @@ export async function fetchYouTubeJson(url: string, label: string): Promise<{ da
         if (keyInvalid) {
           ytDailyQuotaBlockedUntil = Date.now() + 24 * 60 * 60 * 1000;
           console.warn('[YouTube] API key invalid; YouTube paused for this session.');
-          return { data: null, status: 'quota' };
+          return fail('quota');
         }
         console.warn(`[YouTube] ${label} skipped (${res.status}: ${errorMsg})`);
-        return { data: null, status: 'error' };
+        return fail('error');
       }
       console.warn(`[YouTube] ${label} API response (${res.status}): ${res.statusText}`);
-      return { data: null, status: 'error' };
+      return fail('error');
     }
 
     return { data: await res.json(), status: 'ok' };
   }
-  return { data: null, status: 'error' };
+  return fail('error');
 }
 
 // ---------------------------------------------------------------------------
@@ -331,20 +339,6 @@ function farmChannels(items: Array<{ title: string; channel: string }>): Set<str
   return farms;
 }
 
-/** R9: ≥ 1 category slug token overlapping the topic's tokens/title words. */
-function topicCategoryOverlap(categories: string[], topic: TopicProfile, videoTitle: string): boolean {
-  const topicWords = new Set<string>([
-    ...tokenizeTopic((topic.clean || topic.title || '') + ' ' + (topic.summary || '')),
-    ...tokenizeYt(videoTitle),
-  ]);
-  for (const cat of categories) {
-    for (const w of tokenizeYt(cat)) {
-      if (topicWords.has(w)) return true;
-    }
-  }
-  return false;
-}
-
 /**
  * R9 channel identity floor: ONE channels.list call per adapter search (never
  * doubled by the cc→embeddable fallback) for the top candidate's channel.
@@ -453,7 +447,7 @@ const ytResultCache = new Map<string, { at: number; value: MediaCandidate[]; was
 type YtGate =
   | 'blocked_id' | 'farm_channel' | 'reported' | 'dead' | 'missing_detail'
   | 'max_duration' | 'commercial' | 'min_relevance' | 'audio_language'
-  | 'slop' | 'min_views' | 'topic_overlap' | 'min_duration'
+  | 'slop' | 'min_views' | 'min_duration'
   | 'channel_floor' | 'judge';
 
 /** Gate → trace rejection reason (reuses existing reasons where they fit). */
@@ -469,7 +463,6 @@ const YT_GATE_REASONS: Record<YtGate, MediaRejectionReason> = {
   audio_language: 'audio_language',
   slop: 'slop',
   min_views: 'min_views',
-  topic_overlap: 'relevance_topical',
   min_duration: 'duration',
   channel_floor: 'channel_floor',
   judge: 'judge',
@@ -481,9 +474,18 @@ type GateBump = (gate: YtGate, n?: number) => void;
 async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump): Promise<YouTubeCandidate[]> {
     const cfg = getYouTubeConfig();
     const apiKey = (process.env.YOUTUBE_API_KEY || process.env.VITE_YOUTUBE_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
-    if (!apiKey || apiKey === 'MY_YOUTUBE_API_KEY' || apiKey.length < 10) return [];
+    if (!apiKey || apiKey === 'MY_YOUTUBE_API_KEY' || apiKey.length < 10) {
+      // Silent "0 videos" here was half of BUG-2026-12-10T16-35-00Z: the
+      // adapter never reached the API and nothing was logged.
+      logger.warn({ reason: apiKey ? 'placeholder_or_short_key' : 'missing_key' }, 'yt_no_api_key');
+      return [];
+    }
 
     const cleanTitle = topic.clean || topic.title;
+    if (!cleanTitle.trim()) {
+      logger.warn({ topic: topic.title }, 'yt_empty_term');
+      return [];
+    }
     const cacheKey = `${cleanTitle}\u0000${topic.summary ? 'ctx' : 'plain'}\u0000${cfg.licenseMode}`;
     const deadUrls = getFailedUrls();
     const cached = ytResultCache.get(cacheKey);
@@ -499,6 +501,19 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
     const hasContext = tokenizeYt(topic.summary || '').length >= 3;
 
     const runSearch = async (licenseMode: 'cc_only' | 'embeddable'): Promise<{ candidates: YouTubeCandidate[]; trueEmpty: boolean }> => {
+      // Per-round funnel counters — logged as ONE summary line so production
+      // logs show exactly where raw results die (BUG-2026-12-10T16-35-00Z).
+      const rejected = {
+        blocked: 0, farm: 0, reported: 0, missing_detail: 0, duration_over_cap: 0,
+        commercial: 0, relevance: 0, audio_language: 0, slop: 0, min_views: 0,
+        min_duration: 0,
+      };
+      const logRound = (rawItems: number, survivors: number, trueEmpty: boolean): void => {
+        logger.info(
+          { term: cleanTitle, license_mode: licenseMode, raw_items: rawItems, rejected, survivors, true_empty: trueEmpty },
+          'yt_search_round'
+        );
+      };
       const licenseParam = licenseMode === 'cc_only' ? 'creativeCommon&' : '';
       const searchUrl =
         `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&${licenseParam}videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
@@ -507,16 +522,16 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       // (a local cooldown skip never hit the API). Without this the budget
       // file never advanced and the 80/day cap was never enforced.
       if (status !== 'rate_limited') consumeYtSlot(ctx.mode ?? 'ingest');
-      if (!data) return { candidates: [], trueEmpty: false }; // timeout/5xx/quota: NOT a miss
+      if (!data) { logRound(0, 0, false); return { candidates: [], trueEmpty: false }; } // timeout/5xx/quota: NOT a miss
 
       const items: any[] = data.items || [];
       const videoIds = items.map((i: any) => i.id?.videoId).filter(Boolean);
-      if (videoIds.length === 0) return { candidates: [], trueEmpty: true };
+      if (videoIds.length === 0) { logRound(0, 0, true); return { candidates: [], trueEmpty: true }; }
 
       const detailsUrl =
         `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet,topicDetails&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
       const details = await enqueueYouTubeCall(() => fetchYouTubeJson(detailsUrl, 'details'));
-      if (!details.data) return { candidates: [], trueEmpty: false };
+      if (!details.data) { logRound(videoIds.length, 0, false); return { candidates: [], trueEmpty: false }; }
       const detailsById = new Map<string, any>();
       for (const v of details.data.items || []) detailsById.set(v.id, v);
       const snippetById = new Map<string, any>();
@@ -532,23 +547,23 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       const candidates: YouTubeCandidate[] = [];
       for (let idx = 0; idx < videoIds.length; idx++) {
         const videoId = videoIds[idx];
-        if (blocked.has(videoId)) { bump('blocked_id'); continue; }
-        if (farms.has(snippetById.get(videoId)?.channelTitle ?? '')) { bump('farm_channel'); continue; }
-        if (isMediaReported(`yt:${videoId}`)) { bump('reported'); continue; }
-        if (deadUrls.has(`yt:${videoId}`)) { bump('dead'); continue; }
+        if (blocked.has(videoId)) { bump('blocked_id'); rejected.blocked++; continue; }
+        if (farms.has(snippetById.get(videoId)?.channelTitle ?? '')) { bump('farm_channel'); rejected.farm++; continue; }
+        if (isMediaReported(`yt:${videoId}`)) { bump('reported'); rejected.reported++; continue; }
+        if (deadUrls.has(`yt:${videoId}`)) { bump('dead'); rejected.reported++; continue; }
         const detail = detailsById.get(videoId);
-        if (!detail) { bump('missing_detail'); continue; }
+        if (!detail) { bump('missing_detail'); rejected.missing_detail++; continue; }
         const snippet = snippetById.get(videoId) || detail.snippet || {};
         const videoTitle = snippet.title || detail.snippet?.title || '';
         const videoDescription = snippet.description || detail.snippet?.description || '';
 
         const durationSec = parseYouTubeIsoDuration(detail.contentDetails?.duration || '');
-        if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) { bump('max_duration'); continue; }
+        if (!Number.isFinite(durationSec) || durationSec > cfg.maxDurationS) { bump('max_duration'); rejected.duration_over_cap++; continue; }
 
-        if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) { bump('commercial'); continue; }
+        if (commercialPatterns.length > 0 && isCommercialVideo(videoTitle, videoDescription, commercialPatterns)) { bump('commercial'); rejected.commercial++; continue; }
 
         const { coverage } = nameCoverage(videoTitle + ' ' + videoDescription, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
-        if (coverage < cfg.minRelevance) { bump('min_relevance'); continue; }
+        if (coverage < cfg.minRelevance) { bump('min_relevance'); rejected.relevance++; continue; }
 
         const topPrec = computeTopicalPrecision(topic.summary, videoTitle, videoDescription);
         const canJudge = hasContext && tokenizeYt(`${videoTitle} ${videoDescription}`).length >= cfg.minJudgeWords;
@@ -561,22 +576,24 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
         // videos.list Snippet (critic B2) — read it from `detail` only; absent
         // passes (D4), 'en*' passes.
         const audioLang = String(detail.snippet?.defaultAudioLanguage ?? '').toLowerCase();
-        if (audioLang !== '' && !audioLang.startsWith('en')) { bump('audio_language'); continue; }
-        if (isSlop(videoTitle, videoDescription)) { bump('slop'); continue; }
+        if (audioLang !== '' && !audioLang.startsWith('en')) { bump('audio_language'); rejected.audio_language++; continue; }
+        if (isSlop(videoTitle, videoDescription)) { bump('slop'); rejected.slop++; continue; }
         // R8: YOUTUBE_MIN_VIEWS was dead until e11s03 — the knob now bites.
-        if (views < cfg.minViews) { bump('min_views'); continue; }
+        if (views < cfg.minViews) { bump('min_views'); rejected.min_views++; continue; }
 
-        // R9: topicCategories overlap. Present but zero-overlap → reject;
-        // absent/empty → pass (same absent-pass posture as audio language).
-        const categories: string[] = detail.topicDetails?.topicCategories ?? [];
-        if (categories.length > 0 && !topicCategoryOverlap(categories, topic, videoTitle)) { bump('topic_overlap'); continue; }
+        // BUG-2026-12-10T16-35-00Z: the lexical topicCategories overlap gate
+        // is REMOVED. YouTube populates topicCategories with top-level
+        // Wikipedia slugs (Society, Knowledge, Film, …) that can never
+        // lexically overlap a specific topic like "Chernobyl disaster", so
+        // the gate rejected 100% of categorized videos. Relevance, audio,
+        // slop, views, duration, and the channel floor still gate quality.
         const quality = computeQualityScore(views, likes);
 
         // Phase 4: loosen the 60 s minimum for STRONG candidates (high
         // relevance + quality) so a great 40 s clip is not dropped.
         const strong = coverage >= 0.8 && quality >= 0.5;
         const minDur = strong ? Math.min(30, cfg.minDurationS) : cfg.minDurationS;
-        if (durationSec < minDur) { bump('min_duration'); continue; }
+        if (durationSec < minDur) { bump('min_duration'); rejected.min_duration++; continue; }
 
         // Phase 4: long videos play an interesting window via embed start
         // (shared helper — the resolver's winner path uses the same rule).
@@ -613,6 +630,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
           _ytChannelId: String(detail.snippet?.channelId ?? ''),
         });
       }
+      logRound(videoIds.length, candidates.length, true);
       return { candidates, trueEmpty: true };
     };
 
@@ -627,20 +645,34 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
     // R9: channel floor runs ONCE, after any fallback (spec: never doubled).
     const beforeFloor = candidates.length;
     candidates = await applyChannelFloor(candidates, apiKey, cfg);
-    if (candidates.length < beforeFloor) bump('channel_floor', beforeFloor - candidates.length);
+    const channelFloorDropped = beforeFloor - candidates.length;
+    if (channelFloorDropped > 0) bump('channel_floor', channelFloorDropped);
 
     // R10 (D6): one judge call per search, after the fallback, BEFORE the
     // cache write — the cache stores final, judged candidates.
+    const preJudge = candidates.length;
     const judged = await judgeVideoCandidates(candidates);
-    if (judged.candidates.length < candidates.length) {
-      bump('judge', candidates.length - judged.candidates.length);
-    }
+    const judgeDropped = preJudge - judged.candidates.length;
+    if (judgeDropped > 0) bump('judge', judgeDropped);
     candidates = judged.candidates;
+
+    const willCache = trueEmpty || candidates.length > 0; // D6: transient empties are never cached
+    logger.info(
+      {
+        term: cleanTitle,
+        license_mode: cfg.licenseMode,
+        survivors: candidates.length,
+        channel_floor_dropped: channelFloorDropped,
+        judge_dropped: preJudge - candidates.length,
+        cached: willCache,
+      },
+      'yt_search_final'
+    );
 
     if (ytResultCache.size > 500) ytResultCache.clear();
     // D6 cache hygiene (critic B1): a TRANSIENT empty (network/quota/5xx, not
     // a true empty) must not poison the miss cache — never write it.
-    if (trueEmpty || candidates.length > 0) {
+    if (willCache) {
       ytResultCache.set(cacheKey, { at: Date.now(), value: candidates, wasTrueEmpty: trueEmpty });
     }
     return candidates;
