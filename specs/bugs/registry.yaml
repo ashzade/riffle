@@ -551,15 +551,6 @@ bugs:
   status: 'fixed on fix/proxy-allowlist-thumb-ytimg — all three hosts allowlisted; RED 225cd51 → GREEN 0bd24d3; lookalike-host negative controls pinned'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-09T23-30-00Z__proxy-403-thumb-wikimedia-host.md
-- bug_id: '2026-12-10T02-29-50Z'
-  date: '2026-12-10'
-  severity: high
-  priority: P1
-  scope: '`server/contentPool.ts` (`galleryFromArticleMedia`), stored `topic_cards` rows (Postgres)'
-  summary: 'over-cap videos still served: ungated fact path + un-purged stored rows'
-  status: 'fixed — 2026-12-10, branch fix/over-cap-video-regate'
-  story: 'fix'
-  file: specs/bugs/BUG-2026-12-10T02-29-50Z__over-cap-videos-still-served.md
 - bug_id: '2026-12-10T16-35-00Z'
   date: '2026-12-10'
   severity: high
