@@ -266,6 +266,77 @@ with the R1–R4 implementation so history stays bisectable).
   t_8005c6a8 follow-up. Production check window (post-deploy 24–48h):
   `yt_search_round` counters + new `yt:` intro-card attachments.
 
+## 8. Quality knob reference (t_8005c6a8)
+
+Single reference for every quality/filter knob on the YouTube video path.
+All knobs are optional — the default column is the shipped behavior. Reading
+them: `server/mediaSources/youtube.ts` (`getYouTubeConfig`, budget helpers),
+`server/mediaScoring.ts`, `server/mediaResolver.ts`.
+
+### 8.1 Candidate filtering (YouTube adapter)
+
+| Var | Default | Effect |
+|---|---|---|
+| `YOUTUBE_MAX_RESULTS` | 20 | search.list `maxResults` per hunt (1–50; more = more quota per search). |
+| `YOUTUBE_MIN_DURATION_S` | 60 | Lower duration bound; unknown duration rejects (R1). |
+| `MEDIA_VIDEO_MAX_DURATION_S` | 600 | Hard upper cap (R1). Canonical name; `YOUTUBE_MAX_DURATION_S` alias deprecated. |
+| `YOUTUBE_MIN_VIEWS` | 10000 | View-count floor (R8). |
+| `YOUTUBE_MIN_SUBSCRIBERS` | 1000 | Channel subscriber floor (R9, §7 decision 2026-12-09). |
+| `YOUTUBE_MIN_CHANNEL_AGE_DAYS` | 90 | Channel-age floor (R9, e11s03 D2). |
+| `YOUTUBE_MIN_RELEVANCE` | 0.5 | Minimum `nameCoverage` relevance score. |
+| `YOUTUBE_MIN_TOPICAL` | 0.15 | Minimum topical-fit score. |
+| `YOUTUBE_MIN_JUDGE_WORDS` | 20 | Title+description word floor before judging. |
+| `YOUTUBE_BLOCK_COMMERCIAL` | `true` | Drop commercial-looking titles/descriptions. |
+| `YOUTUBE_COMMERCIAL_BLOCKLIST` | *(empty)* | Comma-separated extra regexes appended to the builtin commercial patterns. |
+| `YOUTUBE_BLOCKED_IDS` | *(empty)* | Comma-separated video IDs that never attach. |
+| `YOUTUBE_LICENSE_MODE` | `cc_only` | Adapter license stance (`cc_only` \| `embeddable`). |
+
+### 8.2 Ranking & resolver
+
+| Var | Default | Effect |
+|---|---|---|
+| `YOUTUBE_RELEVANCE_WEIGHT` | 0.6 | Relevance share of the composite rank score. |
+| `YOUTUBE_QUALITY_WEIGHT` | 0.3 | Quality share of the composite rank score. |
+| `YOUTUBE_RANK_WEIGHT` | 0.1 | Search-rank share of the composite score. |
+| `MEDIA_VIDEO_MAX_DURATION_S` | 600 | Also the resolver choke-point cap (§4). |
+| `MEDIA_VIDEO_CARD_TARGET_S` | 120 | Above target: score penalty + embed trim window (R2). |
+| `MEDIA_VIDEO_LICENSE_MODE` | `embeddable` | Scoring-side license stance. |
+| `MEDIA_FLAG_VIDEO_FIRST` | `true` | Prefer video over image on intro slots. |
+| `MEDIA_VIDEO_PREFER_THRESHOLD` | *(unset)* | Score above which video beats any image unconditionally. |
+| `MEDIA_FLAG_SEMANTIC_JUDGE` | `false` | Semantic judge toggle (separate from R10's video judge). |
+| `MEDIA_FLAG_AMBIENT_BG` | `false` | Ambient-background pass toggle. |
+
+### 8.3 Quota & budget
+
+| Var | Default | Effect |
+|---|---|---|
+| `YOUTUBE_DAILY_SEARCH_BUDGET` | 80 | Daily search.list budget (each search = 1 search = 2 API units). |
+| `YOUTUBE_INGEST_BUDGET_SHARE` | 0.7 | Fraction of the daily budget for background ingest/backfill work; the rest is interactive. |
+| `YOUTUBE_PRIORITY_FLOOR` | 0.5 | Priority threshold for budget-shaping decisions. |
+
+### 8.4 Video status gates (t_8005c6a8)
+
+The adapter's `videos.list` enrichment now fetches `part=status` and drops
+candidates **before** scoring/attach:
+
+| Gate id | Condition | Why |
+|---|---|---|
+| `embeddable` | `status.embeddable === false` | A non-embeddable video cannot render in the card deck; attaching one is a user-visible defect. |
+| `region_restricted` | any `status.regionRestriction` key (block OR allow list) | Region-locked videos break for users outside the allow/block set; absence of the field passes (D4 posture: absent status passes). |
+
+Rejections bump `yt_search_round` funnel counters, so production bleed is
+observable in the same window as the R9 watch (`yt_search_round` counters).
+
+### 8.5 Historical backfill
+
+The historically low-quality `yt:` intro attachments (pre-policy) are
+repopulated by `scripts/backfillIntroVideos.ts` (`npm run
+media:backfill[:dry]`), which re-runs the ingest cascade — every gate above
+included — on slide-0 slots that have no media (tier 1) or only an image
+(tier 2, `--include-image-only`). The job is idempotent (live slot
+re-check before each cascade), dry-run capable, respects the ingest budget
+with a clean stop, and aborts cleanly on quota/fetch failure.
+
 ## Changelog
 
 - 2026-12-09 — Created (DRAFT). Full pipeline audit findings (§2) and
@@ -279,3 +350,7 @@ with the R1–R4 implementation so history stays bisectable).
   REMOVED (BUG-2026-12-10T16-35-00Z); ruling + evidence in §7. Relevance
   enforced via `nameCoverage` ≥ `YOUTUBE_MIN_RELEVANCE` + Gemini judge (R10)
   + channel floor.
+- 2026-12-10 — t_8005c6a8: §8 knob reference added; new `embeddable` /
+  `region_restricted` status gates (videos.list `part=status`); intro-video
+  backfill job `npm run media:backfill[:dry]` repopulates pre-policy
+  slide-0 attachments through the current gates.
