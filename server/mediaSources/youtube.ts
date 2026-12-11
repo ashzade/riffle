@@ -514,7 +514,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
           'yt_search_round'
         );
       };
-      const licenseParam = licenseMode === 'cc_only' ? 'creativeCommon&' : '';
+      const licenseParam = licenseMode === 'cc_only' ? 'videoLicense=creativeCommon&' : '';
       const searchUrl =
         `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&${licenseParam}videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
       const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));

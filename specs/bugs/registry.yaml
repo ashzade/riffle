@@ -640,3 +640,13 @@ bugs:
   status: 'fixed — 2026-12-11, branch chore/pipeline-hygiene-dec11 (merge-on-persist + lossless restore; DISABLED_ADAPTER_IDS gate; RED: tests/mediaGapQueuePersistence.test.ts + tests/deadAdaptersDisabled.test.ts)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-11T15-00-00Z__gap-queue-retry-unbounded-and-dead-adapters.md
+
+- bug_id: '2026-12-10T17-05-00Z'
+  date: '2026-12-10'
+  severity: high
+  priority: P2
+  scope: '`server/mediaSources/youtube.ts` (search.list URL construction in `runSearch`); CC license labelling of YouTube candidates'
+  summary: 'the cc_only YouTube search dropped the `videoLicense` key, so the CC filter never applied'
+  status: 'fixed — 2026-12-10, branch fix/yt-cc-search-video-license-param (lands after BUG-2026-12-10T16-35-00Z)'
+  story: 'fix'
+  file: specs/bugs/BUG-2026-12-10T17-05-00Z__the-cc-only-youtube-search-dropped-the-video-license-key-and-the-cc-filter-never-applied.md
