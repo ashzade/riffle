@@ -650,3 +650,12 @@ bugs:
   status: 'fixed — 2026-12-10, branch fix/yt-cc-search-video-license-param (lands after BUG-2026-12-10T16-35-00Z)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-10T17-05-00Z__the-cc-only-youtube-search-dropped-the-video-license-key-and-the-cc-filter-never-applied.md
+- bug_id: '2026-12-12T17-22-45Z'
+  date: '2026-12-12'
+  severity: high
+  priority: P2
+  scope: '`src/components/cards/SummaryCard.tsx` (`renderSourceCategoryRow`, the Key Takeaways header row)'
+  summary: '`// story:` comments render as visible text on every Key Takeaways card'
+  status: 'fixed — 2026-12-12, branch fix/summarycard-story-comment-leak (RED: 2 leaked literals in dist bundle → GREEN: 0)'
+  story: 'e06s02'
+  file: specs/bugs/BUG-2026-12-12T17-22-45Z__story-comments-rendered-as-visible-text-in-key-takeaways.md
