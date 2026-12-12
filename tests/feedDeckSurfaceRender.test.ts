@@ -84,7 +84,7 @@ function summaryFixture() {
     displayName: 'Octopus',
     sourceLabel: 'Wiki',
     estimatedReadSeconds: 60,
-    cards: [mk('c0', 'Octopuses keep changing as they grow older.'), mk('c1', 'Older octopuses stop hunting prey.'), mk('c2', 'They survive on scavenged food instead.')],
+    cards: [mk('c0', 'Octopuses keep changing as they grow older.'), mk('c1', 'Older octopuses stop hunting prey. More context: https://en.wikipedia.org/wiki/Octopus.'), mk('c2', 'They survive on scavenged food instead of hunting prey.')],
   };
   return { card: mk('summary', 'Key takeaways of the story.'), topic };
 }
@@ -130,4 +130,79 @@ test('the summary surface renders its takeaway heading, sourcing link, and save 
     'the summary must carry its source-attribution affordance'
   );
   assert.ok(html.includes('Save this topic on this device'), 'the summary must carry the save affordance');
+});
+
+// Regression guard for BUG-2026-12-12T17-22-45Z: two `// story: e06s02 …` note
+// blocks sat in JSX children position in SummaryCard's renderSourceCategoryRow,
+// where `//` is literal text — they rendered as visible prose atop every Key
+// Takeaways card in both layouts (fixed in c1e8afa by converting them to JSX
+// comments; RED sha: 5663314, the pre-fix main). These tests pin the
+// render-level contract: no `//`-prefixed metadata comment text may ever appear
+// in the rendered takeaway surface, while human-readable content — including a
+// legitimate `//` inside a URL — stays intact. Layout control: useLayoutMode()
+// defaults to isWide under SSR (no window); the mobile case stubs a minimal
+// globalThis.window so the useState initializer computes mode 'mobile'.
+test('the summary surface renders no // metadata comment text (wide layout)', () => {
+  const { card, topic } = summaryFixture();
+  // No window stub: SSR default ⇒ isWide: true ⇒ the wide branch renders.
+  const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+  const visibleText = html.replace(/<[^>]+>/g, ' ');
+
+  // Class-of-bug guard: every `//` in visible text must be part of a `://` URL
+  // scheme. Any `//`-prefixed comment leak — any story id, any position — fails.
+  assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (wide layout)');
+  // The exact pre-fix markers, verbatim.
+  assert.ok(!visibleText.includes('story: e06s02'), 'the pre-fix story-comment marker must not render (wide layout)');
+  // Human content intact — headings, all three takeaways (incl. the URL-bearing one), both affordances.
+  assert.ok(visibleText.includes('Key Takeaways'), 'the takeaway heading must render (wide layout)');
+  assert.ok(visibleText.includes('Octopuses keep changing as they grow older.'), 'takeaway 1 must render (wide layout)');
+  assert.ok(
+    visibleText.includes('More context: https://en.wikipedia.org/wiki/Octopus.'),
+    'the URL-bearing takeaway sentence must render verbatim (wide layout)'
+  );
+  assert.ok(visibleText.includes('They survive on scavenged food instead of hunting prey.'), 'takeaway 3 must render (wide layout)');
+  // The affordance copy lives in aria-label/title attributes, so check the markup;
+  // the // guards below run against tag-stripped visible text.
+  assert.ok(html.includes('Read full article on Wiki'), 'the source affordance must render (wide layout)');
+  assert.ok(html.includes('Save this topic on this device'), 'the save affordance must render (wide layout)');
+  // False-positive control: a legitimate `//` inside a URL is NOT stripped or flagged.
+  assert.ok(visibleText.includes('https://en.wikipedia.org/wiki/Octopus'), 'the URL-bearing takeaway keeps its :// verbatim (wide layout)');
+});
+
+test('the summary surface renders no // metadata comment text (mobile layout)', () => {
+  const { card, topic } = summaryFixture();
+  // Minimal window stub ⇒ useLayoutMode computes mode 'mobile' ⇒ isWide: false
+  // ⇒ the mobile branch renders. useEffect never runs under SSR, so only the
+  // useState initializer consumes the stub; the stub is restored in finally so
+  // it cannot leak into other tests in this file.
+  const hadWindow = 'window' in globalThis;
+  const priorWindow = (globalThis as { window?: unknown }).window;
+  try {
+    (globalThis as { window?: unknown }).window = {
+      innerWidth: 390,
+      innerHeight: 844,
+      matchMedia: () => ({ matches: false }),
+    };
+    const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+    const visibleText = html.replace(/<[^>]+>/g, ' ');
+
+    assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (mobile layout)');
+    assert.ok(!visibleText.includes('story: e06s02'), 'the pre-fix story-comment marker must not render (mobile layout)');
+    assert.ok(visibleText.includes('Key Takeaways'), 'the takeaway heading must render (mobile layout)');
+    assert.ok(visibleText.includes('Octopuses keep changing as they grow older.'), 'takeaway 1 must render (mobile layout)');
+    assert.ok(
+      visibleText.includes('More context: https://en.wikipedia.org/wiki/Octopus.'),
+      'the URL-bearing takeaway sentence must render verbatim (mobile layout)'
+    );
+    assert.ok(visibleText.includes('They survive on scavenged food instead of hunting prey.'), 'takeaway 3 must render (mobile layout)');
+    assert.ok(html.includes('Read full article on Wiki'), 'the source affordance must render (mobile layout)');
+    assert.ok(html.includes('Save this topic on this device'), 'the save affordance must render (mobile layout)');
+    assert.ok(visibleText.includes('https://en.wikipedia.org/wiki/Octopus'), 'the URL-bearing takeaway keeps its :// verbatim (mobile layout)');
+  } finally {
+    if (hadWindow) {
+      (globalThis as { window?: unknown }).window = priorWindow;
+    } else {
+      delete (globalThis as { window?: unknown }).window;
+    }
+  }
 });

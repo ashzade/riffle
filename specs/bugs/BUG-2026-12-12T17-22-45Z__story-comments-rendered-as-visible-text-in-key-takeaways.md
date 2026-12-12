@@ -81,7 +81,8 @@ className, no layout, no behavior. The diff touches only these two blocks.
 - Regression coverage (a build-artifact or render assertion pinning "no
   `// story` text in Key Takeaways") is deliberately deferred to its own
   card (t_01339a53) — bundling it here would widen this diff beyond the
-  comment-only fix.
+  comment-only fix. (Coverage landed in t_01339a53: tests/feedDeckSurfaceRender.test.ts —
+  no-// metadata render assertions for both layouts, RED-verified against 5663314.)
 
 ## Notes
 
