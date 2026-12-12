@@ -1,6 +1,8 @@
 # AUDIT-RESULTS — verified status of the THINGS TO FIX items
 
 > **Verification pass:** 2026-12-11. Every status below was **checked against the code**, not assumed: each item was independently verified against the source tree at `main` @ `9e77585` ("fix(audit): land the five verified audit fixes") by two verification tasks (t_c9c13ec5 items 1–6, t_fc74f7c1 items 7–12), one finding card per item, each citing file:line evidence. Item 3 was additionally confirmed by a fresh full `npm test` run during verification. Consolidated here by t_cf4aab85.
+>
+> **Addendum (2026-12-11, re-verified at `49e7ead`):** Item 7 upgraded **PARTIAL → FIXED** — `49e7ead` landed `specs/verifications/MEDIA-FAILURE-NOISE-CHECK.md`, the durable verdict record the Item-7 fix below asked for. Items 1–6 and 8–12 re-checked against `49e7ead`: unchanged (no code commits since `9e77585`). Verdict counts and the Item-7 rows below updated accordingly.
 
 **Inputs:** `docs/AUDIT-CHECKLIST.md` (N = 12, extracted from `docs/AUDIT_REPORT.md` §1 by t_7678b5c7) · `docs/AUDIT_REPORT.md` (t_42f60553, audited at `98b5e26`) · 12 finding cards (IDs in the table below).
 
@@ -8,8 +10,8 @@
 
 | Verdict | Count | Items |
 |---|---|---|
-| FIXED | 3 | 2, 3, 6 |
-| PARTIAL | 4 | 1, 4, 5, 7 |
+| FIXED | 4 | 2, 3, 6, 7 |
+| PARTIAL | 3 | 1, 4, 5 |
 | NOT FIXED | 5 | 8, 9, 10, 11, 12 |
 | STALE DOC | 0 | — |
 | **Total** | **12** | items 1–12, each appearing exactly once |
@@ -26,7 +28,7 @@ Coverage check: finding cards t_a1241354 (1), t_a323ad57 (2), t_39b3ffa8 (3), t_
 | 4 | Add minimal component-test coverage for feed/deck surfaces | **PARTIAL** | Card t_0cd8934e — NarrativeHookCard + SummaryCard covered (`tests/feedDeckSurfaceRender.test.ts:97-133`); StatementTwistCard (live surface, `src/components/TopicRow.tsx:4, 717`) has no default-suite render test and is not explicitly excused (scope note `:16-21` silent) |
 | 5 | Diagnose and repair media gap-fill (0 of 30 slots filled, queue growing) | **PARTIAL** | Card t_f9de8ac3 — root causes ticketed + repairs on main (`5ff33df`, `78381c3`, `7a7ab09`, `e462a3f`; 4 fixed bug tickets); retries bounded (`server/mediaGaps.ts:69, 160, 881`); observable (`server.ts:1539`, `:794-817`); but fills>0 undemonstrated post-deploy and 2 root-cause tickets still OPEN with no owner decision |
 | 6 | Fix save-before-handshake round-trip ordering | **FIXED** | Card t_adb7a619 — handshake before write (`src/services/bookmarkService.ts:188-206`), cached-token path adds no round-trip, exactly one bounded 401 retry, never silent; pinned by `tests/bookmarkHandshakeOrder.test.ts` |
-| 7 | Check whether media-failure reporting is noisy (2 silent failures during ordinary browsing) | **PARTIAL** | Card t_e0c5cd95 — the documented negative-result verdict exists and its facts hold on main (fallback-gated reporting `src/components/media/RiffleMediaViewer.tsx:438-447, 673-679, 686-691`; per-URL aggregation `server/mediaFailureLog.ts:24, 82`), but it lives only in unmerged commit `66b0c92`'s message — not durably on main |
+| 7 | Check whether media-failure reporting is noisy (2 silent failures during ordinary browsing) | **FIXED** | Card t_e0c5cd95 — verdict facts verified on main (fallback-gated reporting `src/components/media/RiffleMediaViewer.tsx:438-447, 673-679, 686-691`; per-URL aggregation `server/mediaFailureLog.ts:24, 82`); the durable record landed with `49e7ead` as `specs/verifications/MEDIA-FAILURE-NOISE-CHECK.md` (addendum re-check) |
 | 8 | Consolidate to one content pipeline — retire or repair the idle Python `riffle-pipeline/` (de-scope) | **NOT FIXED** | Card t_ff6f88bf — `riffle-pipeline/` still present; `riffle-pipeline/out/` no longer exists; `package.json` `deck:loop`/`deck:once` point at a missing `.venv/bin/riffle`; no retire-or-repair decision documented (ADR-0005/0007 still describe it as live) |
 | 9 | Remove the dead Firebase Auth layer; decide the Firestore blocklist's fate (de-scope) | **NOT FIXED** | Card t_9fa99c07 — dead `getAuth` export still at `src/firebase.ts:2, 24` (0 references outside the file); `firebase-applet-config.json` + `firestore.rules` + `firebase` dep still present; blocklist writer still coupled (`src/services/mediaSuppression.ts:371`) |
 | 10 | Cut the heavy PNG share payload (html2canvas + qrcode) (de-scope) | **NOT FIXED** | Card t_86f91c13 — `html2canvas` + `qrcode` still in `package.json` and still used (`src/utils/share.ts:67-69, 211`); the lazy-load mitigation predates the audit (`share.ts:18-21`, 2026-11-22) and is not a response to this item |
@@ -47,8 +49,8 @@ Items 8–12 are the audit's "De-scope / cut" rows: deliberately untouched durin
 ### Item 5 — Media gap-fill (PARTIAL)
 - **Fix:** Run a post-deploy gap pass (or `POST /api/media/gaps/run`) and record the outcome in the bug tickets: fills > 0 of N, or an explicit documented blocker with an owner decision. Then close out the two OPEN investigation tickets — `specs/bugs/BUG-2026-12-11T04-22-00Z__daily-ingest-volume-collapse-dec-5.md` and `specs/bugs/BUG-2026-12-11T12-56-00Z__textdom-surge-nov21-gap-engine-trace-mix.md` — with a fix-or-accept decision from the owner.
 
-### Item 7 — Media-failure noise verdict (PARTIAL)
-- **Fix:** Copy the negative-result verdict into a durable place on main — either a comment above the `POST /api/media/failure` handler (`server.ts:718`) or a short note under `specs/verifications/` — stating what was observed (2 events during ordinary browsing), why they were definitive failures rather than noise (fallback-gated reporting + per-URL count aggregation), and why no code change was made. (Verdict text is in the body of unmerged commit `66b0c92`.)
+### Item 7 — Media-failure noise verdict (RESOLVED by `49e7ead` — addendum)
+- **Closed:** the durable verdict doc landed at `specs/verifications/MEDIA-FAILURE-NOISE-CHECK.md` — verdict "NOISE NOT CONFIRMED", stating what was observed (2 events during ordinary browsing), why they were definitive failures rather than noise (fallback-gated reporting + per-URL count aggregation), and why no code change was made. No further action.
 
 ### Item 8 — Content pipeline consolidation (NOT FIXED, owner decision needed)
 - **Fix:** Get the retire-vs-repair decision and record it in `specs/adr/`. **Retire:** remove `riffle-pipeline/`, the `deck:loop`/`deck:once` scripts (`package.json`), the CI Deck-pipeline job (`.github/workflows/ci.yml:162-164`), and remaining references (`server.ts:393` comment, ADR-0005/0007 scope notes). **Repair:** restore `.venv` (uv sync), run the loop, verify non-empty publish output, document the running configuration.
