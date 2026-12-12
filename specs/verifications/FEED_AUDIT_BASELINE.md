@@ -31,7 +31,7 @@ fix, measured four times.
 | # | Rule | Offending string | Source | e01 story |
 |---|------|------------------|--------|-----------|
 | 1 | `tiny-text` | 11px uppercase mono category link, `text-[11px]` | `src/components/cards/StatementTwistCard.tsx:109` | **kept at the floor** — see Resolutions |
-| 2 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:35` and `src/index.css:50`; applied `src/App.tsx:1353` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
+| 2 | `cream-palette` | page background `rgb(247, 245, 238)` | token `src/index.css:35` and `src/index.css:50`; applied `src/App.tsx:1335` | **waived, not fixed** — owned by `specs/bugs/BUG-2026-11-27T22-20-00Z__cream-page-ground-waived-without-an-owner.md`; see Resolutions |
 
 ## Resolutions
 

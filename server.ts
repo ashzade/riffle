@@ -788,7 +788,10 @@ async function startServer() {
     }
   });
 
-  app.get('/api/media/gaps', (req, res) => {
+  // Audit Fix #2 ([QW2] ← [F3]): internal/ops GETs sit behind the same
+  // ADMIN_API_KEY gate the POST counterparts use — the sourcing review queue
+  // alone exposed 545KB of candidate content publicly.
+  app.get('/api/media/gaps', requireAdminAuth, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     // `preview` is the queue itself, worst-gap-first — enough to answer "why is
     // this slot still empty" without reading DATA_DIR/mediaGapQueue.json.
@@ -815,7 +818,7 @@ async function startServer() {
 
   // API Route: media coverage gauge across the whole serving set (pool decks +
   // archive decks) — the number the gap engine is trying to move.
-  app.get('/api/media/coverage', async (_req, res) => {
+  app.get('/api/media/coverage', requireAdminAuth, async (_req, res) => {
     try {
       res.json({
         ...(await getMediaCoverageStats(getCardsInPool())),
@@ -829,6 +832,11 @@ async function startServer() {
   });
 
   // API Route: Global blocklist of reported media keys (synced across devices/sessions)
+  // Audit Fix #2 deviation (deliberate): this GET stays public — every client
+  // fetches it at boot to hydrate the global suppression store
+  // (src/services/mediaSuppression.ts), and browsers cannot hold ADMIN_API_KEY.
+  // Gating it would break the "reported media never reappears for anyone"
+  // guarantee. The payload is key identifiers only (no internal ops content).
   app.get('/api/reported-media', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({ keys: getReportedMediaKeys() });
@@ -1381,7 +1389,7 @@ async function startServer() {
   });
 
   // API Route: Section 5 Analytics & Measurement Diagnostics
-  app.get('/api/telemetry/metrics', (_req, res) => {
+  app.get('/api/telemetry/metrics', requireAdminAuth, (_req, res) => {
     res.json(getAnalyticsDashboardMetrics());
   });
 
@@ -1559,7 +1567,7 @@ async function startServer() {
   });
 
   // API Route: Editorial review queue (Section 4 Layer B: high relativeDislike topics)
-  app.get('/api/feed/review-queue', (_req, res) => {
+  app.get('/api/feed/review-queue', requireAdminAuth, (_req, res) => {
     res.json({
       items: getEditorialReviewQueue(),
     });
@@ -1576,7 +1584,7 @@ async function startServer() {
   // Content Sourcing human review gate (docs/content_sourcing_prd.md §5):
   // review-mode sources (Simple Wikipedia, Cleveland) land here for a human
   // approve/reject decision.
-  app.get('/api/sourcing/review-queue', (_req, res) => {
+  app.get('/api/sourcing/review-queue', requireAdminAuth, (_req, res) => {
     res.json({ items: getSourcingReviewQueue() });
   });
 

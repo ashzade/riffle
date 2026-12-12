@@ -9,7 +9,6 @@ import {
   saveUserSession,
   initDeviceHandshake,
   getDeviceId,
-  getDeviceToken,
   telemetryQueue,
   markSessionFromShare,
 } from './services/telemetryService';
@@ -22,6 +21,7 @@ import {
   markFirstSaveSeen,
   loadDeviceSavedIds,
   getAllSavedMeta,
+  mirrorBookmarkMutation,
 } from './services/bookmarkService';
 import { insertTopicBelowCurrent, pushTrail, popTrail } from './utils/trailNav';
 import { SavedDrawer } from './components/SavedDrawer';
@@ -731,27 +731,13 @@ export default function App() {
       if (isSaving) {
         telemetryQueue.recordTopicSave(cardId);
         // GA: server derives deviceId from the Bearer token — the body carries
-        // only the topic. Drop deviceId from the body (it's ignored now).
-        const token = getDeviceToken();
-        fetch('/api/bookmarks', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ topicId: cardId }),
-        }).catch((err) => console.warn('Cloud bookmark persist notice:', err));
+        // only the topic. Audit Fix #5: mirrorBookmarkMutation orders the
+        // handshake before this write (and retries a 401 once) instead of
+        // firing unauthenticated and losing the mirror in silence.
+        void mirrorBookmarkMutation('POST', cardId);
       } else {
         // V1 (docs/v2/phase_5 task 2): un-saving mirrors to the server too.
-        const token = getDeviceToken();
-        fetch('/api/bookmarks', {
-          method: 'DELETE',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-          body: JSON.stringify({ topicId: cardId }),
-        }).catch((err) => console.warn('Cloud bookmark unpersist notice:', err));
+        void mirrorBookmarkMutation('DELETE', cardId);
       }
 
       return updated;
@@ -1224,15 +1210,9 @@ export default function App() {
           });
           removeSavedMeta(topicId);
           setSavedMetaVersion((v) => v + 1);
-          const token = getDeviceToken();
-          fetch('/api/bookmarks', {
-            method: 'DELETE',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({ topicId }),
-          }).catch(() => {});
+          // Audit Fix #5: same ordered mirror as the save toggle (handshake
+          // first, one 401 retry, warn if it still fails).
+          void mirrorBookmarkMutation('DELETE', topicId);
         }
         return;
       }

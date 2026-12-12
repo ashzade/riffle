@@ -146,3 +146,61 @@ export async function loadDeviceSavedIds(localSavedIds: Iterable<string>): Promi
     return merged;
   }
 }
+
+/**
+ * Audit Fix #5 ([F10]): a save used to fire POST /api/bookmarks before the
+ * device handshake had completed, so the request went out without a Bearer
+ * token and 401'd — and because fetch() does not reject on a 401 response,
+ * the old `.catch(console.warn)` never fired and the mirror was lost in
+ * silence. This returns a usable device token, handshaking first only when no
+ * token is cached (so the ordinary path adds no round-trip).
+ */
+export async function ensureDeviceToken(): Promise<string | null> {
+  const cached = getDeviceToken();
+  if (cached) return cached;
+  const { token } = await initDeviceHandshake();
+  return token || null;
+}
+
+function bookmarkFetch(
+  method: 'POST' | 'DELETE',
+  topicId: string,
+  token: string | null,
+): Promise<Response> {
+  return fetch('/api/bookmarks', {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ topicId }),
+  });
+}
+
+/**
+ * Mirrors one bookmark mutation (save / un-save) to the server durability
+ * store, in the right order: token first (handshaking only when none is
+ * cached), then the write. A 401 — a token that expired between boot and the
+ * tap — gets exactly one re-handshake and one retry. A mirror that still
+ * fails warns rather than disappearing; the optimistic local update is
+ * untouched and stays synchronous.
+ */
+export async function mirrorBookmarkMutation(
+  method: 'POST' | 'DELETE',
+  topicId: string,
+): Promise<void> {
+  try {
+    let token = await ensureDeviceToken();
+    let res = await bookmarkFetch(method, topicId, token);
+    if (res.status === 401) {
+      const hs = await initDeviceHandshake();
+      token = hs.token || null;
+      res = await bookmarkFetch(method, topicId, token);
+    }
+    if (!res.ok) {
+      console.warn(`Cloud bookmark ${method} not persisted (HTTP ${res.status}).`);
+    }
+  } catch (err) {
+    console.warn('Cloud bookmark persist notice:', err);
+  }
+}

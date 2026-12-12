@@ -446,7 +446,30 @@ test('funnel: share-landing sessions are tracked (share -> read-through)', () =>
   }
   const after = getAnalyticsDashboardMetrics(NOW);
   assert.ok(funnelDelta(before, after, 'shareLandingSessions') >= 1);
-  assert.ok(funnelDelta(before, after, 'shareLandingDeepSessions') >= 1);
+  // Audit Fix #1: reading >= 3 topics is the READ-THROUGH metric, no longer
+  // conflated with "deep" (which now requires a deliberate depth action).
+  assert.ok(funnelDelta(before, after, 'shareLandingReadThroughSessions') >= 1);
+  assert.equal(
+    funnelDelta(before, after, 'shareLandingDeepSessions'),
+    0,
+    'read-through alone is not depth — the two metrics must not be conflated again'
+  );
+});
+
+test('funnel: share-landing depth requires a deliberate depth action (Audit Fix #1)', () => {
+  const topic = 'topic_f3d';
+  const before = getAnalyticsDashboardMetrics(NOW);
+  // A share-landing session that views a topic and then completes it.
+  enqueueTelemetryEvent({ deviceId: 'dev_k2', cardId: 'f3d_0', topicId: `${topic}_0`, eventType: 'TOPIC_VIEW', refShare: true });
+  enqueueTelemetryEvent({ deviceId: 'dev_k2', cardId: 'f3d_0', topicId: `${topic}_0`, eventType: 'TOPIC_COMPLETE', refShare: true });
+  const after = getAnalyticsDashboardMetrics(NOW);
+  assert.ok(funnelDelta(before, after, 'shareLandingSessions') >= 1);
+  assert.ok(
+    funnelDelta(before, after, 'shareLandingDeepSessions') >= 1,
+    'completing a topic is a deliberate depth action — it counts as share-landing depth'
+  );
+  // Read-through (>= 3 topics) is a separate axis: this session viewed only 1.
+  assert.equal(funnelDelta(before, after, 'shareLandingReadThroughSessions'), 0);
 });
 
 test('guardrails: dashboard exposes thumbs-down / reports / broken-image per-1k rates', () => {

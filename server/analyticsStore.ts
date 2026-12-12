@@ -7,7 +7,27 @@ import { getFailedUrls } from './mediaFailureLog.js';
 import { DATA_DIR } from './paths.js';
 const ANALYTICS_FILE = path.resolve(DATA_DIR, 'analytics.json');
 
-const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+/**
+ * Metric-definition version (Audit Fix #1, [QW1] <- [F4]).
+ *
+ * Analytics rollups are persisted and cumulative, so a definition change silently
+ * reinterprets every historical number. PRODUCT.md already admitted the gap: "there
+ * is no metric-definition version to re-read them against, so pre-change and
+ * post-change deckOpenRate are not comparable." This is that version. The dashboard
+ * stamps `metricsVersion`, and `funnelCountersSpanVersions` flags a rollup whose
+ * stored counters predate the current definition — the machine-readable boundary
+ * that makes an era-mixed number (e.g. the pre-e02s02 deckCompleted/deckOpened
+ * 624-vs-99 artifact) identifiable instead of quietly misleading.
+ *
+ * Changelog:
+ *   1 — pre-versioning rollups (definition implicit; DO NOT compare across versions).
+ *   2 — Audit Fix #1: share-landing "deep" split into an honest read-through rate
+ *       (topicsViewed >= 3) and a depth-consistent rate (a deliberate depth action),
+ *       so neither masquerades as the other next to deeperActionRate.
+ */
+export const METRICS_VERSION = 2;
+
+const SESSION_TIMEOUT_MS = 30 * 60 * 60 * 1000;
 const MAX_SESSIONS = 5000;
 const ANON_IDS = new Set(['', 'anonymous_device', 'anonymous_legacy', 'anonymous_unknown', 'anonymous_client']);
 
@@ -104,6 +124,8 @@ interface PersistedAnalytics {
   devices: Record<string, DeviceCohortRecord>;
   sessions: SessionRecord[];
   feedbackFeatureLog?: FeedbackFeatureEntry[];
+  /** Definition version these rollups were produced under (absent = pre-versioning, v1). */
+  metricsVersion?: number;
 }
 
 const DEFAULT_EVENT_COUNTS: Record<string, number> = {
@@ -168,6 +190,9 @@ let store: PersistedAnalytics = {
   devices: {},
   sessions: [],
   feedbackFeatureLog: [],
+  // A fresh store is born at the current definition version (no era mixing).
+  // loadAnalytics preserves whatever a persisted file carried instead.
+  metricsVersion: METRICS_VERSION,
 };
 
 const engagedPairSet = new Set<string>();
@@ -241,6 +266,7 @@ export async function initAnalyticsStore(): Promise<void> {
         feedbackFeatureLog: Array.isArray(parsed.feedbackFeatureLog)
           ? parsed.feedbackFeatureLog.slice(-MAX_SESSIONS)
           : [],
+        metricsVersion: typeof parsed.metricsVersion === 'number' ? parsed.metricsVersion : undefined,
       };
       engagedPairSet.clear();
       for (const k of store.engagedPairs) engagedPairSet.add(k);
@@ -467,6 +493,26 @@ export function recordAnalyticsEvent(input: {
 
   // V1 topic funnel (docs/v2/phase_3 task 4):
   //   impression → hook_viewed_3s → deck_opened → deck_completed → deeper_action
+  //
+  // Audit Fix #1 ([QW1] <- [F4]) root cause of the deckCompleted(624) >
+  // deckOpened(99) artifact, two compounding causes — neither is a counting bug:
+  //   1. Era mixing (dominant). DECK_OPENED was emitted only from dead code until
+  //      e02s02, so `deckOpened` began accumulating recently while `deckCompleted`
+  //      (fed by topic_complete) accumulated over the whole lifetime. Rollups are
+  //      cumulative, so the ratio compares two different eras. The metric-version
+  //      stamp on the dashboard (metricsVersion / funnelCountersSpanVersions) is the
+  //      reconciliation mechanism: it flags these counters as era-mixed instead of
+  //      letting the 6.3x ratio read as a real funnel.
+  //   2. Intentional but inconsistent gating. deck_opened is recorded only for
+  //      swipe/keyboard (shouldRecordDeckOpen — a tested, deliberate contract: a
+  //      footer-button tap is not an "open"), while topic_complete fires on EVERY
+  //      path to the summary card. A deck navigated entirely by footer button can
+  //      therefore complete without ever "opening".
+  // Fully nesting deck_completed under deck_opened requires per-deck event
+  // correlation (the telemetry-queue re-architecture the audit's assumption A1
+  // flags as raising effort) or a destructive counter reset; both are owner
+  // decisions, so this block documents the tension rather than guessing. The
+  // version boundary keeps the numbers honest in the meantime.
   if (canonical === 'topic_view') store.funnel.impressions += 1;
   if (canonical === 'hook_viewed_3s' || input.hookViewed3s === true) {
     store.funnel.hookViewed3s += 1;
@@ -757,9 +803,16 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
   const totalSessionSaves = engagedSessions.reduce((acc, s) => acc + s.saves, 0);
 
   // V1 share-landing loop metric (docs/v2/phase_3 task 4): sessions opened
-  // from a shared `?t=` link; "deep" when the visitor read >= 3 topics.
+  // from a shared `?t=` link. Audit Fix #1 ([QW1] <- [F4]) reconciles the
+  // "deep" anomaly: the old single rate counted read-through (>= 3 topics),
+  // which sat at ~0.98 right beside deeperActionRate (~0.013) and read like a
+  // contradiction because the two measured different things. They are now
+  // separate, honestly-named metrics: read-through (stayed and kept scrolling)
+  // and depth (took a deliberate depth action — completed a topic or saved),
+  // the latter consistent with what "depth" means everywhere else in this store.
   const shareLandingSessions = store.sessions.filter((s) => s.refShare);
-  const shareLandingDeepSessions = shareLandingSessions.filter((s) => s.topicsViewed >= 3);
+  const shareLandingReadThroughSessions = shareLandingSessions.filter((s) => s.topicsViewed >= 3);
+  const shareLandingDeepSessions = shareLandingSessions.filter((s) => s.topicsCompleted >= 1 || s.saves >= 1);
 
   const topicViews = store.eventCounts.topic_view || 0;
   const topicCompletes = store.eventCounts.topic_complete || 0;
@@ -853,6 +906,14 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
 
   return {
     generatedAt: new Date(now).toISOString(),
+    // Audit Fix #1 ([QW1] <- [F4]): metric-definition versioning. `metricsVersion`
+    // is the definition in force for the derived rates in this payload;
+    // `funnelCountersSpanVersions` is true when the cumulative funnel counters
+    // were established under an older definition (e.g. rollups that predate e02s02,
+    // where DECK_OPENED was dead code) — those counters are era-mixed and their
+    // ratios (deckCompletionRate above all) must not be read as a clean funnel.
+    metricsVersion: METRICS_VERSION,
+    funnelCountersSpanVersions: (store.metricsVersion ?? 1) < METRICS_VERSION,
     totals: {
       trackedDevices: devices.length,
       totalSessions: store.sessions.length,
@@ -877,6 +938,10 @@ export function getAnalyticsDashboardMetrics(now: number = Date.now()) {
         store.funnel.deckCompleted
       ),
       shareLandingSessions: shareLandingSessions.length,
+      // Audit Fix #1: read-through and depth are separate, honest metrics now
+      // (see the computation above) — neither masquerades as the other.
+      shareLandingReadThroughSessions: shareLandingReadThroughSessions.length,
+      shareLandingReadThroughRate: ratio(shareLandingReadThroughSessions.length, shareLandingSessions.length),
       shareLandingDeepSessions: shareLandingDeepSessions.length,
       shareLandingDeepRate: ratio(shareLandingDeepSessions.length, shareLandingSessions.length),
     },
