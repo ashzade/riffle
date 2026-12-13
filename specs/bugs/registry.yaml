@@ -602,7 +602,7 @@ bugs:
   priority: P2
   scope: '`server.ts` (6h sourcing / upgrade / pre-narrated timers, 15-min media-gap tick), `server/sourcing/pipeline.ts`, `server/mediaGaps.ts`, `logs/sourcing_rejections.jsonl`, `logs/media_resolution.jsonl`, `data/reviewQueue.json`'
   summary: 'Daily ingest volume collapsed ~4× on Dec 5: concurrent instance count dropped, not a pipeline regression'
-  status: 'open — root cause identified 2026-12-11 on branch `investigate/ingest-volume-collapse` (investigation only; no code changed)'
+  status: 'closed — accepted per owner ruling 2026-12-12 (t_52863580 #78): environmental cause, not a code regression; churn amplifiers removed by landed fixes; post-deploy evidence 2026-12-13 (32b6c9a)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-11T04-22-00Z__daily-ingest-volume-collapse-dec-5.md
 - bug_id: '2026-12-11T12-56-00Z'
@@ -611,7 +611,7 @@ bugs:
   priority: P2
   scope: '`server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`'
   summary: 'text_dominant "surge" on Nov 21: the gap engines low-yield searches took over the resolution trace log; the resolver verdict itself did not regress'
-  status: 'open — root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed)'
+  status: 'closed — accepted per owner ruling 2026-12-12 (t_52863580 #78): logging-mix artifact, resolver verdict did not regress; churn bounded by landed retry cap; trace caller/pid tags (78381c3)'
   story: 'fix'
   file: specs/bugs/BUG-2026-12-11T12-56-00Z__textdom-surge-nov21-gap-engine-trace-mix.md
 - bug_id: '2026-12-11T14-00-00Z'

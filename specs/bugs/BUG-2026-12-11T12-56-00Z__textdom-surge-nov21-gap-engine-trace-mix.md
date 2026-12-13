@@ -4,7 +4,7 @@
 **Severity:** medium
 **Priority:** P2
 **Scope:** `server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`
-**Status:** open — root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed)
+**Status:** closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed). Rationale: logging-mix artifact — the resolver verdict did not regress; the real re-queue churn is bounded by the landed retry cap and trace lines carry caller/pid tags (78381c3); fills>0 demonstrated post-deploy 2026-12-13 (32b6c9a).
 **Story:** fix
 
 ## Symptom (as reported by the sibling investigation)
@@ -208,4 +208,4 @@ retry loop**.
 
 **Counter caveat:** the filled 2→0 movement between the two probes is an in-memory-stats reset on process restart (`server/mediaGaps.ts:113-122, 828-829`; the queue itself persists/restores at `:1178+`, and filled media persists through the media store) — not lost fills. No new failure observed; no bug ticket filed.
 
-**Owner ruling:** ACCEPT recorded on board t_52863580 (comment #78, 2026-12-12). Ticket-status closure rides on that card — the Status header above is intentionally unchanged pending it.
+**Owner ruling:** ACCEPT recorded on board t_52863580 (comment #78, 2026-12-12). Ticket-status closure recorded 2026-12-13 (card t_52863580) — the Status header above now reads closed/accepted.

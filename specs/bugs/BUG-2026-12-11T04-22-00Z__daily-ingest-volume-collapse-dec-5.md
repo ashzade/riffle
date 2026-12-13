@@ -4,7 +4,7 @@
 **Severity:** medium
 **Priority:** P2
 **Scope:** `server.ts` (6h sourcing / upgrade / pre-narrated timers, 15-min media-gap tick), `server/sourcing/pipeline.ts`, `server/mediaGaps.ts`, `logs/sourcing_rejections.jsonl`, `logs/media_resolution.jsonl`, `data/reviewQueue.json`
-**Status:** open — root cause identified 2026-12-11 on branch `investigate/ingest-volume-collapse` (investigation only; no code changed)
+**Status:** closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/ingest-volume-collapse` (investigation only; no code changed). Rationale: environmental cause (concurrent instance count dropped, not a code regression); churn amplifiers already removed by the landed retry cap + dead-adapter fixes; volume stays under watch via the post-deploy evidence (fills>0 demonstrated 2026-12-13, 32b6c9a).
 **Story:** fix
 
 ## Symptom
@@ -156,4 +156,4 @@ happens when many instances share the queue and (b) the unexplained Dec 3–4 sp
 
 **Relevance to root cause:** the instance-count driver diagnosed here remains the dominant volume factor; prod's single persistent instance shows a healthy, bounded gap loop. This ticket's recommendations that became code (canonical single instance, pid/runId trace tags → `78381c3`, bounded retries → `5ff33df`, dead-adapter disablement → `5ff33df`) are on main.
 
-**Owner ruling:** ACCEPT recorded on board t_52863580 (comment #78, 2026-12-12). Ticket-status closure rides on that card — the Status header above is intentionally unchanged pending it.
+**Owner ruling:** ACCEPT recorded on board t_52863580 (comment #78, 2026-12-12). Ticket-status closure recorded 2026-12-13 (card t_52863580) — the Status header above now reads closed/accepted.
