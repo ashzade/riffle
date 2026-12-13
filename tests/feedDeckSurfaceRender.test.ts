@@ -13,8 +13,9 @@
 // the REAL deck surfaces to a markup string and assert the reader-facing
 // contract they must keep carrying.
 //
-// Scope is deliberately minimal: the two surfaces every deck has — the narrative
-// hook (first impression) and the summary/takeaway (end of deck). The assertions
+// Scope is deliberately minimal: the surfaces every deck has — the narrative
+// hook (first impression), the statement/twist (mid-deck), and the summary/
+// takeaway (end of deck). The assertions
 // are the regressions that would silently ship: a render-time crash, the hook
 // copy disappearing, or the sourcing/save affordances (the product's trust
 // guarantees) dropping out. Interaction-level behaviour stays with the a11y
@@ -26,9 +27,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { NarrativeHookCard } from '../src/components/cards/NarrativeHookCard.js';
 import { SummaryCard } from '../src/components/cards/SummaryCard.js';
+import { StatementTwistCard } from '../src/components/cards/StatementTwistCard.js';
 
 const SOURCE_URL = 'https://en.wikipedia.org/wiki/Chernobyl';
 const HOOK_COPY = 'At 1:23 a.m. the reactor exploded.';
+const TWIST_COPY = 'Reactor number four ran without the guards the design demanded.';
 
 function hookFixture() {
   const card = {
@@ -84,9 +87,41 @@ function summaryFixture() {
     displayName: 'Octopus',
     sourceLabel: 'Wiki',
     estimatedReadSeconds: 60,
-    cards: [mk('c0', 'Octopuses keep changing as they grow older.'), mk('c1', 'Older octopuses stop hunting prey.'), mk('c2', 'They survive on scavenged food instead.')],
+    cards: [mk('c0', 'Octopuses keep changing as they grow older.'), mk('c1', 'Older octopuses stop hunting prey. More context: https://en.wikipedia.org/wiki/Octopus.'), mk('c2', 'They survive on scavenged food instead of hunting prey.')],
   };
   return { card: mk('summary', 'Key takeaways of the story.'), topic };
+}
+
+/**
+ * StatementTwistCard's fixture: a text-only twist card — no media URL and
+ * mediaType 'text_dominant' force the Mode B text-only branch, so the render is
+ * deterministic and free of the media viewer. extractText ends in punctuation
+ * and carries no citation markers, so cleanText (stripCitations +
+ * ensureTerminalPunctuation) renders it verbatim. Mirrors summaryFixture's
+ * minimalism — the existing tests prove CardMoreMenu/SaveButton SSR fine
+ * without feedPool.
+ */
+function twistFixture() {
+  const card = {
+    id: 'twist-card-1',
+    topicId: 'topic_twist-card-1',
+    topicSlug: 'chernobyl-disaster',
+    topicDisplayName: 'Chernobyl disaster',
+    cardType: 'statement',
+    title: 'A number nobody questioned',
+    focusTag: 'TIMELINE',
+    extractText: TWIST_COPY,
+    mediaType: 'text_dominant',
+    sourceUrl: SOURCE_URL,
+  };
+  const topic = {
+    id: 'topic_twist-card-1',
+    cardId: 'twist-card-1',
+    displayName: 'Chernobyl disaster',
+    sourceLabel: 'Wiki',
+    cards: [card],
+  };
+  return { card, topic };
 }
 
 /** SSR escapes apostrophes/slashes; assert against readable copy. */
@@ -130,4 +165,114 @@ test('the summary surface renders its takeaway heading, sourcing link, and save 
     'the summary must carry its source-attribution affordance'
   );
   assert.ok(html.includes('Save this topic on this device'), 'the summary must carry the save affordance');
+});
+
+test('the statement/twist surface renders its copy, category label, sourcing link, and save affordance', () => {
+  const { card, topic } = twistFixture();
+  // Closes AUDIT-RESULTS item 4 ([QW3]): StatementTwistCard is a live deck
+  // surface (src/components/TopicRow.tsx) and had no render-level net. A
+  // render-time crash throws here and fails the test — the same ship-blocker
+  // contract the hook and summary tests pin. No window stub ⇒ SSR default ⇒
+  // the wide branch renders.
+  const html = decode(
+    renderToStaticMarkup(createElement(StatementTwistCard, { card, topic } as never))
+  );
+
+  assert.ok(html.includes('<article'), 'the statement card is a deck card surface (<article>)');
+  // The twist IS the card's reason to exist: the copy must render verbatim —
+  // stripCitations/ensureTerminalPunctuation may clean, never drop or rewrite.
+  assert.ok(html.includes(TWIST_COPY), 'the twist copy the statement exists to deliver must render');
+  // Content-derived category label (never positional): TIMELINE must survive.
+  assert.ok(html.includes('TIMELINE'), 'the category label must render on the source row');
+  // The sourcing wedge / trust guarantee: every card credits where it came from.
+  assert.ok(
+    html.includes('Read the full source article on Wiki'),
+    'the statement must carry its source-attribution affordance (the audit\'s trust wedge)'
+  );
+  // V1 device-only save is a core deck affordance — SaveButton renders whenever
+  // topic is present, and losing it would silently drop a save path.
+  assert.ok(html.includes('Save this topic on this device'), 'the statement must carry the save affordance');
+  // Class-of-bug guard (same family as BUG-2026-12-12T17-22-45Z): the
+  // `// story: e06s02 …` block at StatementTwistCard.tsx:127-129 sits in a
+  // valid JS-comment position inside the `{topic && (…)}` expression container
+  // today, so it renders nothing — this pins that it can NEVER migrate into
+  // JSX children position and leak as visible prose.
+  const visibleText = html.replace(/<[^>]+>/g, ' ');
+  assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (statement surface)');
+  assert.ok(!visibleText.includes('story: e06s02'), 'the story-comment marker must not render on the statement surface');
+});
+
+// Regression guard for BUG-2026-12-12T17-22-45Z: two `// story: e06s02 …` note
+// blocks sat in JSX children position in SummaryCard's renderSourceCategoryRow,
+// where `//` is literal text — they rendered as visible prose atop every Key
+// Takeaways card in both layouts (fixed in c1e8afa by converting them to JSX
+// comments; RED sha: 5663314, the pre-fix main). These tests pin the
+// render-level contract: no `//`-prefixed metadata comment text may ever appear
+// in the rendered takeaway surface, while human-readable content — including a
+// legitimate `//` inside a URL — stays intact. Layout control: useLayoutMode()
+// defaults to isWide under SSR (no window); the mobile case stubs a minimal
+// globalThis.window so the useState initializer computes mode 'mobile'.
+test('the summary surface renders no // metadata comment text (wide layout)', () => {
+  const { card, topic } = summaryFixture();
+  // No window stub: SSR default ⇒ isWide: true ⇒ the wide branch renders.
+  const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+  const visibleText = html.replace(/<[^>]+>/g, ' ');
+
+  // Class-of-bug guard: every `//` in visible text must be part of a `://` URL
+  // scheme. Any `//`-prefixed comment leak — any story id, any position — fails.
+  assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (wide layout)');
+  // The exact pre-fix markers, verbatim.
+  assert.ok(!visibleText.includes('story: e06s02'), 'the pre-fix story-comment marker must not render (wide layout)');
+  // Human content intact — headings, all three takeaways (incl. the URL-bearing one), both affordances.
+  assert.ok(visibleText.includes('Key Takeaways'), 'the takeaway heading must render (wide layout)');
+  assert.ok(visibleText.includes('Octopuses keep changing as they grow older.'), 'takeaway 1 must render (wide layout)');
+  assert.ok(
+    visibleText.includes('More context: https://en.wikipedia.org/wiki/Octopus.'),
+    'the URL-bearing takeaway sentence must render verbatim (wide layout)'
+  );
+  assert.ok(visibleText.includes('They survive on scavenged food instead of hunting prey.'), 'takeaway 3 must render (wide layout)');
+  // The affordance copy lives in aria-label/title attributes, so check the markup;
+  // the // guards below run against tag-stripped visible text.
+  assert.ok(html.includes('Read full article on Wiki'), 'the source affordance must render (wide layout)');
+  assert.ok(html.includes('Save this topic on this device'), 'the save affordance must render (wide layout)');
+  // False-positive control: a legitimate `//` inside a URL is NOT stripped or flagged.
+  assert.ok(visibleText.includes('https://en.wikipedia.org/wiki/Octopus'), 'the URL-bearing takeaway keeps its :// verbatim (wide layout)');
+});
+
+test('the summary surface renders no // metadata comment text (mobile layout)', () => {
+  const { card, topic } = summaryFixture();
+  // Minimal window stub ⇒ useLayoutMode computes mode 'mobile' ⇒ isWide: false
+  // ⇒ the mobile branch renders. useEffect never runs under SSR, so only the
+  // useState initializer consumes the stub; the stub is restored in finally so
+  // it cannot leak into other tests in this file.
+  const hadWindow = 'window' in globalThis;
+  const priorWindow = (globalThis as { window?: unknown }).window;
+  try {
+    (globalThis as { window?: unknown }).window = {
+      innerWidth: 390,
+      innerHeight: 844,
+      matchMedia: () => ({ matches: false }),
+    };
+    const html = decode(renderToStaticMarkup(createElement(SummaryCard, { card, topic } as never)));
+    const visibleText = html.replace(/<[^>]+>/g, ' ');
+
+    assert.ok(!/(^|[^:])\/\//.test(visibleText), 'no // text may appear outside a :// URL scheme (mobile layout)');
+    assert.ok(!visibleText.includes('story: e06s02'), 'the pre-fix story-comment marker must not render (mobile layout)');
+    assert.ok(visibleText.includes('Key Takeaways'), 'the takeaway heading must render (mobile layout)');
+    assert.ok(visibleText.includes('Octopuses keep changing as they grow older.'), 'takeaway 1 must render (mobile layout)');
+    assert.ok(
+      visibleText.includes('More context: https://en.wikipedia.org/wiki/Octopus.'),
+      'the URL-bearing takeaway sentence must render verbatim (mobile layout)'
+    );
+    assert.ok(visibleText.includes('They survive on scavenged food instead of hunting prey.'), 'takeaway 3 must render (mobile layout)');
+    assert.ok(html.includes('Read full article on Wiki'), 'the source affordance must render (mobile layout)');
+    assert.ok(html.includes('Save this topic on this device'), 'the save affordance must render (mobile layout)');
+    assert.ok(visibleText.includes('https://en.wikipedia.org/wiki/Octopus'), 'the URL-bearing takeaway keeps its :// verbatim (mobile layout)');
+  } finally {
+    if (hadWindow) {
+      (globalThis as { window?: unknown }).window = priorWindow;
+    } else {
+      delete (globalThis as { window?: unknown }).window;
+    }
+  }
 });

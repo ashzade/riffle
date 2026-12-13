@@ -4,7 +4,7 @@
 **Severity:** medium
 **Priority:** P2
 **Scope:** `server/mediaGaps.ts` (gap engine, demand hook), `server/mediaResolver.ts` (`searchMediaCandidates` + `resolveMediaForCard`, shared trace log), `server.ts` (15-min gap tick, `noteServedCardsForMedia`), `data/mediaGapQueue.json`, `logs/media_resolution.jsonl`
-**Status:** open — root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed)
+**Status:** closed — accepted per owner ruling 2026-12-12 (board t_52863580, comment #78: ACCEPT); root cause identified 2026-12-11 on branch `investigate/textdom-surge-nov21` (investigation only; no code changed). Rationale: logging-mix artifact — the resolver verdict did not regress; the real re-queue churn is bounded by the landed retry cap and trace lines carry caller/pid tags (78381c3); fills>0 demonstrated post-deploy 2026-12-13 (32b6c9a).
 **Story:** fix
 
 ## Symptom (as reported by the sibling investigation)
@@ -188,3 +188,24 @@ retry loop**.
 - The Dec 5 ingest-volume collapse (sibling ticket
   BUG-2026-12-11T04-22-00Z__daily-ingest-volume-collapse-dec-5.md).
 - Render production metrics (local logs only).
+
+## Post-deploy evidence (2026-12-13) — card t_6c8f3c13
+
+**Instance measured:** prod `https://smartscroll-1rej.onrender.com` (the running instance; no local dev instance was running).
+
+**Build-recency caveat:** the deployed SHA is not exposed (`GIT_SHA` commented out in `render.yaml`), so recency is behavioral, not SHA-provable: Render `autoDeploy: true`; all four fill-engine repair commits are ancestors of `origin/main` >24 h before the probe (`e462a3f` 12-10; `78381c3`, `5ff33df`, `7a7ab09` 12-11); the gap loop was observed passing with `errored=0`.
+
+**Measurements** (method — repeatable: `GET /api/feed/health` unauthenticated; `GET /api/media/gaps` with `Authorization: Bearer $ADMIN_API_KEY` loaded at runtime from `.env`, never echoed):
+
+| Probe (UTC) | queued | demandQueued | filled | empty | errored | last pass |
+|---|---|---|---|---|---|---|
+| 2026-12-13 00:52–00:54 (card t_df2abea7) | 46 | 10 | 2 | 42 | 0 | 00:34:11Z — filledSlots=2 of attempted=8, topics=3, demand=8, 4469 ms |
+| 2026-12-13 01:02:50 (card t_6c8f3c13) | 36 | 0 | 0 | 36 | 0 | 01:01:42Z — filledSlots=0, topics=12, sweep=36, 8670 ms |
+
+**fills > 0 is demonstrated post-deploy:** the 2026-12-13T00:34:11Z pass filled **2 of 8 attempted slots** — the repaired engine still fills when candidates exist, so the trace-mix composition change (not a resolver regression, per §2) remains the correct reading of the text_dominant share. Servable content: `activeTopics=623` (614 at audit, +9), `totalTopics=1247`.
+
+**What this ticket predicted, observed:** the 01:01:42Z pass swept 36 archive slots and filled 0 with `errored=0` — gap searches over the media-poor DYK-mix archive remaining low-yield, exactly as §3 describes. The difference from Nov 21–Dec 2 is that the loop is now bounded (`5ff33df` bounded retries + dead adapters disabled) and observable (`78381c3` caller/pid trace tags — verified at code level; Render-side trace logs are not externally inspectable, so prod log composition could not be re-checked from here).
+
+**Counter caveat:** the filled 2→0 movement between the two probes is an in-memory-stats reset on process restart (`server/mediaGaps.ts:113-122, 828-829`; the queue itself persists/restores at `:1178+`, and filled media persists through the media store) — not lost fills. No new failure observed; no bug ticket filed.
+
+**Owner ruling:** ACCEPT recorded on board t_52863580 (comment #78, 2026-12-12). Ticket-status closure recorded 2026-12-13 (card t_52863580) — the Status header above now reads closed/accepted.

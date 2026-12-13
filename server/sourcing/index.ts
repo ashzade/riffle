@@ -28,8 +28,8 @@ export interface SourcingRefreshResult {
 }
 
 /**
- * Runs one sourcing pass. Safe to call from the periodic timer, the
- * /api/feed/refresh endpoint, or the CLI. Never throws — a failed upstream
+ * Runs one sourcing pass. Safe to call from the periodic timer or the CLI.
+ * Never throws — a failed upstream
  * source degrades to zero new items from that source.
  */
 export async function refreshSourcedContent(opts: PipelineOptions = {}): Promise<SourcingRefreshResult> {

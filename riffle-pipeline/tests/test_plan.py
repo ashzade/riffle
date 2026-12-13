@@ -258,6 +258,115 @@ class TestCheckPlan:
         ]), **{"cards.chapter_min": 3})
 
 
+class TestSectionContract:
+    """The planner can only name a section by the string `numbered_lines()` shows it.
+
+    `check_plan` therefore has to accept exactly that string and nothing else: an
+    untitled section renders as `(lead)`, and a title carrying parser markup must be
+    accepted in the clean form the model naturally proposes. BUG-2026-12-13T03-08-22Z.
+    """
+
+    LEADLESS = """Apollo 11 was a 1969 NASA spaceflight. It was the first crewed landing.
+
+== Mission ==
+Armstrong stepped onto the surface. The crew returned to Earth on 24 July.
+"""
+
+    ANCHORED = (
+        "= Lead =\nApollo 11 was a 1969 NASA spaceflight.\n\n"
+        '== <span class="anchor" id="Mission"></span> Mission ==\n'
+        "Armstrong stepped onto the surface. The crew returned to Earth on 24 July.\n"
+    )
+
+    def leadless(self):
+        return article_from_wikitext(self.LEADLESS, title="Apollo 11", revision_id="r1", url="u")
+
+    def anchored(self):
+        return article_from_wikitext(self.ANCHORED, title="Apollo 11", revision_id="r1", url="u")
+
+    def test_a_lead_chapter_may_be_labelled_the_rendered_lead_label(self):
+        art = self.leadless()
+        assert "## (lead)" in art.numbered_lines()  # the only label the model can read
+        accepted(plan_dict(chapters=[
+            {"title": "a", "section": "(lead)", "cards": [{"start": 1, "end": 1}]},
+        ]), art=art)
+
+    def test_the_lead_label_is_valid_only_when_an_untitled_section_exists(self):
+        # The fixture article's lead is titled "Lead", so "(lead)" names nothing.
+        assert "(lead)" not in article().numbered_lines()
+        assert "unknown section" in rejection(plan_dict(chapters=[
+            {"title": "a", "section": "(lead)", "cards": [{"start": 1, "end": 1}]},
+        ]))
+
+    def test_anchor_markup_renders_clean_and_the_clean_form_is_accepted(self):
+        art = self.anchored()
+        rendered = art.numbered_lines()
+        assert "## Mission" in rendered
+        assert "<span" not in rendered
+        accepted(plan_dict(chapters=[
+            {"title": "a", "section": "Mission", "cards": [{"start": 1, "end": 1}]},
+        ]), art=art)
+
+    def test_a_genuinely_unknown_section_is_still_rejected(self):
+        reason = rejection(plan_dict(chapters=[
+            {"title": "a", "section": "Nowhere", "cards": [{"start": 1, "end": 1}]},
+        ]), art=self.leadless())
+        assert "unknown section" in reason
+
+    def test_a_span_violation_is_still_reported_before_the_section_check(self):
+        two_paragraphs = article_from_wikitext(
+            "= Lead =\nOne. Two.\n\nThree. Four.\n",
+            title="Apollo 11",
+            revision_id="r1",
+            url="u",
+        )
+        reason = rejection(plan_dict(chapters=[
+            {"title": "a", "section": "Nowhere", "cards": [{"start": 1, "end": 1}, {"start": 2, "end": 3}]},
+        ]), art=two_paragraphs)
+        assert "spans more than one paragraph" in reason
+        assert "unknown section" not in reason  # order preserved: spans first
+
+
+# --- the planner's view of the article ---------------------------------------------
+
+
+class TestNumberedLines:
+    """The planner only ever sees `numbered_lines()`, so the rendering itself must
+    show paragraph boundaries: a card that crosses a paragraph is rejected, and a
+    rendering that hides where paragraphs end makes that rejection unanswerable."""
+
+    TWO_PARAGRAPHS = "= Lead =\nFirst para one. First para two.\n\nSecond para one.\n"
+
+    def two_paragraph_article(self):
+        return article_from_wikitext(
+            self.TWO_PARAGRAPHS, title="Apollo 11", revision_id="r1", url="u"
+        )
+
+    def test_a_blank_line_separates_paragraphs_of_one_section(self):
+        rendered = self.two_paragraph_article().numbered_lines()
+        assert rendered == (
+            "## Lead\n"
+            "[S1] First para one.\n"
+            "[S2] First para two.\n"
+            "\n"
+            "[S3] Second para one."
+        )
+
+    def test_single_paragraph_sections_gain_no_blank_lines(self):
+        """The change must be surgical: in a one-paragraph section no blank line
+        appears beyond the section separator itself."""
+        rendered = article().numbered_lines().splitlines()
+        for i, line in enumerate(rendered):
+            if line == "":
+                assert i + 1 < len(rendered) and rendered[i + 1].startswith("## "), (
+                    "a blank line inside a section means a phantom paragraph break"
+                )
+
+    def test_paragraph_breaks_do_not_disturb_section_headings(self):
+        rendered = article().numbered_lines().splitlines()
+        assert "## Lead" in rendered and "## Mission" in rendered and "## Legacy" in rendered
+
+
 # --- the prompt -----------------------------------------------------------------
 
 
@@ -295,6 +404,19 @@ class TestPrompt:
 
     def test_the_planner_prompt_declares_the_pro_role(self):
         assert load_prompts(cfg()).get("planner").model_role == "pro"
+
+    def test_the_planner_prompt_is_on_the_highest_version(self):
+        """prompts/README.md: the loader picks the highest version; a paragraph-rule
+        change bumps the file instead of editing v1 in place."""
+        assert load_prompts(cfg()).get("planner").version == 2
+
+    def test_the_prompt_states_the_paragraph_rule_and_where_boundaries_are(self):
+        system, user = self.render()
+        combined = system + "\n" + user
+        # The rule that actually fires in production must be in the rejection list…
+        assert "spans more than one paragraph" in combined
+        # …and the model must be told where the boundaries are visible.
+        assert "blank line" in combined
 
 
 # --- the offline planner ---------------------------------------------------------

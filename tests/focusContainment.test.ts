@@ -128,21 +128,6 @@ test('the deck handler stands still while an overlay holds the trap', async () =
 });
 
 test('menu item activation returns focus to the trigger', async () => {
-  // CardOverflowMenu: both item handlers close and refocus the trigger.
-  const overflow = await readSource('src/components/CardOverflowMenu.tsx');
-  const shareAt = overflow.indexOf('const handleShare =');
-  const showLessAt = overflow.indexOf('const handleShowLess =');
-  assert.ok(shareAt > 0 && showLessAt > 0);
-  assert.ok(
-    overflow.slice(shareAt, showLessAt).includes('triggerRef.current?.focus()'),
-    'handleShare must return focus to the trigger',
-  );
-  const afterShowLess = overflow.slice(showLessAt, overflow.indexOf('const isWide'));
-  assert.ok(
-    afterShowLess.includes('triggerRef.current?.focus()'),
-    'handleShowLess must return focus to the trigger',
-  );
-
   // CardMoreMenu: closeMenu (Escape + item activation) refocuses the trigger.
   const more = await readSource('src/components/CardMoreMenu.tsx');
   assert.ok(

@@ -189,6 +189,29 @@ export const feedDecisions = pgTable('feed_decisions', {
   createdAt: timestamp('created_at').defaultNow(),
 });
 
+// Reported-media blocklist (ADR-0008, migrated from the Firestore
+// `reported_media` collection): one row per user media report, keyed by the
+// deterministic report id (`mediaReportDocId`) so duplicate reports are
+// idempotent. The server store (server/reportedMediaStore.ts) merges active
+// rows into its in-memory key set at boot; the disk JSON mirror stays.
+export const reportedMedia = pgTable(
+  'reported_media',
+  {
+    reportId: text('report_id').primaryKey(),
+    mediaId: text('media_id').notNull(),
+    mediaUrl: text('media_url'),
+    mediaKeys: jsonb('media_keys').$type<string[]>(),
+    topicId: text('topic_id'),
+    sourceUrl: text('source_url'),
+    deviceId: text('device_id'),
+    active: boolean('active').default(true).notNull(),
+    reportedAt: timestamp('reported_at', { withTimezone: true }).defaultNow(),
+  },
+  (t) => ({
+    activeIdx: index('idx_reported_media_active').on(t.active),
+  }),
+);
+
 // Relationships
 export const topicsRelations = relations(topics, ({ many }) => ({
   cards: many(cards),

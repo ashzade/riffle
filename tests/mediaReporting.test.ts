@@ -249,7 +249,7 @@ test('client mediaSuppression + buildTopicDeck hide reported assets across varia
   const variantUrl =
     'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f1/ReportedAsset.jpg/960px-ReportedAsset.jpg?utm_source=test';
 
-  // Another user's report synced from server / Firestore
+  // Another user's report synced from the server (Postgres-backed blocklist)
   const merged = mergeGlobalSuppressedMedia([variantUrl]);
   assert.equal(merged, true);
   assert.equal(isMediaSuppressed(imgUrl), true);

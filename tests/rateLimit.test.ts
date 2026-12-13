@@ -48,10 +48,10 @@ describe('rate limit scope (server/rateLimit.ts)', () => {
   });
 
   it('never skips an /api path, whatever it is named', () => {
-    // The asset test must not leak into the API: /api/feed/refresh is expensive, not a
-    // stylesheet that happens to end in a dotted extension.
+    // The asset test must not leak into the API: /api/media/signal is an endpoint,
+    // not a stylesheet that happens to end in a dotted extension.
     assert.equal(isPageLoadRequest(req('/api/feed.json'), 'development'), false);
-    assert.equal(isPageLoadRequest(req('/api/media/gaps/run'), 'production'), false);
+    assert.equal(isPageLoadRequest(req('/api/media/signal'), 'production'), false);
   });
 
   it('treats a missing path as the document, which is counted', () => {

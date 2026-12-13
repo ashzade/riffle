@@ -23,7 +23,7 @@ from riffle.config import Config
 from riffle.deck.models import ArticleSpan, DeckPlan, PlanError, SpanError
 from riffle.genai import GeminiClient, SchemaViolation
 from riffle.prompts import PromptBook
-from riffle.textutil import squash
+from riffle.textutil import clean_section_title, squash
 from riffle.wiki.models import Article
 
 #: Openings that make a card read as if it were cut out of the middle of a story. The
@@ -101,7 +101,13 @@ def check_plan(article: Article, cfg: Config) -> Any:
     """Build the `check=` callback the client applies before accepting a response."""
     limits = plan_limits(cfg)
     last = article.last_sentence_id
-    sections = {section.title for section in article.sections}
+    # One canonical form on both sides of the contract: `numbered_lines()` renders the
+    # same cleaned title (and labels an untitled section `(lead)`), so the model can only
+    # name a section by these strings — `check_plan` accepts exactly these strings.
+    titles = [clean_section_title(section.title) for section in article.sections]
+    sections = {title for title in titles if title}
+    if "" in titles:
+        sections.add("(lead)")
 
     def check(response: PlannerResponse) -> None:
         plan = response.to_plan()

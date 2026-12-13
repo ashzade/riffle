@@ -31,7 +31,11 @@ def test_doctor_reports_config_prompts_and_key(capsys, monkeypatch):
         "quality",
         "rewrite_fixable",
     }
-    assert all(entry["version"] == 1 for entry in report["prompts"].values())
+    # planner is on v2 (the paragraph rule); every other prompt is still on its first version.
+    assert all(entry["version"] == 2 for key, entry in report["prompts"].items() if key == "planner")
+    assert all(
+        entry["version"] == 1 for key, entry in report["prompts"].items() if key != "planner"
+    )
     assert report["hard_rules_partial"]["chars"] > 0
     # offline mode must not nag about the key
     assert not any("GEMINI_API_KEY" in w for w in report["warnings"])

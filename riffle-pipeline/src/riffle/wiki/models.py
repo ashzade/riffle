@@ -10,7 +10,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from ..textutil import slugify
+from ..textutil import clean_section_title, slugify
 
 
 @dataclass
@@ -171,14 +171,25 @@ class Article:
         return self.sentences[-1].id if self.sentences else 0
 
     def numbered_lines(self) -> str:
-        """Article rendered for the planner: `[S12] text`, grouped by section."""
+        """Article rendered for the planner: `[S12] text`, grouped by section.
+
+        Paragraph breaks inside a section render as a blank line, because the
+        validator rejects a card that spans two paragraphs and the model can only
+        avoid that if the rendering shows where the paragraphs end.
+        """
         lines: list[str] = []
         current: str | None = None
+        group: tuple[int, int] | None = None
         for sentence in self.sentences:
             if sentence.section != current:
                 current = sentence.section
                 lines.append("")
-                lines.append(f"## {current or '(lead)'}")
+                lines.append(f"## {clean_section_title(current) or '(lead)'}")
+                group = None  # the section heading already separated this paragraph
+            here = (sentence.section_index, sentence.para_id)
+            if group is not None and here != group:
+                lines.append("")
+            group = here
             lines.append(f"[{sentence.label}] {sentence.text}")
         return "\n".join(lines).strip()
 

@@ -121,6 +121,15 @@ def test_heading_title_is_cleaned():
     assert heading_title("=== [[Reactor design]] (RBMK) ===") == "Reactor design (RBMK)"
 
 
+def test_heading_title_strips_anchor_span_markup():
+    """Titles reach the planner (and the validator's valid set) in one canonical
+    form: parser artifacts like anchor spans are display markup, not the title."""
+    assert heading_title('== <span class="anchor" id="History"></span> History ==') == "History"
+    assert heading_title('== Liber\'s civil war<span class="anchor" id="x"></span> ==') == (
+        "Liber's civil war"
+    )
+
+
 def test_split_sections_lead_and_levels():
     wikitext = "Lead sentence.\n\n== A ==\nA text.\n\n=== A.1 ===\nDeep text.\n\n== B ==\nB text."
     sections = split_sections(wikitext)

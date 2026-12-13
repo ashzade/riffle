@@ -100,8 +100,6 @@ tests/               Node test runner suites
 | `DELETE` | `/api/bookmarks` | Device JWT | Remove a saved topic |
 | `POST` | `/api/telemetry/batch` | — | Ingest telemetry events |
 | `GET` | `/api/share/topic` | — | Resolve a shared `?t=` topic |
-| `POST` | `/api/feed/refresh` | Admin | Refresh the feed |
-| `POST` | `/api/admin/chapters/hydrate` | Admin | Backfill chapter media |
 | `GET` | `/healthz`, `/readyz` | — | Liveness / readiness probes |
 
 ## Deployment
@@ -136,7 +134,7 @@ the real module graph from `server.ts` and checks it against the real `Dockerfil
 | `PORT` | yes | `render.yaml` sets 8080, matching `EXPOSE` |
 | `SQL_HOST` / `SQL_USER` / `SQL_PASSWORD` / `SQL_DB_NAME` | no | unset ⇒ in-memory mode, the app runs on the JSON pool |
 | `SQL_SSL` / `SQL_SSL_CA` | with the above | Supabase's pooler is signed by its own root CA, which no OS trust store contains. Without the CA file, every connection fails `SELF_SIGNED_CERT_IN_CHAIN` and `/readyz` reports `db: down` — `SQL_SSL=false` is *not* the fix, the pooler requires TLS |
-| `ADMIN_API_KEY` | for admin routes | `/api/feed/refresh`, `/api/topics/curate`, the sourcing and chapter endpoints |
+| `ADMIN_API_KEY` | for admin routes | `/api/topics/curate` (manual operator use) and the four read-only status views: `/api/media/gaps`, `/api/media/coverage`, `/api/telemetry/metrics`, `/api/feed/review-queue` |
 | `GEMINI_API_KEY` | for AI curation | unset ⇒ deterministic pipeline only |
 | `BOOT_STEP_TIMEOUT_MS` | no | per-step cap before `listen()`; default 45000 |
 

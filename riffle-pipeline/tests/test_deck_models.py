@@ -13,6 +13,10 @@ Ada Lovelace was an English mathematician. She is known for the first algorithm.
 Lovelace was born in London. Her mother was Anne Milbanke.
 """
 
+TWO_PARAGRAPH_LEDE = (
+    "= Lead =\nFirst para one. First para two.\n\nSecond para one. Second para two.\n"
+)
+
 
 def article():
     return article_from_wikitext(WIKITEXT, title="Ada Lovelace", revision_id="r1", url="u")
@@ -57,6 +61,34 @@ class TestSpans:
             ArticleSpan.from_article(article(), 2, 3)
         except SpanError as exc:
             assert "more than one paragraph" in str(exc)
+        else:
+            raise AssertionError("expected SpanError")
+
+    def test_span_error_names_the_boundary_sentences_and_the_section(self):
+        """The retry feedback must localise the boundary: the model gets another try
+        only if the rejection says WHERE the illegal break is, not just that one exists."""
+        art = article_from_wikitext(
+            TWO_PARAGRAPH_LEDE, title="Two Para", revision_id="r1", url="u"
+        )
+        try:
+            ArticleSpan.from_article(art, 2, 3)
+        except SpanError as exc:
+            msg = str(exc)
+            assert "more than one paragraph" in msg
+            assert "S2" in msg and "S3" in msg
+            assert "paragraph 1" in msg and "paragraph 2" in msg
+            assert "'Lead'" in msg
+            assert "keep a card inside one paragraph" in msg
+        else:
+            raise AssertionError("expected SpanError")
+
+    def test_span_error_names_both_sections_when_the_boundary_crosses_one(self):
+        try:
+            ArticleSpan.from_article(article(), 2, 3)
+        except SpanError as exc:
+            msg = str(exc)
+            assert "'Lead'" in msg and "'Early life'" in msg
+            assert "S2" in msg and "S3" in msg
         else:
             raise AssertionError("expected SpanError")
 

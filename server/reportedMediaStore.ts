@@ -1,7 +1,10 @@
 import fs from 'fs';
 import path from 'path';
+import { eq } from 'drizzle-orm';
 import { DATA_DIR } from './paths.js';
 import { RiffleCard, RiffleFact } from './types.js';
+import { reportedMedia } from '../src/db/schema.ts';
+import { db } from '../src/db/index.js';
 import {
   extractMediaKeys,
   mediaReportDocId,
@@ -9,24 +12,6 @@ import {
 } from '../src/utils/mediaIdentity.js';
 
 const REPORTED_MEDIA_FILE = path.resolve(DATA_DIR, 'reportedMedia.json');
-
-interface FirebaseConfigShape {
-  projectId?: string;
-  apiKey?: string;
-  firestoreDatabaseId?: string;
-}
-
-function loadFirebaseConfig(): FirebaseConfigShape {
-  try {
-    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    if (fs.existsSync(configPath)) {
-      return JSON.parse(fs.readFileSync(configPath, 'utf-8')) as FirebaseConfigShape;
-    }
-  } catch {
-    // Fallback if config unavailable
-  }
-  return {};
-}
 
 export interface StoredMediaReport {
   reportId: string;
@@ -96,150 +81,90 @@ function persistToDiskSync(): void {
   }
 }
 
-function isRemoteFirestoreDisabled(): boolean {
+/**
+ * Kill switch for remote (Postgres) blocklist sync. Honors the test context,
+ * the new `DISABLE_REMOTE_SYNC=1`, and the legacy
+ * `DISABLE_REMOTE_FIRESTORE_SYNC=1` (a Render dashboard kill switch may still
+ * be set under the old name from the Firestore era).
+ */
+function isRemoteSyncDisabled(): boolean {
   return (
     Boolean(process.env.NODE_TEST_CONTEXT) ||
+    process.env.DISABLE_REMOTE_SYNC === '1' ||
     process.env.DISABLE_REMOTE_FIRESTORE_SYNC === '1'
   );
 }
 
-async function syncFromFirestore(): Promise<void> {
-  if (isRemoteFirestoreDisabled()) return;
-  const cfg = loadFirebaseConfig();
-  if (!cfg.projectId || !cfg.firestoreDatabaseId || !cfg.apiKey) return;
-
-  const url =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}` +
-    `/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents:runQuery` +
-    `?key=${encodeURIComponent(cfg.apiKey)}`;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4000);
+/**
+ * Loads active rows from the Postgres `reported_media` table (ADR-0008) and
+ * merges their keys into the in-memory set + disk mirror. Best-effort: on any
+ * failure the disk store remains the authoritative fallback.
+ */
+async function loadFromDb(): Promise<void> {
+  if (isRemoteSyncDisabled()) return;
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        structuredQuery: {
-          from: [{ collectionId: 'reported_media' }],
-          where: {
-            fieldFilter: {
-              field: { fieldPath: 'active' },
-              op: 'EQUAL',
-              value: { booleanValue: true },
-            },
-          },
-        },
-      }),
-    });
-    if (!res.ok) return;
-    const rows = (await res.json()) as Array<{ document?: { name?: string; fields?: Record<string, any> } }>;
-    if (!Array.isArray(rows)) return;
+    const rows = await db
+      .select({
+        mediaId: reportedMedia.mediaId,
+        mediaUrl: reportedMedia.mediaUrl,
+        mediaKeys: reportedMedia.mediaKeys,
+      })
+      .from(reportedMedia)
+      .where(eq(reportedMedia.active, true));
 
     let mergedCount = 0;
     const beforeSize = reportedKeys.size;
     for (const row of rows) {
-      const fields = row?.document?.fields;
-      if (!fields) continue;
-      const mediaId = fields.mediaId?.stringValue;
-      const mediaUrl = fields.mediaUrl?.stringValue;
-      const arrayValues: string[] = Array.isArray(fields.mediaKeys?.arrayValue?.values)
-        ? fields.mediaKeys.arrayValue.values
-            .map((v: any) => v?.stringValue)
-            .filter((s: unknown): s is string => typeof s === 'string')
-        : [];
-      const extracted = addKeysToSet([mediaId, mediaUrl, ...arrayValues]);
+      const extracted = addKeysToSet([
+        row.mediaId,
+        row.mediaUrl,
+        ...(Array.isArray(row.mediaKeys) ? row.mediaKeys : []),
+      ]);
       if (extracted.length > 0) mergedCount += 1;
     }
 
     if (reportedKeys.size > beforeSize) {
       persistToDiskSync();
       console.log(
-        `[ReportedMediaStore] Synced ${mergedCount} global report(s) from Firestore (${reportedKeys.size} total keys).`
+        `[ReportedMediaStore] Synced ${mergedCount} global report(s) from Postgres (${reportedKeys.size} total keys).`
       );
     }
-  } catch {
-    // Non-fatal: disk store remains authoritative fallback when offline
-  } finally {
-    clearTimeout(timeout);
+  } catch (err) {
+    // Non-fatal: disk store remains authoritative fallback when the DB is down
+    console.warn('[ReportedMediaStore] loadFromDb failed; continuing with disk store:', err);
   }
 }
 
-async function pushReportToFirestore(report: StoredMediaReport): Promise<void> {
-  if (isRemoteFirestoreDisabled()) return;
-  const cfg = loadFirebaseConfig();
-  if (!cfg.projectId || !cfg.firestoreDatabaseId || !cfg.apiKey) return;
-
-  const docName = `projects/${cfg.projectId}/databases/${cfg.firestoreDatabaseId}/documents/reported_media/${report.reportId}`;
-  const commitUrl =
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(cfg.projectId)}` +
-    `/databases/${encodeURIComponent(cfg.firestoreDatabaseId)}/documents:commit` +
-    `?key=${encodeURIComponent(cfg.apiKey)}`;
-
-  const boundedKeys = report.mediaKeys
-    .map((k) => k.trim().slice(0, 1024))
-    .filter(Boolean)
-    .slice(0, 16);
-  if (boundedKeys.length === 0) return;
-
-  const fields: Record<string, unknown> = {
-    mediaId: { stringValue: report.mediaId.slice(0, 1024) },
-    mediaKeys: {
-      arrayValue: {
-        values: boundedKeys.map((k) => ({ stringValue: k })),
-      },
-    },
-    active: { booleanValue: true },
-  };
-  if (report.mediaUrl) {
-    fields.mediaUrl = { stringValue: report.mediaUrl.slice(0, 1024) };
-  }
-  if (report.topicId) {
-    fields.topicId = { stringValue: report.topicId.slice(0, 256) };
-  }
-  if (report.sourceUrl) {
-    fields.sourceUrl = { stringValue: report.sourceUrl.slice(0, 1024) };
-  }
-  if (report.deviceId) {
-    fields.deviceId = { stringValue: report.deviceId.slice(0, 128) };
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4000);
+/**
+ * Best-effort idempotent background upsert of a new report into Postgres.
+ * Never throws into the request path: the synchronous disk persist has
+ * already happened by the time this runs.
+ */
+async function upsertReportInDb(report: StoredMediaReport): Promise<void> {
+  if (isRemoteSyncDisabled()) return;
   try {
-    await fetch(commitUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: controller.signal,
-      body: JSON.stringify({
-        writes: [
-          {
-            currentDocument: { exists: false },
-            update: {
-              name: docName,
-              fields,
-            },
-            updateTransforms: [
-              {
-                fieldPath: 'createdAt',
-                setToServerValue: 'REQUEST_TIME',
-              },
-            ],
-          },
-        ],
-      }),
-    });
-  } catch {
-    // Best-effort mirror to Firestore; disk store already persisted synchronously
-  } finally {
-    clearTimeout(timeout);
+    await db
+      .insert(reportedMedia)
+      .values({
+        reportId: report.reportId,
+        mediaId: report.mediaId.slice(0, 1024),
+        mediaUrl: report.mediaUrl?.slice(0, 1024),
+        mediaKeys: report.mediaKeys.map((k) => k.trim().slice(0, 1024)).filter(Boolean).slice(0, 16),
+        topicId: report.topicId?.slice(0, 256),
+        sourceUrl: report.sourceUrl?.slice(0, 1024),
+        deviceId: report.deviceId?.slice(0, 128),
+        active: true,
+        reportedAt: new Date(report.reportedAt),
+      })
+      .onConflictDoNothing({ target: reportedMedia.reportId });
+  } catch (err) {
+    console.warn('[ReportedMediaStore] background DB upsert failed (disk mirror intact):', err);
   }
 }
 
 export async function initReportedMediaStore(): Promise<void> {
   loadFromDisk();
-  await syncFromFirestore();
+  await loadFromDb();
 }
 
 export interface RecordReportedMediaInput {
@@ -253,7 +178,8 @@ export interface RecordReportedMediaInput {
 
 /**
  * Permanently records a user-reported media asset across all normalized keys,
- * persists synchronously to disk, and pushes to Firestore in the background.
+ * persists synchronously to disk, and upserts into Postgres in the background
+ * (ADR-0008; idempotent on report_id, failures are logged, never thrown).
  */
 export function recordReportedMedia(input: RecordReportedMediaInput): string[] {
   const cleanMediaId = (input.mediaId || '').trim().slice(0, 1024);
@@ -279,7 +205,7 @@ export function recordReportedMedia(input: RecordReportedMediaInput): string[] {
 
   reportedRecords.set(reportId, record);
   persistToDiskSync();
-  void pushReportToFirestore(record);
+  void upsertReportInDb(record);
   return keys;
 }
 

@@ -58,7 +58,6 @@ import {
   getMediaCoverageStats,
   restoreMediaGapQueue,
   getQueuedGaps,
-  hydrateMissingChapterMedia,
 } from './server/mediaGaps.js';
 import {
   getMediaGapIntervalMs,
@@ -73,11 +72,7 @@ import {
   exportArchiveSnapshot,
   currentUtcDateStr,
 } from './server/archiveStore.js';
-import {
-  refreshSourcedContent,
-  getSourcingReviewQueue,
-  decideSourcingReview,
-} from './server/sourcing/index.js';
+import { refreshSourcedContent } from './server/sourcing/index.js';
 import { sharePreviewMiddleware } from './server/share.js';
 import { recordMediaFailure } from './server/mediaFailureLog.js';
 import { getCachedMedia, setCachedMedia, startCacheEviction, MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from './server/proxyCache.js';
@@ -453,7 +448,8 @@ async function startServer() {
     mediaGapTick();
   }, 30_000).unref();
 
-  // Manual trigger + live state are exposed with the other media routes below.
+  // Live gap state is exposed with the other media routes below (read-only;
+  // the 15-minute clock above is the only way a pass runs).
 
   // Fact-media backfill (docs/mixed-media.md §3.3): pool cards harvested
   // before the consecutive-repeat dedupe rule shipped had their per-fact
@@ -761,36 +757,15 @@ async function startServer() {
     res.json({ ok: true, processed });
   });
 
-  // API Route (docs/media-fetching.md): ops knob for the media-gap engine —
-  // run a fill pass now (optionally with a bigger budget) and read its state.
-  app.post('/api/media/gaps/run', requireAdminAuth, adminLimiter, (req, res) => {
-    const body: any = req.body || {};
-    runMediaGapPass({
-      topics: Number.isFinite(body.topics) ? Math.max(1, body.topics) : undefined,
-      slotsPerTopic: Number.isFinite(body.slots) ? Math.max(1, body.slots) : undefined,
-      // A manual trigger is an operator action: skip the minimum-interval gate.
-      force: true,
-      poolCards: getCardsInPool(),
-    })
-      .then((pass) => res.json({ ok: true, pass, stats: getMediaGapStats() }))
-      .catch((err) => res.status(500).json({ error: (err as Error)?.message || 'gap pass failed' }));
-  });
-  // Drain the "Dive deeper" media desert now instead of waiting for the sweep
-  // (docs/media-gap-engine.md §5). Bounded per call; re-run it, or leave the
-  // background pass to work through the queue.
-  app.post('/api/admin/chapters/hydrate', requireAdminAuth, adminLimiter, async (req, res) => {
-    try {
-      const limit = Math.max(1, Number((req.query.limit as string) || 200) || 200);
-      const topicLimit = Math.max(1, Number((req.query.topics as string) || 40) || 40);
-      res.json(await hydrateMissingChapterMedia({ limit, topicLimit }));
-    } catch (err) {
-      res.status(500).json({ error: (err as Error)?.message || 'chapter hydration failed' });
-    }
-  });
-
-  // Audit Fix #2 ([QW2] ← [F3]): internal/ops GETs sit behind the same
-  // ADMIN_API_KEY gate the POST counterparts use — the sourcing review queue
-  // alone exposed 545KB of candidate content publicly.
+  // Beta-ops status views (owner ruling, card t_b1844611, 2026-12-13): four
+  // read-only admin-gated GETs stay — `/api/media/gaps`, `/api/media/coverage`,
+  // `/api/telemetry/metrics`, and `/api/feed/review-queue` below. They are the
+  // documented way to see internal state without database access. Their POST
+  // and manual-trigger counterparts were removed as unused (timers and CLIs
+  // cover the work). Revisit this decision at beta launch.
+  // Audit Fix #2 ([QW2] ← [F3]): these internal/ops GETs sit behind the same
+  // ADMIN_API_KEY gate the write paths use — ungated, they exposed internal
+  // ops content publicly.
   app.get('/api/media/gaps', requireAdminAuth, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     // `preview` is the queue itself, worst-gap-first — enough to answer "why is
@@ -843,7 +818,7 @@ async function startServer() {
   });
 
   // API Route: one-tap user media report (docs/media-reporting.md §4.2 & §7).
-  // Records all keys into the permanent global reported-media store (disk + Firestore),
+  // Records all keys into the permanent global reported-media store (disk + Postgres, ADR-0008),
   // immediately strips the reported asset from the live pool so no subsequent refresh
   // or other user sees it, logs to logs/reported_media.log, and triggers background
   // re-resolution for a live non-reported replacement.
@@ -1573,38 +1548,9 @@ async function startServer() {
     });
   });
 
-  // API Route: Trigger background content harvest refresh
-  app.post('/api/feed/refresh', requireAdminAuth, adminLimiter, async (_req, res) => {
-    refreshContentPool().catch((err) => console.error('Harvest error:', err));
-    refreshPreNarrated().catch((err) => console.error('Pre-narrated refresh error:', err));
-    refreshSourcedContent().catch((err) => console.error('Sourcing refresh error:', err));
-    res.json({ status: 'refresh_triggered', message: 'Harvest + pre-narrated + sourcing refresh running in background' });
-  });
-
-  // Content Sourcing human review gate (docs/content_sourcing_prd.md §5):
-  // review-mode sources (Simple Wikipedia, Cleveland) land here for a human
-  // approve/reject decision.
-  app.get('/api/sourcing/review-queue', requireAdminAuth, (_req, res) => {
-    res.json({ items: getSourcingReviewQueue() });
-  });
-
-  app.post('/api/sourcing/review', requireAdminAuth, adminLimiter, async (req, res) => {
-    const source = typeof req.body?.source === 'string' ? req.body.source.trim() : '';
-    const itemId = typeof req.body?.itemId === 'string' ? req.body.itemId.trim() : '';
-    const decision = req.body?.decision === 'approve' || req.body?.decision === 'reject' ? req.body.decision : '';
-    if (!source || !itemId || !decision) {
-      res.status(400).json({ error: 'Missing source, itemId, or decision (approve|reject)' });
-      return;
-    }
-    const result = await decideSourcingReview(source, itemId, decision);
-    if (!result.ok) {
-      res.status(404).json({ error: result.error ?? 'Could not resolve item' });
-      return;
-    }
-    res.json({ status: decision, cardId: result.card?.id });
-  });
-
-  // API Route: Queue background HTML + AI curation upgrade for a live-discovered topic
+  // API Route: Queue background HTML + AI curation upgrade for a live-discovered
+  // topic. Admin-gated and kept for manual operator use only (owner ruling,
+  // card t_b1844611): the app no longer calls this from the browser.
   app.post('/api/topics/curate', requireAdminAuth, adminLimiter, (req, res) => {
     const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
     if (!title) {

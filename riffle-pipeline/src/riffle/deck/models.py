@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from riffle.textutil import squash, word_count
-from riffle.wiki.models import Article
+from riffle.wiki.models import Article, Sentence
 
 
 class SpanError(ValueError):
@@ -59,9 +59,23 @@ class ArticleSpan:
         if missing:
             raise SpanError(f"range {start}..{end} has no sentence {missing[0]} in {article.slug}")
         first = by_id[start]
-        if any(by_id[i].section_index != first.section_index or by_id[i].para_id != first.para_id
-               for i in range(start, end + 1)):
-            raise SpanError(f"range {start}..{end} spans more than one paragraph")
+        boundary = next(
+            (i for i in range(start + 1, end + 1)
+             if by_id[i].section_index != first.section_index or by_id[i].para_id != first.para_id),
+            None,
+        )
+        if boundary is not None:
+            # Localize the boundary: this message is retry feedback (deck/plan.py),
+            # so it must name WHERE the illegal break is, or the model keeps guessing.
+            other = by_id[boundary]
+            number1, section1 = _paragraph_position(article, first)
+            number2, section2 = _paragraph_position(article, other)
+            raise SpanError(
+                f"range {start}..{end} spans more than one paragraph: "
+                f"{first.label} sits in paragraph {number1} of {section1}, "
+                f"{other.label} starts paragraph {number2} of {section2} — "
+                f"keep a card inside one paragraph"
+            )
         return cls(
             article_slug=article.slug,
             revision_id=article.revision_id,
@@ -382,6 +396,20 @@ def plan_from_deck(deck: Deck) -> DeckPlan:
             for chapter in deck.chapters
         ],
     )
+
+
+def _paragraph_position(article: Article, sentence: Sentence) -> tuple[int, str]:
+    """(1-based paragraph number within its section, quoted section label).
+
+    Only called on the SpanError path, so the O(n) scan is not on any hot path.
+    Paragraphs are numbered by first appearance within the section, so a gap in
+    the stored `para_id` values cannot skip a number.
+    """
+    seen: list[int] = []
+    for candidate in article.sentences:
+        if candidate.section_index == sentence.section_index and candidate.para_id not in seen:
+            seen.append(candidate.para_id)
+    return seen.index(sentence.para_id) + 1, f"'{sentence.section or '(lead)'}'"
 
 
 def _edits_for(article: Article, start: int, end: int) -> list[EditRecord]:

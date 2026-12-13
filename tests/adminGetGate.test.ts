@@ -7,12 +7,13 @@
  * Two contracts are pinned:
  *  1. `requireAdminAuth` behaves: fails closed (503) when the key is
  *     unconfigured, 401 on missing/invalid Bearer, next() on a valid key.
- *  2. The five internal GETs are registered through the middleware, and
+ *  2. The four internal status GETs are registered through the middleware, and
  *     `/api/reported-media` deliberately is NOT — every client fetches it at
  *     boot to hydrate the global reported-media suppression store
  *     (src/services/mediaSuppression.ts), and browsers cannot hold the admin
  *     key. Gating it would break the "reported media never reappears for
- *     anyone" guarantee while Firebase (the fallback sync) is dead weight.
+ *     anyone" guarantee — the blocklist itself now lives in Postgres
+ *     (ADR-0008), so the API is the only client-facing sync path.
  *
  * Fixture keys are assembled at runtime (never written as literals) so no
  * credential-shaped string ever lands in this file.
@@ -124,7 +125,6 @@ describe('internal GET routes are gated (source pin)', () => {
   // Match `app.get('<path>', requireAdminAuth` allowing reformatting between
   // the token and the comma.
   const gatedRoutes = [
-    '/api/sourcing/review-queue',
     '/api/feed/review-queue',
     '/api/telemetry/metrics',
     '/api/media/coverage',
