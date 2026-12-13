@@ -1,7 +1,7 @@
 # Riffle Audit — Action List (Simplified)
 
 **Date:** 2026-12-11 · Derived from AUDIT_REPORT.md (t_42f60553, audited at commit 98b5e26).
-**Status update 2026-12-11 (night):** All five fixes are on main. #4 landed earlier as `5ff33df`; #1, #2, #3, #5 landed together as squash commit `9e77585` — pushed to origin, verified at land: full suite 874 run / 0 fail. De-scope items #6–#10: owner decisions recorded 2026-12-11 (see "Owner decisions" below the de-scope table); implementation owner-triggered, not started.
+**Status update 2026-12-11 (night):** All five fixes are on main. #4 landed earlier as `5ff33df`; #1, #2, #3, #5 landed together as squash commit `9e77585` — pushed to origin, verified at land: full suite 874 run / 0 fail. De-scope items #6–#10: owner decisions recorded 2026-12-11 (see "Owner decisions" below the de-scope table); **all four executable decisions have since been carried out, and DC3 (table row 8 / checklist item 10) is a conscious KEEP — see the per-row outcomes and the status-sync note under the de-scope table.**
 **IDs in brackets** trace back to the full report ([QW#], [SD#], [DC#] = recommendations; [F#] = audit finding; [A#] = open assumption).
 
 ---
@@ -18,17 +18,17 @@
 
 ### De-scope / cut (complexity that serves no vision goal)
 
-| # | Cut | Source | Status (verified 2026-12-11) |
+| # | Cut | Source | Status (verified 2026-12-11; outcomes synced 2026-12-13) |
 |---|-----|--------|------------------------------|
-| 6 | Consolidate to **one content pipeline** — retire or consciously repair the idle Python `riffle-pipeline/` (empty publish dir, loop never runs). | [DC1] ← [F5] | 📋 **Decision: REPAIR** (2026-12-11) — implementation owner-triggered, not started. |
-| 7 | Remove the **dead Firebase Auth layer** (`src/firebase.ts`, firebase config, firestore rules); decide the Firestore blocklist's fate. | [DC2] ← [F6] | 📋 **Decision: MIGRATE** blocklist to Postgres (2026-12-11) — then remove the dead auth layer; owner-triggered, not started. |
-| 8 | Cut the **heavy PNG share payload** (html2canvas + qrcode); Web Share + deep link already works. | [DC3] | 📋 **Decision: KEEP** (2026-12-11) — conscious keep; rationale to be documented at closure. |
-| 9 | Merge the two **duplicate menu components** (CardMoreMenu + CardOverflowMenu) into one. | [DC4] ← [F9] | 📋 **Decision: DELETE CardOverflowMenu + update tests** (2026-12-11) — it is production-orphaned; owner-triggered, not started. |
-| 10 | Trim the **operator surface** until public beta: ~20 env knobs, admin API with no consumer/UI. | [DC5] | 📋 **Decision: TRIM & PRUNE to what's in use** (2026-12-11) — owner-triggered, not started. |
+| 6 | Consolidate to **one content pipeline** — retire or consciously repair the idle Python `riffle-pipeline/` (empty publish dir, loop never runs). | [DC1] ← [F5] | ✅ **Decision REPAIR executed 2026-12-13** (card t_ed7f0eba) — pipeline restored (stale-path venv relinked), loop observed over 6 passes, first deck ever published; two planner defects fixed at `3eded52` + `9b5bdab`, status recorded `c80b482`. Detail: AUDIT-RESULTS item 8. |
+| 7 | Remove the **dead Firebase Auth layer** (`src/firebase.ts`, firebase config, firestore rules); decide the Firestore blocklist's fate. | [DC2] ← [F6] | ✅ **Decision MIGRATE executed 2026-12-12** (`77e444b`, card t_10684efd) — blocklist moved to Postgres (`reported_media`, `drizzle/0003`) and the whole Firebase layer retired; recorded in ADR-0008. The Firebase *project* itself still exists on Google's side (owner action, out of repo scope). Detail: AUDIT-RESULTS item 9. |
+| 8 | Cut the **heavy PNG share payload** (html2canvas + qrcode); Web Share + deep link already works. | [DC3] | 📋 **Decision: KEEP** (2026-12-11) — conscious keep; **no implementation expected or made** (both deps verified still present and still used at `main` @ `5ae5aa3`). The recorded rationale the item asks for is still owed at closure. Detail: AUDIT-RESULTS item 10. |
+| 9 | Merge the two **duplicate menu components** (CardMoreMenu + CardOverflowMenu) into one. | [DC4] ← [F9] | ✅ **Decision DELETE executed 2026-12-12** (`b071f33`, card t_b45630c2) — `CardOverflowMenu.tsx` deleted (288 lines, zero production importers), its two test references updated; `CardMoreMenu` is the sole survivor. Focus-containment deliberately **not** ported (owner scoped delete + test update only). Detail: AUDIT-RESULTS item 11. |
+| 10 | Trim the **operator surface** until public beta: ~20 env knobs, admin API with no consumer/UI. | [DC5] | ✅ **Decision TRIM & PRUNE executed 2026-12-13** (`5ae5aa3`, card t_b1844611, owner-approved Option A +b) — five zero-consumer endpoints, two dead `.env.example` entries and one dead browser caller removed; the four read-only status views kept as a documented beta-ops surface (revisit at beta launch). **Env-knob consolidation not taken** — ~17 consumed-but-undocumented knobs remain (separate growth story). Detail: AUDIT-RESULTS item 12. |
 
 ### Owner decisions — de-scope items (recorded 2026-12-11)
 
-The owner decided all five de-scope items. **Implementation is NOT started — the owner triggers each manually; this record is not an instruction to auto-implement.** Checklist numbers refer to `docs/AUDIT-CHECKLIST.md` (items 8–12 = rows 6–10 above = full report §5.3 DC1–DC5).
+The owner decided all five de-scope items. **Status as of 2026-12-13 (card t_5f11d6f7): four are executed — checklist items 8, 9, 11 and 12 — and item 10 is a conscious KEEP with its rationale still owed at closure. See the per-row outcomes above and `docs/AUDIT-RESULTS.md` for the commits. This record is not an instruction to auto-implement anything further.** Checklist numbers refer to `docs/AUDIT-CHECKLIST.md` (items 8–12 = rows 6–10 above = full report §5.3 DC1–DC5).
 
 | Checklist item | Row | Decision | Scope as decided |
 |---|---|---|---|
