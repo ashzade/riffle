@@ -258,6 +258,46 @@ class TestCheckPlan:
         ]), **{"cards.chapter_min": 3})
 
 
+# --- the planner's view of the article ---------------------------------------------
+
+
+class TestNumberedLines:
+    """The planner only ever sees `numbered_lines()`, so the rendering itself must
+    show paragraph boundaries: a card that crosses a paragraph is rejected, and a
+    rendering that hides where paragraphs end makes that rejection unanswerable."""
+
+    TWO_PARAGRAPHS = "= Lead =\nFirst para one. First para two.\n\nSecond para one.\n"
+
+    def two_paragraph_article(self):
+        return article_from_wikitext(
+            self.TWO_PARAGRAPHS, title="Apollo 11", revision_id="r1", url="u"
+        )
+
+    def test_a_blank_line_separates_paragraphs_of_one_section(self):
+        rendered = self.two_paragraph_article().numbered_lines()
+        assert rendered == (
+            "## Lead\n"
+            "[S1] First para one.\n"
+            "[S2] First para two.\n"
+            "\n"
+            "[S3] Second para one."
+        )
+
+    def test_single_paragraph_sections_gain_no_blank_lines(self):
+        """The change must be surgical: in a one-paragraph section no blank line
+        appears beyond the section separator itself."""
+        rendered = article().numbered_lines().splitlines()
+        for i, line in enumerate(rendered):
+            if line == "":
+                assert i + 1 < len(rendered) and rendered[i + 1].startswith("## "), (
+                    "a blank line inside a section means a phantom paragraph break"
+                )
+
+    def test_paragraph_breaks_do_not_disturb_section_headings(self):
+        rendered = article().numbered_lines().splitlines()
+        assert "## Lead" in rendered and "## Mission" in rendered and "## Legacy" in rendered
+
+
 # --- the prompt -----------------------------------------------------------------
 
 
@@ -295,6 +335,19 @@ class TestPrompt:
 
     def test_the_planner_prompt_declares_the_pro_role(self):
         assert load_prompts(cfg()).get("planner").model_role == "pro"
+
+    def test_the_planner_prompt_is_on_the_highest_version(self):
+        """prompts/README.md: the loader picks the highest version; a paragraph-rule
+        change bumps the file instead of editing v1 in place."""
+        assert load_prompts(cfg()).get("planner").version == 2
+
+    def test_the_prompt_states_the_paragraph_rule_and_where_boundaries_are(self):
+        system, user = self.render()
+        combined = system + "\n" + user
+        # The rule that actually fires in production must be in the rejection list…
+        assert "spans more than one paragraph" in combined
+        # …and the model must be told where the boundaries are visible.
+        assert "blank line" in combined
 
 
 # --- the offline planner ---------------------------------------------------------

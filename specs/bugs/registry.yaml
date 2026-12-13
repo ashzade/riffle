@@ -659,3 +659,12 @@ bugs:
   status: 'fixed — 2026-12-12, branch fix/summarycard-story-comment-leak (RED: 2 leaked literals in dist bundle → GREEN: 0)'
   story: 'e06s02'
   file: specs/bugs/BUG-2026-12-12T17-22-45Z__story-comments-rendered-as-visible-text-in-key-takeaways.md
+- bug_id: '2026-12-13T02-18-19Z'
+  date: '2026-12-13'
+  severity: high
+  priority: P1
+  scope: '`riffle-pipeline/src/riffle/wiki/models.py` (`numbered_lines`), `riffle-pipeline/src/riffle/prompts/planner.v2.md`, `riffle-pipeline/src/riffle/deck/models.py` (`ArticleSpan.from_article` SpanError)'
+  summary: 'the planner never saw paragraph boundaries and the rejection feedback did not localize them, so stage-3 planning died on articles of every length (0 published decks in 17 loop attempts)'
+  status: 'fixed — 2026-12-13, branch fix/planner-paragraph-boundaries (RED: 5 contract tests failing → GREEN: 558 passed)'
+  story: 'fix/planner-paragraph-boundaries'
+  file: specs/bugs/BUG-2026-12-13T02-18-19Z__planner-cannot-see-paragraph-boundaries.md
