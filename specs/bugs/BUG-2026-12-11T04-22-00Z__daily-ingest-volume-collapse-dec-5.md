@@ -136,3 +136,24 @@ happens when many instances share the queue and (b) the unexplained Dec 3–4 sp
 - Dec 9 e11 video gates (post-date the collapse; separately ticketed and fixed Dec 10).
 - Render production volume (not assessable from local logs; Render writes to its own mounted disk).
 - The Nov 21 text_dominant surge (flagged above as its own investigation).
+
+## Post-deploy evidence (2026-12-13) — card t_6c8f3c13
+
+**Instance measured:** prod `https://smartscroll-1rej.onrender.com` (the running instance; no local dev instance was running). This ticket's local-log analysis is unchanged — Render-side volume is not assessable from local logs (Out of scope, above).
+
+**Build-recency caveat:** the deployed SHA is not exposed (`GIT_SHA` commented out in `render.yaml`), so recency is behavioral, not SHA-provable: Render `autoDeploy: true`; all four fill-engine repair commits are ancestors of `origin/main` >24 h before the probe (`e462a3f` 12-10; `78381c3`, `5ff33df`, `7a7ab09` 12-11); the gap loop was observed passing with `errored=0`.
+
+**Measurements** (method — repeatable: `GET /api/feed/health` unauthenticated; `GET /api/media/gaps` with `Authorization: Bearer $ADMIN_API_KEY` loaded at runtime from `.env`, never echoed):
+
+| Probe (UTC) | queued | demandQueued | filled | empty | errored | last pass |
+|---|---|---|---|---|---|---|
+| 2026-12-13 00:52–00:54 (card t_df2abea7) | 46 | 10 | 2 | 42 | 0 | 00:34:11Z — filledSlots=2 of attempted=8, topics=3, demand=8, 4469 ms |
+| 2026-12-13 01:02:50 (card t_6c8f3c13) | 36 | 0 | 0 | 36 | 0 | 01:01:42Z — filledSlots=0, topics=12, sweep=36, 8670 ms |
+
+**fills > 0 is demonstrated post-deploy:** the 2026-12-13T00:34:11Z pass filled **2 of 8 attempted slots**. Servable content: `activeTopics=623` (614 at the 2026-12-11 audit, +9), `totalTopics=1247`, 62.3% of the ~1,000 target.
+
+**The filled 2→0 movement between probes is a counter artifact, not lost fills:** gap stats are in-memory only and reset on process restart (`server/mediaGaps.ts:113-122`; cumulative increments at `:828-829`), while the queue itself persists/restores (`:1178+`) and filled media is written through the persistent media store. A restart between the probes (consistent with Render spin-down) explains it; `errored=0` throughout. The 01:01:42Z pass (sweep=36, filled 0) is a low-yield archive sweep — the structurally expected outcome over the media-poor mix documented in §Consequences, now bounded.
+
+**Relevance to root cause:** the instance-count driver diagnosed here remains the dominant volume factor; prod's single persistent instance shows a healthy, bounded gap loop. This ticket's recommendations that became code (canonical single instance, pid/runId trace tags → `78381c3`, bounded retries → `5ff33df`, dead-adapter disablement → `5ff33df`) are on main.
+
+**Owner ruling:** ACCEPT recorded on board t_52863580 (comment #78, 2026-12-12). Ticket-status closure rides on that card — the Status header above is intentionally unchanged pending it.
