@@ -4,21 +4,18 @@
  * Reported media assets are keyed by ALL canonical representations (asset URL,
  * unwrapped proxy URL, URL without tracking params, Wikimedia file key
  * `commons-file:<filename>`, and `yt:<videoId>`), persisted locally in
- * localStorage AND globally via both the Riffle server (`/api/report`,
- * `/api/reported-media`) and Firestore (`reported_media`).
+ * localStorage AND globally via the Riffle server (`/api/report`,
+ * `/api/reported-media`), whose blocklist now lives in Postgres (ADR-0008).
  *
  * This guarantees reported media disappears immediately in the active session
  * and NEVER reappears after a refresh — for the reporting user or anyone else.
+ * The never-reappear guarantee is enforced SERVER-side (the pool/feed strip
+ * reported media via server/reportedMediaStore); client boot hydration from
+ * `/api/reported-media` covers cross-session propagation at next page load.
  */
 import { FeedCard } from '../types';
 import { getDeviceId } from './telemetryService';
 import { extractCardMediaKeys, extractMediaKeys } from '../utils/mediaIdentity';
-import {
-  fetchReportedMediaFromFirestore,
-  subscribeToReportedMedia,
-  testFirestoreConnection,
-  writeReportedMediaToFirestore,
-} from '../firebase';
 
 const STORAGE_KEY = 'riffle_suppressed_media';
 const MAX_ENTRIES = 2000;
@@ -45,7 +42,6 @@ let version = 0;
 const listeners = new Set<Listener>();
 let cache: Set<string> | null = null;
 const globalKeys = new Set<string>();
-let globalSyncUnsubscribe: (() => void) | null = null;
 let globalSyncInitialized = false;
 
 function loadSuppressed(): string[] {
@@ -144,8 +140,8 @@ export function suppressMedia(mediaIdOrList: string | string[]): boolean {
 }
 
 /**
- * Merges globally reported media keys (from `/api/reported-media` or Firestore
- * `reported_media` snapshot) into the local & in-memory suppression store.
+ * Merges globally reported media keys (from `/api/reported-media`, backed by
+ * the Postgres blocklist) into the local & in-memory suppression store.
  */
 export function mergeGlobalSuppressedMedia(keys: string[]): boolean {
   if (!Array.isArray(keys) || keys.length === 0) return false;
@@ -177,16 +173,17 @@ export function mergeGlobalSuppressedMedia(keys: string[]): boolean {
 }
 
 /**
- * Hydrates global reported media suppression from both the Riffle API and
- * Firestore, and attaches a real-time Firestore listener so reports from any
- * user propagate across all active sessions immediately.
+ * Hydrates global reported media suppression from the Riffle API
+ * (`/api/reported-media`), whose blocklist is the Postgres `reported_media`
+ * table (ADR-0008). Reports from other users propagate to this session at the
+ * next page load; the realtime listener that used to provide
+ * cross-session push was retired with the Firebase-era client layer.
  */
 export function initGlobalMediaSuppression(): () => void {
   if (typeof window === 'undefined') return () => {};
 
   if (!globalSyncInitialized) {
     globalSyncInitialized = true;
-    void testFirestoreConnection();
 
     void fetch('/api/reported-media', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
@@ -196,30 +193,10 @@ export function initGlobalMediaSuppression(): () => void {
         }
       })
       .catch(() => {});
-
-    void fetchReportedMediaFromFirestore()
-      .then((keys) => {
-        if (keys.length > 0) {
-          mergeGlobalSuppressedMedia(keys);
-        }
-      })
-      .catch(() => {});
-
-    try {
-      globalSyncUnsubscribe = subscribeToReportedMedia((keys) => {
-        mergeGlobalSuppressedMedia(keys);
-      });
-    } catch {
-      // Fallback to server + localStorage if Firestore listener cannot attach
-    }
   }
 
   return () => {
-    if (globalSyncUnsubscribe) {
-      globalSyncUnsubscribe();
-      globalSyncUnsubscribe = null;
-      globalSyncInitialized = false;
-    }
+    globalSyncInitialized = false;
   };
 }
 
@@ -319,10 +296,10 @@ export interface ReportMediaOptions {
 }
 
 /**
- * Persists a user media report globally to BOTH the Riffle backend (`/api/report`)
- * and Firestore (`/reported_media/{reportId}`). Client-side suppression has
- * ALREADY executed before this is called; a failed/offline request never
- * blocks or undoes local suppression.
+ * Persists a user media report globally via the Riffle backend (`/api/report`),
+ * the single write path — the server records it to disk and Postgres
+ * (ADR-0008). Client-side suppression has ALREADY executed before this is
+ * called; a failed/offline request never blocks or undoes local suppression.
  */
 export function reportMediaToServer(
   card: FeedCard,
@@ -368,16 +345,7 @@ export function reportMediaToServer(
     }
   })();
 
-  const firestorePromise = writeReportedMediaToFirestore({
-    mediaId,
-    mediaUrl: mediaUrl || undefined,
-    mediaKeys,
-    topicId: topicId || undefined,
-    sourceUrl: sourceUrl || undefined,
-    deviceId: deviceId || undefined,
-  }).catch(() => undefined);
-
-  return Promise.all([serverPromise, firestorePromise]).then(() => undefined);
+  return serverPromise;
 }
 
 /**

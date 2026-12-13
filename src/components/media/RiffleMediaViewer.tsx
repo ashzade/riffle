@@ -731,8 +731,9 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
 
   // Report broken media (specs/tech-architecture/media-video-policy.md #20): the user confirms
   // what the auto-detection can't — the asset is wrong or broken. Suppresses
-  // all keys immediately on device + persists globally to server & Firestore
-  // so it never resurfaces after refresh for anyone.
+  // all keys immediately on device + persists globally to the server
+  // (Postgres-backed blocklist, ADR-0008) so it never resurfaces after
+  // refresh for anyone.
   const handleReportMedia = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -782,7 +783,7 @@ export const RiffleMediaViewer: React.FC<RiffleMediaViewerProps> = ({
   // §4.2): no confirmation, no reason picker. Executes in order —
   //   1. close the sheet,
   //   2. suppress ALL canonical keys/variants in localStorage + memory,
-  //   3. fire the global report to /api/report AND Firestore,
+  //   3. fire the global report to /api/report (the single write path),
   //   4. advance the deck off the reported card (parent callback), and
   //   5. ask the server cascade for a replacement asset so the card is not
   //      blank when the user swipes back.

@@ -7,13 +7,15 @@
  * that installs `npm ci --omit=dev` and then copies a *named list* of paths out of the builder.
  * Anything the server reaches for that is not on that list — or that lives only in a
  * devDependency — fails at import time, before `listen()`, so the health check never passes and
- * the deploy is reported as failed with nothing but a crash loop to read. Two of those happened:
+ * the deploy is reported as failed with nothing but a crash loop to read. Two of those happened
+ * (both since resolved, kept here as the cautionary tale):
  *
  *   1. `import { createServer } from 'vite'` at the top of server.ts. Vite is a devDependency, and
  *      it is used on one dev-only branch; a module-scope import made it load in production too.
  *   2. `import firebaseConfig from '../firebase-applet-config.json'` in src/firebase.ts, reached
  *      through src/services/mediaSuppression.ts. The file is tracked, but the runtime stage never
- *      copied it.
+ *      copied it. (The whole Firebase layer was removed in favour of the Postgres blocklist,
+ *      ADR-0008 — this hazard class is gone with it.)
  *
  * So this walks the real module graph and checks it against the real Dockerfile:
  *

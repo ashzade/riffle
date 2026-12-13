@@ -843,7 +843,7 @@ async function startServer() {
   });
 
   // API Route: one-tap user media report (docs/media-reporting.md §4.2 & §7).
-  // Records all keys into the permanent global reported-media store (disk + Firestore),
+  // Records all keys into the permanent global reported-media store (disk + Postgres, ADR-0008),
   // immediately strips the reported asset from the live pool so no subsequent refresh
   // or other user sees it, logs to logs/reported_media.log, and triggers background
   // re-resolution for a live non-reported replacement.

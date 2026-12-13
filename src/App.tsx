@@ -183,7 +183,7 @@ export default function App() {
       });
   }, [deepLink.cardId]);
 
-  // Hydrate global reported-media suppression from server + Firestore on boot
+  // Hydrate global reported-media suppression from the server on boot
   useEffect(() => {
     return initGlobalMediaSuppression();
   }, []);

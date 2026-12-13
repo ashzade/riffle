@@ -12,7 +12,8 @@
  *     boot to hydrate the global reported-media suppression store
  *     (src/services/mediaSuppression.ts), and browsers cannot hold the admin
  *     key. Gating it would break the "reported media never reappears for
- *     anyone" guarantee while Firebase (the fallback sync) is dead weight.
+ *     anyone" guarantee — the blocklist itself now lives in Postgres
+ *     (ADR-0008), so the API is the only client-facing sync path.
  *
  * Fixture keys are assembled at runtime (never written as literals) so no
  * credential-shaped string ever lands in this file.

@@ -1,4 +1,3 @@
-import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
@@ -12,13 +11,9 @@ export default tseslint.config(
       'logs/**/*',
       'scripts/**/*',
       'drizzle/**/*',
-      'firestore.rules',
-      'firebase-blueprint.json',
-      'firebase-applet-config.json',
       'metadata.json',
     ],
   },
-  firebaseRulesPlugin.configs['flat/recommended'],
   ...tseslint.configs.recommended,
   {
     files: ['src/**/*.{ts,tsx}'],
