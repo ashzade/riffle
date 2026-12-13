@@ -10,7 +10,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from ..textutil import slugify
+from ..textutil import clean_section_title, slugify
 
 
 @dataclass
@@ -184,7 +184,7 @@ class Article:
             if sentence.section != current:
                 current = sentence.section
                 lines.append("")
-                lines.append(f"## {current or '(lead)'}")
+                lines.append(f"## {clean_section_title(current) or '(lead)'}")
                 group = None  # the section heading already separated this paragraph
             here = (sentence.section_index, sentence.para_id)
             if group is not None and here != group:

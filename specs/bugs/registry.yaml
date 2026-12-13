@@ -668,3 +668,12 @@ bugs:
   status: 'fixed — 2026-12-13, branch fix/planner-paragraph-boundaries (RED: 5 contract tests failing → GREEN: 558 passed)'
   story: 'fix/planner-paragraph-boundaries'
   file: specs/bugs/BUG-2026-12-13T02-18-19Z__planner-cannot-see-paragraph-boundaries.md
+- bug_id: '2026-12-13T03-08-22Z'
+  date: '2026-12-13'
+  severity: high
+  priority: P1
+  scope: '`riffle-pipeline/src/riffle/textutil.py` (new `clean_section_title`), `riffle-pipeline/src/riffle/wiki/wikitext.py` (`heading_title`), `riffle-pipeline/src/riffle/wiki/models.py` (`numbered_lines`), `riffle-pipeline/src/riffle/deck/plan.py` (`check_plan`)'
+  summary: 'the planner''s section contract was inconsistent — `(lead)` was unnameable and titles carried anchor-span markup the model cleaned away — so every post-paragraph-fix article died at stage 3 (0 published)'
+  status: 'fixed — 2026-12-13, branch fix/planner-section-contract (RED: 3 contract tests failing → GREEN: 564 passed)'
+  story: 'fix/planner-section-contract'
+  file: specs/bugs/BUG-2026-12-13T03-08-22Z__planner-section-contract-the-lead-wall.md

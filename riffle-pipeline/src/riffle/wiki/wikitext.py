@@ -13,7 +13,7 @@ import html
 import re
 from dataclasses import dataclass, field
 
-from ..textutil import squash
+from ..textutil import clean_section_title, squash
 
 _COMMENT = re.compile(r"<!--(?:(?!-->)[\s\S]){0,8000}?-->")
 _REF = re.compile(r"<ref\b[^>/]*>.*?</ref\s*>", re.DOTALL | re.IGNORECASE)
@@ -674,7 +674,9 @@ def heading_title(raw: str) -> str:
     title = raw.strip()
     title = re.sub(r"^=+\s*", "", title)
     title = re.sub(r"\s*=+\s*$", "", title)
-    return tidy(strip_templates(strip_links(title)))
+    # `clean_section_title` drops parser artifacts (anchor spans) so the stored title,
+    # the planner rendering and the validator's valid set all agree on one form.
+    return clean_section_title(tidy(strip_templates(strip_links(title))))
 
 
 # --------------------------------------------------------------------------
