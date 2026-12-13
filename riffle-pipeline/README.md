@@ -65,6 +65,16 @@ spaCy is optional: without it the fragment check falls back to a conservative
 heuristic (the offline mode of the Gemini client also removes the API key from the
 picture, so the whole pipeline can be exercised in tests).
 
+### Running from the app repo
+
+The repo root bootstraps this environment with `bash scripts/setup-riffle-pipeline.sh`
+(`--nlp` adds spaCy) and exposes the loop as npm scripts: `npm run deck:once` (one pass)
+and `npm run deck:loop` (continuous). Both run `.venv/bin/riffle loop` from this directory.
+The Gemini API key is read from `.env` beside this directory or at the repo root. Published
+decks land in `out/published/`, where a running dev server imports them on its next pass
+(`docs/v2/riffle-deck-app-bridge.md`); `npm run deck:import -- riffle-pipeline/out/published`
+is the explicit one-off.
+
 ## Running
 
 ```bash
