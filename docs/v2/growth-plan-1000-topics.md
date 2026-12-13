@@ -27,6 +27,8 @@ The owner committed the target on 2026-12-13: **1,000 unique, interesting topics
 
 This plan is written against **625 active**, because that is the metric the 1,000 target is already computed against in code. If the owner means servable, the gap is 451 and every projection below stretches by ~20%.
 
+**Arch compliance** (the narrative-arch requirement, `riffle-new-vision.md` §5.2) is audited separately in `narrative-arch-audit.md` (card t_caf1ae31, measured 2026-12-13 against the same population): **465 of the 550 decked active topics (84.5%) are fully compliant**; the 76 undocked rows have no deck to grade. The one dominant failure class is **83 stale-tail decks** — re-syncs that left old slides attached — a write-path defect handed to rex/pi with a regression pin; new topics are arch-compliant at write time. The semantic arc (setup → turn → consequence) rests on source order + intake scoring, not a gate; details and owner decisions in that doc.
+
 ---
 
 ## 2. The "unique" half — measured, and it is already clean
