@@ -429,6 +429,27 @@ export function cardToDeckSlides(card: RiffleCard): ArchiveDeckSlide[] {
   return slides;
 }
 
+/**
+ * Re-sync replacement decision (BUG-2026-12-13T19-07-03Z): a re-sync must
+ * leave the stored slide set exactly equal to the incoming deck's slide set.
+ * Given the incoming deck's slide count and the topic's currently stored
+ * slide count, returns the `topic_cards` slide indices a re-sync must
+ * delete — the stale tail beyond the incoming deck (old facts + an old
+ * summary left over when a shorter deck is re-synced over a longer one).
+ *
+ * `incomingSlideCount = null` models the preserveDeck skip (nothing is
+ * written → nothing is deleted). Indices are contiguous integers because
+ * `cardToDeckSlides` always emits 0..N-1.
+ */
+export function staleSlideTailIndices(
+  incomingSlideCount: number | null,
+  storedSlideCount: number
+): number[] {
+  if (incomingSlideCount === null) return [];
+  const tail = Math.max(0, storedSlideCount - incomingSlideCount);
+  return Array.from({ length: tail }, (_, i) => incomingSlideCount + i);
+}
+
 // ---------------------------------------------------------------------------
 // Deterministic Today's Topic selection (pure — exported for tests)
 // ---------------------------------------------------------------------------
@@ -697,10 +718,11 @@ export class ArchiveStore {
       // columns correctly.
       const topicValues: any[] = [];
       const slideValues: any[] = [];
-      let preserveCounts = new Map<string, number>();
-      if (opts.preserveDeck) {
-        preserveCounts = await this.slideCountsFor(list.map((c) => c.id));
-      }
+      // Stored slide counts are needed unconditionally now: preserveDeck
+      // uses them for its skip decision, and the stale-tail prune (below)
+      // needs them for every topic this call writes (BUG-2026-12-13).
+      const preserveCounts = await this.slideCountsFor(list.map((c) => c.id));
+      const pruneTails = new Map<string, number[]>();
 
       for (const card of list) {
         const row = this.byId.get(card.id)!;
@@ -733,6 +755,15 @@ export class ArchiveStore {
           opts.preserveDeck && (preserveCounts.get(row.id) ?? 0) > 0
             ? []
             : cardToDeckSlides(card);
+        // Re-sync must not leave a stale tail (BUG-2026-12-13): rows beyond
+        // the incoming deck's length are old facts + an old summary. An
+        // empty `slides` is the preserveDeck skip — nothing written, so
+        // nothing is marked for deletion either.
+        const stale = staleSlideTailIndices(
+          slides.length > 0 ? slides.length : null,
+          preserveCounts.get(row.id) ?? 0
+        );
+        if (stale.length > 0) pruneTails.set(row.id, stale);
         for (const slide of slides) {
           slideValues.push({
             topicId: row.id,
@@ -800,6 +831,20 @@ export class ArchiveStore {
               sourceUrl: sql`excluded.source_url`,
             },
           });
+      }
+
+      // Remove the stale slide tails (BUG-2026-12-13). Topics skipped by
+      // preserveDeck never enter `pruneTails` (their `slides` is empty), so
+      // their stored slides stay untouched.
+      for (const [topicId, stale] of pruneTails) {
+        await db
+          .delete(topicCards)
+          .where(
+            and(
+              eq(topicCards.topicId, topicId),
+              inArray(topicCards.slideIndex, stale)
+            )
+          );
       }
     }
 

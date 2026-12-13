@@ -677,3 +677,12 @@ bugs:
   status: 'fixed — 2026-12-13, branch fix/planner-section-contract (RED: 3 contract tests failing → GREEN: 564 passed)'
   story: 'fix/planner-section-contract'
   file: specs/bugs/BUG-2026-12-13T03-08-22Z__planner-section-contract-the-lead-wall.md
+- bug_id: '2026-12-13T19-07-03Z'
+  date: '2026-12-13'
+  severity: high
+  priority: P1
+  scope: '`server/archiveStore.ts` (`upsertCards` Postgres slide path, new `staleSlideTailIndices` helper), `tests/archiveStore.test.ts` (regression pins)'
+  summary: 're-syncing a topic with a SHORTER deck left a stale tail — old facts + an old summary survived beyond the incoming deck''s length (83 servable topics)'
+  status: 'fixed — 2026-12-13, branch fix/archive-stale-slide-tail (re-sync now deletes the stale slide tail; preserveDeck skips untouched; retrofit of the 83 existing topics is a pending owner decision, audit §4.1)'
+  story: 't_caf1ae31'
+  file: specs/bugs/BUG-2026-12-13T19-07-03Z__archive-resync-leaves-stale-slide-tails.md
