@@ -1,4 +1,10 @@
 locks:
+- locked_at: '2026-12-10T18:30:00Z'
+  locked_by: pi-main-session
+  note: "t_8005c6a8 — scripts/backfillIntroVideos.ts + the embeddable/\n\
+    region_restricted status gates own the slide-0 video repopulation path;\n\
+    media-video-policy.md §8 is the canonical knob reference."
+  story_id: t_8005c6a8
 - locked_at: '2026-11-27T14:21:58Z'
   locked_by: pi-main-session
   note: "e03 Phase 3 \u2014 the report affordance must state the global consequence;\

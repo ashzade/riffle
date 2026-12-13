@@ -117,6 +117,12 @@ export function ytSlotAvailable(slot: YtSlot): boolean {
   return (slot === 'ingest' ? b.ingestUsed : b.interactiveUsed) < slotLimit(slot);
 }
 
+/** Remaining search slots for `slot` (t_8005c6a8: the backfill's clean stop). */
+export function ytSlotRemaining(slot: YtSlot): number {
+  const b = loadYtBudget();
+  return Math.max(0, slotLimit(slot) - (slot === 'ingest' ? b.ingestUsed : b.interactiveUsed));
+}
+
 function consumeYtSlot(slot: YtSlot): void {
   const b = loadYtBudget();
   if (slot === 'ingest') b.ingestUsed += 1;
@@ -447,6 +453,7 @@ const ytResultCache = new Map<string, { at: number; value: MediaCandidate[]; was
 type YtGate =
   | 'blocked_id' | 'farm_channel' | 'reported' | 'dead' | 'missing_detail'
   | 'max_duration' | 'commercial' | 'min_relevance' | 'audio_language'
+  | 'embeddable' | 'region_restricted'
   | 'slop' | 'min_views' | 'min_duration'
   | 'channel_floor' | 'judge';
 
@@ -461,6 +468,8 @@ const YT_GATE_REASONS: Record<YtGate, MediaRejectionReason> = {
   commercial: 'commercial',
   min_relevance: 'relevance_name',
   audio_language: 'audio_language',
+  embeddable: 'embeddable',
+  region_restricted: 'region_restricted',
   slop: 'slop',
   min_views: 'min_views',
   min_duration: 'duration',
@@ -505,7 +514,8 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       // logs show exactly where raw results die (BUG-2026-12-10T16-35-00Z).
       const rejected = {
         blocked: 0, farm: 0, reported: 0, missing_detail: 0, duration_over_cap: 0,
-        commercial: 0, relevance: 0, audio_language: 0, slop: 0, min_views: 0,
+        commercial: 0, relevance: 0, audio_language: 0, embeddable: 0, region_restricted: 0,
+        slop: 0, min_views: 0,
         min_duration: 0,
       };
       const logRound = (rawItems: number, survivors: number, trueEmpty: boolean): void => {
@@ -529,7 +539,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       if (videoIds.length === 0) { logRound(0, 0, true); return { candidates: [], trueEmpty: true }; }
 
       const detailsUrl =
-        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet,topicDetails&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
+        `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,statistics,snippet,topicDetails,status&id=${encodeURIComponent(videoIds.join(','))}&key=${apiKey}`;
       const details = await enqueueYouTubeCall(() => fetchYouTubeJson(detailsUrl, 'details'));
       if (!details.data) { logRound(videoIds.length, 0, false); return { candidates: [], trueEmpty: false }; }
       const detailsById = new Map<string, any>();
@@ -553,6 +563,17 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
         if (deadUrls.has(`yt:${videoId}`)) { bump('dead'); rejected.reported++; continue; }
         const detail = detailsById.get(videoId);
         if (!detail) { bump('missing_detail'); rejected.missing_detail++; continue; }
+        // Status gates (t_8005c6a8): belt-and-braces over the search's
+        // videoEmbeddable=true — the embeddable fallback search runs WITHOUT
+        // that param, and status can change between search and detail.
+        // Data API v3 has no age-restricted flag; embeddable=false is the
+        // documented proxy for "cannot be shown" (media-video-policy.md).
+        // Region restriction in ANY shape (allowed or blacklist) risks a
+        // region-blocked embed for readers. Absent status passes (D4 posture,
+        // same as audio language).
+        const status = detail.status;
+        if (status?.embeddable === false) { bump('embeddable'); rejected.embeddable++; continue; }
+        if (status?.regionRestriction) { bump('region_restricted'); rejected.region_restricted++; continue; }
         const snippet = snippetById.get(videoId) || detail.snippet || {};
         const videoTitle = snippet.title || detail.snippet?.title || '';
         const videoDescription = snippet.description || detail.snippet?.description || '';
