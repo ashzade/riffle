@@ -320,19 +320,6 @@ async function fetchArticleHtmlClient(title: string): Promise<{ html: string; se
 }
 
 /**
- * Triggers non-blocking server-side HTML + optional AI curation upgrade for a
- * live-discovered topic so subsequent views receive an upgraded v2 deck.
- */
-function triggerBackgroundCurateUpgrade(title: string, category: string): void {
-  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
-  fetch('/api/topics/curate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, category }),
-  }).catch(() => {});
-}
-
-/**
  * Builds a fully-formed live TopicDirectoryItem from a page title and its
  * summary text using the shared `snippetPipeline` module (HTML-structured
  * paragraph extraction, structural gate, conservative opener, surprise
@@ -457,9 +444,6 @@ async function buildLiveTopic(
 
   const cards = modularizeTopicCards([card0, ...factCardsWithMedia]);
   const featuredQuote = verbatimExcerpt(summaryText, 100);
-
-  // Kick non-blocking server background AI curation upgrade for future views
-  triggerBackgroundCurateUpgrade(title, category);
 
   return {
     id: `topic_${slug}`,
