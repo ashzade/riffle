@@ -6,6 +6,7 @@ import {
   pickDeterministicTopic,
   cardToArchiveRow,
   cardToDeckSlides,
+  staleSlideTailIndices,
   currentUtcDateStr,
   DAILY_RECENT_FEATURED_DAYS,
   type ArchiveTopicRow,
@@ -280,6 +281,66 @@ test('archive: deck slides — hook, facts, and summary in order', () => {
   assert.equal(slides[3].headline, 'Key Takeaways');
   assert.equal(slides[3].body, 'Takeaway A\nTakeaway B');
   assert.deepEqual(slides.map((s) => s.slideIndex), [0, 1, 2, 3]);
+});
+
+test('archive: re-sync prune — shorter deck marks exactly the stale tail', () => {
+  // Jersey Devil shape: 12 slides stored, a 9-slide deck re-synced over it
+  // (hook + 7 facts + summary). Indices 9-11 are the stale tail.
+  assert.deepEqual(staleSlideTailIndices(9, 12), [9, 10, 11]);
+});
+
+test('archive: re-sync prune — equal or longer deck deletes nothing', () => {
+  assert.deepEqual(staleSlideTailIndices(12, 12), []);
+  assert.deepEqual(staleSlideTailIndices(14, 12), []);
+});
+
+test('archive: re-sync prune — preserveDeck skip deletes nothing', () => {
+  // null incoming = the preserveDeck skip path: nothing written,
+  // so nothing may be deleted.
+  assert.deepEqual(staleSlideTailIndices(null, 12), []);
+});
+
+test('archive: re-sync prune — pruned deck satisfies the arch invariants', () => {
+  // A shorter re-sync (hook + 7 facts + summary = 9 slides) over 12 stored
+  // slides. After applying the helper's deletions, the remaining slide set
+  // must be arch-clean: hook at 0, summary last, no summary mid-deck.
+  const shortCard = makeCard('jersey', {
+    title: 'Jersey Devil',
+    facts: Array.from({ length: 7 }, (_, i) => ({
+      id: `f${i}`,
+      title: `Fact ${i + 1}`,
+      text: `Fact body ${i + 1}.`,
+      mediaType: 'text_dominant' as const,
+    })),
+    takeaways: ['Takeaway A', 'Takeaway B'],
+  });
+  const incoming = cardToDeckSlides(shortCard);
+  assert.equal(incoming.length, 9); // hook + 7 facts + summary
+
+  const storedSlideCount = 12;
+  const stale = staleSlideTailIndices(incoming.length, storedSlideCount);
+  assert.deepEqual(stale, [9, 10, 11]);
+
+  // Simulate the stored set right after the upsert overwrote slides 0-8:
+  // the old tail (two stale facts + a stale summary) survived underneath.
+  const storedAfterUpsert: { slideIndex: number; cardType: string }[] = [
+    ...incoming.map((s) => ({ slideIndex: s.slideIndex, cardType: s.cardType })),
+    { slideIndex: 9, cardType: 'fact' },
+    { slideIndex: 10, cardType: 'fact' },
+    { slideIndex: 11, cardType: 'summary' },
+  ];
+  assert.equal(storedAfterUpsert.length, storedSlideCount);
+
+  const surviving = storedAfterUpsert.filter((s) => !stale.includes(s.slideIndex));
+  assert.equal(surviving.length, incoming.length);
+  const types = surviving.map((s) => s.cardType);
+  assert.equal(types[0], 'hook');
+  assert.equal(types[types.length - 1], 'summary');
+  assert.deepEqual(
+    types.filter((t) => t === 'summary'),
+    ['summary'],
+    'exactly one summary, at the final position'
+  );
 });
 
 test('archive: currentUtcDateStr returns YYYY-MM-DD UTC', () => {
