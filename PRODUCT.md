@@ -19,7 +19,7 @@ Riffle redirects the infinite-scroll dopamine loop toward low-friction micro-lea
 
 North-star metric: **Depth Conversion Rate (DCR)** — share of active scroll sessions converting to active depth exploration. The converting events are exactly `DEEP_DIVE_EXPAND`, `GO_DEEPER_OPEN`, `RELATED_TOPIC_CLICK`, `TOPIC_COMPLETE`, `TOPIC_SAVE` and `SHARE` (`server/telemetryQueue.ts:339-347`); `CITATION_CLICK` is excluded by decision, and so is `DECK_OPENED` — reading past the hook card is measured as a funnel stage, never credited as depth. Computed server-side; exposed at `GET /api/telemetry/dcr` with a metrics dashboard at `GET /api/telemetry/metrics`.
 
-`DECK_OPENED` was, until e02s02, emitted only from a block no live client path could reach, so `deckOpenRate` (`server/analyticsStore.ts:870`) steps up when that lands. Analytics rollups are persisted and cumulative (`server/analyticsStore.ts:200-232`) and there is no metric-definition version to re-read them against, so pre-change and post-change `deckOpenRate` are not comparable. DCR itself does not move, because deck open never fed it.
+`DECK_OPENED` was, until e02s02, emitted only from a block no live client path could reach, so `deckOpenRate` (`server/analyticsStore.ts:870`) steps up when that lands. Analytics rollups are persisted and cumulative (`server/analyticsStore.ts:200-232`) metric definitions are versioned (`METRICS_VERSION = 2` in `server/analyticsStore.ts`, with `funnelCountersSpanVersions` flagging rollups that span a version boundary), so pre-change and post-change `deckOpenRate` are stamped as spanning versions rather than silently mixed. DCR itself does not move, because deck open never fed it.
 
 ## Positioning
 
@@ -34,7 +34,7 @@ A feed a neighboring product could not truthfully copy:
 
 - Current stage: **private demo**. The owner collects feedback directly from a small set of users. Goal of upcoming design work: reach the best possible design before a **public beta**.
 - Usage scenes: short opportunistic sessions on a phone (commutes, breaks, wind-downs); desktop visits supported.
-- Content pipeline (server-side, factual parts of the product): deterministic sourcing/harvest from Wikipedia and archives (`riffle-pipeline`, `scripts/sourcing-*`), quality scoring (`server/qualityScore.ts`), media resolution through SSRF-guarded proxies, reported-content blocklist in Firestore.
+- Content pipeline (server-side, factual parts of the product): deterministic sourcing/harvest from Wikipedia and archives (`riffle-pipeline`, `scripts/sourcing-*`), quality scoring (`server/qualityScore.ts`), media resolution through SSRF-guarded proxies, reported-content blocklist in Postgres (`server/reportedMediaStore.ts`, local JSON fallback).
 
 ## Capabilities and Constraints
 
@@ -44,7 +44,7 @@ A feed a neighboring product could not truthfully copy:
 - Onboarding: full-screen intro card (first-visit only — never re-shown), swipe-right gesture help, capped contextual tips, terminal "read today" loading slide.
 - Feedback signals: thumbs up/down with optional "more/less like this"; bookmarks are a private per-device resource.
 - Deck bounds: hook card ≤ ~45 words / 260 chars; fact cards target 160–220 chars, sentence-boundary splits only; app-chunked decks carry 5–10 fact cards + hook + summary (5 floor, 10 cap — ADR-0007); pipeline-published decks (12–30 target) ride whole via the provenance marker, exempt from the cap.
-- Technical constraints: React 19 + Vite + Tailwind v4 SPA, Express + tsx server, PostgreSQL via Drizzle (optional locally — JSON file pools when `SQL_HOST` unset), Firestore blocklist, pino + optional Sentry, Docker/Render deploy.
+- Technical constraints: React 19 + Vite + Tailwind v4 SPA, Express + tsx server, PostgreSQL via Drizzle (optional locally — JSON file pools when `SQL_HOST` unset), Postgres blocklist (local JSON fallback), pino + optional Sentry, Docker/Render deploy.
 - Accessibility standard: **WCAG 2.2 Level AA**, scoped to the reader surface, decided in
   `specs/adr/ADR-0001-accessibility-posture.md`. That ADR records the keyboard model as implemented
   and lists the obligations the feed does not yet meet; conformance is not claimed by this brief.

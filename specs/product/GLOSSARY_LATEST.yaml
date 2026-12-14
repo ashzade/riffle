@@ -19,7 +19,7 @@ terms:
     module: server/mediaResolver.ts
   - term: feed engine
     aliases: [ranker]
-    definition: Ranks and assembles feed responses (zero dwell-time weight).
+    definition: Ranks and assembles feed responses (dwell weighted 0.2 as calibrated active reading — 3s hook gate, 45s clamp; source clicks 0.05 in the quality score only, excluded from DCR — per ADR-0003).
     module: server/feedEngine.ts
   - term: signal
     aliases: [media signal]

@@ -2,12 +2,13 @@
 
 Riffle is a full-stack TypeScript application: a React + Vite single-page app
 served by an Express API, backed by PostgreSQL (via Drizzle ORM) with
-Firestore for the reported-media blocklist and JSON-file pools as a local
-fallback.
+with the reported-media blocklist in Postgres too (local JSON fallback
+`data/reportedMedia.json` — see `server/reportedMediaStore.ts`) and JSON-file
+pools as a local fallback.
 
 - **Client:** React 19, Vite 8, Tailwind v4, `src/`
 - **Server:** Express 4 + `tsx`, `server.ts` + `server/`
-- **Data:** PostgreSQL via Drizzle (`src/db/`), Firestore, JSON file pools
+- **Data:** PostgreSQL via Drizzle (`src/db/`), JSON file pools
 - **Observability:** pino logging, optional Sentry error tracking
 
 ## Prerequisites
