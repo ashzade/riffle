@@ -11,6 +11,7 @@ export default tseslint.config(
       'logs/**/*',
       'scripts/**/*',
       'drizzle/**/*',
+      '.worktrees/**/*',
       'metadata.json',
     ],
   },
