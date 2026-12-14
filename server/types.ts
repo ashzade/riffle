@@ -228,6 +228,8 @@ export type MediaRejectionReason =
   | 'farm' // content-farm channel signal (templated titles)
   | 'missing_detail' // search returned an id videos.list did not detail
   | 'audio_language' // defaultAudioLanguage is not English (R8)
+  | 'embeddable' // status.embeddable === false — cannot be shown (t_8005c6a8)
+  | 'region_restricted' // status.regionRestriction present, any shape (t_8005c6a8)
   | 'slop' // AI-slop / clickbait heuristics (R8)
   | 'min_views' // below YOUTUBE_MIN_VIEWS (R8)
   | 'channel_floor' // channel below subscriber/age floor (R9)
