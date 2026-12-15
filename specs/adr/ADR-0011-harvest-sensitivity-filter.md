@@ -66,11 +66,11 @@ The recency window, the keyword list, and the category rules are configurable vi
 `data/sensitivityConfig.json` under `DATA_DIR` (re-read each harvest run; missing
 or malformed → built-in defaults), mirroring `server/sourcing/config.ts`.
 
-Default sensitive-context keywords (stems, case-insensitive): victim-adjacent —
-`kidnapping, abduct, missing, disappeared, victim, hostage, murdered, assaulted,
-abused`; events — `disaster, accident, crash, collision, explosion, sinking,
-shipwreck, collapse, spill, terror, attack, shooting, murder, killing, violence,
-abuse, fire`.
+Default sensitive-context keywords (stems, case-insensitive; stems cover
+inflected forms): victim-adjacent — `kidnapping, abduct, disappear, missing,
+victim, hostage, assault, abuse`; events — `disaster, accident, crash, collision,
+explosion, sinking, shipwreck, collapse, spill, terror, attack, shooting, murder,
+killing, violence, fire`.
 
 **In scope:** the discovery harvest path (`refreshContentPool`); title + complete
 category signals; documented, configurable defaults.
