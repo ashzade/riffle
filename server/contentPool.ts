@@ -470,6 +470,12 @@ export type { NarrativeGroup, NarrativeGroupMeta } from '../src/data/curationCon
 
 import { NARRATIVE_GROUPS, DISCOVERY_CATEGORIES, SECTION_HEADER_HOOKS, isTitleExcludedForGroup } from '../src/data/curationConfig.js';
 import type { NarrativeGroup } from '../src/data/curationConfig.js';
+import {
+  loadSensitivityConfig,
+  isTitleSensitivityExcluded,
+  type SensitivityConfig,
+  type SensitivityVerdict,
+} from './sensitivityFilter.js';
 
 import { db } from '../src/db/index.ts';
 import { topics, cards } from '../src/db/schema.ts';
@@ -1812,6 +1818,29 @@ const serverCategoryContinue = new Map<string, string | null>();
 const NON_ARTICLE_NAMESPACE_RE = /^(Template|File|Category|Help|Portal|Wikipedia):/i;
 
 /**
+ * ADR-0011 harvest gate logging: title + rule only — never article text or
+ * secrets. Info level, matching the harvest's console-log style.
+ */
+function logSensitivityExclusion(title: string, verdict: SensitivityVerdict): void {
+  console.log(`[Sensitivity] Excluded "${title}" (${verdict.reason}: ${verdict.rule})`);
+}
+
+/** True when the sensitivity verdict lets the title through (logs exclusions). */
+function sensitivityGate(
+  title: string,
+  categories: string[],
+  config: SensitivityConfig,
+  currentYear: number
+): boolean {
+  const verdict = isTitleSensitivityExcluded(title, categories, config, currentYear);
+  if (verdict.excluded) {
+    logSensitivityExclusion(title, verdict);
+    return false;
+  }
+  return true;
+}
+
+/**
  * Background auto-refresh: walks categories across all narrative groups,
  * pulls new member articles, and merges them into the pool
  */
@@ -1834,6 +1863,10 @@ export async function refreshContentPool(): Promise<void> {
     for (const t of getArchiveStore().getActiveTopics()) {
       existingTitles.add(normalizeTopicKey(t.title));
     }
+    // ADR-0011: platform-wide sensitivity filter. Config is re-read once per
+    // run; currentYear is injected so the filter itself never reads the clock.
+    const sensitivityConfig = loadSensitivityConfig();
+    const currentYear = new Date().getUTCFullYear();
     const newCards: RiffleCard[] = [];
     const TARGET_NEW_CARDS = 36;
     const PER_GROUP_CAP = 9;
@@ -1877,9 +1910,19 @@ export async function refreshContentPool(): Promise<void> {
               .filter((t): t is string => typeof t === 'string' && t.length > 0 && !t.startsWith('List of'))
               .filter((t) => !NON_ARTICLE_NAMESPACE_RE.test(t))
               .filter((t) => !isTitleExcludedForGroup(group, t))
+              // ADR-0011 Gate A (title-only, no categories yet): the
+              // fetch-saving gate — excluded titles never reach batch
+              // metadata or the per-title fetch.
+              .filter((t) => sensitivityGate(t, [], sensitivityConfig, currentYear))
               .filter((t) => !existingTitles.has(normalizeTopicKey(t)));
             const metaMap = await fetchBatchTopicMetadata(candidateTitles);
-            const rankedTitles = candidateTitles
+            // ADR-0011 Gate B: complete categories exist now — re-apply the
+            // verdict before quality ranking and the per-title fetch spend an
+            // API call on an excluded title.
+            const fetchableTitles = candidateTitles.filter((t) =>
+              sensitivityGate(t, metaMap.get(t)?.categories ?? [], sensitivityConfig, currentYear)
+            );
+            const rankedTitles = fetchableTitles
               .map((t) => {
                 const meta = metaMap.get(t);
                 const tq = scoreTopicQuality({
