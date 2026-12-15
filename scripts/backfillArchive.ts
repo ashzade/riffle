@@ -226,6 +226,11 @@ const GROUP_MATCH: Record<string, (c: { title: string; category: string; group: 
     /disappear|impostor|hermit|double|identity|detective|murder|missing/i.test(c.title),
   CULTURAL_LORE: (c) =>
     /legend|myth|conspiracy|hoax|cryptid|folklore|curse|misconception|riddle|hoax|urban/i.test(c.title),
+  // ADR-0010 groups: themed searches surface no people, so the --focus gate
+  // stays open (same pattern as HISTORICAL_MYSTERY / SCIENTIFIC_PHENOMENON).
+  LOST_INGENUITY: () => true,
+  CELESTIAL_ODDITIES: () => true,
+  INTERNET_FOLKLORE: () => true,
 };
 
 for (const entry of [

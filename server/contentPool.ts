@@ -468,7 +468,7 @@ export {
 } from '../src/data/curationConfig.js';
 export type { NarrativeGroup, NarrativeGroupMeta } from '../src/data/curationConfig.js';
 
-import { NARRATIVE_GROUPS, DISCOVERY_CATEGORIES, SECTION_HEADER_HOOKS } from '../src/data/curationConfig.js';
+import { NARRATIVE_GROUPS, DISCOVERY_CATEGORIES, SECTION_HEADER_HOOKS, isTitleExcludedForGroup } from '../src/data/curationConfig.js';
 import type { NarrativeGroup } from '../src/data/curationConfig.js';
 
 import { db } from '../src/db/index.ts';
@@ -605,15 +605,6 @@ function getAttributionForTopic(_title: string, _group: string): string {
  * discovery pipeline) is rendered text-dominant; no specific topic is
  * hardcoded to a media type.
  */
-export const GROUP_TO_CATEGORY: Record<NarrativeGroup, string> = {
-  HISTORICAL_MYSTERY: 'Historical Enigmas',
-  SCIENTIFIC_PHENOMENON: 'Oceanic Anomalies',
-  BIOGRAPHICAL_INTRIGUE: 'Global Exploration',
-  CULTURAL_LORE: 'Medieval Economics',
-  CRIME_AND_DECEPTION: 'Famous Crimes & Cons',
-  DISASTERS_AND_FAILURES: 'Engineering Disasters',
-};
-
 async function buildSeedCards(persistedSeeds?: Map<string, RiffleCard>): Promise<RiffleCard[]> {
   const categoryToGroup: Record<string, NarrativeGroup> = {
     'Ancient Engineering': 'HISTORICAL_MYSTERY',
@@ -1816,8 +1807,12 @@ export async function syncCardsToDatabase(cardsToSync: RiffleCard[]): Promise<vo
 // deeper into each category instead of re-fetching the same first 8 pages.
 const serverCategoryContinue = new Map<string, string | null>();
 
+// Harvest skip (ADR-0010): candidate titles must be article-namespace pages —
+// Category:Meteorites, for one, carries "Template:Infobox meteorite" entries.
+const NON_ARTICLE_NAMESPACE_RE = /^(Template|File|Category|Help|Portal|Wikipedia):/i;
+
 /**
- * Background auto-refresh: walks categories across all 4 narrative groups,
+ * Background auto-refresh: walks categories across all narrative groups,
  * pulls new member articles, and merges them into the pool
  */
 export async function refreshContentPool(): Promise<void> {
@@ -1880,6 +1875,8 @@ export async function refreshContentPool(): Promise<void> {
             const candidateTitles = members
               .map((m) => m.title)
               .filter((t): t is string => typeof t === 'string' && t.length > 0 && !t.startsWith('List of'))
+              .filter((t) => !NON_ARTICLE_NAMESPACE_RE.test(t))
+              .filter((t) => !isTitleExcludedForGroup(group, t))
               .filter((t) => !existingTitles.has(normalizeTopicKey(t)));
             const metaMap = await fetchBatchTopicMetadata(candidateTitles);
             const rankedTitles = candidateTitles

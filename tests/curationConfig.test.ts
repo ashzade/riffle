@@ -17,6 +17,7 @@ import {
   NARRATIVE_GROUP_DISPLAY_LABELS,
   DISCOVERY_CATEGORIES,
   SECTION_HEADER_HOOKS,
+  isTitleExcludedForGroup,
   type NarrativeGroup,
 } from '../src/data/curationConfig.js';
 import { DISCOVERY_TARGETS, DISCOVERY_GROUPS, nextDiscoveryTarget, __resetDiscoveryRotationForTesting } from '../src/services/curationSources.js';
@@ -179,4 +180,40 @@ test('CRIME_AND_DECEPTION absorbed Impostors and the literary-forgery category',
     );
     assert.deepEqual(owners, ['CRIME_AND_DECEPTION'], `${cat} owned by exactly one group`);
   }
+});
+
+// ADR-0010 sensitivity rules ("maintain content sensitivity rules for this
+// category"): the junk titles below were verified in INTERNET_FOLKLORE's
+// categories and must be blocked at harvest; the clean samples come from the
+// same categories' verified-good sample and must NOT be blocked.
+test('INTERNET_FOLKLORE exclusion gate blocks junk titles and passes clean ones', () => {
+  const junk = [
+    'Internet addiction disorder',
+    'Internet addiction camp',
+    '69 (sex position)',
+    'List of viral videos',
+    'List of internet challenges',
+    'List of viral music videos',
+  ];
+  for (const title of junk) {
+    assert.ok(
+      isTitleExcludedForGroup('INTERNET_FOLKLORE', title),
+      `${title} must be excluded for INTERNET_FOLKLORE`,
+    );
+  }
+  const clean = [
+    'Alan MacMasters hoax',
+    'Baidu 10 Mythical Creatures',
+    'Henryk Batuta hoax',
+    'Lonelygirl15',
+  ];
+  for (const title of clean) {
+    assert.ok(
+      !isTitleExcludedForGroup('INTERNET_FOLKLORE', title),
+      `${title} must NOT be excluded for INTERNET_FOLKLORE`,
+    );
+  }
+  // Exclusions are group-scoped, not platform-wide: other groups keep these
+  // titles (the generic recency/sensitivity filter is ADR-0009 gap #2).
+  assert.ok(!isTitleExcludedForGroup('HISTORICAL_MYSTERY', 'Internet addiction disorder'));
 });
