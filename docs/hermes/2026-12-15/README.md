@@ -30,7 +30,8 @@ last was overridden, conditioned on maintaining content-sensitivity rules
 mental-health discourse, sexual content, list pages, living-person coverage).
 Recorded in `specs/adr/ADR-0010-new-narrative-groups.md`; the full hierarchy
 was generated in `03-taxonomy-hierarchy.md` (9 groups / 58 categories / 411
-subcategories). Implementation is a pi story.
+subcategories). Implementation landed as `6e143ce` (`feat(curation): add 3 new
+narrative groups`, tests 11/11 green); the v1.11.0 release is cut by CI.
 
 ## Channel status notes
 

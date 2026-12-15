@@ -2,9 +2,9 @@
 
 **Generated:** 2026-12-15 · source: en.wikipedia live API (`categorymembers`, `cmtype=subcat`) · depth: direct subcategories only
 
-**Scope:** 9 groups / 58 discovery categories / 411 direct subcategories. Reflects the target state after the ADR-0010 ruling (owner, 2026-12-15).
+**Scope:** 9 groups / 58 discovery categories / 411 direct subcategories. Live on main since `6e143ce` (ADR-0010 owner ruling 2026-12-15; implementation landed the same day).
 
-- 🆕 marks groups pending code implementation (pi story; ADR-0010).
+- 🆕 marks groups added by ADR-0010 (landed as `6e143ce`).
 - The harvest walker reads **direct pages only** — subcategories are listed for context, not harvested (subcategory recursion is ADR-0009 structural gap #1).
 - Invariants (`tests/curationConfig.test.ts`): every group ≥3 categories; every category in exactly one group; client/server discovery sets identical.
 
