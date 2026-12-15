@@ -1,7 +1,9 @@
 # New Narrative Group Proposals — December 2026
 
-**Status:** PROPOSAL — awaiting owner ruling. This is not an ADR; if a group is
-approved, `ADR-0010` records the ruling and the implementation becomes a pi story.
+**Status:** RULED 2026-12-15 — the owner approved LOST_INGENUITY,
+CELESTIAL_ODDITIES, and INTERNET_FOLKLORE (the pack's rejection of the latter
+was overridden, conditioned on maintaining content-sensitivity rules). Recorded
+in `specs/adr/ADR-0010-new-narrative-groups.md`; implementation is a pi story.
 
 Companion to `01-discovery-trend-research.md` (category additions within the
 existing six groups — those landed in `343aecb`) and
