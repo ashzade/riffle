@@ -78,6 +78,16 @@ export const NARRATIVE_GROUP_DISPLAY_LABELS: Record<NarrativeGroup, string> = {
  * - `Category:Industrial disasters` exists but has no members of its own
  *   (content lives under year-specific subcategories) — skipped in favor of
  *   `Chemical disasters`.
+ *
+ * Trend additions (2026-12-15 — specs/adr/ADR-0009-discovery-category-additions.md,
+ * evidence: docs/hermes/2026-12-15/01-discovery-trend-research.md): added
+ * `Category:Mass disappearances` (BIOGRAPHICAL_INTRIGUE),
+ * `Category:Confidence tricks` (CRIME_AND_DECEPTION), and
+ * `Category:Maritime disasters` (DISASTERS_AND_FAILURES) per December 2026
+ * trend research (con-artist/scam, mass-disappearance, and maritime-disaster
+ * themes). Skipped: `Category:Forensic genetics` (recent-victim sensitivity
+ * until the recency filter lands) and `Category:Unidentified flying objects`
+ * (conspiracy-theory members conflict with the exclusion above).
  */
 export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
   HISTORICAL_MYSTERY: [
@@ -106,6 +116,7 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
   BIOGRAPHICAL_INTRIGUE: [
     'Category:Hermits',
     'Category:People who disappeared mysteriously',
+    'Category:Mass disappearances',
     'Category:Feral children',
     'Category:Fraudsters',
     'Category:Defectors',
@@ -126,6 +137,7 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
   ],
   CRIME_AND_DECEPTION: [
     'Category:Unsolved murders',
+    'Category:Confidence tricks',
     'Category:Robberies',
     'Category:Art forgeries',
     'Category:Literary forgeries',
@@ -136,6 +148,7 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
     'Category:Building and structure collapses',
     'Category:Chemical disasters',
     'Category:Dam failures',
+    'Category:Maritime disasters',
   ],
 };
 
