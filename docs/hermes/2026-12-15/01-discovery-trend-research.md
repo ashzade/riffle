@@ -86,18 +86,19 @@ Biographical 8→9, Cultural 9 (unchanged), Crime 5→6, Disasters 4→5.
 - **Too broad / off-narrative:** Internet culture (236/31), Identity theft
   (43/7), Optical phenomena (72/9 — gemology terms; Fata Morgana not a member).
 
-## Structural gaps (documented, not implemented)
+## Structural gaps (documented; both landed 2026-12-15)
 
 1. **Subcategory recursion** — the harvest walker uses `cmtype=page` only, so
    266 subcategories / 6,641 articles under existing + new categories are
    invisible (blocks the archaeology + megalith trends). Recommended in
    `docs/v2/v2-categories.md`; this research adds evidence.
+   **Landed one-level as `74831db` (story t_0723c823).**
 2. **Recency/sensitivity filter** — crime/disaster categories can surface
    articles about recent real victims (Maritime disasters contains `2024 Manila
    Bay oil spill`; Mass disappearances contains `Chibok schoolgirls kidnapping`;
    Confidence tricks contains `2020 Twitter account hijacking`). The repo docs
    advise a recency cutoff or sensitivity filter; landing it would also unlock
-   Mining disasters and DNA case articles.
+   Mining disasters and DNA case articles. **Landed as `a632cee` (ADR-0011).**
 
 ## Research artifacts
 

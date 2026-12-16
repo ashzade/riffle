@@ -86,9 +86,11 @@ recording the trend basis and the two skips below:
   disappearances contains the 2014 Chibok schoolgirls kidnapping; Maritime
   disasters the 2024 Manila Bay oil spill; Confidence tricks the 2020 Twitter
   account hijacking) — only the existing quality and eligibility gates filter
-  them until the recency/sensitivity filter lands.
+  them until the recency/sensitivity filter lands. **Landed as `a632cee`
+  (ADR-0011, 2026-12-15).**
 - Subcategories of the new categories remain unreachable (the walker is
-  `cmtype=page` only).
+  `cmtype=page` only). **Landed one-level as `74831db` (2026-12-15, story
+  t_0723c823).**
 
 ## Alternatives considered
 

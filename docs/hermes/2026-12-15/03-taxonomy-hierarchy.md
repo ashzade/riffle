@@ -5,7 +5,7 @@
 **Scope:** 9 groups / 58 discovery categories / 411 direct subcategories. Live on main since `6e143ce` (ADR-0010 owner ruling 2026-12-15; implementation landed the same day).
 
 - 🆕 marks groups added by ADR-0010 (landed as `6e143ce`).
-- The harvest walker reads **direct pages only** — subcategories are listed for context, not harvested (subcategory recursion is ADR-0009 structural gap #1).
+- The harvest walker reads **direct pages plus one level of subcategories** — subcategories are listed for context and, since `74831db` (2026-12-15), harvested one level deep (ADR-0009 structural gap #1 closed).
 - Invariants (`tests/curationConfig.test.ts`): every group ≥3 categories; every category in exactly one group; client/server discovery sets identical.
 
 ## 1. HISTORICAL_MYSTERY — Historical Anomalies & Mysteries (12 categories)
