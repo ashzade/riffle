@@ -247,6 +247,60 @@ test('gate: concept topics are never treated as people', () => {
   }
 });
 
+// ADR-0012 fixtures — deterministic from the live en.wikipedia probes of
+// 2026-12-15 for Category:Alternate reality games members (leads + complete
+// categories verbatim; see specs/adr/ADR-0012-alternate-reality-games.md).
+// No live API in tests.
+test('gate: an ARG living creator is a hard reject (ADR-0012 fixture)', () => {
+  const r = evaluateTopicEligibility({
+    title: 'Jay Bushman',
+    text: 'Jay Bushman is an American transmedia writer and book author.',
+    categories: ['Category:Living people', 'Category:Year of birth missing (living people)'],
+  });
+  assert.equal(r.ok, false);
+  assert.ok(r.reasons.includes('living_person_category'));
+});
+
+test('gate: a deceased ARG pioneer passes with birth/death categories (ADR-0012 fixture)', () => {
+  // The year categories must NOT trip the living-person category rule —
+  // LIVING_PERSON_CATEGORY_RE matches only the token "living" — and the
+  // past-tense lead disables the present-tense and strict gates. Pins that a
+  // person-shaped historical biography carrying biography categories is not
+  // rejected (the exact F-03 regression class).
+  const r = evaluateTopicEligibility({
+    title: 'Dave Szulborski',
+    text:
+      'Dave Szulborski was the first professional independent alternate reality game developer, and an authority on ARGs.',
+    categories: ['Category:1957 births', 'Category:2009 deaths'],
+    categoriesComplete: true,
+    strictPersonGate: true,
+  });
+  assert.equal(r.ok, true, r.reasons.join(','));
+});
+
+test('gate: fictional ARG lore is never treated as a person (ADR-0012 fixture)', () => {
+  // Person-shaped title, but shape alone never rejects: every category is
+  // work/fandom and the lead carries no biography evidence, so the strict
+  // fail-closed gate passes on "no biography evidence" (categoriesComplete:
+  // false is the worst case the gate must still survive).
+  const r = evaluateTopicEligibility({
+    title: 'Ben Drowned',
+    text:
+      'Ben Drowned is a three-part multimedia alternate reality game (ARG) web serial and web series created by Alexander D. Hall under the pen name Jadusable.',
+    categories: [
+      'Category:Alternate reality games',
+      'Category:Creepypastas',
+      'Category:Internet meme characters',
+      'Category:Analog horror',
+      'Category:American horror web series',
+      'Category:Fictional cults',
+    ],
+    categoriesComplete: false,
+    strictPersonGate: true,
+  });
+  assert.equal(r.ok, true, r.reasons.join(','));
+});
+
 test('gate: strict mode fails an UNVERIFIED biography closed (gap F-03)', () => {
   const r = evaluateTopicEligibility({
     title: 'Jane Someperson',

@@ -182,6 +182,19 @@ test('CRIME_AND_DECEPTION absorbed Impostors and the literary-forgery category',
   }
 });
 
+// ADR-0012: Alternate reality games joins INTERNET_FOLKLORE as the group's
+// 4th category (58 → 59 discovery categories), gate stack unchanged.
+test('INTERNET_FOLKLORE carries Category:Alternate reality games (ADR-0012)', () => {
+  assert.ok(
+    DISCOVERY_CATEGORIES.INTERNET_FOLKLORE.includes('Category:Alternate reality games'),
+    'ARG category present in INTERNET_FOLKLORE',
+  );
+  const owners = (Object.keys(DISCOVERY_CATEGORIES) as NarrativeGroup[]).filter(
+    (g) => DISCOVERY_CATEGORIES[g].includes('Category:Alternate reality games'),
+  );
+  assert.deepEqual(owners, ['INTERNET_FOLKLORE'], 'owned by exactly one group');
+});
+
 // ADR-0010 sensitivity rules ("maintain content sensitivity rules for this
 // category"): the junk titles below were verified in INTERNET_FOLKLORE's
 // categories and must be blocked at harvest; the clean samples come from the
@@ -194,6 +207,7 @@ test('INTERNET_FOLKLORE exclusion gate blocks junk titles and passes clean ones'
     'List of viral videos',
     'List of internet challenges',
     'List of viral music videos',
+    'List of alternate reality games',
   ];
   for (const title of junk) {
     assert.ok(
@@ -206,6 +220,11 @@ test('INTERNET_FOLKLORE exclusion gate blocks junk titles and passes clean ones'
     'Baidu 10 Mythical Creatures',
     'Henryk Batuta hoax',
     'Lonelygirl15',
+    // ADR-0012 ARG lore samples — verified in Category:Alternate reality
+    // games (2026-12-15); none matches an exclusion pattern.
+    'Ben Drowned',
+    'Cicada 3301',
+    'Ong\'s Hat',
   ];
   for (const title of clean) {
     assert.ok(

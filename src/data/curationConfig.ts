@@ -101,9 +101,11 @@ export const NARRATIVE_GROUP_DISPLAY_LABELS: Record<NarrativeGroup, string> = {
  * LOST_INGENUITY, CELESTIAL_ODDITIES, and INTERNET_FOLKLORE per the owner
  * ruling (six → nine groups; 48 → 58 categories). INTERNET_FOLKLORE carries
  * the harvest exclusion patterns below, per the ruling's sensitivity
- * requirement. Skipped: `Category:Alternate reality games` (deferred by the
- * ADR — living-person members) and `Category:Unidentified flying objects`
- * (same conspiracy-theory conflict recorded above).
+ * requirement. ADR-0012 adds `Category:Alternate reality games` as the
+ * group's 4th; living-person ARG creators remain blocked by the existing
+ * eligibility gate (specs/adr/ADR-0012-alternate-reality-games.md).
+ * Skipped: `Category:Unidentified flying objects` (same conspiracy-theory
+ * conflict recorded above).
  */
 export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
   HISTORICAL_MYSTERY: [
@@ -181,6 +183,7 @@ export const DISCOVERY_CATEGORIES: Record<NarrativeGroup, string[]> = {
     'Category:Internet culture',
     'Category:Internet memes',
     'Category:Internet hoaxes',
+    'Category:Alternate reality games',
   ],
 };
 
