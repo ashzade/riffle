@@ -1841,6 +1841,199 @@ function sensitivityGate(
 }
 
 /**
+ * ADR-0009 gap #1 — how many subcategories of one top-level discovery
+ * category are walked per refresh. Policy source docs/v2/v2-categories.md
+ * line 9: "walk one level of subcategories … more yield without new
+ * categories". Depth is exactly one level: subcategories of subcategories
+ * are never walked.
+ */
+export const SUBCATS_PER_CATEGORY_PER_REFRESH = 2;
+
+/** Every top-level discovery category across all groups (subcat dedupe set). */
+const ALL_DISCOVERY_CATEGORIES: string[] = Object.values(DISCOVERY_CATEGORIES).flat();
+
+/** Mutable harvest-run state shared by the direct and subcat walk phases. */
+export interface HarvestRunState {
+  newCards: RiffleCard[];
+  existingIds: Set<string>;
+  existingTitles: Set<string>;
+  sensitivityConfig: SensitivityConfig;
+  currentYear: number;
+  targetNewCards: number;
+  perGroupCap: number;
+  /** Fresh cards added within the current top-level category; reset per category. */
+  groupAdded: number;
+}
+
+/**
+ * Pure selection for the one-level subcat phase. Preserves API order,
+ * deletes and skips exhausted subcats (null token in the continue map —
+ * their pages were already harvested in a previous refresh), skips subcats
+ * that duplicate a top-level DISCOVERY_CATEGORIES entry in ANY group (the
+ * direct phase owns those), and caps the result at
+ * SUBCATS_PER_CATEGORY_PER_REFRESH.
+ */
+export function selectSubcatsForWalk(
+  foundTitles: string[],
+  tokens: Map<string, string | null>
+): string[] {
+  const topLevel = new Set(ALL_DISCOVERY_CATEGORIES);
+  const eligible: string[] = [];
+  for (const t of foundTitles) {
+    if (tokens.get(t) === null) {
+      // Already walked to exhaustion — drop the token so the map only
+      // carries live subcats.
+      tokens.delete(t);
+      continue;
+    }
+    if (topLevel.has(t)) continue;
+    eligible.push(t);
+  }
+  return eligible.slice(0, SUBCATS_PER_CATEGORY_PER_REFRESH);
+}
+
+/**
+ * Walks one category's member pages through the full harvest gate chain —
+ * List-of / namespace / group-exclusion / ADR-0011 gates A+B / quality
+ * ranking / dedupe / caps — stamping parentCategory = the walked category.
+ * Shared by the direct phase (top-level categories) and the one-level
+ * subcat phase (ADR-0009 gap #1). Mutates state in place.
+ */
+async function walkCategoryMemberPages(
+  cat: string,
+  group: NarrativeGroup,
+  state: HarvestRunState
+): Promise<void> {
+  let pagesWalked = 0;
+  while (pagesWalked < 3 && state.newCards.length < state.targetNewCards && state.groupAdded < state.perGroupCap) {
+    const continueToken = serverCategoryContinue.get(cat);
+    if (continueToken === null) {
+      // Category reached the end; wrap around next refresh
+      serverCategoryContinue.delete(cat);
+      break;
+    }
+
+    const membersUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
+      `&cmtitle=${encodeURIComponent(cat)}` +
+      `&cmlimit=50&cmtype=page&format=json&origin=*` +
+      (continueToken ? `&cmcontinue=${encodeURIComponent(continueToken)}` : '');
+
+    const res = await fetchWiki(membersUrl, {
+      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+    });
+
+    if (!res.ok) break;
+    const data = await res.json();
+    const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
+    const nextContinue: string | null = data?.continue?.cmcontinue || null;
+    serverCategoryContinue.set(cat, nextContinue);
+    pagesWalked += 1;
+
+    // Rank candidates by Topic Quality Score before fetching HTML/media
+    const candidateTitles = members
+      .map((m) => m.title)
+      .filter((t): t is string => typeof t === 'string' && t.length > 0 && !t.startsWith('List of'))
+      .filter((t) => !NON_ARTICLE_NAMESPACE_RE.test(t))
+      .filter((t) => !isTitleExcludedForGroup(group, t))
+      // ADR-0011 Gate A (title-only, no categories yet): the
+      // fetch-saving gate — excluded titles never reach batch
+      // metadata or the per-title fetch.
+      .filter((t) => sensitivityGate(t, [], state.sensitivityConfig, state.currentYear))
+      .filter((t) => !state.existingTitles.has(normalizeTopicKey(t)));
+    const metaMap = await fetchBatchTopicMetadata(candidateTitles);
+    // ADR-0011 Gate B: complete categories exist now — re-apply the
+    // verdict before quality ranking and the per-title fetch spend an
+    // API call on an excluded title.
+    const fetchableTitles = candidateTitles.filter((t) =>
+      sensitivityGate(t, metaMap.get(t)?.categories ?? [], state.sensitivityConfig, state.currentYear)
+    );
+    const rankedTitles = fetchableTitles
+      .map((t) => {
+        const meta = metaMap.get(t);
+        const tq = scoreTopicQuality({
+          title: t,
+          lengthBytes: meta?.lengthBytes,
+          langLinksCount: meta?.langLinksCount,
+          recentPageviews: meta?.recentPageviews,
+          isFeatured: meta?.isFeatured,
+          isGood: meta?.isGood,
+        });
+        return { title: t, meta, tq };
+      })
+      .filter((x) => x.tq.passed)
+      .sort((a, b) => b.tq.score - a.tq.score);
+
+    let addedFromPage = 0;
+    for (const { title: mTitle, meta } of rankedTitles) {
+      const titleKey = normalizeTopicKey(mTitle);
+      if (state.existingTitles.has(titleKey)) continue;
+
+      const card = await fetchWikipediaCard(mTitle, group, cat, meta);
+      if (card && !state.existingIds.has(card.id) && !state.existingTitles.has(normalizeTopicKey(card.title))) {
+        state.existingIds.add(card.id);
+        state.existingTitles.add(normalizeTopicKey(card.title));
+        state.newCards.push(card);
+        state.groupAdded += 1;
+        addedFromPage += 1;
+        if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap || addedFromPage >= 4) break;
+      }
+    }
+
+    // Stop paging this category once we harvested fresh cards from it
+    if (addedFromPage > 0 || !nextContinue) break;
+  }
+}
+
+/**
+ * ADR-0009 gap #1 — the one-level subcat phase for one top-level discovery
+ * category. One discovery call (cmtype=subcat, cmlimit=500, no pagination),
+ * then up to SUBCATS_PER_CATEGORY_PER_REFRESH subcats walked through the
+ * shared page-walk gate chain. Additive: the direct phase runs first and is
+ * unchanged; this only adds fresh cards within the same caps. Discovery
+ * failure warns and skips the phase for this category (never silent); walk
+ * failures propagate to the caller's per-category catch.
+ */
+export async function walkSubcategoriesOf(
+  cat: string,
+  group: NarrativeGroup,
+  state: HarvestRunState
+): Promise<void> {
+  if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap) return;
+
+  const subcatsUrl =
+    `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
+    `&cmtitle=${encodeURIComponent(cat)}` +
+    `&cmlimit=500&cmtype=subcat&format=json&origin=*`;
+
+  let members: Array<{ title?: string }> = [];
+  try {
+    const res = await fetchWiki(subcatsUrl, {
+      headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
+    });
+    if (!res.ok) {
+      console.warn(`[ContentPool] Subcategory discovery failed for ${cat}: HTTP ${res.status}`);
+      return;
+    }
+    const data = await res.json();
+    members = data?.query?.categorymembers || [];
+  } catch (err) {
+    console.warn(`[ContentPool] Subcategory discovery failed for ${cat}:`, err);
+    return;
+  }
+
+  const selected = selectSubcatsForWalk(
+    members.map((m) => m.title).filter((t): t is string => typeof t === 'string' && t.length > 0),
+    serverCategoryContinue
+  );
+
+  for (const subcat of selected) {
+    if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap) break;
+    await walkCategoryMemberPages(subcat, group, state);
+  }
+}
+
+/**
  * Background auto-refresh: walks categories across all narrative groups,
  * pulls new member articles, and merges them into the pool
  */
@@ -1870,93 +2063,30 @@ export async function refreshContentPool(): Promise<void> {
     const newCards: RiffleCard[] = [];
     const TARGET_NEW_CARDS = 36;
     const PER_GROUP_CAP = 9;
+    const harvest: HarvestRunState = {
+      newCards,
+      existingIds,
+      existingTitles,
+      sensitivityConfig,
+      currentYear,
+      targetNewCards: TARGET_NEW_CARDS,
+      perGroupCap: PER_GROUP_CAP,
+      groupAdded: 0,
+    };
 
     for (const group of NARRATIVE_GROUPS) {
       if (newCards.length >= TARGET_NEW_CARDS) break;
-      let groupAdded = 0;
+      harvest.groupAdded = 0;
       const categories = DISCOVERY_CATEGORIES[group];
       for (const cat of categories) {
-        if (newCards.length >= TARGET_NEW_CARDS || groupAdded >= PER_GROUP_CAP) break;
+        if (newCards.length >= TARGET_NEW_CARDS || harvest.groupAdded >= PER_GROUP_CAP) break;
         try {
-          let pagesWalked = 0;
-          while (pagesWalked < 3 && newCards.length < TARGET_NEW_CARDS && groupAdded < PER_GROUP_CAP) {
-            const continueToken = serverCategoryContinue.get(cat);
-            if (continueToken === null) {
-              // Category reached the end; wrap around next refresh
-              serverCategoryContinue.delete(cat);
-              break;
-            }
-
-            const membersUrl =
-              `https://en.wikipedia.org/w/api.php?action=query&list=categorymembers` +
-              `&cmtitle=${encodeURIComponent(cat)}` +
-              `&cmlimit=50&cmtype=page&format=json&origin=*` +
-              (continueToken ? `&cmcontinue=${encodeURIComponent(continueToken)}` : '');
-
-            const res = await fetchWiki(membersUrl, {
-              headers: { 'User-Agent': WIKIMEDIA_USER_AGENT },
-            });
-
-            if (!res.ok) break;
-            const data = await res.json();
-            const members: Array<{ title?: string }> = data?.query?.categorymembers || [];
-            const nextContinue: string | null = data?.continue?.cmcontinue || null;
-            serverCategoryContinue.set(cat, nextContinue);
-            pagesWalked += 1;
-
-            // Rank candidates by Topic Quality Score before fetching HTML/media
-            const candidateTitles = members
-              .map((m) => m.title)
-              .filter((t): t is string => typeof t === 'string' && t.length > 0 && !t.startsWith('List of'))
-              .filter((t) => !NON_ARTICLE_NAMESPACE_RE.test(t))
-              .filter((t) => !isTitleExcludedForGroup(group, t))
-              // ADR-0011 Gate A (title-only, no categories yet): the
-              // fetch-saving gate — excluded titles never reach batch
-              // metadata or the per-title fetch.
-              .filter((t) => sensitivityGate(t, [], sensitivityConfig, currentYear))
-              .filter((t) => !existingTitles.has(normalizeTopicKey(t)));
-            const metaMap = await fetchBatchTopicMetadata(candidateTitles);
-            // ADR-0011 Gate B: complete categories exist now — re-apply the
-            // verdict before quality ranking and the per-title fetch spend an
-            // API call on an excluded title.
-            const fetchableTitles = candidateTitles.filter((t) =>
-              sensitivityGate(t, metaMap.get(t)?.categories ?? [], sensitivityConfig, currentYear)
-            );
-            const rankedTitles = fetchableTitles
-              .map((t) => {
-                const meta = metaMap.get(t);
-                const tq = scoreTopicQuality({
-                  title: t,
-                  lengthBytes: meta?.lengthBytes,
-                  langLinksCount: meta?.langLinksCount,
-                  recentPageviews: meta?.recentPageviews,
-                  isFeatured: meta?.isFeatured,
-                  isGood: meta?.isGood,
-                });
-                return { title: t, meta, tq };
-              })
-              .filter((x) => x.tq.passed)
-              .sort((a, b) => b.tq.score - a.tq.score);
-
-            let addedFromPage = 0;
-            for (const { title: mTitle, meta } of rankedTitles) {
-              const titleKey = normalizeTopicKey(mTitle);
-              if (existingTitles.has(titleKey)) continue;
-
-              const card = await fetchWikipediaCard(mTitle, group, cat, meta);
-              if (card && !existingIds.has(card.id) && !existingTitles.has(normalizeTopicKey(card.title))) {
-                existingIds.add(card.id);
-                existingTitles.add(normalizeTopicKey(card.title));
-                newCards.push(card);
-                groupAdded += 1;
-                addedFromPage += 1;
-                if (newCards.length >= TARGET_NEW_CARDS || groupAdded >= PER_GROUP_CAP || addedFromPage >= 4) break;
-              }
-            }
-
-            // Stop paging this category once we harvested fresh cards from it
-            if (addedFromPage > 0 || !nextContinue) break;
-          }
+          // Direct phase: the top-level category's own member pages — the
+          // unchanged harvest path (ADR-0009 gap #1 is additive only).
+          await walkCategoryMemberPages(cat, group, harvest);
+          // Subcat phase: exactly one level of subcategories, walked through
+          // the same gate chain within the same caps and dedupe.
+          await walkSubcategoriesOf(cat, group, harvest);
         } catch (catErr) {
           console.warn(`[ContentPool] Category fetch failed for ${cat}:`, catErr);
         }
