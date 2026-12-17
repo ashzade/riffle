@@ -50,6 +50,26 @@ export const NARRATIVE_GROUP_DISPLAY_LABELS: Record<NarrativeGroup, string> = {
 };
 
 /**
+ * Short display labels for the topic picker cards (ADR-0013 D6 — the picker
+ * uses short labels, not enum names; feed card category chips keep the long
+ * `NARRATIVE_GROUP_DISPLAY_LABELS` above). Values extracted verbatim from the
+ * approved mockups (docs/assets/onboarding/onboarding-desktop.png + the
+ * mobile/card-states cross-check). Counts are runtime-derived (plan §2.6) and
+ * deliberately NOT in this map; e12s04 renders them.
+ */
+export const TOPIC_PICKER_SHORT_LABELS: Record<NarrativeGroup, string> = {
+  HISTORICAL_MYSTERY: 'Historical Mysteries',
+  SCIENTIFIC_PHENOMENON: 'Science Oddities',
+  BIOGRAPHICAL_INTRIGUE: 'Biographical Intrigue',
+  CULTURAL_LORE: 'Myths & Lore',
+  CRIME_AND_DECEPTION: 'Crimes & Cons',
+  DISASTERS_AND_FAILURES: 'Disasters & Failures',
+  LOST_INGENUITY: 'Lost Ingenuity',
+  CELESTIAL_ODDITIES: 'Cosmic Oddities',
+  INTERNET_FOLKLORE: 'Internet Folklore',
+};
+
+/**
  * MediaWiki child categories per narrative group. Every category is
  * reachable through exactly one group (enforced by
  * tests/curationConfig.test.ts).

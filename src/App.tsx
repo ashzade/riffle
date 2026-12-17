@@ -13,6 +13,7 @@ import {
   markSessionFromShare,
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic, fetchTopicChapters } from './services/feedService';
+import { onTopicFilterChange } from './services/topicPrefs';
 import {
   upsertSavedMeta,
   removeSavedMeta,
@@ -925,6 +926,22 @@ export default function App() {
   useEffect(() => {
     handleLoadMoreTopicsRef.current = handleLoadMoreTopics;
   }, [handleLoadMoreTopics]);
+
+  // ADR-0013 §5.4 / plan §5.4: when topic prefs are saved (picker CONTINUE/SKIP,
+  // editor APPLY), feedService has already aborted any in-flight request; kick a
+  // fresh batch through the existing load path so the feed refetches under the
+  // new filter. The flag is checked at call time (flags sync from the server
+  // after boot); flag OFF is a no-op — zero behavior change. If a batch load is
+  // already in flight, the force call defers to it (existing isFetchingMore
+  // guard); the next load picks up the new filter (fetchRecommendationFeed
+  // reads prefs per request). Feed-clearing / immediate-refetch UX on filter
+  // change belongs to e12s04/e12s05; this is the minimal refetch trigger only.
+  useEffect(() => {
+    return onTopicFilterChange(() => {
+      if (!getFeedConfig().flags.topicOnboarding) return;
+      void handleLoadMoreTopicsRef.current({ force: true });
+    });
+  }, []);
 
   // The only path that extends a topic's deck is the explicit "Dive deeper" /
   // Keep reading tap on the Key Takeaways card (handleKeepReading below).

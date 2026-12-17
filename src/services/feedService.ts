@@ -1,5 +1,13 @@
 import { FeedCard, FeedPoolType, TopicDirectoryItem } from '../types';
 import { getDeviceId } from './telemetryService';
+import { getFeedConfig } from '../config/feedConfig';
+import {
+  loadTopicFilter,
+  getTopicFilterVersion,
+  onTopicFilterChange,
+  isTopicOverlayOpen,
+} from './topicPrefs';
+import type { TopicFilter } from './topicPrefs';
 import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/textCleaner';
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { normalizeMediaSlots } from '../utils/mediaSlots';
@@ -558,22 +566,69 @@ export interface FetchFeedOptions {
   tailCategories?: string[];
 }
 
+/** Outcome of one `fetchRecommendationFeed` call. Beyond topics/rawCards it
+ * carries the two ADR-0013 §5.4 markers:
+ * - `stale`: the request was aborted by a topic-prefs change (or arrived with a
+ *   stale store version) — callers must treat it as "superseded, refetch", never
+ *   as offline (`networkError` stays reserved for transport failures).
+ * - `suppressed`: a topic overlay is open (D10) — no network call was made.
+ */
+export interface FetchFeedResult {
+  topics: TopicDirectoryItem[];
+  rawCards: RiffleCard[];
+  networkError?: boolean;
+  stale?: boolean;
+  suppressed?: boolean;
+}
+
 /**
  * GA: in-flight request dedup. App startup, a StrictMode double-mount, or a
  * fast re-render can all fire the same feed request at once. We share one
  * promise per identical request key so the network is hit once.
  */
-const inFlightFeedRequests = new Map<string, Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[]; networkError?: boolean }>>();
+const inFlightFeedRequests = new Map<string, Promise<FetchFeedResult>>();
 const FEED_TIMEOUT_MS = 15_000;
+
+/**
+ * ADR-0013 §5.4 race rules: module-level registry of in-flight request
+ * AbortControllers so a topic-prefs change can abort every stale-selection
+ * request at once. Each request removes its controller in its `finally`.
+ */
+const inFlightFeedAbortControllers = new Set<AbortController>();
+
+/**
+ * Subset of `inFlightFeedAbortControllers` aborted because of a topic-prefs
+ * change (NOT the 15s timeout). The request closure checks this in its `catch`
+ * so a prefs-change abort resolves as `stale: true` instead of `networkError`.
+ */
+const prefsAbortedControllers = new WeakSet<AbortController>();
+
+/**
+ * Abort every in-flight `/api/feed` request (ADR-0013 §5.4: a prefs change must
+ * cancel the stale-selection request immediately). Aborted requests resolve as
+ * `{ topics: [], rawCards: [], stale: true }` — never as `networkError`.
+ */
+export function abortInFlightFeedRequests(): void {
+  for (const controller of inFlightFeedAbortControllers) {
+    prefsAbortedControllers.add(controller);
+    controller.abort();
+  }
+}
 
 function feedRequestKey(
   seenIds: string[],
   limit: number,
   curationType: string,
   seenTitles: string[],
-  options: FetchFeedOptions
+  options: FetchFeedOptions,
+  // ADR-0013 race rule: `undefined` = FF_TOPIC_ONBOARDING off → the key shape
+  // is exactly the pre-e12s03 one. When the flag is ON the key carries the
+  // client's topic filter (explicit `null` when no prefs exist yet) so dedup
+  // never conflates different selections — the client-side analogue of the
+  // server's `topicFilterFingerprint` (server/feedEngine.ts).
+  topicFilter: TopicFilter | null | undefined
 ): string {
-  return JSON.stringify({
+  const keyParts: Record<string, unknown> = {
     curationType,
     seenIds: seenIds.slice().sort(),
     seenTitles: seenTitles.slice().sort(),
@@ -582,7 +637,11 @@ function feedRequestKey(
     sharedTopicId: options.sharedTopicId ?? null,
     batchSeed: options.batchSeed ?? null,
     limit,
-  });
+  };
+  if (topicFilter !== undefined) {
+    keyParts.topicFilter = topicFilter ?? null;
+  }
+  return JSON.stringify(keyParts);
 }
 
 /**
@@ -594,8 +653,21 @@ export async function fetchRecommendationFeed(
   curationType: 'automatic' | 'user_theme' = 'automatic',
   seenTitles: string[] = [],
   options: FetchFeedOptions = {}
-): Promise<{ topics: TopicDirectoryItem[]; rawCards: RiffleCard[]; networkError?: boolean }> {
-  const key = feedRequestKey(seenIds, limit, curationType, seenTitles, options);
+): Promise<FetchFeedResult> {
+  // ADR-0013 D10 / plan §5.4: while a topic overlay (picker/editor/end-of-picks)
+  // is open, no `/api/feed` request may fire and no dedup slot may be consumed.
+  // The flag is checked at CALL time — flags sync from the server after boot.
+  // Flag OFF never suppresses, never gates on the prefs version, and changes
+  // nothing else about the request (zero behavior change).
+  const topicOnboardingEnabled = getFeedConfig().flags.topicOnboarding;
+  if (topicOnboardingEnabled && isTopicOverlayOpen()) {
+    return { topics: [], rawCards: [], suppressed: true };
+  }
+
+  // ADR-0013 plan §5.2: send the reader's topic selection on every batch request
+  // when the flag is ON. `undefined` = flag OFF (body + key unchanged).
+  const topicFilter = topicOnboardingEnabled ? loadTopicFilter() : undefined;
+  const key = feedRequestKey(seenIds, limit, curationType, seenTitles, options, topicFilter);
   const existing = inFlightFeedRequests.get(key);
   if (existing) return existing;
 
@@ -603,9 +675,13 @@ export async function fetchRecommendationFeed(
     // GA: abort a hung request after 15s so the UI can fall back to cache
     // instead of spinning forever on a stalled network.
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (controller) inFlightFeedAbortControllers.add(controller);
     const timeoutId = controller
       ? setTimeout(() => controller.abort(), FEED_TIMEOUT_MS)
       : null;
+    // ADR-0013 §5.4: capture the store version at request start; a response
+    // that arrives after a prefs bump is stale and gets discarded.
+    const versionAtStart = getTopicFilterVersion();
 
     try {
       const res = await fetch('/api/feed', {
@@ -625,6 +701,10 @@ export async function fetchRecommendationFeed(
           limit,
           // Device identity for personalization (docs/riffle-improvements.md §2).
           deviceId: getDeviceId(),
+          // ADR-0013 (plan §5.2): the reader's topic selection. Present only
+          // when the flag is ON and prefs exist; absent (or `groups: []`) leaves
+          // the server feed byte-identical to unfiltered.
+          ...(topicFilter ? { topicFilter } : {}),
         }),
       });
 
@@ -633,6 +713,13 @@ export async function fetchRecommendationFeed(
       }
 
       const data: FeedResponse = await res.json();
+      // ADR-0013 §5.4 stale-response rule: prefs saved while this request was
+      // in flight bumped the store version — discard this response. Gated on
+      // the flag captured at request start so flag-OFF requests can never be
+      // discarded (zero behavior change).
+      if (topicOnboardingEnabled && getTopicFilterVersion() > versionAtStart) {
+        return { topics: [], rawCards: [], stale: true };
+      }
       const rawCards = data.cards || [];
       // 5-fact floor (docs/riffle-improvements.md §3): the server gates the feed
       // and share endpoints; this client-side filter is the final backstop so a
@@ -644,6 +731,14 @@ export async function fetchRecommendationFeed(
 
       return { topics, rawCards };
     } catch (err) {
+      // ADR-0013 §5.4: an abort caused by a topic-prefs change is a refetch
+      // signal, NOT a transport failure — never surface it as `networkError`
+      // (callers must not mistake a prefs-change abort for offline). The 15s
+      // timeout abort is not in the prefs-abort set and keeps the existing
+      // networkError path below.
+      if (controller && prefsAbortedControllers.has(controller)) {
+        return { topics: [], rawCards: [], stale: true };
+      }
       // GA: surface that this was a network/transport failure (not an empty
       // feed) so callers (e.g. the offline bookmark rehydration) don't mistake
       // "offline" for "no saved items" and wipe local state.
@@ -651,6 +746,7 @@ export async function fetchRecommendationFeed(
       return { topics: [], rawCards: [], networkError: true };
     } finally {
       if (timeoutId) clearTimeout(timeoutId);
+      if (controller) inFlightFeedAbortControllers.delete(controller);
     }
   })();
 
@@ -661,6 +757,16 @@ export async function fetchRecommendationFeed(
     inFlightFeedRequests.delete(key);
   }
 }
+
+// ADR-0013 §5.4 race rules: a topic-prefs save aborts any in-flight feed
+// request so the stale-selection response can never land. The flag is checked
+// at call time (flags sync from the server after boot); flag OFF never aborts.
+// Import direction is feedService → topicPrefs only (no cycle).
+onTopicFilterChange(() => {
+  if (getFeedConfig().flags.topicOnboarding) {
+    abortInFlightFeedRequests();
+  }
+});
 
 /** Outcome of resolving a shared `/?t=<cardId>` deep link. */
 export type SharedTopicResult =
@@ -751,6 +857,16 @@ export async function sendMetricEvent(
   visibleMs?: number
 ): Promise<void> {
   if (!cardId) return;
+
+  // ADR-0013 D10 / plan §5.4: while a topic overlay is open, no impressions may
+  // enter the DCR stream for cards the user never saw. Skip BEFORE the dedup
+  // enqueue so a later legitimate impression in the same 3s bucket is not
+  // swallowed. Swipes are structurally impossible while an overlay is open
+  // (nothing interactive renders — e12s04 owns that rule), so only impressions
+  // need the guard. Flag OFF never skips.
+  if (event === 'impression' && getFeedConfig().flags.topicOnboarding && isTopicOverlayOpen()) {
+    return;
+  }
 
   const eventKey = `${cardId}_${event}_${Math.floor(Date.now() / 3000)}`;
   if (reportedEvents.has(eventKey)) return;

@@ -107,6 +107,11 @@ export interface FeedFeatureFlags {
   contextualTips: boolean;
   /** Optional (default off): Post-thumbs-down "Not for me" vs "Inaccurate or low quality" prompt */
   optionalDislikeReasonPrompt: boolean;
+  /** ADR-0013 topic-selection personalization (FF_TOPIC_ONBOARDING, plan §8):
+   * client topic-prefs store + filtered-feed wiring. Client default OFF — flag
+   * off means zero behavior change; e12s04/rollout flips it on via the server's
+   * FF_* env vars (GET /api/flags serves the whole flags object). */
+  topicOnboarding: boolean;
 }
 
 export interface FeedConfig {
@@ -229,6 +234,10 @@ export const DEFAULT_FEED_CONFIG: FeedConfig = {
     thumbsDownShadowMode: false,
     contextualTips: false,
     optionalDislikeReasonPrompt: false,
+    // ADR-0013: client topic-prefs + filtered-feed wiring. OFF by default —
+    // flag off means zero behavior change (plan §8); the server's
+    // FF_TOPIC_ONBOARDING env var governs the rollout.
+    topicOnboarding: false,
   },
 };
 
@@ -322,6 +331,8 @@ export function applyFeedConfigEnvOverrides(env: Record<string, string | undefin
   if (ffTips !== undefined) flagOverrides.contextualTips = ffTips;
   const ffPrompt = parseBoolEnv(env.FF_DISLIKE_REASON_PROMPT);
   if (ffPrompt !== undefined) flagOverrides.optionalDislikeReasonPrompt = ffPrompt;
+  const ffTopicOnboarding = parseBoolEnv(env.FF_TOPIC_ONBOARDING);
+  if (ffTopicOnboarding !== undefined) flagOverrides.topicOnboarding = ffTopicOnboarding;
 
   configureFeedConfig({ ...numOverrides, flags: flagOverrides });
 }

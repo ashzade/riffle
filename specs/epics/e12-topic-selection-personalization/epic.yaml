@@ -15,7 +15,7 @@ stories:
     delta: ADDED
   - id: e12s03
     title: 'Client prefs store + feed wiring (plan §5.1, §5.3, §5.4)'
-    status: backlog
+    status: done
     delta: ADDED
   - id: e12s04
     title: 'Picker UI + onboarding integration (plan §2.1, §2.2, §5.5, §5.10)'
