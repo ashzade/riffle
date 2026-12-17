@@ -2,7 +2,7 @@
 
 **Epic:** e12-topic-selection-personalization · **Decision record:** ADR-0013 (D12) · **Source brief:** `docs/hermes/2026-12-16/03-e12-handoff-briefs.md` (Brief e12s02)
 **Depends on:** #0 docs land — can run parallel to e12s01 (data-only)
-**Type:** data/ops · **Status:** backlog
+**Type:** data/ops · **Status:** done
 
 ## Scope (plan §5.1 rules + measurement appendix)
 

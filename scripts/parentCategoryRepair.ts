@@ -1,11 +1,13 @@
 /**
- * parentCategory mechanical repair — e12s02 Phase A (ADR-0013, decision D12).
+ * parentCategory repair — e12s02 Phase A (mechanical) + Phase B (opt-in
+ * owner-approved editorial backfill) (ADR-0013, decision D12).
  *
- * Mechanical repairs ONLY, on the same serving set the audit measures
- * (pool JSON ∪ servable archive stubs, rebuilt exactly like
- * server/servingIndex.ts buildIndex()). Classification comes from the shared
- * pure module scripts/parentCategoryClassify.ts — the same rules the audit
- * prints — so audit and repair can never drift apart on what is repairable:
+ * Phase A (default, unchanged): mechanical repairs ONLY, on the same serving
+ * set the audit measures (pool JSON ∪ servable archive stubs, rebuilt exactly
+ * like server/servingIndex.ts buildIndex()). Classification comes from the
+ * shared pure module scripts/parentCategoryClassify.ts — the same rules the
+ * audit prints — so audit and repair can never drift apart on what is
+ * repairable:
  *
  *  - class a (prefix re-add):  bucket `prefix-fixable` → set
  *    metadata.parentCategory = "Category:<name>".
@@ -15,9 +17,21 @@
  *    (2026-12-16 measurement: CULTURAL_LORE ×19 etc.), so this introduces no
  *    new consumer surface, and it shadows the tags[1] fallback so the junk
  *    marker cannot resurface. Bucket `unrefined` → no-op.
- *  - editorial-candidate → SKIP and listed in the dry-run output. The
- *    editorial mapping table needs owner approval before any backfill (D12);
- *    this script deliberately contains NO mapping table.
+ *  - editorial-candidate → SKIP and listed in the dry-run output.
+ *
+ * Phase B (opt-in `--map <path>`): the owner-approved editorial mapping
+ * table — an external, committed JSON file
+ * (scripts/parentCategoryEditorialMap.json, wired to
+ * `npm run archive:parent-backfill`) — is validated strictly before any work
+ * (a missing, unreadable, or invalid table exits 1 with zero writes), and
+ * editorial-candidate members whose (group, parent) exactly hits a map entry
+ * are planned as `set-map` (value = the entry's `to`) instead of skipping.
+ * Planning lives in the shared pure module
+ * scripts/parentCategoryRepairPlan.ts, so the dry-run report and the --apply
+ * loop consume ONE deterministic plan. This script still contains NO mapping
+ * table of its own (Phase A invariant): the approved table is data, passed
+ * explicitly via --map. The D12 owner-approval gate is cleared by that table;
+ * without --map the skip behavior is byte-identical to Phase A.
  *
  * Write path: narrow parameterized UPDATE touching ONLY the parentCategory
  * key inside the metadata JSONB (merge, all other keys preserved — the
@@ -29,9 +43,11 @@
  * worker.
  *
  * Usage:
- *   npm run archive:parent-repair                    # dry-run (default)
+ *   npm run archive:parent-repair                    # Phase A dry-run (default)
  *   npm run archive:parent-repair -- --apply         # write (riffle-ops only)
  *   npm run archive:parent-repair -- --max-rows 200  # cap planned updates
+ *   npm run archive:parent-backfill                  # Phase B editorial dry-run
+ *   npm run archive:parent-backfill -- --apply       # write (riffle-ops only)
  *
  * Exit codes: 0 = clean/no changes (or apply fully succeeded),
  *             10 = drift detected (dry-run planned changes),
@@ -53,8 +69,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { classifyParent, planParentRepair, type ParentClass } from './parentCategoryClassify.ts';
-import { NARRATIVE_GROUPS } from '../src/data/curationConfig.ts';
+import {
+  parseEditorialMapJson,
+  planRepairs,
+  type EditorialMapEntry,
+  type ServingMember,
+} from './parentCategoryRepairPlan.ts';
 import type { RiffleCard } from '../server/types.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -73,6 +93,30 @@ const MAX_ROWS = maxRowsIdx === -1 ? 5000 : Number(argv[maxRowsIdx + 1]);
 if (!Number.isInteger(MAX_ROWS) || MAX_ROWS < 1) {
   console.error('[ParentRepair] --max-rows needs a positive integer.');
   process.exit(1);
+}
+const mapIdx = argv.indexOf('--map');
+const MAP_PATH = mapIdx === -1 ? null : argv[mapIdx + 1];
+if (mapIdx !== -1 && (MAP_PATH == null || MAP_PATH === '' || MAP_PATH.startsWith('--'))) {
+  console.error('[ParentRepair] --map needs a path to an editorial map JSON file.');
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------------------
+// Editorial map (Phase B, opt-in --map) — strict validation BEFORE any DB
+// work. The table is an external, owner-approved, committed JSON file; this
+// script contains no mapping table (Phase A invariant). A missing,
+// unreadable, or invalid table exits 1 with zero writes.
+// ---------------------------------------------------------------------------
+let mapEntries: EditorialMapEntry[] | null = null;
+if (MAP_PATH !== null) {
+  try {
+    mapEntries = parseEditorialMapJson(fs.readFileSync(MAP_PATH, 'utf-8'));
+  } catch (err) {
+    console.error(
+      `[ParentRepair] editorial map ${MAP_PATH} rejected — zero writes: ${err instanceof Error ? err.message : String(err)}`
+    );
+    process.exit(1);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -124,15 +168,9 @@ function readPoolCards(): PoolRead {
 
 // ---------------------------------------------------------------------------
 // Serving-set rebuild — mirrors server/servingIndex.ts buildIndex() and
-// scripts/parentCategoryAudit.ts (keep the two in sync).
+// scripts/parentCategoryAudit.ts (keep the two in sync). ServingMember comes
+// from the shared planning module.
 // ---------------------------------------------------------------------------
-interface ServingMember {
-  id: string;
-  group: string | null;
-  parent: string | null;
-  from: 'pool' | 'archive';
-}
-
 const { pool } = await import('../src/db/index.ts');
 if (!pool) {
   console.error('[ParentRepair] DB disabled (no SQL_HOST) — the repair needs the archive in Postgres.');
@@ -147,7 +185,7 @@ const poolRead = readPoolCards();
 await store.hydrate();
 
 const activeRows = store.getActiveTopics();
-const activeRowById = new Map(activeRows.map((r) => [r.id, r]));
+const activeRowIds = new Set(activeRows.map((r) => r.id));
 const poolIds = new Set(poolRead.cards.map((c) => c.id));
 const poolKeys = new Set(poolRead.cards.map((c) => normalizeTopicKey(c.title)).filter(Boolean));
 
@@ -172,81 +210,21 @@ for (const row of activeRows) {
 }
 
 // ---------------------------------------------------------------------------
-// Classify + plan
+// Classify + plan — shared pure core (scripts/parentCategoryRepairPlan.ts),
+// so the dry-run report and the --apply loop below consume ONE deterministic
+// plan. With --map absent, mapEntries is null and the plan is byte-identical
+// to the Phase A planner.
 // ---------------------------------------------------------------------------
-interface PlannedChange {
-  id: string;
-  group: string | null;
-  parent: string | null;
-  klass: ParentClass;
-  action: 'reprefix' | 'set-group';
-  value: string;
-  from: 'pool' | 'archive';
-}
-
-interface PairAgg {
-  group: string | null;
-  parent: string | null;
-  count: number;
-  klass: ParentClass;
-  planned: number;
-}
-
-const pairMap = new Map<string, PairAgg>();
-const planned: PlannedChange[] = [];
-const editorialSkipped = new Map<string, { group: string | null; parent: string | null; count: number }>();
-let poolOnlyNoRow = 0;
-let noAction = 0;
-
-for (const m of members) {
-  const klass = classifyParent({ group: m.group, parent: m.parent });
-  const key = `${m.group ?? ''}\u0000${m.parent ?? ''}`;
-  const existing = pairMap.get(key);
-  if (existing) existing.count += 1;
-  else pairMap.set(key, { group: m.group, parent: m.parent, count: 1, klass, planned: 0 });
-
-  // The repair writes the topics table; a pool card with no active archive
-  // row has nowhere to write (data/ is never written by this story).
-  if (m.from === 'pool' && !activeRowById.has(m.id)) {
-    poolOnlyNoRow += 1;
-    continue;
-  }
-
-  const plan = planParentRepair({ group: m.group, parent: m.parent });
-  if (plan === null) {
-    noAction += 1;
-    continue;
-  }
-  if (plan.action === 'skip') {
-    const eKey = key;
-    const e = editorialSkipped.get(eKey);
-    if (e) e.count += 1;
-    else editorialSkipped.set(eKey, { group: m.group, parent: m.parent, count: 1 });
-    continue;
-  }
-  planned.push({
-    id: m.id,
-    group: m.group,
-    parent: m.parent,
-    klass,
-    action: plan.action,
-    value: plan.value as string,
-    from: m.from,
-  });
-  pairMap.get(key)!.planned += 1;
-}
-
-// Deterministic order for review + apply (group, parent, id).
-planned.sort(
-  (a, b) =>
-    (a.group ?? '').localeCompare(b.group ?? '') ||
-    (a.parent ?? '').localeCompare(b.parent ?? '') ||
-    a.id.localeCompare(b.id)
+const { planned, pairMap, editorialSkipped, poolOnlyNoRow, noAction } = planRepairs(
+  members,
+  activeRowIds,
+  mapEntries
 );
 const truncated = planned.length > MAX_ROWS;
 const capped = truncated ? planned.slice(0, MAX_ROWS) : planned;
 const classA = capped.filter((p) => p.action === 'reprefix').length;
 const classB = capped.filter((p) => p.action === 'set-group').length;
+const classMap = capped.filter((p) => p.action === 'set-map').length;
 
 const pairs = [...pairMap.values()].sort(
   (a, b) =>
@@ -264,7 +242,9 @@ const displayParent = (p: string | null): string => (p === null || p.trim() === 
 const generatedAt = new Date().toISOString();
 const lines: string[] = [];
 lines.push(
-  `[ParentRepair] parentCategory mechanical repair — e12s02 Phase A (ADR-0013 D12) · mode: ${APPLY ? 'APPLY' : 'DRY-RUN (no writes)'} · generated=${generatedAt}`
+  `[ParentRepair] parentCategory ${
+    mapEntries !== null ? 'repair — e12s02 Phase A+B editorial backfill (--map)' : 'mechanical repair — e12s02 Phase A'
+  } (ADR-0013 D12) · mode: ${APPLY ? 'APPLY' : 'DRY-RUN (no writes)'} · generated=${generatedAt}`
 );
 lines.push(`[ParentRepair] db host alias: ${dbHostAlias()} · SQL_POOL_MAX=2 (pinned) · maxRows=${MAX_ROWS}${truncated ? ` (TRUNCATED from ${planned.length})` : ''}`);
 if (poolRead.exists) {
@@ -276,6 +256,22 @@ if (poolRead.exists) {
   lines.push(`[ParentRepair] pool file: ${POOL_FILE} — ABSENT, degrading to ARCHIVE-ONLY mode`);
 }
 lines.push(`[ParentRepair] serving set: ${members.length} cards (${poolRead.cards.length} pool + ${members.length - poolRead.cards.length} archive-only)`);
+if (mapEntries !== null) {
+  lines.push('');
+  lines.push(
+    `[ParentRepair] editorial map: ${MAP_PATH} — ${mapEntries.length} entries validated (owner-approved table; ADR-0013 D12 gate cleared; snapshot counts may drift — drift is reported, never blocking)`
+  );
+  lines.push('[ParentRepair] editorial map decisions (decision | group | from → to | snapshot cards | planned | status):');
+  for (const entry of mapEntries) {
+    const plannedCount = pairMap.get(`${entry.group}\u0000${entry.from}`)?.planned ?? 0;
+    const snapshot = entry.cards ?? 0;
+    const delta = plannedCount - snapshot;
+    const status = delta === 0 ? 'match ✓' : `drift ⚠ (${delta > 0 ? '+' : ''}${delta})`;
+    lines.push(
+      `  ${entry.decision.padEnd(4)} | ${entry.group.padEnd(26)} | ${entry.from} → ${entry.to} | snapshot ${String(snapshot).padStart(4)} | planned ${String(plannedCount).padStart(4)} | ${status}`
+    );
+  }
+}
 lines.push('');
 lines.push('[ParentRepair] classification table (group | parent | count | class | planned):');
 for (const p of pairs) {
@@ -284,7 +280,11 @@ for (const p of pairs) {
   );
 }
 lines.push('');
-lines.push(`[ParentRepair] planned changes: class a (prefix re-add) = ${classA}, class b (source-marker → bare group name) = ${classB}, total = ${capped.length}${truncated ? ` (of ${planned.length} planned; ${planned.length - MAX_ROWS} over the --max-rows cap)` : ''}`);
+if (mapEntries !== null) {
+  lines.push(`[ParentRepair] planned changes: class a (prefix re-add) = ${classA}, class b (source-marker → bare group name) = ${classB}, set-map (owner-approved editorial) = ${classMap}, total = ${capped.length}${truncated ? ` (of ${planned.length} planned; ${planned.length - MAX_ROWS} over the --max-rows cap)` : ''}`);
+} else {
+  lines.push(`[ParentRepair] planned changes: class a (prefix re-add) = ${classA}, class b (source-marker → bare group name) = ${classB}, total = ${capped.length}${truncated ? ` (of ${planned.length} planned; ${planned.length - MAX_ROWS} over the --max-rows cap)` : ''}`);
+}
 lines.push(`[ParentRepair] no action needed (canonical/unrefined): ${noAction} · pool-only cards without an archive row (skipped, data/ is never written): ${poolOnlyNoRow}`);
 lines.push('');
 if (capped.length > 0) {
@@ -295,9 +295,15 @@ if (capped.length > 0) {
   if (capped.length > 40) lines.push(`  … +${capped.length - 40} more`);
   lines.push('');
 }
-lines.push(
-  `[ParentRepair] editorial-candidates SKIPPED (owner-approval gate, D12 — no mapping table exists by design): ${editorialList.length} distinct pairs, ${editorialCards} cards:`
-);
+if (mapEntries !== null) {
+  lines.push(
+    `[ParentRepair] left group-level per approved table (editorial candidates with no map entry — no M1–M9 decision covers them): ${editorialList.length} distinct pairs, ${editorialCards} cards:`
+  );
+} else {
+  lines.push(
+    `[ParentRepair] editorial-candidates SKIPPED (owner-approval gate, D12 — no mapping table exists by design): ${editorialList.length} distinct pairs, ${editorialCards} cards:`
+  );
+}
 for (const e of editorialList) {
   lines.push(`  ${(e.group ?? '(none)').padEnd(26)} | ${displayParent(e.parent).padEnd(56)} | ${e.count}`);
 }

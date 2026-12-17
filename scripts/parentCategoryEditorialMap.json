@@ -1,0 +1,188 @@
+{
+  "description": "Owner-approved editorial parentCategory mappings for e12s02 Phase B backfill (ADR-0013 D12 gate cleared). Applied only via the explicit --map flag on scripts/parentCategoryRepair.ts (npm run archive:parent-backfill). The (group, from) pairs are the approval authority; 'cards' is the audit snapshot below, for dry-run reporting only \u2014 live counts may drift as the archive changes.",
+  "approvedBy": "ashzade \u2014 kanban card t_c2a1ed0c comment, 2026-12-17 13:01 EST: \"Approved\" (M1-M9 editorial mapping table as-is, full table, no edits)",
+  "sourceTable": "docs/hermes/2026-12-17/e12s02-editorial-mapping-table.md",
+  "auditSnapshot": "2026-12-17T17:58:15.405Z",
+  "expectedTotals": {
+    "mappedCards": 265,
+    "leftGroupLevel": 135,
+    "mappedPairs": 25
+  },
+  "mappings": [
+    {
+      "decision": "M1",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Pseudoscience",
+      "to": "Category:Fringe science",
+      "cards": 196
+    },
+    {
+      "decision": "M2",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Fringe physics",
+      "to": "Category:Fringe science",
+      "cards": 12
+    },
+    {
+      "decision": "M2",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Fringe science journals",
+      "to": "Category:Fringe science",
+      "cards": 1
+    },
+    {
+      "decision": "M2",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Quantum mind",
+      "to": "Category:Fringe science",
+      "cards": 3
+    },
+    {
+      "decision": "M3",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Disproved conjectures",
+      "to": "Category:Obsolete scientific theories",
+      "cards": 3
+    },
+    {
+      "decision": "M3",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Obsolete biology theories",
+      "to": "Category:Obsolete scientific theories",
+      "cards": 10
+    },
+    {
+      "decision": "M3",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Obsolete theories in chemistry",
+      "to": "Category:Obsolete scientific theories",
+      "cards": 2
+    },
+    {
+      "decision": "M4",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Archaeological forgery",
+      "to": "Category:Hoaxes in science",
+      "cards": 2
+    },
+    {
+      "decision": "M4",
+      "group": "SCIENTIFIC_PHENOMENON",
+      "from": "Category:Fossil forgeries",
+      "to": "Category:Hoaxes in science",
+      "cards": 2
+    },
+    {
+      "decision": "M5",
+      "group": "INTERNET_FOLKLORE",
+      "from": "Category:Promotional alternate reality games",
+      "to": "Category:Alternate reality games",
+      "cards": 3
+    },
+    {
+      "decision": "M5",
+      "group": "INTERNET_FOLKLORE",
+      "from": "Category:Tie-in alternate reality games",
+      "to": "Category:Alternate reality games",
+      "cards": 1
+    },
+    {
+      "decision": "M6",
+      "group": "BIOGRAPHICAL_INTRIGUE",
+      "from": "Category:Christian hermits",
+      "to": "Category:Hermits",
+      "cards": 6
+    },
+    {
+      "decision": "M6",
+      "group": "BIOGRAPHICAL_INTRIGUE",
+      "from": "Category:Women hermits",
+      "to": "Category:Hermits",
+      "cards": 5
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Environmental disaster ghost towns",
+      "to": "Category:Ghost towns",
+      "cards": 1
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Fictional ghost towns",
+      "to": "Category:Ghost towns",
+      "cards": 1
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Inscriptions in undeciphered writing systems",
+      "to": "Category:Undeciphered writing systems",
+      "cards": 1
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Legendary ghost ships",
+      "to": "Category:Ghost ships",
+      "cards": 1
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Linear A",
+      "to": "Category:Undeciphered writing systems",
+      "cards": 3
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Malaysia Airlines Flight 370",
+      "to": "Category:Missing aircraft",
+      "cards": 3
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Mary Celeste",
+      "to": "Category:Ghost ships",
+      "cards": 1
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Phantom islands of the Atlantic Ocean",
+      "to": "Category:Phantom islands",
+      "cards": 3
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Phantom subantarctic islands",
+      "to": "Category:Phantom islands",
+      "cards": 1
+    },
+    {
+      "decision": "M7",
+      "group": "HISTORICAL_MYSTERY",
+      "from": "Category:Treasure hunting",
+      "to": "Category:Treasure",
+      "cards": 1
+    },
+    {
+      "decision": "M8",
+      "group": "CRIME_AND_DECEPTION",
+      "from": "Category:Confidence tricksters",
+      "to": "Category:Confidence tricks",
+      "cards": 1
+    },
+    {
+      "decision": "M9",
+      "group": "CULTURAL_LORE",
+      "from": "Category:Curse tablets",
+      "to": "Category:Curses",
+      "cards": 2
+    }
+  ]
+}
