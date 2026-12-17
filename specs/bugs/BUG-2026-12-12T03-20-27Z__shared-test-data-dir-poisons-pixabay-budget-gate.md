@@ -4,7 +4,7 @@
 **Severity:** medium
 **Priority:** P2
 **Scope:** `scripts/run-tests.sh` (hardcoded `DATA_DIR`), `server/mediaSources/pixabay.ts` (persisted daily budget), `tests/interactiveMediaPriority.test.ts` (observed victim)
-**Status:** open — logged during t_e0c5cd95 (a docs-only land) after it blocked a green preflight; not yet fixed
+**Status:** fixed — 2026-12-17 by BUG-2026-12-17T20-25-19Z: `scripts/run-tests.sh` now defaults to a fresh per-run state dir (commit "fix(scripts): give each test run a fresh DATA_DIR", Story: t_91ebcf77). Was: open — logged during t_e0c5cd95 (a docs-only land) after it blocked a green preflight; recurred 2026-12-17 during e12s02 before this fix
 **Story:** fix
 **Origin:** kanban t_e0c5cd95 — a docs-only change (`specs/verifications/MEDIA-FAILURE-NOISE-CHECK.md`) hit a red `npm test` it could not have caused.
 

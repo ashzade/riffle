@@ -686,3 +686,21 @@ bugs:
   status: 'fixed — 2026-12-13, branch fix/archive-stale-slide-tail (re-sync now deletes the stale slide tail; preserveDeck skips untouched; retrofit of the 83 existing topics is a pending owner decision, audit §4.1)'
   story: 't_caf1ae31'
   file: specs/bugs/BUG-2026-12-13T19-07-03Z__archive-resync-leaves-stale-slide-tails.md
+- bug_id: '2026-12-12T03-20-27Z'
+  date: '2026-12-12'
+  severity: medium
+  priority: P2
+  scope: '`scripts/run-tests.sh` (hardcoded shared DATA_DIR), `server/mediaSources/pixabay.ts` (persisted daily budget), `tests/interactiveMediaPriority.test.ts` (observed victim)'
+  summary: 'the suite shares one mutable /tmp DATA_DIR, so a concurrent or earlier run''s Pixabay spend (used >= 80) turns interactiveMediaPriority:31 red for no commit-visible reason'
+  status: 'resolved — fixed 2026-12-17 by the hermetic-DATA_DIR commit (fix(scripts): give each test run a fresh DATA_DIR, Story: t_91ebcf77); backfilled at that fix''s land, see BUG-2026-12-17T20-25-19Z'
+  story: 't_91ebcf77'
+  file: specs/bugs/BUG-2026-12-12T03-20-27Z__shared-test-data-dir-poisons-pixabay-budget-gate.md
+- bug_id: '2026-12-17T20-25-19Z'
+  date: '2026-12-17'
+  severity: medium
+  priority: P2
+  scope: '`scripts/run-tests.sh` (shared /tmp DATA_DIR/LOG_DIR defaults)'
+  summary: 'every test run shared one mutable state dir, so same-day repeat runs inherited a leftover Pixabay budget counter (used >= 80) and failed interactiveMediaPriority:31 deterministically'
+  status: 'resolved — fixed 2026-12-17, scripts/run-tests.sh now defaults DATA_DIR/LOG_DIR to a fresh per-run mktemp dir; explicit overrides respected and never deleted, only script-created dirs removed (Story: t_91ebcf77)'
+  story: 't_91ebcf77'
+  file: specs/bugs/BUG-2026-12-17T20-25-19Z__test-runs-share-a-state-dir-so-same-day-repeats-fail.md
