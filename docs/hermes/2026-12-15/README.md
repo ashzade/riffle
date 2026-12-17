@@ -10,7 +10,7 @@ Created 2026-12-15 by a Hermes session, grounded in the repo at HEAD `594c288`
 |---|---|
 | `01-discovery-trend-research.md` | What is trending on Reddit / YouTube / web (December 2026), candidate Wikipedia categories verified against the live API, recommended additions + skips + structural gaps |
 | `02-new-group-proposals.md` | Evaluation of new top-level narrative groups — six hypotheses verified against the live Wikipedia API. Ruled 2026-12-15: three groups approved (ADR-0010). |
-| `03-taxonomy-hierarchy.md` | Generated hierarchy view: 9 groups / 58 discovery categories / 411 direct subcategories (live Wikipedia API, 2026-12-15), including the three ADR-0010 groups. |
+| `03-taxonomy-hierarchy.md` | Generated hierarchy view: 9 groups / 59 discovery categories / 411 direct subcategories (live Wikipedia API, 2026-12-15; 58 at generation, +ARG per ADR-0012), including the three ADR-0010 groups. |
 
 ## Outcome
 
@@ -29,8 +29,8 @@ last was overridden, conditioned on maintaining content-sensitivity rules
 (INTERNET_FOLKLORE gets a harvest-time exclusion gate: addiction /
 mental-health discourse, sexual content, list pages, living-person coverage).
 Recorded in `specs/adr/ADR-0010-new-narrative-groups.md`; the full hierarchy
-was generated in `03-taxonomy-hierarchy.md` (9 groups / 58 categories / 411
-subcategories). Implementation landed as `6e143ce` (`feat(curation): add 3 new
+was generated in `03-taxonomy-hierarchy.md` (9 groups / 59 categories / 411
+subcategories; 58 at generation, +ARG per ADR-0012). Implementation landed as `6e143ce` (`feat(curation): add 3 new
 narrative groups`, tests 11/11 green); the v1.11.0 release is cut by CI.
 
 ## Channel status notes

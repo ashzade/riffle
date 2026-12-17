@@ -2,7 +2,7 @@
 
 **Generated:** 2026-12-15 · source: en.wikipedia live API (`categorymembers`, `cmtype=subcat`) · depth: direct subcategories only
 
-**Scope:** 9 groups / 58 discovery categories / 411 direct subcategories. Live on main since `6e143ce` (ADR-0010 owner ruling 2026-12-15; implementation landed the same day).
+**Scope:** 9 groups / 59 discovery categories / 411 direct subcategories (58 at generation; +ARG per ADR-0012, 2026-12-16). Live on main since `6e143ce` (ADR-0010 owner ruling 2026-12-15; implementation landed the same day).
 
 - 🆕 marks groups added by ADR-0010 (landed as `6e143ce`).
 - The harvest walker reads **direct pages plus one level of subcategories** — subcategories are listed for context and, since `74831db` (2026-12-15), harvested one level deep (ADR-0009 structural gap #1 closed).

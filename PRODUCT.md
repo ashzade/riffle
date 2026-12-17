@@ -66,7 +66,7 @@ A feed a neighboring product could not truthfully copy:
 ## Product Principles
 
 1. **Convert scrolling into depth.** Every design decision is judged against a passive swipe becoming one deliberate deeper action (DCR), not against time-in-app.
-2. **Friction is the enemy of the first second.** The feed is scrollable instantly; nothing may stand between landing and content (no walls, no setup, no loading dead-ends).
+2. **Friction is the enemy of the first second.** The feed is scrollable instantly; nothing may stand between landing and content (no walls, no setup, no loading dead-ends). Accepted exception (ADR-0013): the skippable, once-per-device onboarding overlay — while it is open the feed is not fetched or rendered.
 3. **Authenticity is the product.** Sourcing, attribution, and license visibility are trust surfaces to design, not fine print to hide.
 4. **Rest without regret.** The tone is curiosity and calm — intrigue without outrage, learning without homework feel.
 5. **Anonymous by default.** Personalization must feel earned and private; no design may imply account creation or data collection beyond the device.

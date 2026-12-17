@@ -1,0 +1,67 @@
+id: e12
+title: Topic-Selection Personalization
+initiative: i04-topic-selection-personalization
+status: backlog
+# wsjf / wsjf_inputs: not yet scored — run #0 (ADR-0013 docs landing) owns the
+# SCOPE bump that ranks this epic. Never state a score this capsule did not derive.
+stories:
+  - id: e12s01
+    title: 'Server-side feed filtering by topic (plan §5.2, §5.7)'
+    status: backlog
+    delta: ADDED
+  - id: e12s02
+    title: 'parentCategory normalization — measurement script + repairs (plan §5.1)'
+    status: backlog
+    delta: ADDED
+  - id: e12s03
+    title: 'Client prefs store + feed wiring (plan §5.1, §5.3, §5.4)'
+    status: backlog
+    delta: ADDED
+  - id: e12s04
+    title: 'Picker UI + onboarding integration (plan §2.1, §2.2, §5.5, §5.10)'
+    status: backlog
+    delta: ADDED
+  - id: e12s05
+    title: 'Edit flow + end-of-picks + Saved drawer (plan §2.3–§2.5, §5.6, §5.7)'
+    status: backlog
+    delta: ADDED
+scope_source: docs/onboarding-topic-selection-plan.md
+decision_record: specs/adr/ADR-0013-topic-selection-personalization.md
+maps_to_obligations: []
+about: >-
+  Ship topic-selection personalization as a docs-first epic (ADR-0013, owner-approved
+  2026-12-16, decisions D1–D12 locked in docs/onboarding-topic-selection-plan.md §6):
+  a skippable, once-per-device onboarding picker overlay; server-side feed filtering by
+  narrative group with optional refined sub-topics; a post-hoc editor reachable from a
+  top-chrome icon and the Saved drawer; and a strict end-of-picks exhaustion screen.
+  parentCategory normalization (e12s02) is a data story: mechanical repairs need no
+  ruling, but the editorial mapping table requires owner approval before any backfill.
+  Story content is scaffolded from docs/hermes/2026-12-16/03-e12-handoff-briefs.md;
+  run #0 (Story: t_66fc0a92) lands ADR-0013, the PRODUCT.md principle-2 amendment,
+  and the SCOPE bump alongside this capsule.
+constraints:
+  - >-
+    No ranking or scoring changes anywhere in e12: e12s01 must not touch
+    evaluateArchiveServability or ranking; e12s05 chips are data-driven only.
+  - >-
+    Never run an archive backfill without the owner-approved editorial mapping
+    table (e12s02); the measurement script defaults to dry-run.
+  - >-
+    All /api/feed fetches and impression/seen-id logging are suppressed while any
+    topic overlay is open (D-plan §5.4; pinned by test in e12s03/e12s04).
+  - >-
+    Don't invent topic lists or labels — derive from curationConfig.ts + the D6
+    short-label map; don't re-open the intro cadence question (ADR-0006 stands).
+exit_criteria:
+  - >-
+    Filtered feed requests return only matching cards (group-level and refined),
+    with the D4 bypass paths unaffected, cache-key isolation, and stale-filter
+    responses impossible; unfiltered behavior is byte-identical to today.
+  - >-
+    Picker hides groups with 0 serving cards (D11, data-driven); never re-prompts
+    after SKIP or CONTINUE; end-of-picks ADD A TOPIC chips appear only for
+    unselected groups with ≥1 serving card.
+  - >-
+    The exhaustion screen replaces any bare empty state; full Preflight stays
+    green across every landed story.
+next_skill: plan-work
