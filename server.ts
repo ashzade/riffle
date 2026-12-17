@@ -87,7 +87,7 @@ import {
   getReportedMediaKeys,
   stripReportedMediaFromCard,
 } from './server/reportedMediaStore.js';
-import { generateFeed } from './server/feedEngine.js';
+import { generateFeed, parseTopicFilter } from './server/feedEngine.js';
 import {
   hydrateServingCards,
   getServableTopicIds,
@@ -1107,6 +1107,9 @@ async function startServer() {
         deviceId: typeof req.body?.deviceId === 'string' ? req.body.deviceId : undefined,
         sharedTopicId:
           typeof req.body?.sharedTopicId === 'string' ? req.body.sharedTopicId : undefined,
+        // ADR-0013 (plan §5.2): the reader's topic selection — strict canonical
+        // matching, applied before scoring; absent or `groups: []` = unfiltered.
+        topicFilter: parseTopicFilter(req.body?.topicFilter),
       });
 
       // V1 vision gap F-01: the batch may contain permanent-archive topics the

@@ -4,11 +4,17 @@ import {
   FeedRequest,
   FeedResponse,
   RiffleCard,
+  TopicFilter,
 } from './types.js';
 import { getCardsInPool, refreshContentPool } from './contentPool.js';
-import { getServingCandidates, cardSafetyVerdict } from './servingIndex.js';
+import {
+  getServableGroupsWithCards,
+  getServingCandidates,
+  cardSafetyVerdict,
+} from './servingIndex.js';
 import { getArchiveStore, currentUtcDateStr } from './archiveStore.js';
 import { stripReportedMediaFromCard } from './reportedMediaStore.js';
+import { DISCOVERY_CATEGORIES, type NarrativeGroup } from '../src/data/curationConfig.js';
 import {
   getCatalogDownvoteStats,
   getMetricRecord,
@@ -499,6 +505,95 @@ function applyVideoQuota(
   );
 }
 
+// ── ADR-0013: topic-selection filter (plan §5.2) ─────────────────────────────
+
+/**
+ * True when a request carries an ACTIVE topic filter: present and selecting at
+ * least one group. `groups: []` (SHOW EVERYTHING, §5.7) and D8's zero-picks
+ * state are unfiltered — the feed then behaves byte-identically to no filter.
+ */
+export function isTopicFilterActive(filter?: TopicFilter): boolean {
+  return Boolean(filter?.groups?.length);
+}
+
+/**
+ * STRICT canonical match of one card against a topic filter (ADR-0013): the
+ * card's `narrativeGroup` must be in `filter.groups`; when the filter also
+ * carries refined picks for that group, the card's effective parent category
+ * must be one of them — canonical `DISCOVERY_CATEGORIES` names only (e12s02
+ * owns normalization, so a non-canonical parent never matches a refined pick).
+ *
+ * Staleness rule (plan §5.1): unknown pick names are ignored; if nothing
+ * canonical remains, the group is treated as UNREFINED (all its cards match).
+ */
+export function matchesTopicFilter(card: RiffleCard, filter: TopicFilter): boolean {
+  const group = card.metadata?.narrativeGroup;
+  if (!group) return false;
+  const groups: readonly string[] = filter.groups;
+  if (!groups.includes(group)) return false;
+  const picks = filter.categories?.[group as NarrativeGroup];
+  if (!picks || picks.length === 0) return true; // unrefined group pick
+  const canonical: string[] | undefined = Object.prototype.hasOwnProperty.call(
+    DISCOVERY_CATEGORIES,
+    group
+  )
+    ? DISCOVERY_CATEGORIES[group as NarrativeGroup]
+    : undefined;
+  if (!canonical) return true; // unknown group: refined picks cannot be canonical
+  const refined = new Set(picks.filter((p) => canonical.includes(p)));
+  if (refined.size === 0) return true; // unknown names ignored; nothing left → unrefined (§5.1)
+  // Effective parent category. Archive stubs already carry archiveStubCard()'s
+  // `parentCategory ?? tags[1] ?? tags[0]` fallback (the same rule the serving
+  // index groups by); pool cards carry their own parentCategory and no tags.
+  const parent = card.metadata?.parentCategory;
+  return Boolean(parent && refined.has(parent));
+}
+
+/**
+ * Stable fingerprint of a topic filter for batch keys (ADR-0013: no
+ * stale-filter responses). Canonical form: groups sorted, per-group picks
+ * sorted, empty/absent pick lists dropped — filters that behave identically
+ * fingerprint identically; filters that differ in selection never share one.
+ */
+export function topicFilterFingerprint(filter: TopicFilter): string {
+  const groups = [...filter.groups].sort().join(',');
+  const refined: string[] = [];
+  for (const [group, picks] of Object.entries(filter.categories ?? {})) {
+    if (picks && picks.length > 0) refined.push(`${group}=${[...picks].sort().join(',')}`);
+  }
+  refined.sort();
+  return refined.length > 0 ? `${groups}|${refined.join(';')}` : groups;
+}
+
+/**
+ * Validate the wire shape of a request's `topicFilter` at the route boundary.
+ * Only the shape is enforced (groups: string[], categories: group → string[]);
+ * taxonomy membership is deliberately NOT filtered here — unknown group names
+ * simply never match a serving card, and `groups: []` stays a valid
+ * SHOW-EVERYTHING filter (§5.7).
+ */
+export function parseTopicFilter(raw: unknown): TopicFilter | undefined {
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const { groups, categories } = raw as { groups?: unknown; categories?: unknown };
+  if (!Array.isArray(groups)) return undefined;
+  const cleanGroups = groups.filter((g): g is NarrativeGroup => typeof g === 'string');
+  let cleanCategories: Partial<Record<NarrativeGroup, string[]>> | undefined;
+  if (categories != null && typeof categories === 'object' && !Array.isArray(categories)) {
+    const entries: Partial<Record<NarrativeGroup, string[]>> = {};
+    let anyValid = false;
+    for (const [group, picks] of Object.entries(categories as Record<string, unknown>)) {
+      if (Array.isArray(picks) && picks.every((p) => typeof p === 'string')) {
+        entries[group as NarrativeGroup] = picks as string[];
+        anyValid = true;
+      }
+    }
+    if (anyValid) cleanCategories = entries;
+  }
+  return cleanCategories
+    ? { groups: cleanGroups, categories: cleanCategories }
+    : { groups: cleanGroups };
+}
+
 /**
  * Core dynamic recommendation feed generator.
  * Implements Sections 1, 4, 5, and 6 of feed-improvements_f336f8ba.md
@@ -516,6 +611,13 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
     limit = getFeedConfig().defaultBatchSize,
     tailCategories = [],
   } = request;
+
+  // ADR-0013 (plan §5.2): the reader's topic selection. An INACTIVE filter
+  // (absent, or `groups: []` = SHOW EVERYTHING §5.7) leaves every decision
+  // below byte-identical to the unfiltered feed.
+  const topicFilter = isTopicFilterActive(request.topicFilter)
+    ? request.topicFilter
+    : undefined;
 
   const feedCfg = getFeedConfig();
   const flags = feedCfg.flags;
@@ -556,6 +658,10 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
   // Eligible cards: pass MIN_FACTS, not hard-excluded by seenSet/seenTitleKeys/downvotedIds.
   // V1 audit (Decision 3): the verbatim single-card bypass is retired — every
   // live topic must carry a real 5–10 fact deck, no single-card exceptions.
+  // ADR-0013: with an ACTIVE topic filter the strict match applies BEFORE
+  // scoring. D4's shared/deep-link card bypasses the filter ONLY — it must
+  // still pass the fact floor, safety gate, and seen/downvote exclusions.
+  const sharedRef = request.sharedTopicId;
   const eligibleCards = uniquePool.filter(
     (card) =>
       deckMeetsFactFloor(card) &&
@@ -564,7 +670,12 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
       cardSafetyVerdict(card).ok &&
       !seenSet.has(card.id) &&
       !seenTitleKeys.has(normalizeTopicKey(card.title)) &&
-      !downvotedIds.has(card.id)
+      !downvotedIds.has(card.id) &&
+      (!topicFilter ||
+        matchesTopicFilter(card, topicFilter) ||
+        (sharedRef != null &&
+          (card.id === sharedRef ||
+            normalizeTopicKey(card.title) === normalizeTopicKey(sharedRef))))
   );
 
   if (eligibleCards.length <= limit * 2 && !process.env.NODE_TEST_CONTEXT) {
@@ -584,13 +695,24 @@ export function generateFeed(request: FeedRequest, now: number = Date.now()): Fe
         probationCount: 0,
         returnedCount: 0,
       },
+      // ADR-0013 §5.7 / e12s05: a FILTERED feed with nothing left to serve has
+      // EXHAUSTED — hand the client the end-of-picks data (D11 quick-add chips
+      // are data-driven: only groups with ≥1 serving card). Unfiltered feeds
+      // never carry this field (byte-identical responses).
+      ...(topicFilter
+        ? { exhaustion: { groupsWithCards: getServableGroupsWithCards(getCardsInPool()) } }
+        : {}),
     };
   }
 
-  // Deterministic PRNG per batch
+  // Deterministic PRNG per batch. ADR-0013 (race rules §5.2/§5.4): an active
+  // topic filter contributes its fingerprint to the default batch key, so two
+  // selections never share a batch decision and stale-filter responses are
+  // impossible. Unfiltered seeds keep today's exact shape.
   const effectiveSeed =
     batchSeed ??
-    `${deviceId || 'anonymous'}:${seenIds.length}:${skippedIds.length}:${limit}:${curationType}`;
+    `${deviceId || 'anonymous'}:${seenIds.length}:${skippedIds.length}:${limit}:${curationType}` +
+      (topicFilter ? `:tf:${topicFilterFingerprint(topicFilter)}` : '');
   const rng = createSeededRng(effectiveSeed);
 
   // Build skipped candidate lookup (client-provided + server fallback when pools flag enabled)

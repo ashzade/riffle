@@ -28,6 +28,7 @@ import { archiveDeckToCard } from './archiveDeck.js';
 import { evaluateTopicEligibility, SAFETY_SIGNALS_VERSION } from './eligibility.js';
 import { MIN_FACTS, deckMeetsFactFloor, normalizeTopicKey } from './textUtils.js';
 import type { RiffleCard, RiffleCardMetadata, RiffleMediaType } from './types.js';
+import { NARRATIVE_GROUPS, type NarrativeGroup } from '../src/data/curationConfig.js';
 import { normalizeMediaSlots, type MediaSlotFields } from '../src/utils/mediaSlots.js';
 
 /** Index cache TTL: the archive grows on harvest/backfill, not per request. */
@@ -270,6 +271,21 @@ export function getServableTopicIds(poolCards: RiffleCard[]): Set<string> {
   const ids = new Set(index.ids);
   for (const c of poolCards) ids.add(c.id);
   return ids;
+}
+
+/**
+ * Narrative groups the serving set can actually deliver right now (≥1 card),
+ * in taxonomy order. ADR-0013 D11/§5.7: the end-of-picks quick-add chips are
+ * data-driven — only these groups are offered (today that excludes
+ * LOST_INGENUITY and CELESTIAL_ODDITIES until harvest fills them).
+ */
+export function getServableGroupsWithCards(poolCards: RiffleCard[]): NarrativeGroup[] {
+  const present = new Set<string>();
+  for (const card of getServingCandidates(poolCards)) {
+    const group = card.metadata?.narrativeGroup;
+    if (group) present.add(group);
+  }
+  return NARRATIVE_GROUPS.filter((group) => present.has(group));
 }
 
 /** True when the feed route must lazy-load this card's deck. */

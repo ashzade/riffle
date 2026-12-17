@@ -1,4 +1,5 @@
 import type { DeckCard } from '../src/utils/cardFlow.js';
+import type { NarrativeGroup } from '../src/data/curationConfig.js';
 
 export interface RiffleHookSection {
   title: string;
@@ -541,6 +542,24 @@ export interface QualityWeights {
   sourceClicks: number;
 }
 
+/**
+ * Topic-selection filter (ADR-0013, plan §5.2). STRICT canonical matching:
+ * `groups` selects whole narrative groups; `categories` refines a group to
+ * specific canonical `DISCOVERY_CATEGORIES` names. A group with no entry — or
+ * an empty one — is selected unrefined (all of its cards). `groups: []`
+ * means "show everything" (§5.7) and is treated as no filter at all.
+ */
+export interface TopicFilter {
+  groups: NarrativeGroup[];
+  categories?: Partial<Record<NarrativeGroup, string[]>>;
+}
+
+/** ADR-0013 §5.7: end-of-picks data for an exhausted filtered feed (e12s05). */
+export interface FeedExhaustion {
+  /** Groups with ≥1 serving card right now — data-driven quick-add chips (D11). */
+  groupsWithCards: NarrativeGroup[];
+}
+
 export interface FeedRequest {
   curationType?: 'automatic' | 'user_theme';
   seenIds?: string[];
@@ -557,6 +576,9 @@ export interface FeedRequest {
   // app from `/?t=<topicId>`, pin the shared topic at slot 0 and move
   // Today's Topic down to slot 1.
   sharedTopicId?: string;
+  // ADR-0013 (plan §5.2): the reader's topic selection. Strict canonical
+  // matching, applied before scoring; absent or `groups: []` = unfiltered.
+  topicFilter?: TopicFilter;
   // Section 5 category cadence: the display categories of the last few topics
   // already in the client's feed (oldest → newest). The variety guard treats
   // them as a virtual prefix so a new batch never opens with the same category
@@ -577,4 +599,6 @@ export interface FeedResponse {
     videoCount?: number;
     returnedCount: number;
   };
+  /** ADR-0013 §5.7: present only when an ACTIVE topic filter served nothing. */
+  exhaustion?: FeedExhaustion;
 }

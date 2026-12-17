@@ -1,13 +1,13 @@
 id: e12
 title: Topic-Selection Personalization
 initiative: i04-topic-selection-personalization
-status: backlog
+status: active
 # wsjf / wsjf_inputs: not yet scored — run #0 (ADR-0013 docs landing) owns the
 # SCOPE bump that ranks this epic. Never state a score this capsule did not derive.
 stories:
   - id: e12s01
     title: 'Server-side feed filtering by topic (plan §5.2, §5.7)'
-    status: backlog
+    status: done
     delta: ADDED
   - id: e12s02
     title: 'parentCategory normalization — measurement script + repairs (plan §5.1)'
