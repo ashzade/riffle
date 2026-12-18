@@ -1,7 +1,7 @@
 id: e12
 title: Topic-Selection Personalization
 initiative: i04-topic-selection-personalization
-status: active
+status: done
 # wsjf / wsjf_inputs: not yet scored — run #0 (ADR-0013 docs landing) owns the
 # SCOPE bump that ranks this epic. Never state a score this capsule did not derive.
 stories:
