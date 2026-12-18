@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { Bookmark, X, Trash2, ArrowRight } from 'lucide-react';
 import { SavedTopicMeta } from '../services/bookmarkService';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { NARRATIVE_GROUPS, TOPIC_PICKER_SHORT_LABELS } from '../data/curationConfig';
+import type { NarrativeGroup } from '../data/curationConfig';
 
 interface SavedDrawerProps {
   open: boolean;
@@ -13,6 +15,15 @@ interface SavedDrawerProps {
   onRemove: (topicId: string) => void;
   /** e07s02: focus returns here on close — the saved-topics trigger in App. */
   restoreFocusTo?: () => HTMLElement | null;
+  /** e12s05: the reader's current topic filter (empty = unfiltered / show all).
+   *  Rendered as chips (or an "All N topics" line) in the gated section. */
+  topicGroups?: readonly NarrativeGroup[];
+  /** e12s05: show the "Your topics" section — the FF_TOPIC_ONBOARDING gate.
+   *  Default false, so callers that don't opt in (and existing tests) are
+   *  unaffected. */
+  showTopicSection?: boolean;
+  /** e12s05: opens the topic editor from the "Your topics" section. */
+  onEditTopics?: () => void;
 }
 
 /**
@@ -24,7 +35,7 @@ interface SavedDrawerProps {
  * "Open deck" jump, and a trash button to remove it. The header keeps the
  * honest device-only disclosure visible at all times.
  */
-export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries, onJump, onRemove, restoreFocusTo }) => {
+export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries, onJump, onRemove, restoreFocusTo, topicGroups = [], showTopicSection = false, onEditTopics }) => {
   const closeRef = useRef<HTMLButtonElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   // e07s02: the drawer portals to document.body so the whole app root can go
@@ -95,9 +106,52 @@ export const SavedDrawer: React.FC<SavedDrawerProps> = ({ open, onClose, entries
         </div>
 
         {/* List */}
-        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 py-4">
+        <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 py-4 flex flex-col gap-4">
+          {/* e12s05: gated "Your topics" section — the discoverable entry to the
+              topic editor (top-chrome icon → drawer → Edit topics). Data-driven
+              from the live filter; hidden entirely when the flag is off. */}
+          {showTopicSection && (
+            <section
+              className="rounded-2xl border border-[#10231A]/10 bg-white p-4"
+              aria-label="Your topics"
+            >
+              <span className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#1F7A4D]">
+                Your topics
+              </span>
+              <div className="mt-2.5">
+                {topicGroups.length > 0 ? (
+                  <>
+                    <div className="flex flex-wrap gap-1.5">
+                      {topicGroups.map((group) => (
+                        <span
+                          key={group}
+                          className="rounded-full bg-[#CFE8D5] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-[#10231A]"
+                        >
+                          {TOPIC_PICKER_SHORT_LABELS[group]}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="mt-2.5 text-[12.5px] leading-snug text-[#5B6B61]">
+                      Your feed only shows these topics.
+                    </p>
+                  </>
+                ) : (
+                  <p className="text-[13px] leading-snug text-[#5B6B61]">
+                    All {NARRATIVE_GROUPS.length} topics — your feed shows everything.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onEditTopics}
+                className="mt-3.5 w-full h-11 min-h-[44px] cursor-pointer rounded-xl border border-[#10231A]/15 font-mono text-[12px] font-medium uppercase tracking-[0.12em] text-[#10231A] hover:bg-[#10231A]/[0.05] transition-colors focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
+              >
+                Edit topics
+              </button>
+            </section>
+          )}
           {entries.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center gap-3 px-8 text-center">
+            <div className="flex-1 flex flex-col items-center justify-center gap-3 px-8 text-center">
               <div className="w-12 h-12 rounded-full bg-[#CFE8D5]/60 flex items-center justify-center">
                 <Bookmark className="w-5 h-5 text-[#1F7A4D]" />
               </div>

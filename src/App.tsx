@@ -13,6 +13,7 @@ import {
   markSessionFromShare,
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic, fetchTopicChapters } from './services/feedService';
+import type { FeedExhaustion } from './services/feedService';
 import {
   onTopicFilterChange,
   loadTopicFilter,
@@ -168,6 +169,17 @@ export default function App() {
   // e12s04 (ADR-0013 §5.5): first-run topic picker overlay state.
   const [topicPickerOpen, setTopicPickerOpen] = useState(false);
   const [topicServingGroups, setTopicServingGroups] = useState<NarrativeGroup[] | null>(null);
+  // e12s05: topic editor overlay (reuses the e12s04 picker in edit mode), the
+  // server's exhaustion fact for the end-of-picks surface, and the live topic
+  // filter mirrored from topicPrefs (the Saved drawer "Your topics" section and
+  // the end-of-picks quick-add chips read it).
+  const [topicEditorOpen, setTopicEditorOpen] = useState(false);
+  const [topicEditorInitialFilter, setTopicEditorInitialFilter] =
+    useState<TopicFilter>(EMPTY_TOPIC_PICKER_FILTER);
+  const [feedExhaustion, setFeedExhaustion] = useState<FeedExhaustion | null>(null);
+  const [currentTopicGroups, setCurrentTopicGroups] = useState<readonly NarrativeGroup[]>(
+    () => loadTopicFilter()?.groups ?? []
+  );
   // The intro row mounts exactly when cadence.shouldShowIntro is true at
   // startup; capture that at mount so the picker opens only if the intro
   // actually showed this session (a deep link never shows it).
@@ -887,7 +899,7 @@ export default function App() {
       const seed = `${batchSeedBase}_page_${batchCounterRef.current}`;
 
       // 1. Primary: fast in-memory server recommendation feed pool
-      const { topics: newFeedTopics, rawCards } = await fetchRecommendationFeed(
+      const { topics: newFeedTopics, rawCards, exhaustion } = await fetchRecommendationFeed(
         excl.seenIds,
         TARGET_BATCH_SIZE,
         'automatic',
@@ -909,6 +921,17 @@ export default function App() {
         }
       }
       acceptAndAppend(newFeedTopics);
+
+      // e12s05 (ADR-0013 §5.7): capture the server's exhaustion fact (present
+      // only when an ACTIVE filter served nothing) so the terminal slide becomes
+      // the end-of-picks surface instead of a bare spinner. Gated on the flag —
+      // flag OFF never sets it (zero behavior change); any served batch
+      // (acceptedTotal > 0) clears a prior exhaustion.
+      setFeedExhaustion(
+        getFeedConfig().flags.topicOnboarding && exhaustion && acceptedTotal === 0
+          ? exhaustion
+          : null
+      );
 
       // e12s04 (ADR-0013 §5.4): with an ACTIVE topic filter the discovery /
       // random top-up below (client-side Wikipedia calls, no narrativeGroup
@@ -981,6 +1004,9 @@ export default function App() {
   useEffect(() => {
     return onTopicFilterChange(() => {
       if (!getFeedConfig().flags.topicOnboarding) return;
+      // e12s05: mirror the persisted filter into state so the Saved drawer's
+      // "Your topics" section and the end-of-picks quick-add chips stay live.
+      setCurrentTopicGroups(loadTopicFilter()?.groups ?? []);
       void handleLoadMoreTopicsRef.current({ force: true });
     });
   }, []);
@@ -1354,6 +1380,68 @@ export default function App() {
     setTopicPickerOpen(false);
   }, []);
 
+  // ── e12s05: topic editor + end-of-picks broadening ──────────────────────
+  // The editor reuses the e12s04 picker in `edit` mode. Every persisting exit
+  // goes through saveTopicFilter, which fires onTopicFilterChange → the
+  // subscription mirrors the new filter into state and force-refetches the feed
+  // under it. D10 suppression (setTopicOverlayOpen) brackets the editor only.
+
+  const handleOpenTopicEditor = useCallback(() => {
+    // Prefill with the CURRENT persisted filter — the picker re-initialises from
+    // `initialFilter` on each open transition. Lift D10 BEFORE the picker can
+    // trigger any fetch; refresh the serving catalog (fail-open on error/empty).
+    setTopicEditorInitialFilter(loadTopicFilter() ?? EMPTY_TOPIC_PICKER_FILTER);
+    setTopicOverlayOpen(true);
+    setTopicEditorOpen(true);
+    // ADR-0013's "FEED_PREFS_OPENED" moment — carried by TOPIC_PICKER_SHOWN
+    // source 'editor' (the e12s04 source union), not a separate event name.
+    telemetryQueue.recordTopicPickerShown('editor');
+    void fetchServingGroups().then((groups) => setTopicServingGroups(groups));
+  }, []);
+
+  const handleTopicEditorDone = useCallback((filter: TopicFilter) => {
+    // APPLY: clear the visible feed so pre-filter cards never linger under the
+    // post-filter refetch; lift D10 BEFORE saving so the subscription's fetch is
+    // not suppressed; persist and record the funnel with source 'editor'.
+    setTopics([]);
+    setFeedExhaustion(null);
+    setTopicOverlayOpen(false);
+    saveTopicFilter(filter);
+    telemetryQueue.recordTopicsSaved({
+      ...deriveTelemetryPayload(filter),
+      source: 'editor',
+    });
+    setTopicEditorOpen(false);
+  }, []);
+
+  const handleTopicEditorCancel = useCallback(() => {
+    // CANCEL: discard the live selection and lift D10 — no persist, no refetch.
+    setTopicEditorOpen(false);
+    setTopicOverlayOpen(false);
+  }, []);
+
+  const handleAddTopic = useCallback((group: NarrativeGroup) => {
+    // End-of-picks quick-add: append one group to the current filter, preserving
+    // any existing refined sub-topic picks (the added group defaults to all of
+    // its categories). Dismiss the exhaustion surface immediately; the
+    // subscription refetches under the widened filter.
+    const existing = loadTopicFilter();
+    const current = existing?.groups ?? [];
+    if (current.includes(group)) return;
+    setFeedExhaustion(null);
+    saveTopicFilter({
+      groups: [...current, group],
+      ...(existing?.categories ? { categories: existing.categories } : {}),
+    });
+  }, []);
+
+  const handleShowEverything = useCallback(() => {
+    // End-of-picks "Show everything": clear the filter (≡ no filter) and dismiss
+    // the exhaustion surface; the subscription refetches the unfiltered feed.
+    setFeedExhaustion(null);
+    saveTopicFilter({ groups: [] });
+  }, []);
+
   const handleHelpOpened = useCallback((trigger: 'swipe' | 'keyboard' | 'a11y') => {
     if (trigger === 'swipe') {
       setTipState((prev) => markHelpGestureUsed(prev));
@@ -1457,6 +1545,11 @@ export default function App() {
             onHelpOpened={handleHelpOpened}
             onVerticalNavigation={handleVerticalNavigation}
             readTodayCount={readTodayCount}
+            feedExhaustion={getFeedConfig().flags.topicOnboarding ? feedExhaustion : null}
+            selectedTopicGroups={currentTopicGroups}
+            onAddTopic={handleAddTopic}
+            onEditTopics={handleOpenTopicEditor}
+            onShowEverything={handleShowEverything}
           />
         </div>
       )}
@@ -1504,6 +1597,9 @@ export default function App() {
         onJump={(topicId, title) => void handleJumpToSavedTopic(topicId, title)}
         onRemove={(topicId) => handleSaveToggle(topicId)}
         restoreFocusTo={() => savedDrawerTriggerRef.current}
+        topicGroups={currentTopicGroups}
+        showTopicSection={getFeedConfig().flags.topicOnboarding}
+        onEditTopics={handleOpenTopicEditor}
       />
 
       {/* e12s04 (ADR-0013 §5.5): first-run topic picker overlay. Renders
@@ -1515,6 +1611,19 @@ export default function App() {
         initialFilter={EMPTY_TOPIC_PICKER_FILTER}
         servingGroups={topicServingGroups}
         onDone={handleTopicPickerDone}
+      />
+
+      {/* e12s05: topic editor overlay — reuses the e12s04 picker in edit mode.
+          Opened from the Saved drawer ("Your topics" → Edit topics) or the
+          end-of-picks slide ("Edit topics"). Prefills with the current filter;
+          APPLY persists (source 'editor') + refetches; Cancel discards. */}
+      <TopicPicker
+        open={topicEditorOpen}
+        mode="edit"
+        initialFilter={topicEditorInitialFilter}
+        servingGroups={topicServingGroups}
+        onDone={handleTopicEditorDone}
+        onCancel={handleTopicEditorCancel}
       />
 
       {/* V1 first-save disclosure (docs/v2/phase_5 task 2): one-time,

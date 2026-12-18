@@ -325,3 +325,26 @@ export function deriveTelemetryPayload(filter: TopicFilter): {
     subtopicPickCount,
   };
 }
+
+/** e12s05: equality of two picker selections (selected groups + refinements),
+ *  order-insensitive — the editor's “unsaved changes” dirty check. Both sides
+ *  are expected to already be projected onto the same visible-group set (the
+ *  caller passes `selectionFromFilter(initialFilter, visibleGroups)` as the
+ *  baseline), so a serving-catalog prune or catalog-order normalisation never
+ *  reads as a user change — only an actual edit does. */
+export function selectionsEqual(
+  a: TopicPickerSelection,
+  b: TopicPickerSelection
+): boolean {
+  const selKey = (s: TopicPickerSelection): string =>
+    [...new Set(s.selected)].sort().join('|');
+  if (selKey(a) !== selKey(b)) return false;
+  const picksKey = (s: TopicPickerSelection): string =>
+    NARRATIVE_GROUPS.filter((g) => (s.picks[g]?.length ?? 0) > 0)
+      .map(
+        (g) =>
+          `${g}:${[...new Set(s.picks[g] ?? [])].sort().join(',')}`
+      )
+      .join('|');
+  return picksKey(a) === picksKey(b);
+}

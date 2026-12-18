@@ -4,6 +4,9 @@ import { TopicRow } from './TopicRow';
 import { IntroCard } from './cards/IntroCard';
 import { RetiredLandingCard } from './RetiredLandingCard';
 import { LoadingSlide } from './LoadingSlide';
+import { EndOfPicksSlide } from './EndOfPicksSlide';
+import type { FeedExhaustion } from '../services/feedService';
+import type { NarrativeGroup } from '../data/curationConfig';
 import { telemetryQueue } from '../services/telemetryService';
 import { ReplacementMedia } from '../services/mediaSuppression';
 import { getFeedConfig } from '../config/feedConfig';
@@ -54,6 +57,20 @@ interface FeedContainerProps {
   isLoadingMoreTopics?: boolean;
   loadMoreFailed?: boolean;
   onRetryLoadMoreTopics?: () => void;
+  /** e12s05 (ADR-0013 §5.7): the server's exhaustion fact for an exhausted
+   *  ACTIVE topic filter. When present, the terminal slide becomes the
+   *  EndOfPicksSlide (broadening exits) instead of the bare LoadingSlide.
+   *  Gated upstream — App only sets it when FF_TOPIC_ONBOARDING is ON. */
+  feedExhaustion?: FeedExhaustion | null;
+  /** e12s05: the reader's current topic filter — EndOfPicksSlide excludes these
+   *  from its quick-add chips (an "add" is never a dead end). */
+  selectedTopicGroups?: readonly NarrativeGroup[];
+  /** e12s05: quick-add one group + refetch (EndOfPicksSlide chip tap). */
+  onAddTopic?: (group: NarrativeGroup) => void;
+  /** e12s05: open the topic editor (EndOfPicksSlide "Edit topics"). */
+  onEditTopics?: () => void;
+  /** e12s05: clear the filter + refetch (EndOfPicksSlide "Show everything"). */
+  onShowEverything?: () => void;
   /** Topic IDs whose facts fetch returned nothing new (deck will not grow) */
   completedFactTopicIds?: Set<string>;
   /** Reports horizontal deck progress (v2 §4.2 state persistence) */
@@ -163,6 +180,11 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   keepReadingAdvanceTopic,
   readTodayCount = 0,
   isFirstVisit,
+  feedExhaustion = null,
+  selectedTopicGroups,
+  onAddTopic,
+  onEditTopics,
+  onShowEverything,
 }) => {
   const mountTimeRef = useRef<number>(
     typeof performance !== 'undefined' ? performance.now() : Date.now()
@@ -919,36 +941,48 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
           );
         })}
 
-        {/* Terminal Loading Slide (also the boot screen: with an empty feed it
-            is the only row, standing in for the hidden warm-start rows). */}
-        <LoadingSlide
-          readTodayCount={readTodayCount}
-          isLoadingMoreTopics={isLoadingMoreTopics}
-          isWaitingForNextTopic={isWaitingForNextTopic}
-          loadMoreFailed={loadMoreFailed}
-          booting={topics.length === 0}
-          canRevisitLastTopic={topics.length > 0}
-          onRevisitLastTopic={() => {
-            pendingAutoAdvanceRef.current = false;
-            isWaitingForNextTopicRef.current = false;
-            setIsWaitingForNextTopic(false);
-            if (topics.length > 0) {
-              scrollToTopic(topics.length - 1);
-            } else if (showIntroRow) {
-              scrollToTopic(-1);
-            }
-          }}
-          onRetryLoadMoreTopics={() => {
-            pendingAutoAdvanceRef.current = true;
-            isWaitingForNextTopicRef.current = true;
-            setIsWaitingForNextTopic(true);
-            if (onRetryLoadMoreTopicsRef.current) {
-              onRetryLoadMoreTopicsRef.current();
-            } else {
-              onLoadMoreTopicsRef.current({ force: true });
-            }
-          }}
-        />
+        {/* Terminal slide: the end-of-picks exhaustion surface when the server
+            reported an exhausted ACTIVE filter (e12s05), else the LoadingSlide
+            (also the boot screen: with an empty feed it is the only row,
+            standing in for the hidden warm-start rows). */}
+        {feedExhaustion ? (
+          <EndOfPicksSlide
+            groupsWithCards={feedExhaustion.groupsWithCards}
+            selectedGroups={selectedTopicGroups ?? []}
+            onAddTopic={onAddTopic ?? (() => {})}
+            onEditTopics={onEditTopics ?? (() => {})}
+            onShowEverything={onShowEverything ?? (() => {})}
+          />
+        ) : (
+          <LoadingSlide
+            readTodayCount={readTodayCount}
+            isLoadingMoreTopics={isLoadingMoreTopics}
+            isWaitingForNextTopic={isWaitingForNextTopic}
+            loadMoreFailed={loadMoreFailed}
+            booting={topics.length === 0}
+            canRevisitLastTopic={topics.length > 0}
+            onRevisitLastTopic={() => {
+              pendingAutoAdvanceRef.current = false;
+              isWaitingForNextTopicRef.current = false;
+              setIsWaitingForNextTopic(false);
+              if (topics.length > 0) {
+                scrollToTopic(topics.length - 1);
+              } else if (showIntroRow) {
+                scrollToTopic(-1);
+              }
+            }}
+            onRetryLoadMoreTopics={() => {
+              pendingAutoAdvanceRef.current = true;
+              isWaitingForNextTopicRef.current = true;
+              setIsWaitingForNextTopic(true);
+              if (onRetryLoadMoreTopicsRef.current) {
+                onRetryLoadMoreTopicsRef.current();
+              } else {
+                onLoadMoreTopicsRef.current({ force: true });
+              }
+            }}
+          />
+        )}
       </div>
 
       {/* Outgoing LoadingSlide overlay during upward auto-advance transition */}

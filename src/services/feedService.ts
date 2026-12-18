@@ -14,6 +14,8 @@ import { normalizeMediaSlots } from '../utils/mediaSlots';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
 import type { DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
+import { NARRATIVE_GROUPS } from '../data/curationConfig';
+import type { NarrativeGroup } from '../data/curationConfig';
 
 export interface RiffleHookSection {
   title: string;
@@ -170,6 +172,25 @@ export interface RiffleCard {
   sourcedAt?: string;
 }
 
+/** e12s05 (ADR-0013 §5.7): client-side mirror of server/types.ts FeedExhaustion
+ * (keeps the src/server boundary clean — the client never imports server types).
+ * Groups with ≥1 serving card right now: the data-driven quick-add chips (D11)
+ * for an exhausted filtered feed. */
+export interface FeedExhaustion {
+  groupsWithCards: NarrativeGroup[];
+}
+
+const isServingNarrativeGroup = (value: unknown): value is NarrativeGroup =>
+  (NARRATIVE_GROUPS as readonly string[]).includes(value as string);
+
+/** Catalog order, deduped, unknown group names dropped (staleness rule —
+ *  mirrors topicCatalog.fetchServingGroups). */
+function normalizeGroupsWithCards(raw: unknown): NarrativeGroup[] {
+  if (!Array.isArray(raw)) return [];
+  const known = raw.filter(isServingNarrativeGroup);
+  return NARRATIVE_GROUPS.filter((group) => known.includes(group));
+}
+
 export interface FeedResponse {
   cards: RiffleCard[];
   stats: {
@@ -178,6 +199,10 @@ export interface FeedResponse {
     controlCount: number;
     returnedCount: number;
   };
+  /** e12s05 (ADR-0013 §5.7): present only when an ACTIVE topic filter served
+   *  nothing — the end-of-picks data. Absent on every unfiltered / flag-off
+   *  response (byte-identical to pre-e12s05). */
+  exhaustion?: FeedExhaustion;
 }
 
 function normalizeContentFingerprint(text: string): string {
@@ -579,6 +604,10 @@ export interface FetchFeedResult {
   networkError?: boolean;
   stale?: boolean;
   suppressed?: boolean;
+  /** e12s05 (ADR-0013 §5.7): end-of-picks data, present only when the server
+   *  reported an exhausted ACTIVE filter. Undefined on stale/suppressed/network
+   *  outcomes and on every unfiltered / flag-off response. */
+  exhaustion?: FeedExhaustion;
 }
 
 /**
@@ -729,7 +758,15 @@ export async function fetchRecommendationFeed(
         .map(transformCardToTopic)
         .filter((t) => meetsMinFactCards(t));
 
-      return { topics, rawCards };
+      // e12s05 (ADR-0013 §5.7): forward the server's exhaustion fact (present
+      // only when an active filter served nothing). Normalized to catalog order
+      // with unknown groups dropped. Flag-off / unfiltered responses lack the
+      // field → `exhaustion` stays undefined (zero behavior change).
+      const exhaustion: FeedExhaustion | undefined = data.exhaustion
+        ? { groupsWithCards: normalizeGroupsWithCards(data.exhaustion.groupsWithCards) }
+        : undefined;
+
+      return { topics, rawCards, ...(exhaustion ? { exhaustion } : {}) };
     } catch (err) {
       // ADR-0013 §5.4: an abort caused by a topic-prefs change is a refetch
       // signal, NOT a transport failure — never surface it as `networkError`

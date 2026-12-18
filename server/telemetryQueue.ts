@@ -74,6 +74,9 @@ export interface RawTelemetryEvent {
     // not map them yet (no analytics definition in this story).
     | 'TOPIC_PICKER_SHOWN'
     | 'TOPICS_SAVED'
+    // e12s05 end-of-picks (ADR-0013 §5.7): the exhaustion surface was shown.
+    // Stored like the other topic-selection events; not mapped to a metric yet.
+    | 'FEED_EXHAUSTED_SHOWN'
     // V1 funnel telemetry (docs/v2/phase_3): hook slide held >= 3s, deck
     // opened (first advance past the hook), related-topic trail click.
     | 'HOOK_VIEWED_3S'
