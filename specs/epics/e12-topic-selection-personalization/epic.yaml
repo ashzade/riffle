@@ -23,7 +23,7 @@ stories:
     delta: ADDED
   - id: e12s05
     title: 'Edit flow + end-of-picks + Saved drawer (plan §2.3–§2.5, §5.6, §5.7)'
-    status: backlog
+    status: done
     delta: ADDED
 scope_source: docs/onboarding-topic-selection-plan.md
 decision_record: specs/adr/ADR-0013-topic-selection-personalization.md

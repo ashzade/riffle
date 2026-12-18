@@ -170,6 +170,8 @@ export interface ClientQueuedEvent {
     // e12s04 topic selection onboarding (ADR-0013 §5.9)
     | 'TOPIC_PICKER_SHOWN'
     | 'TOPICS_SAVED'
+    // e12s05 end-of-picks (ADR-0013 §5.7): the exhaustion surface was shown.
+    | 'FEED_EXHAUSTED_SHOWN'
     // V1 funnel telemetry (docs/v2/phase_3)
     | 'HOOK_VIEWED_3S'
     | 'DECK_OPENED'
@@ -552,6 +554,16 @@ class TelemetryClientQueue {
   }) {
     this.enqueue({
       eventType: 'TOPICS_SAVED',
+      metadata: { ...payload },
+    });
+  }
+
+  /** e12s05 (ADR-0013 §5.7): the end-of-picks exhaustion surface was shown.
+   *  `groupsWithCards` = how many quick-add broadening chips the reader was
+   *  offered (0 = only the broaden / show-everything exits remain). */
+  recordFeedExhaustedShown(payload: { groupsWithCards: number }) {
+    this.enqueue({
+      eventType: 'FEED_EXHAUSTED_SHOWN',
       metadata: { ...payload },
     });
   }

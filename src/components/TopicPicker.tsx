@@ -17,8 +17,10 @@
  * CONTINUE). The surface also carries an explicit close button because Esc
  * is unreachable on touch devices and the sheet would otherwise trap them.
  *
- * `mode` is part of the frozen props contract for e12s05 (edit-mode reuse)
- * and is intentionally not consumed by this story.
+ * `mode` selects the chrome: `onboarding` (e12s04 — STEP 2 OF 3, SKIP, CONTINUE)
+ * or `edit` (e12s05 — "Your topics", an UNSAVED CHANGES indicator, CANCEL and
+ * APPLY · N TOPICS). The selection machine, card grid and refine surface are
+ * shared verbatim; only the header/footer chrome and the dirty-check differ.
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -43,6 +45,7 @@ import {
   openRefine,
   resolveVisibleGroups,
   selectionFromFilter,
+  selectionsEqual,
   toggleGroup,
   toggleRefinePick,
 } from '../services/topicPickerState';
@@ -60,9 +63,13 @@ export interface TopicPickerProps {
   /** Serving catalog (decision D11): groups with ≥1 servable card. Null or
    *  empty fails open to the full taxonomy (decision D-b). */
   servingGroups: NarrativeGroup[] | null;
-  /** The single exit — CONTINUE or SKIP both mint the filter here. The
+  /** The single exit — CONTINUE/APPLY mints the filter here; SKIP (or, in
+   *  edit mode, an empty selection) routes through the SAME builder. The
    *  caller persists it (saveTopicFilter) and closes the overlay. */
   onDone: (filter: TopicFilter) => void;
+  /** e12s05 edit mode only: the CANCEL exit. Discards the live selection
+   *  without saving. Onboarding ignores it (SKIP mints `{ groups: [] }`). */
+  onCancel?: () => void;
 }
 
 /** Strip the raw Wikipedia "Category:" prefix so chips read cleanly
@@ -73,9 +80,11 @@ function stripCategoryPrefix(category: string): string {
 
 export function TopicPicker({
   open,
+  mode,
   initialFilter,
   servingGroups,
   onDone,
+  onCancel,
 }: TopicPickerProps) {
   const [state, setState] = useState<TopicPickerState>(() =>
     createTopicPickerState(servingGroups, initialFilter)
@@ -171,6 +180,18 @@ export function TopicPicker({
   };
 
   const { groupCount, pickCount } = getFooterCounts(state);
+
+  // e12s05 editor: dirty = the live selection diverged from the persisted
+  // filter. Both sides are projected onto the CURRENT visible-group set (the
+  // baseline is `selectionFromFilter(initialFilter, visibleGroups)`), so a
+  // serving-catalog prune or catalog-order normalisation never reads as an
+  // edit — only an actual change does. Onboarding never shows the indicator.
+  const dirty =
+    mode === 'edit' &&
+    !selectionsEqual(
+      state.selection,
+      selectionFromFilter(initialFilter, state.visibleGroups)
+    );
 
   const renderCard = (group: NarrativeGroup) => {
     const label = TOPIC_PICKER_SHORT_LABELS[group];
@@ -332,29 +353,59 @@ export function TopicPicker({
       ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label="Choose your topics"
+      aria-label={mode === 'edit' ? 'Edit your topics' : 'Choose your topics'}
       className="fixed inset-0 z-[85] flex flex-col bg-[#10231A]"
     >
       <header className="flex shrink-0 items-start justify-between gap-4 px-5 pb-4 pt-5 md:px-8 md:pt-7">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60">
-            STEP 2 OF 3
-          </p>
-          <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#F7F5EE]">
-            What pulls you down the rabbit hole?
-          </h1>
-          <p className="mt-2 font-sans text-[15px] leading-snug text-[#CFE8D5]">
-            Pick a few topics. Riffle learns the rest as you flip.
-          </p>
+          {mode === 'edit' ? (
+            <>
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60">
+                EDIT
+              </p>
+              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#F7F5EE]">
+                Your topics
+              </h1>
+              <p className="mt-2 font-sans text-[15px] leading-snug text-[#CFE8D5]">
+                Your feed only shows these topics.
+              </p>
+              {dirty && (
+                <p
+                  role="status"
+                  className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#E8B84B]"
+                >
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-[#E8B84B]"
+                    aria-hidden="true"
+                  />
+                  Unsaved changes
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60">
+                STEP 2 OF 3
+              </p>
+              <h1 className="mt-2 font-display text-[clamp(24px,4vw,38px)] font-semibold leading-[1.05] tracking-[-0.03em] text-[#F7F5EE]">
+                What pulls you down the rabbit hole?
+              </h1>
+              <p className="mt-2 font-sans text-[15px] leading-snug text-[#CFE8D5]">
+                Pick a few topics. Riffle learns the rest as you flip.
+              </p>
+            </>
+          )}
         </div>
-        <button
-          type="button"
-          aria-label="Skip topic selection"
-          onClick={() => finishWith({ visibleGroups: state.visibleGroups, selection: EMPTY_SELECTION })}
-          className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60 transition-colors hover:text-[#F7F5EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
-        >
-          Skip
-        </button>
+        {mode !== 'edit' && (
+          <button
+            type="button"
+            aria-label="Skip topic selection"
+            onClick={() => finishWith({ visibleGroups: state.visibleGroups, selection: EMPTY_SELECTION })}
+            className="h-11 min-h-[44px] shrink-0 cursor-pointer rounded-full px-3 font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#F7F5EE]/60 transition-colors hover:text-[#F7F5EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D]"
+          >
+            Skip
+          </button>
+        )}
       </header>
 
       <main className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:px-8">
@@ -363,15 +414,33 @@ export function TopicPicker({
         </div>
       </main>
 
-      <footer className="flex shrink-0 justify-center border-t border-[#F7F5EE]/12 px-5 py-4 md:px-8">
+      <footer className="flex shrink-0 items-center justify-center gap-3 border-t border-[#F7F5EE]/12 px-5 py-4 md:px-8">
+        {mode === 'edit' && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="h-12 min-h-[44px] cursor-pointer rounded-full border border-[#F7F5EE]/25 px-6 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE]/80 transition-colors hover:border-[#F7F5EE]/50 hover:text-[#F7F5EE] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
+          >
+            Cancel
+          </button>
+        )}
         <button
           type="button"
           onClick={() => finishWith(state)}
           className="h-12 min-h-[44px] cursor-pointer rounded-full bg-[#18623D] px-8 font-mono text-[13px] font-medium uppercase tracking-[0.12em] text-[#F7F5EE] transition-colors hover:bg-[#134C2F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F7A4D] active:scale-[0.98]"
         >
-          CONTINUE · {groupCount} TOPICS
-          <span className="md:hidden"> · {pickCount} PICKS</span>
-          <span className="hidden md:inline"> →</span>
+          {mode === 'edit' ? (
+            <>
+              APPLY · {groupCount} {groupCount === 1 ? 'TOPIC' : 'TOPICS'}
+              <span className="hidden md:inline"> →</span>
+            </>
+          ) : (
+            <>
+              CONTINUE · {groupCount} TOPICS
+              <span className="md:hidden"> · {pickCount} PICKS</span>
+              <span className="hidden md:inline"> →</span>
+            </>
+          )}
         </button>
       </footer>
 
