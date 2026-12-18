@@ -579,6 +579,11 @@ test('the cream waiver does not widen: the file set carrying the value is frozen
     'src/components/SavedDrawer.tsx',
     'src/components/TopicCardFooter.tsx',
     'src/components/TopicHeader.tsx',
+    // e12s04: the topic-picker overlay paints paper as INK ON DARK (headline,
+    // check mark, CTA text over the #10231A canvas) — the pattern DESIGN.md §
+    // "dark video chrome" documents — not as a page ground. The ratchet is
+    // spelling-blind by design, so the adoption is recorded here instead.
+    'src/components/TopicPicker.tsx',
     'src/components/TopicRow.tsx',
     'src/components/cards/IntroCard.tsx',
     'src/components/cards/NarrativeHookCard.tsx',

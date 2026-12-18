@@ -130,6 +130,10 @@ export function saveUserSession(session: UserSession): void {
   }
 }
 
+/** Telemetry source for the topic-selection events (ADR-0013 D-g). e12s05
+ *  reuses TOPICS_SAVED with the other sources. */
+export type TopicTelemetrySource = 'onboarding' | 'editor' | 'chrome';
+
 export interface ClientQueuedEvent {
   deviceId: string;
   cardId?: string;
@@ -163,6 +167,9 @@ export interface ClientQueuedEvent {
     | 'TIP_DISMISSED'
     | 'GESTURE_USED'
     | 'GESTURE_ERROR'
+    // e12s04 topic selection onboarding (ADR-0013 §5.9)
+    | 'TOPIC_PICKER_SHOWN'
+    | 'TOPICS_SAVED'
     // V1 funnel telemetry (docs/v2/phase_3)
     | 'HOOK_VIEWED_3S'
     | 'DECK_OPENED'
@@ -527,6 +534,25 @@ class TelemetryClientQueue {
     this.enqueue({
       eventType: 'INTRO_DISMISSED',
       metadata: { method },
+    });
+  }
+
+  recordTopicPickerShown(source: TopicTelemetrySource) {
+    this.enqueue({
+      eventType: 'TOPIC_PICKER_SHOWN',
+      metadata: { source },
+    });
+  }
+
+  recordTopicsSaved(payload: {
+    groupCount: number;
+    refinedGroupCount: number;
+    subtopicPickCount: number;
+    source: TopicTelemetrySource;
+  }) {
+    this.enqueue({
+      eventType: 'TOPICS_SAVED',
+      metadata: { ...payload },
     });
   }
 

@@ -69,6 +69,11 @@ export interface RawTelemetryEvent {
     | 'TIP_DISMISSED'
     | 'GESTURE_USED'
     | 'GESTURE_ERROR'
+    // e12s04 topic selection onboarding (ADR-0013 §5.9). Stored like any
+    // other funnel event; the metric/signal switches below intentionally do
+    // not map them yet (no analytics definition in this story).
+    | 'TOPIC_PICKER_SHOWN'
+    | 'TOPICS_SAVED'
     // V1 funnel telemetry (docs/v2/phase_3): hook slide held >= 3s, deck
     // opened (first advance past the hook), related-topic trail click.
     | 'HOOK_VIEWED_3S'

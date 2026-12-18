@@ -13,7 +13,17 @@ import {
   markSessionFromShare,
 } from './services/telemetryService';
 import { fetchRecommendationFeed, fetchSharedTopic, fetchTopicChapters } from './services/feedService';
-import { onTopicFilterChange } from './services/topicPrefs';
+import {
+  onTopicFilterChange,
+  loadTopicFilter,
+  saveTopicFilter,
+  needsTopicOnboarding,
+  setTopicOverlayOpen,
+  isTopicOverlayOpen,
+} from './services/topicPrefs';
+import type { TopicFilter } from './services/topicPrefs';
+import { fetchServingGroups } from './services/topicCatalog';
+import { deriveTelemetryPayload } from './services/topicPickerState';
 import {
   upsertSavedMeta,
   removeSavedMeta,
@@ -28,6 +38,8 @@ import { insertTopicBelowCurrent, pushTrail, popTrail } from './utils/trailNav';
 import { SavedDrawer } from './components/SavedDrawer';
 import { chaptersToFeedCards } from './utils/chapterCards';
 import { FeedContainer } from './components/FeedContainer';
+import { TopicPicker } from './components/TopicPicker';
+import type { NarrativeGroup } from './data/curationConfig';
 import { FEEDBACK_SYNC_EVENT } from './components/FeedbackButtons';
 import {
   loadProgress,
@@ -128,6 +140,11 @@ const BOOT_FEED_REVEAL_GRACE_MS = 6000;
 /** Stable empty feed for the gated first paint (avoids re-allocating props). */
 const NO_TOPICS: TopicDirectoryItem[] = [];
 
+/** e12s04: the onboarding picker always starts from an empty selection —
+ *  the prefs key is absent on a true first run (needsTopicOnboarding() pins
+ *  this), so there is nothing to pre-populate from. */
+const EMPTY_TOPIC_PICKER_FILTER: TopicFilter = { groups: [] };
+
 /**
  * Number of ordered post-deck chapters fetched per "Dive deeper" tap
  * (docs/v2/phase_4 task 4). Kept small (2 chapters = ~4–10 slides) so each
@@ -148,6 +165,13 @@ export default function App() {
       hasDeepLink: deepLink.cardId !== null,
     })
   );
+  // e12s04 (ADR-0013 §5.5): first-run topic picker overlay state.
+  const [topicPickerOpen, setTopicPickerOpen] = useState(false);
+  const [topicServingGroups, setTopicServingGroups] = useState<NarrativeGroup[] | null>(null);
+  // The intro row mounts exactly when cadence.shouldShowIntro is true at
+  // startup; capture that at mount so the picker opens only if the intro
+  // actually showed this session (a deep link never shows it).
+  const introShowedThisSessionRef = useRef(cadence.shouldShowIntro);
   const visitRecordedRef = useRef(false);
   // e07s02: the saved-drawer trigger — the drawer's focus-restore target.
   const savedDrawerTriggerRef = useRef<HTMLButtonElement>(null);
@@ -769,6 +793,12 @@ export default function App() {
 
   const handleLoadMoreTopics = useCallback(async (options?: { force?: boolean }) => {
     const force = Boolean(options?.force);
+    // e12s04 (ADR-0013 D10): while the topic overlay is open, no feed path
+    // may run. fetchRecommendationFeed checks isTopicOverlayOpen() itself,
+    // but the discovery / random top-up below calls Wikipedia directly —
+    // letting it run behind the overlay would pollute the seen-set with
+    // unfiltered topics.
+    if (getFeedConfig().flags.topicOnboarding && isTopicOverlayOpen()) return;
     if (isFetchingMoreRef.current) {
       if (force) {
         setLoadMoreFailed(false);
@@ -880,10 +910,22 @@ export default function App() {
       }
       acceptAndAppend(newFeedTopics);
 
+      // e12s04 (ADR-0013 §5.4): with an ACTIVE topic filter the discovery /
+      // random top-up below (client-side Wikipedia calls, no narrativeGroup
+      // metadata) would add unfiltered topics to a filtered feed. Skip both
+      // while a filter is persisted; the filtered server batch is the feed
+      // until e12s05's end-of-picks surface owns the exhausted state.
+      const persistedFilter = getFeedConfig().flags.topicOnboarding
+        ? loadTopicFilter()
+        : null;
+      const topicFilterActive = Boolean(
+        persistedFilter && persistedFilter.groups.length > 0
+      );
+
       // 2. Top up from live Wikipedia discovery categories in 1-3 topic chunks:
       //    each chunk resolves its media and renders immediately while the next
       //    chunk loads in the background.
-      if (acceptedTotal < TARGET_BATCH_SIZE) {
+      if (!topicFilterActive && acceptedTotal < TARGET_BATCH_SIZE) {
         const needed = TARGET_BATCH_SIZE - acceptedTotal;
         await fetchDiscoveryTopics(needed, new Set(seenTopicKeysRef.current), {
           chunkSize: CHUNK_SIZE,
@@ -894,7 +936,7 @@ export default function App() {
       }
 
       // 3. Secondary top up from random historical Wikipedia topics if still short
-      if (acceptedTotal < TARGET_BATCH_SIZE) {
+      if (!topicFilterActive && acceptedTotal < TARGET_BATCH_SIZE) {
         const needed = TARGET_BATCH_SIZE - acceptedTotal;
         await fetchRandomHistoricalTopics(needed, new Set(seenTopicKeysRef.current), {
           chunkSize: CHUNK_SIZE,
@@ -1282,6 +1324,34 @@ export default function App() {
 
   const handleOnboardingComplete = useCallback(() => {
     markIntroSeen();
+    // e12s04 (ADR-0013 §5.5): the picker follows the Row-0 intro on a true
+    // first run only — the intro actually showed this session AND the prefs
+    // key is still absent (needsTopicOnboarding). Repeat visitors and deep
+    // links (no intro) never see it; the picker never re-prompts.
+    if (!introShowedThisSessionRef.current || !needsTopicOnboarding()) return;
+    // D10: the suppression window opens BEFORE the picker can trigger any
+    // fetch — feedService checks isTopicOverlayOpen() at call time.
+    setTopicOverlayOpen(true);
+    setTopicPickerOpen(true);
+    telemetryQueue.recordTopicPickerShown('onboarding');
+    // D11: data-driven grid — only groups the serving set can deliver are
+    // offered; fail open to the full taxonomy on error/empty (decision D-b).
+    void fetchServingGroups().then((groups) => setTopicServingGroups(groups));
+  }, []);
+
+  const handleTopicPickerDone = useCallback((filter: TopicFilter) => {
+    // e12s04 D-f: clear the visible feed so pre-filter cards never linger
+    // under the post-filter refetch (the subscription above force-refetches
+    // on save). Lift the D10 suppression BEFORE saving so the subscription's
+    // fetch is not suppressed.
+    setTopics([]);
+    setTopicOverlayOpen(false);
+    saveTopicFilter(filter);
+    telemetryQueue.recordTopicsSaved({
+      ...deriveTelemetryPayload(filter),
+      source: 'onboarding',
+    });
+    setTopicPickerOpen(false);
   }, []);
 
   const handleHelpOpened = useCallback((trigger: 'swipe' | 'keyboard' | 'a11y') => {
@@ -1434,6 +1504,17 @@ export default function App() {
         onJump={(topicId, title) => void handleJumpToSavedTopic(topicId, title)}
         onRemove={(topicId) => handleSaveToggle(topicId)}
         restoreFocusTo={() => savedDrawerTriggerRef.current}
+      />
+
+      {/* e12s04 (ADR-0013 §5.5): first-run topic picker overlay. Renders
+          inline (testable markup); the refine surface portals to body.
+          z-[85] sits above the chrome (z-[70]) and Saved drawer (z-[80]). */}
+      <TopicPicker
+        open={topicPickerOpen}
+        mode="onboarding"
+        initialFilter={EMPTY_TOPIC_PICKER_FILTER}
+        servingGroups={topicServingGroups}
+        onDone={handleTopicPickerDone}
       />
 
       {/* V1 first-save disclosure (docs/v2/phase_5 task 2): one-time,

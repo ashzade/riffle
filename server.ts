@@ -91,6 +91,7 @@ import { generateFeed, parseTopicFilter } from './server/feedEngine.js';
 import {
   hydrateServingCards,
   getServableTopicIds,
+  getServableGroupsWithCards,
   describeServingSet,
   invalidateServingIndex,
 } from './server/servingIndex.js';
@@ -1542,6 +1543,14 @@ async function startServer() {
   // server-side FF_* env vars govern both halves of each rollout item.
   app.get('/api/flags', (_req, res) => {
     res.json({ flags: getFeedConfig().flags });
+  });
+
+  // API Route: ADR-0013 D11 / §5.7 — narrative groups the serving set can
+  // deliver right now (≥1 card), in taxonomy order. Drives the e12s04 topic
+  // picker's data-driven grid (empty groups stay hidden until harvest fills
+  // them). Read-only and additive; same class as /api/flags (no auth).
+  app.get('/api/topics/serving-groups', (_req, res) => {
+    res.json({ groupsWithCards: getServableGroupsWithCards(getCardsInPool()) });
   });
 
   // API Route: Editorial review queue (Section 4 Layer B: high relativeDislike topics)
