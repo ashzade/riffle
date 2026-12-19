@@ -408,6 +408,7 @@ export default function App() {
   const activeTopicSwipedDeepRef = useRef<Set<string>>(new Set());
 
   const isFetchingMoreRef = useRef(false);
+  const pendingForceRefetchRef = useRef(false);
   const consecutiveEmptyFetchesRef = useRef(0);
   const lastFetchFinishedAtRef = useRef(0);
   const handleLoadMoreTopicsRef = useRef<(options?: { force?: boolean }) => Promise<void>>(async () => {});
@@ -813,6 +814,7 @@ export default function App() {
     if (getFeedConfig().flags.topicOnboarding && isTopicOverlayOpen()) return;
     if (isFetchingMoreRef.current) {
       if (force) {
+        pendingForceRefetchRef.current = true;
         setLoadMoreFailed(false);
         setIsLoadingMoreTopics(true);
       }
@@ -978,13 +980,18 @@ export default function App() {
       console.warn('Error loading more recommended topics:', err);
       consecutiveEmptyFetchesRef.current += 1;
     } finally {
-      if (acceptedTotal === 0) {
-        setLoadMoreFailed(true);
-      }
       clearTimeout(loadingSafetyTimer);
       lastFetchFinishedAtRef.current = Date.now();
       isFetchingMoreRef.current = false;
-      setIsLoadingMoreTopics(false);
+      if (pendingForceRefetchRef.current) {
+        pendingForceRefetchRef.current = false;
+        void handleLoadMoreTopicsRef.current({ force: true });
+      } else {
+        if (acceptedTotal === 0) {
+          setLoadMoreFailed(true);
+        }
+        setIsLoadingMoreTopics(false);
+      }
     }
   }, [markTopicsSeen, buildFeedExclusionArgs, batchSeedBase]);
 

@@ -261,8 +261,8 @@ test('walkSubcategoriesOf: one discovery call, two subcats walked in order, shar
   assert.ok(!requested.includes('List of comets'));
   assert.ok(!requested.includes('Template:Infobox comet'));
   assert.ok(!requested.includes('2024 kidnapping incident'));
-  // …while gated members reach the card pipeline (summary stage), with the
-  // subcat title as the walk target that stamps parentCategory.
+  // …while gated members reach the card pipeline (summary stage); parentCategory
+  // is stamped with the canonical top-level discovery category (`Category:Comets`).
   assert.ok(requested.includes("Halley's Comet"));
   assert.ok(requested.includes("Encke's Comet"));
   // fetchWikipediaCard builds the summary URL with encodeURIComponent, which

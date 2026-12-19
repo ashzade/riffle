@@ -30,7 +30,7 @@ import {
   isMediaUpgradePersistEnabled,
 } from './mediaConfig.js';
 import { invalidateServingIndex } from './servingIndex.js';
-import { buildArticleChapters, deckTextsFromFacts } from './chapterExtraction.js';
+import { buildArticleChapters, deckTextsFromFacts, type BuiltChapter } from './chapterExtraction.js';
 import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
@@ -890,11 +890,26 @@ export async function fetchArticleHtml(pageTitle: string): Promise<{ html: strin
   return { html, sectionTitles };
 }
 
+export interface FetchWikipediaCardOptions {
+  /**
+   * Skip the fire-and-forget `insertChapters` write inside `fetchWikipediaCard`
+   * so callers that upsert the parent `topics` row afterwards (e.g.
+   * `scripts/backfillArchive.ts`) avoid a foreign-key race.
+   */
+  deferChapterStore?: boolean;
+  /**
+   * Receives the post-deck chapters built from the HTML already fetched during
+   * card extraction, avoiding a duplicate `fetchArticleHtml` request.
+   */
+  onChaptersBuilt?: (chapters: BuiltChapter[]) => void;
+}
+
 export async function fetchWikipediaCard(
   pageTitle: string,
   narrativeGroup: NarrativeGroup,
   parentCategory: string,
-  precomputedMeta?: BatchTopicMetadata
+  precomputedMeta?: BatchTopicMetadata,
+  options: FetchWikipediaCardOptions = {}
 ): Promise<RiffleCard | null> {
   try {
     // 1. Fetch Summary for image & base extract.
@@ -1193,19 +1208,22 @@ export async function fetchWikipediaCard(
         articleTitle: canonicalTitle,
       });
       if (built.length > 0) {
-        getArchiveStore()
-          .insertChapters(
-            built.map((ch) => ({
-              topicId: cardId,
-              chapterIndex: ch.chapterIndex,
-              sectionTitle: ch.sectionTitle,
-              passages: ch.passages,
-              mediaUrl: null,
-              mediaType: null,
-              mediaAttribution: null,
-            }))
-          )
-          .catch((err) => console.warn(`[Chapters] store failed for "${canonicalTitle}" (deck is safe; chapters are best-effort):`, err?.message || err));
+        options.onChaptersBuilt?.(built);
+        if (!options.deferChapterStore) {
+          getArchiveStore()
+            .insertChapters(
+              built.map((ch) => ({
+                topicId: cardId,
+                chapterIndex: ch.chapterIndex,
+                sectionTitle: ch.sectionTitle,
+                passages: ch.passages,
+                mediaUrl: null,
+                mediaType: null,
+                mediaAttribution: null,
+              }))
+            )
+            .catch((err) => console.warn(`[Chapters] store failed for "${canonicalTitle}" (deck is safe; chapters are best-effort):`, err?.message || err));
+        }
       }
     }
 
@@ -1880,14 +1898,17 @@ export function selectSubcatsForWalk(
 /**
  * Walks one category's member pages through the full harvest gate chain —
  * List-of / namespace / group-exclusion / ADR-0011 gates A+B / quality
- * ranking / dedupe / caps — stamping parentCategory = the walked category.
- * Shared by the direct phase (top-level categories) and the one-level
- * subcat phase (ADR-0009 gap #1). Mutates state in place.
+ * ranking / dedupe / caps — stamping parentCategory = the canonical top-level
+ * discovery category (passed explicitly for subcategory walks so refined
+ * topic filters can match them). Shared by the direct phase (top-level
+ * categories) and the one-level subcat phase (ADR-0009 gap #1). Mutates
+ * state in place.
  */
 async function walkCategoryMemberPages(
   cat: string,
   group: NarrativeGroup,
-  state: HarvestRunState
+  state: HarvestRunState,
+  parentCategory: string = cat
 ): Promise<void> {
   let pagesWalked = 0;
   while (pagesWalked < 3 && state.newCards.length < state.targetNewCards && state.groupAdded < state.perGroupCap) {
@@ -1954,7 +1975,7 @@ async function walkCategoryMemberPages(
       const titleKey = normalizeTopicKey(mTitle);
       if (state.existingTitles.has(titleKey)) continue;
 
-      const card = await fetchWikipediaCard(mTitle, group, cat, meta);
+      const card = await fetchWikipediaCard(mTitle, group, parentCategory, meta);
       if (card && !state.existingIds.has(card.id) && !state.existingTitles.has(normalizeTopicKey(card.title))) {
         state.existingIds.add(card.id);
         state.existingTitles.add(normalizeTopicKey(card.title));
@@ -2014,7 +2035,7 @@ export async function walkSubcategoriesOf(
 
   for (const subcat of selected) {
     if (state.newCards.length >= state.targetNewCards || state.groupAdded >= state.perGroupCap) break;
-    await walkCategoryMemberPages(subcat, group, state);
+    await walkCategoryMemberPages(subcat, group, state, cat);
   }
 }
 
