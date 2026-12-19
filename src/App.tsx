@@ -1609,9 +1609,10 @@ export default function App() {
         onEditTopics={handleOpenTopicEditor}
       />
 
-      {/* e12s04 (ADR-0013 §5.5): first-run topic picker overlay. Renders
-          inline (testable markup); the refine surface portals to body.
-          z-[85] sits above the chrome (z-[70]) and Saved drawer (z-[80]). */}
+      {/* e12s04 (ADR-0013 §5.5): first-run topic picker overlay. Portaled to
+          body in the browser (inline under SSR for testable markup — ADR-0015);
+          the refine surface portals to body too. z-[85] sits above the chrome
+          (z-[70]) and Saved drawer (z-[80]). */}
       <TopicPicker
         open={topicPickerOpen}
         mode="onboarding"

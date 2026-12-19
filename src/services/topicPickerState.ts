@@ -275,6 +275,38 @@ export function getFooterCounts(state: TopicPickerState): {
   return { groupCount: selected.length, pickCount };
 }
 
+/** Footer scope counts (ADR-0015, md+ inline footer): selected group count +
+ *  the EFFECTIVE subtopic scope the feed will cover — "N TOPIC(S) · M
+ *  SUBTOPIC(S)". Unlike getFooterCounts (the frozen mobile "· N PICKS"
+ *  suffix, where ALL groups contribute 0), an ALL group contributes its FULL
+ *  subtopic count here: selecting a group without refining it feeds everything
+ *  in it. Explicit picks replace the full count for that group. */
+export function getFooterScopeCounts(state: TopicPickerState): {
+  groupCount: number;
+  subtopicCount: number;
+} {
+  const { selected, picks } = state.selection;
+  let subtopicCount = 0;
+  for (const group of selected) {
+    subtopicCount += picks[group]?.length ?? getGroupSubtopicCount(group);
+  }
+  return { groupCount: selected.length, subtopicCount };
+}
+
+/** Expanded-card caption (ADR-0015, md+ accordion header): explicit picks read
+ *  "{picked} OF {total} SUBTOPICS · FEED TUNED"; an ALL group reads
+ *  "ALL {total} SUBTOPICS". Derived from getRefineCounts (zero picks report
+ *  the full count), so nothing is hardcoded. */
+export function getRefineCaption(
+  state: TopicPickerState,
+  group: NarrativeGroup
+): string {
+  const { picked, total } = getRefineCounts(state, group);
+  return picked < total
+    ? `${picked} OF ${total} SUBTOPICS · FEED TUNED`
+    : `ALL ${total} SUBTOPICS`;
+}
+
 /** Build the persisted TopicFilter from the current selection.
  *
  *  - Zero selected groups → `{ groups: [] }` (D8; same shape SKIP sends).

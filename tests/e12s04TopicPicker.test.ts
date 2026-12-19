@@ -13,9 +13,11 @@
  *  2. RENDERED markup (renderToStaticMarkup, e02s03 pattern): the exact copy
  *     from the story spec, the 3/2/1 grid classes, the four card states, the
  *     check-circle-as-sole-select-target split, serving-catalog group hiding,
- *     and the fail-open taxonomy. The refine surface portals to
- *     document.body and cannot render under SSR — its contract is pinned by
- *     source reads instead (same file, bottom section).
+ *     and the fail-open taxonomy. Plus the ADR-0015 breakpoint seam: with a
+ *     stubbed matchMedia the md+ scope counter is asserted and the mobile
+ *     footer contract is pinned as unchanged. The refine surface itself
+ *     (mobile portal / md+ inline accordion) is not SSR-reachable — its
+ *     contract is pinned by source reads instead (same file, bottom section).
  *  3. TELEMETRY WIRE (D-g): the real emitters run against a localStorage +
  *     fetch shim (tests/e12s03TopicPrefs.test.ts house pattern) and the
  *     flushed batch is asserted field-for-field — TOPIC_PICKER_SHOWN and
@@ -81,8 +83,10 @@ import {
   createTopicPickerState,
   deriveTelemetryPayload,
   getFooterCounts,
+  getFooterScopeCounts,
   getGroupState,
   getGroupSubtopicCount,
+  getRefineCaption,
   getRefineCounts,
   openRefine,
   resolveVisibleGroups,
@@ -220,6 +224,57 @@ test('runtime counts (§2.6): subtopics, refine header, footer — derived, neve
     groupCount: 0,
     pickCount: 0,
   });
+});
+
+test('getFooterScopeCounts (ADR-0015): ALL groups contribute their FULL subtopic count', () => {
+  let s = createTopicPickerState(null, { groups: [] });
+  assert.deepEqual(getFooterScopeCounts(s), { groupCount: 0, subtopicCount: 0 });
+  // One ALL group: the full subtopic count — the md+ counter reads scope, not
+  // explicit picks (unlike the frozen mobile getFooterCounts contract).
+  s = toggleGroup(s, HM);
+  assert.deepEqual(getFooterScopeCounts(s), { groupCount: 1, subtopicCount: HM_TOTAL });
+  // Explicit picks replace the full count for that group.
+  s = openRefine(s, HM);
+  s = toggleRefinePick(s, HM, DISCOVERY_CATEGORIES[HM][0]);
+  assert.deepEqual(getFooterScopeCounts(s), { groupCount: 1, subtopicCount: 1 });
+  // A second ALL group adds its own full count.
+  s = toggleGroup(s, SP);
+  assert.deepEqual(getFooterScopeCounts(s), {
+    groupCount: 2,
+    subtopicCount: 1 + SP_TOTAL,
+  });
+  // The mobile contract stays frozen: ALL groups contribute 0 PICKS there.
+  assert.equal(getFooterCounts(s).pickCount, 1, 'mobile PICKS suffix unchanged');
+});
+
+test('getRefineCaption (ADR-0015): ALL vs explicit picks, runtime-derived', () => {
+  let s = openRefine(createTopicPickerState(null, { groups: [] }), HM);
+  // ALL (no pick entry): getRefineCounts reports picked = total.
+  assert.equal(getRefineCaption(s, HM), `ALL ${HM_TOTAL} SUBTOPICS`);
+  s = toggleRefinePick(s, HM, DISCOVERY_CATEGORIES[HM][0]);
+  s = toggleRefinePick(s, HM, DISCOVERY_CATEGORIES[HM][1]);
+  assert.equal(getRefineCaption(s, HM), `2 OF ${HM_TOTAL} SUBTOPICS · FEED TUNED`);
+  // Picking the full list normalises to ALL — the caption flips back.
+  for (const cat of DISCOVERY_CATEGORIES[HM].slice(2)) {
+    s = toggleRefinePick(s, HM, cat);
+  }
+  assert.equal(getRefineCaption(s, HM), `ALL ${HM_TOTAL} SUBTOPICS`);
+});
+
+test('accordion single-expansion (ADR-0015): refiningGroup stays singular; Esc collapses', () => {
+  let s = createTopicPickerState(null, { groups: [] });
+  s = openRefine(s, HM);
+  assert.equal(getGroupState(s, HM), 'refining');
+  // Opening a second group collapses the first — one expanded panel at a time.
+  s = openRefine(s, SP);
+  assert.equal(s.selection.refiningGroup, SP, 'refiningGroup stays singular');
+  assert.equal(getGroupState(s, HM), 'selected-all', 'the first group collapsed');
+  assert.equal(getGroupState(s, SP), 'refining');
+  // Esc/close collapses the expanded panel without touching the selection.
+  const closed = closeRefine(s);
+  assert.equal(closed.selection.refiningGroup, null);
+  assert.ok(closed.selection.selected.includes(HM));
+  assert.ok(closed.selection.selected.includes(SP));
 });
 
 test('buildTopicFilter: D8 — zero picks and all-picked both mint { groups: [] }', () => {
@@ -370,32 +425,114 @@ test('closed overlay renders nothing', () => {
   assert.equal(render({ open: false }), '');
 });
 
-// The refine surface portals to document.body — unreachable under SSR, so its
-// contract is pinned on the source (house pattern, tests/noDragSurface.test.ts).
-test('refine surface contract (source pin): portal, chips, Esc, breakpoints', () => {
+// ADR-0015 breakpoint seam: stub window.matchMedia so useMediaQuery resolves
+// a specific render path under SSR (house pattern, tests/feedDeckSurfaceRender.test.ts).
+function renderWithViewport(
+  width: number,
+  matchesMd: boolean,
+  props: Partial<TopicPickerProps> = {}
+): string {
+  const hadWindow = 'window' in globalThis;
+  const priorWindow = (globalThis as { window?: unknown }).window;
+  try {
+    (globalThis as { window?: unknown }).window = {
+      innerWidth: width,
+      innerHeight: 900,
+      matchMedia: (query: string) => ({
+        matches: query === '(min-width: 768px)' ? matchesMd : false,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }),
+    };
+    return render(props);
+  } finally {
+    if (hadWindow) {
+      (globalThis as { window?: unknown }).window = priorWindow;
+    } else {
+      delete (globalThis as { window?: unknown }).window;
+    }
+  }
+}
+
+test('md+ footer counter (ADR-0015): runtime scope, singular-aware, no PICKS suffix', () => {
+  // Zero selection.
+  const zero = renderWithViewport(1440, true);
+  assert.match(zero, /0\D*TOPICS\D*0\D*SUBTOPICS/, 'N TOPICS · M SUBTOPICS');
+  assert.ok(zero.includes('CONTINUE'), 'CTA present');
+  assert.ok(!zero.includes('PICKS'), 'the mobile PICKS suffix is dropped at md+');
+  // One ALL group: singular TOPIC + the FULL subtopic scope (ALL counts whole).
+  const one = renderWithViewport(768, true, { initialFilter: { groups: [HM] } });
+  assert.match(one, /1\D*TOPIC(?!S)/, 'singular TOPIC');
+  assert.match(one, new RegExp(`${HM_TOTAL}\\D*SUBTOPICS`), 'ALL group counts whole');
+});
+
+test('mobile matchMedia false: the shipped footer contract renders unchanged', () => {
+  // A real phone (matchMedia present, md query false) keeps the mobile branch.
+  const html = renderWithViewport(375, false);
+  assert.match(html, /CONTINUE\D*0\D*TOPICS/, 'embedded count intact');
+  assert.ok(html.includes('PICKS'), 'mobile "· N PICKS" suffix intact');
+});
+
+// The refine surface is breakpoint-conditional (ADR-0015): below md the
+// portaled bottom sheet ships unchanged; at md+ the refining card expands
+// INLINE in the grid (light paper theme) with no portal and no nested trap.
+// Neither path is SSR-reachable (refiningGroup has no prop seam), so both
+// contracts are pinned on the source (house pattern, tests/noDragSurface.test.ts).
+test('md+ inline accordion contract (source pin): in-grid expansion, chips, collapse, scope footer', () => {
   const src = readFileSync(new URL('../src/components/TopicPicker.tsx', import.meta.url), 'utf8');
-  // Portaled OUTSIDE the overlay subtree so the nested trap cannot swallow it.
+  // The breakpoint seam: a matchMedia hook drives the render decision.
+  assert.ok(src.includes('useMediaQuery'), 'media-query hook');
+  assert.ok(src.includes('(min-width: 768px)'), 'md breakpoint query');
+  // The expanded card spans the grid in place — document order preserved.
+  assert.ok(src.includes('md:col-span-full'), 'full-grid-width expansion');
+  // 2px riffle-green border + mint fill.
+  assert.ok(src.includes('border-2 border-[#1F7A4D] bg-[#CFE8D5]'), 'green border + mint fill');
+  // COLLAPSE control; body re-click and Esc route through closeRefine.
+  assert.ok(src.includes('Collapse'), 'COLLAPSE control');
+  assert.ok(src.includes('▲'), 'collapse glyph');
+  assert.ok(src.includes("e.key === 'Escape'"), 'Esc collapses the expanded panel');
+  assert.ok(src.includes('closeRefine'), 'collapse routes through closeRefine');
+  // Chip tray contract: ALL state (zero explicit picks — the default when a
+  // topic first expands) renders EVERY chip included (white fill, green border,
+  // aria-pressed=true): owner ruling 2026-12-19 — a strikethrough wall beside
+  // "ALL N SUBTOPICS" read as everything excluded. Partial selections keep the
+  // struck-through not-picked style; chips are never disabled, always real
+  // aria-pressed toggles.
+  const trayStart = src.indexOf('DISCOVERY_CATEGORIES[group].map');
+  assert.ok(trayStart !== -1, 'inline chip tray maps the group categories');
+  const tray = src.slice(trayStart, src.indexOf('</article>', trayStart));
+  assert.ok(src.includes('allState = currentPicks.length === 0'), 'ALL-state derivation (zero explicit picks)');
+  assert.ok(tray.includes('const included = isPicked || allState'), 'ALL state renders every chip included');
+  assert.ok(tray.includes('aria-pressed={included}'), 'chips stay aria-pressed toggles (true in ALL state)');
+  assert.ok(tray.includes('line-through'), 'partial-selection not-picks keep strikethrough');
+  assert.ok(!tray.includes('disabled'), 'chips are never disabled');
+  // Caption + footer counter derive from the state helpers — nothing hardcoded.
+  assert.ok(src.includes('getRefineCaption'), 'caption helper');
+  assert.ok(src.includes('getFooterScopeCounts'), 'md+ scope counter helper');
+  // No nested trap / portal at md+: the surface trap is mobile-only and the
+  // portaled sheet never mounts at md+ (one chip tray in the DOM).
+  assert.ok(src.includes('surfaceOpen && !isMdUp'), 'surface trap is mobile-only');
+  assert.ok(src.includes('{!isMdUp && renderSurface()}'), 'portaled sheet renders below md only');
+});
+
+test('mobile sheet contract (source pin): portal, chips, explicit close — unchanged below md', () => {
+  const src = readFileSync(new URL('../src/components/TopicPicker.tsx', import.meta.url), 'utf8');
+  // The shipped mobile surface still portals OUTSIDE the overlay subtree.
   assert.ok(src.includes('createPortal'));
   assert.ok(src.includes('document.body'));
+  assert.ok(src.includes('rounded-t-[24px]'), 'mobile bottom sheet');
   // Exact header + preview strip copy.
   assert.ok(src.includes('REFINE · '), 'header "REFINE · N OF M PICKED"');
   assert.ok(src.includes('PICKED'));
   assert.ok(src.includes('YOUR FEED SO FAR'), 'preview strip label');
-  // One toggleable chip per subcategory with aria-pressed.
-  assert.ok(src.includes('aria-pressed={isPicked}'));
-  // Esc closes the sheet/panel only — never the picker itself.
-  assert.ok(src.includes("e.key === 'Escape'"));
   // Explicit close path for touch devices (Esc is keyboard-only).
   assert.ok(src.includes('aria-label="Close refine"'));
-  // Breakpoint surfaces: mobile bottom sheet (base), tablet chip row (md),
-  // desktop right-side panel (lg).
-  assert.ok(src.includes('rounded-t-[24px]'), 'mobile bottom sheet');
-  assert.ok(src.includes('lg:right-0 lg:w-[26rem]'), 'desktop right-side panel');
   // The surface sits above the overlay (z-[85]) and the chrome (z-[70]).
   assert.ok(src.includes('z-[90]'));
-  // The overlay itself: dark canvas, above chrome and Saved drawer.
+  // The overlay: dark canvas below md (the shipped contract), light paper at md+.
   assert.ok(src.includes('z-[85]'));
   assert.ok(src.includes('bg-[#10231A]'));
+  assert.ok(src.includes('md:bg-[#F7F5EE]'), 'light paper theme at md+');
 });
 
 // ============================================================================
