@@ -1,8 +1,9 @@
 /**
  * Server-Side LLM Primary Curator & Grounding Verifier (Decision 8)
  *
- * Uses @google/genai strictly on the server when both GEMINI_API_KEY and
- * ENABLE_AI_SNIPPET_CURATION are enabled. Never imported or called by client code.
+ * Uses @google/genai (or an optional OpenAI-compatible local server configured
+ * via AI_CURATION_LOCAL_URL, e.g. oMLX) strictly on the server when
+ * ENABLE_AI_SNIPPET_CURATION is enabled. Never imported or called by client code.
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
@@ -48,15 +49,74 @@ export interface AiGenerateAdapter {
 /** Snippet curation is a prose job, so it gets the stronger of the two models. */
 const DEFAULT_MODEL: FlashModel = FLASH;
 const DEFAULT_MAX_RPM = 15;
+const DEFAULT_LOCAL_MAX_RPM = 300;
+const DEFAULT_LOCAL_TIMEOUT_MS = 120_000;
 
 // Sliding-window rate limiter timestamps (epoch ms)
 const requestTimestamps: number[] = [];
+// Cached auto-discovered model id per local OpenAI-compatible base URL
+const discoveredLocalModels = new Map<string, string>();
+const warnedInvalidLocalUrls = new Set<string>();
+
+/**
+ * Validates and normalizes AI_CURATION_LOCAL_URL (e.g. http://127.0.0.1:8000/
+ * or http://127.0.0.1:8000/v1) into an origin+path base without trailing `/`
+ * or `/v1`. Only http:/https: URLs are accepted.
+ */
+export function getLocalLlmBaseUrl(): string | null {
+  const raw = (process.env.AI_CURATION_LOCAL_URL || '').trim();
+  if (!raw) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    if (!warnedInvalidLocalUrls.has(raw)) {
+      warnedInvalidLocalUrls.add(raw);
+      console.warn(
+        `[AiCurator] Ignoring invalid AI_CURATION_LOCAL_URL="${raw}" (expected full URL such as http://127.0.0.1:8000)`
+      );
+    }
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    if (!warnedInvalidLocalUrls.has(raw)) {
+      warnedInvalidLocalUrls.add(raw);
+      console.warn(
+        `[AiCurator] Ignoring AI_CURATION_LOCAL_URL="${raw}" (only http: and https: schemes are allowed)`
+      );
+    }
+    return null;
+  }
+  const normalized = `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '').replace(/\/v1$/i, '');
+  return normalized;
+}
+
+export function getLocalLlmModel(): string | undefined {
+  const model = (process.env.AI_CURATION_LOCAL_MODEL || '').trim();
+  return model || undefined;
+}
+
+function getLocalLlmTimeoutMs(): number {
+  const raw = Number(process.env.AI_CURATION_LOCAL_TIMEOUT_MS);
+  if (!Number.isFinite(raw) || raw <= 0) return DEFAULT_LOCAL_TIMEOUT_MS;
+  return Math.min(600_000, Math.max(1_000, Math.round(raw)));
+}
+
+/** Test seam: reset cached local model auto-discovery entries. */
+export function _clearLocalModelCache(): void {
+  discoveredLocalModels.clear();
+  warnedInvalidLocalUrls.clear();
+}
+
+function hasGeminiApiKey(): boolean {
+  const key = (process.env.GEMINI_API_KEY || '').trim();
+  return Boolean(key && key !== 'MY_GEMINI_API_KEY');
+}
 
 export function isAiCurationEnabled(): boolean {
   const flag = (process.env.ENABLE_AI_SNIPPET_CURATION || '').trim().toLowerCase();
   if (flag !== 'true' && flag !== '1') return false;
-  const key = (process.env.GEMINI_API_KEY || '').trim();
-  return Boolean(key && key !== 'MY_GEMINI_API_KEY');
+  return getLocalLlmBaseUrl() !== null || hasGeminiApiKey();
 }
 
 export function getAiCurationModel(): FlashModel {
@@ -65,7 +125,8 @@ export function getAiCurationModel(): FlashModel {
 
 export function getAiMaxRpm(): number {
   const raw = Number(process.env.AI_CURATION_MAX_RPM);
-  return Number.isFinite(raw) && raw > 0 ? Math.min(300, Math.round(raw)) : DEFAULT_MAX_RPM;
+  if (Number.isFinite(raw) && raw > 0) return Math.min(300, Math.round(raw));
+  return getLocalLlmBaseUrl() ? DEFAULT_LOCAL_MAX_RPM : DEFAULT_MAX_RPM;
 }
 
 async function waitForRateLimitSlot(maxRpm: number): Promise<void> {
@@ -304,9 +365,149 @@ function normalizeLabel(rawLabel: string | undefined, text: string, sectionTitle
   return assignContentLabel(text, sectionTitle);
 }
 
+function convertSchemaToJsonSchema(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(convertSchemaToJsonSchema);
+  if (!node || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+    if (k === 'type' && typeof v === 'string') {
+      out[k] = v.toLowerCase();
+    } else {
+      out[k] = convertSchemaToJsonSchema(v);
+    }
+  }
+  return out;
+}
+
+/**
+ * Normalizes raw text from local/OpenAI-compatible models that may include
+ * `<think>...</think>` blocks, markdown code fences, or brief wrapper prose
+ * around the JSON object.
+ */
+export function extractJsonObject(raw: string): string {
+  const withoutThinking = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  const fencedMatch = withoutThinking.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fencedMatch ? fencedMatch[1].trim() : withoutThinking;
+  const firstBrace = candidate.indexOf('{');
+  const lastBrace = candidate.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return candidate.slice(firstBrace, lastBrace + 1);
+  }
+  return candidate;
+}
+
+async function resolveLocalModel(
+  baseUrl: string,
+  explicitModel: string | undefined,
+  headers: Record<string, string>,
+  timeoutMs: number,
+  fetchImpl: typeof fetch
+): Promise<string> {
+  if (explicitModel) return explicitModel;
+  const cached = discoveredLocalModels.get(baseUrl);
+  if (cached) return cached;
+
+  const res = await fetchImpl(`${baseUrl}/v1/models`, {
+    method: 'GET',
+    headers,
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const body = (await res.text().catch(() => '')).slice(0, 200);
+    throw Object.assign(
+      new Error(`Local LLM /v1/models HTTP ${res.status}${body ? `: ${body}` : ''}`),
+      { status: res.status }
+    );
+  }
+  const payload = (await res.json()) as { data?: Array<{ id?: unknown }> };
+  const firstId = payload?.data?.find((m) => typeof m?.id === 'string' && m.id.trim().length > 0)?.id;
+  if (typeof firstId !== 'string') {
+    throw new Error(`Local LLM at ${baseUrl} returned no models from /v1/models; set AI_CURATION_LOCAL_MODEL`);
+  }
+  const trimmed = firstId.trim();
+  discoveredLocalModels.set(baseUrl, trimmed);
+  console.log(`[AiCurator] Auto-discovered local LLM model "${trimmed}" at ${baseUrl}`);
+  return trimmed;
+}
+
+export function createLocalOpenAiAdapter(
+  baseUrl: string,
+  options: {
+    apiKey?: string;
+    timeoutMs?: number;
+    fetchImpl?: typeof fetch;
+  } = {}
+): AiGenerateAdapter {
+  const normalizedBase = baseUrl.replace(/\/+$/, '').replace(/\/v1$/i, '');
+  const apiKey = (options.apiKey ?? process.env.AI_CURATION_LOCAL_API_KEY ?? '').trim();
+  const timeoutMs = options.timeoutMs ?? getLocalLlmTimeoutMs();
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  return {
+    async generateJson({ model, systemInstruction, prompt, responseSchema }) {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (apiKey) {
+        headers.Authorization = `Bearer ${apiKey}`;
+      }
+      const resolvedModel = await resolveLocalModel(
+        normalizedBase,
+        model.trim() || undefined,
+        headers,
+        timeoutMs,
+        fetchImpl
+      );
+      const jsonSchema = JSON.stringify(convertSchemaToJsonSchema(responseSchema));
+      const systemContent = [
+        systemInstruction,
+        `Respond with ONLY a valid JSON object matching this schema (no markdown fences, no commentary): ${jsonSchema}`,
+      ].join('\n\n');
+
+      const sendRequest = async (includeResponseFormat: boolean) => {
+        const body: Record<string, unknown> = {
+          model: resolvedModel,
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: systemContent },
+            { role: 'user', content: prompt },
+          ],
+        };
+        if (includeResponseFormat) {
+          body.response_format = { type: 'json_object' };
+        }
+        return fetchImpl(`${normalizedBase}/v1/chat/completions`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
+      };
+
+      let res = await sendRequest(true);
+      if (res.status === 400) {
+        // Some OpenAI-compatible local backends reject response_format: json_object.
+        res = await sendRequest(false);
+      }
+      if (!res.ok) {
+        const errBody = (await res.text().catch(() => '')).slice(0, 300);
+        throw Object.assign(
+          new Error(`Local LLM HTTP ${res.status}${errBody ? `: ${errBody}` : ''}`),
+          { status: res.status }
+        );
+      }
+
+      const payload = (await res.json()) as {
+        choices?: Array<{ message?: { content?: unknown } }>;
+      };
+      const content = payload?.choices?.[0]?.message?.content;
+      const text = typeof content === 'string' ? content : '';
+      return extractJsonObject(text);
+    },
+  };
+}
+
 function createDefaultGeminiAdapter(): AiGenerateAdapter | null {
+  if (!hasGeminiApiKey()) return null;
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
 
   let ai: GoogleGenAI;
   try {
@@ -334,6 +535,26 @@ function createDefaultGeminiAdapter(): AiGenerateAdapter | null {
       });
       return response.text || '';
     },
+  };
+}
+
+function resolveDefaultAdapterAndModel(): {
+  adapter: AiGenerateAdapter | null;
+  model: string;
+  provider: 'local' | 'gemini';
+} {
+  const localUrl = getLocalLlmBaseUrl();
+  if (localUrl) {
+    return {
+      adapter: createLocalOpenAiAdapter(localUrl),
+      model: getLocalLlmModel() ?? '',
+      provider: 'local',
+    };
+  }
+  return {
+    adapter: createDefaultGeminiAdapter(),
+    model: getAiCurationModel(),
+    provider: 'gemini',
   };
 }
 
@@ -438,7 +659,8 @@ export async function curateArticleWithAi(
       fallbackReason: 'llm_cooldown',
     };
   }
-  const adapter = options.adapter ?? createDefaultGeminiAdapter();
+  const defaultTarget = options.adapter ? null : resolveDefaultAdapterAndModel();
+  const adapter = options.adapter ?? defaultTarget?.adapter ?? null;
   if (!adapter) {
     return {
       usedLlm: false,
@@ -448,7 +670,8 @@ export async function curateArticleWithAi(
       fallbackReason: 'llm_unavailable:no_client',
     };
   }
-  const model = getAiCurationModel();
+  const model = defaultTarget ? defaultTarget.model : getAiCurationModel();
+  const providerLabel = defaultTarget?.provider === 'local' ? 'Local LLM' : 'Gemini';
   const maxRetries = options.maxRetries ?? 2;
   const baseBackoffMs = options.baseBackoffMs ?? 1200;
   const maxRpm = options.maxRpm ?? getAiMaxRpm();
@@ -482,7 +705,7 @@ export async function curateArticleWithAi(
         const cooldownMs = options.quotaCooldownMs ?? getQuotaCooldownMs();
         quotaCooldownUntilMs = Date.now() + cooldownMs;
         console.warn(
-          `[AiCurator] "${input.articleTitle}" Gemini quota exhausted — pausing LLM curation for ${Math.round(cooldownMs / 1000)}s; deterministic selection serves meanwhile.`
+          `[AiCurator] "${input.articleTitle}" ${providerLabel} quota exhausted — pausing LLM curation for ${Math.round(cooldownMs / 1000)}s; deterministic selection serves meanwhile.`
         );
         return {
           usedLlm: false,
@@ -589,7 +812,7 @@ export async function curateArticleWithAi(
 
 /**
  * Optional LLM-as-judge quality comparison helper (Decision 10).
- * Silent null return when GEMINI_API_KEY is absent.
+ * Silent null return when neither AI_CURATION_LOCAL_URL nor GEMINI_API_KEY is configured.
  */
 export async function judgeDeckQualityWithAi(
   articleTitle: string,
@@ -597,13 +820,10 @@ export async function judgeDeckQualityWithAi(
   factsB: string[],
   adapter?: AiGenerateAdapter
 ): Promise<{ winner: 'A' | 'B' | 'tie'; reasoning: string } | null> {
-  const key = (process.env.GEMINI_API_KEY || '').trim();
-  if (!adapter && (!key || key === 'MY_GEMINI_API_KEY')) {
-    return null;
-  }
-
-  const runner = adapter ?? createDefaultGeminiAdapter();
+  const defaultTarget = adapter ? null : resolveDefaultAdapterAndModel();
+  const runner = adapter ?? defaultTarget?.adapter ?? null;
   if (!runner) return null; // no client is the same outcome as a failed call: no judgement
+  const model = defaultTarget ? defaultTarget.model : getAiCurationModel();
   const prompt = [
     `Article: ${articleTitle}`,
     `Deck A:\n${factsA.map((f, i) => `${i + 1}. ${f}`).join('\n')}`,
@@ -622,7 +842,7 @@ export async function judgeDeckQualityWithAi(
 
   try {
     const raw = await runner.generateJson({
-      model: getAiCurationModel(),
+      model,
       systemInstruction:
         'You are an impartial editorial quality judge comparing two sets of encyclopedia fact cards.',
       prompt,

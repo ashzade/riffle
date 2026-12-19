@@ -145,8 +145,10 @@ test('a truncated answer falls back instead of half-publishing', async () => {
 test('no key at all is the same shape, so disabled and broken are indistinguishable downstream', async () => {
   const savedKey = process.env.GEMINI_API_KEY;
   const savedFlag = process.env.ENABLE_AI_SNIPPET_CURATION;
+  const savedLocalUrl = process.env.AI_CURATION_LOCAL_URL;
   process.env.GEMINI_API_KEY = 'MY_GEMINI_API_KEY';
   process.env.ENABLE_AI_SNIPPET_CURATION = 'true';
+  delete process.env.AI_CURATION_LOCAL_URL;
   try {
     const res = await curateArticleWithAi(INPUT);
     assert.equal(res.usedLlm, false);
@@ -155,5 +157,10 @@ test('no key at all is the same shape, so disabled and broken are indistinguisha
   } finally {
     process.env.GEMINI_API_KEY = savedKey;
     process.env.ENABLE_AI_SNIPPET_CURATION = savedFlag;
+    if (savedLocalUrl === undefined) {
+      delete process.env.AI_CURATION_LOCAL_URL;
+    } else {
+      process.env.AI_CURATION_LOCAL_URL = savedLocalUrl;
+    }
   }
 });

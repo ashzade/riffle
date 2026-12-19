@@ -1081,7 +1081,7 @@ export async function fetchWikipediaCard(
       );
     } else {
       console.log(
-        `[AiCurator] "${canonicalTitle}" AI disabled: ENABLE_AI_SNIPPET_CURATION=${process.env.ENABLE_AI_SNIPPET_CURATION ?? '<unset>'}, GEMINI_API_KEY=${process.env.GEMINI_API_KEY ? 'set' : '<unset>'}`
+        `[AiCurator] "${canonicalTitle}" AI disabled: ENABLE_AI_SNIPPET_CURATION=${process.env.ENABLE_AI_SNIPPET_CURATION ?? '<unset>'}, GEMINI_API_KEY=${process.env.GEMINI_API_KEY ? 'set' : '<unset>'}, AI_CURATION_LOCAL_URL=${process.env.AI_CURATION_LOCAL_URL ? 'set' : '<unset>'}`
       );
     }
 
