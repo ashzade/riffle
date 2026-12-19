@@ -1,4 +1,5 @@
 import { FeedCard, UserSession } from '../types';
+import { gaTrack } from './gaService';
 
 const STORAGE_KEY_USER = 'riffle_user_session';
 const STORAGE_KEY_TOKEN = 'riffle_device_jwt';
@@ -386,6 +387,8 @@ class TelemetryClientQueue {
       eventType: 'RELATED_TOPIC_CLICK',
       metadata: extra ? { ...extra } : undefined,
     });
+    // ADR-0014: GA4 mirror. relatedTitle is free text — first-party only.
+    gaTrack('deep_dive', { card_id: cardId, topic_id: topicId, gesture: 'related_click' });
   }
 
   /** Per-view broken media failure telemetry (image or video). */
@@ -425,6 +428,7 @@ class TelemetryClientQueue {
 
   recordDeepDive(cardId: string, topicId?: string) {
     this.enqueue({ cardId, topicId, eventType: 'DEEP_DIVE_EXPAND' });
+    gaTrack('deep_dive', { card_id: cardId, topic_id: topicId, gesture: 'expand' });
   }
 
   recordCitationClick(cardId: string, topicId?: string) {
@@ -460,6 +464,7 @@ class TelemetryClientQueue {
       eventType: 'TOPIC_VIEW',
       metadata: extra ? { ...extra } : undefined,
     });
+    gaTrack('topic_view', { card_id: cardId, topic_id: topicId });
   }
 
   recordCardView(cardId: string, topicId?: string, cardIndex?: number) {
@@ -469,6 +474,7 @@ class TelemetryClientQueue {
       eventType: 'CARD_VIEW',
       metadata: cardIndex !== undefined ? { cardIndex } : undefined,
     });
+    gaTrack('card_view', { card_id: cardId, topic_id: topicId });
   }
 
   recordTopicComplete(
@@ -482,6 +488,7 @@ class TelemetryClientQueue {
       eventType: 'TOPIC_COMPLETE',
       metadata: extra ? { ...extra } : undefined,
     });
+    gaTrack('topic_complete', { card_id: cardId, topic_id: topicId });
   }
 
   recordShare(cardId: string, topicId?: string, channel?: 'url' | 'image') {
@@ -491,6 +498,7 @@ class TelemetryClientQueue {
       eventType: 'SHARE',
       metadata: channel ? { channel } : undefined,
     });
+    gaTrack('share', { card_id: cardId, topic_id: topicId, channel });
   }
 
   recordFeedReasonShown(
@@ -623,6 +631,7 @@ class TelemetryClientQueue {
    */
   recordGoDeeperOpen(input: DepthConversionInput) {
     this.enqueue(buildDepthConversionEvent(input));
+    gaTrack('deep_dive', { card_id: input.cardId, topic_id: input.topicId, gesture: 'go_deeper_open' });
   }
 
   /**
