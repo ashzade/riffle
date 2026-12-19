@@ -1,0 +1,140 @@
+{
+  "title": "Fountain of Youth",
+  "slug": "fountain-of-youth",
+  "revision_id": "rev-foy-v2-fixture",
+  "source_url": "https://en.wikipedia.org/wiki/Fountain_of_Youth",
+  "wikitext": "= Lead =\nThe Fountain of Youth is a mythical spring that supposedly restores the youth of anyone who drinks or bathes in its waters. Tales of such a spring have been recounted across the world for thousands of years.\n\n== Precursors ==\nIn the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of his friend Enkidu. Utnapishtim can only tell him the secret of a plant called The-Old-Man-Will-Be-Made-Young that grows beneath the sea. However, a serpent steals the plant before Gilgamesh can eat it.\n\nAn account related to the story of Alexander and the water of life occurs in chapter 18 of the Qur'an (Al-Kahf), though here, Moses (Musa) is the seeker. They travel together until they reach the junction of two seas.\n\n== Legacy ==\nPonce de León is widely associated with the legend in modern popular culture.\n",
+  "bad_plan": {
+    "title": "Fountain of Youth",
+    "teaser": "A mythical spring that restores youth.",
+    "chapters": [
+      {
+        "title": "Fountain of Youth",
+        "section": "(lead)",
+        "arc_note": "Introduces the myth.",
+        "cards": [
+          { "start": 1, "end": 1, "role": "setup" }
+        ]
+      },
+      {
+        "title": "Epic of Gilgamesh",
+        "section": "Precursors",
+        "arc_note": "Ancient Mesopotamian precursor.",
+        "cards": [
+          { "start": 4, "end": 4, "role": "payoff" }
+        ]
+      },
+      {
+        "title": "Alexander Romance & Qur'an",
+        "section": "Precursors",
+        "arc_note": "Composed label that should be rejected by Stage 6.",
+        "cards": [
+          { "start": 6, "end": 7, "role": "turn" }
+        ]
+      }
+    ]
+  },
+  "repaired_plan": {
+    "title": "Fountain of Youth",
+    "teaser": "A mythical spring that restores youth.",
+    "chapters": [
+      {
+        "title": "Fountain of Youth",
+        "section": "(lead)",
+        "arc_note": "Introduces the myth.",
+        "cards": [
+          { "start": 1, "end": 2, "role": "setup" }
+        ]
+      },
+      {
+        "title": "Epic of Gilgamesh",
+        "section": "Precursors",
+        "arc_note": "Full setup and payoff inside one paragraph.",
+        "cards": [
+          { "start": 3, "end": 5, "role": "payoff" }
+        ]
+      },
+      {
+        "title": "Legacy",
+        "section": "Legacy",
+        "arc_note": "Generic heading suppressed by Stage 6.",
+        "cards": [
+          { "start": 8, "end": 8, "role": "payoff" }
+        ]
+      }
+    ]
+  },
+  "bad_judge_response": {
+    "verdicts": [
+      {
+        "card": 1,
+        "passes": true,
+        "reason_code": null,
+        "unresolved_entities": [],
+        "bad_pronouns": [],
+        "bad_definites": [],
+        "notes": ""
+      },
+      {
+        "card": 2,
+        "passes": false,
+        "reason_code": "unresolved_reference",
+        "unresolved_entities": ["Utnapishtim"],
+        "bad_pronouns": ["him"],
+        "bad_definites": [],
+        "notes": "Utnapishtim and him have no prior setup."
+      },
+      {
+        "card": 3,
+        "passes": false,
+        "reason_code": "cold_start",
+        "unresolved_entities": ["Alexander", "They"],
+        "bad_pronouns": ["They"],
+        "bad_definites": ["the story of Alexander"],
+        "notes": "Jumps into Alexander and Moses with no framing sentence."
+      }
+    ],
+    "coherent_arc": false,
+    "arc_notes": "Card 2 and Card 3 drop into separate legends without setup."
+  },
+  "repaired_judge_response": {
+    "verdicts": [
+      {
+        "card": 1,
+        "passes": true,
+        "reason_code": null,
+        "unresolved_entities": [],
+        "bad_pronouns": [],
+        "bad_definites": [],
+        "notes": ""
+      },
+      {
+        "card": 2,
+        "passes": true,
+        "reason_code": null,
+        "unresolved_entities": [],
+        "bad_pronouns": [],
+        "bad_definites": [],
+        "notes": "Epic of Gilgamesh and Gilgamesh are introduced before Utnapishtim and him."
+      },
+      {
+        "card": 3,
+        "passes": true,
+        "reason_code": null,
+        "unresolved_entities": [],
+        "bad_pronouns": [],
+        "bad_definites": [],
+        "notes": ""
+      }
+    ],
+    "coherent_arc": true,
+    "arc_notes": ""
+  },
+  "expected_stage6_labels": {
+    "new_section_heading": "Precursors",
+    "literal_substring": "Epic of Gilgamesh",
+    "composed_rejected": null,
+    "generic_suppressed": null,
+    "article_title_suppressed": null
+  }
+}

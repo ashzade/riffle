@@ -121,9 +121,6 @@ ROLE_NOUNS: tuple[str, ...] = (
     "group", "unit", "squad", "division", "department", "institute", "university", "school",
     "club", "band", "ensemble", "population", "enemy", "opponents", "supporters", "protesters",
     "striking", "workers", "employers", "natives", "settlers", "colonists", "refugees",
-    "battle", "siege", "conflict", "situation", "incident", "attack", "campaign", "treaty",
-    "defeat", "victory", "ambush", "raid", "crisis", "affair", "disaster", "offensive",
-    "surrender", "invasion", "rebellion", "engagement", "negotiation", "expedition",
 )
 
 _CONNECTIVE_HEAD = re.compile(
@@ -399,47 +396,41 @@ def pronoun_load(text: str) -> tuple[str | None, int, int]:
     return opening, in_clause, len(pronouns)
 
 
-_INNER_OBJECT_PRONOUN = re.compile(r"\b(him|them|hers|theirs)\b", re.IGNORECASE)
+_SUSPECT_PRONOUN = re.compile(r"\b(he|she|him|her|they|them)\b", re.IGNORECASE)
 _CAP_WORD = re.compile(r"\b[A-Z][a-zA-Z'’-]{1,}\b")
 
 
-def unresolved_inner_pronoun(text: str, prior_text: str, title: str = "") -> str | None:
-    """Detect a mid-sentence object pronoun whose referent is absent from prior context.
+def suspect_first_sentence_pronoun(text: str) -> str | None:
+    """Narrow v2 Stage 3 pronoun flag: mark suspect, NEVER hard-fail.
 
-    Catches lines like "Utnapishtim can only tell him the secret..." where the
-    sentence subject does not resolve "him" and no prior card (outside the deck
-    title itself) introduces another named referent.
+    Checks only the card's first sentence for he/she/him/her/they/them when no
+    non-stopword capitalized antecedent appears earlier in the card. Deliberately
+    ignores `this`, `that`, `its`, `his`, and `their` (too often determiners).
     """
-    title_words = {
-        re.sub(r"[^a-z]", "", w.lower())
-        for w in title.split()
-        if len(w) > 2
-    }
-
-    def has_non_title_name(chunk: str) -> bool:
-        for match in _CAP_WORD.finditer(chunk):
-            word = match.group(0)
-            lw = word.lower()
-            if lw in NAME_STOPWORDS or lw in title_words or lw in PRONOUNS:
-                continue
-            return True
-        return False
-
     cleaned = squash(text)
-    sentences = re.split(r"(?<=[.!?])\s+", cleaned)
-    for idx, sent in enumerate(sentences):
-        match = _INNER_OBJECT_PRONOUN.search(sent)
-        if not match:
-            continue
-        earlier_in_card = " ".join(sentences[:idx])
-        if has_non_title_name(earlier_in_card) or has_non_title_name(prior_text):
-            continue
-        before = sent[: match.start()]
+    first_sentence = re.split(r"(?<=[.!?])\s+", cleaned, maxsplit=1)[0]
+    match = _SUSPECT_PRONOUN.search(first_sentence)
+    if not match:
+        return None
+
+    # For subject pronouns (he/she/they) or object pronouns (him/her/them), check
+    # whether a distinct capitalized antecedent appeared BEFORE the pronoun inside
+    # the card — ignoring the immediate clause's subject for object pronouns like
+    # "Utnapishtim can only tell him...".
+    before = first_sentence[: match.start()]
+    is_object = match.group(0).lower() in {"him", "her", "them"}
+    if is_object:
         parts = re.split(r"[,;:]", before)
-        if len(parts) > 1 and has_non_title_name(" ".join(parts[:-1])):
+        search_area = " ".join(parts[:-1]) if len(parts) > 1 else ""
+    else:
+        search_area = before
+
+    for cap in _CAP_WORD.finditer(search_area):
+        lw = cap.group(0).lower()
+        if lw in NAME_STOPWORDS or lw in PRONOUNS:
             continue
-        return match.group(0)
-    return None
+        return None
+    return match.group(0)
 
 
 def definite_references(text: str) -> list[str]:
@@ -541,8 +532,8 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
             )
         # Long cards are a warning, never a failure: a paragraph that must not be cut
         # mid-way is allowed to run past the spoken budget.
-        budget = int(cfg.get("cards.max_words_per_card", 90))
-        soft = int(cfg.get("cards.soft_words_per_card", 30))
+        budget = int(cfg.get("cards.max_words_per_card", 85))
+        soft = int(cfg.get("cards.soft_words_per_card", 60))
         words = word_count(span.text)
         if words > budget:
             problems.add(
@@ -615,14 +606,11 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
                 card_index=card.index,
             )
         else:
-            prior_cards_text = " ".join(c.text for c in cards if c.index < card.index)
-            inner_pron = unresolved_inner_pronoun(
-                span.text, prior_cards_text, f"{deck.title} {deck.article.title}"
-            )
-            if inner_pron:
+            suspect = suspect_first_sentence_pronoun(span.text)
+            if suspect:
                 problems.add(
                     "W-CARD-021",
-                    f"uses {inner_pron!r} without a prior referent introduced earlier in the card or deck",
+                    f"first sentence contains suspect pronoun {suspect!r} with no earlier antecedent in the card (sent to judge)",
                     severity="flag",
                     card_index=card.index,
                 )

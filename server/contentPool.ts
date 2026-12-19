@@ -35,7 +35,6 @@ import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
-import { buildDeckFromStructured, reassembleStructuredProse } from '../src/utils/cardFlow.js';
 // Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
 // sanitization/sentence rules as the Wikipedia harvest, now reusable by the
 // pre-narrated source fetchers. Re-exported to preserve this module's surface.
@@ -1183,22 +1182,8 @@ export async function fetchWikipediaCard(
       estimatedReadSeconds: estimateReadSeconds(hookSnippet, standardized.facts),
     };
 
-    // Flowing deck (docs/v2/chunking-rules.md §B): build ordered 20–60-word
-    // cards from the article's prose in source order. Best-effort — a deck is
-    // only attached when it clears the 5-card floor, and a failure never fails
-    // the harvest. Reconstructed from the extracted paragraphs (source order).
-    if (htmlCandidates.length > 0) {
-      try {
-        // Overlapping candidate variants (a sentence on its own + the same
-        // sentence paired with its neighbour) must not both enter the prose —
-        // concatenating them repeated sentences on cards (see reassembleProse).
-        const structured = reassembleStructuredProse(htmlCandidates, canonicalTitle);
-        const deck = buildDeckFromStructured(structured, canonicalTitle);
-        if (deck.published) finishedCard.deck = deck.cards;
-      } catch (err) {
-        console.warn(`[Deck] build failed for "${canonicalTitle}" (card is safe; deck is best-effort):`, err instanceof Error ? err.message : String(err));
-      }
-    }
+    // v2 Single Pipeline: Python `riffle-pipeline` is the only deck builder.
+    // The TypeScript app consumes published pipeline decks render-only.
 
     // Dive-deeper chapters (docs/v2/phase_2 task 2): package the remaining vetted
     // article sections into ordered chapters. Idempotent upsert — fire and

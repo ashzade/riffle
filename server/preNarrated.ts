@@ -22,7 +22,6 @@
 import crypto from 'crypto';
 import { RiffleCard, RiffleFact, RiffleCardMetadata } from './types.js';
 import { NarrativeGroup } from './contentPool.js';
-import { buildDeckFromStructured, reassembleStructuredProse } from '../src/utils/cardFlow.js';
 import {
   sanitizeText,
   normalizeContentFingerprint,
@@ -263,15 +262,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
     estimatedReadSeconds: estimateReadSeconds(hook, standardized.facts),
   };
 
-  if (input.extraCandidates && input.extraCandidates.length > 0) {
-    try {
-      const structured = reassembleStructuredProse(input.extraCandidates, input.title);
-      const deck = buildDeckFromStructured(structured, input.title);
-      if (deck.published) finished.deck = deck.cards;
-    } catch {
-      // Deck build is best-effort; fallback fact cards remain continuity-filtered at transform time.
-    }
-  }
+  // v2 Single Pipeline: Python `riffle-pipeline` is the only deck builder.
 
   return finished;
 }

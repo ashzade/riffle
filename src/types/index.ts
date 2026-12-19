@@ -20,6 +20,14 @@ export interface FeedCard {
   chapterIndex?: number;
   /** True on the first card of a new chapter/section within a deck. */
   isChapterStart?: boolean;
+  /** Narrative beat role assigned by the Python deck planner (v2 single pipeline). */
+  role?: 'setup' | 'turn' | 'payoff';
+  /** Verbatim source sentence IDs (e.g. ["s3", "s4", "s5"]). */
+  sentenceIds?: string[];
+  /** Source paragraph ID within the Wikipedia article. */
+  paragraphId?: number;
+  /** Raw/cleaned Wikipedia section title for this card. */
+  sectionTitle?: string;
   extractText: string;
   boldEmphasisPhrase?: string;
   mediaUrl?: string;

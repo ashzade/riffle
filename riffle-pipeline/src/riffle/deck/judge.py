@@ -18,7 +18,7 @@ Two things about the spec are load-bearing here:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -46,9 +46,29 @@ FAILURE_BY_RULE = {
 #: the spec's codes, so a judge failure always maps to a metric.
 JUDGE_ONLY = "UNRESOLVED_ENTITY"
 
-assert set(FAILURE_BY_RULE.values()) | {JUDGE_ONLY} <= set(FAILURE_CODES), (
-    "the judge may only report the failure codes the spec defines (section 9.1)"
-)
+#: v2 reader-test reason codes mapped onto section 9.1's tracking codes.
+JudgeReasonCode = Literal[
+    "unresolved_reference",
+    "cold_start",
+    "non_adjacent_connective",
+    "subject_jump",
+    "redundant",
+]
+
+REASON_CODE_TO_FAILURE: dict[str, str] = {
+    "unresolved_reference": "UNRESOLVED_ENTITY",
+    "cold_start": "UNRESOLVED_ENTITY",
+    "non_adjacent_connective": "OPENING_CONNECTIVE",
+    "subject_jump": "UNRESOLVED_ENTITY",
+    "redundant": "UNRESOLVED_ENTITY",
+}
+
+assert (
+    set(FAILURE_BY_RULE.values())
+    | set(REASON_CODE_TO_FAILURE.values())
+    | {JUDGE_ONLY}
+    <= set(FAILURE_CODES)
+), "the judge may only report the failure codes the spec defines (section 9.1)"
 
 
 class StrictModel(BaseModel):
@@ -66,6 +86,7 @@ class CardVerdict(StrictModel):
 
     card: int = Field(ge=1)
     passes: bool
+    reason_code: JudgeReasonCode | None = None
     unresolved_entities: list[str] = Field(default_factory=list)
     bad_pronouns: list[str] = Field(default_factory=list)
     bad_definites: list[str] = Field(default_factory=list)
@@ -102,12 +123,16 @@ class CardVerdict(StrictModel):
             codes.append("INNER_PRONOUN")
         if self.bad_definites:
             codes.append("UNINTRODUCED_DEFINITE")
+        if self.reason_code:
+            mapped = REASON_CODE_TO_FAILURE.get(self.reason_code)
+            if mapped and mapped not in codes:
+                codes.append(mapped)
         if self.passes:
             return []
         return codes or [JUDGE_ONLY]
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "card": self.card,
             "passes": self.passes,
             "unresolved_entities": self.unresolved_entities,
@@ -115,10 +140,21 @@ class CardVerdict(StrictModel):
             "bad_definites": self.bad_definites,
             "notes": self.notes,
         }
+        if self.reason_code:
+            out["reason_code"] = self.reason_code
+        return out
 
 
 class JudgeResponse(StrictModel):
     verdicts: list[CardVerdict] = Field(min_length=1)
+    coherent_arc: bool = True
+    arc_notes: str = ""
+
+    @field_validator("arc_notes")
+    @classmethod
+    def _short_arc_notes(cls, value: str) -> str:
+        value = squash(value)
+        return value if len(value) <= 400 else value[:397] + "..."
 
 
 @dataclass
@@ -134,9 +170,10 @@ class JudgedCard:
     source: str = "model"
     confirmed_isolated: bool = False
     overturned_by_isolation: bool = False
+    reason_code: str = ""
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "card": self.card,
             "passes": self.passes,
             "codes": self.codes,
@@ -146,6 +183,9 @@ class JudgedCard:
             "confirmed_isolated": self.confirmed_isolated,
             "overturned_by_isolation": self.overturned_by_isolation,
         }
+        if self.reason_code:
+            out["reason_code"] = self.reason_code
+        return out
 
 
 @dataclass
@@ -157,6 +197,8 @@ class JudgeResult:
     isolated_calls: int = 0
     cost_usd: float = 0.0
     prompt_sha: str = ""
+    coherent_arc: bool = True
+    arc_notes: str = ""
 
     @property
     def failing(self) -> list[JudgedCard]:
@@ -193,6 +235,8 @@ class JudgeResult:
             "cost_usd": self.cost_usd,
             "prompt_sha": self.prompt_sha,
             "passed": self.passed,
+            "coherent_arc": self.coherent_arc,
+            "arc_notes": self.arc_notes,
             "cards_judged": len(self.verdicts),
             "cards_failed": len(self.failing),
             "codes": self.codes,
@@ -225,6 +269,7 @@ def judge_result_from_dict(data: dict[str, Any]) -> JudgeResult:
                 source=str(item.get("source", "model")),
                 confirmed_isolated=bool(item.get("confirmed_isolated", False)),
                 overturned_by_isolation=bool(item.get("overturned_by_isolation", False)),
+                reason_code=str(item.get("reason_code", "")),
             )
         )
     if len({verdict.card for verdict in verdicts}) != len(verdicts):
@@ -237,6 +282,8 @@ def judge_result_from_dict(data: dict[str, Any]) -> JudgeResult:
         isolated_calls=int(data.get("isolated_calls", 0)),
         cost_usd=float(data.get("cost_usd", 0.0)),
         prompt_sha=str(data.get("prompt_sha", "")),
+        coherent_arc=bool(data.get("coherent_arc", True)),
+        arc_notes=str(data.get("arc_notes", "")),
     )
 
 
@@ -363,6 +410,7 @@ def judge_deck(
                 source="model",
                 confirmed_isolated=rechecked.get(index) == "confirmed",
                 overturned_by_isolation=rechecked.get(index) == "overturned",
+                reason_code=verdict.reason_code or "",
             )
             for index, verdict in sorted(verdicts.items())
         ],
@@ -372,6 +420,8 @@ def judge_deck(
         isolated_calls=isolated_calls,
         cost_usd=cost,
         prompt_sha=book.get("judge").sha,
+        coherent_arc=outcome.value.coherent_arc,
+        arc_notes=outcome.value.arc_notes,
     )
     return result
 

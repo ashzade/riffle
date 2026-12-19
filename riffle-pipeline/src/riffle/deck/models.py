@@ -174,6 +174,7 @@ class Card:
     span: ArticleSpan
     chapter: int = 1
     edits: list[EditRecord] = field(default_factory=list)
+    role: str = ""  # "setup" | "turn" | "payoff" (v2 single-pipeline contract)
 
     @property
     def start(self) -> int:
@@ -197,12 +198,15 @@ class Card:
         `span` is stored whole (slug + revision + range + text) because that is what
         makes a published deck checkable against the article it claims to quote.
         """
-        return {
+        out = {
             "index": self.index,
             "chapter": self.chapter,
             "span": self.span.to_dict(),
             "edits": [e.to_dict() for e in self.edits],
         }
+        if self.role:
+            out["role"] = self.role
+        return out
 
 
 def span_end(span: ArticleSpan) -> int:
@@ -314,6 +318,7 @@ class ChapterPlan:
     section: str
     arc_note: str
     cards: list[tuple[int, int]]
+    roles: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -345,6 +350,7 @@ class DeckPlan:
             if not isinstance(cards, list) or not cards:
                 raise PlanError(f"chapter {i} ({ch.get('title')!r}) has no cards")
             ranges: list[tuple[int, int]] = []
+            roles: list[str] = []
             for j, card in enumerate(cards, 1):
                 if not isinstance(card, dict):
                     raise PlanError(f"chapter {i} card {j} is not an object")
@@ -354,7 +360,7 @@ class DeckPlan:
                     start, end = int(card["start"]), int(card["end"])
                 except (TypeError, ValueError) as exc:
                     raise PlanError(f"chapter {i} card {j}: start/end must be integers") from exc
-                unexpected = sorted(set(card) - {"start", "end"})
+                unexpected = sorted(set(card) - {"start", "end", "role"})
                 if unexpected:
                     # Constraint 1: text is reconstructed by index, so anything else a
                     # model puts on a card is rejected rather than ignored — otherwise a
@@ -362,15 +368,22 @@ class DeckPlan:
                     # every other check and publish words that are not Wikipedia's.
                     raise PlanError(
                         f"chapter {i} card {j} sent {unexpected}; a card is only ever "
-                        f"a start and an end sentence id, never text"
+                        f"a start and an end sentence id (plus optional role), never text"
+                    )
+                role = card.get("role")
+                if role is not None and role != "" and role not in ("setup", "turn", "payoff"):
+                    raise PlanError(
+                        f"chapter {i} card {j} has invalid role {role!r}; expected setup, turn, or payoff"
                     )
                 ranges.append((start, end))
+                roles.append(str(role) if role else "")
             chapters.append(
                 ChapterPlan(
                     title=str(ch.get("title", f"Chapter {i}")),
                     section=str(ch.get("section", "")),
                     arc_note=str(ch.get("arc_note", "")),
                     cards=ranges,
+                    roles=roles,
                 )
             )
         return cls(title=str(data["title"]), teaser=str(data["teaser"]), chapters=chapters)
@@ -392,6 +405,7 @@ def plan_from_deck(deck: Deck) -> DeckPlan:
                 section=chapter.section,
                 arc_note=chapter.arc_note,
                 cards=[(card.start, card.end) for card in chapter.cards],
+                roles=[card.role for card in chapter.cards],
             )
             for chapter in deck.chapters
         ],
@@ -522,6 +536,7 @@ def _card_from_dict(data: dict[str, Any], index: int, chapter: int) -> Card:
         span=_span_from_dict(data["span"] if "span" in data else data),
         chapter=int(data.get("chapter", chapter)),
         edits=list(_records_from(data.get("edits", []))),  # rebuilt in load_deck()
+        role=str(data.get("role") or ""),
     )
 
 
@@ -592,11 +607,12 @@ def build_deck(article: Article, plan: DeckPlan) -> Deck:
     index = 0
     for ci, chplan in enumerate(plan.chapters, 1):
         cards: list[Card] = []
-        for start, end in chplan.cards:
+        for j, (start, end) in enumerate(chplan.cards):
             index += 1
             span = ArticleSpan.from_article(article, start, end)
+            role = chplan.roles[j] if j < len(chplan.roles) else ""
             cards.append(
-                Card(index=index, span=span, chapter=ci, edits=_edits_for(article, start, end))
+                Card(index=index, span=span, chapter=ci, edits=_edits_for(article, start, end), role=role)
             )
         chapters.append(
             Chapter(index=ci, title=chplan.title, section=chplan.section,

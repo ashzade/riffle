@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -50,6 +50,7 @@ class StrictModel(BaseModel):
 class CardRange(StrictModel):
     start: int = Field(ge=1)
     end: int = Field(ge=1)
+    role: Literal["setup", "turn", "payoff"] | None = None
 
 
 class ChapterResponse(StrictModel):

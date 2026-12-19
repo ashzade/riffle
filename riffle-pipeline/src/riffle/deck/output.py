@@ -25,7 +25,8 @@ from pathlib import Path
 from typing import Any
 
 from .judge import FAILURE_BY_RULE
-from .models import Chapter, Deck
+from .labels import resolve_chapter_label
+from .models import Card, Chapter, Deck
 
 #: The outcome vocabulary from spec section 9.1.
 OUTCOMES = ("published", "truncated", "discarded", "review_queue")
@@ -230,15 +231,41 @@ def chapter_image(deck: Deck, chapter: Chapter) -> dict[str, str] | None:
     return None
 
 
+def _card_paragraph_id(deck: Deck, card: Card) -> int | None:
+    sentence = deck.article.by_id(card.span.start)
+    return sentence.para_id if sentence is not None else None
+
+
+def _card_verdict_map(judge: dict[str, Any] | None) -> dict[int, dict[str, Any]]:
+    if not judge or not isinstance(judge.get("verdicts"), list):
+        return {}
+    out: dict[int, dict[str, Any]] = {}
+    for item in judge["verdicts"]:
+        if isinstance(item, dict) and "card" in item:
+            out[int(item["card"])] = item
+    return out
+
+
+def _card_repairs(deck: Deck, card_index: int) -> list[str]:
+    out: list[str] = []
+    for item in deck.repairs or []:
+        if isinstance(item, dict) and item.get("card") == card_index:
+            strategy = item.get("strategy") or item.get("action") or ""
+            if strategy:
+                out.append(str(strategy))
+    return out
+
+
 def build_document(
     deck: Deck,
     *,
+    planner: dict[str, Any] | None = None,
     judge: dict[str, Any] | None = None,
     repair: dict[str, Any] | None = None,
     quality: dict[str, Any] | None = None,
     tracking: Tracking | None = None,
 ) -> dict[str, Any]:
-    """The section 8 document.
+    """The section 8 document with v2 additive narrative-continuity fields.
 
     `quality` defaults to the scores already stored on the deck, so a deck that went through
     stage 7 publishes with its verdict, and one that did not is judged only on the hard
@@ -247,7 +274,68 @@ def build_document(
     verdict = quality if quality is not None else (deck.scores or None)
     scores = (verdict or {}).get("scores") or (deck.scores or {})
     tracking = tracking or tracking_from(deck, judge=judge, repair=repair, quality=verdict)
-    return {
+    verdicts_by_card = _card_verdict_map(judge)
+
+    chapters_out: list[dict[str, Any]] = []
+    prev_section: str | None = None
+    prev_chapter_label: str | None = None
+    active_chapter_index = 0
+    for chapter in deck.chapters:
+        if not chapter.cards:
+            continue  # a chapter emptied by repair is reported, not published empty
+        first_card = chapter.cards[0]
+        chapter_section = chapter.section or first_card.span.section
+        chapter_source = " ".join(card.text for card in chapter.cards)
+        label = resolve_chapter_label(
+            article_title=deck.article.title or deck.title,
+            section_title=chapter_section,
+            previous_section_title=prev_section,
+            proposed_title=chapter.title,
+            source_text=chapter_source,
+        )
+        chapter_idx = active_chapter_index
+        active_chapter_index += 1
+        cards_out: list[dict[str, Any]] = []
+        for pos, card in enumerate(chapter.cards):
+            v = verdicts_by_card.get(card.index, {})
+            fail_reasons: list[str] = []
+            if v.get("reason_code"):
+                fail_reasons.append(str(v["reason_code"]))
+            for code in v.get("codes", []) or []:
+                s = str(code)
+                if s not in fail_reasons:
+                    fail_reasons.append(s)
+            is_chapter_start = pos == 0 and bool(label) and label != prev_chapter_label
+            entry: dict[str, Any] = {
+                "id": f"{deck.slug}-c{card.index}",
+                "sentence_range": [card.span.start, card.span.end],
+                "sentence_ids": [f"s{i}" for i in range(card.span.start, card.span.end + 1)],
+                "source_start": card.span.start,
+                "source_end": card.span.end,
+                "paragraph_id": _card_paragraph_id(deck, card),
+                "section_title": card.span.section or chapter_section or None,
+                "chapter_index": chapter_idx,
+                "chapter_title": label,
+                "is_chapter_start": is_chapter_start,
+                "role": card.role or None,
+                "text": card.text,
+                "passed": bool(v.get("passes", True)),
+                "fail_reasons": fail_reasons,
+                "repairs": _card_repairs(deck, card.index),
+            }
+            cards_out.append(entry)
+        prev_section = chapter_section
+        if label:
+            prev_chapter_label = label
+        chapters_out.append(
+            {
+                "title": label or "",
+                "image": chapter_image(deck, chapter),
+                "cards": cards_out,
+            }
+        )
+
+    doc: dict[str, Any] = {
         "slug": deck.slug,
         "source_url": deck.source_url,
         "revision_id": deck.revision_id,
@@ -256,18 +344,7 @@ def build_document(
         "attribution": deck.attribution,
         "title": deck.title,
         "teaser": deck.teaser,
-        "chapters": [
-            {
-                "title": chapter.title,
-                "image": chapter_image(deck, chapter),
-                "cards": [
-                    {"sentence_range": [card.span.start, card.span.end], "text": card.text}
-                    for card in chapter.cards
-                ],
-            }
-            for chapter in deck.chapters
-            if chapter.cards  # a chapter emptied by repair is reported, not published empty
-        ],
+        "chapters": chapters_out,
         "validation": {
             # One signal for the app, derived from one place: the run's outcome.
             "passed": tracking.outcome in PUBLISHABLE,
@@ -277,6 +354,11 @@ def build_document(
             "tracking": tracking.to_dict(),
         },
     }
+    if planner is not None:
+        doc["planner"] = planner
+    if judge is not None:
+        doc["judge"] = judge
+    return doc
 
 
 def stale_reason(report: dict[str, Any] | None, deck: Deck, *, cards_key: str = "cards_final") -> str:

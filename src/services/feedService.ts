@@ -12,7 +12,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { normalizeMediaSlots } from '../utils/mediaSlots';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
-import { cleanChapterTitle, filterCardsForFlow, type DeckCard } from '../utils/cardFlow';
+import { cleanChapterTitle, type DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
 import { NARRATIVE_GROUPS } from '../data/curationConfig';
 import type { NarrativeGroup } from '../data/curationConfig';
@@ -289,6 +289,10 @@ export function publishedDeckToStatementCards(
       ...(chapterTitle ? { chapterTitle } : {}),
       ...(chapterIndex !== undefined ? { chapterIndex } : {}),
       ...(isChapterStart ? { isChapterStart: true } : {}),
+      ...(deckCard.role ? { role: deckCard.role } : {}),
+      ...(deckCard.sentenceIds ? { sentenceIds: deckCard.sentenceIds } : {}),
+      ...(deckCard.paragraphId !== undefined ? { paragraphId: deckCard.paragraphId } : {}),
+      ...(deckCard.sectionTitle ? { sectionTitle: deckCard.sectionTitle } : {}),
       sourceStart: deckCard.sourceStart ?? deckIndex,
       sourceEnd: deckCard.sourceEnd ?? deckIndex,
     };
@@ -551,18 +555,12 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
-  // Flowing deck (docs/v2/chunking-rules.md §B): when the harvest attached a
-  // published deck, THE DECK — not the fact list — is what the reader sees.
-  // For legacy/archived cards without a deck (e.g. wiki-dyk topics like Ulysses S. Grant),
-  // run the deterministic continuity guard so Card 1 never jumps cold into an
-  // unintroduced battle, situation, or pronoun right after the intro hook.
+  // v2 Single Pipeline: Python `riffle-pipeline` owns deck planning, judging, and repair.
+  // The app renders published decks as-is and performs no runtime reader-test filtering.
   const publishedDeckCards = publishedDeckToStatementCards(card, pacedFactCards, hookCard);
   const deckStatementCards =
     publishedDeckCards ?? flowingDeckToStatementCards(card, pacedFactCards, hookCard, cleanExtract);
-  const flowFilteredFacts = deckStatementCards
-    ? pacedFactCards
-    : filterCardsForFlow(pacedFactCards, cleanExtract, card.title, MIN_FACT_CARDS);
-  const statementCards = deckStatementCards ?? flowFilteredFacts;
+  const statementCards = deckStatementCards ?? pacedFactCards;
 
   // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): the single
   // hook card IS the deck — never modularized (the passage must not be

@@ -69,23 +69,33 @@ export interface StructuredSentence {
   sourceIndex: number;
 }
 
+export type CardRole = 'setup' | 'turn' | 'payoff';
+
 export interface DeckCard {
+  /** Stable pipeline card ID (v2 single pipeline). */
+  id?: string;
   /** The card text (1–3 sentences, ≤ maxWords words; up to repairMaxWords after setup repair). */
   text: string;
   /** The source sentences that make up this card. */
   sentences: string[];
+  /** Verbatim source sentence IDs (e.g. ["s3", "s4", "s5"]). */
+  sentenceIds?: string[];
   /** Index (in the article's sentence list) of the first source sentence. */
   sourceStart: number;
   /** Index of the last source sentence (inclusive). */
   sourceEnd: number;
   /** Build-time paragraph identifier preventing merges/repairs across paragraph breaks. */
   paragraphId?: number;
+  /** Wikipedia section title for the card's source paragraph. */
+  sectionTitle?: string;
   /** Cleaned human-readable chapter/section heading (omitted when generic or blank). */
   chapterTitle?: string;
   /** Zero-based chapter sequence number for deterministic transition detection. */
   chapterIndex?: number;
   /** True on the first card of a new chapter/section within the deck. */
   isChapterStart?: boolean;
+  /** Narrative beat role assigned by the Python deck planner (v2 single pipeline). */
+  role?: CardRole;
   /**
    * Media belonging to this card rather than to a fact card at the same index. The app caps
    * its fact list at MAX_FACTS, so a deck longer than that loses every image past the cap
@@ -218,7 +228,7 @@ export const INNER_OBJECT_PRONOUN_RE = /\b(him|them|hers|theirs)\b/i;
 
 /** Generic section headings that should never render as chapter transition kickers. */
 const GENERIC_CHAPTER_RE =
-  /^(?:lead|overview|introduction|intro|summary|fact|facts|detail\s*\d*|background|misc|miscellaneous|other|see also|references|external links|notes|further reading)$/i;
+  /^(?:lead|\(lead\)|overview|introduction|intro|summary|fact|facts|detail\s*\d*|background|legacy|in\s+popular\s+culture|popular\s+culture|misc|miscellaneous|other|see also|references|external links|notes|further reading)$/i;
 
 /** Cleans a raw section/chapter heading, returning undefined if generic or redundant with the topic title. */
 export function cleanChapterTitle(raw?: string | null, topicTitle?: string | null): string | undefined {
@@ -230,13 +240,49 @@ export function cleanChapterTitle(raw?: string | null, topicTitle?: string | nul
     .trim();
   if (!cleaned) return undefined;
   if (GENERIC_CHAPTER_RE.test(cleaned)) return undefined;
+  if (/^.+?\s+[—–-]\s+detail\s*\d+$/i.test(cleaned)) return undefined;
   if (topicTitle) {
     const normTopic = topicTitle.trim().toLowerCase();
     const normCleaned = cleaned.toLowerCase();
     if (normCleaned === normTopic) return undefined;
-    if (/^.+?\s+[—–-]\s+detail\s*\d+$/i.test(cleaned)) return undefined;
   }
   return cleaned;
+}
+
+export interface ResolveChapterLabelInput {
+  sectionTitle?: string | null;
+  previousSectionTitle?: string | null;
+  proposedTitle?: string | null;
+  sourceText: string;
+  articleTitle?: string | null;
+}
+
+/**
+ * Stage 6 source-grounded chapter label resolver (mirrors Python `riffle.deck.labels.resolve_chapter_label`):
+ * 1. If the chapter starts under a new cleaned Wikipedia section heading, use it.
+ * 2. Otherwise accept a planner-proposed label ONLY if it is a literal case-insensitive
+ *    substring of the beat's source text or section heading.
+ * 3. Otherwise return undefined.
+ * 4. Always suppress generic headings and exact article title matches.
+ */
+export function resolveChapterLabel(input: ResolveChapterLabelInput): string | undefined {
+  const cleanedSection = cleanChapterTitle(input.sectionTitle, input.articleTitle);
+  const prevCleaned = input.previousSectionTitle
+    ? cleanChapterTitle(input.previousSectionTitle, input.articleTitle)
+    : undefined;
+
+  if (cleanedSection && cleanedSection.toLowerCase() !== (prevCleaned ?? '').toLowerCase()) {
+    return cleanedSection;
+  }
+
+  const cleanedProposed = cleanChapterTitle(input.proposedTitle, input.articleTitle);
+  if (cleanedProposed) {
+    const needle = cleanedProposed.toLowerCase();
+    const haystack = `${input.sourceText} ${input.sectionTitle ?? ''}`.toLowerCase();
+    if (haystack.includes(needle)) return cleanedProposed;
+  }
+
+  return undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -396,8 +442,8 @@ function hasUnresolvedInnerPronoun(
 }
 
 /**
- * Runs the deterministic reader test for a card, given the cards already built
- * (in order). Returns the list of failures (empty = passes).
+ * @deprecated v2 Single Pipeline: Python `riffle-pipeline` owns the reader-test judge.
+ * Retained only for legacy regression tests; do not call in app runtime.
  */
 export function readerTest(
   card: { sentences: string[]; sourceStart?: number; chapterIndex?: number },
@@ -470,10 +516,8 @@ export function readerTest(
 }
 
 /**
- * Runtime continuity guard for already-persisted fallback fact cards (e.g.
- * archived wiki-dyk decks built before structured deck chunking existed).
- * Filters out cold mid-context jumps against the topic hook and previously kept
- * cards while preserving a safe floor so a topic never renders empty.
+ * @deprecated v2 Single Pipeline: runtime reader-test filtering is removed from the app.
+ * Python `riffle-pipeline` is the single source of deck validation and ordering.
  */
 export function filterCardsForFlow<T extends { extractText: string; chapterIndex?: number; chapterTitle?: string }>(
   cards: T[],
@@ -785,9 +829,8 @@ export function reassembleProse(candidates: CandidateExtraction[], articleTitle?
 }
 
 /**
- * Reassemble flowing article sentences while preserving section titles and
- * paragraph boundaries. Collapses overlapping single/pair extraction variants
- * inside `sourceOrder` without flattening unrelated sub-stories together.
+ * @deprecated v2 Single Pipeline: Python `riffle-pipeline` is the only deck builder.
+ * Retained only for legacy unit tests/reports; do not call in app runtime.
  */
 export function reassembleStructuredProse(
   candidates: CandidateExtraction[],
@@ -927,8 +970,8 @@ function finalizeDeck(
 }
 
 /**
- * Builds a flowing deck from structured, paragraph- and section-tagged sentences
- * so cards never cross paragraph breaks and every jump carries its real chapter title.
+ * @deprecated v2 Single Pipeline: Python `riffle-pipeline` is the only deck builder.
+ * Retained only for legacy unit tests/reports; do not call in app runtime.
  */
 export function buildDeckFromStructured(
   structured: StructuredSentence[],

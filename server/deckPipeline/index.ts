@@ -33,7 +33,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { MediaCandidate, RiffleCard, RiffleFact } from '../types.js';
-import { cleanChapterTitle, type DeckCard } from '../../src/utils/cardFlow.js';
+import { resolveChapterLabel, type CardRole, type DeckCard } from '../../src/utils/cardFlow.js';
 import type { NarrativeGroup } from '../../src/data/curationConfig.js';
 import { MIN_FACT_CARDS } from '../../src/utils/topicDeck.js';
 import { CURRENT_QUALITY_VERSION } from '../../src/utils/snippetPipeline.js';
@@ -73,13 +73,20 @@ export const MIN_DECK_CARDS = MIN_FACT_CARDS + 1;
 const MIN_HOOK_CHARS = 50;
 
 export interface FlatCard {
+  id?: string;
   text: string;
   /** 1-indexed inclusive sentence range, as §8 spells it. */
   range: [number, number];
+  sentenceIds?: string[];
+  paragraphId?: number;
+  sectionTitle?: string;
   chapterTitle: string;
   chapterIndex: number;
   /** First card of its chapter, which is where that chapter's image belongs. */
   opensChapter: boolean;
+  isChapterStart?: boolean;
+  role?: CardRole;
+  passed?: boolean;
   image: DeckDocumentChapter['image'];
 }
 
@@ -89,11 +96,18 @@ export function flattenDeck(document: DeckDocument): FlatCard[] {
   document.chapters.forEach((chapter, chapterIndex) => {
     chapter.cards.forEach((card, cardIndex) => {
       flat.push({
+        ...(card.id ? { id: card.id } : {}),
         text: card.text,
         range: card.sentence_range,
-        chapterTitle: chapter.title,
-        chapterIndex,
+        ...(card.sentence_ids ? { sentenceIds: card.sentence_ids } : {}),
+        ...(typeof card.paragraph_id === 'number' ? { paragraphId: card.paragraph_id } : {}),
+        ...(card.section_title ? { sectionTitle: card.section_title } : {}),
+        chapterTitle: card.chapter_title ?? chapter.title,
+        chapterIndex: card.chapter_index ?? chapterIndex,
         opensChapter: cardIndex === 0,
+        ...(typeof card.is_chapter_start === 'boolean' ? { isChapterStart: card.is_chapter_start } : {}),
+        ...(card.role === 'setup' || card.role === 'turn' || card.role === 'payoff' ? { role: card.role } : {}),
+        ...(typeof card.passed === 'boolean' ? { passed: card.passed } : {}),
         image: chapter.image ?? null,
       });
     });
@@ -218,17 +232,37 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
   // a truncated deck.
   const hookText = document.teaser.trim() || flat[0].text;
 
+  let previousSectionTitle: string | undefined;
+  let lastResolvedLabel: string | undefined;
   const deck: DeckCard[] = flat.map((card) => {
-    const cleanedChapter = cleanChapterTitle(card.chapterTitle, document.title);
+    const cleanedChapter = resolveChapterLabel({
+      sectionTitle: card.sectionTitle ?? card.chapterTitle,
+      previousSectionTitle,
+      proposedTitle: card.chapterTitle,
+      sourceText: card.text,
+      articleTitle: document.title,
+    });
+    const isChapterStart = Boolean(
+      cleanedChapter &&
+        (card.isChapterStart === true ||
+          (card.isChapterStart === undefined && card.opensChapter && cleanedChapter !== lastResolvedLabel))
+    );
+    if (card.sectionTitle) previousSectionTitle = card.sectionTitle;
+    if (isChapterStart && cleanedChapter) lastResolvedLabel = cleanedChapter;
     return {
+      ...(card.id ? { id: card.id } : {}),
       text: card.text,
       sentences: sentencesOf(card, article),
+      ...(card.sentenceIds ? { sentenceIds: card.sentenceIds } : {}),
       // §8 numbers sentences from 1; the app's deck cards are 0-indexed array positions.
       sourceStart: card.range[0] - 1,
       sourceEnd: card.range[1] - 1,
+      ...(card.paragraphId !== undefined ? { paragraphId: card.paragraphId } : {}),
+      ...(card.sectionTitle ? { sectionTitle: card.sectionTitle } : {}),
       ...(cleanedChapter ? { chapterTitle: cleanedChapter } : {}),
       chapterIndex: card.chapterIndex,
-      ...(card.opensChapter && cleanedChapter ? { isChapterStart: true } : {}),
+      ...(isChapterStart ? { isChapterStart: true } : {}),
+      ...(card.role ? { role: card.role } : {}),
       // The image belongs to the chapter, and the chapter opens on this card. Carried here
       // rather than only on the matching fact, because the app caps its fact list at 10 and a
       // 28-card deck would lose every image past the tenth slide.
@@ -240,7 +274,7 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
           mediaCaption: card.image.caption || undefined,
         }
       : {}),
-      passed: true,
+      passed: card.passed ?? true,
       failReasons: [],
       repairs: [],
     };

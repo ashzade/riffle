@@ -188,23 +188,25 @@ def test_pronoun_load_reports_the_opening_word():
     assert pronoun_load("Apollo landed.")[0] is None
 
 
-def test_unresolved_inner_pronoun_catches_cold_utnapishtim_jump():
-    from riffle.deck.validate import unresolved_inner_pronoun
+def test_suspect_first_sentence_pronoun_is_narrow_flag():
+    from riffle.deck.validate import suspect_first_sentence_pronoun
 
-    hook = (
-        "The Fountain of Youth is a mythical spring that supposedly restores "
-        "the youth of anyone who drinks or bathes in its waters."
-    )
     jump = (
         "Utnapishtim can only tell him the secret of a plant called "
         "The-Old-Man-Will-Be-Made-Young that grows beneath the sea."
     )
-    assert unresolved_inner_pronoun(jump, hook, "Fountain of Youth") == "him"
+    assert suspect_first_sentence_pronoun(jump) == "him"
     setup = (
         "In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of Enkidu. "
         + jump
     )
-    assert unresolved_inner_pronoun(setup, hook, "Fountain of Youth") is None
+    assert suspect_first_sentence_pronoun(setup) is None
+    # Narrow v2 guard deliberately ignores this/that/its/his/their.
+    assert suspect_first_sentence_pronoun("This spring restored his youth and its legend spread.") is None
+    assert suspect_first_sentence_pronoun("Their journey ended when that river dried up.") is None
+    # Flags bare subject pronouns in the first sentence.
+    assert suspect_first_sentence_pronoun("He searched for forty days.") == "He"
+    assert suspect_first_sentence_pronoun("They crossed the desert.") == "They"
 
 
 def test_fragment_without_subject_is_an_error():

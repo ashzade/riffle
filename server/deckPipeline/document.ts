@@ -22,6 +22,19 @@ import path from 'path';
 export interface DeckDocumentCard {
   sentence_range: [number, number];
   text: string;
+  id?: string;
+  sentence_ids?: string[];
+  source_start?: number;
+  source_end?: number;
+  paragraph_id?: number | null;
+  section_title?: string | null;
+  chapter_index?: number;
+  chapter_title?: string | null;
+  is_chapter_start?: boolean;
+  role?: 'setup' | 'turn' | 'payoff' | null;
+  passed?: boolean;
+  fail_reasons?: string[];
+  repairs?: string[];
 }
 
 export interface DeckDocumentImage {
@@ -64,6 +77,8 @@ export interface DeckDocument {
   teaser: string;
   chapters: DeckDocumentChapter[];
   validation: DeckDocumentValidation;
+  planner?: Record<string, unknown>;
+  judge?: Record<string, unknown>;
 }
 
 export type LoadedDocument =
@@ -160,7 +175,38 @@ export function parseDeckDocument(
       ) {
         return fail(filePath, `chapter ${index + 1} card ${cardIndex + 1} has an invalid sentence_range`);
       }
-      cards.push({ sentence_range: range as [number, number], text });
+      const roleRaw = card.role;
+      const role =
+        roleRaw === 'setup' || roleRaw === 'turn' || roleRaw === 'payoff' ? roleRaw : undefined;
+      cards.push({
+        sentence_range: range as [number, number],
+        text,
+        ...(typeof card.id === 'string' && card.id.trim() ? { id: card.id.trim() } : {}),
+        ...(Array.isArray(card.sentence_ids) && card.sentence_ids.every((s) => typeof s === 'string')
+          ? { sentence_ids: card.sentence_ids }
+          : {}),
+        ...(typeof card.source_start === 'number' ? { source_start: card.source_start } : {}),
+        ...(typeof card.source_end === 'number' ? { source_end: card.source_end } : {}),
+        ...(typeof card.paragraph_id === 'number' ? { paragraph_id: card.paragraph_id } : {}),
+        ...(typeof card.section_title === 'string' && card.section_title.trim()
+          ? { section_title: card.section_title.trim() }
+          : {}),
+        ...(typeof card.chapter_index === 'number' ? { chapter_index: card.chapter_index } : {}),
+        ...(typeof card.chapter_title === 'string'
+          ? { chapter_title: card.chapter_title.trim() || null }
+          : card.chapter_title === null
+            ? { chapter_title: null }
+            : {}),
+        ...(typeof card.is_chapter_start === 'boolean' ? { is_chapter_start: card.is_chapter_start } : {}),
+        ...(role ? { role } : {}),
+        ...(typeof card.passed === 'boolean' ? { passed: card.passed } : {}),
+        ...(Array.isArray(card.fail_reasons) && card.fail_reasons.every((s) => typeof s === 'string')
+          ? { fail_reasons: card.fail_reasons }
+          : {}),
+        ...(Array.isArray(card.repairs) && card.repairs.every((s) => typeof s === 'string')
+          ? { repairs: card.repairs }
+          : {}),
+      });
       cardCount += 1;
     }
     const image = isRecord(chapter.image) ? (chapter.image as unknown as DeckDocumentImage) : null;
@@ -195,6 +241,8 @@ export function parseDeckDocument(
       teaser: stringField(input, 'teaser') || '',
       chapters,
       validation: validation as unknown as DeckDocumentValidation,
+      ...(isRecord(input.planner) ? { planner: input.planner } : {}),
+      ...(isRecord(input.judge) ? { judge: input.judge } : {}),
     },
   };
 }

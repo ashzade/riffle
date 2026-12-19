@@ -15,6 +15,7 @@ import {
   filterCardsForFlow,
   reassembleStructuredProse,
   readerTest,
+  resolveChapterLabel,
   type DeckCard,
 } from '../src/utils/cardFlow.js';
 
@@ -309,4 +310,40 @@ test('readerTest: Ulysses S. Grant cold "Although... the battle, the situation" 
     !filtered[0].extractText.startsWith('Although Grant had won the battle'),
     `Card 1 should not be the cold battle aftermath jump: "${filtered[0].extractText}"`
   );
+});
+
+test('resolveChapterLabel: v2 Stage 6 source-grounded label rules', () => {
+  assert.equal(
+    resolveChapterLabel({
+      sectionTitle: 'Precursors',
+      previousSectionTitle: '(lead)',
+      proposedTitle: 'Anything else',
+      sourceText: 'In the Epic of Gilgamesh, Gilgamesh seeks immortality.',
+      articleTitle: 'Fountain of Youth',
+    }),
+    'Precursors'
+  );
+  assert.equal(
+    resolveChapterLabel({
+      sectionTitle: 'Precursors',
+      previousSectionTitle: 'Precursors',
+      proposedTitle: 'Epic of Gilgamesh',
+      sourceText: 'In the epic of Gilgamesh, Gilgamesh seeks immortality.',
+      articleTitle: 'Fountain of Youth',
+    }),
+    'Epic of Gilgamesh'
+  );
+  assert.equal(
+    resolveChapterLabel({
+      sectionTitle: 'Precursors',
+      previousSectionTitle: 'Precursors',
+      proposedTitle: "Alexander Romance & Qur'an",
+      sourceText: "An account related to Alexander occurs in chapter 18 of the Qur'an.",
+      articleTitle: 'Fountain of Youth',
+    }),
+    undefined
+  );
+  for (const bad of ['Detail 2', 'Legacy', 'In popular culture', 'Overview', 'Lead', '(lead)', 'Fountain of Youth']) {
+    assert.equal(cleanChapterTitle(bad, 'Fountain of Youth'), undefined, `expected ${bad} suppressed`);
+  }
 });
