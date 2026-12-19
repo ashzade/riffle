@@ -718,7 +718,9 @@ async function buildSeedCards(persistedSeeds?: Map<string, RiffleCard>): Promise
           curationType: 'automatic',
           slotIndex: topicIdx + 1,
           narrativeGroup,
-          parentCategory: topic.category,
+          parentCategory: DISCOVERY_CATEGORIES[narrativeGroup]?.includes(topic.category)
+            ? topic.category
+            : narrativeGroup,
         },
         facts,
         leadAttribution: resolvedMedia.attribution || topic.leadAttribution || getAttributionForTopic(topic.displayName, narrativeGroup),
