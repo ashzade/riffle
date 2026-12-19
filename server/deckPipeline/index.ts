@@ -33,7 +33,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import type { MediaCandidate, RiffleCard, RiffleFact } from '../types.js';
-import type { DeckCard } from '../../src/utils/cardFlow.js';
+import { cleanChapterTitle, type DeckCard } from '../../src/utils/cardFlow.js';
 import type { NarrativeGroup } from '../../src/data/curationConfig.js';
 import { MIN_FACT_CARDS } from '../../src/utils/topicDeck.js';
 import { CURRENT_QUALITY_VERSION } from '../../src/utils/snippetPipeline.js';
@@ -218,15 +218,20 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
   // a truncated deck.
   const hookText = document.teaser.trim() || flat[0].text;
 
-  const deck: DeckCard[] = flat.map((card) => ({
-    text: card.text,
-    sentences: sentencesOf(card, article),
-    // §8 numbers sentences from 1; the app's deck cards are 0-indexed array positions.
-    sourceStart: card.range[0] - 1,
-    sourceEnd: card.range[1] - 1,
-    // The image belongs to the chapter, and the chapter opens on this card. Carried here
-    // rather than only on the matching fact, because the app caps its fact list at 10 and a
-    // 28-card deck would lose every image past the tenth slide.
+  const deck: DeckCard[] = flat.map((card) => {
+    const cleanedChapter = cleanChapterTitle(card.chapterTitle, document.title);
+    return {
+      text: card.text,
+      sentences: sentencesOf(card, article),
+      // §8 numbers sentences from 1; the app's deck cards are 0-indexed array positions.
+      sourceStart: card.range[0] - 1,
+      sourceEnd: card.range[1] - 1,
+      ...(cleanedChapter ? { chapterTitle: cleanedChapter } : {}),
+      chapterIndex: card.chapterIndex,
+      ...(card.opensChapter && cleanedChapter ? { isChapterStart: true } : {}),
+      // The image belongs to the chapter, and the chapter opens on this card. Carried here
+      // rather than only on the matching fact, because the app caps its fact list at 10 and a
+      // 28-card deck would lose every image past the tenth slide.
     ...(card.opensChapter && card.image
       ? {
           mediaUrl: card.image.url,
@@ -235,10 +240,11 @@ export function deckCardFromDocument(document: DeckDocument, options: BuildCardO
           mediaCaption: card.image.caption || undefined,
         }
       : {}),
-    passed: true,
-    failReasons: [],
-    repairs: [],
-  }));
+      passed: true,
+      failReasons: [],
+      repairs: [],
+    };
+  });
 
   const facts: RiffleFact[] = flat.map((card, index) => {
     const image = card.opensChapter ? card.image : null;

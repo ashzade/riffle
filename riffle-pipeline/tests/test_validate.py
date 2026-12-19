@@ -188,6 +188,25 @@ def test_pronoun_load_reports_the_opening_word():
     assert pronoun_load("Apollo landed.")[0] is None
 
 
+def test_unresolved_inner_pronoun_catches_cold_utnapishtim_jump():
+    from riffle.deck.validate import unresolved_inner_pronoun
+
+    hook = (
+        "The Fountain of Youth is a mythical spring that supposedly restores "
+        "the youth of anyone who drinks or bathes in its waters."
+    )
+    jump = (
+        "Utnapishtim can only tell him the secret of a plant called "
+        "The-Old-Man-Will-Be-Made-Young that grows beneath the sea."
+    )
+    assert unresolved_inner_pronoun(jump, hook, "Fountain of Youth") == "him"
+    setup = (
+        "In the Epic of Gilgamesh, Gilgamesh seeks immortality after the death of Enkidu. "
+        + jump
+    )
+    assert unresolved_inner_pronoun(setup, hook, "Fountain of Youth") is None
+
+
 def test_fragment_without_subject_is_an_error():
     article = article_from_wikitext(
         "= Lead =\nApollo 11 was a flight. Was angry about the delay.",

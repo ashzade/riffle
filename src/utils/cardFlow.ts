@@ -50,8 +50,10 @@ export type { CardCheckFailure };
 
 export type ReaderFailReason =
   | 'dangling_pronoun'
+  | 'inner_pronoun'
   | 'unintroduced_reference'
   | 'dangling_connective'
+  | 'non_adjacent_connective'
   | 'no_subject';
 
 export type RepairKind =
@@ -60,8 +62,15 @@ export type RepairKind =
   | 'reorder'
   | 'drop';
 
+export interface StructuredSentence {
+  text: string;
+  sectionTitle?: string;
+  paragraphId: number;
+  sourceIndex: number;
+}
+
 export interface DeckCard {
-  /** The card text (1–3 sentences, ≤ maxWords words). */
+  /** The card text (1–3 sentences, ≤ maxWords words; up to repairMaxWords after setup repair). */
   text: string;
   /** The source sentences that make up this card. */
   sentences: string[];
@@ -69,6 +78,14 @@ export interface DeckCard {
   sourceStart: number;
   /** Index of the last source sentence (inclusive). */
   sourceEnd: number;
+  /** Build-time paragraph identifier preventing merges/repairs across paragraph breaks. */
+  paragraphId?: number;
+  /** Cleaned human-readable chapter/section heading (omitted when generic or blank). */
+  chapterTitle?: string;
+  /** Zero-based chapter sequence number for deterministic transition detection. */
+  chapterIndex?: number;
+  /** True on the first card of a new chapter/section within the deck. */
+  isChapterStart?: boolean;
   /**
    * Media belonging to this card rather than to a fact card at the same index. The app caps
    * its fact list at MAX_FACTS, so a deck longer than that loses every image past the cap
@@ -96,13 +113,15 @@ export interface Deck {
 }
 
 export interface DeckOptions {
-  /** Max words per card (default 60). */
+  /** Soft max words per card during initial grouping (default 60). */
   maxWords?: number;
+  /** Soft ceiling allowed when prepending setup context repairs a card (default 85). */
+  repairMaxWords?: number;
   /** Max sentences per card (default 3). */
   maxSentencesPerCard?: number;
   /** Minimum passing cards to publish (default 5). */
   minCards?: number;
-  /** Article title (used by the segmenter to protect the subject's name). */
+  /** Article title (used by the segmenter to protect the subject's name and filter duplicate chapter labels). */
   articleTitle?: string;
 }
 
@@ -172,13 +191,53 @@ const CAPS_STOPWORDS = new Set([
   'million', 'billion',
 ]);
 
+/**
+ * Event/situation nouns that presuppose an earlier introduction when preceded
+ * by "the" (e.g. "the battle", "the situation", "the siege"). Unlike proper
+ * names, a sentence containing "Grant" must NOT excuse an unintroduced "the battle".
+ */
+const EVENT_DEFINITE_NOUNS = new Set([
+  'battle', 'siege', 'conflict', 'situation', 'incident', 'attack', 'campaign',
+  'treaty', 'defeat', 'victory', 'ambush', 'raid', 'crisis', 'affair',
+  'disaster', 'clash', 'retreat', 'assault', 'revolt', 'uprising', 'verdict',
+  'accident', 'scandal', 'offensive', 'surrender', 'invasion', 'rebellion',
+  'engagement', 'negotiation', 'expedition', 'skirmish', 'massacre', 'riot',
+  'strike', 'hearing', 'investigation', 'explosion', 'collapse', 'mutiny',
+]);
+
 /** Opening connectives that require the responded-to sentence on the previous card. */
 export const OPENING_CONNECTIVE_RE =
-  /^(?:however|therefore|as a result|as a consequence|consequently|thus|hence|meanwhile|nevertheless|nonetheless|accordingly|instead|then|so|yet|still|in response|in turn|also|moreover|furthermore|additionally)(?:,|\s)/i;
+  /^(?:however|therefore|as a result|as a consequence|consequently|thus|hence|meanwhile|nevertheless|nonetheless|accordingly|instead|then|so|yet|still|in response|in turn|also|moreover|furthermore|additionally|although|though|even though|despite|in spite of|whereas)(?:,|\s)/i;
 
 /** A sentence that opens with a personal/demonstrative pronoun. */
 export const OPENING_PRONOUN_RE =
   /^(?:he|she|it|they|him|her|his|hers|its|their|theirs|them|this|that|these|those)\b/i;
+
+/** Inner-sentence object/possessive pronouns that strongly demand a distinct prior referent. */
+export const INNER_OBJECT_PRONOUN_RE = /\b(him|them|hers|theirs)\b/i;
+
+/** Generic section headings that should never render as chapter transition kickers. */
+const GENERIC_CHAPTER_RE =
+  /^(?:lead|overview|introduction|intro|summary|fact|facts|detail\s*\d*|background|misc|miscellaneous|other|see also|references|external links|notes|further reading)$/i;
+
+/** Cleans a raw section/chapter heading, returning undefined if generic or redundant with the topic title. */
+export function cleanChapterTitle(raw?: string | null, topicTitle?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw
+    .replace(/^Category:\s*/i, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return undefined;
+  if (GENERIC_CHAPTER_RE.test(cleaned)) return undefined;
+  if (topicTitle) {
+    const normTopic = topicTitle.trim().toLowerCase();
+    const normCleaned = cleaned.toLowerCase();
+    if (normCleaned === normTopic) return undefined;
+    if (/^.+?\s+[—–-]\s+detail\s*\d+$/i.test(cleaned)) return undefined;
+  }
+  return cleaned;
+}
 
 // ---------------------------------------------------------------------------
 // Lexical helpers
@@ -243,17 +302,107 @@ export function findDefiniteRefs(text: string): string[] {
   return refs;
 }
 
+/**
+ * Finds definite event/situation references ("the battle", "the situation")
+ * that were NOT already introduced earlier in the deck or earlier in the same
+ * sentence/card.
+ */
+export function findUnintroducedEventRefs(
+  sentences: string[],
+  priorText: string
+): string[] {
+  const priorLower = priorText.toLowerCase();
+  const missing: string[] = [];
+  const re = /\b[Tt]he\s+([a-z]{3,})\b/g;
+  for (let i = 0; i < sentences.length; i++) {
+    const s = sentences[i];
+    const earlierInCard = sentences.slice(0, i).join(' ').toLowerCase();
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(s)) !== null) {
+      const noun = m[1].toLowerCase();
+      if (!EVENT_DEFINITE_NOUNS.has(noun)) continue;
+      // Allow self-introducing appositives/relative clauses in the same sentence
+      // like "the battle of Shiloh" or "the treaty that ended the war".
+      const after = s.slice(m.index + m[0].length);
+      if (/^\s+(?:of|at|near|in|for|against|between|that|which|who)\s+[A-Z0-9"“‘]/i.test(after)) {
+        continue;
+      }
+      if (/^\s+of\s+[a-z]/i.test(after)) {
+        continue;
+      }
+      const nounRe = new RegExp(`\\b${noun}s?\\b`, 'i');
+      if (nounRe.test(priorLower) || nounRe.test(earlierInCard)) continue;
+      if (!missing.includes(noun)) missing.push(noun);
+    }
+  }
+  return missing;
+}
+
 // ---------------------------------------------------------------------------
 // Reader test (rule 7) — deterministic, high-precision first pass
 // ---------------------------------------------------------------------------
+
+/**
+ * Checks whether a sentence contains an unresolved mid-sentence object pronoun
+ * (e.g. "Utnapishtim can only tell him the secret..."). A newly introduced
+ * subject inside the same sentence before the pronoun does NOT resolve a
+ * non-reflexive object pronoun like "him" or "them" — a prior sentence or card
+ * (excluding the topic title itself) must have introduced a referent.
+ */
+function hasUnresolvedInnerPronoun(
+  sentences: string[],
+  prevText: string,
+  allPriorText: string,
+  topicTitle?: string
+): boolean {
+  const titleTokens = new Set(
+    (topicTitle || '')
+      .toLowerCase()
+      .split(/\s+/)
+      .map((w) => w.replace(/[^a-z]/g, ''))
+      .filter((w) => w.length > 2 && !STOPWORDS.has(w))
+  );
+
+  const hasNonTitleProperNoun = (text: string): boolean => {
+    const names = extractNames(text);
+    return names.some((n) => !titleTokens.has(n.toLowerCase()));
+  };
+
+  for (let i = 0; i < sentences.length; i++) {
+    const s = sentences[i].trim();
+    const match = INNER_OBJECT_PRONOUN_RE.exec(s);
+    if (!match || match.index === undefined) continue;
+
+    // Context before this sentence: earlier sentences inside the same card,
+    // the immediately preceding card, or any prior card introducing names.
+    const earlierInCard = sentences.slice(0, i).join(' ');
+    if (hasNonTitleProperNoun(earlierInCard)) continue;
+    if (hasNonTitleProperNoun(prevText)) continue;
+    if (hasNonTitleProperNoun(allPriorText)) continue;
+
+    // Allow rare intra-sentence resolution when a name appears inside a distinct
+    // preceding clause separated by punctuation (e.g. "When Gilgamesh arrived, the priest told him...").
+    const before = s.slice(0, match.index);
+    const clauseParts = before.split(/[,;:]/);
+    if (clauseParts.length > 1) {
+      const priorClauses = clauseParts.slice(0, -1).join(' ');
+      if (hasNonTitleProperNoun(priorClauses)) continue;
+    }
+
+    return true;
+  }
+  return false;
+}
 
 /**
  * Runs the deterministic reader test for a card, given the cards already built
  * (in order). Returns the list of failures (empty = passes).
  */
 export function readerTest(
-  card: { sentences: string[] },
-  deckSoFar: DeckCard[]
+  card: { sentences: string[]; sourceStart?: number; chapterIndex?: number },
+  deckSoFar: DeckCard[],
+  opts?: { articleTitle?: string }
 ): ReaderFailReason[] {
   const fails: ReaderFailReason[] = [];
   const cardText = card.sentences.join(' ');
@@ -268,16 +417,44 @@ export function readerTest(
     fails.push('dangling_pronoun');
   }
 
-  // 7b. A definite reference to a role ("the claimant") is a violation unless
-  // the referent can be named from the same card or a prior card (consistent
-  // with the pronoun rule). This avoids flagging the introduction itself.
-  if (findDefiniteRefs(cardText).length > 0 && !hasProperNoun(`${cardText} ${allPriorText}`.trim())) {
+  // 7a-bis. Unresolved inner-sentence object pronoun ("...can only tell him...").
+  // When a card starts a brand-new chapter/section without carrying the setup
+  // sentence, only earlier sentences in the same card or a matching prior
+  // non-title entity can supply the referent.
+  const isChapterJump =
+    Boolean(prev) &&
+    card.chapterIndex !== undefined &&
+    prev?.chapterIndex !== undefined &&
+    card.chapterIndex !== prev.chapterIndex;
+  const scopedPrior = isChapterJump ? '' : prevText;
+  const scopedAllPrior = isChapterJump ? '' : allPriorText;
+  if (hasUnresolvedInnerPronoun(card.sentences, scopedPrior, scopedAllPrior, opts?.articleTitle)) {
+    fails.push('inner_pronoun');
+  }
+
+  // 7b. Definite references:
+  //   - Role nouns ("the claimant") require a proper noun in the card or deck so far.
+  //   - Event/situation nouns ("the battle", "the situation") require the event
+  //     itself to have been named earlier (or self-qualified like "the battle of Shiloh"),
+  //     never excused simply because a person's name ("Grant") appears in the sentence.
+  if (
+    (findDefiniteRefs(cardText).length > 0 && !hasProperNoun(`${cardText} ${allPriorText}`.trim())) ||
+    findUnintroducedEventRefs(card.sentences, allPriorText).length > 0
+  ) {
     fails.push('unintroduced_reference');
   }
 
-  // 7c. Opening connective must respond to the previous card.
-  if (OPENING_CONNECTIVE_RE.test(first) && !prev) {
-    fails.push('dangling_connective');
+  // 7c. Opening connective must respond to the immediately preceding source sentence.
+  if (OPENING_CONNECTIVE_RE.test(first)) {
+    if (!prev) {
+      fails.push('dangling_connective');
+    } else if (
+      card.sourceStart !== undefined &&
+      prev.sourceEnd !== undefined &&
+      card.sourceStart !== prev.sourceEnd + 1
+    ) {
+      fails.push('non_adjacent_connective');
+    }
   }
 
   // 7d. Every sentence has its own subject (a verb, and not a verb-opener fragment).
@@ -292,6 +469,83 @@ export function readerTest(
   return fails;
 }
 
+/**
+ * Runtime continuity guard for already-persisted fallback fact cards (e.g.
+ * archived wiki-dyk decks built before structured deck chunking existed).
+ * Filters out cold mid-context jumps against the topic hook and previously kept
+ * cards while preserving a safe floor so a topic never renders empty.
+ */
+export function filterCardsForFlow<T extends { extractText: string; chapterIndex?: number; chapterTitle?: string }>(
+  cards: T[],
+  hookText: string,
+  articleTitle?: string,
+  minKeep = 5
+): T[] {
+  if (cards.length <= 1) return cards;
+  const hook = hookText.trim();
+  const buildPrior = (kept: T[]): DeckCard[] => {
+    const prior: DeckCard[] = hook
+      ? [{
+          text: hook,
+          sentences: [hook],
+          sourceStart: -1,
+          sourceEnd: -1,
+          passed: true,
+          failReasons: [],
+          repairs: [],
+        }]
+      : [];
+    kept.forEach((c, idx) => {
+      prior.push({
+        text: c.extractText,
+        sentences: segmentSentences(c.extractText, articleTitle),
+        sourceStart: idx,
+        sourceEnd: idx,
+        ...(c.chapterIndex !== undefined ? { chapterIndex: c.chapterIndex } : {}),
+        ...(c.chapterTitle ? { chapterTitle: c.chapterTitle } : {}),
+        passed: true,
+        failReasons: [],
+        repairs: [],
+      });
+    });
+    return prior;
+  };
+
+  const kept: T[] = [];
+  const dropped: T[] = [];
+  for (const c of cards) {
+    const sentences = segmentSentences(c.extractText, articleTitle);
+    const prior = buildPrior(kept);
+    const fails = readerTest(
+      {
+        sentences: sentences.length > 0 ? sentences : [c.extractText],
+        chapterIndex: c.chapterIndex,
+      },
+      prior,
+      { articleTitle }
+    );
+    // Also reject a cold concession opener ("Although Grant had won...") immediately
+    // after an unrelated hook (or when a preceding card was dropped right before it).
+    const firstSentence = (sentences[0] || c.extractText).trim();
+    const coldConcession =
+      kept.length === 0 &&
+      /^(?:although|though|even though|despite|in spite of|whereas)\b/i.test(firstSentence);
+
+    if (fails.length === 0 && !coldConcession) {
+      kept.push(c);
+    } else {
+      dropped.push(c);
+    }
+  }
+
+  // Never drop a card list below the readable deck floor when only legacy facts exist;
+  // backfill from dropped cards only AFTER keeping every passing card first, so broken
+  // openers (like "Although Grant had won the battle...") move behind self-contained context.
+  if (kept.length >= minKeep || dropped.length === 0) return kept;
+  const needed = Math.min(minKeep, cards.length) - kept.length;
+  return [...kept, ...dropped.slice(0, needed)];
+}
+
 // ---------------------------------------------------------------------------
 // Grouping (rule 6) — 1–3 consecutive sentences, ≤ maxWords, skip too-long
 // ---------------------------------------------------------------------------
@@ -300,12 +554,16 @@ interface Group {
   sentences: string[];
   sourceStart: number;
   sourceEnd: number;
+  paragraphId?: number;
+  chapterTitle?: string;
+  chapterIndex?: number;
 }
 
 function groupIntoCards(
   sentences: string[],
   maxWords: number,
-  maxSentencesPerCard: number
+  maxSentencesPerCard: number,
+  meta?: Array<{ paragraphId?: number; chapterTitle?: string; chapterIndex?: number }>
 ): Group[] {
   const groups: Group[] = [];
   let i = 0;
@@ -315,10 +573,25 @@ function groupIntoCards(
       i++; // a single over-long sentence can't be a card — skip it (rule 1/6)
       continue;
     }
+    const baseMeta = meta?.[i];
     const card: string[] = [sentences[i]];
     let total = wc;
     let j = i + 1;
     while (j < sentences.length && card.length < maxSentencesPerCard) {
+      const nextMeta = meta?.[j];
+      // Hard wall: never merge sentences across paragraph or chapter boundaries.
+      if (
+        baseMeta &&
+        nextMeta &&
+        ((baseMeta.paragraphId !== undefined &&
+          nextMeta.paragraphId !== undefined &&
+          baseMeta.paragraphId !== nextMeta.paragraphId) ||
+          (baseMeta.chapterIndex !== undefined &&
+            nextMeta.chapterIndex !== undefined &&
+            baseMeta.chapterIndex !== nextMeta.chapterIndex))
+      ) {
+        break;
+      }
       const nextWc = countWords(sentences[j]);
       if (nextWc > maxWords) break; // next is over-long; stop this card
       if (total + nextWc > maxWords) break; // would exceed the bound
@@ -326,14 +599,21 @@ function groupIntoCards(
       total += nextWc;
       j++;
     }
-    groups.push({ sentences: card, sourceStart: i, sourceEnd: j - 1 });
+    groups.push({
+      sentences: card,
+      sourceStart: i,
+      sourceEnd: j - 1,
+      paragraphId: baseMeta?.paragraphId,
+      chapterTitle: baseMeta?.chapterTitle,
+      chapterIndex: baseMeta?.chapterIndex,
+    });
     i = j;
   }
   return groups;
 }
 
 // ---------------------------------------------------------------------------
-// Repair (rule 8) — in order: (a) prepend, (b) substitute, (c) reorder, (d) drop
+// Repair (rule 8) — in order: (a) prepend 1–2 setup sentences, (b) substitute, (c) reorder, (d) drop
 // ---------------------------------------------------------------------------
 
 /**
@@ -345,36 +625,75 @@ function repairCard(
   sentences: string[],
   deckSoFar: DeckCard[],
   maxWords: number,
-  maxSentencesPerCard: number
+  repairMaxWords: number,
+  maxSentencesPerCard: number,
+  meta?: Array<{ paragraphId?: number; chapterTitle?: string; chapterIndex?: number }>,
+  articleTitle?: string
 ): DeckCard | null {
   const reasons = new Set(card.failReasons);
+  const canPrepend =
+    reasons.has('dangling_pronoun') ||
+    reasons.has('inner_pronoun') ||
+    reasons.has('dangling_connective') ||
+    reasons.has('non_adjacent_connective');
 
-  // (a) Include the preceding sentence that supplies the context. Only safe
-  // when that sentence is NOT already in the deck (otherwise it duplicates the
-  // previous card) and the card stays within the sentence cap.
-  if (
-    (reasons.has('dangling_pronoun') || reasons.has('dangling_connective')) &&
-    card.sourceStart > 0 &&
-    card.sentences.length < maxSentencesPerCard
-  ) {
-    const prior = sentences[card.sourceStart - 1];
-    const alreadyInDeck = deckSoFar.some((c) => c.sentences.includes(prior));
-    if (prior && !alreadyInDeck && !card.sentences.includes(prior)) {
-      const prepended = [prior, ...card.sentences];
-      const text = prepended.join(' ');
-      if (countWords(text) <= maxWords) {
-        const retested = readerTest({ sentences: prepended }, deckSoFar);
-        if (retested.length === 0) {
-          return {
-            ...card,
-            sentences: prepended,
-            text,
-            sourceStart: card.sourceStart - 1,
-            passed: true,
-            failReasons: [],
-            repairs: [...card.repairs, 'prepend_preceding'],
-          };
+  // (a) Pull in 1–2 preceding setup sentences from the SAME paragraph and
+  // chapter, allowing the soft repair word budget so vivid mid-story quotes
+  // keep their introduction instead of being dropped or rendered cold.
+  if (canPrepend && card.sourceStart > 0 && card.sentences.length < maxSentencesPerCard) {
+    const maxExtra = Math.min(2, maxSentencesPerCard - card.sentences.length, card.sourceStart);
+    const cardMeta = meta?.[card.sourceStart];
+    for (let extra = 1; extra <= maxExtra; extra++) {
+      const startIdx = card.sourceStart - extra;
+      const priorSlice = sentences.slice(startIdx, card.sourceStart);
+      if (priorSlice.length === 0) break;
+
+      // Never cross a paragraph or chapter boundary when pulling setup context.
+      const crossesWall = priorSlice.some((_, offset) => {
+        const priorMeta = meta?.[startIdx + offset];
+        if (!cardMeta || !priorMeta) return false;
+        if (
+          cardMeta.paragraphId !== undefined &&
+          priorMeta.paragraphId !== undefined &&
+          cardMeta.paragraphId !== priorMeta.paragraphId
+        ) {
+          return true;
         }
+        if (
+          cardMeta.chapterIndex !== undefined &&
+          priorMeta.chapterIndex !== undefined &&
+          cardMeta.chapterIndex !== priorMeta.chapterIndex
+        ) {
+          return true;
+        }
+        return false;
+      });
+      if (crossesWall) break;
+
+      const alreadyInDeck = priorSlice.some(
+        (prior) => deckSoFar.some((c) => c.sentences.includes(prior)) || card.sentences.includes(prior)
+      );
+      if (alreadyInDeck) continue;
+
+      const prepended = [...priorSlice, ...card.sentences];
+      const text = prepended.join(' ');
+      if (countWords(text) > Math.max(maxWords, repairMaxWords)) continue;
+
+      const retested = readerTest(
+        { sentences: prepended, sourceStart: startIdx, chapterIndex: card.chapterIndex },
+        deckSoFar,
+        { articleTitle }
+      );
+      if (retested.length === 0) {
+        return {
+          ...card,
+          sentences: prepended,
+          text,
+          sourceStart: startIdx,
+          passed: true,
+          failReasons: [],
+          repairs: [...card.repairs, 'prepend_preceding'],
+        };
       }
     }
   }
@@ -398,7 +717,11 @@ function repairCard(
         );
         const text = replaced.join(' ');
         if (countWords(text) <= maxWords) {
-          const retested = readerTest({ sentences: replaced }, deckSoFar);
+          const retested = readerTest(
+            { sentences: replaced, sourceStart: card.sourceStart, chapterIndex: card.chapterIndex },
+            deckSoFar,
+            { articleTitle }
+          );
           if (!retested.includes('dangling_pronoun')) {
             return {
               ...card,
@@ -415,10 +738,7 @@ function repairCard(
   }
 
   // (c) Reorder: if the card's definite reference is introduced in a LATER
-  // card, that card should come first. Best effort — the deck-level pass in
-  // buildDeck performs the move; here we simply signal that reordering was the
-  // last resort before dropping by returning null (the caller re-orders).
-
+  // card, that card should come first. Best effort — drop for now when unfixable.
   // (d) Drop the card.
   return null;
 }
@@ -464,28 +784,223 @@ export function reassembleProse(candidates: CandidateExtraction[], articleTitle?
   return out.join(' ');
 }
 
+/**
+ * Reassemble flowing article sentences while preserving section titles and
+ * paragraph boundaries. Collapses overlapping single/pair extraction variants
+ * inside `sourceOrder` without flattening unrelated sub-stories together.
+ */
+export function reassembleStructuredProse(
+  candidates: CandidateExtraction[],
+  articleTitle?: string
+): StructuredSentence[] {
+  const ordered = [...candidates].sort(
+    (a, b) => (a.sourceOrder ?? 0) - (b.sourceOrder ?? 0)
+  );
+
+  const norm = (s: string) => s.replace(/\s+/g, ' ').trim();
+  const out: StructuredSentence[] = [];
+  const seen = new Set<string>();
+  const paragraphKeyToId = new Map<string, number>();
+  let nextParagraphId = 0;
+
+  for (const cand of ordered) {
+    const raw = norm(cand.text || '');
+    if (!raw) continue;
+    const sectionTitle = cand.sectionTitle?.trim() || 'Lead';
+    const paraKey = `${sectionTitle}::${cand.paragraphIndex ?? 0}`;
+    let paragraphId = paragraphKeyToId.get(paraKey);
+    if (paragraphId === undefined) {
+      paragraphId = nextParagraphId++;
+      paragraphKeyToId.set(paraKey, paragraphId);
+    }
+
+    for (const sentence of segmentSentences(raw, articleTitle)) {
+      const cleaned = normalizeParentheticals(norm(sentence)).replace(/\s+/g, ' ').trim();
+      const key = norm(cleaned);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      out.push({
+        text: cleaned,
+        sectionTitle,
+        paragraphId,
+        sourceIndex: out.length,
+      });
+    }
+  }
+
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // Deck builder
 // ---------------------------------------------------------------------------
 
+/** Core deck construction shared by flat-text and section/paragraph-aware builders. */
+function finalizeDeck(
+  sentences: string[],
+  meta: Array<{ paragraphId?: number; chapterTitle?: string; chapterIndex?: number }> | undefined,
+  title: string | null,
+  opts: DeckOptions
+): Deck {
+  const maxWords = opts.maxWords ?? 60;
+  const repairMaxWords = opts.repairMaxWords ?? 85;
+  const maxSentencesPerCard = opts.maxSentencesPerCard ?? 3;
+  const minCards = opts.minCards ?? 5;
+
+  if (sentences.length === 0) {
+    return { title, cards: [], published: false };
+  }
+
+  const groups = groupIntoCards(sentences, maxWords, maxSentencesPerCard, meta);
+  if (groups.length === 0) return { title, cards: [], published: false };
+
+  const deck: DeckCard[] = [];
+  let lastChapterKey: string | number | null = null;
+
+  for (const g of groups) {
+    let card: DeckCard = {
+      text: g.sentences.join(' '),
+      sentences: [...g.sentences],
+      sourceStart: g.sourceStart,
+      sourceEnd: g.sourceEnd,
+      ...(g.paragraphId !== undefined ? { paragraphId: g.paragraphId } : {}),
+      ...(g.chapterTitle !== undefined ? { chapterTitle: g.chapterTitle } : {}),
+      ...(g.chapterIndex !== undefined ? { chapterIndex: g.chapterIndex } : {}),
+      passed: false,
+      failReasons: [],
+      repairs: [],
+    };
+
+    card.failReasons = readerTest(card, deck, { articleTitle: title ?? undefined });
+    card.passed = card.failReasons.length === 0;
+
+    if (!card.passed) {
+      const repaired = repairCard(
+        card,
+        sentences,
+        deck,
+        maxWords,
+        repairMaxWords,
+        maxSentencesPerCard,
+        meta,
+        title ?? undefined
+      );
+      if (repaired) {
+        card = repaired;
+      } else {
+        card.passed = false;
+        card.repairs.push('drop');
+        continue;
+      }
+    }
+
+    card.failReasons = readerTest(card, deck, { articleTitle: title ?? undefined });
+    card.passed = card.failReasons.length === 0;
+    if (!card.passed) {
+      card.repairs.push('drop');
+      continue;
+    }
+
+    if (validateCard(card).length > 0) {
+      card.passed = false;
+      card.repairs.push('drop');
+      continue;
+    }
+
+    const chapterKey = card.chapterIndex ?? card.chapterTitle ?? null;
+    if (card.chapterTitle && chapterKey !== null && chapterKey !== lastChapterKey) {
+      card.isChapterStart = true;
+      lastChapterKey = chapterKey;
+    } else if (chapterKey !== null) {
+      lastChapterKey = chapterKey;
+    }
+
+    deck.push(card);
+  }
+
+  const passing = deck.filter((c) => c.passed);
+  return {
+    title,
+    cards: deck,
+    published: passing.length >= minCards,
+  };
+}
+
 /**
- * Builds a flowing deck from an article's full text.
+ * Builds a flowing deck from structured, paragraph- and section-tagged sentences
+ * so cards never cross paragraph breaks and every jump carries its real chapter title.
+ */
+export function buildDeckFromStructured(
+  structured: StructuredSentence[],
+  articleTitle?: string,
+  opts: DeckOptions = {}
+): Deck {
+  const title = articleTitle ?? opts.articleTitle ?? null;
+  const sentences: string[] = [];
+  const meta: Array<{ paragraphId: number; chapterTitle?: string; chapterIndex: number }> = [];
+  const sectionToIndex = new Map<string, number>();
+  let nextChapterIndex = 0;
+
+  for (const item of structured) {
+    const text = normalizeParentheticals(cleanForChunking(item.text))
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!text) continue;
+    const rawSection = item.sectionTitle?.trim() || 'Lead';
+    let chapterIndex = sectionToIndex.get(rawSection);
+    if (chapterIndex === undefined) {
+      chapterIndex = nextChapterIndex++;
+      sectionToIndex.set(rawSection, chapterIndex);
+    }
+    const chapterTitle = cleanChapterTitle(rawSection, title);
+    sentences.push(text);
+    meta.push({
+      paragraphId: item.paragraphId,
+      chapterTitle,
+      chapterIndex,
+    });
+  }
+
+  return finalizeDeck(sentences, meta, title, opts);
+}
+
+/**
+ * Builds a flowing deck from an article's full text. Preserves paragraph
+ * breaks when blank lines are present so separate sub-stories stay separated.
  *
  * @param articleText the article body (HTML already stripped by the caller).
  * @param articleTitle the article title (protects the subject's name in the segmenter).
- * @param opts tuning (maxWords, maxSentencesPerCard, minCards).
+ * @param opts tuning (maxWords, repairMaxWords, maxSentencesPerCard, minCards).
  */
 export function buildDeck(
   articleText: string,
   articleTitle?: string,
   opts: DeckOptions = {}
 ): Deck {
-  const maxWords = opts.maxWords ?? 60;
-  const maxSentencesPerCard = opts.maxSentencesPerCard ?? 3;
-  const minCards = opts.minCards ?? 5;
   const title = articleTitle ?? opts.articleTitle ?? null;
+  const rawParagraphs = articleText
+    .split(/\n\s*\n+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
 
-  // 1. Clean + segment into ordered source sentences (Section A primitives).
+  if (rawParagraphs.length > 1) {
+    const structured: StructuredSentence[] = [];
+    rawParagraphs.forEach((para, paragraphId) => {
+      const cleanedPara = cleanForChunking(para);
+      for (const s of segmentSentences(cleanedPara, title ?? undefined)) {
+        const text = normalizeParentheticals(s).replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        structured.push({ text, paragraphId, sourceIndex: structured.length });
+      }
+    });
+    return finalizeDeck(
+      structured.map((s) => s.text),
+      structured.map((s) => ({ paragraphId: s.paragraphId })),
+      title,
+      opts
+    );
+  }
+
   const sentences = segmentSentences(
     cleanForChunking(articleText),
     title ?? undefined
@@ -494,75 +1009,5 @@ export function buildDeck(
     .map((s) => s.replace(/\s+/g, ' ').trim())
     .filter((s) => s.length > 0);
 
-  if (sentences.length === 0) {
-    return { title, cards: [], published: false };
-  }
-
-  // 2. Card 0 (rule 5): the subject introduction. Prefer the opening sentence;
-  //    if it is a fragment or opens with a pronoun/connective, use the first
-  //    sentence that introduces the subject cleanly ("or its equivalent").
-  const groups = groupIntoCards(sentences, maxWords, maxSentencesPerCard);
-  if (groups.length === 0) return { title, cards: [], published: false };
-
-  // 3. Build the deck in order, running the reader test + repair per card.
-  //    Cards are consecutive groups, so a card's preceding source sentence is
-  //    the last sentence of the previous group; repair (a) only prepends it
-  //    when it is not already in the deck (avoids duplication).
-  const deck: DeckCard[] = [];
-
-  for (const g of groups) {
-    let card: DeckCard = {
-      text: g.sentences.join(' '),
-      sentences: [...g.sentences],
-      sourceStart: g.sourceStart,
-      sourceEnd: g.sourceEnd,
-      passed: false,
-      failReasons: [],
-      repairs: [],
-    };
-
-    card.failReasons = readerTest(card, deck);
-    card.passed = card.failReasons.length === 0;
-
-    if (!card.passed) {
-      const repaired = repairCard(card, sentences, deck, maxWords, maxSentencesPerCard);
-      if (repaired) {
-        card = repaired;
-      } else {
-        // (c) Reorder is a best-effort future enhancement; for a first pass a
-        // card that still fails (e.g. an unintroduced reference) is dropped.
-        // (d) Drop the card.
-        card.passed = false;
-        card.repairs.push('drop');
-        continue;
-      }
-    }
-
-    // Final re-test against the deck as it now stands (a repair may have
-    // changed the card). A card that still fails after repair is dropped.
-    card.failReasons = readerTest(card, deck);
-    card.passed = card.failReasons.length === 0;
-    if (!card.passed) {
-      card.repairs.push('drop');
-      continue;
-    }
-
-    // Automatic checks (§C): a card that fails a deterministic check is
-    // rejected. (The LLM reader check is a separate refinement.)
-    if (validateCard(card).length > 0) {
-      card.passed = false;
-      card.repairs.push('drop');
-      continue;
-    }
-
-    deck.push(card);
-  }
-
-  // 4. Rule 8 floor: fewer than `minCards` passing cards → do not publish.
-  const passing = deck.filter((c) => c.passed);
-  return {
-    title,
-    cards: deck,
-    published: passing.length >= minCards,
-  };
+  return finalizeDeck(sentences, undefined, title, opts);
 }

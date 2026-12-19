@@ -12,6 +12,7 @@ import { ReplacementMedia } from '../../services/mediaSuppression';
 import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { WideCardFooter } from '../WideCardFooterControls';
 import { DisputeLabel } from '../DisputeLabel';
+import { cleanChapterTitle } from '../../utils/cardFlow';
 
 interface StatementTwistCardProps {
   card: FeedCard;
@@ -79,6 +80,9 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
   const sourceUrl = card.sourceUrl || topic?.cards[0]?.sourceUrl;
   // Content-derived label only (fallback FACT) — never slot-forced from positional arcStage.
   const categoryLabel = (card.focusTag || 'FACT').toUpperCase();
+  const chapterLabel = card.isChapterStart
+    ? cleanChapterTitle(card.chapterTitle, topicTitle)
+    : undefined;
 
   const handleWikiClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -105,7 +109,7 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
             onClick={handleWikiClick}
             title={`Read “${categoryLabel}” on ${sourceLabel}`}
             aria-label={`Read the full source article on ${sourceLabel}`}
-            className={`group min-w-0 break-words font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
+            className={`group shrink-0 whitespace-nowrap font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] hover:text-[#18623D] transition-colors cursor-pointer ${
               wide ? 'text-[13px]' : 'text-[11px]'
             }`}
           >
@@ -114,12 +118,27 @@ export const StatementTwistCard: React.FC<StatementTwistCardProps> = ({
           </a>
         ) : (
           <span
-            className={`min-w-0 break-words font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] ${
+            className={`shrink-0 whitespace-nowrap font-mono font-medium uppercase tracking-[0.14em] leading-[1.35] text-[#5B6B61] ${
               wide ? 'text-[13px]' : 'text-[11px]'
             }`}
           >
             {categoryLabel}
           </span>
+        )}
+        {chapterLabel && (
+          <>
+            <span aria-hidden="true" className={`shrink-0 text-[#5B6B61] ${wide ? 'text-[13px]' : 'text-[11px]'}`}>
+              ·
+            </span>
+            <span
+              title={chapterLabel}
+              className={`min-w-0 truncate font-mono font-medium tracking-[0.04em] leading-[1.35] text-[#5B6B61] ${
+                wide ? 'text-[13px]' : 'text-[11px]'
+              }`}
+            >
+              {chapterLabel}
+            </span>
+          </>
         )}
       </div>
 

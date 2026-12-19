@@ -12,7 +12,7 @@ import { stripCitations, sanitizeHeadlineHook, verbatimExcerpt } from '../utils/
 import { applyTextOnlyFallback } from '../utils/mediaCadence';
 import { normalizeMediaSlots } from '../utils/mediaSlots';
 import { modularizeTopicCards, hasContentOverlap } from '../utils/sentenceChunk';
-import type { DeckCard } from '../utils/cardFlow';
+import { cleanChapterTitle, filterCardsForFlow, type DeckCard } from '../utils/cardFlow';
 import { assertDeckIntegrity, getDeckTakeaways, getDeckReadSeconds, meetsMinFactCards, MIN_FACT_CARDS, MAX_FACT_CARDS } from '../utils/topicDeck';
 import { NARRATIVE_GROUPS } from '../data/curationConfig';
 import type { NarrativeGroup } from '../data/curationConfig';
@@ -234,8 +234,21 @@ export function publishedDeckToStatementCards(
   const deck = card.deck;
   if (!deck || deck.length === 0) return null;
 
+  let lastChapterKey: string | number | null = null;
   return deck.map((deckCard, deckIndex) => {
     const factCard = factCards[deckIndex];
+    const chapterTitle =
+      cleanChapterTitle(deckCard.chapterTitle, card.title) ??
+      cleanChapterTitle(factCard?.chapterTitle, card.title) ??
+      cleanChapterTitle(factCard?.title, card.title);
+    const chapterIndex = deckCard.chapterIndex ?? factCard?.chapterIndex;
+    const chapterKey = chapterIndex ?? chapterTitle ?? null;
+    const isChapterStart = Boolean(
+      chapterTitle &&
+        (deckCard.isChapterStart === true ||
+          (deckCard.isChapterStart === undefined && chapterKey !== null && chapterKey !== lastChapterKey))
+    );
+    if (chapterKey !== null) lastChapterKey = chapterKey;
     // The deck's own image wins; a deck without one falls back to the fact list's
     // positional carry-over, exactly as an app-chunked deck does.
     const media = deckCard.mediaUrl
@@ -266,13 +279,16 @@ export function publishedDeckToStatementCards(
       ...hookCard,
       ...media,
       id: `${card.id}_deck_${deckIndex}`,
-      title: factCard?.title || deckCard.sentences?.[0]?.slice(0, 80) || card.title,
+      title: chapterTitle || factCard?.title || deckCard.sentences?.[0]?.slice(0, 80) || card.title,
       extractText: deckCard.text,
       cardType: 'statement',
       // The pipeline's card, at the pipeline's position: no resolveLeadingPronouns, no
       // boundCardText, no chunkIntoCards — rewriting it here would unpick what §5–§7 did.
       labelSource: factCard?.labelSource,
       arcStage: factCard?.arcStage,
+      ...(chapterTitle ? { chapterTitle } : {}),
+      ...(chapterIndex !== undefined ? { chapterIndex } : {}),
+      ...(isChapterStart ? { isChapterStart: true } : {}),
       sourceStart: deckCard.sourceStart ?? deckIndex,
       sourceEnd: deckCard.sourceEnd ?? deckIndex,
     };
@@ -309,8 +325,10 @@ function flowingDeckToStatementCards(
 
   const out: FeedCard[] = [];
   const seen = new Set<string>();
+  let lastChapterKey: string | number | null = null;
   for (let i = 0; i < passing.length && out.length < MAX_FACT_CARDS; i++) {
-    const text = passing[i].text.trim();
+    const deckItem = passing[i];
+    const text = deckItem.text.trim();
     // The deck's first card is usually the article's opening sentence — the
     // very text the hook shows. A deck must never repeat the hook.
     if (overlapsOverview(text, hookText, card.title)) continue;
@@ -320,12 +338,27 @@ function flowingDeckToStatementCards(
 
     const fact = factCards[i];
     const base = fact ?? hookCard;
+    const chapterTitle =
+      cleanChapterTitle(deckItem.chapterTitle, card.title) ??
+      cleanChapterTitle(fact?.chapterTitle, card.title);
+    const chapterIndex = deckItem.chapterIndex ?? fact?.chapterIndex;
+    const chapterKey = chapterIndex ?? chapterTitle ?? null;
+    const isChapterStart = Boolean(
+      chapterTitle &&
+        chapterKey !== null &&
+        chapterKey !== lastChapterKey
+    );
+    if (chapterKey !== null) lastChapterKey = chapterKey;
+
     out.push({
       ...base,
       id: `${card.id}_deck_${out.length + 1}`,
       cardType: 'statement',
-      title: fact?.title || `${card.title} — Detail ${i + 1}`,
+      title: chapterTitle || fact?.title || `${card.title}`,
       focusTag: fact?.focusTag || 'FACT',
+      ...(chapterTitle ? { chapterTitle } : {}),
+      ...(chapterIndex !== undefined ? { chapterIndex } : {}),
+      ...(isChapterStart ? { isChapterStart: true } : {}),
       extractText: text,
       boldEmphasisPhrase: text.slice(0, 80),
       // Positional media carry-over; beyond the fact list cards are text-only.
@@ -430,17 +463,21 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
     .map((fact, idx) => {
       const cleanFactText = stripCitations(fact.text);
       const hasFactMedia = Boolean(fact.mediaUrl || fact.videoUrl || fact.youtubeVideoId);
+      const chapterTitle =
+        cleanChapterTitle(fact.sourceSection, card.title) ??
+        cleanChapterTitle(fact.title, card.title);
       return normalizeMediaSlots({
         id: fact.id || `${card.id}_fact_${idx + 1}`,
         topicId: `topic_${card.id}`,
         topicSlug: slug,
         topicDisplayName: card.title,
         cardType: 'statement' as const,
-        title: fact.title || `${card.title} — Detail ${idx + 1}`,
+        title: fact.title || chapterTitle || card.title,
         focusTag: fact.focusTag || 'FACT',
         score: fact.score,
         labelSource: fact.labelSource,
         arcStage: fact.arcStage,
+        ...(chapterTitle ? { chapterTitle } : {}),
         extractText: cleanFactText,
         boldEmphasisPhrase: cleanFactText.slice(0, 80),
         sourceUrl: card.sourceUrl,
@@ -496,15 +533,36 @@ export function transformCardToTopic(card: RiffleCard): TopicDirectoryItem {
   // Always run — the map above assigns a mediaType to every fact, so gating
   // on a mediaType truthiness check would be a dead branch.
   const pacedFactCards = applyTextOnlyFallback(factCards);
+  // Mark chapter transition starts on fallback fact cards when a real section heading changes.
+  let lastFactChapter: string | null = null;
+  for (const fc of pacedFactCards) {
+    const ch = cleanChapterTitle(fc.chapterTitle, card.title);
+    if (ch && ch !== lastFactChapter) {
+      fc.chapterTitle = ch;
+      fc.isChapterStart = true;
+      lastFactChapter = ch;
+    } else if (!ch) {
+      delete fc.chapterTitle;
+      delete fc.isChapterStart;
+    } else {
+      delete fc.isChapterStart;
+    }
+  }
 
   // Do not synthesize fact cards from the overview copy; that would reintroduce duplicate content.
 
   // Flowing deck (docs/v2/chunking-rules.md §B): when the harvest attached a
   // published deck, THE DECK — not the fact list — is what the reader sees.
+  // For legacy/archived cards without a deck (e.g. wiki-dyk topics like Ulysses S. Grant),
+  // run the deterministic continuity guard so Card 1 never jumps cold into an
+  // unintroduced battle, situation, or pronoun right after the intro hook.
   const publishedDeckCards = publishedDeckToStatementCards(card, pacedFactCards, hookCard);
   const deckStatementCards =
     publishedDeckCards ?? flowingDeckToStatementCards(card, pacedFactCards, hookCard, cleanExtract);
-  const statementCards = deckStatementCards ?? pacedFactCards;
+  const flowFilteredFacts = deckStatementCards
+    ? pacedFactCards
+    : filterCardsForFlow(pacedFactCards, cleanExtract, card.title, MIN_FACT_CARDS);
+  const statementCards = deckStatementCards ?? flowFilteredFacts;
 
   // Verbatim sourced topics (docs/content_sourcing_prd.md §3.2): the single
   // hook card IS the deck — never modularized (the passage must not be

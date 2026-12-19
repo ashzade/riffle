@@ -121,6 +121,9 @@ ROLE_NOUNS: tuple[str, ...] = (
     "group", "unit", "squad", "division", "department", "institute", "university", "school",
     "club", "band", "ensemble", "population", "enemy", "opponents", "supporters", "protesters",
     "striking", "workers", "employers", "natives", "settlers", "colonists", "refugees",
+    "battle", "siege", "conflict", "situation", "incident", "attack", "campaign", "treaty",
+    "defeat", "victory", "ambush", "raid", "crisis", "affair", "disaster", "offensive",
+    "surrender", "invasion", "rebellion", "engagement", "negotiation", "expedition",
 )
 
 _CONNECTIVE_HEAD = re.compile(
@@ -396,6 +399,49 @@ def pronoun_load(text: str) -> tuple[str | None, int, int]:
     return opening, in_clause, len(pronouns)
 
 
+_INNER_OBJECT_PRONOUN = re.compile(r"\b(him|them|hers|theirs)\b", re.IGNORECASE)
+_CAP_WORD = re.compile(r"\b[A-Z][a-zA-Z'’-]{1,}\b")
+
+
+def unresolved_inner_pronoun(text: str, prior_text: str, title: str = "") -> str | None:
+    """Detect a mid-sentence object pronoun whose referent is absent from prior context.
+
+    Catches lines like "Utnapishtim can only tell him the secret..." where the
+    sentence subject does not resolve "him" and no prior card (outside the deck
+    title itself) introduces another named referent.
+    """
+    title_words = {
+        re.sub(r"[^a-z]", "", w.lower())
+        for w in title.split()
+        if len(w) > 2
+    }
+
+    def has_non_title_name(chunk: str) -> bool:
+        for match in _CAP_WORD.finditer(chunk):
+            word = match.group(0)
+            lw = word.lower()
+            if lw in NAME_STOPWORDS or lw in title_words or lw in PRONOUNS:
+                continue
+            return True
+        return False
+
+    cleaned = squash(text)
+    sentences = re.split(r"(?<=[.!?])\s+", cleaned)
+    for idx, sent in enumerate(sentences):
+        match = _INNER_OBJECT_PRONOUN.search(sent)
+        if not match:
+            continue
+        earlier_in_card = " ".join(sentences[:idx])
+        if has_non_title_name(earlier_in_card) or has_non_title_name(prior_text):
+            continue
+        before = sent[: match.start()]
+        parts = re.split(r"[,;:]", before)
+        if len(parts) > 1 and has_non_title_name(" ".join(parts[:-1])):
+            continue
+        return match.group(0)
+    return None
+
+
 def definite_references(text: str) -> list[str]:
     """Definite noun phrases that need an antecedent somewhere in the deck."""
     found: list[str] = []
@@ -568,6 +614,18 @@ def validate_deck(deck: Deck, cfg: Config, *, min_cards: int | None = None) -> P
                 severity="flag",
                 card_index=card.index,
             )
+        else:
+            prior_cards_text = " ".join(c.text for c in cards if c.index < card.index)
+            inner_pron = unresolved_inner_pronoun(
+                span.text, prior_cards_text, f"{deck.title} {deck.article.title}"
+            )
+            if inner_pron:
+                problems.add(
+                    "W-CARD-021",
+                    f"uses {inner_pron!r} without a prior referent introduced earlier in the card or deck",
+                    severity="flag",
+                    card_index=card.index,
+                )
 
         for sentence_text in _card_sentences(article, span):
             for reason in fragment_reasons(sentence_text, cfg):

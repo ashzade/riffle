@@ -14,6 +14,12 @@ export interface FeedCard {
   score?: number;
   labelSource?: 'llm' | 'section' | 'content' | 'default';
   arcStage?: ArcStage;
+  /** Cleaned section/chapter heading for this card's sub-story (when available). */
+  chapterTitle?: string;
+  /** Zero-based chapter sequence index for detecting topic jumps deterministically. */
+  chapterIndex?: number;
+  /** True on the first card of a new chapter/section within a deck. */
+  isChapterStart?: boolean;
   extractText: string;
   boldEmphasisPhrase?: string;
   mediaUrl?: string;

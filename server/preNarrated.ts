@@ -22,6 +22,7 @@
 import crypto from 'crypto';
 import { RiffleCard, RiffleFact, RiffleCardMetadata } from './types.js';
 import { NarrativeGroup } from './contentPool.js';
+import { buildDeckFromStructured, reassembleStructuredProse } from '../src/utils/cardFlow.js';
 import {
   sanitizeText,
   normalizeContentFingerprint,
@@ -185,6 +186,7 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
       focusTag: item.label,
       score: item.score,
       labelSource: item.labelSource,
+      sourceSection: item.sectionTitle,
       mediaType: 'text_dominant', // single-image sources: facts never repeat the hook media
     }));
   };
@@ -253,13 +255,25 @@ export function buildPreNarratedCard(input: PreNarratedInput): RiffleCard | null
   // Hard 5-fact floor: APOD/DPLA/DYK items that cannot yield MIN_FACTS gated facts are rejected.
   if (standardized.facts.length < MIN_FACTS) return null;
 
-  return {
+  const finished: RiffleCard = {
     ...standardized,
     contentNote: eligibility.contentNote ?? undefined,
     qualityVersion: CURRENT_QUALITY_VERSION,
     takeaways: buildTakeaways(hook, standardized.facts),
     estimatedReadSeconds: estimateReadSeconds(hook, standardized.facts),
   };
+
+  if (input.extraCandidates && input.extraCandidates.length > 0) {
+    try {
+      const structured = reassembleStructuredProse(input.extraCandidates, input.title);
+      const deck = buildDeckFromStructured(structured, input.title);
+      if (deck.published) finished.deck = deck.cards;
+    } catch {
+      // Deck build is best-effort; fallback fact cards remain continuity-filtered at transform time.
+    }
+  }
+
+  return finished;
 }
 
 // ---------------------------------------------------------------------------

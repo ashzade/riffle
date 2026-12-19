@@ -10,6 +10,10 @@ import assert from 'node:assert/strict';
 
 import {
   buildDeck,
+  buildDeckFromStructured,
+  cleanChapterTitle,
+  filterCardsForFlow,
+  reassembleStructuredProse,
   readerTest,
   type DeckCard,
 } from '../src/utils/cardFlow.js';
@@ -68,6 +72,46 @@ test('readerTest: connective on a non-first card passes', () => {
   const prev = card(['The investigation continued through the winter.']);
   const fails = readerTest({ sentences: ['However, it was dropped in spring.'] }, [prev]);
   assert.ok(!fails.includes('dangling_connective'), `a previous card exists: ${fails}`);
+});
+
+test('readerTest: non-adjacent connective fails when source sentences were skipped', () => {
+  const prev = card(['The investigation continued through the winter.'], 0);
+  const fails = readerTest(
+    { sentences: ['However, it was dropped in spring.'], sourceStart: 3 },
+    [prev]
+  );
+  assert.ok(fails.includes('non_adjacent_connective'), `expected non_adjacent_connective, got ${fails}`);
+});
+
+test('readerTest: bare Fountain of Youth Utnapishtim jump fails with inner_pronoun', () => {
+  const hook = card([
+    'The Fountain of Youth is a mythical spring that supposedly restores the youth of anyone who drinks or bathes in its waters.',
+  ]);
+  const fails = readerTest(
+    {
+      sentences: [
+        'Utnapishtim can only tell him the secret of a plant called The-Old-Man-Will-Be-Made-Young that grows beneath the sea.',
+      ],
+      sourceStart: 5,
+    },
+    [hook],
+    { articleTitle: 'Fountain of Youth' }
+  );
+  assert.ok(fails.includes('inner_pronoun'), `expected inner_pronoun, got ${fails}`);
+});
+
+test('readerTest: Utnapishtim sentence passes when preceded by Gilgamesh setup sentence', () => {
+  const fails = readerTest(
+    {
+      sentences: [
+        'In the Epic of Gilgamesh, the hero Gilgamesh seeks immortality after the death of his friend Enkidu.',
+        'Utnapishtim can only tell him the secret of a plant called The-Old-Man-Will-Be-Made-Young that grows beneath the sea.',
+      ],
+    },
+    [],
+    { articleTitle: 'Fountain of Youth' }
+  );
+  assert.ok(!fails.includes('inner_pronoun'), `setup sentence resolves "him": ${fails}`);
 });
 
 test('readerTest: a fragment (verb opener, no subject) fails', () => {
@@ -161,4 +205,108 @@ test('buildDeck: drops a card that opens with a connective and cannot be repaire
   const deck = buildDeck(text, 'The Lighthouse');
   // The connective opener should not be the first card.
   assert.ok(!/^however/i.test(deck.cards[0].text), `first card should not open with a connective: "${deck.cards[0].text}"`);
+});
+
+test('cleanChapterTitle: drops generic headings and preserves real sub-story titles', () => {
+  assert.equal(cleanChapterTitle('Lead', 'Fountain of Youth'), undefined);
+  assert.equal(cleanChapterTitle('Detail 2', 'Fountain of Youth'), undefined);
+  assert.equal(cleanChapterTitle('Fountain of Youth — Detail 3', 'Fountain of Youth'), undefined);
+  assert.equal(cleanChapterTitle('Fountain of Youth', 'Fountain of Youth'), undefined);
+  assert.equal(cleanChapterTitle('Epic of Gilgamesh', 'Fountain of Youth'), 'Epic of Gilgamesh');
+});
+
+test('buildDeckFromStructured: keeps paragraphs separate and marks chapter starts cleanly', () => {
+  const structured = reassembleStructuredProse(
+    [
+      {
+        text: 'The Fountain of Youth is a mythical spring that supposedly restores the youth of anyone who drinks or bathes in its waters.',
+        sectionTitle: 'Lead',
+        paragraphIndex: 0,
+        sourceKind: 'wikipedia_html',
+        sourceOrder: 0,
+      },
+      {
+        text: 'In the Epic of Gilgamesh, Gilgamesh searches for immortality after Enkidu dies. Utnapishtim can only tell him the secret of a plant called The-Old-Man-Will-Be-Made-Young that grows beneath the sea.',
+        sectionTitle: 'Epic of Gilgamesh',
+        paragraphIndex: 0,
+        sourceKind: 'wikipedia_html',
+        sourceOrder: 1,
+      },
+      {
+        text: 'Scholars note that the plant motif echoed across ancient Mesopotamia. Tales of sacred springs later spread westward across trade routes.',
+        sectionTitle: 'Epic of Gilgamesh',
+        paragraphIndex: 1,
+        sourceKind: 'wikipedia_html',
+        sourceOrder: 2,
+      },
+      {
+        text: "An account related to the story of Alexander and the water of life occurs in chapter 18 of the Qu'ran, though here Moses is the seeker. Commentators linked the motif to older Middle Eastern legends.",
+        sectionTitle: 'Alexander Romance',
+        paragraphIndex: 0,
+        sourceKind: 'wikipedia_html',
+        sourceOrder: 3,
+      },
+    ],
+    'Fountain of Youth'
+  );
+
+  const deck = buildDeckFromStructured(structured, 'Fountain of Youth', { minCards: 3 });
+  assert.ok(deck.cards.length >= 3, `expected >=3 cards, got ${deck.cards.length}`);
+
+  const gilgameshCards = deck.cards.filter((c) => c.chapterTitle === 'Epic of Gilgamesh');
+  assert.ok(gilgameshCards.length >= 2, 'should keep two paragraphs under Epic of Gilgamesh separate');
+  assert.equal(gilgameshCards[0].isChapterStart, true);
+  assert.equal(gilgameshCards[1].isChapterStart, undefined);
+  assert.match(gilgameshCards[0].text, /Gilgamesh/, 'first Gilgamesh card must include setup context');
+
+  const alexCard = deck.cards.find((c) => c.chapterTitle === 'Alexander Romance');
+  assert.ok(alexCard, 'should emit Alexander Romance chapter card');
+  assert.equal(alexCard?.isChapterStart, true);
+  assert.equal(deck.cards[0].chapterTitle, undefined, 'Lead heading must not leak onto Card 0');
+});
+
+test('readerTest: Ulysses S. Grant cold "Although... the battle, the situation" jump fails', () => {
+  const dykHook = card([
+    'Did you know — General Ulysses Grant\'s horse slipped and fell while descending the treacherous "W" Road (pictured) in 1863?',
+  ]);
+  const badSlide =
+    'Although Grant had won the battle, the situation was little changed. Grant, now realizing that the South was determined to fight, would later write, "Then, indeed, I gave up all idea of saving the Union except by complete conquest."';
+  const fails = readerTest(
+    {
+      sentences: [
+        'Although Grant had won the battle, the situation was little changed.',
+        'Grant, now realizing that the South was determined to fight, would later write, "Then, indeed, I gave up all idea of saving the Union except by complete conquest."',
+      ],
+      sourceStart: 8,
+    },
+    [dykHook],
+    { articleTitle: 'Ulysses S. Grant' }
+  );
+  assert.ok(
+    fails.includes('unintroduced_reference'),
+    `expected unintroduced_reference for "the battle"/"the situation", got ${fails}`
+  );
+  assert.ok(
+    fails.includes('non_adjacent_connective'),
+    `expected non_adjacent_connective for skipped "Although", got ${fails}`
+  );
+
+  // filterCardsForFlow pushes that broken opener out of slot 1 when serving legacy facts.
+  const filtered = filterCardsForFlow(
+    [
+      { extractText: badSlide },
+      { extractText: 'Ulysses S. Grant served as the 18th president of the United States from 1869 to 1877.' },
+      { extractText: 'Before the Civil War, Grant graduated from West Point and fought in the Mexican-American War.' },
+      { extractText: 'In April 1862, Grant led Union forces at the Battle of Shiloh in Tennessee.' },
+      { extractText: 'The battle ended with heavy casualties on both sides and cemented Grant as a central Union commander.' },
+      { extractText: 'In 1865, Grant accepted General Robert E. Lee\'s surrender at Appomattox Court House.' },
+    ],
+    dykHook.text,
+    'Ulysses S. Grant',
+    5
+  );
+  assert.ok(
+    !filtered[0].extractText.startsWith('Although Grant had won the battle'),
+    `Card 1 should not be the cold battle aftermath jump: "${filtered[0].extractText}"`
+  );
 });

@@ -35,7 +35,7 @@ import { harvestPreNarrated, refetchPreNarratedMedia } from './preNarrated.js';
 import { SEED_TOPICS } from '../src/data/seedTopics.js';
 import { applyTextOnlyFallback } from '../src/utils/mediaCadence.js';
 import { boundHookText } from '../src/utils/sentenceChunk.js';
-import { buildDeck, reassembleProse } from '../src/utils/cardFlow.js';
+import { buildDeckFromStructured, reassembleStructuredProse } from '../src/utils/cardFlow.js';
 // Shared text pipeline (docs/pre-narrated-sources-plan.md §7.1): the same
 // sanitization/sentence rules as the Wikipedia harvest, now reusable by the
 // pre-narrated source fetchers. Re-exported to preserve this module's surface.
@@ -1192,8 +1192,8 @@ export async function fetchWikipediaCard(
         // Overlapping candidate variants (a sentence on its own + the same
         // sentence paired with its neighbour) must not both enter the prose —
         // concatenating them repeated sentences on cards (see reassembleProse).
-        const deckText = reassembleProse(htmlCandidates, canonicalTitle);
-        const deck = buildDeck(deckText, canonicalTitle);
+        const structured = reassembleStructuredProse(htmlCandidates, canonicalTitle);
+        const deck = buildDeckFromStructured(structured, canonicalTitle);
         if (deck.published) finishedCard.deck = deck.cards;
       } catch (err) {
         console.warn(`[Deck] build failed for "${canonicalTitle}" (card is safe; deck is best-effort):`, err instanceof Error ? err.message : String(err));
