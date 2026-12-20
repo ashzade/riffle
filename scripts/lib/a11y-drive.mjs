@@ -117,7 +117,7 @@ const revealIntoView = async (mod, cdp, selector) =>
 // is what the reader is actually given, and the pattern is operator-configurable so a copy change is a
 // one-line flag rather than a code edit.
 const dismissOnboarding = async (mod, cdp) => {
-  const pattern = JSON.stringify(process.env.A11Y_AUDIT_DISMISS_TEXT || "start exploring");
+  const pattern = JSON.stringify(process.env.A11Y_AUDIT_DISMISS_TEXT || "start scrolling");
   const clicked = await mod.evaluate(
     cdp,
     "(() => { const want = " + pattern + ".toLowerCase();" +

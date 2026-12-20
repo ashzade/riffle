@@ -319,13 +319,14 @@ async function driveDeckAdvance(cdpPort, mode) {
     await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     await cdp.send('Page.navigate', { url: `${BASE}/` });
 
-    // A fresh profile lands on the onboarding screen ("Start exploring"), which
-    // sits in front of the feed and swallows gestures.
+    // A fresh profile lands on the onboarding screen ("Start scrolling"; deployed
+    // builds may still say "Start exploring" until the next deploy), which sits in
+    // front of the feed and swallows gestures. The locator matches both labels.
     await waitFor(
       async () =>
         (await evaluate(
           cdp,
-          `(() => { const b=[...document.querySelectorAll('button')].find(x => /start exploring/i.test(x.textContent||'')); if (b) b.click(); return !!document.querySelector(${deckRectExpr}); })()`
+          `(() => { const b=[...document.querySelectorAll('button')].find(x => /start (exploring|scrolling)/i.test(x.textContent||'')); if (b) b.click(); return !!document.querySelector(${deckRectExpr}); })()`
         )),
       45000,
       'the feed carousel to render'

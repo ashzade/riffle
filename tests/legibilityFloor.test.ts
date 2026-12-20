@@ -141,8 +141,13 @@ test('the principle chips hold 12px at every breakpoint the class string names',
   // a responsive down-shift (`text-[12px] sm:text-[11px]`) satisfies a check that reads the first
   // match and fails the detector at the viewport the class targets.
   const src = read('src/components/cards/IntroCard.tsx');
-  for (const label of ['No AI Summaries', 'Creative Commons Media']) {
-    const at = src.indexOf(label);
+  // lastIndexOf, not indexOf: the desktop trust line renders the same two strings
+  // verbatim ("Human-written, no AI summaries &middot; Free, open media") and sits ABOVE
+  // the mobile chips in this file, so the first occurrence is the trust line's 11px span,
+  // not a chip. The chips are the last occurrence of both strings. The pin still bites:
+  // a sub-floor size on either chip span fails this test.
+  for (const label of ['Human-written, no AI summaries', 'Free, open media']) {
+    const at = src.lastIndexOf(label);
     assert.ok(at >= 0, `the principle chip "${label}" is gone; update this test rather than deleting it silently`);
     const tagStart = src.lastIndexOf('<span', at);
     assert.ok(tagStart >= 0, `no opening span found for chip "${label}"`);

@@ -131,7 +131,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 isStackedWide ? 'text-[18px]' : 'text-[20px] xl:text-[22px]'
               }`}
             >
-              To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
+              Bite-sized history and science, one flip at a time. An endless feed of odd, true, unforgettable stories.
             </p>
 
             <div
@@ -188,7 +188,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                     <RotateCw className="w-[22px] h-[22px] stroke-[2.2]" />
                   </span>
                   <p className="text-[17px] xl:text-[18px] font-sans font-normal text-[#10231A] leading-[1.4]">
-                    <span className="text-[#18623D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+                    <span className="text-[#18623D] font-medium">Your feed learns.</span> The more you flip, the better it gets.
                   </p>
                 </li>
               </ul>
@@ -199,7 +199,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 type="button"
                 onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
                 className="min-h-[56px] px-9 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-white font-mono font-medium text-[15px] uppercase tracking-[0.06em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#1F7A4D] focus-visible:outline-offset-2"
-                title={isHelpMode ? 'Back to topic' : 'Start exploring the feed'}
+                title={isHelpMode ? 'Back to topic' : 'Start scrolling the feed'}
               >
                 {isHelpMode ? (
                   <>
@@ -208,14 +208,14 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                   </>
                 ) : (
                   <>
-                    <span>Start exploring</span>
+                    <span>Start scrolling</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </>
                 )}
               </button>
 
               <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#5B6B61]">
-                No AI summaries &middot; Creative Commons media
+                Human-written, no AI summaries &middot; Free, open media
               </span>
             </div>
           </div>
@@ -298,7 +298,10 @@ export const IntroCard: React.FC<IntroCardProps> = ({
 
           {/* Tagline / Definition */}
           <p className="mt-3.5 text-[17px] sm:text-[18px] font-sans font-normal text-[#10231A] leading-[1.55] w-full min-w-[min(400px,100%)] max-w-[460px]">
-            To flip quickly through pages and topics. Guilt-free scrolling through odd and wonderful things.
+            Bite-sized history and science, one flip at a time.
+          </p>
+          <p className="mt-2 text-[14px] sm:text-[15px] font-sans font-normal text-[#10231A] leading-[1.55] w-full min-w-[min(400px,100%)] max-w-[460px]">
+            An endless feed of odd, true, unforgettable stories.
           </p>
         </div>
 
@@ -344,7 +347,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
                 <RotateCw className="w-5 h-5 stroke-[2.2]" />
               </span>
               <p className="text-[14.5px] sm:text-[15.5px] font-sans font-normal text-[#10231A] leading-[1.45]">
-                <span className="text-[#18623D] font-medium">Your feed learns.</span> The topics people love rise to the top.
+                <span className="text-[#18623D] font-medium">Your feed learns.</span> The more you flip, the better it gets.
               </p>
             </li>
           </ul>
@@ -354,10 +357,10 @@ export const IntroCard: React.FC<IntroCardProps> = ({
         <div className="flex flex-col items-center gap-3.5 pt-2">
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
-              No AI Summaries
+              Human-written, no AI summaries
             </span>
             <span className="px-3.5 py-1.5 rounded-full bg-[#CFE8D5] text-[#10231A] text-[12px] font-mono font-medium uppercase tracking-[0.12em] whitespace-nowrap">
-              Creative Commons Media
+              Free, open media
             </span>
           </div>
 
@@ -365,7 +368,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
             type="button"
             onClick={isHelpMode ? (onCloseHelp ?? onStartExploring) : onStartExploring}
             className="w-full h-14 rounded-full bg-[#18623D] hover:bg-[#134C2F] text-[#F7F5EE] font-mono font-medium text-[15px] tracking-[0.03em] inline-flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
-            title={isHelpMode ? 'Back to topic' : 'Start exploring the feed'}
+            title={isHelpMode ? 'Back to topic' : 'Start scrolling the feed'}
           >
             {isHelpMode ? (
               <>
@@ -374,7 +377,7 @@ export const IntroCard: React.FC<IntroCardProps> = ({
               </>
             ) : (
               <>
-                <span>Start exploring</span>
+                <span>Start scrolling</span>
                 <ArrowDown className="w-4 h-4 shrink-0" />
               </>
             )}
