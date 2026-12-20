@@ -1,25 +1,13 @@
 /**
- * BUG-2026-12-10T17-05-00Z — the cc_only round built its search.list URL with
- * a bare `creativeCommon&` token instead of `videoLicense=creativeCommon`.
- * 2b36577 (2026-11-15) dropped the `videoLicense=` key while migrating the
- * search out of mediaResolver.ts; YouTube silently ignores unknown params
- * (HTTP 200 on the malformed shape, verified live in task t_e111d5e0), so the
- * CC filter never applied and every cc_only candidate was labelled
- * 'CC (Creative Commons)'.
+ * Creative Commons YouTube video filtering was removed because CC-filtered
+ * results were consistently irrelevant and wasted search quota (see prior
+ * history in BUG-2026-12-10T17-05-00Z).
  *
- * These tests pin the assembled search.list URL shape per license mode:
- *   - cc_only round: carries videoLicense=creativeCommon as a key=value pair,
- *     never the bare-token form, and never videoCaption= — the captions param,
- *     whose value `creativeCommon` the API REJECTS with HTTP 400 (verified
- *     live 2026-12-10: "Invalid value at 'video_caption' … creativeCommon").
- *     Shipping videoCaption=creativeCommon would kill cc_only searches
- *     outright, so the test pins it out as well as the bare token;
- *   - embeddable round (the cc_only fallback AND embeddable mode): carries
- *     neither param.
- *
- * The stub returns true-empty search items, so a cc_only search issues exactly
- * two search.list calls (cc round + embeddable fallback) — both shapes get
- * pinned from one adapter call.
+ * These tests pin the assembled search.list URL shape:
+ *   - always issues exactly ONE search.list call (no CC round + fallback);
+ *   - never sends videoLicense=, creativeCommon, or videoCaption=;
+ *   - always keeps videoEmbeddable=true;
+ *   - ignores legacy YOUTUBE_LICENSE_MODE=cc_only and unset values.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,11 +58,12 @@ function ctx() {
   return { signal: new AbortController().signal, rungsLeft: 1, mode: 'ingest' as const };
 }
 
-/** Run one adapter search under the given license mode; return the
- *  search.list URLs it issued, in order. */
-async function searchUrls(licenseMode: 'cc_only' | 'embeddable', title: string): Promise<string[]> {
+/** Run one adapter search under the given YOUTUBE_LICENSE_MODE env value;
+ *  return the search.list URLs it issued, in order. */
+async function searchUrls(licenseMode: string | undefined, title: string): Promise<string[]> {
   const prevMode = process.env.YOUTUBE_LICENSE_MODE;
-  process.env.YOUTUBE_LICENSE_MODE = licenseMode;
+  if (licenseMode === undefined) delete process.env.YOUTUBE_LICENSE_MODE;
+  else process.env.YOUTUBE_LICENSE_MODE = licenseMode;
   const stub = stubSearchRecordingEmpty();
   try {
     await youtubeAdapter.search(topic(title), ctx());
@@ -86,39 +75,29 @@ async function searchUrls(licenseMode: 'cc_only' | 'embeddable', title: string):
   }
 }
 
-/** `creativeCommon` appearing as a standalone query token (not as the value of
- *  videoLicense=). Matches `&creativeCommon&` / `?creativeCommon=…` shapes;
- *  does NOT match `videoLicense=creativeCommon` (preceded by `=`). */
-const BARE_CC_TOKEN = /(^|[?&])creativeCommon(?![A-Za-z0-9])/;
+test('ignores YOUTUBE_LICENSE_MODE=cc_only and runs one embeddable search without CC params', async () => {
+  const urls = await searchUrls('cc_only', 'cc removed topic');
+  assert.equal(urls.length, 1, `expected a single embeddable search, got ${urls.length}: ${urls.join(' | ')}`);
+  const [u] = urls;
 
-test('cc_only round sends videoLicense=creativeCommon; its embeddable fallback sends no CC params', async () => {
-  const urls = await searchUrls('cc_only', 'cc param shape topic');
-  // True-empty cc search → the embeddable fallback fires: exactly two calls.
-  assert.equal(urls.length, 2, `expected a cc round + embeddable fallback, got ${urls.length}: ${urls.join(' | ')}`);
-  const [ccRound, fallbackRound] = urls;
+  assert.ok(!u.includes('videoLicense'), `search must not carry videoLicense: ${u}`);
+  assert.ok(!u.includes('creativeCommon'), `search must not carry creativeCommon: ${u}`);
+  assert.ok(!u.includes('videoCaption='), `search must not send videoCaption=: ${u}`);
+  assert.ok(u.includes('videoEmbeddable=true'), `search must keep videoEmbeddable=true: ${u}`);
+});
 
-  assert.ok(
-    ccRound.includes('videoLicense=creativeCommon'),
-    `cc round must send videoLicense=creativeCommon (BUG-2026-12-10T17-05-00Z): ${ccRound}`,
-  );
-  assert.ok(
-    !BARE_CC_TOKEN.test(ccRound),
-    `cc round still carries the bare creativeCommon token the API silently ignores: ${ccRound}`,
-  );
-  assert.ok(
-    !ccRound.includes('videoCaption='),
-    `cc round must NOT send videoCaption= — an invalid value there is a hard HTTP 400: ${ccRound}`,
-  );
-  assert.ok(ccRound.includes('videoEmbeddable=true'), `cc round must keep videoEmbeddable=true: ${ccRound}`);
-
-  assert.ok(!fallbackRound.includes('videoLicense'), `fallback round must not carry videoLicense: ${fallbackRound}`);
-  assert.ok(!fallbackRound.includes('creativeCommon'), `fallback round must not carry creativeCommon: ${fallbackRound}`);
-  assert.ok(fallbackRound.includes('videoEmbeddable=true'), `fallback round must keep videoEmbeddable=true: ${fallbackRound}`);
+test('unset YOUTUBE_LICENSE_MODE runs one embeddable search without CC params', async () => {
+  const urls = await searchUrls(undefined, 'default embeddable topic');
+  assert.equal(urls.length, 1, `expected a single embeddable search, got ${urls.length}: ${urls.join(' | ')}`);
+  const [u] = urls;
+  assert.ok(!u.includes('videoLicense'), `search must not carry videoLicense: ${u}`);
+  assert.ok(!u.includes('creativeCommon'), `search must not carry creativeCommon: ${u}`);
+  assert.ok(!u.includes('videoCaption='), `search must not send videoCaption=: ${u}`);
+  assert.ok(u.includes('videoEmbeddable=true'), `search must keep videoEmbeddable=true: ${u}`);
 });
 
 test('embeddable mode sends neither videoLicense nor creativeCommon', async () => {
   const urls = await searchUrls('embeddable', 'embeddable shape topic');
-  // Embeddable mode has no fallback ladder: exactly one search.list call.
   assert.equal(urls.length, 1, `embeddable mode must issue one search, got ${urls.length}: ${urls.join(' | ')}`);
   const [u] = urls;
   assert.ok(!u.includes('videoLicense'), `embeddable search must not carry videoLicense: ${u}`);

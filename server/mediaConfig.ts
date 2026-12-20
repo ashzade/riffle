@@ -7,7 +7,7 @@
  * unit-test overrides take effect immediately without restarting.
  */
 
-export type YouTubeLicenseMode = 'cc_only' | 'embeddable' | 'cc_with_fallback';
+export type YouTubeLicenseMode = 'embeddable';
 
 export type ScoringVariant = 'control' | 'visual_boost';
 
@@ -111,15 +111,11 @@ export function isMediaSourceEnabled(sourceId: string): boolean {
 }
 
 /**
- * Open Decision #1: default is Creative Commons first; if nothing is found,
- * fall back to any embeddable video (non-CC explicitly labeled in attribution).
+ * Creative Commons YouTube video filtering was removed; YouTube always searches
+ * embeddable videos (non-CC explicitly labeled in attribution).
  */
 export function getYouTubeLicenseMode(): YouTubeLicenseMode {
-  const raw = (process.env.YOUTUBE_LICENSE_MODE || '').trim().toLowerCase();
-  if (raw === 'cc_only') return 'cc_only';
-  if (raw === 'embeddable') return 'embeddable';
-  if (raw === 'cc_with_fallback') return 'cc_with_fallback';
-  return 'cc_with_fallback';
+  return 'embeddable';
 }
 
 export function getMediaGoodEnoughThreshold(): number {

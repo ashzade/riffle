@@ -76,15 +76,13 @@ export function normalizeLicense(raw?: string | null): LicenseInfo {
 }
 
 /**
- * License policy for VIDEOS (specs/tech-architecture/media-video-policy.md): 'cc_only' accepts only
- * permissive licenses; 'embeddable' additionally accepts standard-licensed
- * embeds (non-CC YouTube). Default is 'embeddable' — videos are judged on
- * relevance, not license. Set `MEDIA_VIDEO_LICENSE_MODE=cc_only` to revert.
- * Images are always held to the strict allowlist.
+ * License policy for VIDEOS (specs/tech-architecture/media-video-policy.md):
+ * CC-only video mode was removed because CC-filtered videos were consistently
+ * irrelevant. Videos are judged on relevance and embeddability; images are
+ * always held to the strict allowlist.
  */
-export function videoLicenseMode(): 'cc_only' | 'embeddable' {
-  const raw = (process.env.MEDIA_VIDEO_LICENSE_MODE || 'embeddable').trim().toLowerCase();
-  return raw === 'cc_only' ? 'cc_only' : 'embeddable';
+export function videoLicenseMode(): 'embeddable' {
+  return 'embeddable';
 }
 
 // ---------------------------------------------------------------------------

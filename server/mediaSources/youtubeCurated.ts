@@ -140,7 +140,7 @@ export const youtubeCuratedAdapter: MediaSourceAdapter = {
         durationSec,
         title: v.title,
         description: `Curated · ${v.channel}`,
-        license: v.license || 'CC (Creative Commons)',
+        license: v.license || 'YouTube embed (curated)',
         attribution: `${v.channel} · curated`,
         features: { relevance: Math.max(coverage, 0.6), quality: 0.8, visual: 0.5 },
         provenance: { query: topic.clean || topic.title, rung: 0, rank: 0 },

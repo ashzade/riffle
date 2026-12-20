@@ -296,15 +296,15 @@ test('R9: channel checks fail open — API error and hidden subscriber count kee
   assert.deepEqual(hidden.ids.sort(), ['f1', 'f2']);
 });
 
-test('R9: exactly one channels.list call per search; the cc→embeddable fallback must not double it', async () => {
+test('R9: exactly one channels.list call per search (including when YOUTUBE_LICENSE_MODE=cc_only is set)', async () => {
   const one = await searchIds('single call', [
     { id: 's1', title: 'zephyrmine quartzport lanternhill one', channel: 'S' },
   ]);
   assert.equal(one.channelCalls, 1);
   assert.deepEqual(one.ids, ['s1']);
 
-  // cc search true-empty → embeddable fallback search runs; the channel
-  // floor (below-floor channel) then rejects — still exactly ONE channels call.
+  // Even with legacy YOUTUBE_LICENSE_MODE=cc_only set, CC filtering is
+  // removed so one embeddable search runs and the channel floor rejects once.
   const prev = process.env.YOUTUBE_LICENSE_MODE;
   process.env.YOUTUBE_LICENSE_MODE = 'cc_only';
   try {

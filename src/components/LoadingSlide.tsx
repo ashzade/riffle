@@ -2,6 +2,61 @@ import React, { useEffect, useState } from 'react';
 import { ArrowUp, RotateCw } from 'lucide-react';
 import { TopBar } from './TopBar';
 import { useLayoutMode } from '../hooks/useLayoutMode';
+import {
+  NARRATIVE_GROUPS,
+  TOPIC_PICKER_SHORT_LABELS,
+} from '../data/curationConfig';
+import type { NarrativeGroup } from '../data/curationConfig';
+
+export const MAX_UPCOMING_CHIPS = 3;
+
+export interface UpcomingGroupsResult {
+  groups: NarrativeGroup[];
+  overflowCount: number;
+}
+
+/**
+ * Derive accurate "Coming up" topic chips for LoadingSlide.
+ *
+ * - When the user has an active topic selection (`selectedGroups`), show those
+ *   groups (in catalog order), intersected with `servingGroups` when the live
+ *   catalog is available so zero-card groups are never promised.
+ * - When unfiltered (`selectedGroups` empty), show the live `servingGroups`
+ *   catalog. If the catalog is unavailable/pending, return empty rather than
+ *   fabricating hardcoded placeholder labels.
+ */
+// eslint-disable-next-line react-refresh/only-export-components -- tested directly in tests/loadingSlide.test.ts
+export function resolveUpcomingGroups({
+  selectedGroups,
+  servingGroups,
+  limit = MAX_UPCOMING_CHIPS,
+}: {
+  selectedGroups?: readonly NarrativeGroup[];
+  servingGroups?: readonly NarrativeGroup[] | null;
+  limit?: number;
+}): UpcomingGroupsResult {
+  const validSelected = selectedGroups?.length
+    ? NARRATIVE_GROUPS.filter((group) => selectedGroups.includes(group))
+    : [];
+  const validServing =
+    servingGroups && servingGroups.length > 0
+      ? NARRATIVE_GROUPS.filter((group) => servingGroups.includes(group))
+      : null;
+
+  let pool: NarrativeGroup[];
+  if (validSelected.length > 0) {
+    pool = validServing
+      ? validSelected.filter((group) => validServing.includes(group))
+      : validSelected;
+  } else {
+    pool = validServing ?? [];
+  }
+
+  return {
+    groups: pool.slice(0, limit),
+    overflowCount: Math.max(0, pool.length - limit),
+  };
+}
 
 interface LoadingSlideProps {
   readTodayCount?: number;
@@ -11,20 +66,18 @@ interface LoadingSlideProps {
   canRevisitLastTopic?: boolean;
   completing?: boolean;
   /**
-   * Boot screen (empty feed — the first live batch is still loading). The
+   * Boot screen (empty feed — the next live batch is still loading). The
    * "revisit previous topics" escape hatch has nothing to go back to, so it is
    * swapped for a quiet hint instead of rendering a dead button.
    */
   booting?: boolean;
+  /** Active topic filter groups selected by the user (empty/omitted = unfiltered). */
+  selectedTopicGroups?: readonly NarrativeGroup[];
+  /** Live servable topic groups from `/api/topics/serving-groups` (null while pending/unavailable). */
+  servingTopicGroups?: readonly NarrativeGroup[] | null;
   onRevisitLastTopic: () => void;
   onRetryLoadMoreTopics: () => void;
 }
-
-const UPCOMING_CATEGORIES = [
-  { label: 'History', active: true },
-  { label: 'Science', active: false },
-  { label: 'Archives', active: false },
-] as const;
 
 export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   readTodayCount = 0,
@@ -34,6 +87,8 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
   canRevisitLastTopic = true,
   completing = false,
   booting = false,
+  selectedTopicGroups,
+  servingTopicGroups = null,
   onRevisitLastTopic,
   onRetryLoadMoreTopics,
 }) => {
@@ -65,12 +120,17 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
     };
   }, [completing, isActivelyLoading, loadMoreFailed, isLoadingMoreTopics]);
 
+  const upcoming = resolveUpcomingGroups({
+    selectedGroups: selectedTopicGroups,
+    servingGroups: servingTopicGroups,
+  });
+
   const showErrorState = loadMoreFailed && !isLoadingMoreTopics;
   const headline = showErrorState ? 'Archive temporarily quiet' : 'Shuffling new stories';
   const subtext = showErrorState
     ? 'No new stories arrived right now. Try loading again or revisit a previous topic.'
     : booting
-      ? 'Your first story is picked and ready in a moment.'
+      ? 'Fresh stories are picked and ready in a moment.'
       : 'Next card is ready in a few seconds.';
 
   if (isWide) {
@@ -142,26 +202,33 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
               </button>
             )}
 
-            <div className="flex flex-col gap-2.5">
-              <p className="text-[14px] font-sans font-semibold text-[#4F5F55]">
-                Coming up
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                {UPCOMING_CATEGORIES.map((item, idx) => (
-                  <span
-                    key={item.label}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 lg:px-4 lg:py-2.5 rounded-full bg-[#E8EFE4] text-[14px] lg:text-[15px] font-sans font-medium text-[#25422F] whitespace-nowrap shrink-0"
-                  >
+            {upcoming.groups.length > 0 && (
+              <div className="flex flex-col gap-2.5">
+                <p className="text-[14px] font-sans font-semibold text-[#4F5F55]">
+                  Coming up
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {upcoming.groups.map((group, idx) => (
                     <span
-                      className="w-2 h-2 rounded-full shrink-0 bg-[#3E7B52] riffle-dot-pulse"
-                      style={{ animationDelay: `${idx * 0.3}s` }}
-                      aria-hidden="true"
-                    />
-                    <span>{item.label}</span>
-                  </span>
-                ))}
+                      key={group}
+                      className="inline-flex items-center gap-2 px-3.5 py-2 lg:px-4 lg:py-2.5 rounded-full bg-[#E8EFE4] text-[14px] lg:text-[15px] font-sans font-medium text-[#25422F] whitespace-nowrap shrink-0"
+                    >
+                      <span
+                        className="w-2 h-2 rounded-full shrink-0 bg-[#3E7B52] riffle-dot-pulse"
+                        style={{ animationDelay: `${idx * 0.3}s` }}
+                        aria-hidden="true"
+                      />
+                      <span>{TOPIC_PICKER_SHORT_LABELS[group]}</span>
+                    </span>
+                  ))}
+                  {upcoming.overflowCount > 0 && (
+                    <span className="inline-flex items-center px-3.5 py-2 lg:px-4 lg:py-2.5 rounded-full bg-[#E8EFE4] text-[14px] lg:text-[15px] font-sans font-medium text-[#4F5F55] whitespace-nowrap shrink-0 tabular-nums">
+                      +{upcoming.overflowCount} more
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {!booting && (
               <button
@@ -248,27 +315,34 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
           </div>
 
           {/* Coming up categories */}
-          <div className="mt-5 text-left">
-            <p className="text-[13.5px] font-sans font-semibold text-[#47574E] mb-2.5">
-              Coming up
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5">
-              {UPCOMING_CATEGORIES.map((item) => (
-                <span
-                  key={item.label}
-                  className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6EFE6] text-[13px] font-sans font-medium text-[#10231A] whitespace-nowrap shrink-0"
-                >
+          {upcoming.groups.length > 0 && (
+            <div className="mt-5 text-left">
+              <p className="text-[13.5px] font-sans font-semibold text-[#47574E] mb-2.5">
+                Coming up
+              </p>
+              <div className="flex flex-wrap items-center gap-2.5">
+                {upcoming.groups.map((group, idx) => (
                   <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      item.active ? 'bg-[#1F7A4D]' : 'bg-[#A6BFA9]'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  <span>{item.label}</span>
-                </span>
-              ))}
+                    key={group}
+                    className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6EFE6] text-[13px] font-sans font-medium text-[#10231A] whitespace-nowrap shrink-0"
+                  >
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        idx === 0 ? 'bg-[#1F7A4D]' : 'bg-[#A6BFA9]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{TOPIC_PICKER_SHORT_LABELS[group]}</span>
+                  </span>
+                ))}
+                {upcoming.overflowCount > 0 && (
+                  <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[#E6EFE6] text-[13px] font-sans font-medium text-[#47574E] whitespace-nowrap shrink-0 tabular-nums">
+                    +{upcoming.overflowCount} more
+                  </span>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Bottom CTA: Arrow pointing up to revisit the last topic. On the boot
@@ -276,7 +350,7 @@ export const LoadingSlide: React.FC<LoadingSlideProps> = ({
             a quiet line instead of a dead button. */}
         {booting ? (
           <p className="w-full pt-2 text-[13px] font-sans text-[#5B6B61]">
-            Loading your first story…
+            Loading fresh stories…
           </p>
         ) : (
           <div className="w-full pt-2">

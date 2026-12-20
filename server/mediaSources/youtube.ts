@@ -2,9 +2,10 @@
  * YouTube Data API v3 adapter (Tier 3).
  *
  * Migrated from server/mediaResolver.ts (Phase 6.0) with the Phase 5 changes:
- *   - `YOUTUBE_LICENSE_MODE = cc_only | embeddable` (default `cc_only` —
- *     one `embeddable` fallback search runs only after a TRUE-empty CC
- *     search; non-CC picks are labeled in attribution).
+ *   - Embeddable YouTube search only (`videoEmbeddable=true`, no Creative
+ *     Commons `videoLicense=creativeCommon` filter or fallback — CC-filtered
+ *     results are consistently irrelevant and waste search quota; picks are
+ *     labeled as non-CC embeds in attribution).
  *   - Selective spend (Phase 5.2): the resolver only calls this adapter when
  *     a video is wanted (video-first: no cheap video cleared the preference
  *     floor; legacy: no cheap candidate meets MEDIA_GOOD_ENOUGH) and the card
@@ -346,8 +347,8 @@ function farmChannels(items: Array<{ title: string; channel: string }>): Set<str
 }
 
 /**
- * R9 channel identity floor: ONE channels.list call per adapter search (never
- * doubled by the cc→embeddable fallback) for the top candidate's channel.
+ * R9 channel identity floor: ONE channels.list call per adapter search for the
+ * top candidate's channel.
  * Rejects the channel's candidates when subscriberCount < floor or the channel
  * is younger than the age floor. Every failure mode fails OPEN (spec §3C):
  * API error, missing item, hidden subscriberCount, unparseable publishedAt.
@@ -398,7 +399,7 @@ export function getYouTubeConfig() {
     // R9 (e11s03): channel identity floor knobs.
     minSubscribers: num('YOUTUBE_MIN_SUBSCRIBERS', 1000),
     minChannelAgeDays: num('YOUTUBE_MIN_CHANNEL_AGE_DAYS', 90),
-    licenseMode: (process.env.YOUTUBE_LICENSE_MODE || 'cc_only') as 'cc_only' | 'embeddable',
+    licenseMode: 'embeddable' as const,
   };
 }
 
@@ -509,7 +510,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
     const blocked = getBlockedYouTubeIds();
     const hasContext = tokenizeYt(topic.summary || '').length >= 3;
 
-    const runSearch = async (licenseMode: 'cc_only' | 'embeddable'): Promise<{ candidates: YouTubeCandidate[]; trueEmpty: boolean }> => {
+    const runSearch = async (): Promise<{ candidates: YouTubeCandidate[]; trueEmpty: boolean }> => {
       // Per-round funnel counters — logged as ONE summary line so production
       // logs show exactly where raw results die (BUG-2026-12-10T16-35-00Z).
       const rejected = {
@@ -520,13 +521,12 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       };
       const logRound = (rawItems: number, survivors: number, trueEmpty: boolean): void => {
         logger.info(
-          { term: cleanTitle, license_mode: licenseMode, raw_items: rawItems, rejected, survivors, true_empty: trueEmpty },
+          { term: cleanTitle, license_mode: 'embeddable', raw_items: rawItems, rejected, survivors, true_empty: trueEmpty },
           'yt_search_round'
         );
       };
-      const licenseParam = licenseMode === 'cc_only' ? 'videoLicense=creativeCommon&' : '';
       const searchUrl =
-        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&${licenseParam}videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=${cfg.maxResults}&q=${encodeURIComponent(cleanTitle)}&key=${apiKey}`;
       const { data, status } = await enqueueYouTubeCall(() => fetchYouTubeJson(searchUrl, 'search'));
       // Count every search.list call actually issued against the daily budget
       // (a local cooldown skip never hit the API). Without this the budget
@@ -564,8 +564,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
         const detail = detailsById.get(videoId);
         if (!detail) { bump('missing_detail'); rejected.missing_detail++; continue; }
         // Status gates (t_8005c6a8): belt-and-braces over the search's
-        // videoEmbeddable=true — the embeddable fallback search runs WITHOUT
-        // that param, and status can change between search and detail.
+        // videoEmbeddable=true, since status can change between search and detail.
         // Data API v3 has no age-restricted flag; embeddable=false is the
         // documented proxy for "cannot be shown" (media-video-policy.md).
         // Region restriction in ANY shape (allowed or blacklist) risks a
@@ -626,7 +625,6 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
 
         const thumbnail = snippet.thumbnails?.high?.url || detail.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
         const channel = snippet.channelTitle || detail.snippet?.channelTitle || 'YouTube Educator';
-        const licenseLabel = licenseMode === 'cc_only' ? 'CC' : 'embeddable (not CC)';
 
         candidates.push({
           source: 'youtube',
@@ -637,13 +635,13 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
           durationSec,
           title: videoTitle,
           description: videoDescription.slice(0, 500),
-          license: licenseMode === 'cc_only' ? 'CC (Creative Commons)' : 'YouTube embed (non-CC)',
-          attribution: `${channel} · ${licenseLabel}`,
+          license: 'YouTube embed (non-CC)',
+          attribution: `${channel} · embeddable (not CC)`,
           features: { relevance, quality, visual: 0.5 },
           provenance: { query: cleanTitle, rung: 0, rank: idx },
           keys: keysFor(thumbnail, [`yt:${videoId}`]),
           youtubeVideoId: videoId,
-          licenseMode,
+          licenseMode: 'embeddable',
           // internal ranking, carried on the candidate for the resolver
           _ytScore: score,
           _ytStart: start,
@@ -655,22 +653,16 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       return { candidates, trueEmpty: true };
     };
 
-    // Phase 5.1: CC first; if the CC search yields nothing acceptable, one
-    // embeddable search (the answered open decision).
-    let { candidates, trueEmpty } = await runSearch(cfg.licenseMode);
-    if (candidates.length === 0 && trueEmpty && cfg.licenseMode === 'cc_only') {
-      const fallback = await runSearch('embeddable');
-      candidates = fallback.candidates;
-      trueEmpty = fallback.trueEmpty;
-    }
-    // R9: channel floor runs ONCE, after any fallback (spec: never doubled).
+    const { candidates: rawCandidates, trueEmpty } = await runSearch();
+    let candidates = rawCandidates;
+    // R9: channel floor runs once per search.
     const beforeFloor = candidates.length;
     candidates = await applyChannelFloor(candidates, apiKey, cfg);
     const channelFloorDropped = beforeFloor - candidates.length;
     if (channelFloorDropped > 0) bump('channel_floor', channelFloorDropped);
 
-    // R10 (D6): one judge call per search, after the fallback, BEFORE the
-    // cache write — the cache stores final, judged candidates.
+    // R10 (D6): one judge call per search, BEFORE the cache write — the cache
+    // stores final, judged candidates.
     const preJudge = candidates.length;
     const judged = await judgeVideoCandidates(candidates);
     const judgeDropped = preJudge - judged.candidates.length;

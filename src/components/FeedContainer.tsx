@@ -63,8 +63,12 @@ interface FeedContainerProps {
    *  Gated upstream — App only sets it when FF_TOPIC_ONBOARDING is ON. */
   feedExhaustion?: FeedExhaustion | null;
   /** e12s05: the reader's current topic filter — EndOfPicksSlide excludes these
-   *  from its quick-add chips (an "add" is never a dead end). */
+   *  from its quick-add chips (an "add" is never a dead end), and LoadingSlide
+   *  filters its "Coming up" chips to match. */
   selectedTopicGroups?: readonly NarrativeGroup[];
+  /** Live servable groups from `/api/topics/serving-groups` for accurate
+   *  "Coming up" chips on LoadingSlide (null while pending or unavailable). */
+  servingTopicGroups?: readonly NarrativeGroup[] | null;
   /** e12s05: quick-add one group + refetch (EndOfPicksSlide chip tap). */
   onAddTopic?: (group: NarrativeGroup) => void;
   /** e12s05: open the topic editor (EndOfPicksSlide "Edit topics"). */
@@ -182,6 +186,7 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
   isFirstVisit,
   feedExhaustion = null,
   selectedTopicGroups,
+  servingTopicGroups = null,
   onAddTopic,
   onEditTopics,
   onShowEverything,
@@ -961,6 +966,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             loadMoreFailed={loadMoreFailed}
             booting={topics.length === 0}
             canRevisitLastTopic={topics.length > 0}
+            selectedTopicGroups={selectedTopicGroups}
+            servingTopicGroups={servingTopicGroups}
             onRevisitLastTopic={() => {
               pendingAutoAdvanceRef.current = false;
               isWaitingForNextTopicRef.current = false;
@@ -1006,6 +1013,8 @@ export const FeedContainer: React.FC<FeedContainerProps> = ({
             isWaitingForNextTopic={true}
             canRevisitLastTopic={false}
             completing={true}
+            selectedTopicGroups={selectedTopicGroups}
+            servingTopicGroups={servingTopicGroups}
             onRevisitLastTopic={() => {}}
             onRetryLoadMoreTopics={() => {}}
           />

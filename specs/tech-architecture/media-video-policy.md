@@ -289,7 +289,7 @@ them: `server/mediaSources/youtube.ts` (`getYouTubeConfig`, budget helpers),
 | `YOUTUBE_BLOCK_COMMERCIAL` | `true` | Drop commercial-looking titles/descriptions. |
 | `YOUTUBE_COMMERCIAL_BLOCKLIST` | *(empty)* | Comma-separated extra regexes appended to the builtin commercial patterns. |
 | `YOUTUBE_BLOCKED_IDS` | *(empty)* | Comma-separated video IDs that never attach. |
-| `YOUTUBE_LICENSE_MODE` | `cc_only` | Adapter license stance (`cc_only` \| `embeddable`). |
+| `YOUTUBE_LICENSE_MODE` | *(removed)* | Ignored; Creative Commons video filtering was removed and YouTube always runs a single `videoEmbeddable=true` search. |
 
 ### 8.2 Ranking & resolver
 
@@ -300,7 +300,7 @@ them: `server/mediaSources/youtube.ts` (`getYouTubeConfig`, budget helpers),
 | `YOUTUBE_RANK_WEIGHT` | 0.1 | Search-rank share of the composite score. |
 | `MEDIA_VIDEO_MAX_DURATION_S` | 600 | Also the resolver choke-point cap (§4). |
 | `MEDIA_VIDEO_CARD_TARGET_S` | 120 | Above target: score penalty + embed trim window (R2). |
-| `MEDIA_VIDEO_LICENSE_MODE` | `embeddable` | Scoring-side license stance. |
+| `MEDIA_VIDEO_LICENSE_MODE` | *(removed)* | Ignored; videos always use `embeddable` mode. |
 | `MEDIA_FLAG_VIDEO_FIRST` | `true` | Prefer video over image on intro slots. |
 | `MEDIA_VIDEO_PREFER_THRESHOLD` | *(unset)* | Score above which video beats any image unconditionally. |
 | `MEDIA_FLAG_SEMANTIC_JUDGE` | `false` | Semantic judge toggle (separate from R10's video judge). |
@@ -354,3 +354,8 @@ with a clean stop, and aborts cleanly on quota/fetch failure.
   `region_restricted` status gates (videos.list `part=status`); intro-video
   backfill job `npm run media:backfill[:dry]` repopulates pre-policy
   slide-0 attachments through the current gates.
+- 2026-12-20 — Removed Creative Commons YouTube video search (`cc_only` /
+  `videoLicense=creativeCommon` and the cc→embeddable fallback). CC-filtered
+  results were consistently irrelevant and doubled search quota; YouTube now
+  always runs a single `videoEmbeddable=true` search and `videoLicenseMode()` /
+  `getYouTubeLicenseMode()` always return `'embeddable'`.

@@ -308,7 +308,7 @@ export interface MediaCandidate {
   /** YouTube-only: the video id (canonical `yt:<id>` is in keys). */
   youtubeVideoId?: string;
   /** YouTube-only: license mode the candidate was found under (Phase 5.1). */
-  licenseMode?: 'cc_only' | 'embeddable';
+  licenseMode?: 'embeddable';
 }
 
 /** The topic profile every adapter is routed against (Phase 6.0). */
@@ -341,11 +341,11 @@ export interface RiffleCard {
   sourceUrl: string;     // URL linking back to the source Wikipedia page
   imageUrl?: string;     // Main preview image URL metadata (if available)
   mediaType: RiffleMediaType; // 'video' | 'image' | 'text_dominant'
-  mediaTier?: RiffleMediaTier; // Tier 1: Wikimedia, Tier 2: NASA, Tier 3: YouTube CC, Tier 4: Image
-  mediaSource?: string;  // e.g. 'Wikimedia Commons', 'NASA Image & Video Library', 'YouTube (Creative Commons)'
+  mediaTier?: RiffleMediaTier; // Tier 1: Wikimedia, Tier 2: NASA, Tier 3: YouTube, Tier 4: Image
+  mediaSource?: string;  // e.g. 'Wikimedia Commons', 'NASA Image & Video Library', 'youtube'
   videoUrl?: string;     // Direct .mp4 or .webm stream URL for native inline loop (Tiers 1 & 2)
   videoThumbnailUrl?: string; // Poster / preview frame
-  youtubeVideoId?: string; // Creative Commons YouTube fallback video ID (Tier 3)
+  youtubeVideoId?: string; // YouTube embed video ID (Tier 3)
   /** Embed start window (seconds) — the card-friendly slice R2 requires. */
   youtubeStart?: number;
   aspectRatio?: string;  // e.g. '16/9', '16/10'

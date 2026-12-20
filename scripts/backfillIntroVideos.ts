@@ -27,11 +27,10 @@
  *
  * Quota math (search.list is the expensive call — 100 units of the default
  * 10,000/day quota, shared with live ingest):
- *   - one cascade may spend ONE search.list (100 units); the embeddable
- *     fallback search can double that per topic. videos.list is 1 unit,
+ *   - one cascade may spend ONE search.list (100 units). videos.list is 1 unit,
  *     channels.list is 1 unit.
- *   - the default --limit 25 caps a run at ~25-50 searches (~2,500-5,000
- *     units). Before EVERY topic the ingest slot budget is checked
+ *   - the default --limit 25 caps a run at ~25 searches (~2,500 units).
+ *     Before EVERY topic the ingest slot budget is checked
  *     (ytSlotRemaining('ingest')); at zero the run stops cleanly and logs
  *     {reason: 'budget_exhausted', attached_so_far, remaining}.
  *   - --delay-ms (default 1500) throttles between topics.

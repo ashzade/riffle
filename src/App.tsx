@@ -140,6 +140,7 @@ const BOOT_FEED_REVEAL_GRACE_MS = 6000;
 
 /** Stable empty feed for the gated first paint (avoids re-allocating props). */
 const NO_TOPICS: TopicDirectoryItem[] = [];
+const NO_TOPIC_GROUPS: readonly NarrativeGroup[] = [];
 
 /** e12s04: the onboarding picker always starts from an empty selection —
  *  the prefs key is absent on a true first run (needsTopicOnboarding() pins
@@ -223,6 +224,18 @@ export default function App() {
   // Hydrate global reported-media suppression from the server on boot
   useEffect(() => {
     return initGlobalMediaSuppression();
+  }, []);
+
+  // Load the live servable groups catalog on boot so LoadingSlide shows
+  // accurate "Coming up" chips before the picker/editor is ever opened.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchServingGroups().then((groups) => {
+      if (!cancelled) setTopicServingGroups(groups);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Deterministic seed per session for stable batch placement (Section 5)
@@ -1553,7 +1566,8 @@ export default function App() {
             onVerticalNavigation={handleVerticalNavigation}
             readTodayCount={readTodayCount}
             feedExhaustion={getFeedConfig().flags.topicOnboarding ? feedExhaustion : null}
-            selectedTopicGroups={currentTopicGroups}
+            selectedTopicGroups={getFeedConfig().flags.topicOnboarding ? currentTopicGroups : NO_TOPIC_GROUPS}
+            servingTopicGroups={topicServingGroups}
             onAddTopic={handleAddTopic}
             onEditTopics={handleOpenTopicEditor}
             onShowEverything={handleShowEverything}
