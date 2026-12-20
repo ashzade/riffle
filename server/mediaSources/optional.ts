@@ -6,7 +6,7 @@
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
 import { normalizeLicense } from '../mediaScoring.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 // ---------------------------------------------------------------------------
 // Europeana / DPLA (Phase 6.1 #5): history, culture, European topics.
@@ -25,7 +25,7 @@ export const europeanaAdapter: MediaSourceAdapter = {
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     const key = process.env.EUROPEANA_API_KEY || '';
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `https://www.europeana.eu/api/v2/records.json?wskey=${encodeURIComponent(key)}&query=${encodeURIComponent(query)}&rights=cc0*%2Cby*&limit=8`,
       { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }
@@ -73,7 +73,7 @@ export const esaAdapter: MediaSourceAdapter = {
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     // ESA image API (no key required for basic search)
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `https://images-api.esa.int/api/v1/search/?q=${encodeURIComponent(query)}&size=8`,
       { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }
@@ -119,7 +119,7 @@ export const inaturalistAdapter: MediaSourceAdapter = {
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     // GBIF occurrence API: no key required for basic use, license filterable.
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `https://api.gbif.org/v1/occurrence/search?s=${encodeURIComponent(query)}&has_media=true&has_photo=true&offscale=false&rows=8`,
       { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }
@@ -183,7 +183,7 @@ export const pexelsAdapter: MediaSourceAdapter = {
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     const key = process.env.PEXELS_API_KEY || '';
     if (!key) return [];
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `https://api.pexels.com/videos/search?query=${encodeURIComponent(query)}&per_page=5&size=medium`,
       {

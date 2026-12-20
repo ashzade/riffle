@@ -5,7 +5,7 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 const LOC_PD = /(public domain|no known restrictions|cc0)/i;
 
@@ -20,7 +20,7 @@ export const locAdapter: MediaSourceAdapter = {
   rateLimit: { qps: 1 },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `https://www.loc.gov/collections/?fa=subject%3A%22${encodeURIComponent(query)}%22&fo=json&sp=1`,
       { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }

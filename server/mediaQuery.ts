@@ -126,6 +126,25 @@ export interface QueryLadderRung {
   reason: string;
 }
 
+export function effectiveSearchQuery(topic: { clean: string; disambiguator?: string }): string {
+  const clean = (topic.clean || '').trim();
+  const disamb = (topic.disambiguator || '').trim();
+  if (!disamb) return clean;
+  return tokenizeTopic(disamb).length > 0 ? `${clean} ${disamb}`.trim() : clean;
+}
+
+/**
+ * True when a topic either has no meaningful (non-stopword) disambiguator
+ * tokens or the candidate text matched at least one of them. An empty
+ * tokenized disambiguator (e.g. "(the)") never rejects.
+ */
+export function passesDisambiguatorGate(
+  disambiguatorTokens: string[],
+  matchedDisamb: number
+): boolean {
+  return disambiguatorTokens.length === 0 || matchedDisamb > 0;
+}
+
 export function buildQueryLadder(
   topic: NormalizedTopic,
   opts: { alias?: string; parent?: string; maxRungs?: number } = {}
@@ -135,8 +154,16 @@ export function buildQueryLadder(
     const s = (q || '').trim();
     if (s && !rungs.includes(s)) rungs.push(s);
   };
-  push(topic.clean);
-  if (topic.disambiguator) push(`${topic.clean} ${topic.disambiguator}`);
+  const hasMeaningfulDisamb = Boolean(topic.disambiguator && tokenizeTopic(topic.disambiguator).length > 0);
+  if (hasMeaningfulDisamb) {
+    // Disambiguated titles ("The Chase (Doctor Who)") must search WITH their
+    // disambiguator first so ambiguous rung-0 hits never short-circuit the ladder.
+    push(`${topic.clean} ${topic.disambiguator}`);
+    push(topic.clean);
+  } else {
+    push(topic.clean);
+    if (topic.disambiguator) push(`${topic.clean} ${topic.disambiguator}`);
+  }
   push(opts.alias);
   push(opts.parent);
   const max = Math.max(1, opts.maxRungs ?? 3);

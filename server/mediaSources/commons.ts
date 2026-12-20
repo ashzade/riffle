@@ -7,7 +7,7 @@
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
 import { normalizeLicense, meetsKindFloor } from '../mediaScoring.js';
-import { buildQueryLadder, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { buildQueryLadder, nameCoverage, passesDisambiguatorGate, tokenizeTopic } from '../mediaQuery.js';
 
 const API = 'https://commons.wikimedia.org/w/api.php';
 
@@ -126,9 +126,10 @@ function pageToCandidate(
   // where the first license-clean image was accepted. `trusted` (the entity's
   // own P18/P10 media) is exempt from the name gate — it is definitionally on-topic.
   if (!trusted && kind === 'video' && coverage < COMMONS_VIDEO_COVERAGE_GATE) return null; // relevance_name gate (R5a)
-  // R5b: the disambiguator is a hard requirement for non-trusted videos — an
-  // empty-tokenized disambiguator (stopword-only) must not mass-reject.
-  if (!trusted && kind === 'video' && disambTokens.length > 0 && matchedDisamb === 0) return null;
+  // R5b: the disambiguator is a hard requirement for non-trusted Commons
+  // media (both videos and images) — an empty-tokenized disambiguator
+  // (stopword-only) must not mass-reject.
+  if (!trusted && !passesDisambiguatorGate(disambTokens, matchedDisamb)) return null;
 
   const isVideoMime = (info.mime || '').startsWith('video/');
   const isVideoExt = /\.(webm|mp4|ogv|ogg|mov)$/i.test(info.url);

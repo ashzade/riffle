@@ -23,7 +23,7 @@ export const wikipediaAdapter: MediaSourceAdapter = {
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
     const out: MediaCandidate[] = [];
-    const title = topic.clean;
+    const title = topic.disambiguator ? topic.title : topic.clean;
 
     // 1. Lead image (pageprops) — gated by the visual score, not auto-accepted.
     try {

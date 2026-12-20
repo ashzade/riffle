@@ -482,7 +482,7 @@ export async function resolveMediaForCard(
   // Alias + entity lookups run in parallel with the cheap fan-out; the entity
   // result is used for the index key and (next time) for routing.
   const aliasPromise = fetchWikipediaAliases(title, new AbortController().signal).catch(() => []);
-  const entityPromise = resolveEntity(profile.clean, { force: false }).catch(() => null);
+  const entityPromise = resolveEntity(profile.disambiguator ? profile.title : profile.clean, { force: false }).catch(() => null);
 
   // 4. Persistent asset index (Phase 5.3): a verified, still-alive asset is
   //    served without spending any source API calls.

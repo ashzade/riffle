@@ -9,7 +9,7 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 const PD_LICENSES = /(public domain|cc0|cc by|pdm|no restrictions)/i;
 
@@ -38,7 +38,7 @@ export const archiveAdapter: MediaSourceAdapter = {
   rateLimit: { qps: 1 },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     // Videos: restrict to the Prelinger collection (~2,000+ digitized ephemeral/
     // industrial/educational films, 1920s–1980s) — searching all of archive.org
     // for movies returns noise. Images still search the whole archive.

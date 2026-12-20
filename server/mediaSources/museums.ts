@@ -6,7 +6,7 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 interface MuseumDef {
   id: string;
@@ -56,7 +56,7 @@ export const museumsAdapter: MediaSourceAdapter = {
   rateLimit: { qps: 1 },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const out: MediaCandidate[] = [];
 
     // Rijksmuseum requires a key; skip silently when absent.

@@ -6,7 +6,7 @@
 
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 export const smithsonianAdapter: MediaSourceAdapter = {
   id: 'smithsonian',
@@ -20,7 +20,7 @@ export const smithsonianAdapter: MediaSourceAdapter = {
     const apiKey = process.env.SMITHSONIAN_API_KEY || process.env.VITE_SMITHSONIAN_API_KEY || '';
     if (!apiKey) return [];
 
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `https://api.si.edu/openaccess/api/v1.0/search?api_key=${encodeURIComponent(apiKey)}&q=${encodeURIComponent(query)}+AND+online_media_type:Images&rows=4`,
       { signal: ctx.signal, timeoutMs: 8000, userAgent: 'Riffle/1.0 (educational archive viewer)' }

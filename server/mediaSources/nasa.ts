@@ -10,7 +10,7 @@
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
 import { normalizeLicense } from '../mediaScoring.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 
 /**
  * Space-related gate (Phase 1.4). Word boundaries fix the old `mars`-matches
@@ -70,7 +70,7 @@ export const nasaAdapter: MediaSourceAdapter = {
   rateLimit: { qps: 2 },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await fetchJson(
       `${API}?q=${encodeURIComponent(query)}&media_type=video,image`,
       { signal: ctx.signal, timeoutMs: 8000 }

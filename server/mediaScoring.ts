@@ -10,7 +10,7 @@
  */
 
 import { MediaCandidate, MediaRejectionReason, TopicProfile } from './types.js';
-import { nameCoverage, singularize, tokenizeTopic } from './mediaQuery.js';
+import { nameCoverage, passesDisambiguatorGate, singularize, tokenizeTopic } from './mediaQuery.js';
 import { isMediaReported } from './reportedMediaStore.js';
 import { getFailedUrls } from './mediaFailureLog.js';
 import { getAssetIndexAdjustment } from './mediaIndex.js';
@@ -243,12 +243,31 @@ export function meetsQualityThreshold(info: { width?: number; height?: number })
 }
 
 /**
+ * Candidates whose provenance ties them directly to the subject's own
+ * Wikipedia article or Wikidata entity (P18/P10). Exempt from open-search
+ * disambiguator filtering and allowed to retain their higher relevance prior.
+ */
+export function isTrustedCandidate(c: MediaCandidate): boolean {
+  return (
+    c.source === 'wikipedia' ||
+    c.provenance?.query === 'entity' ||
+    c.provenance?.query === 'article-gallery'
+  );
+}
+
+/**
  * Applies the shared hard gates to a candidate. `deadUrls` may be passed in
  * to reuse a single snapshot per resolution (the in-memory failure log).
  */
 export function passHardGates(
   c: MediaCandidate,
-  opts: { deadUrls?: Set<string>; blockCommercial?: boolean; topicTitle?: string; sensitiveSubject?: boolean } = {}
+  opts: {
+    deadUrls?: Set<string>;
+    blockCommercial?: boolean;
+    topicTitle?: string;
+    disambiguator?: string;
+    sensitiveSubject?: boolean;
+  } = {}
 ): GateResult {
   const dead = opts.deadUrls ?? getFailedUrls();
   for (const key of c.keys) {
@@ -273,6 +292,19 @@ export function passHardGates(
   if (!meetsKindFloor(c.kind, c.width, c.height)) return { ok: false, reason: 'resolution' };
   if (!isVideoDurationAllowed(c.kind, c.durationSec)) {
     return { ok: false, reason: 'duration' };
+  }
+  // Enforce parenthetical disambiguator (e.g. "The Chase (Doctor Who)") on
+  // all non-trusted search candidates at the single choke point so bare-name
+  // collisions ("Abergavenny Steeple Chase") cannot slip through any adapter.
+  if (!isTrustedCandidate(c) && opts.disambiguator) {
+    const disambTokens = tokenizeTopic(opts.disambiguator);
+    if (disambTokens.length > 0) {
+      const text = `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`;
+      const { matchedDisamb } = nameCoverage(text, [], disambTokens);
+      if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) {
+        return { ok: false, reason: 'relevance_name' };
+      }
+    }
   }
   return { ok: true };
 }
@@ -311,11 +343,14 @@ export function getScoringWeights(): ScoringWeights {
 export function scoreCandidate(c: MediaCandidate, topic: TopicProfile, weights?: ScoringWeights): number {
   const w = weights ?? getScoringWeights();
   const { coverage, bonus } = nameCoverage(
-    `${c.title} ${c.description || ''}`,
+    `${c.title} ${c.description || ''} ${(c.categories || []).join(' ')}`,
     topic.tokens,
     topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []
   );
-  const relevance = Math.min(1, coverage + bonus);
+  const computedRelevance = Math.min(1, coverage + bonus);
+  const relevance = isTrustedCandidate(c)
+    ? Math.max(c.features.relevance ?? 0, computedRelevance)
+    : computedRelevance;
   const visual = c.features.visual ?? computeVisualScore(c);
   const kind = c.kind === 'video' ? w.kindBonus : 0;
   return w.relevance * relevance + w.quality * (c.features.quality ?? 0) + w.visual * visual + kind;
@@ -417,6 +452,7 @@ export function gateAndScore(
       deadUrls: dead,
       blockCommercial: opts.blockCommercial,
       topicTitle: opts.topicTitle ?? topic.title,
+      disambiguator: topic.disambiguator,
       sensitiveSubject: opts.sensitiveSubject,
     });
     if (!gate.ok) continue;

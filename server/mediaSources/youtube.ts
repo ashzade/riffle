@@ -27,7 +27,7 @@ import { AdapterBudget, AdapterSearchOutcome, keysFor, MediaSourceAdapter } from
 import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 import { videoMaxDurationS, cardFriendlyStartSec } from '../mediaScoring.js';
 import { judgeVideoCandidates } from '../videoJudge.js';
 import { logger } from '../logger.js';
@@ -491,7 +491,7 @@ async function ytSearch(topic: TopicProfile, ctx: AdapterBudget, bump: GateBump)
       return [];
     }
 
-    const cleanTitle = topic.clean || topic.title;
+    const cleanTitle = effectiveSearchQuery(topic) || topic.title;
     if (!cleanTitle.trim()) {
       logger.warn({ topic: topic.title }, 'yt_empty_term');
       return [];

@@ -23,7 +23,7 @@ import { AdapterBudget, keysFor, MediaSourceAdapter } from './index.js';
 import { DATA_DIR } from '../paths.js';
 import { getFailedUrls } from '../mediaFailureLog.js';
 import { isMediaReported } from '../reportedMediaStore.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, tokenizeTopic } from '../mediaQuery.js';
 import { computeQualityScore } from './youtube.js';
 
 const PX_QUOTA_FILE = path.resolve(DATA_DIR, 'pixabayQuota.json');
@@ -160,7 +160,7 @@ export const pixabayAdapter: MediaSourceAdapter = {
     if (!apiKey || apiKey.length < 8) return [];
     if (!pixabaySpendAllowed(ctx.mode ?? 'ingest', topic.youtubePriority)) return [];
 
-    const cleanTitle = topic.clean || topic.title;
+    const cleanTitle = effectiveSearchQuery(topic) || topic.title;
     const cacheKey = `${cleanTitle}\u0000${topic.summary ? 'ctx' : 'plain'}`;
     const deadUrls = getFailedUrls();
     const cached = pxResultCache.get(cacheKey);

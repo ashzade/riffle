@@ -20,7 +20,7 @@ import { OpenverseClient } from '../vendor/openverse-api-client/index.js';
 import { MediaCandidate, TopicProfile } from '../types.js';
 import { AdapterBudget, fetchJson, keysFor, MediaSourceAdapter } from './index.js';
 import { normalizeLicense } from '../mediaScoring.js';
-import { nameCoverage, tokenizeTopic } from '../mediaQuery.js';
+import { effectiveSearchQuery, nameCoverage, passesDisambiguatorGate, tokenizeTopic } from '../mediaQuery.js';
 
 const OPENVERSE_USER_AGENT = 'Riffle/1.0 (educational archive viewer)';
 
@@ -98,11 +98,12 @@ export const openverseAdapter: MediaSourceAdapter = {
   },
 
   async search(topic: TopicProfile, ctx: AdapterBudget): Promise<MediaCandidate[]> {
-    const query = topic.clean;
+    const query = effectiveSearchQuery(topic);
     const data = await searchImages(query, ctx.signal, 8000);
     const results: any[] = data?.results || [];
     if (results.length === 0) return [];
 
+    const disambTokens = topic.disambiguator ? tokenizeTopic(topic.disambiguator) : [];
     const out: MediaCandidate[] = [];
     for (const r of results.slice(0, 10)) {
       const url: string | undefined = r.url;
@@ -111,8 +112,15 @@ export const openverseAdapter: MediaSourceAdapter = {
       const lic = normalizeLicense(r.license);
       if (!lic.ok) continue;
 
-      const { coverage, bonus } = nameCoverage(`${r.title || ''} ${r.foreign_landing_url || ''}`, topic.tokens, topic.disambiguator ? tokenizeTopic(topic.disambiguator) : []);
-      if (coverage < 0.34) continue; // relevance_name gate
+      const tags: string[] = Array.isArray(r.tags)
+        ? r.tags
+            .map((t: any) => (typeof t === 'string' ? t : String(t?.name || '')).trim())
+            .filter(Boolean)
+        : [];
+      const haystack = `${r.title || ''} ${r.description || ''} ${tags.join(' ')}`;
+      const { coverage, bonus, matchedDisamb } = nameCoverage(haystack, topic.tokens, disambTokens);
+      if (coverage < 0.5) continue; // strict relevance_name gate (noisy aggregator metadata)
+      if (!passesDisambiguatorGate(disambTokens, matchedDisamb)) continue;
 
       out.push({
         source: 'openverse',
@@ -124,6 +132,7 @@ export const openverseAdapter: MediaSourceAdapter = {
         height: r.height,
         title: r.title || query,
         description: r.description || undefined,
+        categories: tags.length > 0 ? tags : undefined,
         license: lic.spdx,
         attribution: `${r.creator || 'Unknown artist'} · ${lic.spdx} · via Openverse`,
         features: { relevance: Math.min(1, coverage + bonus), quality: 0.5, visual: 0 },
